@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+dados/
+supabase/.temp/
+supabase/.branches/
+__pycache__/
+.venv/
+.DS_Store

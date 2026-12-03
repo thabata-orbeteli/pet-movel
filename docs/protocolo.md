@@ -1,0 +1,60 @@
+# Protocolo de trabalho autônomo
+
+Sessões agendadas trabalham sozinhas. A Thábata revisa depois, uma vez por dia.
+
+## 1. Ciclo de cada sessão
+
+1. `git pull --rebase`.
+2. Em `docs/fila.md`, pegue a **primeira tarefa `pendente`** cujas dependências estejam `feita`. Ignore `em andamento` com menos de 3 horas (outra sessão está nela); se tiver mais de 3 horas, considere abandonada e assuma.
+3. Marque `em andamento AAAA-MM-DD HH:MM` (horário de Brasília), faça commit e `git push` **antes** de começar. Se o push falhar por conflito, `git pull --rebase` e escolha de novo.
+4. Faça a tarefa. Rode os testes e o build.
+5. Marque `feita`, registre as decisões (seção 4), commit e push na `main`.
+6. Se ainda houver limite, volte ao passo 2. Pare ao chegar perto do limite, sempre com tudo commitado.
+
+Se a tarefa não puder ser concluída: deixe o que funciona commitado, volte a tarefa para `pendente` com uma nota do que falta, ou marque `bloqueada: <motivo>` e siga para a próxima.
+
+## 2. Modelo
+
+- **Padrão:** o modelo da sessão (Opus), esforço médio.
+- **Fable** (via Agent com `model: fable`): só para revisar ou desenhar o que é caro de errar — permissões (RLS) e funções que escondem valores, fila offline da van, preço/fatura/saldo/comissão, revisão de fim de etapa. Usar para pensar e revisar, não para escrever volume de código.
+- **Sonnet** (via Agent com `model: sonnet`): trabalho repetitivo e bem especificado (seeds, telas de cadastro simples, amostras de teste, documentação).
+
+## 3. Economia de tokens
+
+- Ler só a seção dos requisitos e só a tela da tarefa.
+- Mudanças pequenas e localizadas; não reescrever arquivos inteiros sem necessidade.
+- Os testes são a verificação; não reler o código para conferir.
+- Uma tarefa por vez; não abrir frentes paralelas na mesma sessão.
+
+## 4. Dúvidas: decidir, registrar, seguir
+
+Nunca parar para perguntar. Classificar:
+
+| Tipo | Exemplo | Ação | Registrar |
+| --- | --- | --- | --- |
+| Trivial | nome de variável, layout interno | decide | não |
+| Reversível | texto de botão, filtro padrão, validação | decide pelo mais simples | nível B |
+| Estrutural | modelo de dados, permissão, dinheiro, regra não descrita | opção mais fácil de desfazer; comentário `PROVISÓRIA` no código | nível A |
+| Bloqueante | falta dado real (preços, Pet Control) | dado de exemplo; segue | nível A |
+
+**Nunca decidir sozinha:** apagar dados, mudar quem vê valores, contrariar algo escrito em `requisitos.md`. Registrar como nível A e pular.
+
+Registro em `docs/decisoes-pendentes.md`, nível A no topo, com número sequencial:
+
+```
+## D-012 · A · 2026-12-08 · T11 Agenda projetada
+Dúvida: …
+Escolhi: …
+Alternativa: …
+Se estiver errado: … (custo de trocar)
+Arquivos: …
+Situação: aguardando Thábata
+```
+
+Quando a Thábata marcar `aprovada`, mova para "Resolvidas". Quando marcar `trocar por: …`, crie uma tarefa no topo da fila para aplicar.
+
+## 5. Qualidade mínima
+
+- Banco: teste pgTAP para toda regra de permissão e toda função de valor.
+- Front: build sem erro; teste para lógica de cálculo e de fila offline.
+- Commits pequenos, mensagem em português: `T06: cadastro de cliente com contatos`.

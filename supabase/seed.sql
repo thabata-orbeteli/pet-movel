@@ -1,0 +1,170 @@
+-- Seed: dados iniciais da Studio Pet Móvel (sem senhas, sem dados de clientes)
+-- Roda como superusuário (supabase db reset / psql), então empresa_id vai explícito.
+
+begin;
+
+insert into public.empresa (id, nome, razao_social, cnpj, chave_pix, email, site, whatsapp)
+values ('00000000-0000-0000-0000-000000000001', 'Studio Pet Móvel', 'Studio Pet Móvel LTDA',
+        '19.780.608/0001-04', '19780608000104', 'falecom@studiopetmovel.com',
+        'studiopetmovel.com.br', '+5511965112022');
+
+-- Atalho para os inserts abaixo
+create temporary table _e as select '00000000-0000-0000-0000-000000000001'::uuid as id;
+
+insert into public.van (empresa_id, nome)
+select id, v from _e, unnest(array['Van 1','Van 2','Van 3']) v;
+
+insert into public.especie (empresa_id, nome)
+select id, v from _e, unnest(array['Cão','Gato']) v;
+
+insert into public.servico (empresa_id, nome, descricao, ordem)
+select _e.id, s.nome, s.descr, s.ordem from _e, (values
+  ('Banho',        'Já inclui a tosa higiênica', 1),
+  ('Tosa da raça', null, 2),
+  ('Hidratação',   null, 3),
+  ('Trimming',     null, 4),
+  ('Stripping',    null, 5)
+) s(nome, descr, ordem);
+
+insert into public.tipo_comissao (empresa_id, nome, valor, servico_id, marcada_pela_equipe)
+select _e.id, c.nome, c.valor, s.id, c.marcada from _e
+cross join (values
+  ('Tosa da raça', 25.00, 'Tosa da raça', false),
+  ('Trimming',     30.00, 'Trimming',     false),
+  ('Stripping',    30.00, 'Stripping',    false),
+  ('Hidratação',    5.00, 'Hidratação',   false),
+  ('G',            10.00, null,           true)
+) c(nome, valor, servico, marcada)
+left join public.servico s on s.nome = c.servico and s.empresa_id = _e.id;
+
+insert into public.categoria_gasto (empresa_id, nome, ordem)
+select _e.id, c.nome, c.ordem from _e, (values
+  ('Água',1),('Gasolina',2),('Material de construção',3),('Material de limpeza',4),
+  ('GLP',5),('Diversos',6),('Almoço Carlos',7)
+) c(nome, ordem);
+
+-- Prestadores e valores (vigência a partir de 01/01/2026)
+insert into public.prestador (empresa_id, nome, funcao, forma_pagamento)
+select _e.id, p.nome, p.funcao::public.funcao_prestador, p.forma::public.forma_pagamento from _e, (values
+  ('Angélica','banhista','diaria'),('Larissa','banhista','diaria'),
+  ('Thaís','banhista','diaria'),('Tamires','banhista','diaria'),
+  ('José Bispo','tosador','hora'),
+  ('Leonardo','motorista','diaria'),('Edemir','motorista','diaria'),('Júnior','motorista','diaria'),
+  ('Bernardo','motorista','diaria'),('Juliano','motorista','diaria'),
+  ('Rubens','motorista','diaria'),('José','motorista','diaria')
+) p(nome, funcao, forma);
+
+insert into public.prestador_valor (empresa_id, prestador_id, valor, vigencia_inicio)
+select p.empresa_id, p.id, v.valor, date '2026-01-01'
+from public.prestador p join (values
+  ('Angélica',150),('Larissa',140),('Thaís',150),('Tamires',140),('José Bispo',19.38),
+  ('Leonardo',140),('Edemir',150),('Júnior',150),('Bernardo',150),('Juliano',150),
+  ('Rubens',160),('José',160)
+) v(nome, valor) on v.nome = p.nome;
+
+-- Tosador com todas as comissões; banhistas ficam para o Carlos liberar
+insert into public.prestador_comissao (empresa_id, prestador_id, tipo_comissao_id)
+select p.empresa_id, p.id, t.id
+from public.prestador p join public.tipo_comissao t on t.empresa_id = p.empresa_id
+where p.funcao = 'tosador';
+
+-- Feriados nacionais e estadual (SP) até o fim de 2027. Municipais: o Carlos cadastra.
+insert into public.feriado (empresa_id, data, nome, abrangencia)
+select _e.id, f.data::date, f.nome, f.abr::public.abrangencia from _e, (values
+  ('2026-12-25','Natal','nacional'),
+  ('2027-01-01','Confraternização Universal','nacional'),
+  ('2027-02-08','Carnaval (ponto facultativo)','nacional'),
+  ('2027-02-09','Carnaval (ponto facultativo)','nacional'),
+  ('2027-03-26','Sexta-feira Santa','nacional'),
+  ('2027-04-21','Tiradentes','nacional'),
+  ('2027-05-01','Dia do Trabalho','nacional'),
+  ('2027-05-27','Corpus Christi (ponto facultativo)','nacional'),
+  ('2027-07-09','Revolução Constitucionalista','estadual'),
+  ('2027-09-07','Independência','nacional'),
+  ('2027-10-12','Nossa Senhora Aparecida','nacional'),
+  ('2027-11-02','Finados','nacional'),
+  ('2027-11-15','Proclamação da República','nacional'),
+  ('2027-11-20','Consciência Negra','nacional'),
+  ('2027-12-25','Natal','nacional')
+) f(data, nome, abr);
+
+-- Raças (proposta em docs/racas.md, a conferir com o Carlos)
+insert into public.raca (empresa_id, especie_id, nome, porte_padrao)
+select e.id, es.id, r.nome, r.porte::public.porte
+from _e e
+cross join (values
+  ('SRD (vira-lata)', 'Cão', null),
+  ('Shih-tzu', 'Cão', 'P'),
+  ('Lhasa Apso', 'Cão', 'P'),
+  ('Yorkshire Terrier', 'Cão', 'P'),
+  ('Maltês', 'Cão', 'P'),
+  ('Spitz Alemão (Lulu da Pomerânia)', 'Cão', 'P'),
+  ('Poodle Toy / Micro', 'Cão', 'P'),
+  ('Poodle Médio', 'Cão', 'M'),
+  ('Poodle Standard (Gigante)', 'Cão', 'G'),
+  ('Pinscher', 'Cão', 'P'),
+  ('Chihuahua', 'Cão', 'P'),
+  ('Pug', 'Cão', 'P'),
+  ('Bulldog Francês', 'Cão', 'P'),
+  ('Dachshund (Salsicha)', 'Cão', 'P'),
+  ('Jack Russell Terrier', 'Cão', 'P'),
+  ('Fox Paulistinha (Terrier Brasileiro)', 'Cão', 'P'),
+  ('West Highland White Terrier', 'Cão', 'P'),
+  ('Schnauzer Miniatura', 'Cão', 'P'),
+  ('Cavalier King Charles', 'Cão', 'P'),
+  ('Bichon Frisé', 'Cão', 'P'),
+  ('Pequinês', 'Cão', 'P'),
+  ('Papillon', 'Cão', 'P'),
+  ('Coton de Tulear', 'Cão', 'P'),
+  ('Scottish Terrier', 'Cão', 'P'),
+  ('Cairn Terrier', 'Cão', 'P'),
+  ('Beagle', 'Cão', 'M'),
+  ('Cocker Spaniel Inglês', 'Cão', 'M'),
+  ('Cocker Americano', 'Cão', 'M'),
+  ('Bulldog Inglês', 'Cão', 'M'),
+  ('Border Collie', 'Cão', 'M'),
+  ('Schnauzer Standard', 'Cão', 'M'),
+  ('Shiba Inu', 'Cão', 'M'),
+  ('Basset Hound', 'Cão', 'M'),
+  ('Whippet', 'Cão', 'M'),
+  ('Pastor de Shetland', 'Cão', 'M'),
+  ('Corgi', 'Cão', 'M'),
+  ('Bull Terrier', 'Cão', 'M'),
+  ('Staffordshire / American Bully', 'Cão', 'M'),
+  ('Chow Chow', 'Cão', 'M'),
+  ('Shar-pei', 'Cão', 'M'),
+  ('Samoieda', 'Cão', 'M'),
+  ('Husky Siberiano', 'Cão', 'M'),
+  ('Golden Retriever', 'Cão', 'G'),
+  ('Labrador', 'Cão', 'G'),
+  ('Pastor Alemão', 'Cão', 'G'),
+  ('Pastor Belga', 'Cão', 'G'),
+  ('Boxer', 'Cão', 'G'),
+  ('Rottweiler', 'Cão', 'G'),
+  ('Dálmata', 'Cão', 'G'),
+  ('Weimaraner', 'Cão', 'G'),
+  ('Akita', 'Cão', 'G'),
+  ('Malamute do Alasca', 'Cão', 'G'),
+  ('Doberman', 'Cão', 'G'),
+  ('Pitbull', 'Cão', 'G'),
+  ('Bernese', 'Cão', 'G'),
+  ('Schnauzer Gigante', 'Cão', 'G'),
+  ('Dogue Alemão', 'Cão', 'G'),
+  ('Cane Corso', 'Cão', 'G'),
+  ('São Bernardo', 'Cão', 'G'),
+  ('Terra Nova', 'Cão', 'G'),
+  ('Fila Brasileiro', 'Cão', 'G'),
+  ('SRD', 'Gato', 'P'),
+  ('Persa', 'Gato', 'P'),
+  ('Himalaia', 'Gato', 'P'),
+  ('Siamês', 'Gato', 'P'),
+  ('Angorá', 'Gato', 'P'),
+  ('British Shorthair', 'Gato', 'P'),
+  ('Ragdoll', 'Gato', 'P'),
+  ('Sphynx', 'Gato', 'P'),
+  ('Maine Coon', 'Gato', 'P')
+) r(nome, especie, porte)
+join public.especie es on es.nome = r.especie and es.empresa_id = e.id;
+
+drop table _e;
+commit;
