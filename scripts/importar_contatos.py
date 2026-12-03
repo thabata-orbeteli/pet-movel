@@ -42,10 +42,15 @@ Como o casamento funciona (simples e conservador):
       (família, fornecedor...) fica de fora e só entra na contagem.
     - Dois contatos casando com o mesmo cliente com números diferentes: nenhum é inserido, ambos
       vão para a conferência.
-    - O contato criado leva o nome do CLIENTE (o nome salvo no celular é apelido do Carlos), com os
-      três papéis (paga, agenda, leva e busca) e "quem é" em branco; depois o SQL chama
-      priv.garantir_principal para marcar os principais. Para ligar o contato à pessoa certa depois,
-      o nome salvo no celular aparece na conferência.
+    - Cliente migrado da AGENDA tem como nome o texto da célula ("Life T4 274"): as palavras com
+      número do nome dele contam como CONTEXTO (endereço), não como nome. Assim "Mariana Life 274"
+      casa com "Life T4 274".
+    - O contato criado leva o nome salvo no celular SEM as palavras de endereço e de pet (condomínio,
+      torre, apto, palavras com número, bairros abreviados como JD/SC/NP, nomes dos pets); se o nome
+      do cliente é um endereço (tem número), as palavras antes do número (o prédio) também saem. "Mariana Life T4 274" →
+      "Mariana"; "Thor Priscila" → "Priscila". Se não sobrar nada, vai o nome do cliente. Os três
+      papéis (paga, agenda, leva e busca) e "quem é" em branco; depois o SQL chama
+      priv.garantir_principal para marcar os principais. O nome salvo no celular aparece na conferência.
     - Cliente que já tem contato nunca recebe inserção: vai para a conferência com o número do celular
       (a menos que seja o mesmo número que já está cadastrado).
 
@@ -72,6 +77,10 @@ EMPRESA = "00000000-0000-0000-0000-000000000001"
 PALAVRAS_DE_ENFEITE = {
     "de", "da", "do", "das", "dos", "e", "dona", "dr", "dra", "sr", "sra", "seu", "res", "residencial",
     "cond", "condominio", "ed", "edificio", "apto", "ap", "apt", "torre", "bl", "bloco", "casa",
+}
+# Bairros e lugares abreviados que aparecem nos nomes salvos no celular (saem do nome do contato)
+PALAVRAS_DE_LUGAR = {
+    "jd", "jardim", "sc", "scs", "scsul", "np", "pq", "parque", "vl", "vila", "centro", "chac", "chacara",
 }
 TIPOS_CELULAR = ("cell", "mobile", "celular", "whatsapp", "iphone", "android", "movel")
 UUID_RE = re.compile(r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
@@ -370,12 +379,43 @@ class Pontuacao:
         return self.pet_ok or self.nome_hits >= 1
 
 
+def _tem_numero(w: str) -> bool:
+    return bool(re.search(r"\d", w))
+
+
 def _palavras_contexto(c: Cliente) -> set[str]:
     p = set(palavras(c.condominio)) | set(palavras(c.torre)) | set(palavras(c.apto))
     t, a = "".join(palavras(c.torre)), "".join(palavras(c.apto))
     if t and a:
         p.add(t + a)
+    # cliente migrado da AGENDA: o nome é o texto da célula ("Life T4 274"); o que tem número é endereço
+    p |= {w for w in palavras(c.nome) if _tem_numero(w)}
     return {x for x in p if len(x) >= 2 or x.isdigit()}
+
+
+def nome_do_contato(nome_no_celular: str, c: Cliente) -> str:
+    """Nome da pessoa: o salvo no celular sem endereço, lugar e pets. Sem sobra, o nome do cliente."""
+    tirar = _palavras_contexto(c) | PALAVRAS_DE_LUGAR
+    for pet in c.pets:
+        tirar |= set(palavras(pet))
+    restos = []
+    for tok in nome_no_celular.split():
+        ws = palavras(tok)
+        if not ws or any(_tem_numero(w) for w in ws) or set(ws) & tirar:
+            continue
+        restos.append(tok.strip(".,;:-/"))
+    restos = [t for t in restos if t]
+    nome_cliente = palavras(c.nome)
+    if any(_tem_numero(w) for w in nome_cliente):
+        # nome do cliente é endereço ("Life T4 274", "Domo Prime T10 282 Renata"): as palavras antes do
+        # primeiro número são o prédio e saem; o que vem depois do número pode ser a pessoa e fica
+        primeiro = next(i for i, w in enumerate(nome_cliente) if _tem_numero(w))
+        predio = set(nome_cliente[:primeiro])
+        restos = [t for t in restos if not set(palavras(t)) <= predio]
+    if not restos:
+        return c.nome
+    nome = " ".join(restos)
+    return nome.title() if nome.isupper() else nome
 
 
 def pontuar(contato_nome: str, c: Cliente) -> Pontuacao:
@@ -388,7 +428,8 @@ def pontuar(contato_nome: str, c: Cliente) -> Pontuacao:
                 extra.add(pedaco)
     T |= extra
     nome_p = [x for x in palavras(c.nome)]
-    hits = {x for x in nome_p if x in T and len(x) >= 2}
+    # palavras com número no nome (cliente migrado) contam como contexto, não como nome
+    hits = {x for x in nome_p if x in T and len(x) >= 2 and not _tem_numero(x)}
     nome_ok = bool(nome_p) and all(x in T for x in nome_p)
     usados = set(hits)
     pet_ok = False
@@ -454,8 +495,8 @@ def descrever(c: Cliente) -> str:
 
 
 # ------------------------------------------------------------------ processamento e SQL
-def processar(contatos: list[Contato], clientes: list[Cliente]) -> tuple[list[tuple[Cliente, str]], list[dict], dict]:
-    """Devolve (inserções [(cliente, número)], conferência, estatísticas)."""
+def processar(contatos: list[Contato], clientes: list[Cliente]) -> tuple[list[tuple[Cliente, str, str]], list[dict], dict]:
+    """Devolve (inserções [(cliente, número, nome do contato)], conferência, estatísticas)."""
     conferir: list[dict] = []
     stats = {"contatos": len(contatos), "sem_telefone_ou_cliente": 0, "casados": 0, "duvidosos": 0, "inseridos": 0}
 
@@ -479,7 +520,7 @@ def processar(contatos: list[Contato], clientes: list[Cliente]) -> tuple[list[tu
         stats["casados"] += 1
         por_cliente.setdefault(r.cliente.id, []).append((r, numero, outros, descartes))
 
-    inserir: list[tuple[Cliente, str]] = []
+    inserir: list[tuple[Cliente, str, str]] = []
     for cid, itens in por_cliente.items():
         cliente = itens[0][0].cliente
         desc = descrever(cliente)
@@ -502,7 +543,7 @@ def processar(contatos: list[Contato], clientes: list[Cliente]) -> tuple[list[tu
                                   + (f" (cadastrado: {', '.join(atuais)})" if atuais else ""), desc, numero,
                                   "; ".join(outros + descartes)))
             continue
-        inserir.append((cliente, numero))
+        inserir.append((cliente, numero, nome_do_contato(r.contato.nome, cliente)))
         stats["inseridos"] += 1
         if outros or descartes:
             conferir.append(linha(r.contato, f"inserido {numero}; o contato tem outros números", desc, numero,
@@ -514,7 +555,8 @@ def sql_texto(t: str | None) -> str:
     return "null" if t is None else "'" + t.replace("\x00", "").replace("'", "''") + "'"
 
 
-def gerar_sql(inserir: list[tuple[Cliente, str]], empresa: str = EMPRESA) -> str:
+def gerar_sql(inserir: list[tuple], empresa: str = EMPRESA) -> str:
+    """inserir: [(cliente, número, nome do contato)]; sem o nome, vai o do cliente."""
     if not UUID_RE.match(empresa):
         raise SystemExit("--empresa precisa ser um uuid.")
     linhas = [
@@ -524,14 +566,15 @@ def gerar_sql(inserir: list[tuple[Cliente, str]], empresa: str = EMPRESA) -> str
         "begin;",
         "",
     ]
-    for cliente, numero in inserir:
+    for cliente, numero, *resto in inserir:
+        nome = resto[0] if resto and resto[0] else cliente.nome
         linhas.append(
             "insert into public.contato (empresa_id, cliente_id, nome, whatsapp, quem_e, paga, agenda, leva_busca) "
-            f"select {sql_texto(empresa)}, {sql_texto(cliente.id)}::uuid, {sql_texto(cliente.nome)}, {sql_texto(numero)}, "
+            f"select {sql_texto(empresa)}, {sql_texto(cliente.id)}::uuid, {sql_texto(nome)}, {sql_texto(numero)}, "
             "null, true, true, true "
             f"where not exists (select 1 from public.contato where cliente_id = {sql_texto(cliente.id)}::uuid);")
     if inserir:
-        ids = ", ".join(sql_texto(c.id) + "::uuid" for c, _ in inserir)
+        ids = ", ".join(sql_texto(item[0].id) + "::uuid" for item in inserir)
         linhas += ["", f"select priv.garantir_principal(id) from public.cliente where id in ({ids});"]
     linhas += ["", "commit;", ""]
     return "\n".join(linhas)

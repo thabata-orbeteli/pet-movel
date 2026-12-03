@@ -155,6 +155,47 @@ class Casamento(unittest.TestCase):
         self.assertIn("não há número de WhatsApp válido", conf[0]["motivo"])
 
 
+class FormatoReal(unittest.TestCase):
+    """Clientes migrados da AGENDA: nome = texto da célula, pets "Pet 1"…"""
+
+    def setUp(self):
+        self.cl = [
+            cliente(1, "Life T4 274", pets=["Pet 1"]),
+            cliente(2, "Life T4 113", pets=["Pet 1"]),
+            cliente(3, "R 898 Rafaela Cíci", pets=["Pet 1", "Pet 2"]),
+            cliente(4, "Priscila", "Swiss Park", "L", "622", ["Thor"]),
+        ]
+
+    def test_casa_pelas_palavras_do_nome_migrado(self):
+        for nome, esperado in [("Mariana Life 274", 1), ("Mariana Life T4 274", 1), ("Ana Life T4 113", 2),
+                               ("Rafaela R898", 3), ("Rafaela 898", 3)]:
+            r = ic.casar(contato(nome, "11988881111"), self.cl)
+            self.assertEqual(r.status, "casado", nome)
+            self.assertEqual(r.cliente.id, self.cl[esperado - 1].id, nome)
+
+    def test_apto_diferente_nao_casa(self):
+        self.assertNotEqual(ic.casar(contato("Mariana Life 999", "11988881111"), self.cl).status, "casado")
+
+    def test_nome_do_contato_sem_endereco_nem_pet(self):
+        casos = [
+            ("Mariana Life T4 274", 0, "Mariana"),
+            ("MARIANA LIFE 274", 0, "Mariana"),
+            ("Rafaela R898", 2, "Rafaela"),
+            ("Priscila Swiss L622", 3, "Priscila"),
+            ("Thor Priscila", 3, "Priscila"),
+            ("Dona Priscila Jd", 3, "Priscila"),
+            ("Life T4 274", 0, "Life T4 274"),  # não sobrou nome de pessoa: vai o do cliente
+        ]
+        for celular, i, esperado in casos:
+            self.assertEqual(ic.nome_do_contato(celular, self.cl[i]), esperado, celular)
+
+    def test_primeiro_nome_do_lembrete_e_de_pessoa(self):
+        ins, _, _ = ic.processar([contato("Mariana Life T4 274", "11 91234-5678")], self.cl)
+        self.assertEqual([(c.id, n, nome) for c, n, nome in ins], [(self.cl[0].id, "+5511912345678", "Mariana")])
+        sql = ic.gerar_sql(ins)
+        self.assertIn("'Mariana', '+5511912345678'", sql)
+
+
 class Saida(unittest.TestCase):
     def test_sql_com_aspas_escapadas_e_transacao(self):
         cl = cliente(1, "Otávio D'Ávila", "Solar", "", "7", ["Nina"])
@@ -185,7 +226,12 @@ class Saida(unittest.TestCase):
                 self.assertIn("begin;", sql)
                 self.assertTrue((saida / "conferencia_contatos.csv").exists())
             sql = (Path(tmp) / "vcf" / "importacao_contatos.sql").read_text(encoding="utf-8")
-            self.assertEqual(sql.count("insert into public.contato"), 3)
+            self.assertEqual(sql.count("insert into public.contato"), 6)
+            # clientes migrados da AGENDA: o contato leva o nome da pessoa, não o texto da célula
+            self.assertIn("::uuid, 'Mariana', '+5511912345678'", sql)
+            self.assertIn("::uuid, 'Rafaela Bolinha', '+5511923456789'", sql)
+            self.assertIn("::uuid, 'Ana', '+5511934567890'", sql)
+            self.assertNotIn("'Life T4 274', '+55", sql)
             conf = (Path(tmp) / "vcf" / "conferencia_contatos.csv").read_text(encoding="utf-8-sig")
             self.assertIn("mais de um cliente possível", conf)
             self.assertIn("já tem contato", conf)

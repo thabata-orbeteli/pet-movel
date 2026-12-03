@@ -73,6 +73,14 @@ Situação: aguardando Thábata
 
 ## Nível B
 
+## D-027 · B · 2026-12-03 · R27 Nome do contato importado do celular
+Dúvida: o contato criado levava o nome do cliente, e o cliente migrado da AGENDA tem o texto da célula como nome ("Life T4 274"), o que faria o lembrete começar com "Boa tarde, Life!".
+Escolhi: o contato leva o nome salvo no celular sem palavras de endereço e de pet: condomínio, torre, apto, palavras com número, bairros abreviados (JD, SC, NP, PQ, Vila, Centro…), nomes dos pets e, quando o nome do cliente tem número, as palavras antes do primeiro número (o prédio). Ex.: "Mariana Life T4 274" → "Mariana"; "RAFAELA R898 BOLINHA" → "Rafaela Bolinha" (Bolinha pode ser pet não cadastrado: os pets migrados se chamam "Pet 1"). Se não sobrar nada, vai o nome do cliente. No casamento, as palavras com número do nome do cliente migrado contam como endereço: "Mariana Life 274" casa com "Life T4 274", e apto diferente não casa.
+Alternativa: continuar com o nome do cliente e corrigir à mão.
+Se estiver errado: regra em `nome_do_contato` de scripts/importar_contatos.py; o nome do contato se corrige na ficha.
+Arquivos: scripts/importar_contatos.py, scripts/amostras/gerar_contatos_amostra.py, scripts/testes/test_importar_contatos.py, docs/publicacao.md (4c)
+Situação: aguardando Thábata
+
 ## D-026 · B · 2026-12-03 · R25 Gravações do planejamento numa transação
 Dúvida: regras não descritas ao passar avulso, encaixe e escala para funções do banco.
 Escolhi: `criar_atendimento` aceita dia no passado (para registrar um avulso esquecido), mas exige pets do próprio cliente e van ativa; `encaixar_pedido` recusa pedido que não está aberto ("Este pedido já foi encaixado ou cancelado"); `salvar_escala` manteve as regras de antes (a pessoa sai da outra van do dia; motorista no lugar de banho e tosa entra como banhista; trocar apaga a confirmação). A regra nova "pedido encaixado ⇔ aponta para atendimento ou posição" vale para todos os pedidos; se o banco online já tiver algum pedido antigo fora da regra, a migration não falha e a regra passa a valer para os novos e alterados.

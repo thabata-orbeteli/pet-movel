@@ -15,6 +15,10 @@ CLIENTES = [
     ("a0000000-0000-4000-8000-000000000005", "Marta", "Park Azul", "C", "52", "Bela", "false", ""),
     ("a0000000-0000-4000-8000-000000000006", "Otávio D'Ávila", "Solar das Palmeiras", "", "7", "Nina", "true", "+5511988887777"),
     ("a0000000-0000-4000-8000-000000000007", "Helena Prado", "", "", "", "Pipoca", "false", ""),
+    # Formato real: clientes migrados da AGENDA têm o texto da célula como nome e pets "Pet 1", "Pet 2"
+    ("a0000000-0000-4000-8000-000000000008", "Life T4 274", "", "", "", "Pet 1", "false", ""),
+    ("a0000000-0000-4000-8000-000000000009", "R 898 Rafaela Cíci", "", "", "", "Pet 1|Pet 2", "false", ""),
+    ("a0000000-0000-4000-8000-000000000010", "Ana Jd Sc", "", "", "", "Pet 1", "false", ""),
 ]
 
 # vCard 3.0: nome com acento em UTF-8, linha dobrada, vários TEL, quoted-printable (2.1) e um contato sem relação
@@ -57,6 +61,21 @@ BEGIN:VCARD
 VERSION:3.0
 FN:Helena Prado
 TEL;TYPE=CELL:3322-1100
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+FN:Mariana Life 274
+TEL;TYPE=CELL:11 91234-5678
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+FN:RAFAELA R898 BOLINHA
+TEL;TYPE=CELL:11 92345-6789
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+FN:Ana JD SC
+TEL;TYPE=CELL:11 93456-7890
 END:VCARD
 BEGIN:VCARD
 VERSION:3.0

@@ -78,6 +78,7 @@ Rodar a primeira passada de novo não apaga o mapa editado: o script recusa. Par
 2. No Supabase, **SQL Editor**: rode a consulta que está no topo de `scripts/importar_contatos.py` e baixe o resultado como CSV em `dados/clientes.csv`.
 3. `python3 scripts/importar_contatos.py dados/contatos.vcf dados/clientes.csv`
 4. Confira `dados/saida/conferencia_contatos.csv` (casos sem certeza ficam de fora para cadastrar à mão).
+   O contato entra com o nome salvo no celular sem endereço e sem pet ("Mariana Life T4 274" → "Mariana"); é esse primeiro nome que aparece no lembrete. Dá para corrigir na ficha do cliente.
 5. **SQL Editor**: cole `dados/saida/importacao_contatos.sql` e clique **Run** (rodar de novo não duplica).
 
 ## 5. Site no Cloudflare Pages
