@@ -8,6 +8,14 @@ Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. 
 
 ## Nível B
 
+## D-002 · B · 2026-12-02 · T01 Estrutura do projeto
+Dúvida: a fila pedia `supabase/config.toml`, mas o Supabase CLI atual (3.x) cria `supabase/config.jsonc`. Além disso, nas sessões na nuvem o Supabase local não sobe (as imagens Docker são bloqueadas), então os testes do banco não rodariam aqui.
+Escolhi: manter o `config.jsonc` padrão do CLI 3.x. Criei `scripts/banco_local/testar.sh`, que testa migrations, seed e pgTAP num Postgres comum com um imitador mínimo do Supabase (`shim_supabase.sql`). O GitHub Actions continua testando no Supabase de verdade a cada push e é ele que vale.
+Alternativa: fixar o CLI 2.x para ter `config.toml`; ou depender só do Actions para testar o banco.
+Se estiver errado: trocar o arquivo de configuração é rápido; o imitador pode ser apagado sem afetar nada em produção.
+Arquivos: supabase/config.jsonc, scripts/banco_local/, .github/workflows/testes.yml, CLAUDE.md (Comandos)
+Situação: aguardando Thábata
+
 ## Resolvidas
 
 ## D-001 · A · 2026-12-02 · Escala da van
