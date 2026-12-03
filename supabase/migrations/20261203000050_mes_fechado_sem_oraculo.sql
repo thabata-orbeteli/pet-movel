@@ -12,6 +12,11 @@ begin
   if p_data is null then
     return;
   end if;
+  -- acesso encerrado no meio da chamada (sessão apagada, desativado): a escrita pode já ter passado pela
+  -- permissão com a leitura de antes; recusa aqui, sem olhar o mês
+  if auth.uid() is not null and priv.empresa_id() is null then
+    raise exception 'Sem permissão' using errcode = '42501';
+  end if;
   if auth.uid() is not null and priv.empresa_id() is distinct from p_empresa then
     return;   -- não é da empresa da linha: a RLS recusa, sem dizer nada do mês
   end if;

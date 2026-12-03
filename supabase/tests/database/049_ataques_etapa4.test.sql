@@ -1,7 +1,8 @@
 -- T62 · Etapa 4 pensando como atacante: fatura, pagamento, vales, semana de pagamento, mês fechado, caixa e ponto.
 -- Quem ataca: van da empresa A, visitante sem login (anon), admin e van da empresa B, admin desativado e
 -- celular perdido (sessão apagada). Complementa 010 (tabelas), 029/030 (etapa 3 e funções de priv) e 031–048.
--- Os todo() são brechas achadas aqui; viram tarefas no topo da fila (R46). B1 corrigida na R44, B2 na R45 (a van da própria empresa ainda sabe se o mês fechou: D-079).
+-- Brechas achadas aqui: B1 corrigida na R44, B2 na R45 (a van da própria empresa ainda sabe se o mês fechou: D-079),
+-- B3 na R46; B4 (bucket cupons sem teste) é a R47.
 begin;
 set client_min_messages = warning;
 create extension if not exists pgtap with schema extensions;
@@ -219,7 +220,6 @@ select is(teste.tentar($$select abrir_caixa(10)$$), '42501', 'celular perdido n�
 select is(teste.tentar($$insert into atendimento (empresa_id, data, van_id, cliente_id)
                          values ((select emp from _v), '2026-11-05', (select van1 from _v), 'c1000000-0000-0000-0000-000000000001')$$),
   '42501', 'celular perdido: atendimento em mês fechado → 42501 (sem dizer que o mês está fechado)');
-select todo('B3 (R46): movimento_repetido responde antes de conferir a sessão e a van', 1);
 select is(teste.tentar($$select registrar_vale('dd000000-0000-0000-0000-00000000000a', (select thais from _v), 10, now())$$), '42501',
   'celular perdido: id de movimento existente → 42501 (sem confirmar que existe)');
 reset role;
