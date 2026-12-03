@@ -30,7 +30,7 @@ export async function listarPedidosAbertos(): Promise<PedidoAberto[]> {
   const data = ok(
     await banco()
       .from('pedido_encaixe')
-      .select('id, cliente_id, pedido, data_pedido, cliente(nome, torre, apto, bairro, condominio(nome, bairro))')
+      .select('id, cliente_id, pedido, data_pedido, cliente!pedido_encaixe_cliente_id_fkey(nome, torre, apto, bairro, condominio!cliente_condominio_id_fkey(nome, bairro))')
       .eq('situacao', 'aberto')
       .order('data_pedido')
       .order('created_at'),

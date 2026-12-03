@@ -9,26 +9,67 @@ import { fileURLToPath } from 'node:url'
 const raiz = join(dirname(fileURLToPath(import.meta.url)), '..')
 const pasta = join(raiz, 'web', 'src', 'dados')
 
-/** Consultas do front: { arquivo, tabela, select }. `${…}` vira `id` (são listas de colunas simples). */
+/** Valor de uma expressão de texto do arquivo: literais '…' e `…` somados com +, e constantes do mesmo arquivo. */
+function avaliar(expr, texto, fundo = 0) {
+  if (fundo > 5) return null
+  let resto = expr.trim()
+  let saida = ''
+  while (resto) {
+    let m
+    if ((m = /^'((?:[^'\\]|\\.)*)'/.exec(resto)) || (m = /^`([^`]*)`/.exec(resto))) {
+      saida += m[1].replace(/\$\{\s*([A-Za-z_]\w*)\s*\}/g, (_, nome) => constante(nome, texto, fundo) ?? 'id')
+    } else if ((m = /^([A-Za-z_]\w*)/.exec(resto))) {
+      const v = constante(m[1], texto, fundo)
+      if (v === null) return null
+      saida += v
+    } else {
+      return null
+    }
+    resto = resto.slice(m[0].length).trim()
+    if (resto.startsWith('+')) resto = resto.slice(1).trim()
+    else if (resto) return null
+  }
+  return saida
+}
+function constante(nome, texto, fundo) {
+  const m = new RegExp(`const ${nome}\\s*=\\s*([\\s\\S]*?)\\n(?=\\S|\\n)`).exec(texto)
+  return m ? avaliar(m[1].trim().replace(/[;,]$/, ''), texto, fundo + 1) : null
+}
+/** Argumento de .select( até o parêntese que fecha (fora de textos). */
+function argumento(texto, ini) {
+  let d = 1, i = ini, aspas = null
+  for (; i < texto.length && d > 0; i++) {
+    const c = texto[i]
+    if (aspas) { if (c === aspas && texto[i - 1] !== '\\') aspas = null; continue }
+    if (c === "'" || c === '`') aspas = c
+    else if (c === '(') d++
+    else if (c === ')') d--
+  }
+  return texto.slice(ini, i - 1)
+}
+
+/** Consultas do front: { arquivo, tabela, select }. Select que não dá para ler sem rodar o código falha aqui. */
 export function consultas() {
   const lista = []
   for (const nome of readdirSync(pasta).filter((n) => n.endsWith('.ts') && !n.endsWith('.test.ts'))) {
     const texto = readFileSync(join(pasta, nome), 'utf8')
-    const re = /\.select\(\s*(['`])([\s\S]*?)\1/g
+    const re = /\.select\(/g
     let m
     while ((m = re.exec(texto))) {
       const antes = texto.slice(Math.max(0, m.index - 500), m.index)
       const froms = [...antes.matchAll(/\.from\(\s*'([a-z_]+)'\s*\)/g)]
       if (froms.length === 0) continue // select depois de insert/update/rpc sem from perto
-      const tabela = froms[froms.length - 1][1]
-      const select = m[2].replace(/\$\{[^}]*\}/g, 'id').replace(/\s+/g, ' ').trim()
-      lista.push({ arquivo: nome, tabela, select })
+      const arg = argumento(texto, m.index + m[0].length).split(/,\s*\{/)[0].trim().replace(/,\s*$/, '')
+      if (!arg) continue
+      const valor = avaliar(arg, texto)
+      if (valor === null) throw new Error(`${nome}: não consegui ler o select ${arg.slice(0, 80)}`)
+      lista.push({ arquivo: nome, tabela: froms[froms.length - 1][1], select: valor.replace(/\s+/g, ' ').trim() })
     }
   }
   // filtros em recurso embutido usados pelo front
   lista.push({
     arquivo: 'semana.ts (filtro)', tabela: 'comissao',
-    select: 'id, atendimento!inner(data, situacao)',
+    select: 'id, atendimento!comissao_atendimento_id_fkey!inner(data, situacao)',
     extra: '&atendimento.situacao=eq.finalizado&atendimento.data=gte.2026-01-01&atendimento.data=lte.2026-12-31',
   })
   return lista

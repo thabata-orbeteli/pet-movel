@@ -65,7 +65,7 @@ export async function listarClientes(): Promise<ClienteResumo[]> {
   const { data, error } = await buscarTudo((de, ate) =>
     banco()
       .from('cliente')
-      .select('id, nome, torre, apto, bairro, ativo, completar_endereco, condominio(nome, bairro), contato(count)')
+      .select('id, nome, torre, apto, bairro, ativo, completar_endereco, condominio!cliente_condominio_id_fkey(nome, bairro), contato!contato_cliente_id_fkey(count)')
       .order('nome')
       .order('id')
       .range(de, ate),
@@ -104,7 +104,7 @@ export async function buscarCliente(id: string): Promise<{ cliente: Cliente; con
     .select(
       `id, nome, condominio_id, torre, apto, cep, rua, numero, bairro, cidade, restricao_horario,
        recado_equipe, forma_cobranca, cliente_desde, ativo, completar_endereco,
-       contato(id, nome, whatsapp, quem_e, paga, agenda, leva_busca, principal_paga, principal_agenda, principal_leva_busca, created_at)`,
+       contato!contato_cliente_id_fkey(id, nome, whatsapp, quem_e, paga, agenda, leva_busca, principal_paga, principal_agenda, principal_leva_busca, created_at)`,
     )
     .eq('id', id)
     .single()

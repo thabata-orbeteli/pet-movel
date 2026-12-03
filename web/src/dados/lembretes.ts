@@ -16,8 +16,8 @@ export async function carregarLembretes(dia: string): Promise<LembretesDoDia> {
       b
         .from('atendimento')
         .select(`id, van_id, ordem, situacao, janela_inicio, janela_fim,
-          cliente(id, nome, contatos:contato(nome, whatsapp, principal_agenda)),
-          itens:atendimento_item(pet(id, nome, sexo), servico(nome))`)
+          cliente!atendimento_cliente_id_fkey(id, nome, contatos:contato!contato_cliente_id_fkey(nome, whatsapp, principal_agenda)),
+          itens:atendimento_item!atendimento_item_atendimento_id_fkey(pet!atendimento_item_pet_id_fkey(id, nome, sexo), servico!atendimento_item_servico_id_fkey(nome))`)
         .eq('data', dia)
         .neq('situacao', 'cancelado')
         .order('ordem')

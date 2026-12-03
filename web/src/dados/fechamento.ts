@@ -47,7 +47,7 @@ export async function carregarFechamento(mes: string, mesAtual: string): Promise
   }
   const [fs, at] = await Promise.all([
     b.from('fatura')
-      .select('id, cliente_id, total, saldo_anterior, situacao, bloqueada, sem_preco, enviada_em, reenviar, cliente(nome, forma_cobranca, contato(nome, principal_paga)), pagamento(valor, estornado_em)')
+      .select('id, cliente_id, total, saldo_anterior, situacao, bloqueada, sem_preco, enviada_em, reenviar, cliente!fatura_cliente_id_fkey(nome, forma_cobranca, contato!contato_cliente_id_fkey(nome, principal_paga)), pagamento!pagamento_fatura_id_fkey(valor, estornado_em)')
       .eq('mes', mes).range(0, 1999),
     b.from('atendimento').select('cliente_id').eq('situacao', 'finalizado').gte('data', mes).lt('data', somarMeses(mes, 1)).range(0, 9999),
   ])

@@ -38,9 +38,9 @@ export async function carregarCobranca(mes: string): Promise<DadosCobranca> {
   const b = banco()
   const [fs, at, em] = await Promise.all([
     b.from('fatura')
-      .select('id, cliente_id, mes, total, saldo_anterior, bloqueada, enviada_em, reenviar, token, cliente(nome, contato(nome, whatsapp, principal_paga)), pagamento(valor, estornado_em)')
+      .select('id, cliente_id, mes, total, saldo_anterior, bloqueada, enviada_em, reenviar, token, cliente!fatura_cliente_id_fkey(nome, contato!contato_cliente_id_fkey(nome, whatsapp, principal_paga)), pagamento!pagamento_fatura_id_fkey(valor, estornado_em)')
       .gte('mes', mes).range(0, 4999),
-    b.from('atendimento').select('data, cliente_id, ordem, itens:atendimento_item(feito, pet(nome), servico(nome))')
+    b.from('atendimento').select('data, cliente_id, ordem, itens:atendimento_item!atendimento_item_atendimento_id_fkey(feito, pet!atendimento_item_pet_id_fkey(nome), servico!atendimento_item_servico_id_fkey(nome))')
       .eq('situacao', 'finalizado').gte('data', mes).lt('data', somarMeses(mes, 1)).order('data').order('ordem').range(0, 9999),
     b.from('empresa').select('chave_pix').limit(1).maybeSingle(),
   ])

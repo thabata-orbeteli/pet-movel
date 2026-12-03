@@ -6,6 +6,14 @@ Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. 
 
 ## Nível A
 
+## D-081 · A · 2026-12-03 · R48 Consultas do sistema com o nome da ligação entre tabelas
+Dúvida: confirmado no Actions — com as duas chaves por ligação (a simples e a "mesma empresa"), o banco online recusava 20 das consultas do sistema (planejamento, app da van, clientes, faturas, cobrança, caixa, semana de pagamento): essas telas não abririam no Supabase de verdade.
+Escolhi: dizer em cada consulta qual ligação usar (o nome da chave simples, ex.: `cliente!fatura_cliente_id_fkey(nome)`), sem mexer no banco, e um teste no Actions que roda todas as consultas do sistema contra o banco de teste e fica vermelho se alguma for recusada (inclusive uma consulta nova sem o nome da ligação).
+Alternativa: migration que deixa só uma chave por ligação (a "mesma empresa"), mais limpa para quem escrever consultas novas, mas mexe em mais de 60 chaves e nas regras de apagar em cascata.
+Se estiver errado: a alternativa é uma migration nova e tirar os nomes das consultas em `web/src/dados/*.ts`.
+Arquivos: web/src/dados/*.ts, scripts/fumaca_postgrest.mjs, .github/workflows/testes.yml
+Situação: aguardando Thábata
+
 ## D-080 · A · 2026-12-03 · T64 Perguntas para a etapa 5 (e duas da etapa 4)
 Dúvida: a revisão da etapa 4 detalhou a etapa 5 (despesas, DAS, reservas, relatórios, backup) e achou regras que o requisito não diz. Cada uma tem uma sugestão já escrita na fila (linha "Decisões embutidas" da etapa 5); responda só onde a sugestão estiver errada.
 1. **Baixa com fatura seguinte (R49):** a baixa continua só na fatura mais recente (sugestão: sim, com link na fatura antiga)? Na van, o "Em aberto" inclui o mês em andamento (sugestão: só meses já terminados)?

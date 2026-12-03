@@ -31,7 +31,7 @@ export async function listarPrestadores(): Promise<PrestadorResumo[]> {
   const dados = ok<(PrestadorResumo & { valores: ValorPrestador[] | null })[]>(
     (await banco()
       .from('prestador')
-      .select(`id, ${CAMPOS}, valores:prestador_valor(id, valor, vigencia_inicio)`)
+      .select(`id, ${CAMPOS}, valores:prestador_valor!prestador_valor_prestador_id_fkey(id, valor, vigencia_inicio)`)
       .order('nome')) as never,
   )
   return dados.map((p) => ({

@@ -5,9 +5,10 @@ import type { AtendimentoVan, ContatoVan, EscalaVan, ListaDia, PessoaEquipe, Pet
 
 // Só o que a equipe precisa: nenhum valor em dinheiro, nenhum telefone.
 const CAMPOS = `id, ordem, situacao, janela_inicio, janela_fim, hora_no_local, hora_iniciado, hora_finalizado, hora_entregue,
-  cliente(id, nome, torre, apto, rua, numero, bairro, cidade, restricao_horario, recado_equipe, forma_cobranca,
-          condominio(id, nome, rua, numero, bairro, cidade)),
-  itens:atendimento_item(id, pet_id, feito, g, origem, pet(nome, observacoes, raca(nome)), servico(nome))`
+  cliente!atendimento_cliente_id_fkey(id, nome, torre, apto, rua, numero, bairro, cidade, restricao_horario, recado_equipe, forma_cobranca,
+          condominio!cliente_condominio_id_fkey(id, nome, rua, numero, bairro, cidade)),
+  itens:atendimento_item!atendimento_item_atendimento_id_fkey(id, pet_id, feito, g, origem,
+          pet!atendimento_item_pet_id_fkey(nome, observacoes, raca!pet_raca_id_fkey(nome)), servico!atendimento_item_servico_id_fkey(nome))`
 
 const chave = (vanId: string, data: string) => `lista:${vanId}:${data}`
 

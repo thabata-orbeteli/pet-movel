@@ -35,7 +35,7 @@ export type DadosFatura = { fatura: FaturaCliente; dias: DiaFatura[]; maisRecent
 export async function carregarFatura(id: string): Promise<DadosFatura> {
   const b = banco()
   const f = ok(await b.from('fatura')
-    .select('id, mes, total, saldo_anterior, situacao, bloqueada, sem_preco, enviada_em, total_enviado, saldo_anterior_enviado, reenviar, token, cliente_id, cliente(nome), pagamento(id, valor, data, origem, obs, conferido_em, estornado_em, estorno_motivo)')
+    .select('id, mes, total, saldo_anterior, situacao, bloqueada, sem_preco, enviada_em, total_enviado, saldo_anterior_enviado, reenviar, token, cliente_id, cliente!fatura_cliente_id_fkey(nome), pagamento!pagamento_fatura_id_fkey(id, valor, data, origem, obs, conferido_em, estornado_em, estorno_motivo)')
     .eq('id', id).maybeSingle()) as unknown as FaturaCliente | null
   if (!f) throw new Error('Fatura não encontrada.')
   const fatura: FaturaCliente = {
@@ -67,7 +67,7 @@ export type PagamentoAConferir = { id: string; valor: number; data: string; obs:
 export async function listarAConferir(): Promise<PagamentoAConferir[]> {
   type L = { id: string; valor: number; data: string; obs: string | null; fatura: { id: string; mes: string; cliente: { nome: string } | null } | null }
   const r = ok(await banco().from('pagamento')
-    .select('id, valor, data, obs, fatura(id, mes, cliente(nome))')
+    .select('id, valor, data, obs, fatura!pagamento_fatura_id_fkey(id, mes, cliente!fatura_cliente_id_fkey(nome))')
     .is('conferido_em', null).is('estornado_em', null).order('data').limit(500)) as unknown as L[]
   return r.map((p) => ({ id: p.id, valor: Number(p.valor), data: p.data, obs: p.obs, faturaId: p.fatura?.id ?? '',
     cliente: p.fatura?.cliente?.nome ?? '', mes: p.fatura?.mes ?? '' }))

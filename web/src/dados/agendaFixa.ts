@@ -18,7 +18,7 @@ export async function listarPosicoes(clienteId: string): Promise<Posicao[]> {
       .from('recorrencia')
       .select(
         'id, frequencia, quinzena, semana_do_mes, dia_semana, van_id, posicao, janela_inicio, janela_fim, ' +
-          'vigencia_inicio, vigencia_fim, van(nome), itens:recorrencia_item(pet_id, servico_id, pet(nome), servico(nome))',
+          'vigencia_inicio, vigencia_fim, van!recorrencia_van_id_fkey(nome), itens:recorrencia_item!recorrencia_item_recorrencia_id_fkey(pet_id, servico_id, pet!recorrencia_item_pet_id_fkey(nome), servico!recorrencia_item_servico_id_fkey(nome))',
       )
       .eq('cliente_id', clienteId)
       .order('vigencia_inicio', { ascending: false }),

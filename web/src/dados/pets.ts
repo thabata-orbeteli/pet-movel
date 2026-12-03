@@ -54,7 +54,7 @@ export async function listarPets(clienteId: string): Promise<PetComComissoes[]> 
     .from('pet')
     .select(
       `id, cliente_id, nome, especie_id, raca_id, sexo, porte, pelagem, nascimento, observacoes, ativo,
-       pet_comissao_padrao(tipo_comissao_id)`,
+       pet_comissao_padrao!pet_comissao_padrao_pet_id_fkey(tipo_comissao_id)`,
     )
     .eq('cliente_id', clienteId)
     .order('nome')

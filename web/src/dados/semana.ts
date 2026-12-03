@@ -60,7 +60,7 @@ export async function carregarSemana(semana: string): Promise<DadosSemana> {
     b.from('semana_pagamento').select('prestador_id, pagador:usuario!semana_pagamento_pago_por_fkey(nome)')
       .eq('semana', semana).not('pago_em', 'is', null),
     b.from('comissao')
-      .select('id, valor, pendente, definida_pelo_carlos, prestador_id, pet(nome), tipo:tipo_comissao(nome), atendimento!inner(data, situacao, cliente(nome), van(nome))')
+      .select('id, valor, pendente, definida_pelo_carlos, prestador_id, pet!comissao_pet_id_fkey(nome), tipo:tipo_comissao!comissao_tipo_comissao_id_fkey(nome), atendimento!comissao_atendimento_id_fkey!inner(data, situacao, cliente!atendimento_cliente_id_fkey(nome), van!atendimento_van_id_fkey(nome))')
       .eq('atendimento.situacao', 'finalizado').gte('atendimento.data', de).lte('atendimento.data', ate),
     b.from('vale').select('id, prestador_id, data, valor, origem, obs').is('apagado_em', null)
       .gte('data', de).lte('data', ate).order('data'),

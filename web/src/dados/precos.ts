@@ -127,7 +127,7 @@ export async function listarPrecosProprios(clienteId?: string) {
     (await buscarTudo((de, ate) => {
       let q = banco()
         .from('preco_cliente')
-        .select('id, servico_id, valor, cliente_id, pet_id, cliente(nome), pet(nome), servico(nome)')
+        .select('id, servico_id, valor, cliente_id, pet_id, cliente!preco_cliente_cliente_id_fkey(nome), pet!preco_cliente_pet_id_fkey(nome), servico!preco_cliente_servico_id_fkey(nome)')
       if (clienteId) q = q.eq('cliente_id', clienteId)
       return q.order('id').range(de, ate)
     })) as never,
