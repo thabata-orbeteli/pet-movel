@@ -2,7 +2,7 @@
 
 Status: `pendente` · `em andamento AAAA-MM-DD HH:MM` · `feita` · `bloqueada: motivo`. Regras em `docs/protocolo.md`.
 
-## Respostas da Thábata (D-078 e D-080, 03/12) — fazer primeiro
+## Respostas da Thábata às decisões (03/12) — fazer primeiro
 
 | ID | Status | Depende de | Modelo | Tarefa | Pronto quando |
 | --- | --- | --- | --- | --- | --- |
@@ -10,6 +10,7 @@ Status: `pendente` · `em andamento AAAA-MM-DD HH:MM` · `feita` · `bloqueada: 
 | R55 | pendente | — | Opus + revisão Fable | **D-080.3:** refazer `priv.prestadores_van` (T65) sem proporção de dias: diárias e horas pela van da escala/ponto do dia; comissões pela van do atendimento; vale do caixa pela van do caixa; vale do Carlos e extra com van escolhida pelo Carlos (campo `van_id` em `vale` origem carlos e em `semana_pagamento` extra, obrigatório na tela; lista suspensa); ajuste pela van do dia corrigido | pgTAP: pessoa em 2 vans na semana tem cada parte na van certa; soma das vans = total pago |
 | R56 | pendente | T66 | Opus | **D-080.1 e D-080.8:** `lancamento_financeiro` aceita **receita avulsa** (tipo receita/despesa, mesma divisão por van); relatório de **fluxo de caixa** do mês com o recebido no mês (pagamentos pela data do recebimento) + receitas avulsas − despesas, separado do resultado da van (que segue pelo faturado) | pgTAP: pagamento de fatura de nov recebido em dez entra no fluxo de dez e não muda o faturado de nov |
 | R57 | pendente | — | Opus | **D-080.12:** botão "Problema" na finalização da van (marca o recado como problema; `recado_problema boolean`), 1 toque, botão grande; aparece destacado no planejamento | Teste do front e pgTAP da finalização com `recado_problema` |
+| R58 | pendente | — | Opus + revisão Fable | **D-074:** semana com total negativo (vales maiores que o ganho) pode ser marcada "Pago" com R$ 0; o negativo entra como desconto ("saldo da semana de dd/mm") na semana seguinte da pessoa, com aviso ao Carlos; desmarcar o pago desfaz o desconto | pgTAP: ganho 300 e vale 400 → pago R$ 0 e −100 na semana seguinte |
 
 ## Correções da revisão da etapa 4 (T64) — fazer antes da etapa 5
 

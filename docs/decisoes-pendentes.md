@@ -19,81 +19,6 @@ Se estiver errado: migration nova pequena; tela só em Cadastros.
 Arquivos: `supabase/migrations/20261203000057_categoria_uso.sql`, `supabase/migrations/20261203000058_categorias_reais.sql`, `supabase/seed.sql`, `supabase/tests/database/055_categoria_uso.test.sql`, `web/src/paginas/Cadastros.tsx`, `web/src/dados/cadastros.ts`, `web/src/dados/caixa.ts`
 Situação: aguardando Thábata
 
-## D-086 · A · 2026-12-03 · T66 Despesas do mês
-Dúvida: regras dos lançamentos que o requisito não diz.
-Escolhi:
-1. Formas de divisão: "todas" (todas as vans ativas, igual), "uma", "duas" (igual) e "por van" (valores digitados que precisam somar o total; senão recusa em português). Centavo da divisão igual inteiro na primeira van em ordem de nome (R$ 100,01 em 3 → 33,35 + 33,33 + 33,33).
-2. Apagar não some com a linha: marca quem, quando e o motivo (como o vale). Ao editar, a divisão por van é refeita (o registro de alterações guarda a anterior).
-3. "Todas" usa as vans ativas no lançamento; ao editar, continua com as mesmas vans (desativar uma van não muda meses passados). Van inativa pode ser escolhida em "uma", "duas" e "por van" (despesa de van que saiu).
-4. Categoria inativa não entra em lançamento novo; o lançamento antigo continua com a dele.
-5. Limites: valor até R$ 1.000.000; mês de referência de 24 meses atrás a 36 à frente; data até ~13 meses do mês de referência.
-6. Mês fechado recusa lançar, editar (de e para o mês fechado) e apagar; reabrir libera.
-7. O que é "despesa da van" e o que é "rateio" no resultado fica para a T71 (D-080 item 4).
-Alternativa: centavo espalhado uma por van; apagar de verdade; recusar van inativa.
-Se estiver errado: só a migration `20261203000056_despesas_mes.sql` (ainda sem tela).
-Arquivos: `supabase/migrations/20261203000056_despesas_mes.sql`, `supabase/tests/database/054_despesas_mes.test.sql`, `supabase/tests/database/010_permissoes.test.sql`
-Situação: aguardando Thábata
-
-## D-085 · A · 2026-12-03 · T65 Faturamento e prestadores por van
-Dúvida: regras do requisito Financeiro que não estão escritas (ver também D-080, itens 2 e 3).
-Escolhi:
-1. Faturamento da van = valores gravados dos serviços feitos (ou não marcados) dos atendimentos finalizados com `data` no mês, pela van do atendimento: a mesma conta do total da fatura (a soma das vans bate com as faturas do mês). Serviço sem preço conta 0 até o Carlos preencher.
-2. Prestadores pelo regime de caixa: a semana paga entra no mês do sábado da semana (não da data em que o "Pago" foi marcado); semana não paga fica fora; o valor é o total congelado no "Pago" (diárias, horas, comissões, extra, vales, ajustes).
-3. O total de cada pessoa é dividido entre as vans pelos dias dela em cada van naquela semana: van da escala; sem escala, van do ponto (só dia com entrada marcada); sem nenhum dia, partes iguais entre as vans ativas (se nenhuma estiver ativa, entre todas). Semana só de ajuste ou extra cai em partes iguais. Centavo do arredondamento na primeira van em ordem de nome.
-4. Atenção para a T71: pagar ou desmarcar uma semana antiga, ou desativar uma van, muda o número de um mês passado. A sugestão é a T71 travar isso em mês fechado (ou guardar o resultado ao fechar).
-Alternativa: mês pela data do "Pago"; dividir pela van de cada comissão; semana sem dias numa van fixa da pessoa.
-Se estiver errado: só a migration `20261203000055_faturamento_prestadores_van.sql` (ainda não usada por tela nenhuma); trocar antes da T71 custa pouco.
-Arquivos: `supabase/migrations/20261203000055_faturamento_prestadores_van.sql`, `supabase/tests/database/053_faturamento_prestadores_van.test.sql`
-Situação: aguardando Thábata
-
-## D-082 · A · 2026-12-03 · R49 Em aberto pela dívida acumulada; a van vê só os meses terminados
-Dúvida: depois de gerado o mês seguinte, a baixa só entra na fatura mais recente, mas a tela da fatura antiga e o "a cobrar" do Fechamento continuavam mostrando a dívida já paga; e a van via como "em aberto" também o mês em andamento.
-Escolhi: o em aberto de cada fatura é a dívida até aquele mês menos tudo o que o cliente pagou (os meses mais antigos são quitados primeiro; é a mesma regra da página do link). O banco calcula e as telas do Fechamento e da fatura mostram esse valor; a fatura antiga traz o link "Dar baixa na fatura de MM/AAAA" (a baixa continua só na mais recente). Na van, "Em aberto" e a comparação do recebimento de fatura usam só os meses já terminados (o mês em andamento ainda não foi cobrado); se o cliente pagou mais do que deve no total, aparece o crédito. Para quem paga no dia, o que ele paga avulso no mês cobre primeiro os serviços do mês; só a sobra abate os meses anteriores. Consequência: cliente do plano que paga na van o mês ainda em andamento como "fatura" gera "valor diferente" (esperado = só os meses terminados) e o Carlos confere.
-Alternativa: a tela da fatura antiga aceitar a baixa e o banco lançar na mais recente; a van ver também o mês em andamento.
-Se estiver errado: migration nova em `priv.em_aberto_van` (o que a van vê) ou em `registrar_pagamento` (baixa pela fatura antiga).
-Arquivos: supabase/migrations/20261203000052_em_aberto_acumulado.sql, supabase/tests/database/051_em_aberto_acumulado.test.sql, web/src/dados/fechamento.ts, web/src/dados/fatura.ts, web/src/lib/fechamento.ts, web/src/paginas/FaturaCliente.tsx, web/src/paginas/Fechamento.tsx
-Situação: aguardando Thábata
-
-## D-081 · A · 2026-12-03 · R48 Consultas do sistema com o nome da ligação entre tabelas
-Dúvida: confirmado no Actions — com as duas chaves por ligação (a simples e a "mesma empresa"), o banco online recusava 20 das consultas do sistema (planejamento, app da van, clientes, faturas, cobrança, caixa, semana de pagamento): essas telas não abririam no Supabase de verdade.
-Escolhi: dizer em cada consulta qual ligação usar (o nome da chave simples, ex.: `cliente!fatura_cliente_id_fkey(nome)`), sem mexer no banco, e um teste no Actions que roda todas as consultas do sistema contra o banco de teste e fica vermelho se alguma for recusada (inclusive uma consulta nova sem o nome da ligação).
-Alternativa: migration que deixa só uma chave por ligação (a "mesma empresa"), mais limpa para quem escrever consultas novas, mas mexe em mais de 60 chaves e nas regras de apagar em cascata.
-Se estiver errado: a alternativa é uma migration nova e tirar os nomes das consultas em `web/src/dados/*.ts`.
-Arquivos: web/src/dados/*.ts, scripts/fumaca_postgrest.mjs, .github/workflows/testes.yml
-Situação: aguardando Thábata
-
-## D-079 · A · 2026-12-03 · R45 Mês fechado sem oráculo
-Dúvida: a trava de mês fechado roda antes da permissão; quem não podia escrever ficava sabendo se o mês de uma empresa estava fechado.
-Escolhi: quem escreve pelo sistema e não é da empresa da linha (admin de outra empresa, celular perdido, usuário desativado) passa pela trava sem resposta própria e a permissão recusa. A equipe da van da própria empresa continua recebendo "O mês … está fechado" quando tenta escrever direto, porque as funções da van usam a mesma trava (finalizar em mês fechado tem de ser recusado); saber se o mês da própria empresa fechou não mostra preço, comissão nem dado de prestador.
-Alternativa: separar a trava das funções da van da trava das escritas diretas (mais código em todas as funções da van).
-Se estiver errado: migration nova em `priv.recusar_mes_fechado`.
-Arquivos: supabase/migrations/20261203000050_mes_fechado_sem_oraculo.sql, supabase/tests/database/049_ataques_etapa4.test.sql
-Situação: aguardando Thábata
-
-## D-074 · A · 2026-12-03 · T58 Pagar a semana e correções depois do pago
-Dúvida: como congelar a semana paga e levar as correções para a semana aberta; o que fazer com total negativo.
-Escolhi: "Pago" grava quando, quem e a linha da pessoa como estava (congelada); pagar de novo não muda nada; "Marcar todos" paga quem pode e lista quem ficou e por quê. Não se paga: ponto pendente, valor não cadastrado, ponto de hoje ainda sem saída, nada na semana, ou **total negativo (vales maiores que o ganho) — fica para você e o Carlos decidirem como descontar** (hoje não há como levar saldo negativo para a semana seguinte). O "Pago" confere o total que a tela mostrou e recusa se mudou. Correção depois do pago (ponto, comissão, escala, vale) não muda a semana paga: a diferença é recalculada (total refeito − congelado − o que outras semanas já levaram) e aparece como ajuste na semana aberta atual da pessoa, com a semana de origem; olha só as semanas pagas dos últimos 6 meses. Com isso a comissão refeita pela correção da escala também vira ajuste (no lugar de pular a semana paga com aviso). Valor de diária/hora com vigência dentro de semana já paga é recusado. Desmarcar o pago exige motivo, guarda quem e quando, e só vale para a semana paga mais recente da pessoa. Extra só em semana não paga. Revisão independente aplicada.
-Alternativa: gravar cada correção como um lançamento de ajuste; levar total negativo como dívida para a semana seguinte.
-Se estiver errado: migration nova em `priv.pagar`/`priv.ajustes_empresa`.
-Arquivos: supabase/migrations/20261203000048_pagar_semana.sql, supabase/tests/database/048_pagar_semana.test.sql
-Situação: aguardando Thábata
-
-## D-073 · A · 2026-12-03 · T57 Vales
-Dúvida: como guardar e corrigir vales.
-Escolhi: tabela `vale` (pessoa, dia, valor, origem caixa ou Carlos). O vale registrado pela van nasce sozinho do movimento do caixa, no dia do caixa (reenvio não duplica; vale depois do fechamento do caixa também desconta). O Carlos lança vale com data de até 60 dias atrás (nunca futura). "Apagar" não apaga: guarda quem, quando e por quê, e o vale deixa de descontar; apagar um vale da van não mexe no saldo do caixa (o dinheiro saiu) — serve para vale lançado na pessoa errada, que o Carlos lança de novo na certa. O movimento de vale no caixa e o dia/van de um caixa com movimentos ficam fixos (a correção é sempre pela tela de vales), para o vale nunca divergir do caixa. A semana de pagamento desconta da tabela `vale`. Vale que cair em semana já paga: fica para a T58 decidir (recusar ou levar para a semana aberta). Revisão independente aplicada.
-Alternativa: apagar vale da van só pelo caixa; lançar vale com qualquer data.
-Se estiver errado: migration nova em `lancar_vale`/`apagar_vale` e nos gatilhos `movimento_vale_fixo`/`caixa_dia_fixo`.
-Arquivos: supabase/migrations/20261203000047_vales.sql, supabase/tests/database/047_vales.test.sql, supabase/tests/database/010_permissoes.test.sql
-Situação: aguardando Thábata
-
-## D-072 · A · 2026-12-03 · T56 Semana de pagamento
-Dúvida: regras do cálculo da semana não descritas.
-Escolhi: semana identificada pela segunda-feira, do domingo anterior ao sábado. A forma de pagamento (diária ou hora) passa a ter vigência junto com o valor (`prestador_valor.forma_pagamento`; valor novo sem forma pega a do cadastro naquele momento), e cada dia usa a forma e o valor vigentes no dia — quem passou de diária para hora não recebe horas pelo valor da diária. Diárias: da escala, só até hoje (dia futuro não entra). Horas: do ponto (almoço esquecido desconta 1 h); dia passado sem saída, ou na escala sem ponto nenhum, fica fora do total e marcado "ponto pendente" até o Carlos corrigir (correção sem horas = falta, sem pendência); hoje sem saída = ainda trabalhando. Valor não cadastrado: o dia conta com R$ 0 e a pessoa vem marcada "sem valor". Comissões não pendentes de atendimentos finalizados, pela data do atendimento. Vales do caixa pelo dia do caixa (inclusive os de depois do fechamento). Horas arredondadas por dia (o total é a soma do detalhe). Extra não pode ser negativo (desconto vai em "ajuste", com motivo). Semana paga: a pessoa vem como foi congelada (T58). Revisão independente aplicada.
-Alternativa: forma de pagamento só no cadastro (errado quando muda no meio da semana); incluir diárias planejadas no total.
-Se estiver errado: migration nova em `priv.dias_semana` / `resumo_semana`.
-Arquivos: supabase/migrations/20261203000046_semana_pagamento.sql, supabase/tests/database/046_semana_pagamento.test.sql, supabase/tests/database/010_permissoes.test.sql
-Situação: aguardando Thábata
-
 ## D-068 · A · 2026-12-03 · T52 Página da fatura (o que o link mostra)
 Dúvida: falta a cidade do recebedor do Pix; regras da página não descritas.
 Escolhi: cidade do Pix = "SAO PAULO" (dado de exemplo — **confirme a cidade cadastrada no banco do CNPJ**; fica em `empresa.pix_cidade`) e recebedor "STUDIO PET MOVEL" (`empresa.pix_nome`, sem acento). `fatura_publica(token)` é a única função que o visitante sem login executa; mostra só o primeiro nome do pagador principal (sem pagador principal, nenhum nome, porque o nome do cliente migrado traz o condomínio), o mês, atendimentos por data (pet, serviço, valor), saldo anterior, total, pago, em aberto e os dados públicos da empresa. Token errado, curto ou nulo: a mesma resposta vazia. O em aberto do link é a dívida até aquele mês menos tudo o que o cliente pagou: um link velho zera quando a dívida foi paga (mesmo pagando pela fatura seguinte) e não zera só porque a fatura seguinte existe; se a seguinte já foi enviada, a página indica o link novo. Fatura bloqueada ou com serviço sem preço vem marcada "em conferência" (a página não deve mostrar Pix); pagamento da van ainda não conferido já abate e vem marcado. Revisão independente aplicada.
@@ -214,14 +139,6 @@ Se estiver errado: ajuste na regra `motivoAlerta` (web/src/lib/planejamento.ts).
 Arquivos: web/src/paginas/Planejamento.tsx, web/src/lib/planejamento.ts, web/src/dados/planejamento.ts, web/src/paginas/Cadastros.tsx, web/src/dados/cadastros.ts
 Situação: aguardando Thábata
 
-## D-036 · A · 2026-12-03 · T27 Fila offline do celular da van
-Dúvida: como o celular guarda e reenvia o que a equipe tocou sem sinal.
-Escolhi: cada ação ganha id e hora do celular e fica guardada no celular (IndexedDB) até o banco confirmar; "repetido" também conta como entregue. Envio em ordem: a primeira que falha por sinal segura as seguintes, com espera crescente (2 s até 5 min), e tudo vai na hora quando o sinal volta ou o app volta à tela. Erro de regra do banco (ex.: "Atendimento não encontrado") marca só aquela ação, com a mensagem, e as seguintes continuam; a equipe pode "tentar de novo" ou "descartar" (único jeito de apagar sem confirmação). Sem permissão: a ação espera, renova a sessão e, depois de 3 tentativas, mostra "Este celular está sem permissão… fale com o Carlos" — nunca apaga. Cada ação só vai com o login que a criou (trocar de van no celular não manda ações com a identidade errada). Chamada que não responde em 20 s conta como sem sinal. Duas abas não enviam ao mesmo tempo. Contatos de leva e busca na lista guardada são identificados por cliente + nome.
-Alternativa: erro de regra segurar todas as seguintes do mesmo atendimento.
-Se estiver errado: ajuste localizado em web/src/lib/fila.ts; as telas da van (T28 em diante) ainda não usam.
-Arquivos: web/src/lib/fila.ts, web/src/lib/fila.test.ts, web/package.json (fake-indexeddb só nos testes)
-Situação: aguardando Thábata
-
 ## D-033 · A · 2026-12-03 · T23 Finalização e valor a receber
 Dúvida: detalhes não descritos da finalização pela van e pelo Carlos.
 Escolhi: a van manda os serviços que fez; os da lista ficam "feito", os outros "não feito" (não cobram); precisa de pelo menos um feito. "+ Fiz outro serviço" só com pet ativo do cliente e serviço ativo. G por pet atendido. Recado até 500 letras. Valores e comissões gravados na mesma hora (D-032). Reenvio com o mesmo id = repetido; outro celular finalizando de novo com o mesmo conteúdo = repetido; com conteúdo diferente = não muda nada e o Carlos confere (aviso). Conflitos iguais aos toques (D-031); se o Carlos tirou um serviço enquanto a van estava sem sinal, a finalização entra mesmo assim (ignora o que não existe mais) e avisa; serviço que o Carlos pôs depois do toque fica sem marcar e conta como feito, para ele conferir. O Carlos pode finalizar depois qualquer dia passado ou de hoje (não o futuro), sem conflito. Valor a receber: só o total, só cliente que paga no dia, só finalizado e da van de quem chama (ontem a amanhã); se algum serviço feito estiver sem preço, nada aparece (a tela pede para falar com o Carlos). Revisado por outro modelo; os achados foram corrigidos.
@@ -300,23 +217,6 @@ Escolhi: cada posição-padrão é uma `recorrencia` com vigência (início e fi
 Alternativa: guardar só a regra e calcular a agenda na hora (sem atendimentos projetados); ou van vendo só o dia de hoje.
 Se estiver errado: mudança de modelo antes da etapa 3 é barata; depois que a van usar, fica cara.
 Arquivos: supabase/migrations/20261203000016_agenda.sql, supabase/tests/database/017_agenda.test.sql
-Situação: aguardando Thábata
-
-## D-011 · A · 2026-12-03 · R03 Celular perdido sai na hora
-Dúvida: no Supabase, o token de um celular continua valendo até 1 hora depois de a senha ser trocada. A revisão da etapa 1 apontou que um celular perdido leria clientes nesse intervalo.
-Escolhi: as funções de permissão passam a exigir que a sessão do token ainda exista (e não tenha vencido). Trocar a senha ou desativar apaga as sessões, então o celular para de ver tudo na mesma hora. Aproveitei para fazer as permissões serem calculadas uma vez por consulta (medido: 243 ms → 1 ms com 5.000 clientes). Não muda quem vê o quê.
-Alternativa: aceitar a janela de até 1 hora.
-Se estiver errado: uma migration que volta as funções `priv.*` à versão anterior.
-Arquivos: supabase/migrations/20261203000011_sessao_valida.sql, supabase/tests/database/014_sessao.test.sql
-Situação: aguardando Thábata
-
-## D-004 · A · 2026-12-02 · T03 Brechas de permissão fechadas
-Dúvida: ao escrever os testes de permissão apareceram brechas: (1) a van conseguia alterar e apagar tipos de comissão pela view `v_tipo_comissao_equipe` (os privilégios padrão do Supabase dão escrita em views, e a view não passa pela RLS); (2) usuário logado podia esvaziar tabelas com TRUNCATE, que a RLS não cobre; (3) visitante sem login usava a sequence do log. Nenhuma muda quem VÊ valores: só tiram escrita indevida.
-Escolhi: corrigir na migration 0006 (views só leitura; sem TRUNCATE/REFERENCES/TRIGGER pela API; anon sem sequences e funções) e cobrar no teste `010_permissoes`, que também obriga a classificar toda tabela nova em "van lê" ou "van não lê".
-Alternativa: nenhuma razoável; registro porque mexe em permissão.
-Se estiver errado: reverter é uma migration de grants, sem perda de dado.
-Ainda aberto (não mexi): a van lê hoje todos os clientes e os contatos com WhatsApp; isso fecha na T12 (view sem telefone). A van também lê CNPJ e chave Pix da empresa (tabela `empresa`); parece inofensivo, mas me diga se quer esconder.
-Arquivos: supabase/migrations/20261202000006_permissoes.sql, supabase/tests/database/010_permissoes.test.sql
 Situação: aguardando Thábata
 
 ## D-003 · A · 2026-12-02 · T02 Migration 0004 (endereço, contato, mês financeiro)
@@ -698,6 +598,107 @@ Arquivos: supabase/config.jsonc, scripts/banco_local/, .github/workflows/testes.
 Situação: aguardando Thábata
 
 ## Resolvidas
+
+## D-074 · A · 2026-12-03 · T58 Pagar a semana e correções depois do pago
+Dúvida: como congelar a semana paga e levar as correções para a semana aberta; o que fazer com total negativo.
+Escolhi: "Pago" grava quando, quem e a linha da pessoa como estava (congelada); pagar de novo não muda nada; "Marcar todos" paga quem pode e lista quem ficou e por quê. Não se paga: ponto pendente, valor não cadastrado, ponto de hoje ainda sem saída, nada na semana, ou **total negativo (vales maiores que o ganho) — fica para você e o Carlos decidirem como descontar** (hoje não há como levar saldo negativo para a semana seguinte). O "Pago" confere o total que a tela mostrou e recusa se mudou. Correção depois do pago (ponto, comissão, escala, vale) não muda a semana paga: a diferença é recalculada (total refeito − congelado − o que outras semanas já levaram) e aparece como ajuste na semana aberta atual da pessoa, com a semana de origem; olha só as semanas pagas dos últimos 6 meses. Com isso a comissão refeita pela correção da escala também vira ajuste (no lugar de pular a semana paga com aviso). Valor de diária/hora com vigência dentro de semana já paga é recusado. Desmarcar o pago exige motivo, guarda quem e quando, e só vale para a semana paga mais recente da pessoa. Extra só em semana não paga. Revisão independente aplicada.
+Alternativa: gravar cada correção como um lançamento de ajuste; levar total negativo como dívida para a semana seguinte.
+Se estiver errado: migration nova em `priv.pagar`/`priv.ajustes_empresa`.
+Arquivos: supabase/migrations/20261203000048_pagar_semana.sql, supabase/tests/database/048_pagar_semana.test.sql
+Situação: respondida em 2026-12-03 — aprovada, exceto o total negativo: trocar por levar para a semana seguinte (a semana fecha com R$ 0 e o negativo entra como desconto na próxima semana da pessoa, com aviso) → R58
+
+## D-073 · A · 2026-12-03 · T57 Vales
+Dúvida: como guardar e corrigir vales.
+Escolhi: tabela `vale` (pessoa, dia, valor, origem caixa ou Carlos). O vale registrado pela van nasce sozinho do movimento do caixa, no dia do caixa (reenvio não duplica; vale depois do fechamento do caixa também desconta). O Carlos lança vale com data de até 60 dias atrás (nunca futura). "Apagar" não apaga: guarda quem, quando e por quê, e o vale deixa de descontar; apagar um vale da van não mexe no saldo do caixa (o dinheiro saiu) — serve para vale lançado na pessoa errada, que o Carlos lança de novo na certa. O movimento de vale no caixa e o dia/van de um caixa com movimentos ficam fixos (a correção é sempre pela tela de vales), para o vale nunca divergir do caixa. A semana de pagamento desconta da tabela `vale`. Vale que cair em semana já paga: fica para a T58 decidir (recusar ou levar para a semana aberta). Revisão independente aplicada.
+Alternativa: apagar vale da van só pelo caixa; lançar vale com qualquer data.
+Se estiver errado: migration nova em `lancar_vale`/`apagar_vale` e nos gatilhos `movimento_vale_fixo`/`caixa_dia_fixo`.
+Arquivos: supabase/migrations/20261203000047_vales.sql, supabase/tests/database/047_vales.test.sql, supabase/tests/database/010_permissoes.test.sql
+Situação: aprovada (Thábata, 2026-12-03)
+
+## D-086 · A · 2026-12-03 · T66 Despesas do mês
+Dúvida: regras dos lançamentos que o requisito não diz.
+Escolhi:
+1. Formas de divisão: "todas" (todas as vans ativas, igual), "uma", "duas" (igual) e "por van" (valores digitados que precisam somar o total; senão recusa em português). Centavo da divisão igual inteiro na primeira van em ordem de nome (R$ 100,01 em 3 → 33,35 + 33,33 + 33,33).
+2. Apagar não some com a linha: marca quem, quando e o motivo (como o vale). Ao editar, a divisão por van é refeita (o registro de alterações guarda a anterior).
+3. "Todas" usa as vans ativas no lançamento; ao editar, continua com as mesmas vans (desativar uma van não muda meses passados). Van inativa pode ser escolhida em "uma", "duas" e "por van" (despesa de van que saiu).
+4. Categoria inativa não entra em lançamento novo; o lançamento antigo continua com a dele.
+5. Limites: valor até R$ 1.000.000; mês de referência de 24 meses atrás a 36 à frente; data até ~13 meses do mês de referência.
+6. Mês fechado recusa lançar, editar (de e para o mês fechado) e apagar; reabrir libera.
+7. O que é "despesa da van" e o que é "rateio" no resultado fica para a T71 (D-080 item 4).
+Alternativa: centavo espalhado uma por van; apagar de verdade; recusar van inativa.
+Se estiver errado: só a migration `20261203000056_despesas_mes.sql` (ainda sem tela).
+Arquivos: `supabase/migrations/20261203000056_despesas_mes.sql`, `supabase/tests/database/054_despesas_mes.test.sql`, `supabase/tests/database/010_permissoes.test.sql`
+Situação: aprovada (Thábata, 2026-12-03)
+
+## D-085 · A · 2026-12-03 · T65 Faturamento e prestadores por van
+Dúvida: regras do requisito Financeiro que não estão escritas (ver também D-080, itens 2 e 3).
+Escolhi:
+1. Faturamento da van = valores gravados dos serviços feitos (ou não marcados) dos atendimentos finalizados com `data` no mês, pela van do atendimento: a mesma conta do total da fatura (a soma das vans bate com as faturas do mês). Serviço sem preço conta 0 até o Carlos preencher.
+2. Prestadores pelo regime de caixa: a semana paga entra no mês do sábado da semana (não da data em que o "Pago" foi marcado); semana não paga fica fora; o valor é o total congelado no "Pago" (diárias, horas, comissões, extra, vales, ajustes).
+3. O total de cada pessoa é dividido entre as vans pelos dias dela em cada van naquela semana: van da escala; sem escala, van do ponto (só dia com entrada marcada); sem nenhum dia, partes iguais entre as vans ativas (se nenhuma estiver ativa, entre todas). Semana só de ajuste ou extra cai em partes iguais. Centavo do arredondamento na primeira van em ordem de nome.
+4. Atenção para a T71: pagar ou desmarcar uma semana antiga, ou desativar uma van, muda o número de um mês passado. A sugestão é a T71 travar isso em mês fechado (ou guardar o resultado ao fechar).
+Alternativa: mês pela data do "Pago"; dividir pela van de cada comissão; semana sem dias numa van fixa da pessoa.
+Se estiver errado: só a migration `20261203000055_faturamento_prestadores_van.sql` (ainda não usada por tela nenhuma); trocar antes da T71 custa pouco.
+Arquivos: `supabase/migrations/20261203000055_faturamento_prestadores_van.sql`, `supabase/tests/database/053_faturamento_prestadores_van.test.sql`
+Situação: aprovada (Thábata, 2026-12-03), exceto o item 3 (divisão por dias), trocado pela D-080.3: tudo vai para a van onde aconteceu → R55
+
+## D-082 · A · 2026-12-03 · R49 Em aberto pela dívida acumulada; a van vê só os meses terminados
+Dúvida: depois de gerado o mês seguinte, a baixa só entra na fatura mais recente, mas a tela da fatura antiga e o "a cobrar" do Fechamento continuavam mostrando a dívida já paga; e a van via como "em aberto" também o mês em andamento.
+Escolhi: o em aberto de cada fatura é a dívida até aquele mês menos tudo o que o cliente pagou (os meses mais antigos são quitados primeiro; é a mesma regra da página do link). O banco calcula e as telas do Fechamento e da fatura mostram esse valor; a fatura antiga traz o link "Dar baixa na fatura de MM/AAAA" (a baixa continua só na mais recente). Na van, "Em aberto" e a comparação do recebimento de fatura usam só os meses já terminados (o mês em andamento ainda não foi cobrado); se o cliente pagou mais do que deve no total, aparece o crédito. Para quem paga no dia, o que ele paga avulso no mês cobre primeiro os serviços do mês; só a sobra abate os meses anteriores. Consequência: cliente do plano que paga na van o mês ainda em andamento como "fatura" gera "valor diferente" (esperado = só os meses terminados) e o Carlos confere.
+Alternativa: a tela da fatura antiga aceitar a baixa e o banco lançar na mais recente; a van ver também o mês em andamento.
+Se estiver errado: migration nova em `priv.em_aberto_van` (o que a van vê) ou em `registrar_pagamento` (baixa pela fatura antiga).
+Arquivos: supabase/migrations/20261203000052_em_aberto_acumulado.sql, supabase/tests/database/051_em_aberto_acumulado.test.sql, web/src/dados/fechamento.ts, web/src/dados/fatura.ts, web/src/lib/fechamento.ts, web/src/paginas/FaturaCliente.tsx, web/src/paginas/Fechamento.tsx
+Situação: aprovada (Thábata, 2026-12-03)
+
+## D-081 · A · 2026-12-03 · R48 Consultas do sistema com o nome da ligação entre tabelas
+Dúvida: confirmado no Actions — com as duas chaves por ligação (a simples e a "mesma empresa"), o banco online recusava 20 das consultas do sistema (planejamento, app da van, clientes, faturas, cobrança, caixa, semana de pagamento): essas telas não abririam no Supabase de verdade.
+Escolhi: dizer em cada consulta qual ligação usar (o nome da chave simples, ex.: `cliente!fatura_cliente_id_fkey(nome)`), sem mexer no banco, e um teste no Actions que roda todas as consultas do sistema contra o banco de teste e fica vermelho se alguma for recusada (inclusive uma consulta nova sem o nome da ligação).
+Alternativa: migration que deixa só uma chave por ligação (a "mesma empresa"), mais limpa para quem escrever consultas novas, mas mexe em mais de 60 chaves e nas regras de apagar em cascata.
+Se estiver errado: a alternativa é uma migration nova e tirar os nomes das consultas em `web/src/dados/*.ts`.
+Arquivos: web/src/dados/*.ts, scripts/fumaca_postgrest.mjs, .github/workflows/testes.yml
+Situação: aprovada (Thábata, 2026-12-03, em bloco com as técnicas)
+
+## D-079 · A · 2026-12-03 · R45 Mês fechado sem oráculo
+Dúvida: a trava de mês fechado roda antes da permissão; quem não podia escrever ficava sabendo se o mês de uma empresa estava fechado.
+Escolhi: quem escreve pelo sistema e não é da empresa da linha (admin de outra empresa, celular perdido, usuário desativado) passa pela trava sem resposta própria e a permissão recusa. A equipe da van da própria empresa continua recebendo "O mês … está fechado" quando tenta escrever direto, porque as funções da van usam a mesma trava (finalizar em mês fechado tem de ser recusado); saber se o mês da própria empresa fechou não mostra preço, comissão nem dado de prestador.
+Alternativa: separar a trava das funções da van da trava das escritas diretas (mais código em todas as funções da van).
+Se estiver errado: migration nova em `priv.recusar_mes_fechado`.
+Arquivos: supabase/migrations/20261203000050_mes_fechado_sem_oraculo.sql, supabase/tests/database/049_ataques_etapa4.test.sql
+Situação: aprovada (Thábata, 2026-12-03, em bloco com as técnicas)
+
+## D-004 · A · 2026-12-02 · T03 Brechas de permissão fechadas
+Dúvida: ao escrever os testes de permissão apareceram brechas: (1) a van conseguia alterar e apagar tipos de comissão pela view `v_tipo_comissao_equipe` (os privilégios padrão do Supabase dão escrita em views, e a view não passa pela RLS); (2) usuário logado podia esvaziar tabelas com TRUNCATE, que a RLS não cobre; (3) visitante sem login usava a sequence do log. Nenhuma muda quem VÊ valores: só tiram escrita indevida.
+Escolhi: corrigir na migration 0006 (views só leitura; sem TRUNCATE/REFERENCES/TRIGGER pela API; anon sem sequences e funções) e cobrar no teste `010_permissoes`, que também obriga a classificar toda tabela nova em "van lê" ou "van não lê".
+Alternativa: nenhuma razoável; registro porque mexe em permissão.
+Se estiver errado: reverter é uma migration de grants, sem perda de dado.
+Ainda aberto (não mexi): a van lê hoje todos os clientes e os contatos com WhatsApp; isso fecha na T12 (view sem telefone). A van também lê CNPJ e chave Pix da empresa (tabela `empresa`); parece inofensivo, mas me diga se quer esconder.
+Arquivos: supabase/migrations/20261202000006_permissoes.sql, supabase/tests/database/010_permissoes.test.sql
+Situação: aprovada (Thábata, 2026-12-03, em bloco com as técnicas)
+
+## D-011 · A · 2026-12-03 · R03 Celular perdido sai na hora
+Dúvida: no Supabase, o token de um celular continua valendo até 1 hora depois de a senha ser trocada. A revisão da etapa 1 apontou que um celular perdido leria clientes nesse intervalo.
+Escolhi: as funções de permissão passam a exigir que a sessão do token ainda exista (e não tenha vencido). Trocar a senha ou desativar apaga as sessões, então o celular para de ver tudo na mesma hora. Aproveitei para fazer as permissões serem calculadas uma vez por consulta (medido: 243 ms → 1 ms com 5.000 clientes). Não muda quem vê o quê.
+Alternativa: aceitar a janela de até 1 hora.
+Se estiver errado: uma migration que volta as funções `priv.*` à versão anterior.
+Arquivos: supabase/migrations/20261203000011_sessao_valida.sql, supabase/tests/database/014_sessao.test.sql
+Situação: aprovada (Thábata, 2026-12-03, em bloco com as técnicas)
+
+## D-036 · A · 2026-12-03 · T27 Fila offline do celular da van
+Dúvida: como o celular guarda e reenvia o que a equipe tocou sem sinal.
+Escolhi: cada ação ganha id e hora do celular e fica guardada no celular (IndexedDB) até o banco confirmar; "repetido" também conta como entregue. Envio em ordem: a primeira que falha por sinal segura as seguintes, com espera crescente (2 s até 5 min), e tudo vai na hora quando o sinal volta ou o app volta à tela. Erro de regra do banco (ex.: "Atendimento não encontrado") marca só aquela ação, com a mensagem, e as seguintes continuam; a equipe pode "tentar de novo" ou "descartar" (único jeito de apagar sem confirmação). Sem permissão: a ação espera, renova a sessão e, depois de 3 tentativas, mostra "Este celular está sem permissão… fale com o Carlos" — nunca apaga. Cada ação só vai com o login que a criou (trocar de van no celular não manda ações com a identidade errada). Chamada que não responde em 20 s conta como sem sinal. Duas abas não enviam ao mesmo tempo. Contatos de leva e busca na lista guardada são identificados por cliente + nome.
+Alternativa: erro de regra segurar todas as seguintes do mesmo atendimento.
+Se estiver errado: ajuste localizado em web/src/lib/fila.ts; as telas da van (T28 em diante) ainda não usam.
+Arquivos: web/src/lib/fila.ts, web/src/lib/fila.test.ts, web/package.json (fake-indexeddb só nos testes)
+Situação: aprovada (Thábata, 2026-12-03, em bloco com as técnicas)
+
+## D-072 · A · 2026-12-03 · T56 Semana de pagamento
+Dúvida: regras do cálculo da semana não descritas.
+Escolhi: semana identificada pela segunda-feira, do domingo anterior ao sábado. A forma de pagamento (diária ou hora) passa a ter vigência junto com o valor (`prestador_valor.forma_pagamento`; valor novo sem forma pega a do cadastro naquele momento), e cada dia usa a forma e o valor vigentes no dia — quem passou de diária para hora não recebe horas pelo valor da diária. Diárias: da escala, só até hoje (dia futuro não entra). Horas: do ponto (almoço esquecido desconta 1 h); dia passado sem saída, ou na escala sem ponto nenhum, fica fora do total e marcado "ponto pendente" até o Carlos corrigir (correção sem horas = falta, sem pendência); hoje sem saída = ainda trabalhando. Valor não cadastrado: o dia conta com R$ 0 e a pessoa vem marcada "sem valor". Comissões não pendentes de atendimentos finalizados, pela data do atendimento. Vales do caixa pelo dia do caixa (inclusive os de depois do fechamento). Horas arredondadas por dia (o total é a soma do detalhe). Extra não pode ser negativo (desconto vai em "ajuste", com motivo). Semana paga: a pessoa vem como foi congelada (T58). Revisão independente aplicada.
+Alternativa: forma de pagamento só no cadastro (errado quando muda no meio da semana); incluir diárias planejadas no total.
+Se estiver errado: migration nova em `priv.dias_semana` / `resumo_semana`.
+Arquivos: supabase/migrations/20261203000046_semana_pagamento.sql, supabase/tests/database/046_semana_pagamento.test.sql, supabase/tests/database/010_permissoes.test.sql
+Situação: aprovada (Thábata, 2026-12-03). As regras de ponto e horas valem só para quem recebe por hora (hoje o José Bispo); os outros recebem por dia
+
 
 ## D-080 · A · 2026-12-03 · T64 Perguntas para a etapa 5 (e duas da etapa 4)
 Dúvida: a revisão da etapa 4 detalhou a etapa 5 (despesas, DAS, reservas, relatórios, backup) e achou regras que o requisito não diz. Cada uma tem uma sugestão já escrita na fila (linha "Decisões embutidas" da etapa 5); responda só onde a sugestão estiver errada.
