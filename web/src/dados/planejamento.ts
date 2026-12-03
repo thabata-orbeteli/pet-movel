@@ -210,3 +210,8 @@ export async function finalizarPeloCarlos(atendimentoId: string, itensFeitos: st
     p_itens_feitos: itensFeitos,
   }))
 }
+
+/** Atendimento que já começou e não aconteceu: o Carlos cancela com motivo (horas e toques da van ficam). */
+export async function marcarNaoAtendido(atendimentoId: string, motivo: string): Promise<void> {
+  ok(await banco().rpc('marcar_nao_atendido', { p_atendimento: atendimentoId, p_motivo: motivo }))
+}

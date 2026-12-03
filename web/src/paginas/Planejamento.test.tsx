@@ -300,3 +300,24 @@ describe('Planejamento ao vivo (T32)', () => {
     await waitFor(() => expect(m.finalizarPeloCarlos).toHaveBeenCalledWith('a1', ['a1-i']))
   })
 })
+
+describe('Não atendido (R31)', () => {
+  it('atendimento em andamento: "Não atendido" com motivo chama o banco', async () => {
+    const u = userEvent.setup()
+    m.marcarNaoAtendido.mockResolvedValue()
+    m.carregarDia.mockResolvedValue(dia({
+      atendimentos: [at('a1', 'v1', 1, cli('Priscila', '622'), { situacao: 'em_andamento', hora_no_local: '2026-12-01T12:00:00Z' })],
+    }))
+    abrir()
+    const card = within(await screen.findByRole('listitem', { name: 'Swiss Park L 622 · Priscila' }))
+    await u.click(card.getByRole('button', { name: 'Mais' }))
+    await u.click(card.getByRole('button', { name: 'Não atendido' }))
+    const campo = card.getByRole('textbox', { name: 'Motivo (não atendido)' })
+    expect(campo).toHaveValue('Cliente não trouxe o pet')
+    await u.clear(campo)
+    expect(card.getByRole('button', { name: 'Confirmar não atendido' })).toBeDisabled()
+    await u.type(campo, 'Ninguém em casa')
+    await u.click(card.getByRole('button', { name: 'Confirmar não atendido' }))
+    await waitFor(() => expect(m.marcarNaoAtendido).toHaveBeenCalledWith('a1', 'Ninguém em casa'))
+  })
+})

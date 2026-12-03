@@ -6,6 +6,14 @@ Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. 
 
 ## Nível A
 
+## D-047 · A · 2026-12-03 · R31 "Não atendido"
+Dúvida: o que fazer com atendimento que começou (ex.: "No local" na parada) e não aconteceu.
+Escolhi: no card do planejamento, em "Mais", o botão "Não atendido" (só para atendimento em andamento) pede o motivo (vem "Cliente não trouxe o pet", editável) e cancela; as horas e os toques da van ficam guardados, e o motivo fica no atendimento e no registro de alterações. Finalizado continua sem cancelar. Reativar um "não atendido" volta para "em andamento" (a van já tinha tocado) e tira o motivo. Pendente (já existia antes): se o cliente tem posição fixa no mesmo dia e o atendimento cancelado era avulso ou movido, a projeção pode criar outro dia projetado.
+Alternativa: situação própria "não atendido" em vez de "cancelado".
+Se estiver errado: migration nova pequena.
+Arquivos: supabase/migrations/20261203000033_nao_atendido.sql, supabase/tests/database/033_nao_atendido.test.sql, web/src/paginas/Planejamento.tsx, web/src/dados/planejamento.ts
+Situação: aguardando Thábata
+
 ## D-045 · A · 2026-12-03 · T36 Ponto de quem recebe por hora
 Dúvida: regras não descritas do ponto.
 Escolhi: um ponto por pessoa e dia (entrada, saí para o almoço, voltei, saída), marcado em qualquer van; só quem recebe por hora e está ativo aparece (quem está na escala da van vem primeiro). Cada toque fica guardado com o id do celular (reenvio não duplica); uma hora já marcada não é trocada por um toque depois (o Carlos corrige). Marcou numa van em que não está na escala: o Carlos recebe aviso (uma vez por pessoa, van e dia). Marcação impossível (ex.: saída antes da entrada) fica guardada e vira aviso. Horas: da entrada à saída menos o almoço marcado; almoço não marcado (ou só metade) desconta 1 hora; sem entrada ou sem saída o dia fica pendente. A van vê só as horas de hoje marcadas nela, nunca valores. O Carlos corrige direto, com registro de quem e quando.

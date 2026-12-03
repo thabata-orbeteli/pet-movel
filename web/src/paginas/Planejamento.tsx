@@ -11,7 +11,7 @@ import Botao from '../componentes/Botao'
 import EditarDia from '../componentes/EditarDia'
 import ListaBusca from '../componentes/ListaBusca'
 import {
-  assinarDia, carregarDia, finalizarPeloCarlos, listarAvisos, marcarAvisoVisto, moverAtendimento, mudarSituacao,
+  assinarDia, carregarDia, finalizarPeloCarlos, listarAvisos, marcarAvisoVisto, marcarNaoAtendido, moverAtendimento, mudarSituacao,
   projetarAgenda, salvarEscala, type AvisoBanco, type Dia,
 } from '../dados/planejamento'
 import {
@@ -27,6 +27,7 @@ type Acoes = {
   reativar: (a: AtendimentoDia) => void
   editar: (a: AtendimentoDia) => void
   finalizar: (a: AtendimentoDia, itensFeitos: string[]) => void
+  naoAtendido: (a: AtendimentoDia, motivo: string) => void
 }
 
 const ETIQUETA = 'text-xs font-semibold px-2 py-0.5 rounded-full'
@@ -66,6 +67,7 @@ function Card({ a, posicao, total, mesmaParada, alerta, vans, acoes }: {
   const [opcoes, setOpcoes] = useState(false)
   const [finalizando, setFinalizando] = useState(false)
   const [feitos, setFeitos] = useState<Set<string>>(() => new Set())
+  const [motivo, setMotivo] = useState<string | null>(null)
   const nome = descreverCliente(a.cliente)
   const janela = formatarJanela(a.janela_inicio, a.janela_fim)
   const and = andamento(a)
@@ -161,9 +163,26 @@ function Card({ a, posicao, total, mesmaParada, alerta, vans, acoes }: {
                 )}
                 <Botao variante="secundario" className="text-erro border-erro" onClick={() => acoes.cancelar(a)}>Cancelar este dia</Botao>
               </>
-            ) : (
-              <p className="text-sm text-suave">Já começou: não dá para cancelar.</p>
-            )}
+            ) : a.situacao === 'em_andamento' ? (
+              motivo === null ? (
+                <Botao variante="secundario" className="text-erro border-erro" onClick={() => setMotivo('Cliente não trouxe o pet')}>
+                  Não atendido
+                </Botao>
+              ) : (
+                <div className="flex flex-col gap-1">
+                  <label className="flex flex-col gap-1 text-sm">
+                    <span className="font-semibold">Motivo (não atendido)</span>
+                    <input className="campo" value={motivo} onChange={(e) => setMotivo(e.target.value)} />
+                  </label>
+                  <div className="flex gap-1">
+                    <Botao disabled={!motivo.trim()} onClick={() => { acoes.naoAtendido(a, motivo.trim()); setMotivo(null); setOpcoes(false) }}>
+                      Confirmar não atendido
+                    </Botao>
+                    <Botao variante="secundario" onClick={() => setMotivo(null)}>Voltar</Botao>
+                  </div>
+                </div>
+              )
+            ) : null}
             {!cancelado && a.situacao !== 'finalizado' && a.data <= hojeISO() && (
               finalizando ? (
                 <fieldset className="flex flex-col gap-1">
@@ -397,6 +416,7 @@ export default function Planejamento() {
       setEditando(a)
     },
     finalizar: (a, itens) => void agir(() => finalizarPeloCarlos(a.id, itens)),
+    naoAtendido: (a, motivo) => void agir(() => marcarNaoAtendido(a.id, motivo)),
   }
 
   const sensores = useSensors(
