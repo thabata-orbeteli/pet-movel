@@ -28,7 +28,7 @@ export type DadosCaixa = {
 
 type MovBanco = {
   id: string; tipo: Movimento['tipo']; valor: number; hora_celular: string; descricao: string | null
-  recebimento_de: 'avulso' | 'fatura' | null; prestador_id: string | null; foto: string | null
+  recebimento_de: 'avulso' | 'fatura' | null; prestador_id: string | null; foto: string | null; apos_fechamento: boolean
   categoria: { nome: string } | null; cliente: { nome: string } | null
 }
 
@@ -74,10 +74,10 @@ async function buscarCaixa(vanId: string, data: string): Promise<DadosCaixa> {
   let movimentos: Movimento[] = []
   if (caixa) {
     const mv = ok(await b.from('movimento_caixa')
-      .select('id, tipo, valor, hora_celular, descricao, recebimento_de, prestador_id, foto, categoria:categoria_gasto(nome), cliente(nome)')
+      .select('id, tipo, valor, hora_celular, descricao, recebimento_de, prestador_id, foto, apos_fechamento, categoria:categoria_gasto(nome), cliente(nome)')
       .eq('caixa_van_id', caixa.id).order('hora_celular')) as unknown as MovBanco[]
     movimentos = mv.map((m) => ({
-      id: m.id, tipo: m.tipo, valor: Number(m.valor), hora: m.hora_celular,
+      id: m.id, tipo: m.tipo, valor: Number(m.valor), hora: m.hora_celular, aposFechamento: m.apos_fechamento,
       descricao: m.tipo === 'gasto'
         ? [m.categoria?.nome ?? 'Gasto', m.descricao, m.foto ? 'foto do cupom' : null].filter(Boolean).join(' · ')
         : m.tipo === 'recebimento'
@@ -116,17 +116,20 @@ export function assinarCaixa(vanId: string, aoMudar: () => void): () => void {
 
 export type MovimentoAdmin = {
   id: string; tipo: 'gasto' | 'recebimento' | 'vale'; valor: number; hora: string; descricao: string; foto: string | null
+  /** chegou com o caixa já fechado: fora do saldo conferido até reabrir */
+  aposFechamento: boolean
 }
 export type CaixaAdmin = {
   vanId: string; vanNome: string
   caixa: { id: string; saldo_inicial: number; fechado_em: string | null; saldo_conferido: number | null;
-           saldo_calculado: number | null; reposicao: number | null; observacao: string | null } | null
+           saldo_calculado: number | null; reposicao: number | null; observacao: string | null
+           reaberto_em: string | null; motivo_reabertura: string | null } | null
   movimentos: MovimentoAdmin[]
 }
 
 type MovAdminBanco = {
   id: string; tipo: MovimentoAdmin['tipo']; valor: number; hora_celular: string; descricao: string | null; foto: string | null
-  recebimento_de: 'avulso' | 'fatura' | null; caixa_van_id: string
+  apos_fechamento: boolean; recebimento_de: 'avulso' | 'fatura' | null; caixa_van_id: string
   categoria: { nome: string } | null; cliente: { nome: string } | null; prestador: { nome: string } | null
 }
 
@@ -135,14 +138,15 @@ export async function carregarCaixasDoDia(data: string): Promise<CaixaAdmin[]> {
   const b = banco()
   const [vans, caixas] = await Promise.all([
     b.from('van').select('id, nome').eq('ativa', true).order('nome'),
-    b.from('caixa_van').select('id, van_id, saldo_inicial, fechado_em, saldo_conferido, saldo_calculado, reposicao, observacao').eq('data', data),
+    b.from('caixa_van').select('id, van_id, saldo_inicial, fechado_em, saldo_conferido, saldo_calculado, reposicao, observacao, reaberto_em, motivo_reabertura').eq('data', data),
   ])
   const lista = ok<{ id: string; van_id: string; saldo_inicial: number; fechado_em: string | null; saldo_conferido: number | null;
-    saldo_calculado: number | null; reposicao: number | null; observacao: string | null }[]>(caixas)
+    saldo_calculado: number | null; reposicao: number | null; observacao: string | null
+    reaberto_em: string | null; motivo_reabertura: string | null }[]>(caixas)
   const ids = lista.map((c) => c.id)
   const movs = ids.length
     ? ok(await b.from('movimento_caixa')
-      .select('id, tipo, valor, hora_celular, descricao, foto, recebimento_de, caixa_van_id, categoria:categoria_gasto(nome), cliente(nome), prestador(nome)')
+      .select('id, tipo, valor, hora_celular, descricao, foto, apos_fechamento, recebimento_de, caixa_van_id, categoria:categoria_gasto(nome), cliente(nome), prestador(nome)')
       .in('caixa_van_id', ids).order('hora_celular')) as unknown as MovAdminBanco[]
     : []
   const num = (x: number | null) => (x === null ? null : Number(x))
@@ -151,9 +155,10 @@ export async function carregarCaixasDoDia(data: string): Promise<CaixaAdmin[]> {
     return {
       vanId: v.id, vanNome: v.nome,
       caixa: c && { id: c.id, saldo_inicial: Number(c.saldo_inicial), fechado_em: c.fechado_em, saldo_conferido: num(c.saldo_conferido),
-        saldo_calculado: num(c.saldo_calculado), reposicao: num(c.reposicao), observacao: c.observacao },
+        saldo_calculado: num(c.saldo_calculado), reposicao: num(c.reposicao), observacao: c.observacao,
+        reaberto_em: c.reaberto_em, motivo_reabertura: c.motivo_reabertura },
       movimentos: movs.filter((m) => c && m.caixa_van_id === c.id).map((m) => ({
-        id: m.id, tipo: m.tipo, valor: Number(m.valor), hora: m.hora_celular, foto: m.foto,
+        id: m.id, tipo: m.tipo, valor: Number(m.valor), hora: m.hora_celular, foto: m.foto, aposFechamento: m.apos_fechamento,
         descricao: m.tipo === 'gasto'
           ? [m.categoria?.nome ?? 'Gasto', m.descricao].filter(Boolean).join(' · ')
           : m.tipo === 'recebimento'
@@ -175,4 +180,9 @@ export async function fecharCaixa(caixaId: string, saldoConferido: number, repos
   ok(await banco().rpc('fechar_caixa', {
     p_caixa: caixaId, p_saldo_conferido: saldoConferido, p_reposicao: reposicao, p_observacao: observacao,
   }))
+}
+
+/** O Carlos reabre um caixa fechado (motivo obrigatório; fica registrado). */
+export async function reabrirCaixa(caixaId: string, motivo: string): Promise<void> {
+  ok(await banco().rpc('reabrir_caixa', { p_caixa: caixaId, p_motivo: motivo }))
 }

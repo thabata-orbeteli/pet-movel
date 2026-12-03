@@ -13,11 +13,12 @@ const caixas = (fechado = false): dados.CaixaAdmin[] => [
     caixa: {
       id: 'cx1', saldo_inicial: 200, fechado_em: fechado ? '2026-12-03T22:00:00Z' : null,
       saldo_conferido: fechado ? 320 : null, saldo_calculado: fechado ? 330 : null, reposicao: fechado ? 50 : null, observacao: null,
+      reaberto_em: null, motivo_reabertura: null,
     },
     movimentos: [
-      { id: 'm1', tipo: 'gasto', valor: 120, hora: '2026-12-03T11:10:00Z', descricao: 'Gasolina', foto: 'e1/v1/m1.jpg' },
-      { id: 'm2', tipo: 'recebimento', valor: 300, hora: '2026-12-03T12:30:00Z', descricao: 'Recebi · fatura · Priscila', foto: null },
-      { id: 'm3', tipo: 'vale', valor: 50, hora: '2026-12-03T16:00:00Z', descricao: 'Vale · Larissa', foto: null },
+      { id: 'm1', tipo: 'gasto', valor: 120, hora: '2026-12-03T11:10:00Z', descricao: 'Gasolina', foto: 'e1/v1/m1.jpg', aposFechamento: false },
+      { id: 'm2', tipo: 'recebimento', valor: 300, hora: '2026-12-03T12:30:00Z', descricao: 'Recebi · fatura · Priscila', foto: null, aposFechamento: false },
+      { id: 'm3', tipo: 'vale', valor: 50, hora: '2026-12-03T16:00:00Z', descricao: 'Vale · Larissa', foto: null, aposFechamento: false },
     ],
   },
   { vanId: 'v2', vanNome: 'Van 2', caixa: null, movimentos: [] },
@@ -27,6 +28,7 @@ beforeEach(() => {
   vi.resetAllMocks()
   d.carregarCaixasDoDia.mockResolvedValue(caixas())
   d.fecharCaixa.mockResolvedValue()
+  d.reabrirCaixa.mockResolvedValue()
 })
 
 describe('Caixas do dia (admin)', () => {
@@ -68,5 +70,29 @@ describe('Caixas do dia (admin)', () => {
     await u.click(v1.getByRole('button', { name: 'Conferir e fechar' }))
     await u.click(v1.getByRole('button', { name: 'Fechar o caixa do dia' }))
     expect(await v1.findByRole('alert')).toHaveTextContent('Caixa não encontrado ou já fechado')
+  })
+
+  it('movimentos de depois do fechamento aparecem à parte, fora do saldo, e o Carlos reabre com motivo', async () => {
+    const u = userEvent.setup()
+    const fechado = caixas(true)
+    fechado[0].movimentos.push(
+      { id: 'm4', tipo: 'vale', valor: 40, hora: '2026-12-03T23:00:00Z', descricao: 'Vale · Bruno', foto: null, aposFechamento: true },
+    )
+    d.carregarCaixasDoDia.mockResolvedValue(fechado)
+    render(<CaixasDoDia />)
+    const v1 = within(await screen.findByRole('region', { name: 'Van 1' }))
+    const depois = within(v1.getByRole('group', { name: 'Depois do fechamento' }))
+    expect(depois.getByText('Vale · Bruno')).toBeInTheDocument()
+    expect(v1.getByText('Saldo calculado: R$ 330,00')).toBeInTheDocument()
+    expect(v1.getByText(/vales R\$ 50,00/)).toBeInTheDocument()
+
+    await u.click(v1.getByRole('button', { name: 'Reabrir' }))
+    await u.click(v1.getByRole('button', { name: 'Reabrir o caixa' }))
+    expect(v1.getByRole('alert')).toHaveTextContent('Diga o motivo para reabrir.')
+    expect(d.reabrirCaixa).not.toHaveBeenCalled()
+    await u.type(v1.getByLabelText('Motivo para reabrir'), 'vale chegou depois')
+    await u.click(v1.getByRole('button', { name: 'Reabrir o caixa' }))
+    await waitFor(() => expect(d.reabrirCaixa).toHaveBeenCalledWith('cx1', 'vale chegou depois'))
+    expect(d.carregarCaixasDoDia).toHaveBeenCalledTimes(2)
   })
 })

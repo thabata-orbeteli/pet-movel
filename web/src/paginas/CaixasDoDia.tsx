@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import Botao from '../componentes/Botao'
 import CampoDinheiro from '../componentes/CampoDinheiro'
-import { carregarCaixasDoDia, fecharCaixa, linkFoto, type CaixaAdmin } from '../dados/caixa'
+import { carregarCaixasDoDia, fecharCaixa, linkFoto, reabrirCaixa, type CaixaAdmin, type MovimentoAdmin } from '../dados/caixa'
 import { saldo } from '../lib/caixa'
 import { formatarReais } from '../lib/formatos'
 import { hojeSP, horaCurta } from '../lib/van'
@@ -12,6 +12,8 @@ function CaixaDaVan({ c, aoMudar }: { c: CaixaAdmin; aoMudar: () => void }) {
   const [obs, setObs] = useState('')
   const [erro, setErro] = useState<string | null>(null)
   const [fechando, setFechando] = useState(false)
+  const [reabrindo, setReabrindo] = useState(false)
+  const [motivo, setMotivo] = useState('')
 
   if (!c.caixa) {
     return (
@@ -22,8 +24,10 @@ function CaixaDaVan({ c, aoMudar }: { c: CaixaAdmin; aoMudar: () => void }) {
     )
   }
   const cx = c.caixa
-  const calculado = saldo(cx.saldo_inicial, c.movimentos)
-  const soma = (t: string) => c.movimentos.filter((m) => m.tipo === t).reduce((s, m) => s + m.valor, 0)
+  const noCaixa = c.movimentos.filter((m) => !m.aposFechamento)
+  const depois = c.movimentos.filter((m) => m.aposFechamento)
+  const calculado = saldo(cx.saldo_inicial, noCaixa)
+  const soma = (t: string) => noCaixa.filter((m) => m.tipo === t).reduce((s, m) => s + m.valor, 0)
 
   async function verFoto(caminho: string) {
     try {
@@ -45,6 +49,34 @@ function CaixaDaVan({ c, aoMudar }: { c: CaixaAdmin; aoMudar: () => void }) {
     }
   }
 
+  async function reabrir() {
+    if (!motivo.trim()) { setErro('Diga o motivo para reabrir.'); return }
+    setErro(null)
+    try {
+      await reabrirCaixa(cx.id, motivo.trim())
+      setReabrindo(false)
+      setMotivo('')
+      aoMudar()
+    } catch (e) {
+      setErro((e as Error).message)
+    }
+  }
+
+  const linha = (m: MovimentoAdmin) => (
+    <li key={m.id} className="py-2 flex items-center justify-between gap-2">
+      <div>
+        <p>{m.descricao}</p>
+        <p className="text-sm text-suave">{horaCurta(m.hora)}</p>
+      </div>
+      <div className="flex items-center gap-2">
+        {m.foto && <Botao variante="secundario" className="text-sm" onClick={() => void verFoto(m.foto!)}>Ver cupom</Botao>}
+        <span className={`font-bold whitespace-nowrap ${m.tipo === 'recebimento' ? '' : 'text-erro'}`}>
+          {m.tipo === 'recebimento' ? '+' : '−'} {formatarReais(m.valor)}
+        </span>
+      </div>
+    </li>
+  )
+
   return (
     <section aria-label={c.vanNome} className="rounded-2xl border border-borda bg-white p-4 flex flex-col gap-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -55,22 +87,19 @@ function CaixaDaVan({ c, aoMudar }: { c: CaixaAdmin; aoMudar: () => void }) {
         Emergência {formatarReais(cx.saldo_inicial)} · recebido {formatarReais(soma('recebimento'))} · gasto {formatarReais(soma('gasto'))} · vales {formatarReais(soma('vale'))}
       </p>
       <ul className="flex flex-col divide-y divide-borda">
-        {c.movimentos.map((m) => (
-          <li key={m.id} className="py-2 flex items-center justify-between gap-2">
-            <div>
-              <p>{m.descricao}</p>
-              <p className="text-sm text-suave">{horaCurta(m.hora)}</p>
-            </div>
-            <div className="flex items-center gap-2">
-              {m.foto && <Botao variante="secundario" className="text-sm" onClick={() => void verFoto(m.foto!)}>Ver cupom</Botao>}
-              <span className={`font-bold whitespace-nowrap ${m.tipo === 'recebimento' ? '' : 'text-erro'}`}>
-                {m.tipo === 'recebimento' ? '+' : '−'} {formatarReais(m.valor)}
-              </span>
-            </div>
-          </li>
-        ))}
-        {c.movimentos.length === 0 && <li className="py-2 text-suave">Nenhum movimento.</li>}
+        {noCaixa.map(linha)}
+        {noCaixa.length === 0 && <li className="py-2 text-suave">Nenhum movimento.</li>}
       </ul>
+      {depois.length > 0 && (
+        <div aria-label="Depois do fechamento" role="group" className="rounded-xl border border-erro p-3">
+          <p className="font-bold text-erro">Depois do fechamento ({depois.length}) · fora do saldo conferido</p>
+          <p className="text-sm text-suave">Chegaram com o caixa já fechado. Reabra o caixa para que entrem na conta.</p>
+          <ul className="flex flex-col divide-y divide-borda">{depois.map(linha)}</ul>
+        </div>
+      )}
+      {cx.reaberto_em && (
+        <p className="text-sm text-suave">Reaberto às {horaCurta(cx.reaberto_em)}{cx.motivo_reabertura ? ` · ${cx.motivo_reabertura}` : ''}</p>
+      )}
 
       {cx.fechado_em ? (
         <p role="status" className="rounded-xl bg-[#e9f4ee] p-3 text-[#165d3a] font-semibold">
@@ -80,7 +109,21 @@ function CaixaDaVan({ c, aoMudar }: { c: CaixaAdmin; aoMudar: () => void }) {
           {cx.reposicao ? ` · repôs ${formatarReais(cx.reposicao)}` : ''}
           {cx.observacao ? ` · ${cx.observacao}` : ''}
         </p>
-      ) : fechando ? (
+      ) : null}
+      {cx.fechado_em ? (reabrindo ? (
+        <div className="flex flex-col gap-2 border-t border-borda pt-3">
+          <label className="flex flex-col gap-1">
+            <span className="font-semibold">Motivo para reabrir</span>
+            <input className="campo" value={motivo} onChange={(e) => setMotivo(e.target.value)} />
+          </label>
+          <div className="flex gap-2">
+            <Botao onClick={() => void reabrir()}>Reabrir o caixa</Botao>
+            <Botao variante="secundario" onClick={() => { setReabrindo(false); setErro(null) }}>Voltar</Botao>
+          </div>
+        </div>
+      ) : (
+        <Botao variante="secundario" className="self-start" onClick={() => setReabrindo(true)}>Reabrir</Botao>
+      )) : fechando ? (
         <div className="flex flex-col gap-2 border-t border-borda pt-3">
           <CampoDinheiro rotulo="Dinheiro contado" valor={contado} onChange={setContado} />
           <CampoDinheiro rotulo="Reposição da emergência" valor={reposicao} onChange={setReposicao} />
@@ -97,7 +140,7 @@ function CaixaDaVan({ c, aoMudar }: { c: CaixaAdmin; aoMudar: () => void }) {
           </div>
         </div>
       ) : (
-        <Botao className="self-start" onClick={() => { setContado(calculado); setFechando(true) }}>Conferir e fechar</Botao>
+        <Botao className="self-start" onClick={() => { setContado(calculado); setReposicao(cx.reposicao); setObs(cx.observacao ?? ''); setFechando(true) }}>Conferir e fechar</Botao>
       )}
       {erro && <p role="alert" className="text-erro">{erro}</p>}
     </section>

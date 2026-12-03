@@ -10,6 +10,8 @@ export type Movimento = {
   descricao: string
   /** ainda guardado no celular */
   aEnviar?: boolean
+  /** chegou com o caixa já fechado (o dinheiro está na van; o Carlos confere à parte) */
+  aposFechamento?: boolean
 }
 
 /** Ação do caixa ainda guardada no celular. */

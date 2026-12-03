@@ -14,6 +14,7 @@ import { formatarReais } from '../lib/formatos'
 import { horaCurta } from '../lib/van'
 
 const BOTAO = 'min-h-11 px-4 inline-flex items-center justify-center rounded-lg font-bold'
+const MSG_APOS_FECHAMENTO = 'O caixa do dia já tinha sido fechado pelo Carlos. O lançamento foi guardado e ele foi avisado.'
 type Form = 'gasto' | 'recebi' | 'vale' | null
 
 export default function VanCaixa() {
@@ -64,11 +65,11 @@ export default function VanCaixa() {
           setMensagem(`Valor diferente: esperado ${formatarReais(Number(r.esperado))}, recebido ${formatarReais(Number(acao.args.p_valor))}. O Carlos foi avisado.`)
         } else if (r?.resultado === 'conferir') {
           setMensagem('Recebimento guardado. O Carlos vai conferir o valor.')
-        } else if (r?.resultado === 'recusado') {
-          setMensagem('O caixa de hoje já foi fechado pelo Carlos. Ele foi avisado.')
+        } else if (r?.resultado === 'apos_fechamento') {
+          setMensagem(MSG_APOS_FECHAMENTO)
         }
-      } else if (resposta === 'recusado') {
-        setMensagem('O caixa de hoje já foi fechado pelo Carlos. Ele foi avisado.')
+      } else if (resposta === 'apos_fechamento') {
+        setMensagem(MSG_APOS_FECHAMENTO)
       }
       void carregar()
     })
@@ -230,7 +231,7 @@ export default function VanCaixa() {
               <li key={m.id} className="rounded-xl border border-borda bg-white p-3 flex items-center justify-between gap-2">
                 <div>
                   <p className="font-semibold">{m.descricao}</p>
-                  <p className="text-sm text-suave">{horaCurta(m.hora)}{m.aEnviar ? ' · a enviar' : ''}</p>
+                  <p className="text-sm text-suave">{horaCurta(m.hora)}{m.aEnviar ? ' · a enviar' : ''}{m.aposFechamento ? ' · depois do fechamento' : ''}</p>
                 </div>
                 <span className={`font-bold whitespace-nowrap ${m.tipo === 'recebimento' ? '' : 'text-erro'}`}>
                   {m.tipo === 'recebimento' ? '+' : '−'} {formatarReais(m.valor)}

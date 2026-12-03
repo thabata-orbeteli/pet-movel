@@ -6,6 +6,14 @@ Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. 
 
 ## Nível A
 
+## D-050 · A · 2026-12-03 · R36 Movimento depois do fechamento do caixa
+Dúvida: o que fazer com gasto, recebimento ou vale que chega (ex.: sem sinal) depois que o Carlos fechou o caixa do dia, e como reabrir.
+Escolhi: o movimento é gravado marcado "depois do fechamento", fica fora do saldo conferido e o Carlos recebe um aviso por movimento (com tipo, cliente quando é recebimento, valor e hora). A van vê "O caixa do dia já tinha sido fechado… o lançamento foi guardado"; o saldo mostrado na van ("dinheiro na van") conta esses movimentos, porque o dinheiro está lá. Recebimento depois do fechamento não é comparado com o esperado (a van não vê "valor diferente"; o Carlos confere pelo aviso). Em "Caixas do dia" eles aparecem num bloco à parte, com o botão "Reabrir" (motivo obrigatório; grava quem, quando e por quê). Ao reabrir, os movimentos passam a contar no saldo; contado, reposição e observação anteriores ficam na linha até o novo fechamento (o formulário vem preenchido com a reposição e a observação anteriores) e o fechamento antigo fica no registro de alterações. Qualquer dia pode ser reaberto (trava por mês fechado entra na T45). Junto: `fechar_caixa` agora trava o caixa antes de somar (corrige corrida da 0031 em que um movimento em andamento ficava fora do saldo calculado). Vale e recebimento depois do fechamento continuam valendo para o sábado e para a baixa (T57/T46).
+Alternativa: comparar também o recebimento depois do fechamento; ou reabrir zerando contado e reposição (a reposição do primeiro fechamento faz o contado do segundo diferir do calculado exatamente por esse valor).
+Se estiver errado: mudança pequena em `registrar_recebimento`/`reabrir_caixa` (migration nova) e na tela.
+Arquivos: supabase/migrations/20261203000035_caixa_apos_fechamento.sql, supabase/tests/database/035_caixa_apos_fechamento.test.sql, web/src/paginas/CaixasDoDia.tsx, web/src/paginas/VanCaixa.tsx, web/src/dados/caixa.ts
+Situação: aguardando Thábata
+
 ## D-049 · A · 2026-12-03 · R35 Comissão acompanha a correção da escala
 Dúvida: o que acontece com as comissões já gravadas quando o Carlos corrige a escala depois (ex.: a van avisou "Está diferente").
 Escolhi: ao trocar (ou tirar) a pessoa de banho e tosa de uma van e dia, as comissões automáticas dos atendimentos já finalizados desse dia são refeitas pela escala nova, com o cadastro de hoje (liberações e valores atuais); as que o Carlos definiu ou corrigiu à mão não mudam; comissão de tipo já desativado não é apagada. Tudo fica no registro de alterações e o Carlos recebe um aviso "comissões refeitas" (um por van e dia enquanto não for visto). Trocar o motorista, ou só banhista ↔ tosador da mesma pessoa, não refaz nada. Finalizar e corrigir a escala ao mesmo tempo usam a mesma trava. Na etapa 4, semana já paga não pode ser refeita (anotado na T56/T58).

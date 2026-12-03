@@ -108,11 +108,11 @@ select is((select saldo_calculado from caixa_van where data = priv.hoje() and va
 
 -- caixa fechado recusa movimento
 set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000002","session_id":"e0000000-0000-0000-0000-000000000002"}';
-select is(registrar_gasto(pg_temp.m(7), 10, (select gasolina from _v), now()), 'recusado', 'caixa fechado recusa movimento');
+select is(registrar_gasto(pg_temp.m(7), 10, (select gasolina from _v), now()), 'apos_fechamento', 'caixa fechado: movimento guardado depois do fechamento (R36)');
 select is(registrar_gasto(pg_temp.m(1), 30.5, (select gasolina from _v), now()), 'repetido', 'reenvio de movimento já gravado continua "repetido"');
-select is((select count(*)::int from movimento_caixa), 6, 'a van lê os movimentos do próprio caixa (o recusado não entrou)');
+select is((select count(*)::int from movimento_caixa), 7, 'a van lê os movimentos do próprio caixa (o de depois do fechamento entrou)');
 reset role;
-select is((select count(*)::int from aviso where tipo = 'caixa_fechado'), 1, 'o Carlos é avisado do movimento recusado');
+select is((select count(*)::int from aviso where tipo = 'caixa_fechado'), 1, 'o Carlos é avisado do movimento depois do fechamento');
 
 select * from finish();
 rollback;
