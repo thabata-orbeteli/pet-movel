@@ -195,12 +195,14 @@ export async function listarAvisos(): Promise<AvisoBanco[]> {
     .is('resolvido_em', null).order('created_at', { ascending: false }).limit(100))
 }
 
+/** Marca o aviso como visto; sem outro aviso aberto do atendimento, a etiqueta "conferir" sai (R38). */
 export async function marcarAvisoVisto(id: string): Promise<void> {
-  const b = banco()
-  const usuario = (await b.auth.getSession()).data.session?.user.id
-  if (!usuario) throw new Error('Entre de novo para marcar o aviso.')
-  ok(await b.from('aviso').update({ resolvido_em: new Date().toISOString(), resolvido_por: usuario })
-    .eq('id', id).is('resolvido_em', null))
+  ok(await banco().rpc('resolver_aviso', { p_aviso: id }))
+}
+
+/** "Conferido" no card: marca vistos os avisos do atendimento e tira a etiqueta "conferir". */
+export async function conferirAtendimento(atendimentoId: string): Promise<void> {
+  ok(await banco().rpc('conferir_atendimento', { p_atendimento: atendimentoId }))
 }
 
 /** O Carlos finaliza depois ("esqueceu"): a mesma função da van, com a hora de agora. */

@@ -11,7 +11,7 @@ import Botao from '../componentes/Botao'
 import EditarDia from '../componentes/EditarDia'
 import ListaBusca from '../componentes/ListaBusca'
 import {
-  assinarDia, carregarDia, finalizarPeloCarlos, listarAvisos, marcarAvisoVisto, marcarNaoAtendido, moverAtendimento, mudarSituacao,
+  assinarDia, carregarDia, conferirAtendimento, finalizarPeloCarlos, listarAvisos, marcarAvisoVisto, marcarNaoAtendido, moverAtendimento, mudarSituacao,
   projetarAgenda, salvarEscala, type AvisoBanco, type Dia,
 } from '../dados/planejamento'
 import {
@@ -28,6 +28,7 @@ type Acoes = {
   editar: (a: AtendimentoDia) => void
   finalizar: (a: AtendimentoDia, itensFeitos: string[]) => void
   naoAtendido: (a: AtendimentoDia, motivo: string) => void
+  conferido: (a: AtendimentoDia) => void
 }
 
 const ETIQUETA = 'text-xs font-semibold px-2 py-0.5 rounded-full'
@@ -131,6 +132,9 @@ function Card({ a, posicao, total, mesmaParada, alerta, vans, acoes }: {
           </p>
         )}
         {a.recado_equipe && <p className="text-sm bg-aviso rounded-lg px-2 py-1">Recado da equipe: {a.recado_equipe}</p>}
+        {a.conflito_conferir && (
+          <Botao variante="secundario" className="self-start text-sm" onClick={() => acoes.conferido(a)}>Conferido</Botao>
+        )}
         <div className="flex flex-wrap gap-1">
           {!cancelado && (
             <>
@@ -417,6 +421,7 @@ export default function Planejamento() {
     },
     finalizar: (a, itens) => void agir(() => finalizarPeloCarlos(a.id, itens)),
     naoAtendido: (a, motivo) => void agir(() => marcarNaoAtendido(a.id, motivo)),
+    conferido: (a) => void agir(() => conferirAtendimento(a.id)),
   }
 
   const sensores = useSensors(

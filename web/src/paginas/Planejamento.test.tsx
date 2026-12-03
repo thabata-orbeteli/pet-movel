@@ -321,3 +321,23 @@ describe('Não atendido (R31)', () => {
     await waitFor(() => expect(m.marcarNaoAtendido).toHaveBeenCalledWith('a1', 'Ninguém em casa'))
   })
 })
+
+describe('Etiqueta "conferir" (R38)', () => {
+  it('"Conferido" no card chama o banco; sem a etiqueta não há botão', async () => {
+    const u = userEvent.setup()
+    m.conferirAtendimento.mockResolvedValue()
+    m.carregarDia.mockResolvedValue(dia({
+      atendimentos: [
+        at('a1', 'v1', 1, cli('Priscila', '622'), { conflito_conferir: true }),
+        at('a2', 'v1', 2, cli('Bruno', '101')),
+      ],
+    }))
+    abrir()
+    const card = within(await screen.findByRole('listitem', { name: 'Swiss Park L 622 · Priscila' }))
+    expect(card.getByText('conferir')).toBeInTheDocument()
+    await u.click(card.getByRole('button', { name: 'Conferido' }))
+    await waitFor(() => expect(m.conferirAtendimento).toHaveBeenCalledWith('a1'))
+    const outro = within(screen.getByRole('listitem', { name: 'Swiss Park L 101 · Bruno' }))
+    expect(outro.queryByRole('button', { name: 'Conferido' })).not.toBeInTheDocument()
+  })
+})
