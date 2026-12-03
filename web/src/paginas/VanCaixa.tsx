@@ -159,6 +159,7 @@ export default function VanCaixa() {
       {erro && <p role="alert" className="text-erro font-bold">{erro}</p>}
       {mensagem && <p role="status" className="rounded-lg bg-aviso p-3 font-bold">{mensagem}</p>}
       <NaoAceitas acoes={pendentes} funcoes={FUNCOES_CAIXA} />
+      {dados?.semSinal && <p role="status" aria-label="Sem sinal" className="rounded-lg bg-aviso p-3 text-sm font-bold">Sem sinal · mostrando o caixa guardado no celular</p>}
 
       {dados && !aberto && (
         <section aria-label="Abrir o caixa" className="rounded-xl border border-borda bg-white p-4 flex flex-col gap-3">

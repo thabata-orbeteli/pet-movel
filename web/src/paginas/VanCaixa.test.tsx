@@ -116,3 +116,23 @@ describe('Caixa da van', () => {
     expect(screen.queryByRole('button', { name: '− Gastei' })).not.toBeInTheDocument()
   })
 })
+
+describe('Caixa sem sinal (R34)', () => {
+  it('abre e lança com o que está guardado no celular', async () => {
+    const u = userEvent.setup()
+    d.carregarCaixa.mockResolvedValue({ ...base({ caixa: null, movimentos: [] }), semSinal: true })
+    abrir()
+    expect(await screen.findByRole('status', { name: 'Sem sinal' })).toBeInTheDocument()
+    const sec = within(screen.getByRole('region', { name: 'Abrir o caixa' }))
+    await u.type(sec.getByLabelText('Emergência'), '100')
+    await u.click(sec.getByRole('button', { name: 'Abrir o caixa' }))
+    await u.click(await screen.findByRole('button', { name: '− Gastei' }))
+    const f = within(screen.getByRole('region', { name: 'Gastei' }))
+    await u.click(f.getByRole('combobox', { name: 'Categoria' }))
+    await u.click(f.getByRole('option', { name: 'Gasolina' }))
+    await u.type(f.getByLabelText('Valor'), '10')
+    await u.click(f.getByRole('button', { name: 'Guardar' }))
+    expect(await screen.findByText(/a enviar/)).toBeInTheDocument()
+    expect(within(screen.getByRole('region', { name: 'Saldo' })).getByText('R$ 90,00')).toBeInTheDocument()
+  })
+})

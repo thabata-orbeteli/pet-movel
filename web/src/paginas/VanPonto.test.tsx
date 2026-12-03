@@ -58,3 +58,14 @@ describe('Ponto na van', () => {
     expect(screen.getByText('Não está na escala desta van hoje: o Carlos vai ser avisado.')).toBeInTheDocument()
   })
 })
+
+describe('Ponto sem sinal (R34)', () => {
+  it('os quatro botões funcionam com as pessoas guardadas', async () => {
+    const u = userEvent.setup()
+    d.carregarPonto.mockResolvedValue({ pessoas: [{ id: 'b', nome: 'José Bispo', na_escala: true }], hoje: {}, semSinal: true })
+    render(<VanPonto />)
+    expect(await screen.findByText(/Sem sinal · as marcações ficam guardadas/)).toBeInTheDocument()
+    await u.click(screen.getByRole('button', { name: /^Entrada/ }))
+    await waitFor(() => expect(screen.getByRole('button', { name: /^Entrada/ })).toHaveTextContent(/a enviar/))
+  })
+})

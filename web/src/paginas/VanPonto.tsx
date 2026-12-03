@@ -21,7 +21,7 @@ export default function VanPonto() {
 
   const carregar = useCallback(async () => {
     try {
-      setDados(await carregarPonto())
+      setDados(await carregarPonto(hoje))
       setErro(null)
     } catch (e) {
       setErro((e as Error).message)
@@ -68,6 +68,7 @@ export default function VanPonto() {
       <h1 className="font-titulo font-bold text-2xl uppercase">Ponto{nome ? ` do ${nome}` : ''}</h1>
       {erro && <p role="alert" className="text-erro font-bold">{erro}</p>}
       <NaoAceitas acoes={pendentes} funcoes={['bater_ponto']} />
+      {dados?.semSinal && <p role="status" className="rounded-lg bg-aviso p-3 text-sm font-bold">Sem sinal · as marcações ficam guardadas e vão quando o sinal voltar</p>}
       {dados && dados.pessoas.length === 0 && <p>Ninguém desta empresa marca ponto por hora.</p>}
       {dados && dados.pessoas.length > 0 && (
         <ListaBusca rotulo="Quem está marcando" opcoes={dados.pessoas.map((p) => ({ valor: p.id, rotulo: p.nome, detalhe: p.na_escala ? 'na escala desta van' : undefined }))}

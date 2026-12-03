@@ -1,4 +1,5 @@
 import { mensagemErro } from '../lib/erros'
+import { guardarLista, lerLista } from '../lib/fila'
 import { supabase } from '../lib/supabase'
 import type { CaixaVan, Movimento } from '../lib/caixa'
 
@@ -21,6 +22,8 @@ export type DadosCaixa = {
   equipe: Opcao[]
   /** atendimento de hoje → cliente (para o "Recebi" que vem da lista do dia) */
   clienteDoAtendimento: Record<string, string>
+  /** sem sinal: mostrando o que foi guardado no celular */
+  semSinal?: boolean
 }
 
 type MovBanco = {
@@ -29,8 +32,36 @@ type MovBanco = {
   categoria: { nome: string } | null; cliente: { nome: string } | null
 }
 
-/** Caixa de hoje da van, movimentos e listas para os formulários. Nenhum preço de serviço. */
+/**
+ * Caixa de hoje da van, movimentos e listas para os formulários. Nenhum preço de serviço.
+ * Com sinal: guarda no celular. Sem sinal: devolve o guardado (marcado "sem sinal"), ou um caixa vazio
+ * do dia (as listas vazias ainda deixam abrir o caixa e lançar pela fila).
+ */
 export async function carregarCaixa(vanId: string, data: string): Promise<DadosCaixa> {
+  const chave = `caixa:${vanId}:${data}`
+  try {
+    const d = await buscarCaixa(vanId, data)
+    try {
+      await guardarLista(chave, d)
+      await guardarLista(`caixa:listas:${vanId}`, { categorias: d.categorias, equipe: d.equipe })
+    } catch { /* sem espaço no celular */ }
+    return d
+  } catch (e) {
+    let g: { dados: DadosCaixa } | null = null
+    try { g = await lerLista<DadosCaixa>(chave) } catch { /* sem IndexedDB */ }
+    if (g) return { ...g.dados, semSinal: true }
+    // dia novo sem nada guardado: usa as listas do último dia guardado, sem caixa
+    let listas: { dados: { categorias: Opcao[]; equipe: Opcao[] } } | null = null
+    try { listas = await lerLista(`caixa:listas:${vanId}`) } catch { /* sem IndexedDB */ }
+    if (listas) {
+      return { caixa: null, movimentos: [], categorias: listas.dados.categorias, clientes: [], equipe: listas.dados.equipe,
+        clienteDoAtendimento: {}, semSinal: true }
+    }
+    throw e
+  }
+}
+
+async function buscarCaixa(vanId: string, data: string): Promise<DadosCaixa> {
   const b = banco()
   const [cx, cat, at, eq] = await Promise.all([
     b.from('caixa_van').select('id, data, saldo_inicial, fechado_em').eq('van_id', vanId).eq('data', data).maybeSingle(),
