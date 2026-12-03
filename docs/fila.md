@@ -14,7 +14,7 @@ Status: `pendente` · `em andamento AAAA-MM-DD HH:MM` · `feita` · `bloqueada: 
 | R06 | feita | — | Sonnet | Editar cliente e condomínio migrados com pendências: com `completar_endereco` ou sem contatos, salva com aviso "falta completar"; cliente novo mantém a regra; filtro "com pendência" na lista | Testes |
 | R07 | feita | — | Opus | Principal garantido no banco: `salvar_cliente` promove o primeiro contato do papel a principal se não houver | pgTAP |
 | R08 | pendente | — | Sonnet | Listas grandes paginadas (clientes, preços próprios, preços de raça passam de 1000 linhas) | Teste com mais de 1000 itens no banco simulado |
-| R09 | pendente | — | Opus | Encerrar preço exclusivo de raça a partir de uma data; `preco_vigente` respeita | pgTAP |
+| R09 | em andamento 2026-12-03 02:55 | — | Opus | Encerrar preço exclusivo de raça a partir de uma data; `preco_vigente` respeita | pgTAP |
 | R10 | pendente | — | Opus | Log de acessos com autor (alterações pela Edge Function saem sem `usuario_id`) | pgTAP: log de `usuario` tem o admin que fez |
 | R11 | feita | — | Sonnet | Mensagens de erro por contexto (23514 sempre falava em CEP; textos em inglês chegavam à tela) | Teste de `mensagemErro` |
 | R12 | feita | — | Sonnet | `CampoDinheiro` esvazia ao receber `valor = null` de fora (formulários de preço não limpavam) | Teste |
