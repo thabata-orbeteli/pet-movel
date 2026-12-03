@@ -6,6 +6,14 @@ Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. 
 
 ## Nível A
 
+## D-025 · A · 2026-12-03 · R26 Cliente com duas posições no mesmo dia
+Dúvida: quando o cliente tem duas posições-padrão que caem no mesmo dia (ex.: banho semanal na terça e tosa mensal na terça), a projeção criava dois atendimentos se rodasse tudo junto e um só (sem os itens da segunda) se rodasse uma posição por vez.
+Escolhi: um atendimento por cliente e dia, com os pets e serviços de todas as posições que caem no dia. Van, ordem e janela vêm da posição com menor número na lista (empate: a de menor id) quando o dia é criado. Nos dias que ninguém mexeu, a projeção mantém os pets e serviços iguais aos das posições (tira o que nenhuma posição tem mais, põe o que falta; o "a mais" da van não é mexido). Encerrar ou mudar uma das posições tira só os itens dela; se a posição "dona" do dia sai, o dia continua com a outra. Dia que você mexeu, já começado ou avulso não muda.
+Alternativa: um atendimento por cliente, dia e van (duas posições em vans diferentes no mesmo dia virariam dois atendimentos).
+Se estiver errado: migration nova trocando `projetar_agenda` e `priv.refazer_dias`; ainda não há agenda real migrada.
+Arquivos: supabase/migrations/20261203000021_projecao_um_por_dia.sql, supabase/tests/database/022_projecao_um_por_dia.test.sql
+Situação: aguardando Thábata
+
 ## D-021 · A · 2026-12-03 · R22 Mapa da AGENDA (texto → cliente)
 Dúvida: na planilha real o texto da célula do mesmo cliente muda entre as semanas ("LIFE T4 274 13:30 / 15:30" e "LIFE T4 274 14:30 / 15:30"; "F344 1" e "F344 4"; "JD STELLA 1" e "JD STELLA 2") e cada texto virava um cliente. Também não estava claro o que é o número solto no fim.
 Escolhi: a migração passa a ter duas passadas. A primeira gera `mapa_agenda.csv` (texto → cliente, nº de pets, restrição de horário, sugestões de "mesmo cliente que…") para você e o Carlos editarem; só a segunda, com `--mapa`, gera o SQL. Na sugestão: horários saem do nome para a restrição de horário do cliente; número solto de 1 algarismo (não colado a uma letra de bloco) é nº de pets; números de 2 ou mais algarismos ficam no nome (apartamento). Textos que ficam iguais depois disso já vêm com o mesmo cliente (juntados) e aparecem na conferência; parecidos (mesmo apartamento, ou um nome contido no outro) aparecem como sugestão, sem juntar. Na planilha real: 128 textos → 123 clientes sugeridos; 5 pares juntados (Cerâmica N14, F344, I 378, Jd Stella, Life T4 274). Cliente que, depois de juntar, cai em duas vans no mesmo dia vai para a conferência (aconteceu com "Cerâmica N14" na quinta: falta juntar "N14 1" no mapa).
@@ -64,6 +72,14 @@ Arquivos: supabase/migrations/20261202000004_decisoes_0212.sql, supabase/tests/d
 Situação: aguardando Thábata
 
 ## Nível B
+
+## D-026 · B · 2026-12-03 · R25 Gravações do planejamento numa transação
+Dúvida: regras não descritas ao passar avulso, encaixe e escala para funções do banco.
+Escolhi: `criar_atendimento` aceita dia no passado (para registrar um avulso esquecido), mas exige pets do próprio cliente e van ativa; `encaixar_pedido` recusa pedido que não está aberto ("Este pedido já foi encaixado ou cancelado"); `salvar_escala` manteve as regras de antes (a pessoa sai da outra van do dia; motorista no lugar de banho e tosa entra como banhista; trocar apaga a confirmação). A regra nova "pedido encaixado ⇔ aponta para atendimento ou posição" vale para todos os pedidos; se o banco online já tiver algum pedido antigo fora da regra, a migration não falha e a regra passa a valer para os novos e alterados.
+Alternativa: recusar avulso em dia passado.
+Se estiver errado: migration nova em cima de supabase/migrations/20261203000020_gravacoes_transacao.sql.
+Arquivos: supabase/migrations/20261203000020_gravacoes_transacao.sql, supabase/tests/database/021_gravacoes_transacao.test.sql, web/src/dados/planejamento.ts, web/src/dados/encaixe.ts
+Situação: aguardando Thábata
 
 ## D-024 · B · 2026-12-03 · R24 "Editar este dia" no planejamento
 Dúvida: detalhes não descritos de reagendar um dia.
