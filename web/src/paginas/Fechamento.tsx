@@ -88,6 +88,7 @@ export default function Fechamento() {
           <p className="text-sm text-suave">Mês do calendário · do dia 1 ao último dia</p>
           <h1 className="font-titulo font-bold text-3xl uppercase">Fechamento de {rotuloMes(mes)}</h1>
         </div>
+        <Link to={`/admin/cobrancas?mes=${mes.slice(0, 7)}`} className="botao-principal">Enviar cobranças</Link>
         <label className="flex flex-col gap-1">
           <span className="text-sm font-semibold">Mês</span>
           <input type="month" className="campo" value={mes.slice(0, 7)} max={mesAtual.slice(0, 7)}

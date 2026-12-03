@@ -241,6 +241,14 @@ Situação: aguardando Thábata
 
 ## Nível B
 
+## D-071 · B · 2026-12-03 · T55 Tela "Enviar cobranças"
+Dúvida: detalhes da tela não descritos.
+Escolhi: `/admin/cobrancas?mes=AAAA-MM`, aberta pelo botão "Enviar cobranças" do Fechamento (sem mês, o anterior). Lista as faturas do mês com saldo em aberto (o mesmo valor da página da fatura), não bloqueadas, ainda não enviadas ou marcadas "reenviar", uma por vez ("1 de N"), com o texto pronto editável; "Abrir no WhatsApp" abre o contato pagador principal com o texto; "Enviei · próxima" grava como enviada com o total e o saldo anterior do texto; "Pular esta" só passa para a próxima nesta rodada (ao abrir de novo, ela volta). Sem pagador principal com WhatsApp: em "Pendências", com link para o cliente. Saudação "Boa tarde" com o primeiro nome do pagador principal.
+Alternativa: guardar os pulados; marcar enviada ao tocar "Abrir no WhatsApp".
+Se estiver errado: só `web/src/paginas/EnviarCobrancas.tsx`.
+Arquivos: web/src/paginas/EnviarCobrancas.tsx, web/src/dados/cobranca.ts, web/src/paginas/Fechamento.tsx, teste
+Situação: aguardando Thábata
+
 ## D-070 · B · 2026-12-03 · T54 Texto da cobrança
 Dúvida: detalhes do texto não descritos no modelo do requisito.
 Escolhi: uma linha por dia de atendimento, "DD/MM · Pet (serviço, serviço) · Pet (serviço)", serviços em minúsculas; mês do título em maiúsculas (NOVEMBRO); "Total" = o que falta pagar (saldo anterior + total do mês − o que já foi pago), porque é o valor do Pix da página; "Saldo de {mês anterior}" só quando positivo e "Crédito de {mês anterior}" quando negativo. Saudação sempre "Boa tarde" (o Carlos pode editar o texto antes de enviar, T55). Fila: só a fatura mais recente de cada cliente, com saldo, não bloqueada, ainda não enviada ou marcada "reenviar"; sem pagador principal com WhatsApp vai para "pendências".
