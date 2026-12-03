@@ -1,0 +1,87 @@
+import { formatarReais } from './formatos'
+
+export type Divisao = 'todas' | 'uma' | 'duas' | 'por_van'
+export type TipoLancamento = 'despesa' | 'receita'
+
+export const ROTULO_DIVISAO: Record<Divisao, string> = {
+  todas: 'Todas as vans igualmente',
+  uma: 'Uma van',
+  duas: 'Duas vans igualmente',
+  por_van: 'Valor por van',
+}
+
+export type FormLancamento = {
+  tipo: TipoLancamento
+  data: string
+  categoria: string | null
+  descricao: string
+  valor: number | null
+  divisao: Divisao
+  /** vans escolhidas em "uma" (1) e "duas" (2) */
+  vans: (string | null)[]
+  /** valor de cada van em "valor por van" */
+  valoresPorVan: Record<string, number | null>
+  parcelas: number
+}
+
+/** O que `salvar_lancamento` recebe */
+export type EnvioLancamento = {
+  p_data: string
+  p_mes: string
+  p_categoria: string | null
+  p_descricao: string | null
+  p_valor: number
+  p_divisao: Divisao
+  p_vans: string[] | null
+  p_valores: number[] | null
+  p_tipo: TipoLancamento
+  p_parcelas: number
+}
+
+const centavos = (v: number) => Math.round(v * 100)
+
+/** Confere o formulário e monta a chamada; ou devolve o erro em português. */
+export function montarEnvio(f: FormLancamento, mes: string): EnvioLancamento | { erro: string } {
+  if (!f.data) return { erro: 'Diga a data' }
+  if (f.tipo === 'despesa' && !f.categoria) return { erro: 'Escolha a categoria' }
+  if (f.valor == null || Number.isNaN(f.valor) || f.valor <= 0) return { erro: 'Diga o valor' }
+  if (!Number.isInteger(f.parcelas) || f.parcelas < 1 || f.parcelas > 24) return { erro: 'Parcelas: de 1 a 24' }
+  let vans: string[] | null = null
+  let valores: number[] | null = null
+  if (f.divisao === 'uma' || f.divisao === 'duas') {
+    const n = f.divisao === 'uma' ? 1 : 2
+    const escolhidas = f.vans.slice(0, n).filter((v): v is string => !!v)
+    if (escolhidas.length !== n) return { erro: n === 1 ? 'Escolha a van' : 'Escolha as duas vans' }
+    if (new Set(escolhidas).size !== n) return { erro: 'Escolha duas vans diferentes' }
+    vans = escolhidas
+  } else if (f.divisao === 'por_van') {
+    const linhas = Object.entries(f.valoresPorVan).filter(([, v]) => v != null && v > 0) as [string, number][]
+    if (linhas.length === 0) return { erro: 'Diga o valor de cada van' }
+    const soma = linhas.reduce((s, [, v]) => s + centavos(v), 0)
+    if (soma !== centavos(f.valor)) {
+      return { erro: `Os valores por van somam ${formatarReais(soma / 100)}, diferente do total ${formatarReais(f.valor)}` }
+    }
+    vans = linhas.map(([id]) => id)
+    valores = linhas.map(([, v]) => v)
+  }
+  return {
+    p_data: f.data, p_mes: mes, p_categoria: f.categoria, p_descricao: f.descricao.trim() || null, p_valor: f.valor,
+    p_divisao: f.divisao, p_vans: vans, p_valores: valores, p_tipo: f.tipo, p_parcelas: f.parcelas,
+  }
+}
+
+/** "2/4" para parcela; vazio para lançamento único */
+export function rotuloParcela(numero: number | null, total: number | null): string {
+  return numero && total ? `${numero}/${total}` : ''
+}
+
+export type LinhaVan = { van_id: string; valor: number }
+
+/** Soma por van (em centavos, sem erro de arredondamento) */
+export function somarPorVan(linhas: LinhaVan[]): Record<string, number> {
+  const c: Record<string, number> = {}
+  for (const l of linhas) c[l.van_id] = (c[l.van_id] ?? 0) + centavos(l.valor)
+  return Object.fromEntries(Object.entries(c).map(([k, v]) => [k, v / 100]))
+}
+
+export const PEDE_REFERENCIA = 'Digite o faturamento de referência de cada van'

@@ -1,0 +1,334 @@
+import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
+import { Link, useSearchParams } from 'react-router'
+import Botao from '../componentes/Botao'
+import CampoDinheiro from '../componentes/CampoDinheiro'
+import ListaBusca from '../componentes/ListaBusca'
+import {
+  apagarLancamento, carregarDespesas, definirFaturamentoReferencia, salvarLancamento, type DespesasDoMes, type Lancamento,
+} from '../dados/despesas'
+import {
+  montarEnvio, PEDE_REFERENCIA, ROTULO_DIVISAO, rotuloParcela, somarPorVan, type Divisao, type FormLancamento,
+} from '../lib/despesas'
+import { inicioMes, rotuloMes, somarMeses } from '../lib/fechamento'
+import { formatarReais } from '../lib/formatos'
+import { hojeSP } from '../lib/van'
+
+const diaMes = (data: string) => `${data.slice(8, 10)}/${data.slice(5, 7)}`
+
+function formVazio(mes: string): FormLancamento {
+  const hoje = hojeSP()
+  return {
+    tipo: 'despesa', data: inicioMes(hoje) === mes ? hoje : mes, categoria: null, descricao: '', valor: null,
+    divisao: 'todas', vans: [null, null], valoresPorVan: {}, parcelas: 1,
+  }
+}
+
+function NovoLancamento({ mes, d, aoSalvar, aoVoltar }: {
+  mes: string; d: DespesasDoMes; aoSalvar: () => void; aoVoltar: () => void
+}) {
+  const [f, setF] = useState<FormLancamento>(() => formVazio(mes))
+  const [erro, setErro] = useState<string | null>(null)
+  const [salvando, setSalvando] = useState(false)
+  const [referencia, setReferencia] = useState<Record<string, number | null> | null>(null)
+  const ativas = d.vans.filter((v) => v.ativa)
+  const opcoesVan = ativas.map((v) => ({ valor: v.id, rotulo: v.nome }))
+  const opcoesCategoria = d.categorias.filter((c) => c.ativa && c.uso !== 'van').map((c) => ({ valor: c.id, rotulo: c.nome }))
+  const ehDas = d.categorias.find((c) => c.id === f.categoria)?.codigo === 'das'
+
+  async function salvar() {
+    // o DAS é dividido pelo banco (faturamento do mês anterior) e não se parcela
+    const envio = montarEnvio(ehDas ? { ...f, divisao: 'todas', parcelas: 1 } : f, mes)
+    if ('erro' in envio) { setErro(envio.erro); return }
+    setErro(null)
+    setSalvando(true)
+    try {
+      if (referencia) {
+        for (const v of ativas) {
+          const valor = referencia[v.id]
+          if (valor == null || Number.isNaN(valor)) throw new Error(`Diga o faturamento de referência da ${v.nome}`)
+          await definirFaturamentoReferencia(mes, v.id, valor)
+        }
+      }
+      await salvarLancamento(envio)
+      aoSalvar()
+    } catch (e) {
+      const msg = (e as Error).message
+      if (msg === PEDE_REFERENCIA && !referencia) setReferencia({})
+      setErro(msg)
+    } finally {
+      setSalvando(false)
+    }
+  }
+
+  const escolherVan = (i: number, v: string | null) => setF({ ...f, vans: f.vans.map((x, k) => (k === i ? v : x)) })
+
+  return (
+    <fieldset className="border rounded p-4 flex flex-col gap-3" aria-label="Novo lançamento">
+      <div className="flex gap-4" role="radiogroup" aria-label="Tipo">
+        {(['despesa', 'receita'] as const).map((t) => (
+          <label key={t} className="flex items-center gap-2 min-h-11">
+            <input type="radio" name="tipo" checked={f.tipo === t} onChange={() => setF({ ...f, tipo: t, parcelas: 1 })} />
+            {t === 'despesa' ? 'Despesa' : 'Receita avulsa'}
+          </label>
+        ))}
+      </div>
+      <label className="flex flex-col gap-1">
+        <span className="font-semibold">Data</span>
+        <input type="date" className="campo" value={f.data} onChange={(e) => setF({ ...f, data: e.target.value })} />
+      </label>
+      <ListaBusca rotulo={f.tipo === 'despesa' ? 'Categoria' : 'Categoria (opcional)'} opcoes={opcoesCategoria} valor={f.categoria}
+        onChange={(v) => { setF({ ...f, categoria: v }); setReferencia(null) }} obrigatorio={f.tipo === 'despesa'} />
+      <label className="flex flex-col gap-1">
+        <span className="font-semibold">Descrição</span>
+        <input className="campo" value={f.descricao} maxLength={300} placeholder="Fornecedor, o que foi"
+          onChange={(e) => setF({ ...f, descricao: e.target.value })} />
+      </label>
+      <CampoDinheiro rotulo="Valor" valor={f.valor} onChange={(v) => setF({ ...f, valor: v })} />
+
+      {ehDas ? (
+        <p className="text-sm">O DAS é dividido entre as vans pelo faturamento de cada uma no mês anterior.</p>
+      ) : (
+        <>
+          <div className="flex flex-col gap-1" role="radiogroup" aria-label="Divisão">
+            <span className="font-semibold">Divisão</span>
+            {(Object.keys(ROTULO_DIVISAO) as Divisao[]).map((dv) => (
+              <label key={dv} className="flex items-center gap-2 min-h-11">
+                <input type="radio" name="divisao" checked={f.divisao === dv} onChange={() => setF({ ...f, divisao: dv })} />
+                {dv === 'todas' ? `${ROTULO_DIVISAO.todas} (${ativas.length})` : ROTULO_DIVISAO[dv]}
+              </label>
+            ))}
+          </div>
+          {(f.divisao === 'uma' || f.divisao === 'duas') && (
+            <div className="grid gap-3 sm:grid-cols-2">
+              <ListaBusca rotulo={f.divisao === 'uma' ? 'Van' : 'Primeira van'} opcoes={opcoesVan} valor={f.vans[0]}
+                onChange={(v) => escolherVan(0, v)} obrigatorio />
+              {f.divisao === 'duas' && (
+                <ListaBusca rotulo="Segunda van" opcoes={opcoesVan} valor={f.vans[1]} onChange={(v) => escolherVan(1, v)} obrigatorio />
+              )}
+            </div>
+          )}
+          {f.divisao === 'por_van' && (
+            <div className="grid gap-3 sm:grid-cols-3">
+              {ativas.map((v) => (
+                <CampoDinheiro key={v.id} rotulo={`Valor da ${v.nome}`} valor={f.valoresPorVan[v.id] ?? null}
+                  onChange={(x) => setF({ ...f, valoresPorVan: { ...f.valoresPorVan, [v.id]: x } })} />
+              ))}
+            </div>
+          )}
+          {f.tipo === 'despesa' && (
+            <label className="flex flex-col gap-1 max-w-40">
+              <span className="font-semibold">Parcelas</span>
+              <input type="number" className="campo" min={1} max={24} value={f.parcelas}
+                onChange={(e) => setF({ ...f, parcelas: parseInt(e.target.value, 10) || 0 })} />
+            </label>
+          )}
+        </>
+      )}
+
+      {referencia && (
+        <div className="border-2 border-amarelo rounded p-3 flex flex-col gap-2" role="group" aria-label="Faturamento de referência">
+          <p className="font-semibold">O mês anterior não tem faturamento no sistema. Digite o faturamento de referência de cada van
+            ({rotuloMes(somarMeses(mes, -1))}); ele divide o DAS.</p>
+          <div className="grid gap-3 sm:grid-cols-3">
+            {ativas.map((v) => (
+              <CampoDinheiro key={v.id} rotulo={`Faturamento da ${v.nome}`} valor={referencia[v.id] ?? null}
+                onChange={(x) => setReferencia({ ...referencia, [v.id]: x })} />
+            ))}
+          </div>
+        </div>
+      )}
+
+      {erro && <p role="alert" className="text-red-700 font-semibold">{erro}</p>}
+      <div className="flex gap-2">
+        <Botao onClick={salvar} disabled={salvando}>{referencia ? 'Salvar referência e lançar' : 'Salvar'}</Botao>
+        <Botao variante="secundario" onClick={aoVoltar}>Voltar</Botao>
+      </div>
+    </fieldset>
+  )
+}
+
+function Apagar({ l, aoApagar, aoVoltar }: { l: Lancamento; aoApagar: () => void; aoVoltar: () => void }) {
+  const [motivo, setMotivo] = useState('')
+  const [seguintes, setSeguintes] = useState(false)
+  const [erro, setErro] = useState<string | null>(null)
+  async function apagar() {
+    if (!motivo.trim()) { setErro('Diga o motivo'); return }
+    try {
+      await apagarLancamento(l.id, motivo.trim(), seguintes)
+      aoApagar()
+    } catch (e) {
+      setErro((e as Error).message)
+    }
+  }
+  return (
+    <div className="flex flex-col gap-2 p-2 bg-gray-50" role="group" aria-label={`Apagar ${l.descricao ?? 'lançamento'}`}>
+      <label className="flex flex-col gap-1">
+        <span className="text-sm font-semibold">Motivo</span>
+        <input className="campo" value={motivo} maxLength={300} onChange={(e) => setMotivo(e.target.value)} />
+      </label>
+      {l.parcela_total && (
+        <label className="flex items-center gap-2 min-h-11">
+          <input type="checkbox" checked={seguintes} onChange={(e) => setSeguintes(e.target.checked)} />
+          Apagar esta e as seguintes
+        </label>
+      )}
+      {erro && <p role="alert" className="text-red-700 font-semibold">{erro}</p>}
+      <div className="flex gap-2">
+        <Botao onClick={apagar}>Confirmar</Botao>
+        <Botao variante="secundario" onClick={aoVoltar}>Voltar</Botao>
+      </div>
+    </div>
+  )
+}
+
+export default function Despesas() {
+  const [params, setParams] = useSearchParams()
+  const mesAtual = inicioMes(hojeSP())
+  const pedido = params.get('mes') ?? ''
+  const mes = /^\d{4}-\d{2}$/.test(pedido) ? `${pedido}-01` : mesAtual
+  const [d, setD] = useState<DespesasDoMes | null>(null)
+  const [erro, setErro] = useState<string | null>(null)
+  const [novo, setNovo] = useState(false)
+  const [apagando, setApagando] = useState<string | null>(null)
+
+  const carregar = useCallback(async () => {
+    try {
+      setD(await carregarDespesas(mes))
+      setErro(null)
+    } catch (e) {
+      setErro((e as Error).message)
+    }
+  }, [mes])
+  useEffect(() => { setD(null); setNovo(false); setApagando(null); void carregar() }, [carregar])
+
+  const nomeCategoria = useMemo(() => new Map((d?.categorias ?? []).map((c) => [c.id, c.nome])), [d])
+  const vansColunas = useMemo(() => {
+    if (!d) return []
+    const usadas = new Set([...d.lancamentos.flatMap((l) => l.rateio.map((r) => r.van_id)), ...d.gastosCaixa.map((g) => g.van_id)])
+    return d.vans.filter((v) => v.ativa || usadas.has(v.id))
+  }, [d])
+
+  const totais = useMemo(() => {
+    if (!d) return null
+    const despesas = somarPorVan(d.lancamentos.filter((l) => l.tipo === 'despesa').flatMap((l) => l.rateio))
+    const caixa = somarPorVan(d.gastosCaixa)
+    const receitas = somarPorVan(d.lancamentos.filter((l) => l.tipo === 'receita').flatMap((l) => l.rateio))
+    return { despesas, caixa, receitas }
+  }, [d])
+
+  return (
+    <main className="p-4 flex flex-col gap-4 max-w-6xl">
+      <div className="flex flex-wrap items-end gap-4 justify-between">
+        <div>
+          <p className="text-sm text-suave">Mês de referência</p>
+          <h1 className="font-titulo font-bold text-3xl uppercase">Despesas de {rotuloMes(mes)}</h1>
+        </div>
+        <label className="flex flex-col gap-1">
+          <span className="text-sm font-semibold">Mês</span>
+          <input type="month" className="campo" value={mes.slice(0, 7)}
+            onChange={(e) => { if (e.target.value) setParams({ mes: e.target.value }) }} />
+        </label>
+      </div>
+
+      {erro && <p role="alert" className="text-red-700 font-semibold">{erro}</p>}
+      {!d && !erro && <p>Carregando…</p>}
+      {d && (
+        <>
+          {d.fechado ? (
+            <p className="border-2 border-amarelo rounded p-3 font-semibold">Mês fechado: só leitura. Para alterar algo, reabra o mês no Fechamento.</p>
+          ) : novo ? (
+            <NovoLancamento mes={mes} d={d} aoVoltar={() => setNovo(false)} aoSalvar={() => { setNovo(false); void carregar() }} />
+          ) : (
+            <div><Botao onClick={() => setNovo(true)}>+ Despesa</Botao></div>
+          )}
+
+          <section aria-label="Lançamentos" className="overflow-x-auto">
+            <h2 className="font-titulo font-bold text-xl uppercase">Lançamentos</h2>
+            {d.lancamentos.length === 0 ? <p>Nenhum lançamento neste mês.</p> : (
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="text-left">
+                    <th>Data</th><th>Categoria</th><th>Descrição</th><th>Parcela</th><th className="text-right">Valor</th>
+                    {vansColunas.map((v) => <th key={v.id} className="text-right">{v.nome}</th>)}
+                    <th />
+                  </tr>
+                </thead>
+                <tbody>
+                  {d.lancamentos.map((l) => (
+                    <Fragment key={l.id}>
+                      <tr className="border-t">
+                        <td>{diaMes(l.data)}</td>
+                        <td>{l.tipo === 'receita' ? 'Receita avulsa' : nomeCategoria.get(l.categoria_id ?? '') ?? '—'}</td>
+                        <td>{l.descricao ?? ''}</td>
+                        <td>{rotuloParcela(l.parcela_numero, l.parcela_total)}</td>
+                        <td className="text-right">{l.tipo === 'receita' ? '+ ' : ''}{formatarReais(l.valor)}</td>
+                        {vansColunas.map((v) => {
+                          const r = l.rateio.find((x) => x.van_id === v.id)
+                          return <td key={v.id} className="text-right">{r && r.valor > 0 ? formatarReais(r.valor) : ''}</td>
+                        })}
+                        <td>
+                          {!d.fechado && apagando !== l.id && (
+                            <Botao variante="secundario" aria-label={`Apagar ${l.descricao ?? 'lançamento'} ${diaMes(l.data)}`}
+                              onClick={() => setApagando(l.id)}>Apagar</Botao>
+                          )}
+                        </td>
+                      </tr>
+                      {apagando === l.id && (
+                        <tr><td colSpan={6 + vansColunas.length}>
+                          <Apagar l={l} aoVoltar={() => setApagando(null)} aoApagar={() => { setApagando(null); void carregar() }} />
+                        </td></tr>
+                      )}
+                    </Fragment>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </section>
+
+          <section aria-label="Do caixa das vans" className="overflow-x-auto">
+            <h2 className="font-titulo font-bold text-xl uppercase">Do caixa das vans</h2>
+            <p className="text-sm text-suave">Gastos lançados pela equipe no caixa; entram sozinhos como despesa da van.{' '}
+              <Link className="underline" to="/admin/caixas">Ver Caixas do dia</Link></p>
+            {d.gastosCaixa.length === 0 ? <p>Nenhum gasto no caixa neste mês.</p> : (
+              <table className="w-full text-sm">
+                <thead><tr className="text-left"><th>Data</th><th>Van</th><th>Categoria</th><th>Descrição</th><th className="text-right">Valor</th></tr></thead>
+                <tbody>
+                  {d.gastosCaixa.map((g) => (
+                    <tr key={g.id} className="border-t">
+                      <td>{diaMes(g.data)}</td>
+                      <td>{d.vans.find((v) => v.id === g.van_id)?.nome ?? ''}</td>
+                      <td>{nomeCategoria.get(g.categoria_id ?? '') ?? ''}</td>
+                      <td>{g.descricao ?? ''}</td>
+                      <td className="text-right">{formatarReais(g.valor)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </section>
+
+          {totais && (
+            <section aria-label="Totais por van" className="overflow-x-auto">
+              <h2 className="font-titulo font-bold text-xl uppercase">Totais por van</h2>
+              <table className="w-full text-sm">
+                <thead><tr className="text-left"><th />{vansColunas.map((v) => <th key={v.id} className="text-right">{v.nome}</th>)}</tr></thead>
+                <tbody>
+                  {([['Despesas lançadas', totais.despesas], ['Do caixa', totais.caixa]] as const).map(([rotulo, t]) => (
+                    <tr key={rotulo} className="border-t"><td>{rotulo}</td>
+                      {vansColunas.map((v) => <td key={v.id} className="text-right">{formatarReais(t[v.id] ?? 0)}</td>)}</tr>
+                  ))}
+                  <tr className="border-t font-bold"><td>Total de despesas</td>
+                    {vansColunas.map((v) => (
+                      <td key={v.id} className="text-right">{formatarReais(Math.round((totais.despesas[v.id] ?? 0) * 100 + (totais.caixa[v.id] ?? 0) * 100) / 100)}</td>
+                    ))}</tr>
+                  <tr className="border-t"><td>Receitas avulsas</td>
+                    {vansColunas.map((v) => <td key={v.id} className="text-right">{formatarReais(totais.receitas[v.id] ?? 0)}</td>)}</tr>
+                </tbody>
+              </table>
+            </section>
+          )}
+        </>
+      )}
+    </main>
+  )
+}

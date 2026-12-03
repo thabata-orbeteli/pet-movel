@@ -1,0 +1,186 @@
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import * as dados from '../dados/despesas'
+import { montarEnvio, type FormLancamento } from '../lib/despesas'
+import Despesas from './Despesas'
+
+vi.mock('../dados/despesas')
+const d = vi.mocked(dados)
+
+const VANS = [
+  { id: 'v1', nome: 'Van 1', ativa: true },
+  { id: 'v2', nome: 'Van 2', ativa: true },
+  { id: 'v3', nome: 'Van 3', ativa: true },
+]
+const CATEGORIAS = [
+  { id: 'c1', nome: 'Contador', codigo: null, uso: 'mes', ativa: true },
+  { id: 'c2', nome: 'Gasolina', codigo: null, uso: 'van', ativa: true },
+  { id: 'das', nome: 'DAS', codigo: 'das', uso: 'mes', ativa: true },
+]
+function mes(fechado = false): dados.DespesasDoMes {
+  return {
+    vans: VANS, categorias: CATEGORIAS, fechado,
+    lancamentos: [
+      { id: 'l1', data: '2026-12-05', tipo: 'despesa', categoria_id: 'c1', descricao: 'Escritório X', valor: 100, divisao: 'todas',
+        parcela_numero: null, parcela_total: null,
+        rateio: [{ van_id: 'v1', valor: 33.34 }, { van_id: 'v2', valor: 33.33 }, { van_id: 'v3', valor: 33.33 }] },
+      { id: 'l2', data: '2026-12-10', tipo: 'despesa', categoria_id: 'c1', descricao: 'Notebook', valor: 25, divisao: 'uma',
+        parcela_numero: 2, parcela_total: 4, rateio: [{ van_id: 'v2', valor: 25 }] },
+    ],
+    gastosCaixa: [{ id: 'g1', data: '2026-12-02', van_id: 'v1', categoria_id: 'c2', descricao: 'Posto', valor: 50 }],
+  }
+}
+
+beforeEach(() => {
+  vi.resetAllMocks()
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-03T15:00:00Z') })
+  d.carregarDespesas.mockResolvedValue(mes())
+  d.salvarLancamento.mockResolvedValue('novo')
+  d.apagarLancamento.mockResolvedValue(1)
+  d.definirFaturamentoReferencia.mockResolvedValue()
+})
+afterEach(() => { vi.useRealTimers() })
+
+const abrir = () => render(<MemoryRouter><Despesas /></MemoryRouter>)
+
+async function preencher(u: ReturnType<typeof userEvent.setup>, categoria: string, valor: string) {
+  await u.click(await screen.findByRole('button', { name: '+ Despesa' }))
+  const f = within(screen.getByRole('group', { name: 'Novo lançamento' }))
+  await u.click(f.getByLabelText(/Categoria/))
+  await u.click(screen.getByRole('option', { name: categoria }))
+  await u.type(f.getByLabelText('Valor'), valor)
+  return f
+}
+
+describe('Despesas do mês (T72)', () => {
+  it('lista com parcela "2/4", valor por van, o bloco do caixa e os totais por van', async () => {
+    abrir()
+    const l = within(await screen.findByRole('region', { name: 'Lançamentos' }))
+    expect(d.carregarDespesas).toHaveBeenCalledWith('2026-12-01')
+    const linha = l.getByText('Notebook').closest('tr')!
+    expect(within(linha).getByText('2/4')).toBeInTheDocument()
+    expect(within(linha).getAllByText('R$ 25,00')).toHaveLength(2)
+    expect(within(l.getByText('Escritório X').closest('tr')!).getByText('R$ 33,34')).toBeInTheDocument()
+    const caixa = within(screen.getByRole('region', { name: 'Do caixa das vans' }))
+    expect(caixa.getByText('Posto')).toBeInTheDocument()
+    expect(caixa.getByRole('link', { name: 'Ver Caixas do dia' })).toHaveAttribute('href', '/admin/caixas')
+    const total = within(within(screen.getByRole('region', { name: 'Totais por van' })).getByText('Total de despesas').closest('tr')!)
+    expect(total.getByText('R$ 83,34')).toBeInTheDocument() // Van 1: 33,34 + 50 do caixa
+    expect(total.getByText('R$ 58,33')).toBeInTheDocument() // Van 2: 33,33 + 25
+  })
+
+  it('a categoria só do caixa da van não aparece na lista', async () => {
+    const u = userEvent.setup()
+    abrir()
+    await u.click(await screen.findByRole('button', { name: '+ Despesa' }))
+    await u.click(within(screen.getByRole('group', { name: 'Novo lançamento' })).getByLabelText(/Categoria/))
+    expect(screen.queryByRole('option', { name: 'Gasolina' })).not.toBeInTheDocument()
+  })
+
+  it('todas as vans: manda a divisão sem vans', async () => {
+    const u = userEvent.setup()
+    abrir()
+    const f = await preencher(u, 'Contador', '90')
+    await u.click(f.getByRole('button', { name: 'Salvar' }))
+    expect(d.salvarLancamento).toHaveBeenCalledWith(expect.objectContaining({
+      p_mes: '2026-12-01', p_data: '2026-12-03', p_categoria: 'c1', p_valor: 90, p_divisao: 'todas', p_vans: null, p_valores: null,
+      p_tipo: 'despesa', p_parcelas: 1,
+    }))
+    expect(d.carregarDespesas).toHaveBeenCalledTimes(2)
+  })
+
+  it('uma van e duas vans: manda as vans escolhidas', async () => {
+    const u = userEvent.setup()
+    abrir()
+    const f = await preencher(u, 'Contador', '40')
+    await u.click(f.getByLabelText('Duas vans igualmente'))
+    await u.click(f.getByRole('button', { name: 'Salvar' }))
+    expect(f.getByRole('alert')).toHaveTextContent('Escolha as duas vans')
+    await u.click(f.getByLabelText('Primeira van'))
+    await u.click(screen.getByRole('option', { name: 'Van 1' }))
+    await u.click(f.getByLabelText('Segunda van'))
+    await u.click(screen.getByRole('option', { name: 'Van 3' }))
+    await u.click(f.getByRole('button', { name: 'Salvar' }))
+    expect(d.salvarLancamento).toHaveBeenLastCalledWith(expect.objectContaining({ p_divisao: 'duas', p_vans: ['v1', 'v3'] }))
+  })
+
+  it('valor por van que não soma mostra o erro e não salva; somando, manda vans e valores; parcelas vão junto', async () => {
+    const u = userEvent.setup()
+    abrir()
+    const f = await preencher(u, 'Contador', '100')
+    await u.click(f.getByLabelText('Valor por van'))
+    await u.type(f.getByLabelText('Valor da Van 1'), '60')
+    await u.type(f.getByLabelText('Valor da Van 2'), '30')
+    await u.click(f.getByRole('button', { name: 'Salvar' }))
+    expect(f.getByRole('alert')).toHaveTextContent('Os valores por van somam R$ 90,00, diferente do total R$ 100,00')
+    expect(d.salvarLancamento).not.toHaveBeenCalled()
+    await u.type(f.getByLabelText('Valor da Van 3'), '10')
+    await u.clear(f.getByLabelText('Parcelas'))
+    await u.type(f.getByLabelText('Parcelas'), '4')
+    await u.click(f.getByRole('button', { name: 'Salvar' }))
+    expect(d.salvarLancamento).toHaveBeenCalledWith(expect.objectContaining({
+      p_divisao: 'por_van', p_vans: ['v1', 'v2', 'v3'], p_valores: [60, 30, 10], p_parcelas: 4,
+    }))
+  })
+
+  it('DAS: sem faturamento anterior o banco pede a referência; grava a de cada van e lança', async () => {
+    const u = userEvent.setup()
+    d.salvarLancamento.mockRejectedValueOnce(new Error('Digite o faturamento de referência de cada van'))
+    abrir()
+    const f = await preencher(u, 'DAS', '600')
+    expect(f.queryByLabelText('Parcelas')).not.toBeInTheDocument()
+    await u.click(f.getByRole('button', { name: 'Salvar' }))
+    const q = within(await f.findByRole('group', { name: 'Faturamento de referência' }))
+    await u.type(q.getByLabelText('Faturamento da Van 1'), '5000')
+    await u.type(q.getByLabelText('Faturamento da Van 2'), '3000')
+    await u.type(q.getByLabelText('Faturamento da Van 3'), '2000')
+    await u.click(f.getByRole('button', { name: 'Salvar referência e lançar' }))
+    expect(d.definirFaturamentoReferencia).toHaveBeenCalledWith('2026-12-01', 'v1', 5000)
+    expect(d.definirFaturamentoReferencia).toHaveBeenCalledWith('2026-12-01', 'v3', 2000)
+    expect(d.salvarLancamento).toHaveBeenLastCalledWith(expect.objectContaining({ p_categoria: 'das', p_valor: 600, p_parcelas: 1 }))
+    expect(d.salvarLancamento).toHaveBeenCalledTimes(2)
+  })
+
+  it('receita avulsa vai sem categoria', async () => {
+    const u = userEvent.setup()
+    abrir()
+    await u.click(await screen.findByRole('button', { name: '+ Despesa' }))
+    const f = within(screen.getByRole('group', { name: 'Novo lançamento' }))
+    await u.click(f.getByLabelText('Receita avulsa'))
+    await u.type(f.getByLabelText('Descrição'), 'Petlove')
+    await u.type(f.getByLabelText('Valor'), '80')
+    await u.click(f.getByRole('button', { name: 'Salvar' }))
+    expect(d.salvarLancamento).toHaveBeenCalledWith(expect.objectContaining({ p_tipo: 'receita', p_categoria: null, p_descricao: 'Petlove' }))
+  })
+
+  it('apagar pede motivo; parcela pode apagar as seguintes', async () => {
+    const u = userEvent.setup()
+    abrir()
+    await u.click(await screen.findByRole('button', { name: 'Apagar Notebook 10/12' }))
+    const a = within(screen.getByRole('group', { name: 'Apagar Notebook' }))
+    await u.click(a.getByRole('button', { name: 'Confirmar' }))
+    expect(a.getByRole('alert')).toHaveTextContent('Diga o motivo')
+    await u.type(a.getByLabelText('Motivo'), 'cancelei a compra')
+    await u.click(a.getByLabelText('Apagar esta e as seguintes'))
+    await u.click(a.getByRole('button', { name: 'Confirmar' }))
+    expect(d.apagarLancamento).toHaveBeenCalledWith('l2', 'cancelei a compra', true)
+  })
+
+  it('mês fechado mostra só leitura', async () => {
+    d.carregarDespesas.mockResolvedValue(mes(true))
+    abrir()
+    expect(await screen.findByText(/Mês fechado: só leitura/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '+ Despesa' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Apagar/ })).not.toBeInTheDocument()
+  })
+
+  it('montarEnvio: valor por van confere ao centavo', () => {
+    const f: FormLancamento = {
+      tipo: 'despesa', data: '2026-12-01', categoria: 'c1', descricao: '', valor: 0.3, divisao: 'por_van',
+      vans: [null, null], valoresPorVan: { v1: 0.1, v2: 0.2, v3: null }, parcelas: 1,
+    }
+    expect(montarEnvio(f, '2026-12-01')).toMatchObject({ p_vans: ['v1', 'v2'], p_valores: [0.1, 0.2] })
+  })
+})

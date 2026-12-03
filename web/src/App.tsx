@@ -6,6 +6,7 @@ import ClienteEditar from './paginas/ClienteEditar'
 import Acessos from './paginas/Acessos'
 import Cadastros from './paginas/Cadastros'
 import PontoAdmin from './paginas/PontoAdmin'
+import Despesas from './paginas/Despesas'
 import CaixasDoDia from './paginas/CaixasDoDia'
 import Fechamento from './paginas/Fechamento'
 import FaturaCliente from './paginas/FaturaCliente'
@@ -39,6 +40,7 @@ export function Rotas() {
           <Route path="/admin/faturas/:id" element={<FaturaCliente />} />
           <Route path="/admin/cobrancas" element={<EnviarCobrancas />} />
           <Route path="/admin/ponto" element={<PontoAdmin />} />
+          <Route path="/admin/despesas" element={<Despesas />} />
           <Route path="/admin/lembretes" element={<Lembretes />} />
           <Route path="/admin/clientes" element={<Clientes />} />
           <Route path="/admin/clientes/novo" element={<ClienteEditar />} />
