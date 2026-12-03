@@ -321,6 +321,14 @@ Situação: aguardando Thábata
 
 ## Nível B
 
+## D-083 · B · 2026-12-03 · R51 Fatura com serviço sem preço na cobrança
+Dúvida: a fatura com serviço sem preço e "em aberto" zero (o único serviço do mês está sem preço) entra nas pendências ou some da cobrança, como as faturas pagas?
+Escolhi: entra nas pendências ("serviço sem preço: preencha o valor", com link para a fatura) sempre que ainda não foi enviada ou está para reenviar, mesmo com em aberto zero: o serviço sem preço pode ser justamente o que falta cobrar. "Enviei" recusa no banco enquanto houver serviço sem preço (migration 0054).
+Alternativa: só mostrar a pendência quando há valor em aberto.
+Se estiver errado: uma linha em `web/src/lib/cobranca.ts` (`filaDeEnvio`).
+Arquivos: `supabase/migrations/20261203000054_enviada_sem_preco.sql`, `web/src/lib/cobranca.ts`, `web/src/dados/cobranca.ts`, `web/src/paginas/EnviarCobrancas.tsx`
+Situação: aguardando Thábata
+
 ## D-077 · B · 2026-12-03 · T61 Extrato da semana
 Dúvida: o texto do extrato não está descrito.
 Escolhi: "Olá, {primeiro nome}! Extrato da semana de dd/mm a dd/mm:", depois só as linhas com valor (Diárias: quantidade = valor; Horas: duração = valor; Comissões; Extra (motivo); Ajuste; Correção da semana paga de dd/mm; Vales), "Dia a dia" (dia de ponto pendente aparece como "ponto em conferência"), "Total" ("(pago)" se a semana já foi paga) e "STUDIO PET MÓVEL - Carlos". "Enviar extrato da semana a cada um" abre um por vez, com o texto editável, "Abrir no WhatsApp", "Enviei · próximo" e "Pular"; quem não tem WhatsApp no cadastro vai para "Pendências" com link para o cadastro. O envio não fica gravado no banco (dá para mandar de novo quando quiser).

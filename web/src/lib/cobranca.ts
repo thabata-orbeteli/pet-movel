@@ -1,8 +1,8 @@
 /**
  * Cobrança do mês (T54): texto do requisito e fila de envio pelo WhatsApp.
  * Quem entra: só a fatura mais recente de cada cliente (já carrega o saldo das anteriores), com saldo em
- * aberto, não bloqueada, ainda não enviada ou marcada "reenviar". Sem pagador principal com WhatsApp:
- * vai para as pendências.
+ * aberto, não bloqueada, ainda não enviada ou marcada "reenviar". Sem pagador principal com WhatsApp ou com
+ * serviço sem preço (a página do link não mostraria o Pix; R51): vai para as pendências.
  */
 import { formatarReais } from './formatos'
 import { rotuloMes, somarMeses } from './fechamento'
@@ -48,11 +48,14 @@ export type FaturaParaEnvio = {
   mes: string
   emAberto: number
   bloqueada: boolean
+  /** serviços finalizados sem preço gravado no mês da fatura */
+  semPreco: number
   enviada: boolean
   reenviar: boolean
   pagador: { nome: string; whatsapp: string } | null
 }
-export type Pendencia = { fatura: FaturaParaEnvio; motivo: string }
+/** `link`: onde resolver (ficha do cliente ou a fatura) */
+export type Pendencia = { fatura: FaturaParaEnvio; motivo: string; link: string }
 
 export function filaDeEnvio(faturas: FaturaParaEnvio[]): { fila: FaturaParaEnvio[]; pendencias: Pendencia[] } {
   const maisRecente = new Map<string, FaturaParaEnvio>()
@@ -63,8 +66,13 @@ export function filaDeEnvio(faturas: FaturaParaEnvio[]): { fila: FaturaParaEnvio
   const fila: FaturaParaEnvio[] = []
   const pendencias: Pendencia[] = []
   for (const f of [...maisRecente.values()].sort((a, b) => a.cliente.localeCompare(b.cliente, 'pt-BR'))) {
-    if (f.emAberto <= 0 || f.bloqueada || (f.enviada && !f.reenviar)) continue
-    if (!f.pagador || !f.pagador.whatsapp) pendencias.push({ fatura: f, motivo: 'sem contato pagador principal com WhatsApp' })
+    if (f.bloqueada || (f.enviada && !f.reenviar)) continue
+    // antes do "em aberto": o serviço sem preço pode ser justamente o que falta cobrar (total 0)
+    if (f.semPreco > 0) pendencias.push({ fatura: f, motivo: 'serviço sem preço: preencha o valor', link: `/admin/faturas/${f.id}` })
+    else if (f.emAberto <= 0) continue
+    else if (!f.pagador || !f.pagador.whatsapp) {
+      pendencias.push({ fatura: f, motivo: 'sem contato pagador principal com WhatsApp', link: `/admin/clientes/${f.clienteId}` })
+    }
     else fila.push(f)
   }
   return { fila, pendencias }

@@ -96,7 +96,7 @@ export default function EnviarCobrancas() {
           <ul>
             {pendencias.map((p) => (
               <li key={p.fatura.id}>
-                <Link className="underline" to={`/admin/clientes/${p.fatura.clienteId}`}>{p.fatura.cliente}</Link>: {p.motivo}
+                <Link className="underline" to={p.link}>{p.fatura.cliente}</Link>: {p.motivo}
               </li>
             ))}
           </ul>

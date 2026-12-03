@@ -35,7 +35,7 @@ describe('texto da cobrança', () => {
 })
 
 const f = (x: Partial<FaturaParaEnvio> & { id: string }): FaturaParaEnvio => ({
-  clienteId: x.id, cliente: `Cliente ${x.id}`, mes: '2026-11-01', emAberto: 100, bloqueada: false, enviada: false, reenviar: false,
+  clienteId: x.id, cliente: `Cliente ${x.id}`, mes: '2026-11-01', emAberto: 100, bloqueada: false, semPreco: 0, enviada: false, reenviar: false,
   pagador: { nome: 'P', whatsapp: '+5511988887777' }, ...x,
 })
 
@@ -52,6 +52,19 @@ describe('fila de envio', () => {
     ])
     expect(fila.map((x) => x.id)).toEqual(['a', 'reenviar'])
     expect(pendencias.map((p) => [p.fatura.id, p.motivo])).toEqual([['sem', 'sem contato pagador principal com WhatsApp']])
+  })
+  it('serviço sem preço vai para as pendências com link para a fatura, mesmo com total zerado (R51)', () => {
+    const { fila, pendencias } = filaDeEnvio([
+      f({ id: 'a' }),
+      f({ id: 'semprec', semPreco: 1 }),
+      f({ id: 'zerada', semPreco: 2, emAberto: 0 }),
+      f({ id: 'enviada', semPreco: 1, enviada: true }),
+    ])
+    expect(fila.map((x) => x.id)).toEqual(['a'])
+    expect(pendencias.map((p) => [p.fatura.id, p.motivo, p.link])).toEqual([
+      ['semprec', 'serviço sem preço: preencha o valor', '/admin/faturas/semprec'],
+      ['zerada', 'serviço sem preço: preencha o valor', '/admin/faturas/zerada'],
+    ])
   })
   it('só a fatura mais recente de cada cliente', () => {
     const { fila } = filaDeEnvio([

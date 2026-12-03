@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -10,7 +10,7 @@ vi.mock('../lib/van', async (o) => ({ ...(await o<typeof import('../lib/van')>()
 const d = vi.mocked(dados)
 
 const fat = (x: Partial<dados.FaturaCobranca> & { id: string; cliente: string }): dados.FaturaCobranca => ({
-  clienteId: x.id, mes: '2026-11-01', emAberto: 300, bloqueada: false, enviada: false, reenviar: false,
+  clienteId: x.id, mes: '2026-11-01', emAberto: 300, bloqueada: false, semPreco: 0, enviada: false, reenviar: false,
   pagador: { nome: `${x.cliente} Souza`, whatsapp: '+5511988881234' }, total: 300, saldoAnterior: 0, token: `tok${x.id}`,
   dias: [{ data: '2026-11-03', pets: [{ pet: 'Thor', servicos: ['Banho'] }] }], ...x,
 })
@@ -42,6 +42,17 @@ describe('Enviar cobranças', () => {
     expect(texto.value).toContain('Total: R$ 360,00')
     expect(texto.value).toContain('/f/tokf5')
     expect(screen.getByRole('region', { name: 'Pendências' })).toHaveTextContent('Bruno: sem contato pagador principal com WhatsApp')
+  })
+
+  it('fatura com serviço sem preço fica nas pendências, com link para a fatura, e fora da fila (R51)', async () => {
+    const b = base()
+    b.faturas.push(fat({ id: 'f7', cliente: 'Carla', semPreco: 1 }))
+    d.carregarCobranca.mockResolvedValue(b)
+    abrir()
+    expect(await screen.findByText('1 de 2 · novembro')).toBeInTheDocument()
+    const pend = screen.getByRole('region', { name: 'Pendências' })
+    expect(pend).toHaveTextContent('Carla: serviço sem preço: preencha o valor')
+    expect(within(pend).getByRole('link', { name: 'Carla' })).toHaveAttribute('href', '/admin/faturas/f7')
   })
 
   it('"Enviei" marca enviada com os valores do texto e avança', async () => {

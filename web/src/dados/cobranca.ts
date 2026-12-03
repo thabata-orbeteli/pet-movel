@@ -22,7 +22,7 @@ export type FaturaCobranca = FaturaParaEnvio & {
 export type DadosCobranca = { faturas: FaturaCobranca[]; chavePix: string }
 
 type LinhaFatura = {
-  id: string; cliente_id: string; mes: string; total: number; saldo_anterior: number; bloqueada: boolean
+  id: string; cliente_id: string; mes: string; total: number; saldo_anterior: number; bloqueada: boolean; sem_preco: number
   enviada_em: string | null; reenviar: boolean; token: string
   cliente: { nome: string; contato: { nome: string; whatsapp: string; principal_paga: boolean }[] } | null
 }
@@ -36,7 +36,7 @@ export async function carregarCobranca(mes: string): Promise<DadosCobranca> {
   const b = banco()
   const [fs, at, em] = await Promise.all([
     buscarTudo((de, ate) => b.from('fatura')
-      .select('id, cliente_id, mes, total, saldo_anterior, bloqueada, enviada_em, reenviar, token, cliente!fatura_cliente_id_fkey(nome, contato!contato_cliente_id_fkey(nome, whatsapp, principal_paga))')
+      .select('id, cliente_id, mes, total, saldo_anterior, bloqueada, sem_preco, enviada_em, reenviar, token, cliente!fatura_cliente_id_fkey(nome, contato!contato_cliente_id_fkey(nome, whatsapp, principal_paga))')
       .eq('mes', mes).order('id').range(de, ate)),
     buscarTudo((de, ate) => b.from('atendimento').select('data, cliente_id, ordem, itens:atendimento_item!atendimento_item_atendimento_id_fkey(feito, pet!atendimento_item_pet_id_fkey(nome), servico!atendimento_item_servico_id_fkey(nome))')
       .eq('situacao', 'finalizado').gte('data', mes).lt('data', somarMeses(mes, 1)).order('data').order('ordem').order('id').range(de, ate)),
@@ -68,7 +68,7 @@ export async function carregarCobranca(mes: string): Promise<DadosCobranca> {
     return {
       id: f.id, clienteId: f.cliente_id, cliente: f.cliente?.nome ?? '', mes: f.mes,
       emAberto: Math.max(Math.round(Number(emAberto[f.id] ?? 0) * 100) / 100, 0),
-      bloqueada: f.bloqueada, enviada: !!f.enviada_em, reenviar: f.reenviar,
+      bloqueada: f.bloqueada, semPreco: Number(f.sem_preco ?? 0), enviada: !!f.enviada_em, reenviar: f.reenviar,
       pagador: principal ? { nome: principal.nome, whatsapp: principal.whatsapp } : null,
       total: Number(f.total), saldoAnterior: Number(f.saldo_anterior), token: f.token, dias: dias.get(f.cliente_id) ?? [],
     }
