@@ -6,6 +6,15 @@ Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. 
 
 ## Nível A
 
+## D-100 · A · 2026-12-03 · R63 Vales do resultado congelados no "Pago"
+Dúvida: como contar o vale no custo de prestadores quando ele é apagado ou lançado depois da semana paga (D-099.7).
+Escolhi: no "Pago", a semana guarda os vales dela por van e, para cada semana paga anterior da pessoa (últimos 6 meses), a mudança de vales desde o pago (vales de agora − congelados − o que outras semanas já levaram), por van. O resultado soma só esses números guardados: apagar o vale depois do pago conta uma vez só; vale atrasado entra uma vez, no mês da semana que descontou; trocar a escala ou apagar o vale não muda a van de um mês já apurado. Se o total de vales da semana antiga não mudou, não se leva só troca de van. O resultado devolve à parte "vales de semanas encerradas e ainda não pagas" (pelo mês do sábado) para a tela avisar; eles só entram no resultado quando a semana é paga.
+Alternativa: contar o vale como despesa da van pelo dia em que foi dado (fora do regime de caixa da semana).
+Limite: vale lançado ou apagado numa semana já paga só entra no resultado no próximo "Pago" da pessoa (quem saiu da empresa precisa de uma semana paga, mesmo de R$ 0, para acertar). Semanas pagas antes desta mudança são repartidas com os dados de agora.
+Se estiver errado: migration nova em `priv.congelar_vales` / `priv.vales_pagos_van`.
+Arquivos: supabase/migrations/20261203000071_vales_congelados.sql, supabase/tests/database/068_vales_congelados.test.sql
+Situação: aguardando Thábata
+
 ## D-099 · A · 2026-12-03 · T71 Resultado do mês por van
 Dúvida: o que entra em cada coluna do resultado que o requisito não diz.
 Escolhi:
@@ -15,7 +24,7 @@ Escolhi:
 4. Visitas = paradas com ao menos um atendimento finalizado (mesma regra das paradas da van); atendimentos = finalizados. O condomínio usado é o de hoje do cliente (se a Bia mudar de condomínio, um mês antigo pode mudar a contagem de visitas).
 5. Ver o resultado guarda as reservas do mês se faltarem (o mesmo que a tela de reservas e o fechamento fazem).
 6. **O resultado é calculado na hora, inclusive de mês fechado.** Despesas, faturas e reservas de mês fechado estão travadas, mas o número ainda muda se o Carlos pagar ou desmarcar uma semana com sábado naquele mês, se entrar gasto de caixa com data dele, ou se um vale for apagado/lançado depois do pago (ver 7).
-7. **Limite conhecido (revisão independente):** vale apagado ou lançado numa semana já paga vira ajuste na semana seguinte, e esse ajuste não é separado como vale: apagar um vale de R$ 30 depois do pago conta R$ 30 a mais de custo; lançar um vale atrasado conta R$ 30 a menos. A van dos vales é refeita com os dados de agora (a do pago é congelada). Vale de semana que nunca é paga não entra em mês nenhum. Os totais fecham quando o erro é corrigido (apagar da pessoa errada e lançar na certa), mas a pessoa, a van ou o mês podem ficar errados. Correção proposta na tarefa R63.
+7. **Limite conhecido (revisão independente):** vale apagado ou lançado numa semana já paga vira ajuste na semana seguinte, e esse ajuste não é separado como vale: apagar um vale de R$ 30 depois do pago conta R$ 30 a mais de custo; lançar um vale atrasado conta R$ 30 a menos. A van dos vales é refeita com os dados de agora (a do pago é congelada). Vale de semana que nunca é paga não entra em mês nenhum. Os totais fecham quando o erro é corrigido (apagar da pessoa errada e lançar na certa), mas a pessoa, a van ou o mês podem ficar errados. Corrigido na R63 (D-100).
 Alternativa: prestadores = só o pago (vale fora do resultado); vale como despesa da van pelo dia do caixa; guardar o resultado ao fechar o mês (número congelado).
 Se estiver errado: migration nova em `public.resultado_mes` / `priv.vales_pagos_van`; nada é gravado pelo resultado além das reservas.
 Arquivos: supabase/migrations/20261203000070_resultado_mes.sql, supabase/tests/database/067_resultado_mes.test.sql
