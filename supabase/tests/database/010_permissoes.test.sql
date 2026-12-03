@@ -28,7 +28,7 @@ insert into teste.lista values
   ('van_nao_le', 'atendimento_item_valor'), ('van_nao_le', 'comissao'), ('van_nao_le', 'atendimento_correcao'),
   ('van_le', 'caixa_van'), ('van_le', 'movimento_caixa'),
   ('van_nao_le', 'ponto'), ('van_nao_le', 'ponto_marcacao'),
-  ('van_nao_le', 'fatura'), ('van_nao_le', 'pagamento');
+  ('van_nao_le', 'fatura'), ('van_nao_le', 'pagamento'), ('van_nao_le', 'mes_reabertura');
 grant select on teste.lista to anon, authenticated;
 
 -- Conta linhas visíveis para o papel atual (security invoker: respeita RLS)
@@ -125,6 +125,8 @@ values ('e0000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000
 insert into mes_financeiro_van (empresa_id, mes_financeiro_id, van_id, faturamento_referencia)
 select empresa_id, 'e0000000-0000-0000-0000-000000000001', id, 1000 from van
 where empresa_id = '00000000-0000-0000-0000-000000000001' and nome = 'Van 1';
+insert into mes_reabertura (empresa_id, mes_financeiro_id, motivo)
+values ('00000000-0000-0000-0000-000000000001', 'e0000000-0000-0000-0000-000000000001', 'teste');
 
 -- Agenda: a van tem um atendimento hoje com o Pet A; recorrência e pedido só o admin vê
 insert into atendimento (id, empresa_id, data, van_id, cliente_id)

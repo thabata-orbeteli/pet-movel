@@ -6,6 +6,14 @@ Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. 
 
 ## Nível A
 
+## D-061 · A · 2026-12-03 · T45 Fechamento do mês
+Dúvida: o que trava e o que continua livre num mês fechado.
+Escolhi: `fechar_mes` só depois que o mês terminou, gera/atualiza as faturas e recusa com atendimento agendado ou em andamento e também com serviço sem preço ("Preencha o valor antes de fechar"). Em mês fechado não se cria, muda nem apaga atendimento, serviço do atendimento nem valor gravado (inclusive ajuste e "Corrigir serviços"); pagamento, confirmação e estorno continuam. O que a van ainda manda depois (horas de No local/Iniciado/Entregue, Avisar o Carlos, recado, conferir) continua aceito. Comissão não fecha com o mês (é paga por semana; a trava dela é a semana paga da T58), então correção de escala atrasada ainda refaz comissões. `reabrir_mes` exige motivo e guarda quem, quando e quando estava fechado (`mes_reabertura`); fechar e reabrir só pelas funções. Trava do mês: um fechamento espera as gravações em curso daquele mês. Reabrir um mês antigo e fechar de novo pode mudar o saldo anterior das faturas seguintes (o saldo segue). Revisão independente aplicada.
+Alternativa: deixar fechar com serviço sem preço; travar também a comissão pelo mês; recusar toques atrasados da van.
+Se estiver errado: migration nova nos gatilhos `*_mes_fechado` / `fechar_mes`.
+Arquivos: supabase/migrations/20261203000042_fechamento_mes.sql, supabase/tests/database/042_fechamento_mes.test.sql, supabase/tests/database/010_permissoes.test.sql
+Situação: aguardando Thábata
+
 ## D-060 · A · 2026-12-03 · T44 Baixa e situação da fatura
 Dúvida: como pagamentos, estorno e situação funcionam quando há várias faturas do mesmo cliente.
 Escolhi: o Carlos dá baixa só na fatura mais recente do cliente (ela já carrega o saldo das anteriores; na antiga aparece "O saldo desta fatura já passou para a fatura de MM/AAAA"); a baixa dele já entra conferida; valor maior que o saldo, data futura ou anterior ao mês antes da fatura são recusados. Os pagamentos quitam o mês mais antigo primeiro, e a situação é calculada (nunca digitada): paga (coberta por pagamentos conferidos) → paga a conferir (um pagamento não conferido da van chega nela, mesmo sem cobrir tudo; ao confirmar vira paga ou paga parcial) → paga parcial → enviada → pronta. Fatura sem nada a cobrar fica "paga"; bloqueada sem valor fica "pronta". Estorno: motivo obrigatório, guarda quem e quando, o pagamento fica e deixa de contar; não mexe no caixa da van. As telas filtram "quem deve" pelo saldo, não pela situação. Revisão independente aplicada.
