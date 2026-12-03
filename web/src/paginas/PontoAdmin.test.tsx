@@ -1,0 +1,85 @@
+import { render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import * as dados from '../dados/pontoAdmin'
+import { montarCorrecao, semanaDe } from '../lib/pontoAdmin'
+import PontoAdmin from './PontoAdmin'
+
+vi.mock('../dados/pontoAdmin')
+const d = vi.mocked(dados)
+
+// quinta, 03/12/2026, meio-dia em Brasília: semana de domingo 29/11 a sábado 05/12
+beforeEach(() => {
+  vi.resetAllMocks()
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-03T15:00:00Z') })
+  d.carregarSemanaPonto.mockResolvedValue({
+    pessoas: [{ id: 'p1', nome: 'José Bispo' }],
+    dias: {
+      p1: [
+        { data: '2026-11-30', entrada: '2026-11-30T11:00:00Z', saida_almoco: '2026-11-30T15:00:00Z', volta_almoco: '2026-11-30T16:00:00Z',
+          saida: '2026-11-30T20:00:00Z', corrigido_em: null, corrigido_por: null, motivo_correcao: null },
+        { data: '2026-12-01', entrada: '2026-12-01T11:00:00Z', saida_almoco: null, volta_almoco: null, saida: null,
+          corrigido_em: null, corrigido_por: null, motivo_correcao: null },
+        { data: '2026-12-02', entrada: '2026-12-02T11:00:00Z', saida_almoco: '2026-12-02T15:00:00Z', volta_almoco: '2026-12-02T15:00:00Z',
+          saida: '2026-12-02T15:00:00Z', corrigido_em: '2026-12-03T13:20:00Z', corrigido_por: 'Carlos', motivo_correcao: 'meio período' },
+      ],
+    },
+    pendentes: [{ prestador_id: 'p1', data: '2026-12-01', motivo: 'sem saída' }],
+  })
+  d.corrigirPonto.mockResolvedValue()
+})
+afterEach(() => { vi.useRealTimers() })
+
+describe('Ponto do Carlos (R42)', () => {
+  it('semana de domingo a sábado', () => {
+    expect(semanaDe('2026-12-03')).toEqual(['2026-11-29', '2026-11-30', '2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05'])
+    expect(semanaDe('2026-11-29')[0]).toBe('2026-11-29')
+  })
+
+  it('mostra as marcações, horas, o dia pendente em destaque e quem corrigiu', async () => {
+    render(<PontoAdmin />)
+    const p = within(await screen.findByRole('region', { name: 'José Bispo' }))
+    expect(d.carregarSemanaPonto).toHaveBeenCalledWith('2026-11-29', '2026-12-05')
+    expect(p.getByText('seg 30/11 · 8h 00min')).toBeInTheDocument()
+    expect(p.getByText('Entrada 08:00 · almoço 12:00–13:00 · saída 17:00')).toBeInTheDocument()
+    expect(p.getByText('sem saída')).toBeInTheDocument()
+    expect(p.getByText(/ter 01\/12 · pendente/)).toBeInTheDocument()
+    expect(p.getByText(/almoço não fez/)).toBeInTheDocument()
+    expect(p.getByText(/Corrigido por Carlos em 03\/12.*10:20 · meio período/)).toBeInTheDocument()
+    expect(p.getByText('Semana: 12h 00min')).toBeInTheDocument()
+  })
+
+  it('corrigir chama corrigir_ponto e recarrega; sem motivo não salva', async () => {
+    const u = userEvent.setup()
+    render(<PontoAdmin />)
+    const p = within(await screen.findByRole('region', { name: 'José Bispo' }))
+    await u.click(p.getByRole('button', { name: 'Corrigir José Bispo ter 01/12' }))
+    const f = within(p.getByRole('group', { name: 'Corrigir José Bispo ter 01/12' }))
+    expect(f.getByLabelText('Entrada')).toHaveValue('08:00')
+    await u.type(f.getByLabelText('Saída'), '17:00')
+    await u.click(f.getByRole('button', { name: 'Salvar correção' }))
+    expect(f.getByRole('alert')).toHaveTextContent('Diga o motivo da correção.')
+    expect(d.corrigirPonto).not.toHaveBeenCalled()
+
+    await u.click(f.getByRole('checkbox', { name: /Não fez almoço/ }))
+    await u.type(f.getByLabelText('Motivo'), 'esqueceu a saída')
+    await u.click(f.getByRole('button', { name: 'Salvar correção' }))
+    await waitFor(() => expect(d.corrigirPonto).toHaveBeenCalledWith('p1', '2026-12-01', {
+      entrada: '2026-12-01T08:00:00-03:00', saida_almoco: '2026-12-01T17:00:00-03:00', volta_almoco: '2026-12-01T17:00:00-03:00',
+      saida: '2026-12-01T17:00:00-03:00', motivo: 'esqueceu a saída',
+    }))
+    await waitFor(() => expect(d.carregarSemanaPonto).toHaveBeenCalledTimes(2))
+  })
+
+  it('dia sem ponto também pode ser corrigido (cria o dia); dia futuro não', async () => {
+    render(<PontoAdmin />)
+    const p = within(await screen.findByRole('region', { name: 'José Bispo' }))
+    expect(p.getByRole('button', { name: 'Corrigir José Bispo qui 03/12' })).toBeInTheDocument()
+    expect(p.queryByRole('button', { name: 'Corrigir José Bispo sex 04/12' })).not.toBeInTheDocument()
+  })
+
+  it('"não fez almoço" exige entrada e saída', () => {
+    expect(montarCorrecao('2026-12-01', { entrada: '08:00', saida_almoco: '', volta_almoco: '', saida: '', semAlmoco: true, motivo: 'x' }))
+      .toEqual({ erro: 'Para "não fez almoço", preencha a entrada e a saída.' })
+  })
+})

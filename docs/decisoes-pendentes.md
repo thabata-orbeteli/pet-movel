@@ -177,6 +177,14 @@ Situação: aguardando Thábata
 
 ## Nível B
 
+## D-055 · B · 2026-12-03 · R42 Tela "Ponto" do Carlos
+Dúvida: como organizar a tela de correção do ponto (sem referência visual).
+Escolhi: menu "Ponto" (`/admin/ponto`); uma semana por vez, de domingo a sábado (domingo conta na semana seguinte), com ← →; um quadro por pessoa que recebe por hora (inativos só se tiverem ponto na semana), com cada dia: entrada, almoço, saída, horas e total da semana. Dia pendente (sem saída, sem entrada, ou na escala sem ponto) fica em vermelho com o motivo. "Corrigir" em qualquer dia até hoje (inclusive dia sem ponto, que é criado), com as 4 horas, "Não fez almoço" e motivo obrigatório; "não fez almoço" grava saída e volta do almoço iguais à hora da saída. Mostra "Corrigido por … em … · motivo".
+Alternativa: semana de segunda a sábado com o domingo à parte; lista só de pendentes.
+Se estiver errado: só a tela (`web/src/paginas/PontoAdmin.tsx`, `web/src/lib/pontoAdmin.ts`).
+Arquivos: web/src/paginas/PontoAdmin.tsx, web/src/lib/pontoAdmin.ts, web/src/dados/pontoAdmin.ts, web/src/App.tsx, web/src/layout/Layouts.tsx
+Situação: aguardando Thábata
+
 ## D-053 · B · 2026-12-03 · R40 Foto do cupom recusada e app desatualizado
 Dúvida: o que fazer quando o Storage recusa a foto do cupom de vez, e quando o banco não reconhece a função (app antigo).
 Escolhi: recusa definitiva da foto (4xx, menos 408, 409, 429 e token vencido) → o gasto é enviado sem a foto e aparece no topo do app "A foto do cupom não foi enviada: o gasto foi guardado sem ela. Mostre o cupom ao Carlos." (a foto não fica guardada). 409 = já enviada, segue com a foto. Rede, 5xx, 429 e token vencido continuam esperando. `PGRST2xx` vira erro definitivo com "O aplicativo está desatualizado. Atualize o aplicativo (feche e abra de novo) e toque em "Tentar de novo"."; as ações seguintes continuam.

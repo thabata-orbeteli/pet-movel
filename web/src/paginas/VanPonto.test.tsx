@@ -27,6 +27,8 @@ describe('Ponto na van', () => {
     render(<VanPonto />)
     expect(await screen.findByRole('heading', { name: 'Ponto do José Bispo' })).toBeInTheDocument()
     expect(screen.getAllByRole('button', { name: /Entrada|Saí para o almoço|Voltei do almoço|Saída/ })).toHaveLength(4)
+    // a van só toca: hora digitada é só na tela do Carlos (R42)
+    expect(document.querySelector('input[type="time"], input[type="datetime-local"]')).toBeNull()
     await u.click(screen.getByRole('button', { name: /^Entrada/ }))
     await waitFor(() => expect(screen.getByRole('button', { name: /^Entrada/ })).toHaveTextContent(/\d{2}:\d{2} · a enviar/))
     expect(screen.getByRole('button', { name: /^Entrada/ })).toBeDisabled()
