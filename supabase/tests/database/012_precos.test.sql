@@ -4,7 +4,7 @@ set client_min_messages = warning;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(12);
+select plan(15);
 
 insert into auth.users (id, email) values ('a0000000-0000-0000-0000-000000000001', 'admin@teste.local');
 insert into usuario (id, empresa_id, login, nome, perfil)
@@ -56,16 +56,28 @@ values ('c1000000-0000-0000-0000-000000000001', 'b0000000-0000-0000-0000-0000000
 select is(pg_temp.preco('b0000000-0000-0000-0000-000000000001', '2026-12-02'), 70.00, '1. preço do pet vence o do cliente');
 select is(pg_temp.preco('b0000000-0000-0000-0000-000000000002', '2026-12-02'), 75.00, 'o outro pet continua com o preço do cliente');
 
--- Reajuste de 10% a partir de 2027
+-- Reajuste de 10% daqui a 30 dias (datas relativas: o teste não vence)
+create temporary table _d as select current_date + 30 as inicio;
 delete from preco_cliente;
-select lives_ok($$select criar_reajuste('Reajuste 2027', '2027-01-01', 10)$$, 'admin cria reajuste');
+select throws_ok($$select criar_reajuste('Atrasado', current_date - 1, 10)$$, '22023', null,
+  'reajuste com data no passado é recusado quando já existe tabela');
+select lives_ok($$select criar_reajuste('Reajuste', (select inicio from _d), 10)$$, 'admin cria reajuste');
 select is(
   (select array_agg(valor order by valor) from preco_servico ps join tabela_preco tp on tp.id = ps.tabela_preco_id
-    where tp.vigencia_inicio = '2027-01-01'),
+    where tp.vigencia_inicio = (select inicio from _d)),
   array[93.50, 110.00, 143.00]::numeric[], 'tabela nova copiada com +10%'
 );
-select is(pg_temp.preco('b0000000-0000-0000-0000-000000000001', '2027-01-02'), 99.00, 'preço de raça também sobe 10% na data');
-select is(pg_temp.preco('b0000000-0000-0000-0000-000000000001', '2026-12-31'), 90.00, 'até a data, vale o preço antigo');
+select is(pg_temp.preco('b0000000-0000-0000-0000-000000000001', (select inicio + 1 from _d)), 99.00, 'preço de raça também sobe 10% na data');
+select is(pg_temp.preco('b0000000-0000-0000-0000-000000000001', (select inicio - 1 from _d)), 90.00, 'até a data, vale o preço antigo');
+
+-- Preço apagado na tabela nova não volta da tabela antiga
+delete from preco_raca;
+delete from preco_servico ps using tabela_preco tp
+ where tp.id = ps.tabela_preco_id and tp.vigencia_inicio = (select inicio from _d) and ps.porte = 'P';
+select is(pg_temp.preco('b0000000-0000-0000-0000-000000000001', (select inicio + 31 from _d)), null::numeric,
+  'sem preço na tabela vigente = sem preço (não usa a tabela antiga)');
+select is(pg_temp.preco('b0000000-0000-0000-0000-000000000001', (select inicio - 1 from _d)), 85.00,
+  'na data da tabela antiga, vale a antiga');
 
 reset role;
 select * from finish();
