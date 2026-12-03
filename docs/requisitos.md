@@ -66,7 +66,8 @@ Substituir a planilha de agenda, o papel do caixa, o Pet Control e as planilhas 
 ## Agenda e recorrência
 
 - **Ciclo:** 4 semanas (A, B, C, D) que continua de um mês para o outro. Referência: a semana de 30/11/2026 é D (a de 02/03/2026 foi A).
-- **Posição-padrão de cada cliente fixo:** frequência, semanas do ciclo, dia da semana, van, posição na lista, serviços-padrão, janela de horário e restrição de horário.
+- **Posição-padrão de cada cliente fixo:** frequência, semanas do ciclo, dia da semana, van sugerida, posição na lista, serviços-padrão, janela de horário e restrição de horário.
+- **Van sugerida:** a van da posição-padrão é só sugestão. Os atendimentos nascem nela, mas o Carlos troca a van no planejamento só para aquele dia, sem mexer na posição-padrão, e a projeção diária não desfaz a troca.
 - **Frequências:** semanal; quinzenal (A+C ou B+D); mensal (regra fixa, como "2ª terça do mês").
 - **Regiões:** as vans não têm região fixa. O padrão (ex.: terça e sábado em Santo André) fica nas posições-padrão. Com os CEPs, uma sugestão de encaixe por proximidade fica para o futuro.
 - **Agenda projetada:** o sistema mantém as próximas 8 semanas geradas a partir das posições-padrão. O Carlos agenda direto nas datas.
@@ -77,7 +78,7 @@ Substituir a planilha de agenda, o papel do caixa, o Pet Control e as planilhas 
 - **Situações do atendimento:** agendado, em andamento, finalizado e cancelado. Só o Carlos reagenda ou cancela, e a mudança aparece na hora no app da van. Cancelado não entra na fatura nem trava o fechamento.
 - **Feriados:** lista de feriados nacionais, estaduais (SP) e das três cidades; o sistema avisa no planejamento. O Carlos decide quantas vans trabalham; a agenda não muda sozinha.
 - **"A encaixar":** lista de pedidos sem data, do mais antigo para o mais novo. **Só o Carlos anota e encaixa**; o pedido exige cliente cadastrado. A van usa o recado para o Carlos ao finalizar. Ao encaixar, o pedido vira atendimento, ou recorrência se for fixo.
-- **Migração da AGENDA.xlsx:** entram os clientes semanais (verde) e quinzenais (azul), com dia, van e posição. Cores e comentários são ignorados. Número entre parênteses = quantidade de pets; "SC" = São Caetano do Sul; "NP" = Nova Petrópolis (bairro). Mensais entram à mão.
+- **Migração da AGENDA.xlsx:** entram os clientes semanais (verde) e quinzenais (azul), com dia, van (que entra como van sugerida) e posição. Cores e comentários são ignorados. Número entre parênteses = quantidade de pets; "SC" = São Caetano do Sul; "NP" = Nova Petrópolis (bairro). Mensais entram à mão.
 
 ## Planejamento do dia e escala
 
