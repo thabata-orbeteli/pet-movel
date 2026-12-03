@@ -29,7 +29,7 @@ Na raiz (`npm ci` uma vez):
 ## Regras que não se negociam
 
 - Português do Brasil em tudo que o usuário vê.
-- Toda tabela tem `empresa_id`, RLS, auditoria (`priv.preparar_tabela`) e política (`priv.politica_admin`).
+- Toda tabela tem `empresa_id`, RLS, auditoria (`priv.preparar_tabela`), política (`priv.politica_admin`) e chaves estrangeiras presas à mesma empresa (`priv.fk_empresa`; o teste `005_fk_empresa` cobra).
 - A equipe da van **nunca** lê preço, comissão, fatura de outro cliente ou dado de prestador. Garantir no banco, com teste.
 - Nunca editar uma migration já aplicada em produção; criar uma nova. (Até a primeira publicação, as migrations de 2026-12-01 ainda podem ser editadas.)
 - Sem segredos no código. Chaves só em variáveis de ambiente.
