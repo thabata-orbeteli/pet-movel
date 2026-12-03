@@ -6,6 +6,14 @@ Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. 
 
 ## Nível A
 
+## D-097 · A · 2026-12-03 · T69 DAS rateado pelo faturamento
+Dúvida: como o lançamento do DAS escolhe as vans e o mês.
+Escolhi: lançamento na categoria DAS ignora a divisão escolhida e divide pela proporção do faturamento de cada van no mês anterior ao mês de referência (o mesmo faturamento das faturas); van com faturamento 0 fica de fora; centavos na primeira van em ordem de nome. Sem faturamento no mês anterior, vale o faturamento de referência digitado para o mês do DAS; sem os dois, "Digite o faturamento de referência de cada van". O mês de referência do DAS tem de ser o mês da data (o mês em que foi pago). DAS não se parcela. Editar recalcula o rateio com o faturamento de agora (se o mês do DAS estiver aberto).
+Alternativa: deixar o Carlos escolher outro mês de referência; congelar a proporção no primeiro lançamento.
+Se estiver errado: migration nova em `public.salvar_lancamento` (ramo do DAS) / `priv.pesos_das`.
+Arquivos: supabase/migrations/20261203000068_das.sql, supabase/tests/database/065_das.test.sql
+Situação: aguardando Thábata
+
 ## D-096 · A · 2026-12-03 · T68 Parcelas de cartão
 Dúvida: regras das parcelas que o requisito não diz.
 Escolhi: de 2 a 24 parcelas; mês de referência e data avançam um mês por parcela (31/01 → 28/02 → 31/03); cada parcela = total ÷ parcelas truncado, centavos na 1ª. Em "valor por van", cada van é parcelada do mesmo jeito (centavos de cada van na 1ª). Mesma categoria, descrição e divisão em todas, ligadas por um grupo com "k/n". Editar mexe só naquela parcela; para mudar o número de parcelas, apagar e lançar de novo. "Esta e as seguintes" apaga só as que estão em mês aberto (as de mês fechado ficam, mesmo a clicada) e diz quantas apagou. Se algum mês do caminho estiver fechado ao lançar, nada é lançado.
