@@ -80,3 +80,68 @@ export function assinarCaixa(vanId: string, aoMudar: () => void): () => void {
     .subscribe()
   return () => void s.removeChannel(canal)
 }
+
+// ---------------------------------------------------------------- admin: caixas do dia
+
+export type MovimentoAdmin = {
+  id: string; tipo: 'gasto' | 'recebimento' | 'vale'; valor: number; hora: string; descricao: string; foto: string | null
+}
+export type CaixaAdmin = {
+  vanId: string; vanNome: string
+  caixa: { id: string; saldo_inicial: number; fechado_em: string | null; saldo_conferido: number | null;
+           saldo_calculado: number | null; reposicao: number | null; observacao: string | null } | null
+  movimentos: MovimentoAdmin[]
+}
+
+type MovAdminBanco = {
+  id: string; tipo: MovimentoAdmin['tipo']; valor: number; hora_celular: string; descricao: string | null; foto: string | null
+  recebimento_de: 'avulso' | 'fatura' | null; caixa_van_id: string
+  categoria: { nome: string } | null; cliente: { nome: string } | null; prestador: { nome: string } | null
+}
+
+/** Caixas de todas as vans num dia, com os movimentos (o admin vê tudo). */
+export async function carregarCaixasDoDia(data: string): Promise<CaixaAdmin[]> {
+  const b = banco()
+  const [vans, caixas] = await Promise.all([
+    b.from('van').select('id, nome').eq('ativa', true).order('nome'),
+    b.from('caixa_van').select('id, van_id, saldo_inicial, fechado_em, saldo_conferido, saldo_calculado, reposicao, observacao').eq('data', data),
+  ])
+  const lista = ok<{ id: string; van_id: string; saldo_inicial: number; fechado_em: string | null; saldo_conferido: number | null;
+    saldo_calculado: number | null; reposicao: number | null; observacao: string | null }[]>(caixas)
+  const ids = lista.map((c) => c.id)
+  const movs = ids.length
+    ? ok(await b.from('movimento_caixa')
+      .select('id, tipo, valor, hora_celular, descricao, foto, recebimento_de, caixa_van_id, categoria:categoria_gasto(nome), cliente(nome), prestador(nome)')
+      .in('caixa_van_id', ids).order('hora_celular')) as unknown as MovAdminBanco[]
+    : []
+  const num = (x: number | null) => (x === null ? null : Number(x))
+  return ok<{ id: string; nome: string }[]>(vans).map((v) => {
+    const c = lista.find((x) => x.van_id === v.id) ?? null
+    return {
+      vanId: v.id, vanNome: v.nome,
+      caixa: c && { id: c.id, saldo_inicial: Number(c.saldo_inicial), fechado_em: c.fechado_em, saldo_conferido: num(c.saldo_conferido),
+        saldo_calculado: num(c.saldo_calculado), reposicao: num(c.reposicao), observacao: c.observacao },
+      movimentos: movs.filter((m) => c && m.caixa_van_id === c.id).map((m) => ({
+        id: m.id, tipo: m.tipo, valor: Number(m.valor), hora: m.hora_celular, foto: m.foto,
+        descricao: m.tipo === 'gasto'
+          ? [m.categoria?.nome ?? 'Gasto', m.descricao].filter(Boolean).join(' · ')
+          : m.tipo === 'recebimento'
+            ? `Recebi · ${m.recebimento_de === 'fatura' ? 'fatura' : 'pagamento do dia'} · ${m.cliente?.nome ?? ''}`
+            : `Vale · ${m.prestador?.nome ?? ''}`,
+      })),
+    }
+  })
+}
+
+/** Link temporário (1 hora) para ver a foto do cupom. */
+export async function linkFoto(caminho: string): Promise<string> {
+  const r = await banco().storage.from('cupons').createSignedUrl(caminho, 3600)
+  if (r.error || !r.data) throw new Error('Não foi possível abrir a foto.')
+  return r.data.signedUrl
+}
+
+export async function fecharCaixa(caixaId: string, saldoConferido: number, reposicao: number, observacao: string | null): Promise<void> {
+  ok(await banco().rpc('fechar_caixa', {
+    p_caixa: caixaId, p_saldo_conferido: saldoConferido, p_reposicao: reposicao, p_observacao: observacao,
+  }))
+}

@@ -5,6 +5,7 @@ import AEncaixar from './paginas/AEncaixar'
 import ClienteEditar from './paginas/ClienteEditar'
 import Acessos from './paginas/Acessos'
 import Cadastros from './paginas/Cadastros'
+import CaixasDoDia from './paginas/CaixasDoDia'
 import Clientes from './paginas/Clientes'
 import Condominios from './paginas/Condominios'
 import Lembretes from './paginas/Lembretes'
@@ -25,6 +26,7 @@ export function Rotas() {
         <Route element={<LayoutAdmin />}>
           <Route path="/admin" element={<Planejamento />} />
           <Route path="/admin/encaixar" element={<AEncaixar />} />
+          <Route path="/admin/caixas" element={<CaixasDoDia />} />
           <Route path="/admin/lembretes" element={<Lembretes />} />
           <Route path="/admin/clientes" element={<Clientes />} />
           <Route path="/admin/clientes/novo" element={<ClienteEditar />} />

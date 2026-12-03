@@ -137,6 +137,14 @@ Situação: aguardando Thábata
 
 ## Nível B
 
+## D-044 · B · 2026-12-03 · T35 Caixas do dia (Carlos)
+Dúvida: o que a tela "Caixas do dia" faz agora.
+Escolhi: nova aba "Caixas": escolhe o dia e mostra, por van, emergência, recebido, gasto, vales, saldo calculado e cada movimento com hora ("Ver cupom" abre a foto por um link de 1 hora). "Conferir e fechar" pede o dinheiro contado (já vem com o calculado), a reposição da emergência e uma observação, e mostra a diferença antes de fechar; fechado, aparece o contado, a diferença e a reposição. "Dar baixa" na fatura fica para a etapa 4 (a fatura ainda não existe): o recebimento de fatura aparece no caixa e o Carlos confere lá.
+Alternativa: fechar sem pedir o dinheiro contado.
+Se estiver errado: ajuste de tela.
+Arquivos: web/src/paginas/CaixasDoDia.tsx, web/src/dados/caixa.ts
+Situação: aguardando Thábata
+
 ## D-043 · B · 2026-12-03 · T34 Tela "Caixa da van"
 Dúvida: detalhes da tela do caixa no celular.
 Escolhi: menu "Hoje" e "Caixa" no topo do app da van. Sem caixa aberto, a tela pede a emergência e "Abrir o caixa". Depois: "Dinheiro na van agora" (emergência + recebimentos − gastos − vales, contando o que ainda está a enviar) e três botões: "− Gastei" (categoria, valor e foto do cupom, reduzida no celular para ~150 KB e enviada junto quando houver sinal), "+ Recebi" (cliente atendido hoje pela van, "pagamento de hoje" ou "fatura do mês", valor) e "Vale" (pessoa, valor). O "Recebi" da lista do dia abre o caixa com o cliente já escolhido. Se o valor não bater, a equipe vê "Valor diferente: esperado R$ X, recebido R$ Y. O Carlos foi avisado." Para a fatura, só aparecem os clientes que a van atende hoje (a van não lê os outros).
