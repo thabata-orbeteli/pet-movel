@@ -179,7 +179,7 @@ export default function Fechamento() {
               <tbody>
                 {mostradas.map((l: LinhaFatura) => (
                   <tr key={l.id} className="border-t border-borda">
-                    <td className="p-2">{l.cliente}</td>
+                    <td className="p-2"><Link className="underline" to={`/admin/faturas/${l.id}`}>{l.cliente}</Link></td>
                     <td className="p-2">{l.quemPaga}</td>
                     <td className="p-2">{l.atendimentos}</td>
                     <td className="p-2 whitespace-nowrap">{formatarReais(l.total)}</td>

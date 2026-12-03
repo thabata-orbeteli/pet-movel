@@ -8,6 +8,7 @@ import Cadastros from './paginas/Cadastros'
 import PontoAdmin from './paginas/PontoAdmin'
 import CaixasDoDia from './paginas/CaixasDoDia'
 import Fechamento from './paginas/Fechamento'
+import FaturaCliente from './paginas/FaturaCliente'
 import Clientes from './paginas/Clientes'
 import Condominios from './paginas/Condominios'
 import Lembretes from './paginas/Lembretes'
@@ -31,6 +32,7 @@ export function Rotas() {
           <Route path="/admin/encaixar" element={<AEncaixar />} />
           <Route path="/admin/caixas" element={<CaixasDoDia />} />
           <Route path="/admin/fechamento" element={<Fechamento />} />
+          <Route path="/admin/faturas/:id" element={<FaturaCliente />} />
           <Route path="/admin/ponto" element={<PontoAdmin />} />
           <Route path="/admin/lembretes" element={<Lembretes />} />
           <Route path="/admin/clientes" element={<Clientes />} />

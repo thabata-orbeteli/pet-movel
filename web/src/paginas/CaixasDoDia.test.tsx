@@ -1,11 +1,15 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { MemoryRouter } from 'react-router'
 import * as dados from '../dados/caixa'
+import * as dadosFatura from '../dados/fatura'
 import CaixasDoDia from './CaixasDoDia'
 
 vi.mock('../dados/caixa')
+vi.mock('../dados/fatura')
 const d = vi.mocked(dados)
+const df = vi.mocked(dadosFatura)
 
 const caixas = (fechado = false): dados.CaixaAdmin[] => [
   {
@@ -94,5 +98,19 @@ describe('Caixas do dia (admin)', () => {
     await u.click(v1.getByRole('button', { name: 'Reabrir o caixa' }))
     await waitFor(() => expect(d.reabrirCaixa).toHaveBeenCalledWith('cx1', 'vale chegou depois'))
     expect(d.carregarCaixasDoDia).toHaveBeenCalledTimes(2)
+  })
+
+  it('"A conferir": recebimentos da van com link para a fatura e "Confirmar"', async () => {
+    d.carregarCaixasDoDia.mockResolvedValue(caixas())
+    df.listarAConferir.mockResolvedValueOnce([
+      { id: 'p1', valor: 300, data: '2026-12-03', obs: 'Recebido pela Van 1 (fatura)', faturaId: 'f9', cliente: 'Priscila', mes: '2026-11-01' },
+    ]).mockResolvedValueOnce([])
+    df.confirmarPagamento.mockResolvedValue()
+    render(<MemoryRouter><CaixasDoDia /></MemoryRouter>)
+    const sec = within(await screen.findByRole('region', { name: 'Recebimentos a conferir' }))
+    expect(sec.getByRole('link', { name: 'Priscila' })).toHaveAttribute('href', '/admin/faturas/f9')
+    await userEvent.click(sec.getByRole('button', { name: 'Confirmar R$ 300,00 de Priscila' }))
+    expect(df.confirmarPagamento).toHaveBeenCalledWith('p1')
+    await waitFor(() => expect(screen.queryByRole('region', { name: 'Recebimentos a conferir' })).not.toBeInTheDocument())
   })
 })

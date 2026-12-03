@@ -233,6 +233,14 @@ Situação: aguardando Thábata
 
 ## Nível B
 
+## D-066 · B · 2026-12-03 · T50 Tela da fatura do cliente
+Dúvida: detalhes da tela não descritos.
+Escolhi: `/admin/faturas/:id`, aberta pelo nome do cliente no Fechamento e pela lista "A conferir". Mostra os atendimentos finalizados por dia (pet · serviço · valor, "(ajustado)" e "sem preço"), saldo anterior, total, pago e em aberto; pagamentos com origem (van ou baixa do Carlos), "Confirmar" nos a conferir e "Estornar" com motivo em qualquer um não estornado. "Dar baixa" já vem com o valor em aberto (o Carlos troca se recebeu menos) e a data de hoje; só aparece na fatura mais recente do cliente (nas antigas, o aviso para dar baixa na seguinte) e só com saldo. Link da página `/f/{token}` com "Copiar link" e "Abrir" (a página em si vem na T53). Em "Caixas do dia", bloco "A conferir" no topo com todos os recebimentos da van ainda não conferidos, de qualquer dia.
+Alternativa: "Dar baixa" com o valor vazio; "A conferir" só do dia escolhido.
+Se estiver errado: só `web/src/paginas/FaturaCliente.tsx` e `CaixasDoDia.tsx`.
+Arquivos: web/src/paginas/FaturaCliente.tsx, web/src/dados/fatura.ts, web/src/lib/fatura.ts, web/src/paginas/CaixasDoDia.tsx, testes
+Situação: aguardando Thábata
+
 ## D-065 · B · 2026-12-03 · T49 Tela "Fechamento e cobrança"
 Dúvida: detalhes da tela não descritos.
 Escolhi: abre no mês anterior (o que se cobra a partir do dia 1); em mês aberto e já começado, gera/atualiza as faturas ao abrir (se o banco recusar, mostra o motivo e segue com o que existe); mês fechado só lê. Cartões: "A cobrar" = soma do que está em aberto das faturas do mês (com o saldo antigo), "Enviadas" e "prontas para enviar" (com saldo, não bloqueadas, prontas ou a reenviar), "Pagas" com o que já entrou, "{mês anterior} ainda em aberto" = saldo anterior que chegou nas faturas do mês. "Quem paga" = contato pagador principal; sem ele, "paga no dia" ou "sem pagador". Filtros Todas, Com saldo, Prontas, Enviadas, A conferir, Pagas, Bloqueadas. "Fechar o mês" fica desligado com a lista do porquê (atendimento não finalizado, serviço sem preço, mês ainda não terminou); os atendimentos pendentes têm link para o dia no planejamento. Ainda sem botão de enviar/dar baixa nas linhas (vêm na T50 e T55).

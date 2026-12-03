@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import Botao from '../componentes/Botao'
 import CampoDinheiro from '../componentes/CampoDinheiro'
+import { Link } from 'react-router'
+import { confirmarPagamento, listarAConferir, type PagamentoAConferir } from '../dados/fatura'
 import { carregarCaixasDoDia, fecharCaixa, linkFoto, reabrirCaixa, type CaixaAdmin, type MovimentoAdmin } from '../dados/caixa'
 import { saldo } from '../lib/caixa'
 import { formatarReais } from '../lib/formatos'
@@ -147,6 +149,37 @@ function CaixaDaVan({ c, aoMudar }: { c: CaixaAdmin; aoMudar: () => void }) {
   )
 }
 
+/** Recebimentos da van que viraram pagamento e esperam o Carlos conferir (T50) */
+function AConferir() {
+  const [lista, setLista] = useState<PagamentoAConferir[] | null>(null)
+  const [erro, setErro] = useState<string | null>(null)
+  const carregar = useCallback(async () => {
+    try { setLista(await listarAConferir()); setErro(null) } catch (e) { setErro((e as Error).message) }
+  }, [])
+  useEffect(() => { void carregar() }, [carregar])
+  async function confirmar(id: string) {
+    try { await confirmarPagamento(id); await carregar() } catch (e) { setErro((e as Error).message) }
+  }
+  if (!erro && (!lista || lista.length === 0)) return null
+  return (
+    <section aria-label="Recebimentos a conferir" className="rounded-2xl border-2 border-amarelo bg-white p-4 flex flex-col gap-2">
+      <h2 className="text-xl font-bold">A conferir</h2>
+      {erro && <p role="alert" className="text-erro">{erro}</p>}
+      <ul className="flex flex-col gap-2">
+        {lista?.map((p) => (
+          <li key={p.id} className="flex flex-wrap items-center justify-between gap-2">
+            <span>
+              <Link className="underline" to={`/admin/faturas/${p.faturaId}`}>{p.cliente}</Link>
+              {' '}· {formatarReais(p.valor)} · {p.data.slice(8, 10)}/{p.data.slice(5, 7)}{p.obs ? ` · ${p.obs}` : ''}
+            </span>
+            <Botao onClick={() => void confirmar(p.id)} aria-label={`Confirmar ${formatarReais(p.valor)} de ${p.cliente}`}>Confirmar</Botao>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
 export default function CaixasDoDia() {
   const [data, setData] = useState(() => hojeSP())
   const [caixas, setCaixas] = useState<CaixaAdmin[] | null>(null)
@@ -171,6 +204,7 @@ export default function CaixasDoDia() {
         </label>
       </div>
       {erro && <p role="alert" className="text-erro font-semibold">{erro}</p>}
+      <AConferir />
       {caixas?.map((c) => <CaixaDaVan key={c.vanId} c={c} aoMudar={() => void carregar()} />)}
     </main>
   )
