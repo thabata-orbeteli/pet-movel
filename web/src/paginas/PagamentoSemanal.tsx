@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import Botao from '../componentes/Botao'
 import CampoDinheiro from '../componentes/CampoDinheiro'
+import EnvioExtratos from '../componentes/EnvioExtratos'
 import ListaBusca from '../componentes/ListaBusca'
 import {
   apagarVale, carregarSemana, definirComissao, definirExtra, desmarcarPago, lancarVale, marcarPago, marcarTodosPagos,
@@ -430,6 +431,7 @@ export default function PagamentoSemanal() {
   const [editando, setEditando] = useState<string | null>(null)
   const [confirmarTodos, setConfirmarTodos] = useState(false)
   const [resultado, setResultado] = useState<ResultadoTodos | null>(null)
+  const [extratos, setExtratos] = useState(false)
   const editandoRef = useRef(editando)
   const semanaRef = useRef(semana)
   useEffect(() => { editandoRef.current = editando; semanaRef.current = semana })
@@ -445,7 +447,7 @@ export default function PagamentoSemanal() {
     }
   }, [semana])
 
-  useEffect(() => { setDados(null); setResultado(null); setConfirmarTodos(false); void carregar() }, [carregar])
+  useEffect(() => { setDados(null); setResultado(null); setConfirmarTodos(false); setExtratos(false); void carregar() }, [carregar])
 
   // semana em andamento: atualiza sozinha (sem atrapalhar quem está preenchendo um formulário)
   useEffect(() => {
@@ -526,6 +528,12 @@ export default function PagamentoSemanal() {
               )}
             </div>
           )}
+          {pessoas.length > 0 && !extratos && (
+            <Botao variante="secundario" className="self-start" onClick={() => setExtratos(true)}>
+              Enviar extrato da semana a cada um
+            </Botao>
+          )}
+          {extratos && <EnvioExtratos pessoas={pessoas} de={r.de} ate={r.ate} aoFechar={() => setExtratos(false)} />}
           {pendentes.length > 0 && (
             <ComissoesPendentes lista={pendentes} banhoTosa={dados.banhoTosa} recarregar={() => void carregar()} />
           )}

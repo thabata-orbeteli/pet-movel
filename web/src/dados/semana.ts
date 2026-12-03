@@ -108,3 +108,9 @@ export async function marcarTodosPagos(semana: string): Promise<ResultadoTodos> 
 export async function desmarcarPago(prestador: string, semana: string, motivo: string): Promise<void> {
   ok(await banco().rpc('desmarcar_pago', { p_prestador: prestador, p_semana: semana, p_motivo: motivo }))
 }
+
+/** WhatsApp de cada prestador (para o extrato da semana). Só o admin lê. */
+export async function carregarWhatsApps(): Promise<Record<string, string | null>> {
+  const linhas = ok(await banco().from('prestador').select('id, whatsapp')) as { id: string; whatsapp: string | null }[]
+  return Object.fromEntries(linhas.map((l) => [l.id, l.whatsapp]))
+}
