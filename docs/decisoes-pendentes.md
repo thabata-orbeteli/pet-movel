@@ -6,6 +6,26 @@ Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. 
 
 ## Nível A
 
+## D-080 · A · 2026-12-03 · T64 Perguntas para a etapa 5 (e duas da etapa 4)
+Dúvida: a revisão da etapa 4 detalhou a etapa 5 (despesas, DAS, reservas, relatórios, backup) e achou regras que o requisito não diz. Cada uma tem uma sugestão já escrita na fila (linha "Decisões embutidas" da etapa 5); responda só onde a sugestão estiver errada.
+1. **Baixa com fatura seguinte (R49):** a baixa continua só na fatura mais recente (sugestão: sim, com link na fatura antiga)? Na van, o "Em aberto" inclui o mês em andamento (sugestão: só meses já terminados)?
+2. **Regime de caixa dos prestadores:** a semana entra no mês pelo sábado da semana (sugestão) ou pela data em que o "Pago" foi marcado? Semana ainda não paga fica fora (sugestão: fica fora)?
+3. **Prestador por van:** quem trabalhou em vans diferentes na semana é dividido pela proporção dos dias em cada van (sugestão), com extra, vales e ajustes na mesma proporção?
+4. **Despesa da van × rateio:** "valor específico por van" conta como despesa da van (entra na margem; sugestão) ou como rateio?
+5. **DAS:** lançado no mês de referência do faturamento ou no mês do pagamento? A referência digitada vale só enquanto o mês anterior não tem faturamento no sistema (sugestão: sim)?
+6. **Reserva de férias:** o valor mensal entra sozinho todo mês, conta no resultado ao guardar e não ao usar, divisão em percentuais (sugestão)? O saldo já guardado de antes não entra em resultado nenhum?
+7. **Parcelas:** centavos na primeira parcela; dá para apagar "esta e as seguintes" (sugestão: sim)?
+8. **Categorias das despesas do mês:** qual a lista real (da planilha "2026 CONTAS JURIDICA", que não entra no repositório)? O sistema precisa lançar receita avulsa ou só despesa?
+9. **Mês fechado:** também trava despesas e reservas daquele mês (sugestão: sim)?
+10. **Backup:** guardar como artefato do GitHub por 30 dias (sugestão) ou outro lugar gratuito; quem guarda a chave privada (sugestão: só você); as fotos dos cupons entram?
+11. **Exportação:** CSV que abre no Excel (sugestão, sem dependência nova) ou .xlsx?
+12. **Definições dos relatórios:** "cliente ativo", "novo", "parou" (60 dias contados de quando), "tosas" e "recado de problema" (hoje o recado da equipe não tem tipo).
+Escolhi: seguir as sugestões quando as tarefas chegarem, registrando cada uma de novo na hora.
+Alternativa: as de cada item.
+Se estiver errado: escreva `trocar por: …` com o número do item.
+Arquivos: docs/fila.md (etapa 5 e correções R48–R53)
+Situação: aguardando Thábata
+
 ## D-079 · A · 2026-12-03 · R45 Mês fechado sem oráculo
 Dúvida: a trava de mês fechado roda antes da permissão; quem não podia escrever ficava sabendo se o mês de uma empresa estava fechado.
 Escolhi: quem escreve pelo sistema e não é da empresa da linha (admin de outra empresa, celular perdido, usuário desativado) passa pela trava sem resposta própria e a permissão recusa. A equipe da van da própria empresa continua recebendo "O mês … está fechado" quando tenta escrever direto, porque as funções da van usam a mesma trava (finalizar em mês fechado tem de ser recusado); saber se o mês da própria empresa fechou não mostra preço, comissão nem dado de prestador.
