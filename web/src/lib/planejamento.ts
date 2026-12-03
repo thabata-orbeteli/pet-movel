@@ -49,6 +49,8 @@ export type AtendimentoDia = {
   alerta_motivo: string | null
   alerta_em: string | null
   recado_equipe: string | null
+  /** a equipe apertou "Problema" na finalização */
+  recado_problema?: boolean
   conflito_conferir: boolean
   frequencia: Frequencia | null
   cliente: ClienteDia

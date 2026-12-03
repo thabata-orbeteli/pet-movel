@@ -8,6 +8,14 @@ Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. 
 
 ## Nível B
 
+## D-092 · B · 2026-12-03 · R57 Botão "Problema" na finalização
+Dúvida: o "Problema" pode ir sem recado escrito? E quem desmarca?
+Escolhi: pode ir sem texto (a equipe só aperta o botão; no planejamento aparece "Problema (a equipe não deixou recado)"). O botão fica embaixo do campo de recado, vermelho, e vira "⚠ Problema marcado" no toque. Se dois celulares finalizarem o mesmo atendimento, o segundo pode acrescentar o problema, nunca tirar. No card do planejamento, o recado com problema aparece em vermelho no lugar do "Recado da equipe" amarelo. Ainda não há tela para o Carlos desmarcar.
+Alternativa: exigir texto para liberar o botão; deixar o Carlos desmarcar pelo card.
+Se estiver errado: pequeno (tela da van e um `if` na finalização).
+Arquivos: supabase/migrations/20261203000062_recado_problema.sql, web/src/paginas/VanDia.tsx, web/src/paginas/Planejamento.tsx
+Situação: aguardando Thábata
+
 ## D-084 · B · 2026-12-03 · R53 Vale ou extra para quem não está na semana
 Dúvida: quem aparece na lista do "+ Vale ou extra para outra pessoa"?
 Escolhi: todos os prestadores ativos (motoristas inclusive) que ainda não estão na semana; o botão fica abaixo da lista, também quando ninguém trabalhou. Depois de escolher a pessoa, "+ Vale" ou "+ Extra" abrem os mesmos formulários das linhas da semana.

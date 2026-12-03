@@ -237,8 +237,25 @@ describe('App da van · finalização (T30)', () => {
     await waitFor(async () => expect(await fila.listar()).toHaveLength(1))
     expect((await fila.listar())[0].args).toMatchObject({
       p_atendimento: '1', p_itens_feitos: ['i1', 'i2'], p_a_mais: [{ pet_id: 'p9', servico_id: 's3' }],
-      p_pets_g: ['p9'], p_recado: 'Estava com pulga',
+      p_pets_g: ['p9'], p_recado: 'Estava com pulga', p_recado_problema: false,
     })
+  })
+
+  it('botão "Problema" (um toque) marca o recado como problema na finalização', async () => {
+    const u = userEvent.setup()
+    d.carregarDiaVan.mockResolvedValue(comExtras(lista()))
+    render(<MemoryRouter><VanDia /></MemoryRouter>)
+    const b = within(await screen.findByRole('article', { name: 'Atendimento de Bruno' }))
+    await u.click(b.getByRole('button', { name: 'Pular para Finalizado' }))
+    const f = within(screen.getByRole('dialog', { name: 'Finalizar Bruno' }))
+    await u.type(f.getByRole('textbox', { name: 'Recado para o Carlos (opcional)' }), 'Cão mordeu')
+    const problema = f.getByRole('button', { name: '⚠ Problema' })
+    expect(problema).toHaveAttribute('aria-pressed', 'false')
+    await u.click(problema)
+    expect(f.getByRole('button', { name: '⚠ Problema marcado' })).toHaveAttribute('aria-pressed', 'true')
+    await u.click(f.getByRole('button', { name: 'Confirmar Finalizado' }))
+    await waitFor(async () => expect(await fila.listar()).toHaveLength(1))
+    expect((await fila.listar())[0].args).toMatchObject({ p_recado: 'Cão mordeu', p_recado_problema: true })
   })
 
   it('cliente que paga no dia: depois de enviado, só o total a receber e o atalho "Recebi"', async () => {

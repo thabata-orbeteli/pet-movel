@@ -128,6 +128,8 @@ export type Finalizacao = {
   aMais: { pet_id: string; servico_id: string }[]
   petsG: string[]
   recado: string | null
+  /** botão "Problema": o recado (ou só o aviso) vai destacado para o Carlos */
+  problema: boolean
 }
 
 /** Finalização: serviços feitos, "+ Fiz outro serviço", G por pet e recado para o Carlos. Sem nenhum valor. */
@@ -142,6 +144,7 @@ function Finalizar({ a, pets, servicos, aoConfirmar, aoFechar }: {
   const [abrirOutro, setAbrirOutro] = useState(false)
   const [g, setG] = useState<Set<string>>(() => new Set(a.itens.filter((i) => i.g).map((i) => i.pet_id)))
   const [recado, setRecado] = useState('')
+  const [problema, setProblema] = useState(false)
   const alternar = (s: Set<string>, id: string) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n }
 
   const petsCliente = pets.filter((p) => p.cliente_id === a.cliente.id)
@@ -214,11 +217,16 @@ function Finalizar({ a, pets, servicos, aoConfirmar, aoFechar }: {
         <span className="font-bold">Recado para o Carlos (opcional)</span>
         <textarea className="rounded-lg border border-borda p-2" rows={2} maxLength={500} value={recado} onChange={(e) => setRecado(e.target.value)} />
       </label>
+      <button type="button" aria-pressed={problema}
+        className={`${BOTAO} self-start ${problema ? 'bg-erro text-white' : 'border-2 border-erro text-erro'}`}
+        onClick={() => setProblema((x) => !x)}>
+        {problema ? '⚠ Problema marcado' : '⚠ Problema'}
+      </button>
 
       {total === 0 && <p className="text-sm text-erro">Marque pelo menos um serviço feito.</p>}
       <div className="flex gap-2">
         <button type="button" className={`${BOTAO} flex-1 bg-amarelo`} disabled={total === 0}
-          onClick={() => aoConfirmar({ itensFeitos: [...feitos], aMais, petsG: [...g], recado: recado.trim() || null })}>
+          onClick={() => aoConfirmar({ itensFeitos: [...feitos], aMais, petsG: [...g], recado: recado.trim() || null, problema })}>
           Confirmar Finalizado
         </button>
         <button type="button" className={`${BOTAO} border border-escuro`} onClick={aoFechar}>Voltar</button>
@@ -428,6 +436,7 @@ export default function VanDia() {
             void enfileirar('finalizar_atendimento', (id, hora) => ({
               p_id: id, p_atendimento: aFinalizar.id, p_hora_celular: hora,
               p_itens_feitos: f.itensFeitos, p_a_mais: f.aMais, p_pets_g: f.petsG, p_recado: f.recado,
+              p_recado_problema: f.problema,
             }))
           }}
         />

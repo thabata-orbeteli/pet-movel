@@ -297,6 +297,21 @@ describe('Planejamento ao vivo (T32)', () => {
     expect(card.getByText('Recado da equipe: Estava com pulga')).toBeInTheDocument()
   })
 
+  it('recado marcado como problema aparece destacado no card', async () => {
+    m.carregarDia.mockResolvedValue(dia({
+      atendimentos: [
+        at('a1', 'v1', 1, cli('Priscila', '622'), { recado_equipe: 'Cão mordeu', recado_problema: true }),
+        at('a2', 'v1', 2, cli('Bruno', '101'), { recado_problema: true }),
+      ],
+    }))
+    abrir()
+    const p = within(await screen.findByRole('listitem', { name: 'Swiss Park L 622 · Priscila' }))
+    expect(p.getByRole('alert')).toHaveTextContent('Problema: Cão mordeu')
+    expect(p.queryByText(/^Recado da equipe/)).not.toBeInTheDocument()
+    const b = within(screen.getByRole('listitem', { name: 'Swiss Park L 101 · Bruno' }))
+    expect(b.getByRole('alert')).toHaveTextContent('Problema (a equipe não deixou recado)')
+  })
+
   it('"Finalizar pelo Carlos" com os serviços feitos', async () => {
     const u = userEvent.setup()
     m.finalizarPeloCarlos.mockResolvedValue()

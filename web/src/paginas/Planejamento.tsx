@@ -139,7 +139,11 @@ function Card({ a, posicao, total, mesmaParada, alerta, vans, acoes, valores }: 
             Alerta{a.alerta_em && alerta === (a.alerta_motivo ?? 'a equipe pediu para avisar o Carlos') ? ` ${horaCurta(a.alerta_em)}` : ''}: {alerta}
           </p>
         )}
-        {a.recado_equipe && <p className="text-sm bg-aviso rounded-lg px-2 py-1">Recado da equipe: {a.recado_equipe}</p>}
+        {a.recado_problema ? (
+          <p role="alert" className="text-sm font-bold rounded-lg px-2 py-1 bg-[#fcebea] text-erro border border-erro">
+            Problema{a.recado_equipe ? `: ${a.recado_equipe}` : ' (a equipe não deixou recado)'}
+          </p>
+        ) : a.recado_equipe && <p className="text-sm bg-aviso rounded-lg px-2 py-1">Recado da equipe: {a.recado_equipe}</p>}
         {a.conflito_conferir && (
           <Botao variante="secundario" className="self-start text-sm" onClick={() => acoes.conferido(a)}>Conferido</Botao>
         )}
