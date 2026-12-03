@@ -49,7 +49,7 @@ Status: `pendente` · `em andamento AAAA-MM-DD HH:MM` · `feita` · `bloqueada: 
 | T15 | feita | T13 | Sonnet | Lembretes de amanhã (texto pronto, abre WhatsApp, um por vez) | Teste do texto gerado |
 | T16 | feita | T12 | Opus | Script `scripts/migrar_agenda.py`: lê AGENDA.xlsx (abas A–D, verde = semanal, azul = quinzenal, "(n)" = pets, SC, NP) e gera clientes, pets e recorrências. Testar com amostra sintética em `scripts/amostras/` | Testes do script passam com a amostra |
 | T17 | feita | T06 | Sonnet | Script `scripts/importar_contatos.py`: lê .vcf e .csv do Google Contatos, casa nomes com clientes/pets, preenche WhatsApp e gera lista de conferência dos casos duvidosos | Testes com amostra sintética passam |
-| T18 | pendente | T13–T17 | Fable | Revisão da etapa 2 e detalhamento das tarefas da etapa 3 nesta fila | Etapa 3 detalhada |
+| T18 | em andamento 2026-12-03 05:35 | T13–T17 | Fable | Revisão da etapa 2 e detalhamento das tarefas da etapa 3 nesta fila | Etapa 3 detalhada |
 
 ## Etapas seguintes (detalhar na revisão da etapa anterior)
 
