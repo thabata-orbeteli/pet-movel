@@ -19,7 +19,8 @@ export type TipoComissao = {
 }
 export type Especie = { id: string; nome: string }
 export type Raca = { id: string; especie_id: string; nome: string; porte_padrao: Porte | null; ativa: boolean }
-export type PrecoRaca = { id: string; raca_id: string; servico_id: string; valor: number; vigencia_inicio: string }
+/** valor null = preço exclusivo encerrado a partir da data (volta a valer a tabela). */
+export type PrecoRaca = { id: string; raca_id: string; servico_id: string; valor: number | null; vigencia_inicio: string }
 export type PrecoProprio = {
   id: string; servico_id: string; valor: number; cliente_id: string; pet_id: string | null
   cliente: { nome: string }; pet: { nome: string } | null; servico: { nome: string }
@@ -97,7 +98,7 @@ export async function criarRaca(especieId: string, nome: string, porte: Porte | 
   ok(await banco().from('raca').insert({ especie_id: especieId, nome, porte_padrao: porte }))
 }
 
-export async function salvarPrecoRaca(racaId: string, servicoId: string, valor: number, inicio: string) {
+export async function salvarPrecoRaca(racaId: string, servicoId: string, valor: number | null, inicio: string) {
   ok(
     await banco()
       .from('preco_raca')

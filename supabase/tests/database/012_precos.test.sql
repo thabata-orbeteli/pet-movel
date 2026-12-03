@@ -4,7 +4,7 @@ set client_min_messages = warning;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(15);
+select plan(18);
 
 insert into auth.users (id, email) values ('a0000000-0000-0000-0000-000000000001', 'admin@teste.local');
 insert into auth.sessions (id, user_id)
@@ -49,6 +49,13 @@ values ((select id from _ids where chave = 'shih'), (select id from _ids where c
 select is(pg_temp.preco('b0000000-0000-0000-0000-000000000001', '2026-12-02'), 90.00, '3. preço exclusivo da raça vence a tabela');
 select is(pg_temp.preco('b0000000-0000-0000-0000-000000000001', '2026-05-31'), 85.00, 'preço de raça só vale a partir da vigência');
 
+-- Encerrar o preço da raça em 01/09: volta a valer a tabela
+insert into preco_raca (raca_id, servico_id, valor, vigencia_inicio)
+values ((select id from _ids where chave = 'shih'), (select id from _ids where chave = 'banho'), null, '2026-09-01');
+select is(pg_temp.preco('b0000000-0000-0000-0000-000000000001', '2026-08-31'), 90.00, 'antes do encerramento vale o preço da raça');
+select is(pg_temp.preco('b0000000-0000-0000-0000-000000000001', '2026-12-02'), 85.00, 'preço de raça encerrado: volta a tabela');
+delete from preco_raca where valor is null;
+
 insert into preco_cliente (cliente_id, servico_id, valor)
 values ('c1000000-0000-0000-0000-000000000001', (select id from _ids where chave = 'banho'), 75);
 select is(pg_temp.preco('b0000000-0000-0000-0000-000000000002', '2026-12-02'), 75.00, '2. preço do cliente vence a raça');
@@ -71,6 +78,8 @@ select is(
 );
 select is(pg_temp.preco('b0000000-0000-0000-0000-000000000001', (select inicio + 1 from _d)), 99.00, 'preço de raça também sobe 10% na data');
 select is(pg_temp.preco('b0000000-0000-0000-0000-000000000001', (select inicio - 1 from _d)), 90.00, 'até a data, vale o preço antigo');
+
+select is((select count(*)::int from preco_raca where valor is null), 0, 'reajuste não cria preço de raça vazio');
 
 -- Preço apagado na tabela nova não volta da tabela antiga
 delete from preco_raca;

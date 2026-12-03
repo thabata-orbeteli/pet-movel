@@ -14,6 +14,7 @@ import { formatarReais, lerReais } from '../lib/formatos'
 import { PORTES, formatarData, montarGrade, precoRacaVigente, tabelaVigente, type Porte } from '../lib/precos'
 
 const hoje = () => new Date().toLocaleDateString('sv-SE') // AAAA-MM-DD local
+const amanha = () => new Date(Date.now() + 86_400_000).toLocaleDateString('sv-SE')
 
 /** Campo de preço da grade: grava ao sair do campo. */
 function CelulaPreco({ valor, rotulo, onSalvar }: { valor?: number; rotulo: string; onSalvar: (v: number | null) => Promise<void> }) {
@@ -148,7 +149,10 @@ export default function Precos() {
   const nomeServico = (id: string) => servicos.dados?.find((s) => s.id === id)?.nome ?? ''
   const nomeRaca = (id: string) => racas.dados?.find((r) => r.id === id)?.nome ?? ''
   const racasDaEspecie = (racas.dados ?? []).filter((r) => r.especie_id === especieAtual)
-  const precosRacaHoje = precoRacaVigente(precosRaca.dados ?? [], tabela?.vigencia_inicio && tabela.vigencia_inicio > hoje() ? tabela.vigencia_inicio : hoje())
+  const precosRacaHoje = precoRacaVigente(
+    precosRaca.dados ?? [],
+    tabela?.vigencia_inicio && tabela.vigencia_inicio > hoje() ? tabela.vigencia_inicio : hoje(),
+  ).filter((p) => p.valor != null)
   const futuros = (precosRaca.dados ?? []).filter((p) => p.vigencia_inicio > hoje())
   const carregando = [servicos, tabelas, especies, racas, comissoes].some((c) => c.carregando)
   const erroCarga = [servicos, tabelas, especies, racas, comissoes, precosRaca].find((c) => c.erro)?.erro
@@ -292,6 +296,15 @@ export default function Precos() {
                   {exclusivos.map((p) => (
                     <span key={p.id} className="block text-sm text-suave">
                       {nomeServico(p.servico_id)}: {formatarReais(Number(p.valor))} desde {formatarData(p.vigencia_inicio)}
+                      <button
+                        type="button"
+                        className="ml-2 min-h-11 px-2 text-erro underline"
+                        onClick={() =>
+                          salvarPrecoRaca(p.raca_id, p.servico_id, null, amanha()).then(precosRaca.recarregar, (x: Error) => setErro(x.message))
+                        }
+                      >
+                        encerrar a partir de amanhã
+                      </button>
                     </span>
                   ))}
                 </span>
@@ -351,7 +364,8 @@ export default function Precos() {
             <ul>
               {futuros.map((p) => (
                 <li key={p.id} className="flex items-center gap-2">
-                  {nomeRaca(p.raca_id)} · {nomeServico(p.servico_id)}: {formatarReais(Number(p.valor))} a partir de {formatarData(p.vigencia_inicio)}
+                  {nomeRaca(p.raca_id)} · {nomeServico(p.servico_id)}:{' '}
+                  {p.valor == null ? 'volta para a tabela' : formatarReais(Number(p.valor))} a partir de {formatarData(p.vigencia_inicio)}
                   <button type="button" className="min-h-11 px-2 text-erro underline" onClick={() => apagarPrecoRaca(p.id).then(precosRaca.recarregar)}>
                     remover
                   </button>
