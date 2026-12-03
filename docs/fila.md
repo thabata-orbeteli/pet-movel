@@ -96,7 +96,7 @@ Decisões embutidas (registrar como nível A ao fazer): alerta por tempo calcula
 | T35 | feita | T33 | Sonnet | Admin: "Caixas do dia" (movimentos por van com foto, conferir, fechar, dar baixa) | Teste de componente |
 | T36 | feita | T20 | Opus | Migration "ponto": `ponto` (prestador, data, van, entrada, almoço, volta, saída); `bater_ponto` idempotente, só quem recebe por hora, fora da escala gera aviso; `prestadores_do_ponto()`; `horas_do_ponto` (almoço esquecido desconta 1 h; sem saída = pendente); correção só admin | pgTAP das contas, da permissão e da idempotência |
 | T37 | feita | T36, T27 | Sonnet | Tela "Ponto" na van, quatro botões grandes, "Trabalhado hoje", pela fila. Referência `docs/telas/Ponto.dc.html` | Teste de componente |
-| T38 | pendente | T30, T34, T37 | Sonnet | Roteiro de teste no celular para a Thábata em `docs/publicacao.md` (dia inteiro de uma van, modo avião, caixa, ponto, conferência no planejamento) | Roteiro escrito com resultado esperado |
+| T38 | em andamento 2026-12-03 05:28 | T30, T34, T37 | Sonnet | Roteiro de teste no celular para a Thábata em `docs/publicacao.md` (dia inteiro de uma van, modo avião, caixa, ponto, conferência no planejamento) | Roteiro escrito com resultado esperado |
 | T39 | bloqueada: aguardando a exportação do Pet Control | T08, R22 | Opus | Script `scripts/migrar_petcontrol.py` (clientes, pets, preços próprios), casando com os clientes da AGENDA (mapa da R22); SQL e conferência; amostra sintética | Testes com amostra passam |
 | T40 | pendente | T25, T32, T35, T37 | Fable | Revisão da etapa 3 e detalhamento da etapa 4 (incluir correção de ponto pelo Carlos e comparação de recebimento de fatura) | Achados viram tarefas; etapa 4 detalhada |
 
