@@ -6,6 +6,14 @@ Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. 
 
 ## Nível A
 
+## D-018 · A · 2026-12-03 · T16 Migração da AGENDA.xlsx
+Dúvida: a planilha só tem o texto da célula (ex.: "RESERVA T1 131", "MICHELE (3)"), sem nome de pet, espécie, porte ou serviço.
+Escolhi: o script gera um SQL para você rodar no Supabase (não grava direto). Cada texto diferente vira um cliente (o texto vira o nome; "SC" preenche a cidade São Caetano do Sul e "NP" o bairro Nova Petrópolis), marcado "completar endereço". Os pets entram como "Pet 1", "Pet 2"… (pelo número entre parênteses; sem número, 1 pet), Cão, porte M, com observação "conferir", e a posição-padrão com Banho. O mesmo texto na mesma van e dia é o mesmo cliente; verde = semanal (se não aparecer nas 4 semanas, vai para a conferência), azul = quinzenal A+C ou B+D; outras cores ficam de fora e vão para a conferência. Números soltos no fim do texto (ex.: "ANA TABOÃO 2") ficam no nome — não sei se são pets. As posições começam numa segunda que você escolhe.
+Alternativa: esperar a exportação do Pet Control para cruzar nomes de pets antes de migrar.
+Se estiver errado: o SQL é uma transação só; dá para gerar de novo com outra regra antes de rodar. Depois de rodar, apagar é manual.
+Arquivos: scripts/migrar_agenda.py, scripts/amostras/gerar_agenda_amostra.py, scripts/testes/test_migrar_agenda.py, docs/publicacao.md (4b)
+Situação: aguardando Thábata
+
 ## D-013 · A · 2026-12-03 · T12 Modelo da agenda
 Dúvida: como guardar a posição-padrão, a agenda projetada e as mudanças "para sempre" (os requisitos dizem o quê, não como), e quanto a van enxerga.
 Escolhi: cada posição-padrão é uma `recorrencia` com vigência (início e fim) e seus pets/serviços-padrão; "para sempre" encerra a posição na data e cria outra (o histórico fica); se a data for o próprio início, corrige no lugar. A agenda projetada são atendimentos de verdade gerados para 8 semanas; os dias que ninguém mexeu são ajustados no lugar (mesmo id), os que deixam de cair saem; o que o Carlos alterou (data, van, janela, cancelar) fica como ele deixou — reordenar não conta como alteração. Cliente desativado encerra as posições e tira os dias futuros não alterados. A van lê só clientes, pets e condomínios dos atendimentos da van de ontem, hoje e amanhã (para a lista funcionar sem sinal) e, de contatos, só nome e "quem é" de leva e busca, sem telefone. Mensal: "1ª a 4ª" ou "última" semana do mês. A janela de horário é opcional (clientes migrados não têm).

@@ -24,6 +24,7 @@ Na raiz (`npm ci` uma vez):
 - Testes do banco: `npx supabase test db` (arquivos em `supabase/tests/database/*.test.sql`)
 - Testes do banco **sem Docker** (sessões na nuvem, onde as imagens do Supabase não baixam): `scripts/banco_local/testar.sh` — sobe um Postgres temporário com um imitador mínimo do Supabase (`scripts/banco_local/shim_supabase.sql`: papéis anon/authenticated/service_role, `auth.users`, `auth.uid()`), aplica migrations e seed e roda o pgTAP. Precisa de `postgresql-16-pgtap` (`apt-get install -y postgresql-16-pgtap`). Para simular um usuário logado: `set local role authenticated; set local request.jwt.claims = '{"sub":"<uuid>"}';`
 - Front: `cd web && npm ci` e depois `npm run dev` / `npm run build` / `npm test`
+- Scripts Python: `pip install -r scripts/requirements.txt` e `python3 -m unittest discover scripts/testes` (amostras sintéticas em `scripts/amostras/`)
 - GitHub Actions (`.github/workflows/testes.yml`): a cada push na `main` roda o pgTAP no Supabase de verdade e os testes e o build do front.
 
 ## Regras que não se negociam

@@ -50,6 +50,16 @@ on conflict (id) do nothing;
 
 3. Pronto: na tela de login, o Carlos digita `admin` e a senha. Os logins `VAN 01`, `VAN 02` e `VAN 03` ele cria em **Acessos**.
 
+## 4b. Migrar a AGENDA.xlsx (uma vez só)
+
+No seu computador, com Python 3 instalado, na pasta do repositório:
+
+1. Copie a planilha para `dados/AGENDA.xlsx` (a pasta `dados/` nunca vai para o GitHub).
+2. `pip install -r scripts/requirements.txt`
+3. `python3 scripts/migrar_agenda.py dados/AGENDA.xlsx --inicio AAAA-MM-DD` (a segunda-feira em que a agenda nova começa a valer).
+4. Abra `dados/saida/conferencia_agenda.csv` e confira os casos listados (mensais e avulsos entram à mão).
+5. No Supabase, **SQL Editor**: cole `dados/saida/migracao_agenda.sql` e clique **Run**. Os clientes entram marcados "completar endereço" e os pets como "Pet 1", "Pet 2"… para acertar na ficha.
+
 ## 5. Site no Cloudflare Pages
 
 1. Em [dash.cloudflare.com](https://dash.cloudflare.com) → **Workers & Pages → Create → Pages → Connect to Git**, escolha `thabata-orbeteli/pet-movel`.
