@@ -35,6 +35,7 @@ Substituir a planilha de agenda, o papel do caixa, o Pet Control e as planilhas 
 | E-mail | falecom@studiopetmovel.com |
 | Site | studiopetmovel.com.br |
 | WhatsApp Business | (11) 96511-2022 |
+| Cidade no Pix | São Bernardo do Campo (no Pix: `SAO BERNARDO DO`, limite de 15 letras) |
 | Identidade visual | amarelo #FDB934, cinza-escuro #2B2B2E, cinza-claro #BCBDBF; títulos em Barlow Condensed e texto em Source Sans 3 |
 
 ## Acessos
@@ -100,7 +101,7 @@ Substituir a planilha de agenda, o papel do caixa, o Pet Control e as planilhas 
 - **Avisar o Carlos:** botão separado, que aparece nas duas esperas: depois do "No local" (cliente não trouxe o pet) e depois do "Finalizado" (cliente não veio buscar). Acende o alerta no painel do Carlos com o motivo; a equipe continua podendo ligar para ele.
 - **Finalizar é obrigatório:** o toque "Finalizado" fecha o atendimento, manda para a cobrança e grava a hora.
 - **Parada:** atendimentos seguidos na lista, da mesma van e dia, com o mesmo condomínio cadastrado, formam uma parada. "No local" é tocado uma vez e vale para todos; "Iniciado", "Finalizado" e "Entregue" são por cliente. Se a van sair e voltar ao condomínio mais tarde, é outra parada. Casas sem condomínio não são agrupadas.
-- **Ao finalizar:** a equipe confirma os serviços feitos; pode adicionar um serviço feito a mais (entra na fatura); marca G quando o cão for muito grande; pode deixar um recado para o Carlos.
+- **Ao finalizar:** a equipe confirma os serviços feitos; pode adicionar um serviço feito a mais (entra na fatura); marca G quando o cão for muito grande; pode deixar um recado para o Carlos e marcá-lo como problema com o botão "Problema" (um toque).
 - **Atendimento finalizado** sempre gera cobrança e entra na fatura do mês do cliente.
 - **Avulso que paga no dia:** ao finalizar, a van vê o total a cobrar, sem o preço de cada serviço, e registra no caixa o que recebeu.
 - **Sem sinal:** a lista do dia fica guardada no celular. As ações ficam guardadas com a hora do celular e são enviadas quando a conexão volta.
@@ -152,15 +153,15 @@ Substituir a planilha de agenda, o papel do caixa, o Pet Control e as planilhas 
 - **Baixa:** o administrador marca como paga quando chega o comprovante; a van pode registrar no caixa que recebeu a fatura de um cliente (vê o valor em aberto e digita o recebido). Fica "a conferir" até o administrador confirmar; valor menor vira paga parcial.
 - **Valor diferente do esperado:** o banco compara o digitado com o esperado (avulso: soma dos serviços finalizados no dia; fatura: saldo em aberto). Se não bater, a van vê "Valor diferente: esperado R$ X, recebido R$ Y. O Carlos foi avisado", e o Carlos recebe o aviso.
 - **Fatura já enviada:** se o Carlos alterar um atendimento dela, o sistema avisa para reenviar.
-- **Mês fechado:** depois do fechamento, alterações exigem reabrir o mês, só pelo administrador e com registro.
+- **Mês fechado:** depois do fechamento, alterações em atendimentos, valores, despesas e reservas exigem reabrir o mês, só pelo administrador, com motivo e registro. Pagamentos continuam livres.
 
 ## Caixa da van
 
 - **Só dinheiro.** Cartão fica com o Carlos.
-- **Saldo:** saldo inicial (dinheiro de emergência, digitado ao abrir o caixa) e saldo do dia.
+- **Saldo:** o caixa do dia começa com o que sobrou no caixa anterior da mesma van (sem caixa anterior, R$ 0); a van não digita o saldo inicial. Mostra também o saldo do dia.
 - **"Gastei":** valor, categoria (lista editável pelo Carlos; iniciais: água, gasolina, material de construção, material de limpeza, GLP, diversos, almoço Carlos) e foto do cupom.
 - **"Recebi":** pagamento de avulso ou de fatura, com cliente e valor.
-- **Vales:** registrados no caixa e descontados no sábado.
+- **Vales:** registrados no caixa e descontados no sábado. Pela van: só no dia, só para quem está na escala daquela van e até R$ 100 por pessoa no dia (somados). O Carlos lança sem limite.
 - **"Fechar o caixa do dia":** o Carlos confere e repõe a emergência.
 - **Destino das despesas:** viram despesa daquela van.
 - **Fotos:** no armazenamento do Supabase, reduzidas no celular para cerca de 150 KB.
@@ -187,7 +188,7 @@ Substituir a planilha de agenda, o papel do caixa, o Pet Control e as planilhas 
 - **Ponto de quem recebe por hora (José Bispo):** o ponto é do prestador e da data. O botão aparece no celular da van em que ele está na escala; se não estiver, dá para escolher o nome e o Carlos é avisado. Quatro toques: entrada, saí para o almoço, voltei, saída. Esqueceu o almoço: desconta 1 hora. Esqueceu a saída: dia pendente para o Carlos. O Carlos pode corrigir qualquer marcação, com registro.
 - **Semana de pagamento:** de segunda a sábado, paga no sábado. Trabalho num domingo conta na semana seguinte. "Semana em andamento" se atualiza sozinha: diárias + horas + comissões + extra − vales, com detalhe dia a dia.
 - **Extra:** campo livre por pessoa na semana, com valor e motivo.
-- **Pago:** um tique por pessoa grava data, hora e quem pagou; também "Marcar todos como pagos". Semana paga fica congelada: correção posterior entra como ajuste na semana em aberto.
+- **Pago:** um tique por pessoa grava data, hora e quem pagou; também "Marcar todos como pagos". Semana paga fica congelada: correção posterior entra como ajuste na semana em aberto. Semana com total negativo (vales maiores que o ganho) é paga com R$ 0 e o negativo entra como desconto na semana seguinte da pessoa, com aviso ao Carlos.
 - **Extrato:** "Enviar extrato da semana a cada um" abre o WhatsApp de cada prestador com o resumo.
 
 ## Comissões
@@ -214,24 +215,93 @@ Substituir a planilha de agenda, o papel do caixa, o Pet Control e as planilhas 
 - **O que entra em cada mês:**
   - faturamento dos atendimentos finalizados no mês;
   - despesas lançadas com aquele mês de referência;
-  - **prestadores pelo regime de caixa:** a semana entra no mês do sábado em que foi paga. Ex.: a semana de 28/12/2026 a 02/01/2027 é paga em 02/01 e entra em janeiro. Meses com 5 sábados de pagamento têm mais gasto com prestadores (efeito aceito).
-- **Despesas:** lançadas pelo Carlos em "Despesas do mês". Em cada lançamento: dividir pelas 3 vans igualmente, uma van, duas vans igualmente, ou valor específico por van.
+  - **prestadores pelo regime de caixa:** a semana paga entra no mês do sábado da semana; semana não paga fica fora. Ex.: a semana de 28/12/2026 a 02/01/2027 é paga em 02/01 e entra em janeiro. Meses com 5 sábados de pagamento têm mais gasto com prestadores (efeito aceito).
+- **Despesas e receitas avulsas:** lançadas pelo Carlos em "Despesas do mês" (receita avulsa, como Petlove ou venda de produto, usa o mesmo lançamento). Em cada lançamento: dividir pelas vans ativas igualmente, uma van, duas vans igualmente, ou valor específico por van. A receita avulsa entra no resultado da van (ou vans) escolhida.
 - **Despesas do caixa da van:** entram sozinhas como despesa daquela van.
-- **DAS:** rateado pela proporção do faturamento de cada van no mês anterior. No primeiro mês, o Carlos digita o faturamento de referência de cada van.
-- **Parcelas de cartão:** aparecem mês a mês ("2/4").
+- **DAS:** entra no mês em que foi pago, rateado pela proporção do faturamento de cada van no mês anterior. O faturamento de referência digitado pelo Carlos só vale quando o mês anterior não tem faturamento no sistema.
+- **Parcelas de cartão:** aparecem mês a mês ("2/4"); os centavos ficam na primeira; dá para apagar "esta e as seguintes".
 - **Margem da van:** faturamento − despesas da van − prestadores.
 - **Resultado da van:** margem − rateio das despesas divididas − DAS − reservas de férias.
-- **Reserva de férias:** por prestador, opcional: saldo já guardado, valor mensal e divisão entre as vans. A tela mostra o total guardado, as saídas e o botão para usar.
+- **Reserva de férias:** por prestador, opcional: saldo já guardado, valor mensal e divisão entre as vans em percentuais. O valor mensal é guardado sozinho todo mês e conta no resultado quando é guardado, não quando é usado; o saldo de antes entra só como saldo inicial. A tela mostra o total guardado, as saídas e o botão para usar.
+- **Fluxo de caixa do mês** (separado do resultado da van): recebido no mês (pagamentos pela data do recebimento) + receitas avulsas − despesas − gastos do caixa das vans − prestadores pagos − vales.
 
 ## Relatórios
 
 - **Números gerais do mês:** faturamento, visitas, pets atendidos, clientes ativos, média por cliente e valor em aberto, comparados com o mês anterior.
 - **Procedimentos mais feitos:** por pet, com detalhe por porte e por van.
-- **Clientes:** novos; os que pararam (sem atendimento há 60 dias); semanais, quinzenais, mensais e avulsos; condomínios com mais clientes; maiores faturas; clientes que mais fazem esperar, para entregar (do "No local" ao "Iniciado") e para buscar (do "Finalizado" ao "Entregue").
+- **Clientes:** novos; os que pararam (60 dias sem atendimento finalizado, contados do último; cliente com agenda fixa ativa não conta); semanais, quinzenais, mensais e avulsos; condomínios com mais clientes; maiores faturas; clientes que mais fazem esperar, para entregar (do "No local" ao "Iniciado") e para buscar (do "Finalizado" ao "Entregue").
 - **Resultado por van:** visitas, faturamento, despesas, prestadores, margem, rateio, DAS, reservas e resultado.
 - **Prestadores:** dias, pets, pets por dia, intervalo médio entre finalizações, esperas médias e tempo médio de serviço (do "Iniciado" ao "Finalizado", só nos atendimentos com os toques, mostrando em quantos havia dado), tosas e recados de problema.
-- **Exportação:** todos os relatórios podem ser baixados em planilha.
+- **Exportação:** todos os relatórios podem ser baixados em .xlsx, um arquivo por relatório.
 - **Contagem:** visita = parada; atendimento = cliente atendido; pets contados à parte.
+
+## Regras detalhadas aprovadas
+
+Regras que as sessões decidiram sozinhas e a Thábata aprovou. O número entre parênteses é a decisão em `docs/decisoes-pendentes.md`.
+
+### Agenda e planejamento
+
+- **Cliente com duas posições no mesmo dia:** vira um atendimento só, com os pets e serviços das duas. Van, ordem e janela vêm da posição mais alta na lista (D-025).
+- **"Para sempre":** encerra a posição-padrão na data e cria outra; o histórico fica. A projeção ajusta só os dias que ninguém mexeu; reordenar não conta como mexer (D-013).
+- **Cliente desativado:** as posições são encerradas e os dias futuros não alterados saem da agenda (D-013).
+- **Mensal:** "1ª a 4ª" ou "última" semana do mês. A janela de horário é opcional; clientes migrados vêm sem janela (D-013).
+- **"Não atendido":** no planejamento, em "Mais", para atendimento em andamento. Pede o motivo (vem "Cliente não trouxe o pet") e cancela, mantendo horas e toques da van. Dá para reativar (D-047).
+- **Alerta de espera:** calculado na tela do Carlos, de 1 a 120 minutos (padrão 10). Sino no topo com os avisos não vistos e "Marcar como visto" (D-041).
+- **"Finalizar pelo Carlos":** em "Mais", para hoje ou dias passados ainda não finalizados (D-041).
+
+### Migração da AGENDA.xlsx
+
+- **Duas passadas:** a primeira gera um mapa (texto da célula → cliente, nº de pets, restrição de horário, sugestões de "mesmo cliente que…") para a Thábata e o Carlos editarem; só a segunda gera o SQL, que a Thábata roda no Supabase (D-018, D-021).
+- **O que entra:** cada cliente marcado "completar endereço"; pets como "Pet 1", "Pet 2"…, Cão, porte M, com observação "conferir"; posição-padrão com Banho (D-018).
+- **Verde que alterna de van** (só A+C numa van e B+D em outra) vira duas posições quinzenais. Semanal só quando aparece nas 4 semanas na mesma van e dia (D-020).
+
+### Equipe da van e escala
+
+- **"Está diferente":** aceita 1 ou 2 pessoas cadastradas, não muda a escala e avisa o Carlos. Só no próprio dia. Se o Carlos trocar alguém da escala, a confirmação da van é desfeita (D-030).
+- **Correção da escala refaz as comissões** automáticas dos atendimentos já finalizados naquele dia e van; as definidas à mão ficam. Semana já paga recebe a diferença como ajuste (D-049, D-074).
+- **Toques que chegam depois de o Carlos cancelar ou mover o atendimento** ficam guardados, viram aviso e não mudam horas nem situação. Hora já gravada nunca é sobrescrita (D-031).
+- **Finalização:** precisa de pelo menos um serviço feito; o que não foi marcado fica "não feito" e não cobra. Recado até 500 letras; "Avisar o Carlos" com motivo até 200 letras (D-031, D-033).
+- **Sem sinal:** as ações ficam no celular até o banco confirmar e vão em ordem quando o sinal volta. Nada é apagado sem a equipe descartar (D-036).
+- **Celular perdido:** trocar a senha ou desativar a van corta o acesso na hora (D-011).
+
+### Valores, comissões e correções
+
+- **Serviço sem preço:** finaliza mesmo assim, com valor vazio e aviso ao Carlos, que preenche pelo ajuste (com motivo). Fatura com serviço sem preço fica "em conferência" (D-032, D-059).
+- **Comissão:** calculada uma vez ao finalizar. Ninguém de banho e tosa na escala, ou duas pessoas com a mesma comissão, fica pendente com o valor padrão para o Carlos decidir (D-032).
+- **Corrigir atendimento finalizado:** só o Carlos, com motivo. Serviço que passa a contar ganha o preço da data; o desmarcado deixa de contar; as comissões automáticas são refeitas (D-056).
+
+### Caixa da van e vales
+
+- **Um caixa por van e dia.** Se a van registrar algo sem abrir, o caixa abre sozinho. Gasto e recebimento até 7 dias atrás; vale só no dia (D-042, D-088).
+- **Movimento que chega depois do fechamento** fica guardado à parte, fora do saldo conferido, com aviso ao Carlos. O Carlos pode reabrir o caixa com motivo (D-050).
+- **Vale apagado** não some: guarda quem, quando e por quê, e deixa de descontar. O Carlos lança vale até 60 dias atrás (D-073).
+
+### Cobrança e fatura
+
+- **Quem tem fatura:** todo cliente com atendimento não cancelado no mês, inclusive quem paga no dia, e quem tem saldo de meses anteriores. Agendado ou em andamento no mês bloqueia a fatura (D-059).
+- **Saldo anterior e em aberto:** a baixa quita sempre o mês mais antigo primeiro. A baixa do Carlos é na fatura mais recente; a antiga mostra o link para ela (D-060, D-080, D-082).
+- **Situação da fatura é calculada,** nunca digitada. Estorno exige motivo e não mexe no caixa da van (D-060).
+- **Recebimento na van vira pagamento "a conferir"** na fatura mais recente do cliente. Na van, o "Em aberto" mostra só os meses já terminados (D-062, D-082).
+- **Teto do recebimento na van:** acima do em aberto que a van vê, é recusado. Quando a van não tem o valor (fatura ainda não gerada, cliente de outra van, serviço sem preço, atendimento de ontem pago hoje), entra "a conferir" sem teto e com aviso ao Carlos, sem mostrar valor (D-088).
+- **Fatura enviada que muda** é recalculada sozinha e o Carlos recebe o aviso para reenviar (D-064).
+- **Fechar o mês:** só depois que o mês terminou e sem atendimento aberto nem serviço sem preço. O que a van ainda manda depois (horas, recado) continua aceito (D-061).
+- **Página da fatura:** mostra só o primeiro nome do pagador principal; link errado mostra a mesma página vazia (D-068).
+
+### Prestadores e pagamento semanal
+
+- **Ponto e horas valem só para quem recebe por hora** (hoje o José Bispo); os outros recebem por dia (D-072).
+- **Forma e valor de pagamento** têm vigência; cada dia usa os vigentes no dia. Diária só até hoje; valor não cadastrado conta R$ 0 e a pessoa vem marcada "sem valor" (D-072).
+- **Ponto:** almoço não marcado desconta 1 hora; dia sem saída fica pendente. O Carlos corrige com motivo; corrigir sem horas = falta (D-045, D-054).
+- **Extra** não pode ser negativo; desconto vai em "ajuste", com motivo (D-072).
+- **"Pago"** recusa com ponto pendente, valor não cadastrado ou ponto de hoje sem saída. Desmarcar exige motivo e vale só para a semana paga mais recente (D-074).
+
+### Financeiro por van
+
+- **Faturamento da van:** valores gravados dos atendimentos finalizados no mês, pela van do atendimento (D-085).
+- **Prestadores por van:** cada parte vai para a van onde aconteceu. Diárias e horas pela van da escala do dia; comissões pela van do atendimento; vale do caixa pela van do caixa; vale do Carlos e extra pela van que o Carlos escolher; ajuste pela van do dia corrigido. A repartição fica congelada no "Pago" (D-089).
+- **Categorias:** uma lista só, com "onde aparece" (caixa da van, despesas do mês ou as duas). "DAS" é fixa. Lista do mês: Contador, Produtos, Laços/bandanas/toalhas, Sistemas e telefone, Impostos, Combustível, Estacionamento, Alimentação, Manutenção, Rastreador, Transporte, Diversos (D-087).
+- **Despesa apagada** não some: guarda quem, quando e o motivo. Centavo da divisão vai para a primeira van em ordem de nome (D-086).
+- **Backup:** artefato do GitHub por 30 dias, cifrado com chave pública; a chave privada fica só com a Thábata; sem as fotos dos cupons (D-080).
 
 ## Modelo de dados
 
