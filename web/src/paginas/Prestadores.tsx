@@ -20,9 +20,14 @@ export default function Prestadores() {
     <main className="p-4 sm:p-6 flex flex-col gap-4 max-w-3xl w-full mx-auto">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-3xl font-bold">Prestadores</h1>
-        <Link to="/admin/prestadores/novo" className="botao-principal inline-flex items-center no-underline">
-          + Novo prestador
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <Link to="/admin/prestadores/pagamento" className="botao-secundario inline-flex items-center no-underline">
+            Pagamento semanal
+          </Link>
+          <Link to="/admin/prestadores/novo" className="botao-principal inline-flex items-center no-underline">
+            + Novo prestador
+          </Link>
+        </div>
       </div>
       <input className="campo" placeholder="Buscar por nome ou função" value={busca}
         onChange={(e) => setBusca(e.target.value)} aria-label="Buscar prestador" />

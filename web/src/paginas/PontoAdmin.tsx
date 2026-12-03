@@ -71,7 +71,11 @@ function Corrigir({ prestadorId, nome, data, dia, aoSalvar, aoVoltar }: {
 }
 
 export default function PontoAdmin() {
-  const [ref, setRef] = useState(() => hojeSP())
+  // ?dia=AAAA-MM-DD abre a semana desse dia (link do pagamento semanal)
+  const [ref, setRef] = useState(() => {
+    const dia = new URLSearchParams(window.location.search).get('dia')
+    return dia && /^\d{4}-\d{2}-\d{2}$/.test(dia) ? dia : hojeSP()
+  })
   const [semana, setSemana] = useState<SemanaPonto | null>(null)
   const [erro, setErro] = useState<string | null>(null)
   const [corrigindo, setCorrigindo] = useState<string | null>(null) // prestador|data

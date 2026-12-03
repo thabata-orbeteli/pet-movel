@@ -265,6 +265,14 @@ Situação: aguardando Thábata
 
 ## Nível B
 
+## D-075 · B · 2026-12-03 · T59 Tela "Pagamento semanal"
+Dúvida: detalhes da tela não descritos.
+Escolhi: tela em Prestadores → "Pagamento semanal" (`/admin/prestadores/pagamento`), abre na semana em andamento (domingo a sábado) e volta para semanas anteriores (não avança para semana futura). A semana em andamento se atualiza sozinha a cada minuto e ao voltar para a aba (pausa enquanto um formulário está aberto). Cada pessoa: total, partes (diárias, horas, comissões, extra, vales), correções de semanas pagas, marcas "van avisou diferença", "ponto pendente" (leva ao Ponto daquela semana), "sem valor cadastrado" (leva ao cadastro) e "trabalhando hoje"; "Dia a dia" abre o detalhe. O botão "Pago" fica apagado, com o motivo escrito, quando o banco recusaria (ponto pendente, sem valor, trabalhando, total negativo, nada a pagar). "Marcar todos como pagos" pede confirmação com quantas pessoas e o valor, e depois mostra quem ficou de fora e por quê. Pago mostra quando e quem, e "Desmarcar" pede motivo. Extra: valor e motivo (vazio tira o extra). Comissões pendentes aparecem só como aviso (a lista para resolver é a T60).
+Alternativa: atualizar pelo Realtime do Supabase; item próprio no menu.
+Se estiver errado: só a tela (`web/src/paginas/PagamentoSemanal.tsx`).
+Arquivos: web/src/paginas/PagamentoSemanal.tsx, web/src/lib/semana.ts, web/src/dados/semana.ts, web/src/paginas/Prestadores.tsx, web/src/paginas/PontoAdmin.tsx (abre a semana de `?dia=`), web/src/App.tsx
+Situação: aguardando Thábata
+
 ## D-071 · B · 2026-12-03 · T55 Tela "Enviar cobranças"
 Dúvida: detalhes da tela não descritos.
 Escolhi: `/admin/cobrancas?mes=AAAA-MM`, aberta pelo botão "Enviar cobranças" do Fechamento (sem mês, o anterior). Lista as faturas do mês com saldo em aberto (o mesmo valor da página da fatura), não bloqueadas, ainda não enviadas ou marcadas "reenviar", uma por vez ("1 de N"), com o texto pronto editável; "Abrir no WhatsApp" abre o contato pagador principal com o texto; "Enviei · próxima" grava como enviada com o total e o saldo anterior do texto; "Pular esta" só passa para a próxima nesta rodada (ao abrir de novo, ela volta). Sem pagador principal com WhatsApp: em "Pendências", com link para o cliente. Saudação "Boa tarde" com o primeiro nome do pagador principal.
