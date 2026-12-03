@@ -6,6 +6,14 @@ Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. 
 
 ## Nível A
 
+## D-064 · A · 2026-12-03 · T48 Fatura enviada alterada
+Dúvida: como a fatura enviada percebe mudanças e quando avisar.
+Escolhi: a fatura que já existe passa a acompanhar os atendimentos sozinha (valor gravado, serviço feito, situação, dia ou cliente; ajuste, "Corrigir serviços", atendimento novo, cancelamento): total, sem preço, bloqueio e o saldo anterior dos meses seguintes são recalculados no fim da transação, com a trava de faturas (dois ajustes ao mesmo tempo não se perdem). Fatura nova continua nascendo só pela geração (ou pela van, D-062). "Reenviar" = enviada e com total + saldo anterior diferente do enviado; o Carlos recebe um aviso ligado à fatura (um aberto por vez, com os valores finais), que se resolve sozinho quando a fatura volta a bater ou é reenviada. "Enviei" (`marcar_enviada`) grava o total e o saldo anterior que a tela mostrou; se a fatura mudou no meio, já fica marcada. Fatura bloqueada não se marca como enviada. Fatura antiga enviada também marca e avisa quando muda (a mais recente costuma marcar junto, pelo saldo anterior). `fechar_mes` e `reabrir_mes` passam a pegar a trava do mês antes da de faturas. Revisão independente aplicada.
+Alternativa: só recalcular ao gerar faturas de novo (o Carlos precisaria lembrar); avisar só na fatura mais recente.
+Se estiver errado: migration nova nos gatilhos `*_refaz_fatura` e `fatura_avisar_reenviar`.
+Arquivos: supabase/migrations/20261203000044_fatura_enviada_alterada.sql, supabase/tests/database/044_fatura_enviada_alterada.test.sql
+Situação: aguardando Thábata
+
 ## D-062 · A · 2026-12-03 · T46 Recebimento na van vira pagamento
 Dúvida: em qual fatura entra o que a van recebe, o que ela pode ver e quando comparar.
 Escolhi: todo "+ Recebi" (fatura ou do dia, antes ou depois do fechamento do caixa) cria um pagamento "a conferir" na fatura mais recente do cliente (os pagamentos quitam o mais antigo primeiro, então o saldo fecha igual); cliente sem fatura nenhuma ganha a do mês do caixa, já calculada como na geração (se esse mês estiver fechado, a do mês corrente). Quem paga no dia fica zerado quando o Carlos gera o mês. `saldo_em_aberto` devolve só o total da fatura mais recente (já descontando o que está a conferir), só para cliente com atendimento daquela van de ontem a amanhã — inclusive cancelado ou "não atendido", porque a parada esteve na lista dela — e nulo quando o mês anterior ainda não foi gerado. Fatura: valor igual → aplicado; diferente → a van vê o esperado e o Carlos recebe aviso; cliente fora da lista (no dia do caixa e hoje) ou mês anterior não gerado → "conferir", sem valor, com aviso. Recebimento depois do fechamento do caixa continua sem comparação (D-050), mas vira pagamento. O "Do dia" continua comparado como antes. Se a resposta "diferente" se perder na rede, o reenvio só diz "repetido" (anotado na T47). Revisão independente aplicada.
