@@ -1,0 +1,140 @@
+import { useEffect, useState, type FormEvent } from 'react'
+import Botao from './Botao'
+import { useCarregar } from './Carregavel'
+import ListaBusca from './ListaBusca'
+import { criarAvulso, listarClientesAtivos, listarPetsCliente, listarServicosAtivos, type ClienteOpcao } from '../dados/planejamento'
+import { HORARIOS_JANELA, formatarHora, validarJanela, type Van } from '../lib/planejamento'
+import { formatarData } from '../lib/precos'
+
+type Linha = { chave: number; pet: string | null; servico: string | null }
+let seq = 0
+
+function localCliente(c: ClienteOpcao): string {
+  if (c.condominio) return [c.condominio.nome, [c.torre, c.apto].filter(Boolean).join(' '), c.condominio.bairro].filter(Boolean).join(' · ')
+  return c.bairro ?? 'Casa'
+}
+
+/** Formulário do atendimento avulso: entra no fim da lista da van escolhida. */
+export default function AtendimentoAvulso({ data, vans, onCriado, onFechar }: {
+  data: string
+  vans: Van[]
+  onCriado: () => void
+  onFechar: () => void
+}) {
+  const clientes = useCarregar(listarClientesAtivos)
+  const servicos = useCarregar(listarServicosAtivos)
+  const [cliente, setCliente] = useState<string | null>(null)
+  const [van, setVan] = useState<string | null>(vans[0]?.id ?? null)
+  const [pets, setPets] = useState<{ id: string; nome: string; porte: string | null }[]>([])
+  const [linhas, setLinhas] = useState<Linha[]>([{ chave: ++seq, pet: null, servico: null }])
+  const [inicio, setInicio] = useState<string | null>(null)
+  const [fim, setFim] = useState<string | null>(null)
+  const [erro, setErro] = useState<string | null>(null)
+  const [salvando, setSalvando] = useState(false)
+
+  // Ao escolher o cliente: uma linha por pet, com o primeiro serviço (o mais comum) já escolhido
+  useEffect(() => {
+    if (!cliente) return
+    let vivo = true
+    listarPetsCliente(cliente).then(
+      (lista) => {
+        if (!vivo) return
+        setPets(lista)
+        const padrao = servicos.dados?.[0]?.id ?? null
+        setLinhas(lista.length ? lista.map((p) => ({ chave: ++seq, pet: p.id, servico: padrao })) : [{ chave: ++seq, pet: null, servico: null }])
+      },
+      (e: Error) => vivo && setErro(e.message),
+    )
+    return () => {
+      vivo = false
+    }
+  }, [cliente, servicos.dados])
+
+  const mudarLinha = (chave: number, campo: 'pet' | 'servico', v: string | null) =>
+    setLinhas((ls) => ls.map((l) => (l.chave === chave ? { ...l, [campo]: v } : l)))
+
+  async function enviar(e: FormEvent) {
+    e.preventDefault()
+    if (!cliente) return setErro('Escolha o cliente.')
+    if (!van) return setErro('Escolha a van.')
+    const itens = linhas.filter((l) => l.pet || l.servico)
+    if (!itens.length || itens.some((l) => !l.pet || !l.servico)) return setErro('Escolha o pet e o serviço de cada linha.')
+    const msgJanela = validarJanela(inicio, fim)
+    if (msgJanela) return setErro(msgJanela)
+    setSalvando(true)
+    try {
+      await criarAvulso({
+        data, van_id: van, cliente_id: cliente, janela_inicio: inicio, janela_fim: fim,
+        itens: itens.map((l) => ({ pet_id: l.pet!, servico_id: l.servico! })),
+      })
+      onCriado()
+    } catch (x) {
+      setErro((x as Error).message)
+    } finally {
+      setSalvando(false)
+    }
+  }
+
+  const opcoesHora = (lista: string[]) => lista.map((h) => ({ valor: h, rotulo: formatarHora(h) }))
+
+  return (
+    <form onSubmit={enviar} aria-label="Atendimento avulso" className="bg-white rounded-2xl border-2 border-amarelo p-4 flex flex-col gap-3">
+      <h2 className="text-xl font-bold">Atendimento avulso · {formatarData(data)}</h2>
+      {(erro || clientes.erro || servicos.erro) && (
+        <p role="alert" className="text-erro font-semibold">{erro ?? clientes.erro ?? servicos.erro}</p>
+      )}
+      <div className="grid sm:grid-cols-2 gap-3">
+        <ListaBusca
+          rotulo="Cliente"
+          obrigatorio
+          placeholder="Nome ou condomínio"
+          opcoes={(clientes.dados ?? []).map((c) => ({ valor: c.id, rotulo: c.nome, detalhe: localCliente(c) }))}
+          valor={cliente}
+          onChange={setCliente}
+        />
+        <ListaBusca rotulo="Van" obrigatorio opcoes={vans.map((v) => ({ valor: v.id, rotulo: v.nome }))} valor={van} onChange={setVan} />
+      </div>
+      {cliente && (
+        <fieldset className="flex flex-col gap-2">
+          <legend className="font-semibold">Pets e serviços</legend>
+          {pets.length === 0 && <p className="text-sm text-suave">Este cliente não tem pet ativo cadastrado.</p>}
+          {linhas.map((l, i) => (
+            <div key={l.chave} className="grid grid-cols-[1fr_1fr_auto] gap-2 items-end">
+              <ListaBusca
+                rotulo={`Pet ${i + 1}`}
+                opcoes={pets.map((p) => ({ valor: p.id, rotulo: p.porte ? `${p.nome} (${p.porte})` : p.nome }))}
+                valor={l.pet}
+                onChange={(v) => mudarLinha(l.chave, 'pet', v)}
+              />
+              <ListaBusca
+                rotulo={`Serviço ${i + 1}`}
+                opcoes={(servicos.dados ?? []).map((s) => ({ valor: s.id, rotulo: s.nome }))}
+                valor={l.servico}
+                onChange={(v) => mudarLinha(l.chave, 'servico', v)}
+              />
+              <Botao
+                variante="secundario"
+                aria-label={`Tirar a linha ${i + 1}`}
+                disabled={linhas.length === 1}
+                onClick={() => setLinhas((ls) => ls.filter((x) => x.chave !== l.chave))}
+              >
+                ×
+              </Botao>
+            </div>
+          ))}
+          <Botao variante="secundario" className="self-start" onClick={() => setLinhas((ls) => [...ls, { chave: ++seq, pet: null, servico: null }])}>
+            + Pet ou serviço
+          </Botao>
+        </fieldset>
+      )}
+      <div className="grid grid-cols-2 gap-3 sm:max-w-md">
+        <ListaBusca rotulo="Janela: das (opcional)" opcoes={opcoesHora(HORARIOS_JANELA.slice(0, -1))} valor={inicio} onChange={setInicio} />
+        <ListaBusca rotulo="até" opcoes={opcoesHora(HORARIOS_JANELA.slice(1))} valor={fim} onChange={setFim} />
+      </div>
+      <div className="flex gap-2 justify-end">
+        <Botao variante="secundario" onClick={onFechar}>Cancelar</Botao>
+        <Botao type="submit" disabled={salvando}>{salvando ? 'Salvando…' : 'Incluir no dia'}</Botao>
+      </div>
+    </form>
+  )
+}

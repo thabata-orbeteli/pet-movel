@@ -1,0 +1,425 @@
+import {
+  DndContext, KeyboardSensor, PointerSensor, TouchSensor, closestCorners, useDroppable, useSensor, useSensors,
+  type Announcements, type DragEndEvent,
+} from '@dnd-kit/core'
+import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
+import { CSS } from '@dnd-kit/utilities'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Link, useSearchParams } from 'react-router'
+import AtendimentoAvulso from '../componentes/AtendimentoAvulso'
+import Botao from '../componentes/Botao'
+import ListaBusca from '../componentes/ListaBusca'
+import {
+  assinarDia, carregarDia, moverAtendimento, mudarSituacao, projetarAgenda, salvarEscala, type Dia,
+} from '../dados/planejamento'
+import {
+  ROTULO_ANDAMENTO, agruparPorVan, andamento, avisosDoDia, descreverCliente, descreverItens, emAlerta, formatarJanela,
+  horaCurta, moverLocal, numerarParadas, papelDaFuncao, posicaoNoBanco, semanaCiclo, somarDias, tituloDia, totalPets,
+  type AtendimentoDia, type Papel, type Van,
+} from '../lib/planejamento'
+import { hojeISO, rotuloFuncao } from '../lib/prestadores'
+
+type Acoes = {
+  mover: (a: AtendimentoDia, vanId: string, posicaoNaTela: number) => void
+  cancelar: (a: AtendimentoDia) => void
+  reativar: (a: AtendimentoDia) => void
+}
+
+const ETIQUETA = 'text-xs font-semibold px-2 py-0.5 rounded-full'
+const COR_FREQUENCIA: Record<string, string> = {
+  semanal: 'bg-[#e9f4ee] text-[#165d3a]',
+  quinzenal: 'bg-aviso text-amarelo-escuro',
+  mensal: 'bg-[#fbe9f1] text-[#8a1d4f]',
+  avulso: 'bg-[#efeee9] text-suave',
+  encaixe: 'bg-[#efeee9] text-suave',
+}
+const COR_ANDAMENTO: Record<string, string> = {
+  no_local: 'bg-[#fdf1dd] text-[#774700]',
+  iniciado: 'bg-[#fdf1dd] text-[#774700]',
+  finalizado: 'bg-[#e9f4ee] text-[#165d3a]',
+  entregue: 'bg-[#e9f4ee] text-[#165d3a]',
+  cancelado: 'bg-[#efeee9] text-suave',
+}
+
+// ---------------------------------------------------------------- card
+
+function Card({ a, posicao, total, mesmaParada, alerta, vans, acoes }: {
+  a: AtendimentoDia
+  posicao: number
+  total: number
+  mesmaParada: boolean
+  alerta: boolean
+  vans: Van[]
+  acoes: Acoes
+}) {
+  const cancelado = a.situacao === 'cancelado'
+  const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
+    id: a.id,
+    disabled: cancelado,
+  })
+  const [opcoes, setOpcoes] = useState(false)
+  const nome = descreverCliente(a.cliente)
+  const janela = formatarJanela(a.janela_inicio, a.janela_fim)
+  const and = andamento(a)
+  const frequencia = a.frequencia ?? (a.origem === 'encaixe' ? 'encaixe' : 'avulso')
+  const fundo = alerta
+    ? 'bg-[#fcebea] border-erro border-2 motion-safe:animate-pulse'
+    : cancelado
+      ? 'bg-fundo border-borda opacity-70'
+      : and.etapa === 'finalizado' || and.etapa === 'entregue'
+        ? 'bg-[#f6fbf8] border-borda'
+        : and.etapa !== 'agendado'
+          ? 'bg-[#fffaf1] border-borda'
+          : 'bg-white border-borda'
+
+  return (
+    <li
+      ref={setNodeRef}
+      style={{ transform: CSS.Translate.toString(transform), transition }}
+      aria-label={nome}
+      className={`rounded-xl border p-2 flex gap-1 ${fundo} ${isDragging ? 'shadow-lg relative z-10' : ''} ${mesmaParada ? 'ml-3' : ''}`}
+    >
+      {cancelado ? (
+        <span className="min-w-11" aria-hidden="true" />
+      ) : (
+        <button
+          ref={setActivatorNodeRef}
+          type="button"
+          className="min-w-11 min-h-11 flex items-start justify-center pt-2 text-suave touch-none cursor-grab"
+          aria-label={`Arrastar ${nome}`}
+          {...attributes}
+          {...listeners}
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <circle cx="9" cy="6" r="1.5" /><circle cx="15" cy="6" r="1.5" /><circle cx="9" cy="12" r="1.5" />
+            <circle cx="15" cy="12" r="1.5" /><circle cx="9" cy="18" r="1.5" /><circle cx="15" cy="18" r="1.5" />
+          </svg>
+        </button>
+      )}
+      <div className="min-w-0 flex-1 flex flex-col gap-1">
+        <p className={`font-semibold ${cancelado ? 'line-through' : ''}`}>
+          {!cancelado && <span className="font-titulo font-bold mr-1">{posicao}.</span>}
+          {nome}
+        </p>
+        {a.itens.length > 0 && <p className={`text-sm text-suave ${cancelado ? 'line-through' : ''}`}>{descreverItens(a.itens)}</p>}
+        <div className="flex flex-wrap gap-1">
+          {mesmaParada && <span className={`${ETIQUETA} bg-escuro text-amarelo`}>mesma parada</span>}
+          {janela && <span className={`${ETIQUETA} bg-white border border-borda`}>{janela}</span>}
+          {a.cliente.restricao_horario && <span className={`${ETIQUETA} bg-[#fcebea] text-erro`}>{a.cliente.restricao_horario}</span>}
+          <span className={`${ETIQUETA} ${COR_FREQUENCIA[frequencia]}`}>{frequencia}</span>
+          {and.etapa !== 'agendado' && (
+            <span className={`${ETIQUETA} ${COR_ANDAMENTO[and.etapa]}`}>
+              {ROTULO_ANDAMENTO[and.etapa]}{and.hora ? ` ${horaCurta(and.hora)}` : ''}
+            </span>
+          )}
+          {a.alterado_manualmente && <span className={`${ETIQUETA} bg-aviso text-amarelo-escuro`}>alterado</span>}
+          {a.conflito_conferir && <span className={`${ETIQUETA} bg-[#fcebea] text-erro`}>conferir</span>}
+        </div>
+        {alerta && (
+          <p role="alert" className="text-sm font-bold text-erro">
+            Alerta{a.alerta_em ? ` ${horaCurta(a.alerta_em)}` : ''}: {a.alerta_motivo ?? 'a equipe pediu para avisar o Carlos'}
+          </p>
+        )}
+        {a.recado_equipe && <p className="text-sm bg-aviso rounded-lg px-2 py-1">Recado da equipe: {a.recado_equipe}</p>}
+        <div className="flex flex-wrap gap-1">
+          {!cancelado && (
+            <>
+              <Botao variante="secundario" className="min-w-11 px-0" aria-label={`Subir ${nome}`} disabled={posicao === 1}
+                onClick={() => acoes.mover(a, a.van_id, posicao - 1)}>↑</Botao>
+              <Botao variante="secundario" className="min-w-11 px-0" aria-label={`Descer ${nome}`} disabled={posicao === total}
+                onClick={() => acoes.mover(a, a.van_id, posicao + 1)}>↓</Botao>
+            </>
+          )}
+          <Botao variante="secundario" className="text-sm" aria-expanded={opcoes} onClick={() => setOpcoes(!opcoes)}>
+            {opcoes ? 'Fechar' : 'Mais'}
+          </Botao>
+        </div>
+        {opcoes && (
+          <div className="flex flex-col gap-2 border-t border-borda pt-2">
+            {!cancelado && (
+              <ListaBusca
+                rotulo="Mover para"
+                opcoes={vans.filter((v) => v.id !== a.van_id).map((v) => ({ valor: v.id, rotulo: v.nome, detalhe: 'no fim da lista' }))}
+                valor={null}
+                onChange={(v) => v && acoes.mover(a, v, Number.MAX_SAFE_INTEGER)}
+              />
+            )}
+            {cancelado ? (
+              <Botao variante="secundario" onClick={() => acoes.reativar(a)}>Reativar</Botao>
+            ) : a.situacao === 'agendado' ? (
+              <Botao variante="secundario" className="text-erro border-erro" onClick={() => acoes.cancelar(a)}>Cancelar este dia</Botao>
+            ) : (
+              <p className="text-sm text-suave">Já começou: não dá para cancelar.</p>
+            )}
+          </div>
+        )}
+      </div>
+    </li>
+  )
+}
+
+// ---------------------------------------------------------------- escala
+
+function Escala({ dia, van, onTrocar }: { dia: Dia; van: Van; onTrocar: (papel: Papel, prestador: string | null) => void }) {
+  const lugares: { papel: Papel; rotulo: string }[] = [
+    { papel: 'motorista', rotulo: 'Motorista' },
+    { papel: 'banho', rotulo: 'Banho e tosa' },
+  ]
+  return (
+    <div className="flex flex-col gap-2">
+      {lugares.map(({ papel, rotulo }) => {
+        const atual = dia.escala.find((s) => s.van_id === van.id && papelDaFuncao(s.funcao) === papel)
+        const opcoes = dia.prestadores
+          .filter((p) => papelDaFuncao(p.funcao) === papel)
+          .map((p) => {
+            const outra = dia.escala.find((s) => s.prestador_id === p.id && s.van_id !== van.id)
+            const naoVem = dia.disponibilidade.some((d) => d.prestador_id === p.id && !d.vem)
+            const detalhe = [
+              rotuloFuncao(p.funcao),
+              outra && `está na ${dia.vans.find((v) => v.id === outra.van_id)?.nome ?? 'outra van'}`,
+              naoVem && 'marcou que não vem',
+            ].filter(Boolean).join(' · ')
+            return { valor: p.id, rotulo: p.nome, detalhe }
+          })
+        return (
+          <div key={papel} className="flex flex-col gap-1 text-sm min-w-0">
+            <ListaBusca rotulo={rotulo} opcoes={opcoes} valor={atual?.prestador_id ?? null} placeholder="Ninguém"
+              onChange={(v) => onTrocar(papel, v)} />
+            {atual?.confirmado_em && <span className="text-[#165d3a] font-semibold">✓ confirmada pela van</span>}
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
+// ---------------------------------------------------------------- coluna
+
+function Coluna({ dia, van, lista, acoes, onTrocarEscala }: {
+  dia: Dia
+  van: Van
+  lista: AtendimentoDia[]
+  acoes: Acoes
+  onTrocarEscala: (papel: Papel, prestador: string | null) => void
+}) {
+  const { setNodeRef, isOver } = useDroppable({ id: `van:${van.id}` })
+  const ativos = lista.filter((a) => a.situacao !== 'cancelado')
+  const cancelados = lista.filter((a) => a.situacao === 'cancelado')
+  const paradas = numerarParadas(lista)
+  const nParadas = new Set(paradas.values()).size
+  const pets = totalPets(lista)
+
+  return (
+    <section aria-label={van.nome} className="bg-white border border-borda rounded-2xl flex flex-col min-w-[300px] flex-1 snap-start">
+      <div className="p-3 border-b border-borda flex flex-col gap-2">
+        <div className="flex justify-between items-baseline gap-2">
+          <h2 className="text-xl font-bold">{van.nome}</h2>
+          <span className="text-sm text-suave">
+            {ativos.length} {ativos.length === 1 ? 'atendimento' : 'atendimentos'} · {nParadas} {nParadas === 1 ? 'parada' : 'paradas'} · {pets} {pets === 1 ? 'pet' : 'pets'}
+          </span>
+        </div>
+        <Escala dia={dia} van={van} onTrocar={onTrocarEscala} />
+      </div>
+      <SortableContext id={van.id} items={ativos.map((a) => a.id)} strategy={verticalListSortingStrategy}>
+        <ol ref={setNodeRef} className={`list-none m-0 p-2 flex flex-col gap-2 min-h-24 flex-1 ${isOver ? 'bg-aviso rounded-b-2xl' : ''}`}>
+          {ativos.map((a, i) => (
+            <Card
+              key={a.id}
+              a={a}
+              posicao={i + 1}
+              total={ativos.length}
+              mesmaParada={i > 0 && paradas.get(a.id) === paradas.get(ativos[i - 1].id)}
+              alerta={emAlerta(a, lista)}
+              vans={dia.vans}
+              acoes={acoes}
+            />
+          ))}
+          {ativos.length === 0 && <li className="text-suave p-2">Nenhum atendimento. Arraste um card para cá.</li>}
+          {cancelados.map((a) => (
+            <Card key={a.id} a={a} posicao={0} total={0} mesmaParada={false} alerta={false} vans={dia.vans} acoes={acoes} />
+          ))}
+        </ol>
+      </SortableContext>
+    </section>
+  )
+}
+
+// ---------------------------------------------------------------- página
+
+export default function Planejamento() {
+  const [params, setParams] = useSearchParams()
+  const hoje = hojeISO()
+  const data = /^\d{4}-\d{2}-\d{2}$/.test(params.get('dia') ?? '') ? params.get('dia')! : hoje
+  const [dia, setDia] = useState<Dia | null>(null)
+  const [erro, setErro] = useState<string | null>(null)
+  const [versao, setVersao] = useState(0)
+  const [avulso, setAvulso] = useState(false)
+  const recarregar = useCallback(() => setVersao((v) => v + 1), [])
+
+  const irPara = (d: string) => setParams(d === hoje ? {} : { dia: d })
+
+  useEffect(() => {
+    let vivo = true
+    carregarDia(data).then(
+      (d) => vivo && (setDia(d), setErro(null)),
+      (e: Error) => vivo && setErro(e.message),
+    )
+    return () => {
+      vivo = false
+    }
+  }, [data, versao])
+
+  // Tempo real: qualquer mudança do dia recarrega a lista (a RLS esconde o UPDATE de quem perdeu o atendimento)
+  useEffect(() => assinarDia(data, recarregar), [data, recarregar])
+
+  // Ao abrir: completa as próximas 8 semanas (silencioso)
+  useEffect(() => {
+    projetarAgenda().then(
+      (n) => n > 0 && recarregar(),
+      (e: unknown) => console.error('projetar_agenda falhou', e),
+    )
+  }, [recarregar])
+
+  const doDia = dia?.data === data ? dia : null
+  const colunas = useMemo(() => (doDia ? agruparPorVan(doDia.vans, doDia.atendimentos) : []), [doDia])
+  const avisos = useMemo(() => (doDia ? avisosDoDia(doDia) : []), [doDia])
+
+  async function agir(f: () => Promise<void>) {
+    try {
+      await f()
+      setErro(null)
+    } catch (x) {
+      setErro((x as Error).message)
+    } finally {
+      recarregar()
+    }
+  }
+
+  const acoes: Acoes = {
+    mover: (a, vanId, posicaoNaTela) => {
+      if (!doDia) return
+      const pos = posicaoNoBanco(doDia.atendimentos.filter((x) => x.van_id === vanId), a.id, posicaoNaTela)
+      setDia({ ...doDia, atendimentos: moverLocal(doDia.atendimentos, a.id, vanId, pos) })
+      void agir(() => moverAtendimento(a.id, vanId, pos))
+    },
+    cancelar: (a) => void agir(() => mudarSituacao(a.id, 'cancelado')),
+    reativar: (a) => void agir(() => mudarSituacao(a.id, 'agendado')),
+  }
+
+  const sensores = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 150, tolerance: 8 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  )
+
+  function soltar({ active, over }: DragEndEvent) {
+    if (!doDia || !over) return
+    const a = doDia.atendimentos.find((x) => x.id === active.id)
+    if (!a) return
+    const alvo = String(over.id)
+    if (alvo.startsWith('van:')) {
+      const vanId = alvo.slice(4)
+      const ativos = colunas.find((c) => c.van.id === vanId)?.atendimentos.filter((x) => x.situacao !== 'cancelado' && x.id !== a.id) ?? []
+      if (vanId !== a.van_id) acoes.mover(a, vanId, ativos.length + 1)
+      return
+    }
+    const sobre = doDia.atendimentos.find((x) => x.id === alvo)
+    if (!sobre || sobre.id === a.id) return
+    const ativos = colunas.find((c) => c.van.id === sobre.van_id)?.atendimentos.filter((x) => x.situacao !== 'cancelado') ?? []
+    acoes.mover(a, sobre.van_id, ativos.findIndex((x) => x.id === sobre.id) + 1)
+  }
+
+  const nomeDe = (id: string | number) => (doDia?.atendimentos.find((x) => x.id === id) ? descreverCliente(doDia.atendimentos.find((x) => x.id === id)!.cliente) : 'card')
+  const anuncios: Announcements = {
+    onDragStart: ({ active }) => `Pegou ${nomeDe(active.id)}.`,
+    onDragOver: ({ active, over }) => (over ? `${nomeDe(active.id)} sobre ${String(over.id).startsWith('van:') ? 'a lista da van' : nomeDe(over.id)}.` : undefined),
+    onDragEnd: ({ active, over }) => (over ? `${nomeDe(active.id)} solto.` : `${nomeDe(active.id)} voltou ao lugar.`),
+    onDragCancel: ({ active }) => `Movimento cancelado. ${nomeDe(active.id)} voltou ao lugar.`,
+  }
+
+  return (
+    <div className="flex flex-col flex-1 min-w-0">
+      <header className="bg-white border-b border-borda px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <Botao variante="secundario" className="min-w-11 px-0" aria-label="Dia anterior" onClick={() => irPara(somarDias(data, -1))}>‹</Botao>
+          <div>
+            <p className="text-sm text-suave">{data === hoje ? 'Hoje · ' : ''}Semana {semanaCiclo(data)} do ciclo</p>
+            <h1 className="text-2xl font-bold leading-tight">{tituloDia(data)}</h1>
+          </div>
+          <Botao variante="secundario" className="min-w-11 px-0" aria-label="Próximo dia" onClick={() => irPara(somarDias(data, 1))}>›</Botao>
+          <label className="sr-only" htmlFor="escolher-dia">Escolher dia</label>
+          <input id="escolher-dia" type="date" className="campo" value={data} onChange={(e) => e.target.value && irPara(e.target.value)} />
+          {data !== hoje && <Botao variante="secundario" onClick={() => irPara(hoje)}>Hoje</Botao>}
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Link to="/admin/encaixar" className="min-h-11 px-4 rounded-xl border-2 border-[#f2a93b] bg-[#fdf1dd] text-[#3a2600] font-semibold no-underline inline-flex items-center gap-2">
+            A encaixar <span className="bg-[#f2a93b] rounded-full px-2 text-sm" aria-label={`${doDia?.pedidosAbertos ?? 0} pedidos abertos`}>{doDia?.pedidosAbertos ?? '…'}</span>
+          </Link>
+          <Botao variante="secundario" onClick={() => setAvulso(true)} disabled={!doDia}>+ Atendimento avulso</Botao>
+        </div>
+      </header>
+
+      {erro && <p role="alert" className="mx-4 sm:mx-6 mt-3 rounded-xl bg-aviso p-3 text-erro font-semibold">{erro}</p>}
+
+      {doDia && (
+        <div className="px-4 sm:px-6 py-2 flex flex-col gap-1" aria-label="Avisos do dia">
+          {avisos.length === 0 ? (
+            <p className="text-sm text-[#165d3a]">Arraste (ou use ↑ ↓) para mudar a ordem ou de van: a equipe vê na hora.</p>
+          ) : (
+            avisos.map((a) => (
+              <p key={a.chave} role="status" className={`rounded-xl px-3 py-2 font-semibold ${a.tipo === 'feriado' ? 'bg-aviso text-amarelo-escuro' : 'bg-[#fcebea] text-erro'}`}>
+                {a.texto}
+              </p>
+            ))
+          )}
+        </div>
+      )}
+
+      {avulso && doDia && (
+        <div className="px-4 sm:px-6 pb-3">
+          <AtendimentoAvulso
+            data={data}
+            vans={doDia.vans}
+            onFechar={() => setAvulso(false)}
+            onCriado={() => {
+              setAvulso(false)
+              recarregar()
+            }}
+          />
+        </div>
+      )}
+
+      {!doDia && !erro && <p className="px-4 sm:px-6 py-4 text-suave">Carregando…</p>}
+
+      {doDia && (
+        <DndContext
+          sensors={sensores}
+          collisionDetection={closestCorners}
+          onDragEnd={soltar}
+          accessibility={{
+            announcements: anuncios,
+            screenReaderInstructions: {
+              draggable: 'Para pegar o card, aperte espaço ou Enter. Use as setas para mudar de lugar e aperte espaço ou Enter para soltar, ou Esc para desistir.',
+            },
+          }}
+        >
+          <main className="px-4 sm:px-6 pb-6 flex gap-4 overflow-x-auto snap-x items-start">
+            {colunas.map(({ van, atendimentos }) => (
+              <Coluna
+                key={van.id}
+                dia={doDia}
+                van={van}
+                lista={atendimentos}
+                acoes={acoes}
+                onTrocarEscala={(papel, prestador) =>
+                  void agir(() => salvarEscala(data, van.id, papel, prestador, doDia.escala, doDia.prestadores))
+                }
+              />
+            ))}
+            {colunas.length === 0 && <p className="text-suave">Nenhuma van ativa cadastrada.</p>}
+          </main>
+        </DndContext>
+      )}
+    </div>
+  )
+}

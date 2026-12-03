@@ -6,6 +6,7 @@ import Acessos from './paginas/Acessos'
 import Cadastros from './paginas/Cadastros'
 import Clientes from './paginas/Clientes'
 import Condominios from './paginas/Condominios'
+import Planejamento from './paginas/Planejamento'
 import Precos from './paginas/Precos'
 import PrestadorEditar from './paginas/PrestadorEditar'
 import Prestadores from './paginas/Prestadores'
@@ -19,7 +20,7 @@ export function Rotas() {
       <Route path="/entrar" element={<Entrar />} />
       <Route element={<Protegida perfil="admin" />}>
         <Route element={<LayoutAdmin />}>
-          <Route path="/admin" element={<EmConstrucao titulo="Planejamento do dia" />} />
+          <Route path="/admin" element={<Planejamento />} />
           <Route path="/admin/clientes" element={<Clientes />} />
           <Route path="/admin/clientes/novo" element={<ClienteEditar />} />
           <Route path="/admin/clientes/:id" element={<ClienteEditar />} />

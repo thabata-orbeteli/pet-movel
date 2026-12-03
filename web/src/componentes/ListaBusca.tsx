@@ -72,7 +72,7 @@ export default function ListaBusca({ rotulo, opcoes, valor, onChange, placeholde
         <input
           ref={campo}
           id={id}
-          className="campo flex-1"
+          className="campo flex-1 min-w-0"
           role="combobox"
           aria-expanded={aberta}
           aria-controls={idLista}

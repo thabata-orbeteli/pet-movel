@@ -1,0 +1,336 @@
+// Planejamento do dia: regras puras (sem banco) usadas pela tela /admin.
+import type { Abrangencia } from './feriados'
+import { normalizar } from './formatos'
+import type { Funcao } from './prestadores'
+
+export type Situacao = 'agendado' | 'em_andamento' | 'finalizado' | 'cancelado'
+export type Origem = 'projetado' | 'manual' | 'encaixe'
+export type Frequencia = 'semanal' | 'quinzenal' | 'mensal'
+
+export type CondominioDia = { id: string; nome: string; bairro: string | null; cidade: string | null }
+export type ClienteDia = {
+  id: string
+  nome: string
+  torre: string | null
+  apto: string | null
+  rua: string | null
+  numero: string | null
+  bairro: string | null
+  cidade: string | null
+  restricao_horario: string | null
+  condominio: CondominioDia | null
+}
+export type ItemDia = {
+  id: string
+  origem: 'agendado' | 'a_mais'
+  pet: { id: string; nome: string; porte: string | null }
+  servico: { id: string; nome: string }
+}
+export type AtendimentoDia = {
+  id: string
+  data: string
+  van_id: string
+  ordem: number
+  situacao: Situacao
+  janela_inicio: string | null
+  janela_fim: string | null
+  origem: Origem
+  alterado_manualmente: boolean
+  hora_no_local: string | null
+  hora_iniciado: string | null
+  hora_finalizado: string | null
+  hora_entregue: string | null
+  alerta_motivo: string | null
+  alerta_em: string | null
+  recado_equipe: string | null
+  conflito_conferir: boolean
+  frequencia: Frequencia | null
+  cliente: ClienteDia
+  itens: ItemDia[]
+}
+export type Van = { id: string; nome: string }
+export type EscalaDia = { id: string; van_id: string; prestador_id: string; funcao: Funcao; confirmado_em: string | null }
+export type PrestadorDia = { id: string; nome: string; funcao: Funcao }
+export type DisponibilidadeDia = { prestador_id: string; vem: boolean; comentario: string | null }
+export type FeriadoDia = { id: string; nome: string; abrangencia: Abrangencia; cidade: string | null }
+
+/** Lugar na escala: o motorista ou a pessoa de banho e tosa (banhista ou tosador). */
+export type Papel = 'motorista' | 'banho'
+export const papelDaFuncao = (f: Funcao): Papel => (f === 'motorista' ? 'motorista' : 'banho')
+
+// ---------------------------------------------------------------- datas
+
+const DIAS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado']
+const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
+
+function utc(iso: string): Date {
+  const [a, m, d] = iso.split('-').map(Number)
+  return new Date(Date.UTC(a, m - 1, d))
+}
+
+/** "Terça, 1 de dezembro". */
+export function tituloDia(iso: string): string {
+  const d = utc(iso)
+  return `${DIAS[d.getUTCDay()]}, ${d.getUTCDate()} de ${MESES[d.getUTCMonth()]}`
+}
+
+/** Soma dias a uma data AAAA-MM-DD. */
+export function somarDias(iso: string, n: number): string {
+  const d = utc(iso)
+  d.setUTCDate(d.getUTCDate() + n)
+  return d.toISOString().slice(0, 10)
+}
+
+/**
+ * Letra da semana do ciclo (A–D), igual a `semana_ciclo` do banco:
+ * a semana (de segunda) de 30/11/2026 é D.
+ */
+export function semanaCiclo(iso: string): 'A' | 'B' | 'C' | 'D' {
+  const d = utc(iso)
+  const segunda = d.getTime() - ((d.getUTCDay() + 6) % 7) * 86_400_000
+  const semanas = Math.round((segunda - Date.UTC(2026, 10, 30)) / (7 * 86_400_000))
+  return (['A', 'B', 'C', 'D'] as const)[(((semanas + 3) % 4) + 4) % 4]
+}
+
+/** "09:00:00" → "9h"; "09:30:00" → "9h30". */
+export function formatarHora(hora: string): string {
+  const [h, m] = hora.split(':')
+  return `${Number(h)}h${m === '00' ? '' : m}`
+}
+
+/** "9h–10h", ou null sem janela. */
+export function formatarJanela(inicio: string | null, fim: string | null): string | null {
+  if (!inicio || !fim) return null
+  return `${formatarHora(inicio)}–${formatarHora(fim)}`
+}
+
+/** Horários da janela: 8h a 17h em meias horas ("08:00", "08:30", …, "17:00"). */
+export const HORARIOS_JANELA: string[] = Array.from({ length: 19 }, (_, i) => {
+  const min = 8 * 60 + i * 30
+  return `${String(Math.floor(min / 60)).padStart(2, '0')}:${min % 60 === 0 ? '00' : '30'}`
+})
+
+/** Valida a janela do avulso. Devolve a mensagem, ou null. */
+export function validarJanela(inicio: string | null, fim: string | null): string | null {
+  if (!inicio && !fim) return null
+  if (!inicio || !fim) return 'Escolha o início e o fim da janela, ou deixe as duas em branco.'
+  if (fim <= inicio) return 'O fim da janela precisa ser depois do início.'
+  return null
+}
+
+/** Hora local "9:40" de um timestamp. */
+export function horaCurta(ts: string): string {
+  const d = new Date(ts)
+  return `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}`
+}
+
+// ---------------------------------------------------------------- cliente e local
+
+/** "Swiss Park L 622 · Priscila" (condomínio, torre e apto) ou "Vila Assunção · Márcia" (casa: bairro, ou rua). */
+export function descreverCliente(c: ClienteDia): string {
+  if (c.condominio) {
+    const lugar = [c.condominio.nome, c.torre, c.apto].filter(Boolean).join(' ')
+    return `${lugar} · ${c.nome}`
+  }
+  const rua = c.rua ? [c.rua, c.numero].filter(Boolean).join(', ') : null
+  const lugar = c.bairro ?? rua
+  return lugar ? `${lugar} · ${c.nome}` : c.nome
+}
+
+/** Cidade da parada: a do condomínio, ou a do cliente (casa). */
+export function cidadeDoAtendimento(a: Pick<AtendimentoDia, 'cliente'>): string | null {
+  return a.cliente.condominio?.cidade ?? a.cliente.cidade ?? null
+}
+
+/** "Thor (P): Banho, Tosa da raça · Lulu (P): Banho" — um grupo por pet, na ordem em que aparecem. */
+export function descreverItens(itens: ItemDia[]): string {
+  const porPet = new Map<string, { rotulo: string; servicos: string[] }>()
+  for (const i of itens) {
+    const g = porPet.get(i.pet.id) ?? { rotulo: i.pet.porte ? `${i.pet.nome} (${i.pet.porte})` : i.pet.nome, servicos: [] }
+    g.servicos.push(i.origem === 'a_mais' ? `${i.servico.nome} (a mais)` : i.servico.nome)
+    porPet.set(i.pet.id, g)
+  }
+  return [...porPet.values()].map((g) => `${g.rotulo}: ${g.servicos.join(', ')}`).join(' · ')
+}
+
+// ---------------------------------------------------------------- listas por van
+
+const porOrdem = (a: AtendimentoDia, b: AtendimentoDia) => a.ordem - b.ordem || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
+
+/** Ordem do banco (ordem, id), como `mover_atendimento` vê a lista. */
+export function ordemDoBanco(lista: AtendimentoDia[]): AtendimentoDia[] {
+  return [...lista].sort(porOrdem)
+}
+
+/** Lista que aparece na coluna: os ativos em ordem, depois os cancelados (riscados no fim). */
+export function ordemNaTela(lista: AtendimentoDia[]): AtendimentoDia[] {
+  const o = ordemDoBanco(lista)
+  return [...o.filter((a) => a.situacao !== 'cancelado'), ...o.filter((a) => a.situacao === 'cancelado')]
+}
+
+/** Um grupo por van ativa (na ordem das vans), com os atendimentos na ordem da tela. */
+export function agruparPorVan(vans: Van[], atendimentos: AtendimentoDia[]): { van: Van; atendimentos: AtendimentoDia[] }[] {
+  return vans.map((van) => ({ van, atendimentos: ordemNaTela(atendimentos.filter((a) => a.van_id === van.id)) }))
+}
+
+/**
+ * Paradas: atendimentos seguidos (não cancelados) da mesma van no mesmo condomínio formam uma parada.
+ * Casas não se agrupam. Devolve, por id de atendimento, o número da parada (1, 2, …).
+ */
+export function numerarParadas(listaDaVan: AtendimentoDia[]): Map<string, number> {
+  const numeros = new Map<string, number>()
+  let n = 0
+  let condAnterior: string | null = null
+  for (const a of ordemNaTela(listaDaVan)) {
+    if (a.situacao === 'cancelado') continue
+    const cond = a.cliente.condominio?.id ?? null
+    if (!cond || cond !== condAnterior) n++
+    numeros.set(a.id, n)
+    condAnterior = cond
+  }
+  return numeros
+}
+
+/** Total de pets (distintos) da van no dia, sem os cancelados. */
+export function totalPets(listaDaVan: AtendimentoDia[]): number {
+  const pets = new Set<string>()
+  for (const a of listaDaVan) if (a.situacao !== 'cancelado') for (const i of a.itens) pets.add(i.pet.id)
+  return pets.size
+}
+
+/**
+ * Posição para `mover_atendimento` (1 = primeiro na lista do banco da van de destino, sem o movido)
+ * a partir da posição na tela (1 = primeiro ativo). Os cancelados podem estar no meio da ordem do
+ * banco, mas a tela os mostra no fim: o movido entra logo antes do ativo que hoje está na posição.
+ */
+export function posicaoNoBanco(listaDestino: AtendimentoDia[], idMovido: string, posicaoNaTela: number): number {
+  const banco = ordemDoBanco(listaDestino).filter((a) => a.id !== idMovido)
+  const ativos = banco.filter((a) => a.situacao !== 'cancelado')
+  if (ativos.length === 0) return 1
+  if (posicaoNaTela <= ativos.length) return banco.indexOf(ativos[Math.max(posicaoNaTela, 1) - 1]) + 1
+  return banco.indexOf(ativos[ativos.length - 1]) + 2
+}
+
+/** Aplica o movimento na lista local (antes da resposta do banco), renumerando origem e destino. */
+export function moverLocal(atendimentos: AtendimentoDia[], idMovido: string, vanDestino: string, posicaoBanco: number): AtendimentoDia[] {
+  const movido = atendimentos.find((a) => a.id === idMovido)
+  if (!movido) return atendimentos
+  const novaOrdem = new Map<string, { van: string; ordem: number }>()
+  if (movido.van_id !== vanDestino) {
+    ordemDoBanco(atendimentos.filter((a) => a.van_id === movido.van_id && a.id !== idMovido)).forEach((a, i) =>
+      novaOrdem.set(a.id, { van: a.van_id, ordem: i + 1 }),
+    )
+  }
+  const destino = ordemDoBanco(atendimentos.filter((a) => a.van_id === vanDestino && a.id !== idMovido))
+  const p = Math.max(1, Math.min(posicaoBanco, destino.length + 1))
+  destino.splice(p - 1, 0, movido)
+  destino.forEach((a, i) => novaOrdem.set(a.id, { van: vanDestino, ordem: i + 1 }))
+  return atendimentos.map((a) => {
+    const n = novaOrdem.get(a.id)
+    return n ? { ...a, van_id: n.van, ordem: n.ordem } : a
+  })
+}
+
+// ---------------------------------------------------------------- andamento e alerta
+
+export type Andamento = 'agendado' | 'no_local' | 'iniciado' | 'finalizado' | 'entregue' | 'cancelado'
+
+export const ROTULO_ANDAMENTO: Record<Andamento, string> = {
+  agendado: 'agendado',
+  no_local: 'no local',
+  iniciado: 'iniciado',
+  finalizado: 'finalizado',
+  entregue: 'entregue',
+  cancelado: 'cancelado',
+}
+
+/** Andamento do card a partir da situação e dos toques da van; `hora` é a do último toque. */
+export function andamento(a: AtendimentoDia): { etapa: Andamento; hora: string | null } {
+  if (a.situacao === 'cancelado') return { etapa: 'cancelado', hora: null }
+  if (a.hora_entregue) return { etapa: 'entregue', hora: a.hora_entregue }
+  if (a.hora_finalizado) return { etapa: 'finalizado', hora: a.hora_finalizado }
+  if (a.hora_iniciado) return { etapa: 'iniciado', hora: a.hora_iniciado }
+  if (a.hora_no_local) return { etapa: 'no_local', hora: a.hora_no_local }
+  return { etapa: 'agendado', hora: null }
+}
+
+const toques = (a: AtendimentoDia) => [a.hora_no_local, a.hora_iniciado, a.hora_finalizado, a.hora_entregue]
+
+/**
+ * Card em alerta: `alerta_em` preenchido e nenhum toque depois dele, nem neste atendimento nem em
+ * outro da mesma van no dia (o alerta some quando a van toca o próximo atendimento).
+ */
+export function emAlerta(a: AtendimentoDia, listaDaVan: AtendimentoDia[]): boolean {
+  if (!a.alerta_em || a.situacao === 'cancelado') return false
+  const limite = new Date(a.alerta_em).getTime()
+  const lista = listaDaVan.some((x) => x.id === a.id) ? listaDaVan : [...listaDaVan, a]
+  return !lista.some((x) => toques(x).some((t) => t && new Date(t).getTime() > limite))
+}
+
+// ---------------------------------------------------------------- avisos do dia
+
+export type Aviso = { chave: string; tipo: 'feriado' | 'nao_vem' | 'escala'; texto: string }
+
+type EntradaAvisos = {
+  vans: Van[]
+  atendimentos: AtendimentoDia[]
+  escala: EscalaDia[]
+  prestadores: PrestadorDia[]
+  disponibilidade: DisponibilidadeDia[]
+  feriados: FeriadoDia[]
+}
+
+const ABRANGENCIA: Record<Abrangencia, string> = { nacional: 'nacional', estadual: 'estadual', municipal: 'municipal' }
+
+/**
+ * Avisos da faixa do topo:
+ * - feriado nacional ou estadual: sempre;
+ * - feriado municipal: só se alguma van tem parada (não cancelada) naquela cidade (sem acento/maiúsculas);
+ * - pessoa escalada que marcou "não vem" no dia;
+ * - van com atendimentos e sem motorista ou sem pessoa de banho e tosa.
+ */
+export function avisosDoDia(e: EntradaAvisos): Aviso[] {
+  const avisos: Aviso[] = []
+  const ativos = e.atendimentos.filter((a) => a.situacao !== 'cancelado')
+  const nomeVan = (id: string) => e.vans.find((v) => v.id === id)?.nome ?? 'Van'
+
+  for (const f of e.feriados) {
+    if (f.abrangencia !== 'municipal') {
+      avisos.push({ chave: `feriado-${f.id}`, tipo: 'feriado', texto: `Feriado ${ABRANGENCIA[f.abrangencia]}: ${f.nome}.` })
+      continue
+    }
+    const cidade = normalizar(f.cidade ?? '')
+    const vans = [...new Set(ativos.filter((a) => normalizar(cidadeDoAtendimento(a) ?? '') === cidade).map((a) => a.van_id))]
+    if (cidade && vans.length) {
+      const quais = e.vans.filter((v) => vans.includes(v.id)).map((v) => v.nome).join(', ')
+      avisos.push({
+        chave: `feriado-${f.id}`,
+        tipo: 'feriado',
+        texto: `Feriado em ${f.cidade}: ${f.nome}. Tem parada lá (${quais}).`,
+      })
+    }
+  }
+
+  for (const s of e.escala) {
+    const d = e.disponibilidade.find((x) => x.prestador_id === s.prestador_id)
+    if (d && !d.vem) {
+      const nome = e.prestadores.find((p) => p.id === s.prestador_id)?.nome ?? 'Alguém'
+      avisos.push({
+        chave: `naovem-${s.id}`,
+        tipo: 'nao_vem',
+        texto: `${nome} está na escala da ${nomeVan(s.van_id)}, mas marcou que não vem${d.comentario ? ` (${d.comentario})` : ''}.`,
+      })
+    }
+  }
+
+  for (const v of e.vans) {
+    if (!ativos.some((a) => a.van_id === v.id)) continue
+    const daVan = e.escala.filter((s) => s.van_id === v.id)
+    const falta = [
+      !daVan.some((s) => papelDaFuncao(s.funcao) === 'motorista') && 'motorista',
+      !daVan.some((s) => papelDaFuncao(s.funcao) === 'banho') && 'pessoa de banho e tosa',
+    ].filter(Boolean)
+    if (falta.length) avisos.push({ chave: `escala-${v.id}`, tipo: 'escala', texto: `${v.nome} está sem ${falta.join(' e sem ')}.` })
+  }
+  return avisos
+}

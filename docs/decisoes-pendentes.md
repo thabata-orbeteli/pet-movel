@@ -41,6 +41,14 @@ Situação: aguardando Thábata
 
 ## Nível B
 
+## D-015 · B · 2026-12-03 · T13 Planejamento do dia
+Dúvida: detalhes da tela de planejamento não descritos.
+Escolhi: dia na URL (`/admin?dia=AAAA-MM-DD`), setas, "Hoje" e escolher data; 3 colunas com a escala no topo (motorista só entre motoristas; banho e tosa entre banhistas e tosadores; escolher quem está em outra van tira de lá; trocar a pessoa pede nova confirmação da van). Arrastar (também no celular) ou ↑ ↓ e "Mover para" (vai para o fim da van escolhida). Cancelar só antes de começar; cancelado fica riscado no fim da coluna e pode ser reativado. Avisos: feriado nacional/estadual; municipal só se houver parada naquela cidade; escalado que marcou "não vem"; van com atendimentos sem motorista ou sem pessoa de banho e tosa. Cabeçalho da van: atendimentos, paradas e pets. Card em alerta (vermelho piscando) quando a van pede ajuda e não tocou nada depois. Avulso já vem com cada pet e o primeiro serviço (normalmente Banho). Ao abrir, a agenda das próximas 8 semanas é completada. Pendente para a etapa 3: alerta automático por tempo de espera (falta o campo de minutos na empresa) e o andamento "a caminho". Como as outras telas, foi testada com o banco simulado, não contra o Supabase.
+Alternativa: —
+Se estiver errado: regras em web/src/lib/planejamento.ts; tela em web/src/paginas/Planejamento.tsx.
+Arquivos: web/src/lib/planejamento.ts, web/src/dados/planejamento.ts, web/src/paginas/Planejamento.tsx, web/src/componentes/AtendimentoAvulso.tsx
+Situação: aguardando Thábata
+
 ## D-014 · B · 2026-12-03 · R14 Registro de alterações na ficha
 Dúvida: como mostrar o log de alterações de forma legível.
 Escolhi: seção "Quem alterou o quê" na ficha, mais recentes primeiro, 100 por vez ("Ver mais"); frases como "Carlos alterou o Cliente: Recado para a equipe de "x" para "y""; mudanças do mesmo registro, autor e segundo aparecem juntas; alterações feitas por script aparecem como "Sistema/migração"; campos técnicos (ids, datas de criação) ficam escondidos; horário de Brasília.
