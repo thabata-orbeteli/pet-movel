@@ -5,6 +5,7 @@ import CampoCep from '../componentes/CampoCep'
 import CampoWhatsApp from '../componentes/CampoWhatsApp'
 import { useCarregar } from '../componentes/Carregavel'
 import CondominioForm from '../componentes/CondominioForm'
+import HistoricoCliente from '../componentes/HistoricoCliente'
 import PetForm from '../componentes/PetForm'
 import PrecosCliente from '../componentes/PrecosCliente'
 import ListaBusca from '../componentes/ListaBusca'
@@ -348,6 +349,7 @@ export default function ClienteEditar() {
       {id ? <SecaoPets clienteId={id} /> : (
         <p className="mt-4 text-suave">Salve o cliente para cadastrar os pets.</p>
       )}
+      {id && <HistoricoCliente clienteId={id} />}
     </main>
   )
 }

@@ -19,7 +19,7 @@ Status: `pendente` · `em andamento AAAA-MM-DD HH:MM` · `feita` · `bloqueada: 
 | R11 | feita | — | Sonnet | Mensagens de erro por contexto (23514 sempre falava em CEP; textos em inglês chegavam à tela) | Teste de `mensagemErro` |
 | R12 | feita | — | Sonnet | `CampoDinheiro` esvazia ao receber `valor = null` de fora (formulários de preço não limpavam) | Teste |
 | R13 | feita | — | Opus | Pet: só comissões marcadas pela equipe na lista de padrão; banco impede raça de outra espécie (FK composta ou gatilho) | Testes Vitest e pgTAP |
-| R14 | em andamento 2026-12-03 04:00 | T12 | Sonnet | Ficha do cliente: registro de alterações (cliente, contatos, pets, preços próprios) com data e autor | Teste |
+| R14 | feita | T12 | Sonnet | Ficha do cliente: registro de alterações (cliente, contatos, pets, preços próprios) com data e autor | Teste |
 
 ## Etapa 1 — base e cadastros (até 6/12)
 
