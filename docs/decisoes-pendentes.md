@@ -6,6 +6,18 @@ Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. 
 
 ## Nível A
 
+## D-085 · A · 2026-12-03 · T65 Faturamento e prestadores por van
+Dúvida: regras do requisito Financeiro que não estão escritas (ver também D-080, itens 2 e 3).
+Escolhi:
+1. Faturamento da van = valores gravados dos serviços feitos (ou não marcados) dos atendimentos finalizados com `data` no mês, pela van do atendimento: a mesma conta do total da fatura (a soma das vans bate com as faturas do mês). Serviço sem preço conta 0 até o Carlos preencher.
+2. Prestadores pelo regime de caixa: a semana paga entra no mês do sábado da semana (não da data em que o "Pago" foi marcado); semana não paga fica fora; o valor é o total congelado no "Pago" (diárias, horas, comissões, extra, vales, ajustes).
+3. O total de cada pessoa é dividido entre as vans pelos dias dela em cada van naquela semana: van da escala; sem escala, van do ponto (só dia com entrada marcada); sem nenhum dia, partes iguais entre as vans ativas (se nenhuma estiver ativa, entre todas). Semana só de ajuste ou extra cai em partes iguais. Centavo do arredondamento na primeira van em ordem de nome.
+4. Atenção para a T71: pagar ou desmarcar uma semana antiga, ou desativar uma van, muda o número de um mês passado. A sugestão é a T71 travar isso em mês fechado (ou guardar o resultado ao fechar).
+Alternativa: mês pela data do "Pago"; dividir pela van de cada comissão; semana sem dias numa van fixa da pessoa.
+Se estiver errado: só a migration `20261203000055_faturamento_prestadores_van.sql` (ainda não usada por tela nenhuma); trocar antes da T71 custa pouco.
+Arquivos: `supabase/migrations/20261203000055_faturamento_prestadores_van.sql`, `supabase/tests/database/053_faturamento_prestadores_van.test.sql`
+Situação: aguardando Thábata
+
 ## D-082 · A · 2026-12-03 · R49 Em aberto pela dívida acumulada; a van vê só os meses terminados
 Dúvida: depois de gerado o mês seguinte, a baixa só entra na fatura mais recente, mas a tela da fatura antiga e o "a cobrar" do Fechamento continuavam mostrando a dívida já paga; e a van via como "em aberto" também o mês em andamento.
 Escolhi: o em aberto de cada fatura é a dívida até aquele mês menos tudo o que o cliente pagou (os meses mais antigos são quitados primeiro; é a mesma regra da página do link). O banco calcula e as telas do Fechamento e da fatura mostram esse valor; a fatura antiga traz o link "Dar baixa na fatura de MM/AAAA" (a baixa continua só na mais recente). Na van, "Em aberto" e a comparação do recebimento de fatura usam só os meses já terminados (o mês em andamento ainda não foi cobrado); se o cliente pagou mais do que deve no total, aparece o crédito. Para quem paga no dia, o que ele paga avulso no mês cobre primeiro os serviços do mês; só a sobra abate os meses anteriores. Consequência: cliente do plano que paga na van o mês ainda em andamento como "fatura" gera "valor diferente" (esperado = só os meses terminados) e o Carlos confere.
