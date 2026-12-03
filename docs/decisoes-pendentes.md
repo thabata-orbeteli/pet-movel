@@ -6,6 +6,14 @@ Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. 
 
 ## Nível A
 
+## D-074 · A · 2026-12-03 · T58 Pagar a semana e correções depois do pago
+Dúvida: como congelar a semana paga e levar as correções para a semana aberta; o que fazer com total negativo.
+Escolhi: "Pago" grava quando, quem e a linha da pessoa como estava (congelada); pagar de novo não muda nada; "Marcar todos" paga quem pode e lista quem ficou e por quê. Não se paga: ponto pendente, valor não cadastrado, ponto de hoje ainda sem saída, nada na semana, ou **total negativo (vales maiores que o ganho) — fica para você e o Carlos decidirem como descontar** (hoje não há como levar saldo negativo para a semana seguinte). O "Pago" confere o total que a tela mostrou e recusa se mudou. Correção depois do pago (ponto, comissão, escala, vale) não muda a semana paga: a diferença é recalculada (total refeito − congelado − o que outras semanas já levaram) e aparece como ajuste na semana aberta atual da pessoa, com a semana de origem; olha só as semanas pagas dos últimos 6 meses. Com isso a comissão refeita pela correção da escala também vira ajuste (no lugar de pular a semana paga com aviso). Valor de diária/hora com vigência dentro de semana já paga é recusado. Desmarcar o pago exige motivo, guarda quem e quando, e só vale para a semana paga mais recente da pessoa. Extra só em semana não paga. Revisão independente aplicada.
+Alternativa: gravar cada correção como um lançamento de ajuste; levar total negativo como dívida para a semana seguinte.
+Se estiver errado: migration nova em `priv.pagar`/`priv.ajustes_empresa`.
+Arquivos: supabase/migrations/20261203000048_pagar_semana.sql, supabase/tests/database/048_pagar_semana.test.sql
+Situação: aguardando Thábata
+
 ## D-073 · A · 2026-12-03 · T57 Vales
 Dúvida: como guardar e corrigir vales.
 Escolhi: tabela `vale` (pessoa, dia, valor, origem caixa ou Carlos). O vale registrado pela van nasce sozinho do movimento do caixa, no dia do caixa (reenvio não duplica; vale depois do fechamento do caixa também desconta). O Carlos lança vale com data de até 60 dias atrás (nunca futura). "Apagar" não apaga: guarda quem, quando e por quê, e o vale deixa de descontar; apagar um vale da van não mexe no saldo do caixa (o dinheiro saiu) — serve para vale lançado na pessoa errada, que o Carlos lança de novo na certa. O movimento de vale no caixa e o dia/van de um caixa com movimentos ficam fixos (a correção é sempre pela tela de vales), para o vale nunca divergir do caixa. A semana de pagamento desconta da tabela `vale`. Vale que cair em semana já paga: fica para a T58 decidir (recusar ou levar para a semana aberta). Revisão independente aplicada.
