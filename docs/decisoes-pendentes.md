@@ -6,6 +6,14 @@ Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. 
 
 ## Nível A
 
+## D-056 · A · 2026-12-03 · T41 Corrigir atendimento finalizado
+Dúvida: o que acontece com valores e comissões quando o Carlos corrige os serviços de um atendimento já finalizado.
+Escolhi: `corrigir_atendimento_finalizado` (só o Carlos, motivo obrigatório) regrava o que foi feito e o G. Serviço que passa a contar e não tem valor ganha o preço vigente na data do atendimento; serviço desmarcado deixa de contar, mas o valor gravado dele não é apagado (todo total soma só os serviços feitos; remarcar volta o mesmo valor); valor ajustado à mão não muda. As comissões automáticas do atendimento são refeitas pela escala do dia e pelo cadastro de hoje (como na D-049); as definidas à mão ficam, e se forem de serviço ou G que não conta mais o Carlos recebe aviso; comissão automática de serviço desmarcado sai mesmo se o tipo foi desativado. Serviço sem preço incluído na correção gera aviso. O registro (quem, quando, motivo, o que ficou marcado) vai para uma tabela só do Carlos (`atendimento_correcao`), porque a van lê o atendimento. Pet desativado ainda pode receber serviço na correção (corrigir o passado). `valor_previsto` soma pelo preço vigente na data os serviços que contam e diz quantos estão sem preço; só o Carlos. Quando houver semana paga (T58) e mês fechado (T45), a correção precisa respeitar essas travas.
+Alternativa: apagar o valor do serviço desmarcado; refazer só as comissões dos serviços que mudaram (as outras ficariam com o valor da época).
+Se estiver errado: migration nova em `corrigir_atendimento_finalizado`.
+Arquivos: supabase/migrations/20261203000038_corrigir_finalizado.sql, supabase/tests/database/038_corrigir_finalizado.test.sql
+Situação: aguardando Thábata
+
 ## D-054 · A · 2026-12-03 · R41 Correção do ponto pelo Carlos
 Dúvida: regras da correção do ponto (horas pagas) que o requisito não detalha.
 Escolhi: `corrigir_ponto` (só o Carlos) regrava as 4 horas do dia com motivo obrigatório, grava quem, quando e por quê, e cria o dia se faltar (sem van). As horas precisam ser do próprio dia (Brasília) e não podem ser futuras; almoço exige entrada e saída; "não fez almoço" = saída e volta iguais (não desconta a 1 h). Corrigir com as 4 horas vazias = falta (0 h). `pontos_pendentes` lista dias passados sem entrada ou sem saída e dias da escala sem ponto; dia de hoje fica fora (ainda em andamento) e dia já corrigido sai da lista. Marcação da van que chega atrasada para um dia passado já corrigido fica só registrada (não muda as horas) e o Carlos recebe aviso. `ponto_de_hoje` agora mostra para qualquer van o dia de hoje de quem recebe por hora (só horas, sem valor, nome ou motivo), para quem bateu entrada na Van 1 não ver botões livres na Van 2. Sem limite para corrigir dias antigos até existir semana paga (T58: correção em semana paga vira ajuste).
