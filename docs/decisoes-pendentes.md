@@ -6,6 +6,14 @@ Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. 
 
 ## Nível A
 
+## D-031 · A · 2026-12-03 · T21 Toques da van e conflitos com o Carlos
+Dúvida: o que fazer quando o toque da van chega depois de o Carlos mudar o atendimento, e detalhes não descritos dos toques.
+Escolhi: todo toque fica guardado (evento com hora do celular e do servidor; hora no futuro vira a do servidor; reenvio do mesmo id não duplica). Atendimento cancelado, passado para outra van ou para outro dia depois do toque: o evento fica, o Carlos recebe aviso e o atendimento fica "para conferir", mas as horas e a situação **não** mudam (uma ação antiga não estraga o plano novo). Carlos mudou serviços/pets/data e voltou, na mesma van e dia, depois do toque: o toque é aplicado e o Carlos recebe aviso. A van só registra no que é dela ou no que saiu dela depois do toque, até 7 dias. Horas nunca são sobrescritas. "No local" vale para a parada. "Avisar o Carlos" exige motivo (até 200 letras); um aviso antigo chegando depois não apaga um mais novo. "A caminho": quando todos da parada estão finalizados ou entregues (finalizado sem entregue conta), a parada seguinte fica "a caminho" com a maior hora de fim. O admin pode usar a mesma função sem contar como mudança de plano. Revisado por outro modelo; os achados foram corrigidos.
+Alternativa: aplicar as horas mesmo em cancelado/movido (o requisito diz "o registro é aplicado"), deixando o Carlos desfazer.
+Se estiver errado: trocar uma linha na função (`v_aplica`); nenhuma tela usa ainda (T29).
+Arquivos: supabase/migrations/20261203000025_registrar_evento.sql, supabase/tests/database/025_registrar_evento.test.sql
+Situação: aguardando Thábata
+
 ## D-030 · A · 2026-12-03 · T20 Confirmação da escala pela van
 Dúvida: regras não descritas da confirmação da escala.
 Escolhi: o celular manda sempre a lista de quem viu na escala. "Confere" só confirma se a lista ainda for a da escala; se o Carlos trocou alguém enquanto a van estava sem sinal, a resposta é "mudou" e a tela pergunta de novo. "Está diferente" aceita 1 ou 2 pessoas cadastradas e ativas, não muda a escala e cria um aviso para o Carlos ("Van 1 em 03/12: na van estão Angélica e Leonardo; na escala, Larissa e Leonardo."); se a lista for igual à escala, vale como confirmação. O mesmo aviso não se repete no mesmo dia (nem depois de marcado como visto). Van sem ninguém na escala que toca "Confere" gera aviso em vez de confirmar. Só no próprio dia. Qualquer troca de pessoa feita pelo Carlos desfaz a confirmação da van inteira (antes, só da linha trocada). O limite de 1 motorista e 1 pessoa de banho e tosa por van e dia é um gatilho (não índice único), para a publicação não falhar nem apagar nada se o banco online já tiver duplicados antigos; a mensagem sai em português. Revisado por outro modelo; os achados foram corrigidos.
