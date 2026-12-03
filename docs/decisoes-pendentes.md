@@ -49,44 +49,12 @@ Se estiver errado: a alternativa é uma migration nova e tirar os nomes das cons
 Arquivos: web/src/dados/*.ts, scripts/fumaca_postgrest.mjs, .github/workflows/testes.yml
 Situação: aguardando Thábata
 
-## D-080 · A · 2026-12-03 · T64 Perguntas para a etapa 5 (e duas da etapa 4)
-Dúvida: a revisão da etapa 4 detalhou a etapa 5 (despesas, DAS, reservas, relatórios, backup) e achou regras que o requisito não diz. Cada uma tem uma sugestão já escrita na fila (linha "Decisões embutidas" da etapa 5); responda só onde a sugestão estiver errada.
-1. **Baixa com fatura seguinte (R49):** a baixa continua só na fatura mais recente (sugestão: sim, com link na fatura antiga)? Na van, o "Em aberto" inclui o mês em andamento (sugestão: só meses já terminados)?
-2. **Regime de caixa dos prestadores:** a semana entra no mês pelo sábado da semana (sugestão) ou pela data em que o "Pago" foi marcado? Semana ainda não paga fica fora (sugestão: fica fora)?
-3. **Prestador por van:** quem trabalhou em vans diferentes na semana é dividido pela proporção dos dias em cada van (sugestão), com extra, vales e ajustes na mesma proporção?
-4. **Despesa da van × rateio:** "valor específico por van" conta como despesa da van (entra na margem; sugestão) ou como rateio?
-5. **DAS:** lançado no mês de referência do faturamento ou no mês do pagamento? A referência digitada vale só enquanto o mês anterior não tem faturamento no sistema (sugestão: sim)?
-6. **Reserva de férias:** o valor mensal entra sozinho todo mês, conta no resultado ao guardar e não ao usar, divisão em percentuais (sugestão)? O saldo já guardado de antes não entra em resultado nenhum?
-7. **Parcelas:** centavos na primeira parcela; dá para apagar "esta e as seguintes" (sugestão: sim)?
-8. **Categorias das despesas do mês:** qual a lista real (da planilha "2026 CONTAS JURIDICA", que não entra no repositório)? O sistema precisa lançar receita avulsa ou só despesa?
-9. **Mês fechado:** também trava despesas e reservas daquele mês (sugestão: sim)?
-10. **Backup:** guardar como artefato do GitHub por 30 dias (sugestão) ou outro lugar gratuito; quem guarda a chave privada (sugestão: só você); as fotos dos cupons entram?
-11. **Exportação:** CSV que abre no Excel (sugestão, sem dependência nova) ou .xlsx?
-12. **Definições dos relatórios:** "cliente ativo", "novo", "parou" (60 dias contados de quando), "tosas" e "recado de problema" (hoje o recado da equipe não tem tipo).
-Escolhi: seguir as sugestões quando as tarefas chegarem, registrando cada uma de novo na hora.
-Alternativa: as de cada item.
-Se estiver errado: escreva `trocar por: …` com o número do item.
-Arquivos: docs/fila.md (etapa 5 e correções R48–R53)
-Situação: aguardando Thábata
-
 ## D-079 · A · 2026-12-03 · R45 Mês fechado sem oráculo
 Dúvida: a trava de mês fechado roda antes da permissão; quem não podia escrever ficava sabendo se o mês de uma empresa estava fechado.
 Escolhi: quem escreve pelo sistema e não é da empresa da linha (admin de outra empresa, celular perdido, usuário desativado) passa pela trava sem resposta própria e a permissão recusa. A equipe da van da própria empresa continua recebendo "O mês … está fechado" quando tenta escrever direto, porque as funções da van usam a mesma trava (finalizar em mês fechado tem de ser recusado); saber se o mês da própria empresa fechou não mostra preço, comissão nem dado de prestador.
 Alternativa: separar a trava das funções da van da trava das escritas diretas (mais código em todas as funções da van).
 Se estiver errado: migration nova em `priv.recusar_mes_fechado`.
 Arquivos: supabase/migrations/20261203000050_mes_fechado_sem_oraculo.sql, supabase/tests/database/049_ataques_etapa4.test.sql
-Situação: aguardando Thábata
-
-## D-078 · A · 2026-12-03 · T62 Limites que hoje são por desenho (da revisão de ataque da etapa 4)
-Dúvida: a revisão de ataque achou comportamentos que não são brecha de permissão, mas deixam a van mexer em dinheiro sem aviso. Não mudei nada; preciso que você diga se ficam assim.
-1. **Ponto em semana paga:** a van pode bater entrada e saída de até 7 dias atrás para quem recebe por hora; se a semana já foi paga, a diferença vira ajuste na semana aberta (ex.: 18 h = R$ 340) e só há aviso se a pessoa não estava na escala.
-2. **Recebimento sem teto:** a van pode registrar recebimento de fatura de até R$ 100.000; a página da fatura passa a mostrar "em aberto R$ 0" até o Carlos estornar (há aviso para conferir).
-3. **Vale sem aviso:** a van pode lançar vale de até R$ 100.000 para qualquer prestador ativo, mesmo fora da escala daquela van, sem aviso.
-4. **Link da fatura:** quem tem o link lê aquela fatura (é assim por desenho; o link não tem senha).
-Escolhi: manter como está e registrar.
-Alternativa: (1) toque de ponto em semana paga vira pendência para o Carlos; (2) e (3) teto por toque (ex.: R$ 2.000) e aviso para vale de pessoa fora da escala.
-Se estiver errado: uma migration por item (`bater_ponto`, `registrar_recebimento`, `registrar_vale`).
-Arquivos: supabase/tests/database/049_ataques_etapa4.test.sql (só os testes; nenhuma regra mudou)
 Situação: aguardando Thábata
 
 ## D-074 · A · 2026-12-03 · T58 Pagar a semana e correções depois do pago
@@ -717,6 +685,52 @@ Arquivos: supabase/config.jsonc, scripts/banco_local/, .github/workflows/testes.
 Situação: aguardando Thábata
 
 ## Resolvidas
+
+## D-080 · A · 2026-12-03 · T64 Perguntas para a etapa 5 (e duas da etapa 4)
+Dúvida: a revisão da etapa 4 detalhou a etapa 5 (despesas, DAS, reservas, relatórios, backup) e achou regras que o requisito não diz. Cada uma tem uma sugestão já escrita na fila (linha "Decisões embutidas" da etapa 5); responda só onde a sugestão estiver errada.
+1. **Baixa com fatura seguinte (R49):** a baixa continua só na fatura mais recente (sugestão: sim, com link na fatura antiga)? Na van, o "Em aberto" inclui o mês em andamento (sugestão: só meses já terminados)?
+2. **Regime de caixa dos prestadores:** a semana entra no mês pelo sábado da semana (sugestão) ou pela data em que o "Pago" foi marcado? Semana ainda não paga fica fora (sugestão: fica fora)?
+3. **Prestador por van:** quem trabalhou em vans diferentes na semana é dividido pela proporção dos dias em cada van (sugestão), com extra, vales e ajustes na mesma proporção?
+4. **Despesa da van × rateio:** "valor específico por van" conta como despesa da van (entra na margem; sugestão) ou como rateio?
+5. **DAS:** lançado no mês de referência do faturamento ou no mês do pagamento? A referência digitada vale só enquanto o mês anterior não tem faturamento no sistema (sugestão: sim)?
+6. **Reserva de férias:** o valor mensal entra sozinho todo mês, conta no resultado ao guardar e não ao usar, divisão em percentuais (sugestão)? O saldo já guardado de antes não entra em resultado nenhum?
+7. **Parcelas:** centavos na primeira parcela; dá para apagar "esta e as seguintes" (sugestão: sim)?
+8. **Categorias das despesas do mês:** qual a lista real (da planilha "2026 CONTAS JURIDICA", que não entra no repositório)? O sistema precisa lançar receita avulsa ou só despesa?
+9. **Mês fechado:** também trava despesas e reservas daquele mês (sugestão: sim)?
+10. **Backup:** guardar como artefato do GitHub por 30 dias (sugestão) ou outro lugar gratuito; quem guarda a chave privada (sugestão: só você); as fotos dos cupons entram?
+11. **Exportação:** CSV que abre no Excel (sugestão, sem dependência nova) ou .xlsx?
+12. **Definições dos relatórios:** "cliente ativo", "novo", "parou" (60 dias contados de quando), "tosas" e "recado de problema" (hoje o recado da equipe não tem tipo).
+Escolhi: seguir as sugestões quando as tarefas chegarem, registrando cada uma de novo na hora.
+Alternativa: as de cada item.
+Se estiver errado: escreva `trocar por: …` com o número do item.
+Arquivos: docs/fila.md (etapa 5 e correções R48–R53)
+Resposta da Thábata (03/12, na conversa): 2, 4, 6, 7 e 10 (sem as fotos dos cupons) aprovadas como sugeridas. Trocar:
+1. A baixa quita sempre a fatura mais antiga primeiro; o que sobra pode pagar parte da atual. Na van, o "Em aberto" continua só com os meses terminados. Fluxo de caixa (e, no futuro, NF): o pagamento entra no mês em que foi **recebido**. Fechamento e resultado da van continuam pelo **faturado** (atendimentos do mês).
+3. Nada de proporção de dias: tudo vai para a van onde aconteceu (diárias, horas, comissões, vales lançados na van). O **extra** e o vale lançado pelo Carlos ficam na van que o Carlos escolher. O **ajuste** (correção de semana já paga) vai para a van do dia corrigido.
+5. O DAS entra no mês em que foi **pago**. O rateio pelo faturamento continua.
+8. Categorias em ~12 grupos, com o fornecedor na descrição: Contador, Produtos (Ecodog etc.), Laços, bandanas e toalhas, Sistemas e telefone, Impostos (DAS, INSS, ISS, IPVA), Combustível, Estacionamento, Alimentação, Manutenção, Rastreador, Transporte (Uber), Diversos. O sistema também lança **receita avulsa** (ex.: Petlove, venda de produto).
+9. Mês fechado trava despesas e reservas também; reabrir com motivo ("vai que esqueceu").
+11. Exportação em **.xlsx**.
+12. "Parou" = 60 dias sem atendimento finalizado, contados do último; cliente com agenda fixa ativa não conta. "Recado de problema": botão "Problema" na finalização da van (o recado marcado vira problema). As outras definições seguem a sugestão.
+Situação: respondida em 2026-12-03 → R54–R57 e etapa 5 atualizada
+
+## D-078 · A · 2026-12-03 · T62 Limites que hoje são por desenho (da revisão de ataque da etapa 4)
+Dúvida: a revisão de ataque achou comportamentos que não são brecha de permissão, mas deixam a van mexer em dinheiro sem aviso. Não mudei nada; preciso que você diga se ficam assim.
+1. **Ponto em semana paga:** a van pode bater entrada e saída de até 7 dias atrás para quem recebe por hora; se a semana já foi paga, a diferença vira ajuste na semana aberta (ex.: 18 h = R$ 340) e só há aviso se a pessoa não estava na escala.
+2. **Recebimento sem teto:** a van pode registrar recebimento de fatura de até R$ 100.000; a página da fatura passa a mostrar "em aberto R$ 0" até o Carlos estornar (há aviso para conferir).
+3. **Vale sem aviso:** a van pode lançar vale de até R$ 100.000 para qualquer prestador ativo, mesmo fora da escala daquela van, sem aviso.
+4. **Link da fatura:** quem tem o link lê aquela fatura (é assim por desenho; o link não tem senha).
+Escolhi: manter como está e registrar.
+Alternativa: (1) toque de ponto em semana paga vira pendência para o Carlos; (2) e (3) teto por toque (ex.: R$ 2.000) e aviso para vale de pessoa fora da escala.
+Se estiver errado: uma migration por item (`bater_ponto`, `registrar_recebimento`, `registrar_vale`).
+Arquivos: supabase/tests/database/049_ataques_etapa4.test.sql (só os testes; nenhuma regra mudou)
+Resposta da Thábata (03/12, na conversa):
+1. A van só bate ponto **no próprio dia**. Outros dias, só o Carlos lança ou corrige.
+2. Teto do recebimento na van = o valor em aberto do cliente; acima disso, só o Carlos. O aviso para o Carlos confirmar continua.
+3. A van lança vale de no máximo **R$ 100**, só no dia, e só para quem está na escala daquela van naquele dia. Acima disso, só o Carlos.
+4. Aprovado: o link sem senha fica.
+Situação: respondida em 2026-12-03 → R54
+
 
 ## D-001 · A · 2026-12-02 · Escala da van
 Dúvida: você disse que cada van leva uma pessoa só para banho e tosa (a banhista ou o José Bispo). Mas a tela de planejamento desenhada antes mostra a Van 2 com "Larissa, José Bispo e Rubens" (banhista + tosador + motorista).
