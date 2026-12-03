@@ -25,6 +25,14 @@ Situação: aguardando Thábata
 
 ## Nível B
 
+## D-009 · B · 2026-12-03 · T09 Cadastro de prestadores
+Dúvida: regras da tela de prestadores que os requisitos não detalham.
+Escolhi: valor com vigência nunca apaga o passado (gravar na mesma data corrige aquele registro); a lista mostra o valor vigente hoje, ou "a partir de" quando só há valor futuro. Comissões: todos os tipos ativos podem ser liberados para banhista e tosador (o Carlos decide); valor próprio vazio = usa o padrão, 0 = sem comissão; a seção some para motorista (comissões já gravadas ficam guardadas). Disponibilidade: cada toque no dia alterna sem marcação → vem → não vem → sem marcação e grava na hora; comentário opcional por dia. Valor, comissões e disponibilidade só aparecem depois de salvar o cadastro. Liberar/retirar comissões são gravações separadas, não uma transação.
+Alternativa: restringir quais comissões cada função pode ter (tabela "Quem pode ter" dos requisitos).
+Se estiver errado: regras em web/src/lib/prestadores.ts e tela em web/src/paginas/PrestadorEditar.tsx.
+Arquivos: web/src/lib/prestadores.ts, web/src/dados/prestadores.ts, web/src/paginas/Prestadores.tsx, web/src/paginas/PrestadorEditar.tsx
+Situação: aguardando Thábata
+
 ## D-008 · B · 2026-12-03 · T08 Tela de preços e reajuste
 Dúvida: como o reajuste e a tabela funcionam na prática (os requisitos dizem o quê, não como).
 Escolhi: o reajuste (função `criar_reajuste`) copia a tabela em vigor na véspera da data de início, aplicando o percentual com arredondamento em centavos, e cria preços de raça novos na mesma data com o mesmo percentual; preços próprios não mudam e aparecem listados na tela. "Valor por serviço" = criar o reajuste com 0% e editar os valores na tabela nova. A primeira tabela também nasce pelo reajuste (0%, qualquer data); depois disso a data de início tem de ser no futuro. Na grade, o valor grava ao sair do campo e campo vazio = sem preço. Serviço novo pode nascer com comissão ligada, com o mesmo nome do serviço. A comissão G (sem serviço) não aparece nesta tela.
