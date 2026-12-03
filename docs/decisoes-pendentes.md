@@ -6,59 +6,6 @@ Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. 
 
 ## Nível A
 
-## D-090 · A · 2026-12-03 · R56 Receita avulsa e fluxo de caixa (sua resposta na D-080.1 e D-080.8)
-Dúvida: o que entra no fluxo de caixa e como a receita avulsa é lançada.
-Escolhi:
-1. Receita avulsa = o mesmo lançamento de "Despesas do mês", marcado "receita", com a mesma divisão por van; pode ficar sem categoria.
-2. Fluxo de caixa do mês (`fluxo_caixa`), separado do resultado da van: **recebido** (pagamentos de fatura pelo dia do recebimento, do Carlos e da van) + **receitas avulsas** − **despesas** do mês − **gastos do caixa das vans** − **prestadores** (semanas pagas pelo dia do "Pago") − **vales** (pelo dia do vale, porque o dinheiro sai nesse dia e o total pago da semana já vem sem eles).
-3. Receitas e despesas lançadas entram pelo **mês de referência** do lançamento (o mesmo de "Despesas do mês"), não pela data.
-4. Se a receita avulsa entra no resultado da van fica para a T71 (sugestão: entra como receita da van escolhida).
-Alternativa: fluxo só com recebido + receitas − despesas (sem prestadores e caixa); receitas pela data.
-Se estiver errado: migration nova em `fluxo_caixa` (só leitura, nada a desfazer).
-Arquivos: `supabase/migrations/20261203000061_receita_fluxo_caixa.sql`, `supabase/tests/database/057_fluxo_caixa.test.sql`
-Situação: aguardando Thábata
-
-## D-089 · A · 2026-12-03 · R55 Prestadores por van sem proporção (sua resposta na D-080.3)
-Dúvida: como levar cada parte do pagamento para "a van onde aconteceu" com o que o banco guarda.
-Escolhi:
-1. Diária e horas → van da escala do dia (sem escala, a do ponto com entrada). Comissões → van do atendimento. Vale do caixa → van do caixa. Vale do Carlos e extra → van que o Carlos escolhe (lista suspensa obrigatória na tela; o ajuste manual da semana usa a mesma van do extra).
-2. Vales e extras lançados antes disso (sem van) e dia sem van nenhuma → "van da semana" da pessoa (a mais frequente; nenhuma: a primeira van ativa).
-3. Ajuste de semana já paga → vai para as vans cuja diferença (refeito agora − o que foi pago) tem o mesmo sinal do ajuste, na proporção (ex.: comissão nova na Van 1 → Van 1; vale lançado depois na Van 2 → Van 2).
-4. A repartição por van é **congelada no "Pago"**, junto com os valores: o resultado de um mês já apurado não muda com correção posterior (ela entra como ajuste na semana aberta). Semanas pagas antes desta mudança são repartidas com os dados de hoje.
-5. Centavo do arredondamento na primeira van em ordem de nome; soma das vans = total pago.
-Revisão independente aplicada (ajuste com sinais trocados multiplicava valores; mês apurado mudava; total vazio; van do extra não limpava).
-Alternativa: guardar a van em cada linha do detalhe do dia; ajuste sempre na van da semana.
-Se estiver errado: migration nova em `priv.repartir_semana`; as semanas já pagas guardam a repartição antiga.
-Arquivos: `supabase/migrations/20261203000060_prestadores_van_sem_proporcao.sql`, `supabase/tests/database/053_faturamento_prestadores_van.test.sql`, `web/src/paginas/PagamentoSemanal.tsx`, `web/src/dados/semana.ts`
-Situação: aguardando Thábata
-
-## D-088 · A · 2026-12-03 · R54 Limites da van (sua resposta na D-078)
-Dúvida: detalhes que a resposta não diz.
-Escolhi:
-1. **Ponto:** vale o dia da hora do celular (Brasília). Toque guardado sem sinal que só chega depois da meia-noite também é recusado e aparece em "Não aceitas" na van; o Carlos lança.
-2. **Teto do recebimento** = o que a van já pode ver, para a recusa não revelar valor escondido: fatura → o mesmo "em aberto" de `saldo_em_aberto` (meses terminados); pagamento do dia → serviços finalizados do cliente naquela van e dia, menos o que já recebeu no dia. Abaixo do teto continua entrando com o aviso de diferença.
-3. Quando a van não vê valor nenhum (cliente de outra van, cliente do plano como "pagamento do dia", serviço sem preço, fatura do mês anterior ainda não gerada) o recebimento é **recusado** ("A van não tem o valor em aberto deste cliente; peça ao Carlos para lançar"). Antes entrava "a conferir". Atenção: no começo do mês, até o Carlos gerar as faturas, a van não recebe fatura de cliente do plano.
-4. Atendimento finalizado ontem e pago hoje (caixa de hoje) é recusado; o Carlos lança.
-5. **Vale:** até R$ 100 **por pessoa no dia**, somando os vales do caixa (cinco vales de R$ 100 não passam). Na tela, a lista mostra só quem está na escala da van.
-Revisão independente aplicada (reenvio simultâneo continua "repetido"; teto do vale por dia; mensagem própria quando não há valor visível).
-Alternativa: (3) continuar aceitando "a conferir" quando a van não vê o valor; (4) aceitar atendimento de ontem; (5) R$ 100 por vale.
-Se estiver errado: migration nova em `registrar_recebimento` / `registrar_vale`.
-Arquivos: `supabase/migrations/20261203000059_limites_van.sql`, `supabase/tests/database/056_limites_van.test.sql` (e 031, 035, 037, 043, 047), `web/src/paginas/VanCaixa.tsx`, `web/src/dados/caixa.ts`
-Situação: aguardando Thábata
-
-## D-087 · A · 2026-12-03 · T67 Categorias das despesas do mês
-Dúvida: como separar as categorias do "Gastei" da van das categorias de "Despesas do mês", e o que é a categoria fixa "DAS".
-Escolhi:
-1. Uma lista só (`categoria_gasto`) com "onde aparece": Caixa da van, Despesas do mês ou As duas. As 7 que já existiam ficam "As duas" (nada some de onde já aparecia; o Carlos troca em Cadastros). Categoria nova nasce "As duas".
-2. A van só lê as de "Caixa da van" e "As duas" (no banco); o "Gastei" recusa categoria só do mês com a mesma mensagem de categoria inexistente. "Despesas do mês" recusa categoria só da van. Lançamento antigo continua com a categoria dele se ela mudar de lugar depois.
-3. "DAS" é fixa: criada em toda empresa, só em Despesas do mês, sem renomear, desativar, mudar de lugar nem apagar (a T69 a reconhece pelo código `das`, não pelo nome).
-4. Lista real da sua resposta (D-080.8), só em Despesas do mês: Contador, Produtos, Laços, bandanas e toalhas, Sistemas e telefone, Impostos, Combustível, Estacionamento, Alimentação, Manutenção, Rastreador, Transporte e Diversos (este já existia e continua nas duas). Entra no banco online pela migration 0058, sem apagar nem renomear as 7 do caixa da van ("Gasolina" e "Combustível" convivem; o Carlos desativa a que sobrar).
-5. Escolha de "onde aparece" em 3 botões (lista fixa curta, como a abrangência do feriado), não lista suspensa.
-Alternativa: duas tabelas de categorias; as antigas só no caixa da van; DAS renomeável.
-Se estiver errado: migration nova pequena; tela só em Cadastros.
-Arquivos: `supabase/migrations/20261203000057_categoria_uso.sql`, `supabase/migrations/20261203000058_categorias_reais.sql`, `supabase/seed.sql`, `supabase/tests/database/055_categoria_uso.test.sql`, `web/src/paginas/Cadastros.tsx`, `web/src/dados/cadastros.ts`, `web/src/dados/caixa.ts`
-Situação: aguardando Thábata
-
 ## Nível B
 
 ## D-084 · B · 2026-12-03 · R53 Vale ou extra para quem não está na semana
@@ -430,6 +377,60 @@ Arquivos: supabase/config.jsonc, scripts/banco_local/, .github/workflows/testes.
 Situação: aguardando Thábata
 
 ## Resolvidas
+
+## D-088 · A · 2026-12-03 · R54 Limites da van (sua resposta na D-078)
+Dúvida: detalhes que a resposta não diz.
+Escolhi:
+1. **Ponto:** vale o dia da hora do celular (Brasília). Toque guardado sem sinal que só chega depois da meia-noite também é recusado e aparece em "Não aceitas" na van; o Carlos lança.
+2. **Teto do recebimento** = o que a van já pode ver, para a recusa não revelar valor escondido: fatura → o mesmo "em aberto" de `saldo_em_aberto` (meses terminados); pagamento do dia → serviços finalizados do cliente naquela van e dia, menos o que já recebeu no dia. Abaixo do teto continua entrando com o aviso de diferença.
+3. Quando a van não vê valor nenhum (cliente de outra van, cliente do plano como "pagamento do dia", serviço sem preço, fatura do mês anterior ainda não gerada) o recebimento é **recusado** ("A van não tem o valor em aberto deste cliente; peça ao Carlos para lançar"). Antes entrava "a conferir". Atenção: no começo do mês, até o Carlos gerar as faturas, a van não recebe fatura de cliente do plano.
+4. Atendimento finalizado ontem e pago hoje (caixa de hoje) é recusado; o Carlos lança.
+5. **Vale:** até R$ 100 **por pessoa no dia**, somando os vales do caixa (cinco vales de R$ 100 não passam). Na tela, a lista mostra só quem está na escala da van.
+Revisão independente aplicada (reenvio simultâneo continua "repetido"; teto do vale por dia; mensagem própria quando não há valor visível).
+Alternativa: (3) continuar aceitando "a conferir" quando a van não vê o valor; (4) aceitar atendimento de ontem; (5) R$ 100 por vale.
+Se estiver errado: migration nova em `registrar_recebimento` / `registrar_vale`.
+Arquivos: `supabase/migrations/20261203000059_limites_van.sql`, `supabase/tests/database/056_limites_van.test.sql` (e 031, 035, 037, 043, 047), `web/src/paginas/VanCaixa.tsx`, `web/src/dados/caixa.ts`
+Situação: aprovada (Thábata, 2026-12-03), exceto o item 3/4: quando a van não tem o valor em aberto (fatura ainda não gerada, serviço sem preço, atendimento de ontem pago hoje), o recebimento **entra 'a conferir'** sem teto e com aviso ao Carlos, em vez de ser recusado → R61. Vale: R$ 100 por pessoa no dia (somado), aprovado
+
+## D-089 · A · 2026-12-03 · R55 Prestadores por van sem proporção (sua resposta na D-080.3)
+Dúvida: como levar cada parte do pagamento para "a van onde aconteceu" com o que o banco guarda.
+Escolhi:
+1. Diária e horas → van da escala do dia (sem escala, a do ponto com entrada). Comissões → van do atendimento. Vale do caixa → van do caixa. Vale do Carlos e extra → van que o Carlos escolhe (lista suspensa obrigatória na tela; o ajuste manual da semana usa a mesma van do extra).
+2. Vales e extras lançados antes disso (sem van) e dia sem van nenhuma → "van da semana" da pessoa (a mais frequente; nenhuma: a primeira van ativa).
+3. Ajuste de semana já paga → vai para as vans cuja diferença (refeito agora − o que foi pago) tem o mesmo sinal do ajuste, na proporção (ex.: comissão nova na Van 1 → Van 1; vale lançado depois na Van 2 → Van 2).
+4. A repartição por van é **congelada no "Pago"**, junto com os valores: o resultado de um mês já apurado não muda com correção posterior (ela entra como ajuste na semana aberta). Semanas pagas antes desta mudança são repartidas com os dados de hoje.
+5. Centavo do arredondamento na primeira van em ordem de nome; soma das vans = total pago.
+Revisão independente aplicada (ajuste com sinais trocados multiplicava valores; mês apurado mudava; total vazio; van do extra não limpava).
+Alternativa: guardar a van em cada linha do detalhe do dia; ajuste sempre na van da semana.
+Se estiver errado: migration nova em `priv.repartir_semana`; as semanas já pagas guardam a repartição antiga.
+Arquivos: `supabase/migrations/20261203000060_prestadores_van_sem_proporcao.sql`, `supabase/tests/database/053_faturamento_prestadores_van.test.sql`, `web/src/paginas/PagamentoSemanal.tsx`, `web/src/dados/semana.ts`
+Situação: aprovada (Thábata, 2026-12-03)
+
+## D-090 · A · 2026-12-03 · R56 Receita avulsa e fluxo de caixa (sua resposta na D-080.1 e D-080.8)
+Dúvida: o que entra no fluxo de caixa e como a receita avulsa é lançada.
+Escolhi:
+1. Receita avulsa = o mesmo lançamento de "Despesas do mês", marcado "receita", com a mesma divisão por van; pode ficar sem categoria.
+2. Fluxo de caixa do mês (`fluxo_caixa`), separado do resultado da van: **recebido** (pagamentos de fatura pelo dia do recebimento, do Carlos e da van) + **receitas avulsas** − **despesas** do mês − **gastos do caixa das vans** − **prestadores** (semanas pagas pelo dia do "Pago") − **vales** (pelo dia do vale, porque o dinheiro sai nesse dia e o total pago da semana já vem sem eles).
+3. Receitas e despesas lançadas entram pelo **mês de referência** do lançamento (o mesmo de "Despesas do mês"), não pela data.
+4. Se a receita avulsa entra no resultado da van fica para a T71 (sugestão: entra como receita da van escolhida).
+Alternativa: fluxo só com recebido + receitas − despesas (sem prestadores e caixa); receitas pela data.
+Se estiver errado: migration nova em `fluxo_caixa` (só leitura, nada a desfazer).
+Arquivos: `supabase/migrations/20261203000061_receita_fluxo_caixa.sql`, `supabase/tests/database/057_fluxo_caixa.test.sql`
+Situação: aprovada (Thábata, 2026-12-03); item 4: a receita avulsa entra no resultado da van (ou vans) escolhida (T71)
+
+## D-087 · A · 2026-12-03 · T67 Categorias das despesas do mês
+Dúvida: como separar as categorias do "Gastei" da van das categorias de "Despesas do mês", e o que é a categoria fixa "DAS".
+Escolhi:
+1. Uma lista só (`categoria_gasto`) com "onde aparece": Caixa da van, Despesas do mês ou As duas. As 7 que já existiam ficam "As duas" (nada some de onde já aparecia; o Carlos troca em Cadastros). Categoria nova nasce "As duas".
+2. A van só lê as de "Caixa da van" e "As duas" (no banco); o "Gastei" recusa categoria só do mês com a mesma mensagem de categoria inexistente. "Despesas do mês" recusa categoria só da van. Lançamento antigo continua com a categoria dele se ela mudar de lugar depois.
+3. "DAS" é fixa: criada em toda empresa, só em Despesas do mês, sem renomear, desativar, mudar de lugar nem apagar (a T69 a reconhece pelo código `das`, não pelo nome).
+4. Lista real da sua resposta (D-080.8), só em Despesas do mês: Contador, Produtos, Laços, bandanas e toalhas, Sistemas e telefone, Impostos, Combustível, Estacionamento, Alimentação, Manutenção, Rastreador, Transporte e Diversos (este já existia e continua nas duas). Entra no banco online pela migration 0058, sem apagar nem renomear as 7 do caixa da van ("Gasolina" e "Combustível" convivem; o Carlos desativa a que sobrar).
+5. Escolha de "onde aparece" em 3 botões (lista fixa curta, como a abrangência do feriado), não lista suspensa.
+Alternativa: duas tabelas de categorias; as antigas só no caixa da van; DAS renomeável.
+Se estiver errado: migration nova pequena; tela só em Cadastros.
+Arquivos: `supabase/migrations/20261203000057_categoria_uso.sql`, `supabase/migrations/20261203000058_categorias_reais.sql`, `supabase/seed.sql`, `supabase/tests/database/055_categoria_uso.test.sql`, `web/src/paginas/Cadastros.tsx`, `web/src/dados/cadastros.ts`, `web/src/dados/caixa.ts`
+Situação: aprovada (Thábata, 2026-12-03)
+
 
 ## D-033 · A · 2026-12-03 · T23 Finalização e valor a receber
 Dúvida: detalhes não descritos da finalização pela van e pelo Carlos.
