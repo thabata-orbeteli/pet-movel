@@ -66,6 +66,8 @@ insert into auth.users (id, email) values
   ('a0000000-0000-0000-0000-000000000002', 'van01@teste.local'),
   ('a0000000-0000-0000-0000-000000000003', 'adminb@teste.local'),
   ('a0000000-0000-0000-0000-000000000004', 'inativo@teste.local');
+insert into auth.sessions (id, user_id)
+select ('e' || substr(id::text, 2))::uuid, id from auth.users where email like '%@teste.local';
 
 insert into usuario (id, empresa_id, login, nome, perfil, van_id, ativo)
 select 'a0000000-0000-0000-0000-000000000001'::uuid, '00000000-0000-0000-0000-000000000001'::uuid, 'admin', 'Carlos', 'admin'::perfil, null::uuid, true
@@ -203,7 +205,7 @@ select columns_are('public', 'v_tipo_comissao_equipe', array['id', 'nome', 'serv
 
 -- ================================================================ admin da empresa A
 set local role authenticated;
-set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000001"}';
+set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000001","session_id":"e0000000-0000-0000-0000-000000000001"}';
 
 select is(
   (select array_agg(tabela order by 1) from teste.lista where teste.contar(tabela) = 0),
@@ -260,7 +262,7 @@ select is(
 -- ================================================================ van da empresa A
 reset role;
 set local role authenticated;
-set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000002"}';
+set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000002","session_id":"e0000000-0000-0000-0000-000000000002"}';
 
 select is(
   (select array_agg(tabela order by 1) from teste.lista
@@ -340,7 +342,7 @@ select is(
 -- ================================================================ admin da empresa B
 reset role;
 set local role authenticated;
-set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000003"}';
+set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000003","session_id":"e0000000-0000-0000-0000-000000000003"}';
 
 select is(
   (select array_agg(tabela order by 1) from teste.lista
@@ -362,7 +364,7 @@ select is(
 -- ================================================================ usuário inativo
 reset role;
 set local role authenticated;
-set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000004"}';
+set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000004","session_id":"e0000000-0000-0000-0000-000000000004"}';
 
 select is(
   (select array_agg(tabela order by 1) from teste.lista

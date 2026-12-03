@@ -6,6 +6,14 @@ Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. 
 
 ## Nível A
 
+## D-011 · A · 2026-12-03 · R03 Celular perdido sai na hora
+Dúvida: no Supabase, o token de um celular continua valendo até 1 hora depois de a senha ser trocada. A revisão da etapa 1 apontou que um celular perdido leria clientes nesse intervalo.
+Escolhi: as funções de permissão passam a exigir que a sessão do token ainda exista (e não tenha vencido). Trocar a senha ou desativar apaga as sessões, então o celular para de ver tudo na mesma hora. Aproveitei para fazer as permissões serem calculadas uma vez por consulta (medido: 243 ms → 1 ms com 5.000 clientes). Não muda quem vê o quê.
+Alternativa: aceitar a janela de até 1 hora.
+Se estiver errado: uma migration que volta as funções `priv.*` à versão anterior.
+Arquivos: supabase/migrations/20261203000011_sessao_valida.sql, supabase/tests/database/014_sessao.test.sql
+Situação: aguardando Thábata
+
 ## D-004 · A · 2026-12-02 · T03 Brechas de permissão fechadas
 Dúvida: ao escrever os testes de permissão apareceram brechas: (1) a van conseguia alterar e apagar tipos de comissão pela view `v_tipo_comissao_equipe` (os privilégios padrão do Supabase dão escrita em views, e a view não passa pela RLS); (2) usuário logado podia esvaziar tabelas com TRUNCATE, que a RLS não cobre; (3) visitante sem login usava a sequence do log. Nenhuma muda quem VÊ valores: só tiram escrita indevida.
 Escolhi: corrigir na migration 0006 (views só leitura; sem TRUNCATE/REFERENCES/TRIGGER pela API; anon sem sequences e funções) e cobrar no teste `010_permissoes`, que também obriga a classificar toda tabela nova em "van lê" ou "van não lê".

@@ -7,11 +7,13 @@ set search_path = public, extensions;
 select plan(15);
 
 insert into auth.users (id, email) values ('a0000000-0000-0000-0000-000000000001', 'admin@teste.local');
+insert into auth.sessions (id, user_id)
+select ('e' || substr(id::text, 2))::uuid, id from auth.users where email like '%@teste.local';
 insert into usuario (id, empresa_id, login, nome, perfil)
 values ('a0000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000001', 'admin', 'Carlos', 'admin');
 
 set local role authenticated;
-set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000001"}';
+set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000001","session_id":"e0000000-0000-0000-0000-000000000001"}';
 
 -- Cenário: Shih-tzu (P), cliente com 2 pets (Thor e Lulu), serviço Banho
 create temporary table _ids (chave text primary key, id uuid);

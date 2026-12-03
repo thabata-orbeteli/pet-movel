@@ -9,6 +9,8 @@ select plan(11);
 insert into auth.users (id, email) values
   ('a0000000-0000-0000-0000-000000000001', 'admin@teste.local'),
   ('a0000000-0000-0000-0000-000000000002', 'van01@teste.local');
+insert into auth.sessions (id, user_id)
+select ('e' || substr(id::text, 2))::uuid, id from auth.users where email like '%@teste.local';
 insert into usuario (id, empresa_id, login, nome, perfil, van_id)
 values ('a0000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000001', 'admin', 'Carlos', 'admin', null);
 insert into usuario (id, empresa_id, login, nome, perfil, van_id)
@@ -19,7 +21,7 @@ create temporary table _r (chave text primary key, id uuid);
 grant all on _r to authenticated;
 
 set local role authenticated;
-set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000001"}';
+set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000001","session_id":"e0000000-0000-0000-0000-000000000001"}';
 
 insert into _r values ('cliente', salvar_cliente(
   '{"nome":"Priscila","cep":"09010000","rua":"Rua X","numero":"10","bairro":"Centro","cidade":"Santo André","forma_cobranca":"plano"}',
@@ -73,7 +75,7 @@ select throws_ok(
 
 reset role;
 set local role authenticated;
-set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000002"}';
+set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000002","session_id":"e0000000-0000-0000-0000-000000000002"}';
 select throws_ok(
   $$select salvar_cliente('{"nome":"Pela van","cep":"09010000"}', '[]')$$,
   '42501', null, 'a van não cadastra cliente'

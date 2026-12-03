@@ -26,7 +26,8 @@ create table if not exists auth.users (
 create table if not exists auth.sessions (
   id         uuid primary key default gen_random_uuid(),
   user_id    uuid not null references auth.users(id) on delete cascade,
-  created_at timestamptz default now()
+  created_at timestamptz default now(),
+  not_after  timestamptz
 );
 create table if not exists auth.refresh_tokens (
   id         bigserial primary key,
