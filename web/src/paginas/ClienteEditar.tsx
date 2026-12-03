@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router'
 import Botao from '../componentes/Botao'
 import CampoCep from '../componentes/CampoCep'
 import CampoWhatsApp from '../componentes/CampoWhatsApp'
+import AgendaFixa from '../componentes/AgendaFixa'
 import { useCarregar } from '../componentes/Carregavel'
 import CondominioForm from '../componentes/CondominioForm'
 import HistoricoCliente from '../componentes/HistoricoCliente'
@@ -349,6 +350,7 @@ export default function ClienteEditar() {
       {id ? <SecaoPets clienteId={id} /> : (
         <p className="mt-4 text-suave">Salve o cliente para cadastrar os pets.</p>
       )}
+      {id && <AgendaFixa clienteId={id} />}
       {id && <HistoricoCliente clienteId={id} />}
     </main>
   )

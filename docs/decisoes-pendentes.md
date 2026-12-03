@@ -65,6 +65,14 @@ Situação: aguardando Thábata
 
 ## Nível B
 
+## D-023 · B · 2026-12-03 · R23 Agenda fixa na ficha do cliente
+Dúvida: como criar posição nova (não havia função no banco; o "A encaixar" grava em vários passos pelo navegador) e como mostrar as posições.
+Escolhi: função `criar_recorrencia` no banco (posição + pets/serviços + dias projetados numa transação; data no passado e lista vazia recusadas em português) e um gatilho que recusa pet de outro cliente na posição-padrão (vale também para "mudar para sempre"). Na ficha: posições vigentes e futuras com "Mudar para sempre", "Trocar quinzena" (só quinzenal) e "Encerrar"; as encerradas ficam recolhidas em "Ver encerradas". "Mudar para sempre" manda ao banco só o que mudou (pets e serviços só se mudaram); sem mudança nenhuma avisa "Nada mudou". A data padrão é hoje (ou o início da posição, se ainda não começou). Encerrar pergunta "Sem visitas a partir de" (o dia escolhido já não tem visita).
+Alternativa: gravar a posição nova pelo navegador como no "A encaixar"; mostrar as encerradas sempre abertas.
+Se estiver errado: textos e layout em web/src/componentes/AgendaFixa.tsx; a função e o gatilho numa migration nova.
+Arquivos: supabase/migrations/20261203000018_criar_recorrencia.sql, supabase/tests/database/019_criar_recorrencia.test.sql, web/src/componentes/AgendaFixa.tsx, web/src/lib/agendaFixa.ts, web/src/dados/agendaFixa.ts
+Situação: aguardando Thábata
+
 ## D-022 · B · 2026-12-03 · R22 Primeira passada não gera SQL nem sobrescreve o mapa
 Dúvida: sem o mapa, gerar um SQL provisório ou não; e o que fazer se o mapa já existe.
 Escolhi: sem `--mapa` o script só gera o mapa e a conferência (para ninguém rodar no Supabase a versão que duplica clientes) e se recusa a sobrescrever um `mapa_agenda.csv` existente (pode ter edições). O mapa lido aceita `;` ou `,` e o arquivo salvo de novo pelo Excel. Texto da planilha que não está no mapa entra pela sugestão e vai para a conferência; "cliente" em branco tira o texto da migração.

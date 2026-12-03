@@ -1,0 +1,153 @@
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import * as agenda from '../dados/agendaFixa'
+import * as encaixe from '../dados/encaixe'
+import * as planejamento from '../dados/planejamento'
+import type { Posicao } from '../lib/agendaFixa'
+import { somarDias } from '../lib/planejamento'
+import { hojeISO } from '../lib/prestadores'
+import AgendaFixa from './AgendaFixa'
+
+vi.mock('../dados/agendaFixa')
+vi.mock('../dados/encaixe')
+vi.mock('../dados/planejamento')
+const a = vi.mocked(agenda)
+const e = vi.mocked(encaixe)
+const p = vi.mocked(planejamento)
+
+const hoje = hojeISO()
+const vigente: Posicao = {
+  id: 'r1', frequencia: 'quinzenal', quinzena: 'AC', semana_do_mes: null, dia_semana: 2, van_id: 'v1', posicao: 3,
+  janela_inicio: null, janela_fim: null, vigencia_inicio: somarDias(hoje, -30), vigencia_fim: null, van: { nome: 'Van 1' },
+  itens: [{ pet_id: 'pet1', servico_id: 's1', pet: { nome: 'Thor' }, servico: { nome: 'Banho' } }],
+}
+const encerrada: Posicao = {
+  ...vigente, id: 'r0', frequencia: 'semanal', quinzena: null, dia_semana: 5,
+  vigencia_inicio: somarDias(hoje, -90), vigencia_fim: somarDias(hoje, -30),
+}
+
+beforeEach(() => {
+  vi.resetAllMocks()
+  a.listarPosicoes.mockResolvedValue([vigente, encerrada])
+  a.criarPosicao.mockResolvedValue('r2')
+  a.mudarPosicao.mockResolvedValue('r3')
+  a.trocarQuinzena.mockResolvedValue('r4')
+  a.encerrarPosicao.mockResolvedValue()
+  e.listarVans.mockResolvedValue([{ id: 'v1', nome: 'Van 1' }, { id: 'v2', nome: 'Van 2' }])
+  p.listarPetsCliente.mockResolvedValue([{ id: 'pet1', nome: 'Thor', porte: 'P' }])
+  p.listarServicosAtivos.mockResolvedValue([{ id: 's1', nome: 'Banho' }, { id: 's2', nome: 'Tosa' }])
+})
+
+const abrir = () => render(<AgendaFixa clienteId="c1" />)
+
+async function escolher(rotulo: string, opcao: string, dentro: HTMLElement = document.body) {
+  const u = userEvent.setup()
+  await u.click(within(dentro).getByRole('combobox', { name: rotulo }))
+  await u.click(await screen.findByRole('option', { name: new RegExp(opcao) }))
+}
+
+const posicao = () => screen.findByRole('listitem', { name: /Posição Quinzenal/ })
+
+describe('Agenda fixa na ficha do cliente', () => {
+  it('lista as vigentes e mostra as encerradas sob demanda', async () => {
+    const u = userEvent.setup()
+    abrir()
+    const item = await posicao()
+    expect(item).toHaveTextContent('Quinzenal · semanas A e C · terça · Van 1 · 3º da lista')
+    expect(item).toHaveTextContent('Thor: Banho')
+    expect(screen.queryByText(/^Semanal · sexta/)).not.toBeInTheDocument()
+    await u.click(screen.getByRole('button', { name: 'Ver encerradas (1)' }))
+    expect(screen.getByText(/^Semanal · sexta/)).toBeInTheDocument()
+    expect(a.listarPosicoes).toHaveBeenCalledWith('c1')
+  })
+
+  it('cria posição nova com o pet do cliente e recarrega', async () => {
+    const u = userEvent.setup()
+    abrir()
+    await posicao()
+    await u.click(screen.getByRole('button', { name: '+ Nova posição' }))
+    const form = await screen.findByRole('form', { name: 'Nova posição' })
+    await waitFor(() => expect(within(form).getByRole('combobox', { name: 'Pet 1' })).toHaveValue('Thor (P)'))
+    await escolher('Frequência', 'Semanal', form)
+    await escolher('Dia da semana', 'Quinta', form)
+    await escolher('Van', 'Van 2', form)
+    fireEvent.change(within(form).getByLabelText('A partir de'), { target: { value: somarDias(hoje, 7) } })
+    await u.click(within(form).getByRole('button', { name: 'Criar posição' }))
+    await waitFor(() =>
+      expect(a.criarPosicao).toHaveBeenCalledWith('c1', {
+        frequencia: 'semanal', quinzena: null, semana_do_mes: null, dia_semana: 4, van_id: 'v2', posicao: 99,
+        janela_inicio: null, janela_fim: null,
+      }, somarDias(hoje, 7), [{ pet_id: 'pet1', servico_id: 's1' }]),
+    )
+    expect(await screen.findByRole('status')).toHaveTextContent('Posição criada')
+    expect(a.listarPosicoes).toHaveBeenCalledTimes(2)
+  })
+
+  it('recusa data no passado em português, sem chamar o banco', async () => {
+    const u = userEvent.setup()
+    abrir()
+    await posicao()
+    await u.click(screen.getByRole('button', { name: '+ Nova posição' }))
+    const form = await screen.findByRole('form', { name: 'Nova posição' })
+    await escolher('Frequência', 'Semanal', form)
+    await escolher('Dia da semana', 'Quinta', form)
+    await escolher('Van', 'Van 1', form)
+    fireEvent.change(within(form).getByLabelText('A partir de'), { target: { value: somarDias(hoje, -1) } })
+    await u.click(within(form).getByRole('button', { name: 'Criar posição' }))
+    expect(await within(form).findByRole('alert')).toHaveTextContent('A data de início não pode ser no passado.')
+    expect(a.criarPosicao).not.toHaveBeenCalled()
+  })
+
+  it('muda para sempre mandando só o que mudou', async () => {
+    const u = userEvent.setup()
+    abrir()
+    await u.click(within(await posicao()).getByRole('button', { name: 'Mudar para sempre' }))
+    const form = await screen.findByRole('form', { name: 'Mudar posição para sempre' })
+    await escolher('Van', 'Van 2', form)
+    fireEvent.change(within(form).getByLabelText('Para sempre a partir de'), { target: { value: somarDias(hoje, 14) } })
+    await u.click(within(form).getByRole('button', { name: 'Mudar para sempre' }))
+    await waitFor(() => expect(a.mudarPosicao).toHaveBeenCalledWith('r1', somarDias(hoje, 14), { van_id: 'v2' }, null))
+    expect(await screen.findByRole('status')).toHaveTextContent('mudada para sempre')
+    expect(a.listarPosicoes).toHaveBeenCalledTimes(2)
+  })
+
+  it('mostra o erro do banco ao mudar', async () => {
+    a.mudarPosicao.mockRejectedValue(new Error('A mudança "para sempre" vale de hoje em diante'))
+    const u = userEvent.setup()
+    abrir()
+    await u.click(within(await posicao()).getByRole('button', { name: 'Mudar para sempre' }))
+    const form = await screen.findByRole('form', { name: 'Mudar posição para sempre' })
+    await escolher('Van', 'Van 2', form)
+    await u.click(within(form).getByRole('button', { name: 'Mudar para sempre' }))
+    expect(await within(form).findByRole('alert')).toHaveTextContent('vale de hoje em diante')
+  })
+
+  it('troca a quinzena a partir de uma data', async () => {
+    const u = userEvent.setup()
+    abrir()
+    await u.click(within(await posicao()).getByRole('button', { name: 'Trocar quinzena' }))
+    const form = await screen.findByRole('form', { name: 'Trocar para semanas B e D' })
+    await u.click(within(form).getByRole('button', { name: 'Trocar para semanas B e D' }))
+    await waitFor(() => expect(a.trocarQuinzena).toHaveBeenCalledWith('r1', hoje))
+    expect(await screen.findByRole('status')).toHaveTextContent('Quinzena trocada para semanas B e D')
+    expect(a.listarPosicoes).toHaveBeenCalledTimes(2)
+  })
+
+  it('encerra; data no passado é recusada', async () => {
+    const u = userEvent.setup()
+    abrir()
+    await u.click(within(await posicao()).getByRole('button', { name: 'Encerrar' }))
+    const form = await screen.findByRole('form', { name: 'Encerrar posição' })
+    const data = within(form).getByLabelText('Sem visitas a partir de')
+    fireEvent.change(data, { target: { value: somarDias(hoje, -2) } })
+    await u.click(within(form).getByRole('button', { name: 'Encerrar posição' }))
+    expect(await within(form).findByRole('alert')).toHaveTextContent('A data não pode ser no passado.')
+    expect(a.encerrarPosicao).not.toHaveBeenCalled()
+
+    fireEvent.change(data, { target: { value: somarDias(hoje, 3) } })
+    await u.click(within(form).getByRole('button', { name: 'Encerrar posição' }))
+    await waitFor(() => expect(a.encerrarPosicao).toHaveBeenCalledWith('r1', somarDias(hoje, 3)))
+    expect(await screen.findByRole('status')).toHaveTextContent('Posição encerrada')
+  })
+})
