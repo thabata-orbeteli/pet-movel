@@ -98,7 +98,7 @@ Decisões embutidas (registrar como nível A ao fazer): alerta por tempo calcula
 | T37 | feita | T36, T27 | Sonnet | Tela "Ponto" na van, quatro botões grandes, "Trabalhado hoje", pela fila. Referência `docs/telas/Ponto.dc.html` | Teste de componente |
 | T38 | feita | T30, T34, T37 | Sonnet | Roteiro de teste no celular para a Thábata em `docs/publicacao.md` (dia inteiro de uma van, modo avião, caixa, ponto, conferência no planejamento) | Roteiro escrito com resultado esperado |
 | T39 | bloqueada: aguardando a exportação do Pet Control | T08, R22 | Opus | Script `scripts/migrar_petcontrol.py` (clientes, pets, preços próprios), casando com os clientes da AGENDA (mapa da R22); SQL e conferência; amostra sintética | Testes com amostra passam |
-| T40 | pendente | T25, T32, T35, T37 | Fable | Revisão da etapa 3 e detalhamento da etapa 4 (incluir correção de ponto pelo Carlos e comparação de recebimento de fatura) | Achados viram tarefas; etapa 4 detalhada |
+| T40 | em andamento 2026-12-03 05:28 | T25, T32, T35, T37 | Fable | Revisão da etapa 3 e detalhamento da etapa 4 (incluir correção de ponto pelo Carlos e comparação de recebimento de fatura) | Achados viram tarefas; etapa 4 detalhada |
 
 ## Etapas seguintes (detalhar na revisão da etapa anterior)
 
