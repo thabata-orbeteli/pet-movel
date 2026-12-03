@@ -6,6 +6,18 @@ Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. 
 
 ## Nível A
 
+## D-078 · A · 2026-12-03 · T62 Limites que hoje são por desenho (da revisão de ataque da etapa 4)
+Dúvida: a revisão de ataque achou comportamentos que não são brecha de permissão, mas deixam a van mexer em dinheiro sem aviso. Não mudei nada; preciso que você diga se ficam assim.
+1. **Ponto em semana paga:** a van pode bater entrada e saída de até 7 dias atrás para quem recebe por hora; se a semana já foi paga, a diferença vira ajuste na semana aberta (ex.: 18 h = R$ 340) e só há aviso se a pessoa não estava na escala.
+2. **Recebimento sem teto:** a van pode registrar recebimento de fatura de até R$ 100.000; a página da fatura passa a mostrar "em aberto R$ 0" até o Carlos estornar (há aviso para conferir).
+3. **Vale sem aviso:** a van pode lançar vale de até R$ 100.000 para qualquer prestador ativo, mesmo fora da escala daquela van, sem aviso.
+4. **Link da fatura:** quem tem o link lê aquela fatura (é assim por desenho; o link não tem senha).
+Escolhi: manter como está e registrar.
+Alternativa: (1) toque de ponto em semana paga vira pendência para o Carlos; (2) e (3) teto por toque (ex.: R$ 2.000) e aviso para vale de pessoa fora da escala.
+Se estiver errado: uma migration por item (`bater_ponto`, `registrar_recebimento`, `registrar_vale`).
+Arquivos: supabase/tests/database/049_ataques_etapa4.test.sql (só os testes; nenhuma regra mudou)
+Situação: aguardando Thábata
+
 ## D-074 · A · 2026-12-03 · T58 Pagar a semana e correções depois do pago
 Dúvida: como congelar a semana paga e levar as correções para a semana aberta; o que fazer com total negativo.
 Escolhi: "Pago" grava quando, quem e a linha da pessoa como estava (congelada); pagar de novo não muda nada; "Marcar todos" paga quem pode e lista quem ficou e por quê. Não se paga: ponto pendente, valor não cadastrado, ponto de hoje ainda sem saída, nada na semana, ou **total negativo (vales maiores que o ganho) — fica para você e o Carlos decidirem como descontar** (hoje não há como levar saldo negativo para a semana seguinte). O "Pago" confere o total que a tela mostrou e recusa se mudou. Correção depois do pago (ponto, comissão, escala, vale) não muda a semana paga: a diferença é recalculada (total refeito − congelado − o que outras semanas já levaram) e aparece como ajuste na semana aberta atual da pessoa, com a semana de origem; olha só as semanas pagas dos últimos 6 meses. Com isso a comissão refeita pela correção da escala também vira ajuste (no lugar de pular a semana paga com aviso). Valor de diária/hora com vigência dentro de semana já paga é recusado. Desmarcar o pago exige motivo, guarda quem e quando, e só vale para a semana paga mais recente da pessoa. Extra só em semana não paga. Revisão independente aplicada.
