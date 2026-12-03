@@ -62,9 +62,10 @@ Deno.serve(async (req) => {
     if (error || !novo.user) {
       return resposta({ erro: /already/i.test(error?.message ?? '') ? 'Esse nome de acesso já existe.' : 'Não foi possível criar.' }, 400)
     }
-    const { error: e2 } = await servico.from('usuario').insert({
-      id: novo.user.id, empresa_id: admin.empresa_id, login: p.login,
-      nome: p.nome, perfil: p.perfil, van_id: p.van_id,
+    // Grava pelo banco com o administrador como autor (fica no log de alterações)
+    const { error: e2 } = await servico.rpc('acesso_criar', {
+      p_autor: quem.user.id, p_id: novo.user.id, p_login: p.login, p_nome: p.nome,
+      p_perfil: p.perfil, p_van: p.van_id,
     })
     if (e2) {
       await servico.auth.admin.deleteUser(novo.user.id) // desfaz o login sem cadastro
@@ -80,12 +81,15 @@ Deno.serve(async (req) => {
     if (error) return resposta({ erro: 'Não foi possível trocar a senha.' }, 400)
     const { error: e2 } = await servico.rpc('encerrar_sessoes', { p_usuario: p.usuario_id })
     if (e2) return resposta({ erro: ERRO_SESSOES_SENHA }, 500)
+    await servico.rpc('acesso_registrar_senha', { p_autor: quem.user.id, p_usuario: p.usuario_id })
     return resposta({ ok: true })
   }
 
   // ativo
   if (p.usuario_id === quem.user.id && !p.ativo) return resposta({ erro: 'Você não pode desativar o próprio acesso.' }, 400)
-  const { error } = await servico.from('usuario').update({ ativo: p.ativo }).eq('id', p.usuario_id)
+  const { error } = await servico.rpc('acesso_mudar_ativo', {
+    p_autor: quem.user.id, p_usuario: p.usuario_id, p_ativo: p.ativo,
+  })
   if (error) return resposta({ erro: 'Não foi possível mudar o acesso.' }, 400)
   const { error: e3 } = await servico.auth.admin.updateUserById(p.usuario_id, {
     ban_duration: p.ativo ? 'none' : '876000h',
