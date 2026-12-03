@@ -38,10 +38,12 @@ export function saldo(saldoInicial: number, movimentos: Pick<Movimento, 'tipo' |
   return centavos / 100
 }
 
-/** Emergência da abertura que ainda está na fila (caixa aberto sem sinal). */
+/**
+ * Abertura que ainda está na fila (caixa aberto sem sinal): conta como 0 até o banco responder, porque o
+ * saldo inicial vem do caixa anterior da van (R60); nulo = não há abertura na fila.
+ */
 export function aberturaPendente(pendentes: PendenteCaixa[]): number | null {
-  const a = pendentes.find((p) => p.funcao === 'abrir_caixa')
-  return a ? Number(a.args.p_saldo_inicial) : null
+  return pendentes.some((p) => p.funcao === 'abrir_caixa') ? 0 : null
 }
 
 // ---------------------------------------------------------------- foto do cupom

@@ -45,6 +45,11 @@ create function pg_temp.cx() returns uuid language sql as
   $$ select id from caixa_van where data = priv.hoje() $$;
 grant execute on function pg_temp.cx() to authenticated;
 
+-- R60: o caixa nasce com o que sobrou no anterior; aqui, um caixa fechado há 5 dias com R$ 100
+insert into caixa_van (empresa_id, van_id, data, saldo_inicial, fechado_em, fechado_por, saldo_calculado, saldo_conferido, reposicao)
+select '00000000-0000-0000-0000-000000000001', (select id from van where nome = 'Van 1'), priv.hoje() - 5, 100, now(),
+       'a0000000-0000-0000-0000-000000000001', 100, 100, 0;
+
 -- ================================================================ van abre e gasta; Carlos fecha
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000002","session_id":"e0000000-0000-0000-0000-000000000002"}';

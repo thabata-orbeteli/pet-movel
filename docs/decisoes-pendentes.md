@@ -6,6 +6,18 @@ Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. 
 
 ## Nível A
 
+## D-094 · A · 2026-12-03 · R60 Caixa nasce com o que sobrou no anterior (sua resposta na D-042)
+Dúvida: detalhes que a resposta não fixou.
+Escolhi:
+1. "Caixa anterior" = o último caixa da mesma van com data antes do dia (não precisa ser ontem: fim de semana e folga pulam).
+2. O saldo inicial é gravado quando o caixa nasce e não muda depois: se o Carlos fechar ou corrigir o anterior mais tarde, o seguinte continua como nasceu. Saldo calculado negativo (erro de lançamento) começa com R$ 0 e o aviso diz o valor.
+3. Avisos ao Carlos: "caixa anterior não foi fechado" (com o saldo usado) e "movimento atrasado" — quando a van, sem sinal, manda gasto, recebimento ou vale de um dia que já tem caixa depois, o saldo dos seguintes não conta esse movimento; um aviso por van e dia.
+4. Na van, o botão "Abrir o caixa" não pede valor. Sem sinal, a tela mostra só os movimentos e "Sem o que sobrou no caixa anterior: aparece quando tiver sinal". Na tela do Carlos, "Emergência" virou "Começou com".
+Alternativa: (2) recalcular os caixas seguintes quando o anterior muda (mudaria saldos que a van já viu e que o Carlos pode ter conferido).
+Se estiver errado: migration nova em `priv.abrir_caixa_dia`; caixas já criados não mudam sozinhos.
+Arquivos: supabase/migrations/20261203000065_caixa_saldo_anterior.sql, supabase/tests/database/061_caixa_saldo_anterior.test.sql, web/src/paginas/VanCaixa.tsx, web/src/lib/caixa.ts, web/src/paginas/CaixasDoDia.tsx
+Situação: aguardando Thábata
+
 ## D-093 · A · 2026-12-03 · R58 Semana negativa levada para a semana seguinte (sua resposta na D-074)
 Dúvida: detalhes que a resposta não fixou.
 Escolhi:

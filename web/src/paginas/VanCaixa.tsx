@@ -30,7 +30,6 @@ export default function VanCaixa() {
   const [mensagem, setMensagem] = useState<string | null>(null)
 
   // formulário
-  const [emergencia, setEmergencia] = useState<number | null>(null)
   const [valor, setValor] = useState<number | null>(null)
   const [categoria, setCategoria] = useState<string | null>(null)
   const [foto, setFoto] = useState<Blob | null>(null)
@@ -166,10 +165,9 @@ export default function VanCaixa() {
 
       {dados && !aberto && (
         <section aria-label="Abrir o caixa" className="rounded-xl border border-borda bg-white p-4 flex flex-col gap-3">
-          <p>Quanto tem de dinheiro de emergência na van?</p>
-          <CampoDinheiro rotulo="Emergência" valor={emergencia} onChange={setEmergencia} />
-          <button type="button" className={`${BOTAO} bg-amarelo`} disabled={emergencia === null}
-            onClick={() => void enfileirar('abrir_caixa', (_id, hora) => ({ p_saldo_inicial: emergencia, p_hora_celular: hora }))}>
+          <p>O caixa começa com o que sobrou no caixa anterior desta van.</p>
+          <button type="button" className={`${BOTAO} bg-amarelo`}
+            onClick={() => void enfileirar('abrir_caixa', (_id, hora) => ({ p_saldo_inicial: 0, p_hora_celular: hora }))}>
             Abrir o caixa
           </button>
         </section>
@@ -180,7 +178,9 @@ export default function VanCaixa() {
           <section aria-label="Saldo" className="rounded-xl bg-escuro text-white p-4">
             <p className="text-sm">Dinheiro na van agora</p>
             <p className="font-titulo font-bold text-4xl text-amarelo">{formatarReais(atual)}</p>
-            <p className="text-sm">Começou o dia com {formatarReais(abertura ?? 0)} de emergência</p>
+            {dados?.caixa
+              ? <p className="text-sm">Começou o dia com {formatarReais(abertura ?? 0)} (o que sobrou no caixa anterior)</p>
+              : <p className="text-sm">Sem o que sobrou no caixa anterior: aparece quando tiver sinal</p>}
             {fechado && <p className="text-sm font-bold mt-1">Caixa fechado pelo Carlos.</p>}
           </section>
 

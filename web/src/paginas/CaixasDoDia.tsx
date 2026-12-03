@@ -86,7 +86,7 @@ function CaixaDaVan({ c, aoMudar }: { c: CaixaAdmin; aoMudar: () => void }) {
         <p className="font-bold">Saldo calculado: {formatarReais(calculado)}</p>
       </div>
       <p className="text-sm text-suave">
-        Emergência {formatarReais(cx.saldo_inicial)} · recebido {formatarReais(soma('recebimento'))} · gasto {formatarReais(soma('gasto'))} · vales {formatarReais(soma('vale'))}
+        Começou com {formatarReais(cx.saldo_inicial)} · recebido {formatarReais(soma('recebimento'))} · gasto {formatarReais(soma('gasto'))} · vales {formatarReais(soma('vale'))}
       </p>
       <ul className="flex flex-col divide-y divide-borda">
         {noCaixa.map(linha)}

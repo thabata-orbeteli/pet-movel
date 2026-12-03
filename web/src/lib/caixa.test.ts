@@ -16,7 +16,8 @@ describe('saldo do caixa', () => {
       { id: 'b', funcao: 'registrar_gasto', args: { p_valor: 30.5 }, hora: 'h1' },
       { id: 'c', funcao: 'registrar_finalizar', args: {}, hora: 'h2' },
     ]
-    expect(aberturaPendente(pend)).toBe(200)
+    expect(aberturaPendente(pend)).toBe(0) // R60: o saldo inicial vem do banco (caixa anterior)
+    expect(aberturaPendente(pend.slice(1))).toBeNull()
     const mov = movimentosPendentes(pend, () => 'Gasolina')
     expect(mov).toEqual([{ id: 'b', tipo: 'gasto', valor: 30.5, hora: 'h1', descricao: 'Gasolina', aEnviar: true }])
     expect(saldo(200, mov)).toBe(169.5)
