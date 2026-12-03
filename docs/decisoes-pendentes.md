@@ -6,6 +6,14 @@ Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. 
 
 ## Nível A
 
+## D-003 · A · 2026-12-02 · T02 Migration 0004 (endereço, contato, mês financeiro)
+Dúvida: a tarefa não dizia (1) se cliente de condomínio precisa de CEP próprio; (2) como marcar migrado sem CEP; (3) o valor de "quem é" de contatos importados sem essa informação; (4) se a van lê as comissões marcadas por padrão do pet; (5) a qual mês se refere o faturamento de referência do DAS.
+Escolhi: (1) cliente de condomínio usa o CEP do condomínio; condomínio também exige CEP. (2) campo `completar_endereco` em cliente e condomínio, que só script de migração (sem login) consegue ligar e que sai sozinho ao receber CEP. (3) "quem é" pode ficar vazio (= não informado). (4) `pet_comissao_padrao` só o admin lê; a finalização (etapa 3) usa por dentro do banco. (5) o faturamento de referência fica no mês cujo DAS é rateado. Também troquei `endereco` (texto livre) por `rua` + `numero` em cliente e condomínio, sem perder dado.
+Alternativa: (1) copiar CEP do condomínio para o cliente; (3) padrão "dono"; (4) liberar para a van ver que o pet já vem com G marcado.
+Se estiver errado: mudanças pequenas numa migration nova; nenhuma tela usa ainda.
+Arquivos: supabase/migrations/20261202000004_decisoes_0212.sql, supabase/tests/database/004_decisoes_0212.test.sql
+Situação: aguardando Thábata
+
 ## Nível B
 
 ## D-002 · B · 2026-12-02 · T01 Estrutura do projeto
