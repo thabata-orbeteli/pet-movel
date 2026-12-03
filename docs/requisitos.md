@@ -17,7 +17,7 @@ Substituir a planilha de agenda, o papel do caixa, o Pet Control e as planilhas 
 - **O Carlos controla agenda e cadastros:** só ele cadastra, agenda, reagenda e cancela. A equipe registra o que fez.
 - **O Carlos preenche o mínimo:** tudo que puder vir de outra fonte (planilhas, Pet Control, agenda do celular, CEP) é importado ou sugerido.
 - **Lista suspensa com busca** em toda opção que vem de cadastro ou lista fixa (condomínio, raça, espécie, porte, serviço, van, prestador, categoria de gasto, papel e "quem é" do contato, frequência, dia, cidade). Digitar só nomes novos, valores e comentários.
-- **Ninguém digita hora:** chegada, início, devolução do pet e ponto são gravados no toque.
+- **Ninguém digita hora:** "No local", "Iniciado", "Finalizado", "Entregue" e o ponto gravam a hora no toque. Só o "Finalizado" é obrigatório.
 - **Horário combinado e horário real ficam separados;** um nunca sobrescreve o outro.
 - **Margem da van e resultado com rateio são números diferentes.**
 - **Registrar o que o Carlos já decide;** sugestões automáticas só depois, com dados coletados.
@@ -42,7 +42,7 @@ Substituir a planilha de agenda, o papel do caixa, o Pet Control e as planilhas 
 | Acesso | Quem | O que faz |
 | --- | --- | --- |
 | Administrador | Login `admin` (Carlos) e login `dev` (Thábata), com senha | Tudo |
-| Operação (van) | Um login por van: `VAN 01`, `VAN 02`, `VAN 03`, no celular da empresa, que fica logado | Atendimentos do dia da própria van, confirmação da escala, observações, contato de leva e busca, caixa da van e ponto. Sem tabela de preços nem comissões; vê só o valor a receber do cliente que está pagando |
+| Operação (van) | Um login por van: `VAN 01`, `VAN 02`, `VAN 03`, no celular da empresa, que fica logado | Atendimentos do dia da própria van, confirmação da escala, observações, nome de quem leva e busca, "Avisar o Carlos", caixa da van e ponto. Sem tabela de preços nem comissões; vê só o valor a receber do cliente que está pagando |
 
 - A equipe nunca digita senha: a senha de cada van é definida pelo Carlos e digitada por ele uma vez em cada celular, que fica logado.
 - Celular perdido: o Carlos troca a senha da van e encerra as sessões abertas dela.
@@ -58,7 +58,7 @@ Substituir a planilha de agenda, o papel do caixa, o Pet Control e as planilhas 
   - **paga:** recebe a cobrança;
   - **agenda:** marca e remarca;
   - **leva e busca:** entrega e recebe o pet (pode ser o dono, um filho, a funcionária da casa etc.).
-- Uma pessoa pode ter vários papéis, e um papel pode ter várias pessoas. Em cada papel (inclusive leva e busca), um contato é o **principal**. A van vê todos os contatos de leva e busca, o principal primeiro.
+- Uma pessoa pode ter vários papéis, e um papel pode ter várias pessoas. Em cada papel (inclusive leva e busca), um contato é o **principal**. A van vê só o **nome e o "quem é"** dos contatos de leva e busca (o principal primeiro), **sem telefone**: as vans não têm WhatsApp e o contato com o cliente é sempre pelo Carlos.
 - **Importação de contatos:** o Carlos exporta a agenda do celular (.vcf ou .csv do Google Contatos); um script casa os nomes com clientes e pets e preenche o WhatsApp. O que não casar com certeza vai para uma lista de conferência.
 - **Pet:** nome, espécie, raça, sexo, porte (P, M, G), pelagem, nascimento e observações para a equipe. O porte vem da raça e pode ser mudado; ao trocar a raça, a tela sugere o porte novo.
 - **Ficha do cliente:** mostra os preços próprios do cliente e de cada pet, o histórico e o registro de quem alterou o quê.
@@ -85,6 +85,7 @@ Substituir a planilha de agenda, o papel do caixa, o Pet Control e as planilhas 
 - **Escala do dia por van:** motorista + **uma** pessoa de banho e tosa (a banhista ou o tosador). É a base das diárias e das comissões automáticas.
 - **Confirmação da escala:** ao abrir o dia, a van confirma quem está nela com um toque. Se for diferente, o Carlos é avisado e ajusta.
 - **Atendimento avulso:** pode ser incluído no planejamento.
+- **Acompanhamento ao vivo:** no planejamento, cada atendimento mostra o andamento (a caminho, no local, iniciado, finalizado, entregue). O card fica vermelho e piscando quando a equipe toca "Avisar o Carlos" ou quando uma espera passa do tempo definido pelo Carlos (padrão: 10 minutos): "No local" sem "Iniciado" (cliente não trouxe o pet) ou "Finalizado" sem "Entregue" (cliente não veio buscar). O alerta some quando a van toca qualquer botão do próximo atendimento.
 - **Lembretes de amanhã:** abre o WhatsApp do contato principal de agenda de cada cliente, um por vez, com o texto pronto. Envio manual.
 
 > Boa tarde, {nome}! Amanhã, {dia} ({data}), o Studio Pet Móvel vai até você para o {serviço} {do/da} {pet(s)}, entre {início} e {fim}. Se precisar remarcar, é só responder aqui.
@@ -93,15 +94,17 @@ Substituir a planilha de agenda, o papel do caixa, o Pet Control e as planilhas 
 
 ## App da van
 
-- **Lista do dia em ordem.** Para cada atendimento: endereço que abre no Waze ou Maps; janela e restrição; recado do endereço; contatos de leva e busca com "Avisar que chegou" (abre o WhatsApp); observações de cada pet; serviços a fazer.
-- **Toques:** Cheguei → Comecei → Devolvi o pet · finalizar. Cada toque grava a hora.
-- **Parada:** atendimentos seguidos na lista, da mesma van e dia, com o mesmo condomínio cadastrado, formam uma parada. "Cheguei" é tocado uma vez e vale para todos; Comecei e Devolvi são por cliente. A saída do local é o último "Devolvi" da parada (sem toque extra). Se a van sair e voltar ao condomínio mais tarde, é outra parada. Casas sem condomínio não são agrupadas.
+- **Lista do dia em ordem.** Para cada atendimento: endereço que abre no Waze ou Maps; janela e restrição; recado do endereço; nome de quem leva e busca o pet (sem telefone); observações de cada pet; serviços a fazer.
+- **Toques do atendimento:** um botão só, sempre no mesmo lugar, que muda de nome: "No local" → "Iniciado" → "Finalizado" → "Entregue". Cada toque grava a hora. "Finalizado" (serviço feito) é obrigatório; os outros são opcionais: a equipe pode pular, sem aviso e sem correção do Carlos.
+- **Avisar o Carlos:** botão separado, que aparece nas duas esperas: depois do "No local" (cliente não trouxe o pet) e depois do "Finalizado" (cliente não veio buscar). Acende o alerta no painel do Carlos com o motivo; a equipe continua podendo ligar para ele.
+- **Finalizar é obrigatório:** o toque "Finalizado" fecha o atendimento, manda para a cobrança e grava a hora.
+- **Parada:** atendimentos seguidos na lista, da mesma van e dia, com o mesmo condomínio cadastrado, formam uma parada. "No local" é tocado uma vez e vale para todos; "Iniciado", "Finalizado" e "Entregue" são por cliente. Se a van sair e voltar ao condomínio mais tarde, é outra parada. Casas sem condomínio não são agrupadas.
 - **Ao finalizar:** a equipe confirma os serviços feitos; pode adicionar um serviço feito a mais (entra na fatura); marca G quando o cão for muito grande; pode deixar um recado para o Carlos.
 - **Atendimento finalizado** sempre gera cobrança e entra na fatura do mês do cliente.
 - **Avulso que paga no dia:** ao finalizar, a van vê o total a cobrar, sem o preço de cada serviço, e registra no caixa o que recebeu.
 - **Sem sinal:** a lista do dia fica guardada no celular. As ações ficam guardadas com a hora do celular e são enviadas quando a conexão volta.
 - **Van e Carlos ao mesmo tempo:** a van registra só o que aconteceu; o Carlos mexe só no plano. O que a van registrou nunca é descartado. Se os dois se cruzarem, o registro é aplicado e o Carlos recebe um aviso para conferir. Uma ação antiga da van não desfaz uma correção mais nova do Carlos.
-- **Esqueceu de tocar:** o Carlos corrige depois, com registro.
+- **Esqueceu de finalizar:** o Carlos finaliza depois, com registro. Horas que faltam não são corrigidas.
 
 ## Preços
 
@@ -221,9 +224,9 @@ Substituir a planilha de agenda, o papel do caixa, o Pet Control e as planilhas 
 
 - **Números gerais do mês:** faturamento, visitas, pets atendidos, clientes ativos, média por cliente e valor em aberto, comparados com o mês anterior.
 - **Procedimentos mais feitos:** por pet, com detalhe por porte e por van.
-- **Clientes:** novos; os que pararam (sem atendimento há 60 dias); semanais, quinzenais, mensais e avulsos; condomínios com mais clientes; maiores faturas.
+- **Clientes:** novos; os que pararam (sem atendimento há 60 dias); semanais, quinzenais, mensais e avulsos; condomínios com mais clientes; maiores faturas; clientes que mais fazem esperar, para entregar (do "No local" ao "Iniciado") e para buscar (do "Finalizado" ao "Entregue").
 - **Resultado por van:** visitas, faturamento, despesas, prestadores, margem, rateio, DAS, reservas e resultado.
-- **Prestadores:** dias, pets, pets por dia, tempo médio por pet (tempo da parada ÷ número de pets), tosas e recados de problema.
+- **Prestadores:** dias, pets, pets por dia, intervalo médio entre finalizações, esperas médias e tempo médio de serviço (do "Iniciado" ao "Finalizado", só nos atendimentos com os toques, mostrando em quantos havia dado), tosas e recados de problema.
 - **Exportação:** todos os relatórios podem ser baixados em planilha.
 - **Contagem:** visita = parada; atendimento = cliente atendido; pets contados à parte.
 
@@ -233,7 +236,7 @@ Todas as tabelas levam `empresa_id`, preenchido sozinho a partir do usuário log
 
 | Entidade | Principais campos |
 | --- | --- |
-| empresa | dados da empresa, chave Pix, textos padrão |
+| empresa | dados da empresa, chave Pix, textos padrão, minutos de espera para o alerta (padrão 10) |
 | van | nome, placa, ativa |
 | usuario | login, perfil (administrador ou van), van |
 | feriado | data, nome, abrangência (nacional, estadual, municipal), cidade |
@@ -248,7 +251,7 @@ Todas as tabelas levam `empresa_id`, preenchido sozinho a partir do usuário log
 | preco_cliente | cliente, pet (opcional), serviço, valor |
 | recorrencia | cliente, pets, frequência, semanas do ciclo ou regra mensal, dia, van, posição, janela, serviços-padrão, vigência |
 | pedido_encaixe | cliente, pedido, data, situação |
-| atendimento | data, van, cliente, ordem, situação, janela, horas de chegada/início/devolução, origem, alterado manualmente, recado da equipe, conflito a conferir |
+| atendimento | data, van, cliente, ordem, parada, situação, janela, horas de "No local", "Iniciado" e "Entregue" (opcionais), hora de finalização, alerta de espera (motivo, quando), origem, alterado manualmente, recado da equipe, conflito a conferir |
 | atendimento_item / atendimento_item_valor | pet, serviço, agendado ou feito a mais; valor gravado, ajustado |
 | atendimento_evento | tipo de ação, hora do celular, hora do servidor, dados (fila offline) |
 | prestador / prestador_valor / prestador_comissao | cadastro; valor com vigência; comissões liberadas com valor próprio opcional |
@@ -273,7 +276,7 @@ Todas as tabelas levam `empresa_id`, preenchido sozinho a partir do usuário log
 - A van vê os prestadores por uma visão só com id e nome.
 - A van vê o próprio caixa.
 - A van vê o valor a receber só por uma função que devolve o total do cliente que está pagando.
-- A van lê só clientes, contatos e pets dos atendimentos dela (e só os contatos de leva e busca).
+- A van lê só clientes e pets dos atendimentos dela; de contatos, só nome e "quem é" de leva e busca, sem telefone.
 
 ## Stack
 
@@ -304,7 +307,7 @@ Referência visual em `docs/telas/`.
 | --- | --- |
 | 6/12 | Projeto, banco com permissões e auditoria, login e cadastros |
 | 12/12 | Ciclo A–D, agenda projetada, "A encaixar", planejamento do dia e escala; migração da AGENDA.xlsx e dos contatos |
-| 18/12 | App da van (toques, paradas, finalização, comissões, sem sinal), caixa da van e ponto; migração do Pet Control se a exportação chegar até 8/12 |
+| 18/12 | App da van (botão único de toques, "Avisar o Carlos", paradas, finalização, comissões, sem sinal), acompanhamento ao vivo com alertas, caixa da van e ponto; migração do Pet Control se a exportação chegar até 8/12 |
 | 23/12 | Fechamento, fatura, cobrança, comissões, vales e pagamento semanal |
 | 30/12 | Despesas com rateio, DAS, reservas, relatórios e exportação; revisão final |
 | Janeiro | Uso real em paralelo com o processo atual e correções; primeiro fechamento inteiro pelo sistema até 30/1 |
