@@ -6,6 +6,14 @@ Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. 
 
 ## Nível A
 
+## D-033 · A · 2026-12-03 · T23 Finalização e valor a receber
+Dúvida: detalhes não descritos da finalização pela van e pelo Carlos.
+Escolhi: a van manda os serviços que fez; os da lista ficam "feito", os outros "não feito" (não cobram); precisa de pelo menos um feito. "+ Fiz outro serviço" só com pet ativo do cliente e serviço ativo. G por pet atendido. Recado até 500 letras. Valores e comissões gravados na mesma hora (D-032). Reenvio com o mesmo id = repetido; outro celular finalizando de novo com o mesmo conteúdo = repetido; com conteúdo diferente = não muda nada e o Carlos confere (aviso). Conflitos iguais aos toques (D-031); se o Carlos tirou um serviço enquanto a van estava sem sinal, a finalização entra mesmo assim (ignora o que não existe mais) e avisa; serviço que o Carlos pôs depois do toque fica sem marcar e conta como feito, para ele conferir. O Carlos pode finalizar depois qualquer dia passado ou de hoje (não o futuro), sem conflito. Valor a receber: só o total, só cliente que paga no dia, só finalizado e da van de quem chama (ontem a amanhã); se algum serviço feito estiver sem preço, nada aparece (a tela pede para falar com o Carlos). Revisado por outro modelo; os achados foram corrigidos.
+Alternativa: lista vazia = "todos os agendados" (mais fácil para o Carlos no "esqueceu"); mostrar o total parcial quando falta preço.
+Se estiver errado: migration nova; nenhuma tela usa ainda (T30).
+Arquivos: supabase/migrations/20261203000027_finalizar_atendimento.sql, supabase/tests/database/027_finalizar_atendimento.test.sql
+Situação: aguardando Thábata
+
 ## D-032 · A · 2026-12-03 · T22 Valores e comissões gravados
 Dúvida: regras de dinheiro não descritas na gravação de valores e comissões.
 Escolhi: ao finalizar, cada serviço feito (ou ainda não desmarcado) grava o preço vigente na data (pet → cliente → raça → tabela); sem preço grava vazio, não bloqueia e avisa o Carlos; o que foi gravado nunca muda sozinho (reajuste, regravar). Preço cadastrado depois não preenche o vazio: o Carlos usa o ajuste (com motivo; o original fica vazio). Comissões são calculadas uma vez por atendimento: a pessoa de banho e tosa da escala recebe se tiver a comissão liberada (valor próprio ou padrão; valor 0 = sem); escala com gente mas ninguém liberado = sem comissão; ninguém de banho e tosa na escala ou duas liberadas = pendente com o valor padrão, para o Carlos decidir; motorista nunca. Mudar escala ou liberações depois não refaz (o Carlos corrige pela comissão do atendimento). O G é o tipo ativo "marcado pela equipe" (o mais antigo, se houver mais de um), só para pet com serviço feito. Corrigido junto: `preco_vigente` passou a usar só a tabela de preços da empresa do pet. Revisado por outro modelo; os achados foram corrigidos.
