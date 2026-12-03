@@ -335,3 +335,4 @@ Referência visual em `docs/telas/`.
 - Comissão G marcada por padrão em alguns pets.
 - WhatsApp e chave Pix de cada prestador.
 - Exportar os contatos do celular.
+- Tempo de espera que acende o alerta (padrão 10 minutos).
