@@ -41,6 +41,14 @@ Situação: aguardando Thábata
 
 ## Nível B
 
+## D-014 · B · 2026-12-03 · R14 Registro de alterações na ficha
+Dúvida: como mostrar o log de alterações de forma legível.
+Escolhi: seção "Quem alterou o quê" na ficha, mais recentes primeiro, 100 por vez ("Ver mais"); frases como "Carlos alterou o Cliente: Recado para a equipe de "x" para "y""; mudanças do mesmo registro, autor e segundo aparecem juntas; alterações feitas por script aparecem como "Sistema/migração"; campos técnicos (ids, datas de criação) ficam escondidos; horário de Brasília.
+Alternativa: tela de log separada, com filtros.
+Se estiver errado: textos em web/src/lib/historico.ts.
+Arquivos: web/src/lib/historico.ts, web/src/componentes/HistoricoCliente.tsx
+Situação: aguardando Thábata
+
 ## D-012 · B · 2026-12-03 · R05, R06, R11, R12 Correções de tela da revisão
 Dúvida: detalhes das correções.
 Escolhi: (R06) cliente que chega da migração com pendência (endereço a completar ou sem contatos) pode ser salvo mesmo incompleto, com aviso "Falta completar: …"; o que for preenchido precisa estar certo; cliente novo segue a regra completa. Lista de clientes com filtro "Só com pendência". (R05) seção "Comissões" na tela de preços: editar valor padrão de qualquer tipo (inclusive G) com botão "Gravar valor", criar tipo novo (com serviço ligado ou marcado pela equipe), desativar; sem renomear nem apagar. (R11) mensagens de erro sempre em português; o aviso de CEP só aparece nas telas de endereço. (R12) campos de valor se esvaziam depois de gravar.
