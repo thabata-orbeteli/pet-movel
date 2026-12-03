@@ -41,6 +41,14 @@ Situação: aguardando Thábata
 
 ## Nível B
 
+## D-017 · B · 2026-12-03 · T15 Lembretes de amanhã
+Dúvida: como preencher o texto do lembrete nos casos não descritos.
+Escolhi: um lembrete por cliente (dois atendimentos no dia viram um, com a janela do mais cedo ao mais tarde); serviços em minúsculas ("banho e hidratação"); "do Thor"/"da Lulu" pelo sexo do pet (sem sexo, "do"); vários pets: "banho do Thor e da Lulu"; serviços diferentes por pet: "banho do Thor e banho e tosa da raça da Lulu"; sem janela: "ao longo do dia". O texto pode ser editado antes de abrir o WhatsApp. Clientes sem contato principal de agenda com WhatsApp aparecem no fim como pendência, com link para o cadastro. A marca "aberto" fica só neste aparelho.
+Alternativa: lembrete por atendimento.
+Se estiver errado: regras em web/src/lib/lembretes.ts.
+Arquivos: web/src/lib/lembretes.ts, web/src/paginas/Lembretes.tsx
+Situação: aguardando Thábata
+
 ## D-016 · B · 2026-12-03 · T14 A encaixar
 Dúvida: detalhes da tela "A encaixar".
 Escolhi: pedido = cliente + texto livre; lista do mais antigo para o mais novo, em vermelho depois de 5 dias de espera. "Encaixar" tem "Só uma vez" (data, van, janela opcional, pets e serviços; entra no fim da lista daquela van no dia) e "Fixo" (cria a posição-padrão a partir de uma data e já gera as próximas 8 semanas). "Cancelar pedido" não apaga, só marca cancelado. A tela de referência mostrava "Anotado por" e os pets do pedido: o banco não guarda isso no pedido (quem anotou está no registro de alterações); se quiser na tela, é uma coluna nova.
