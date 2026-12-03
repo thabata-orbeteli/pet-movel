@@ -121,6 +121,14 @@ Situação: aguardando Thábata
 
 ## Nível B
 
+## D-039 · B · 2026-12-03 · T30 Finalização no celular da van
+Dúvida: detalhes de tela da finalização.
+Escolhi: a tela de finalização lista os serviços agendados já marcados (a equipe desmarca o que não fez), "+ Fiz outro serviço" com lista de pets do próprio cliente e lista de serviços (com busca), "Cão muito grande (G)" por pet atendido e recado opcional para o Carlos (até 500 letras). Nenhum valor aparece. Para cliente que paga no dia, depois que o Finalizado chega ao banco aparece só "A receber: R$ …" e o botão "Recebi" (leva ao caixa da van, que vem na T34); sem sinal: "o valor aparece quando o Finalizado for enviado"; algum serviço sem preço: "valor a confirmar com o Carlos". O G não vem pré-marcado pelo cadastro do pet (a van não lê as comissões marcadas por padrão).
+Alternativa: pré-marcar o G pelo cadastro do pet (exigiria liberar para a van só essa marca).
+Se estiver errado: ajuste de tela.
+Arquivos: web/src/paginas/VanDia.tsx, web/src/dados/van.ts
+Situação: aguardando Thábata
+
 ## D-038 · B · 2026-12-03 · T29 Toques no celular da van
 Dúvida: como a equipe pula etapas e avisa o Carlos.
 Escolhi: um botão grande amarelo que muda de nome (No local → Iniciado → Finalizado → Entregue) e, enquanto o próximo for No local ou Iniciado, um botão menor "Pular para Finalizado". "Finalizado" abre a tela de finalização (serviços feitos marcados; T30 completa com serviço a mais, G e recado). "Avisar o Carlos" aparece só nas duas esperas, com o motivo já escrito ("cliente não trouxe o pet" / "cliente não veio buscar") — um toque só. O toque aparece na hora na lista, com "a enviar", mesmo sem sinal; um "No local" vale para a parada inteira.

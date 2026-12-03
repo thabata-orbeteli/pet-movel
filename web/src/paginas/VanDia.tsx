@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useSessao } from '../auth/sessao'
-import { assinarDiaVan, carregarDiaVan } from '../dados/van'
+import ListaBusca from '../componentes/ListaBusca'
+import { assinarDiaVan, carregarDiaVan, valorAReceber } from '../dados/van'
 import { filaDaVan, type Acao } from '../lib/fila'
+import { formatarReais } from '../lib/formatos'
 import {
   NOME_TOQUE, andamento, aplicarPendentes, contatosDoCliente, endereco, esperaAtual, hojeSP, horaCurta, janela,
   linkMaps, linkWaze, paradas, petsDoAtendimento, proximoToque, quemE, unidade,
-  type AtendimentoVan, type ContatoVan, type ListaDia, type Toque,
+  type AtendimentoVan, type ContatoVan, type ListaDia, type PetVan, type ServicoVan, type Toque,
 } from '../lib/van'
 
 const DIAS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado']
@@ -109,6 +111,7 @@ function Cartao({ a, parada, contatos, aEnviar, acoes }: {
               </li>
             ))}
           </ul>
+          {c.forma_cobranca === 'na_hora' && a.situacao === 'finalizado' && <AReceber a={a} aEnviar={aEnviar} />}
           <Toques a={a} acoes={acoes} />
         </>
       )}
@@ -116,34 +119,128 @@ function Cartao({ a, parada, contatos, aEnviar, acoes }: {
   )
 }
 
-/** Finalização (T29: serviços feitos; T30 acrescenta "+ Fiz outro serviço", G e recado). */
-function Finalizar({ a, aoConfirmar, aoFechar }: {
-  a: AtendimentoVan; aoConfirmar: (itensFeitos: string[]) => void; aoFechar: () => void
+export type Finalizacao = {
+  itensFeitos: string[]
+  aMais: { pet_id: string; servico_id: string }[]
+  petsG: string[]
+  recado: string | null
+}
+
+/** Finalização: serviços feitos, "+ Fiz outro serviço", G por pet e recado para o Carlos. Sem nenhum valor. */
+function Finalizar({ a, pets, servicos, aoConfirmar, aoFechar }: {
+  a: AtendimentoVan; pets: PetVan[]; servicos: ServicoVan[]
+  aoConfirmar: (f: Finalizacao) => void; aoFechar: () => void
 }) {
   const [feitos, setFeitos] = useState<Set<string>>(() => new Set(a.itens.filter((i) => i.feito !== false).map((i) => i.id)))
-  const alternar = (id: string) => setFeitos((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n })
+  const [aMais, setAMais] = useState<{ pet_id: string; servico_id: string }[]>([])
+  const [novoPet, setNovoPet] = useState<string | null>(null)
+  const [novoServico, setNovoServico] = useState<string | null>(null)
+  const [abrirOutro, setAbrirOutro] = useState(false)
+  const [g, setG] = useState<Set<string>>(() => new Set(a.itens.filter((i) => i.g).map((i) => i.pet_id)))
+  const [recado, setRecado] = useState('')
+  const alternar = (s: Set<string>, id: string) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n }
+
+  const petsCliente = pets.filter((p) => p.cliente_id === a.cliente.id)
+  const nomePet = (id: string) => pets.find((p) => p.id === id)?.nome ?? a.itens.find((i) => i.pet_id === id)?.pet.nome ?? ''
+  const nomeServico = (id: string) => servicos.find((s) => s.id === id)?.nome ?? ''
+  // G: pets atendidos (com serviço agendado ou a mais)
+  const petsAtendidos = [...new Set([...a.itens.map((i) => i.pet_id), ...aMais.map((x) => x.pet_id)])]
+  const total = feitos.size + aMais.length
+
+  function incluir() {
+    if (!novoPet || !novoServico) return
+    const ja = a.itens.find((i) => i.pet_id === novoPet && servicos.find((s) => s.id === novoServico)?.nome === i.servico.nome)
+    if (ja) setFeitos((s) => new Set(s).add(ja.id))
+    else if (!aMais.some((x) => x.pet_id === novoPet && x.servico_id === novoServico)) {
+      setAMais((l) => [...l, { pet_id: novoPet, servico_id: novoServico }])
+    }
+    setNovoServico(null)
+    setAbrirOutro(false)
+  }
+
   return (
     <section role="dialog" aria-label={`Finalizar ${a.cliente.nome}`} className="rounded-xl border-2 border-amarelo bg-white p-4 flex flex-col gap-3">
       <h2 className="font-titulo font-bold text-xl">Finalizar: o que foi feito?</h2>
-      <ul className="flex flex-col gap-2">
+      <ul className="flex flex-col gap-1">
         {a.itens.map((i) => (
           <li key={i.id}>
             <label className="min-h-11 flex items-center gap-3">
-              <input type="checkbox" className="size-6" checked={feitos.has(i.id)} onChange={() => alternar(i.id)} />
+              <input type="checkbox" className="size-6" checked={feitos.has(i.id)} onChange={() => setFeitos((s) => alternar(s, i.id))} />
               <span>{i.pet.nome} · {i.servico.nome}</span>
             </label>
           </li>
         ))}
+        {aMais.map((x) => (
+          <li key={`${x.pet_id}|${x.servico_id}`} className="min-h-11 flex items-center gap-3">
+            <span className="flex-1">+ {nomePet(x.pet_id)} · {nomeServico(x.servico_id)}</span>
+            <button type="button" className={`${BOTAO} border border-escuro`}
+              aria-label={`Tirar ${nomePet(x.pet_id)} · ${nomeServico(x.servico_id)}`}
+              onClick={() => setAMais((l) => l.filter((y) => y !== x))}>Tirar</button>
+          </li>
+        ))}
       </ul>
-      {feitos.size === 0 && <p className="text-sm text-erro">Marque pelo menos um serviço feito.</p>}
+
+      {abrirOutro ? (
+        <div className="rounded-lg bg-fundo p-3 flex flex-col gap-2">
+          <ListaBusca rotulo="Pet" opcoes={petsCliente.map((p) => ({ valor: p.id, rotulo: p.nome }))} valor={novoPet} onChange={setNovoPet} />
+          <ListaBusca rotulo="Serviço" opcoes={servicos.map((s) => ({ valor: s.id, rotulo: s.nome }))} valor={novoServico} onChange={setNovoServico} />
+          <div className="flex gap-2">
+            <button type="button" className={`${BOTAO} bg-amarelo`} disabled={!novoPet || !novoServico} onClick={incluir}>Incluir</button>
+            <button type="button" className={`${BOTAO} border border-escuro`} onClick={() => setAbrirOutro(false)}>Cancelar</button>
+          </div>
+        </div>
+      ) : (
+        <button type="button" className={`${BOTAO} border border-escuro`}
+          onClick={() => { setNovoPet(petsCliente.length === 1 ? petsCliente[0].id : null); setAbrirOutro(true) }}>
+          + Fiz outro serviço
+        </button>
+      )}
+
+      <fieldset className="flex flex-col gap-1">
+        <legend className="font-bold">Cão muito grande (G)</legend>
+        {petsAtendidos.map((id) => (
+          <label key={id} className="min-h-11 flex items-center gap-3">
+            <input type="checkbox" className="size-6" checked={g.has(id)} onChange={() => setG((s) => alternar(s, id))} />
+            <span>{nomePet(id)} era muito grande</span>
+          </label>
+        ))}
+      </fieldset>
+
+      <label className="flex flex-col gap-1">
+        <span className="font-bold">Recado para o Carlos (opcional)</span>
+        <textarea className="rounded-lg border border-borda p-2" rows={2} maxLength={500} value={recado} onChange={(e) => setRecado(e.target.value)} />
+      </label>
+
+      {total === 0 && <p className="text-sm text-erro">Marque pelo menos um serviço feito.</p>}
       <div className="flex gap-2">
-        <button type="button" className={`${BOTAO} flex-1 bg-amarelo`} disabled={feitos.size === 0}
-          onClick={() => aoConfirmar([...feitos])}>
+        <button type="button" className={`${BOTAO} flex-1 bg-amarelo`} disabled={total === 0}
+          onClick={() => aoConfirmar({ itensFeitos: [...feitos], aMais, petsG: [...g], recado: recado.trim() || null })}>
           Confirmar Finalizado
         </button>
         <button type="button" className={`${BOTAO} border border-escuro`} onClick={aoFechar}>Voltar</button>
       </div>
     </section>
+  )
+}
+
+/** Cliente que paga no dia: só o total, depois que o Finalizado chegou ao banco. */
+function AReceber({ a, aEnviar }: { a: AtendimentoVan; aEnviar: boolean }) {
+  const [valor, setValor] = useState<number | null | undefined>(undefined)
+  const noBanco = !!a.hora_finalizado && !aEnviar
+  useEffect(() => {
+    if (!noBanco) return
+    let vivo = true
+    valorAReceber(a.id).then((v) => { if (vivo) setValor(v) }, () => { if (vivo) setValor(undefined) })
+    return () => { vivo = false }
+  }, [a.id, noBanco])
+  if (!noBanco) return <p className="text-sm font-bold">Paga no dia · o valor aparece quando o Finalizado for enviado.</p>
+  if (valor === undefined) return <p className="text-sm">Buscando o valor a receber…</p>
+  if (valor === null) return <p className="text-sm font-bold">Paga no dia · valor a confirmar com o Carlos.</p>
+  return (
+    <div className="rounded-lg bg-aviso p-3 flex items-center justify-between gap-2">
+      <p className="font-bold">A receber: {formatarReais(valor)}</p>
+      <a className={`${BOTAO} bg-amarelo`} href={`/van/caixa?recebi=${encodeURIComponent(a.id)}`}>Recebi</a>
+    </div>
   )
 }
 
@@ -249,11 +346,15 @@ export default function VanDia() {
       {aFinalizar && (
         <Finalizar
           a={aFinalizar}
+          pets={lista?.pets ?? []}
+          servicos={lista?.servicos ?? []}
           aoFechar={() => setFinalizando(null)}
-          aoConfirmar={(itens) => {
+          aoConfirmar={(f) => {
             setFinalizando(null)
-            void enfileirar('finalizar_atendimento', (id, hora) =>
-              ({ p_id: id, p_atendimento: aFinalizar.id, p_hora_celular: hora, p_itens_feitos: itens }))
+            void enfileirar('finalizar_atendimento', (id, hora) => ({
+              p_id: id, p_atendimento: aFinalizar.id, p_hora_celular: hora,
+              p_itens_feitos: f.itensFeitos, p_a_mais: f.aMais, p_pets_g: f.petsG, p_recado: f.recado,
+            }))
           }}
         />
       )}

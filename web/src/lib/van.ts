@@ -15,6 +15,8 @@ export type ClienteVan = {
   cidade: string | null
   restricao_horario: string | null
   recado_equipe: string | null
+  /** 'na_hora' = paga no dia (a van vê só o total a receber) */
+  forma_cobranca?: 'plano' | 'na_hora'
   condominio: CondominioVan | null
 }
 
@@ -45,11 +47,17 @@ export type AtendimentoVan = {
   itens: ItemVan[]
 }
 
+/** Para "+ Fiz outro serviço": pets ativos dos clientes da lista e serviços ativos (sem preço). */
+export type PetVan = { id: string; nome: string; cliente_id: string }
+export type ServicoVan = { id: string; nome: string }
+
 export type ListaDia = {
   data: string
   vanId: string
   atendimentos: AtendimentoVan[]
   contatos: ContatoVan[]
+  pets?: PetVan[]
+  servicos?: ServicoVan[]
   /** hora em que a lista foi guardada no celular (ISO) */
   guardadaEm: string
   /** true = sem sinal, mostrando a lista guardada */

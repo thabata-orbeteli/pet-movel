@@ -204,3 +204,74 @@ describe('App da van · toques', () => {
       .getByRole('button', { name: 'Avisar o Carlos (cliente não veio buscar)' })).toBeInTheDocument()
   })
 })
+
+describe('App da van · finalização (T30)', () => {
+  const comExtras = (l: ListaDia): ListaDia => ({
+    ...l,
+    pets: [{ id: 'p1', nome: 'Luna', cliente_id: 'c1' }, { id: 'p9', nome: 'Thor', cliente_id: 'c1' }, { id: 'px', nome: 'Rex', cliente_id: 'c2' }],
+    servicos: [{ id: 's1', nome: 'Banho' }, { id: 's3', nome: 'Hidratação' }],
+  })
+
+  it('serviço a mais (pet do cliente), G por pet e recado vão na finalização, sem nenhum valor na tela', async () => {
+    const u = userEvent.setup()
+    d.carregarDiaVan.mockResolvedValue(comExtras(lista()))
+    render(<VanDia />)
+    const b = within(await screen.findByRole('article', { name: 'Atendimento de Bruno' }))
+    await u.click(b.getByRole('button', { name: 'Pular para Finalizado' }))
+    const f = within(screen.getByRole('dialog', { name: 'Finalizar Bruno' }))
+    await u.click(f.getByRole('button', { name: '+ Fiz outro serviço' }))
+    await u.click(f.getByRole('combobox', { name: 'Pet' }))
+    expect(f.queryByRole('option', { name: 'Rex' })).not.toBeInTheDocument() // pet de outro cliente não aparece
+    await u.click(f.getByRole('option', { name: 'Thor' }))
+    await u.click(f.getByRole('combobox', { name: 'Serviço' }))
+    await u.click(f.getByRole('option', { name: 'Hidratação' }))
+    await u.click(f.getByRole('button', { name: 'Incluir' }))
+    expect(f.getByText('+ Thor · Hidratação')).toBeInTheDocument()
+    await u.click(f.getByRole('checkbox', { name: 'Thor era muito grande' }))
+    await u.type(f.getByRole('textbox', { name: 'Recado para o Carlos (opcional)' }), 'Estava com pulga')
+    expect(screen.getByRole('dialog').textContent).not.toMatch(/R\$|comiss/i)
+    await u.click(f.getByRole('button', { name: 'Confirmar Finalizado' }))
+    await waitFor(async () => expect(await fila.listar()).toHaveLength(1))
+    expect((await fila.listar())[0].args).toMatchObject({
+      p_atendimento: '1', p_itens_feitos: ['i1', 'i2'], p_a_mais: [{ pet_id: 'p9', servico_id: 's3' }],
+      p_pets_g: ['p9'], p_recado: 'Estava com pulga',
+    })
+  })
+
+  it('cliente que paga no dia: depois de enviado, só o total a receber e o atalho "Recebi"', async () => {
+    const l = lista()
+    l.atendimentos[2].cliente.forma_cobranca = 'na_hora' // Márcia, já finalizada no banco
+    d.carregarDiaVan.mockResolvedValue(l)
+    d.valorAReceber.mockResolvedValue(120)
+    render(<VanDia />)
+    const m = within(await screen.findByRole('article', { name: 'Atendimento de Márcia' }))
+    expect(await m.findByText('A receber: R$ 120,00')).toBeInTheDocument()
+    expect(d.valorAReceber).toHaveBeenCalledWith('3')
+    expect(m.getByRole('link', { name: 'Recebi' })).toHaveAttribute('href', '/van/caixa?recebi=3')
+    // nenhum preço por serviço: só um valor na tela inteira
+    expect(document.body.textContent?.match(/R\$/g)).toHaveLength(1)
+  })
+
+  it('paga no dia com serviço sem preço: pede para confirmar com o Carlos', async () => {
+    const l = lista()
+    l.atendimentos[2].cliente.forma_cobranca = 'na_hora'
+    d.carregarDiaVan.mockResolvedValue(l)
+    d.valorAReceber.mockResolvedValue(null)
+    render(<VanDia />)
+    const m = within(await screen.findByRole('article', { name: 'Atendimento de Márcia' }))
+    expect(await m.findByText('Paga no dia · valor a confirmar com o Carlos.')).toBeInTheDocument()
+  })
+
+  it('paga no dia e o Finalizado ainda não foi enviado: avisa que o valor vem depois', async () => {
+    const u = userEvent.setup()
+    const l = lista()
+    l.atendimentos[0].cliente.forma_cobranca = 'na_hora'
+    d.carregarDiaVan.mockResolvedValue(l)
+    render(<VanDia />)
+    const b = within(await screen.findByRole('article', { name: 'Atendimento de Bruno' }))
+    await u.click(b.getByRole('button', { name: 'Pular para Finalizado' }))
+    await u.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Confirmar Finalizado' }))
+    expect(await b.findByText('Paga no dia · o valor aparece quando o Finalizado for enviado.')).toBeInTheDocument()
+    expect(d.valorAReceber).not.toHaveBeenCalled()
+  })
+})

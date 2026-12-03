@@ -1,11 +1,11 @@
 import { mensagemErro } from '../lib/erros'
 import { guardarLista, lerLista } from '../lib/fila'
 import { supabase } from '../lib/supabase'
-import type { AtendimentoVan, ContatoVan, ListaDia } from '../lib/van'
+import type { AtendimentoVan, ContatoVan, ListaDia, PetVan, ServicoVan } from '../lib/van'
 
 // Só o que a equipe precisa: nenhum valor em dinheiro, nenhum telefone.
 const CAMPOS = `id, ordem, situacao, janela_inicio, janela_fim, hora_no_local, hora_iniciado, hora_finalizado, hora_entregue,
-  cliente(id, nome, torre, apto, rua, numero, bairro, cidade, restricao_horario, recado_equipe,
+  cliente(id, nome, torre, apto, rua, numero, bairro, cidade, restricao_horario, recado_equipe, forma_cobranca,
           condominio(id, nome, rua, numero, bairro, cidade)),
   itens:atendimento_item(id, pet_id, feito, g, origem, pet(nome, observacoes, raca(nome)), servico(nome))`
 
@@ -24,12 +24,23 @@ export async function carregarDiaVan(vanId: string, data: string): Promise<Lista
     const atendimentos = (at.data ?? []) as unknown as AtendimentoVan[]
     const clientes = [...new Set(atendimentos.map((a) => a.cliente.id))]
     let contatos: ContatoVan[] = []
+    let pets: PetVan[] = []
     if (clientes.length) {
-      const c = await b.from('v_contato_equipe').select('cliente_id, nome, quem_e, principal').in('cliente_id', clientes)
+      const [c, p] = await Promise.all([
+        b.from('v_contato_equipe').select('cliente_id, nome, quem_e, principal').in('cliente_id', clientes),
+        b.from('pet').select('id, nome, cliente_id').in('cliente_id', clientes).eq('ativo', true).order('nome'),
+      ])
       if (c.error) throw new Error(mensagemErro(c.error))
+      if (p.error) throw new Error(mensagemErro(p.error))
       contatos = (c.data ?? []) as ContatoVan[]
+      pets = (p.data ?? []) as PetVan[]
     }
-    const lista: ListaDia = { data, vanId, atendimentos, contatos, guardadaEm: new Date().toISOString(), semSinal: false }
+    const sv = await b.from('servico').select('id, nome').eq('ativo', true).order('ordem').order('nome')
+    if (sv.error) throw new Error(mensagemErro(sv.error))
+    const servicos = (sv.data ?? []) as ServicoVan[]
+    const lista: ListaDia = {
+      data, vanId, atendimentos, contatos, pets, servicos, guardadaEm: new Date().toISOString(), semSinal: false,
+    }
     try { await guardarLista(chave(vanId, data), lista) } catch { /* celular sem espaço: segue sem guardar */ }
     return lista
   } catch (e) {
@@ -58,4 +69,15 @@ export function assinarDiaVan(vanId: string, data: string, aoMudar: () => void, 
     clearTimeout(espera)
     void s.removeChannel(canal)
   }
+}
+
+/**
+ * Total a receber do cliente que paga no dia (só depois de o Finalizado chegar ao banco).
+ * Nulo = nada a receber na van, ou algum serviço sem preço (falar com o Carlos).
+ */
+export async function valorAReceber(atendimentoId: string): Promise<number | null> {
+  if (!supabase) return null
+  const r = await supabase.rpc('valor_a_receber', { p_atendimento: atendimentoId })
+  if (r.error) throw new Error(mensagemErro(r.error))
+  return r.data === null || r.data === undefined ? null : Number(r.data)
 }
