@@ -22,7 +22,7 @@ Status: `pendente` · `em andamento AAAA-MM-DD HH:MM` · `feita` · `bloqueada: 
 
 | ID | Status | Depende de | Modelo | Tarefa | Pronto quando |
 | --- | --- | --- | --- | --- | --- |
-| T12 | pendente | T02 | Opus + revisão Fable | Migration: `recorrencia`, `atendimento`, `atendimento_item`, `pedido_encaixe`, `escala`; ciclo A–D (30/11/2026 = D); função que projeta 8 semanas e refaz dias não alterados; "para sempre" e "trocar quinzena"; restringir leitura da van aos clientes/contatos/pets dos atendimentos dela (só contatos de leva e busca) | Testes pgTAP do ciclo, da projeção e da nova permissão passam |
+| T12 | pendente | T02 | Opus + revisão Fable | Migration: `recorrencia`, `atendimento`, `atendimento_item`, `pedido_encaixe`, `escala`; ciclo A–D (30/11/2026 = D); função que projeta 8 semanas e refaz dias não alterados; "para sempre" e "trocar quinzena"; restringir leitura da van aos clientes/pets dos atendimentos dela; de contatos, só nome e "quem é" de leva e busca, sem telefone (view própria) | Testes pgTAP do ciclo, da projeção e da nova permissão passam |
 | T13 | pendente | T12, T06 | Opus | Planejamento do dia: 3 vans lado a lado, arrastar para reordenar/trocar de van, escala (motorista + 1 pessoa), aviso de feriado e de "não vem", tempo real — referência `docs/telas/Main.dc.html` | Funciona contra o banco local; testes passam |
 | T14 | pendente | T12 | Sonnet | "A encaixar" (só admin) — referência `docs/telas/AEncaixar.dc.html` | Idem |
 | T15 | pendente | T13 | Sonnet | Lembretes de amanhã (texto pronto, abre WhatsApp, um por vez) | Teste do texto gerado |

@@ -7,7 +7,7 @@ Sistema web (PWA) para a Studio Pet Móvel: agenda das 3 vans, app da equipe, co
 1. `docs/protocolo.md` — como trabalhar sozinho, escolher modelo, registrar decisões.
 2. `docs/fila.md` — a fila de tarefas. Pegue a primeira tarefa disponível.
 3. `docs/requisitos.md` — fonte da verdade do produto. Leia **só a seção da tarefa**.
-4. `docs/telas/<Tela>.dc.html` — referência visual da tela da tarefa (HTML estático com dados de exemplo). As telas são anteriores às decisões de 02/12; **onde contradizem `requisitos.md`, vale o requisito**. Conhecidas: banhista e tosador juntos na mesma van (Main, CaixaVan, VanAtendimento); "Quem deu o banho?" ao marcar G (VanAtendimento); "Competência de 01/11 a 28/11" (Fechamento, Relatorios) — a fatura e o mês financeiro são do mês do calendário.
+4. `docs/telas/<Tela>.dc.html` — referência visual da tela da tarefa (HTML estático com dados de exemplo). As telas são anteriores às decisões de 02/12; **onde contradizem `requisitos.md`, vale o requisito**. Conhecidas: banhista e tosador juntos na mesma van (Main, CaixaVan, VanAtendimento); "Quem deu o banho?" ao marcar G, toques Cheguei/Comecei/Devolvi e "Avisar que chegou" pelo WhatsApp (VanAtendimento) — valem o botão único "No local → Iniciado → Finalizado → Entregue", o "Avisar o Carlos" e a van sem telefone de cliente; "Competência de 01/11 a 28/11" (Fechamento, Relatorios) — a fatura e o mês financeiro são do mês do calendário.
 
 ## Stack
 
