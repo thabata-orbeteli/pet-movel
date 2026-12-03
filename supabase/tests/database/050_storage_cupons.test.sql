@@ -7,7 +7,7 @@ set client_min_messages = warning;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(14);
+select plan(15);
 
 create schema teste;
 grant usage on schema teste to anon, authenticated;
@@ -71,6 +71,9 @@ language sql as $$ select teste.valor($q$select count(*)::text from storage.obje
 grant execute on function teste.quantos() to anon, authenticated;
 
 -- ================================================================ bucket e políticas
+-- no Supabase (há o papel do Storage) os testes têm de rodar de verdade, não ser pulados
+select ok((select tem from _s) or not exists (select 1 from pg_roles where rolname = 'supabase_storage_admin'),
+  'no Supabase com Storage os testes do bucket rodam (não são pulados)');
 select case when not (select tem from _s) then skip('sem Storage neste banco', 1) else
   is(teste.valor($q$select public::text || ' ' || file_size_limit || ' ' || array_to_string(allowed_mime_types, ',')
                    from storage.buckets where id = 'cupons'$q$),
