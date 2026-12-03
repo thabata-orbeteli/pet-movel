@@ -186,3 +186,13 @@ export async function fecharCaixa(caixaId: string, saldoConferido: number, repos
 export async function reabrirCaixa(caixaId: string, motivo: string): Promise<void> {
   ok(await banco().rpc('reabrir_caixa', { p_caixa: caixaId, p_motivo: motivo }))
 }
+
+/**
+ * Valor em aberto do cliente para o "+ Recebi" de fatura (T47): só o total, com sinal (negativo = crédito).
+ * null = a van não tem valor para mostrar (cliente fora da lista dela ou fatura do mês ainda não gerada).
+ * Sem sinal, lança erro: a tela diz que não deu para ver e o recebimento vai pela fila do mesmo jeito.
+ */
+export async function saldoEmAberto(clienteId: string): Promise<number | null> {
+  const r = ok(await banco().rpc('saldo_em_aberto', { p_cliente: clienteId }))
+  return r === null || r === undefined ? null : Number(r)
+}

@@ -97,6 +97,72 @@ describe('Caixa da van', () => {
     expect(await screen.findByText('Valor diferente: esperado R$ 120,00, recebido R$ 100,00. O Carlos foi avisado.')).toBeInTheDocument()
   })
 
+  it('"+ Recebi" de fatura mostra o valor em aberto do cliente (só o total)', async () => {
+    const u = userEvent.setup()
+    d.carregarCaixa.mockResolvedValue(base())
+    d.saldoEmAberto.mockResolvedValue(80)
+    abrir()
+    await u.click(await screen.findByRole('button', { name: '+ Recebi' }))
+    const f = within(screen.getByRole('region', { name: 'Recebi' }))
+    await u.click(f.getByRole('combobox', { name: 'Cliente' }))
+    await u.click(f.getByRole('option', { name: 'Priscila' }))
+    expect(f.queryByRole('status', { name: 'Em aberto' })).not.toBeInTheDocument() // "hoje" não mostra
+    await u.click(f.getByLabelText('fatura do mês'))
+    expect(await f.findByText('R$ 80,00')).toBeInTheDocument()
+    expect(f.getByRole('status', { name: 'Em aberto' })).toHaveTextContent('Em aberto: R$ 80,00')
+    expect(d.saldoEmAberto).toHaveBeenCalledWith('c2')
+    await u.type(f.getByLabelText('Valor recebido'), '80')
+    await u.click(f.getByRole('button', { name: 'Guardar' }))
+    const [a] = await fila.listar()
+    expect(a.args).toMatchObject({ p_cliente: 'c2', p_valor: 80, p_de: 'fatura' })
+    expect(a.args).not.toHaveProperty('p_atendimento')
+  })
+
+  it('em aberto negativo é crédito; sem valor ou sem sinal, avisa que o Carlos confere', async () => {
+    const u = userEvent.setup()
+    d.carregarCaixa.mockResolvedValue(base())
+    d.saldoEmAberto.mockResolvedValueOnce(-20).mockResolvedValueOnce(null).mockRejectedValueOnce(new Error('Failed to fetch'))
+    abrir()
+    await u.click(await screen.findByRole('button', { name: '+ Recebi' }))
+    const f = within(screen.getByRole('region', { name: 'Recebi' }))
+    await u.click(f.getByLabelText('fatura do mês'))
+    await u.click(f.getByRole('combobox', { name: 'Cliente' }))
+    await u.click(f.getByRole('option', { name: 'Priscila' }))
+    expect(await f.findByText(/crédito do cliente/)).toBeInTheDocument()
+    expect(f.getByRole('status', { name: 'Em aberto' }).textContent).toMatch(/-\s?R\$\s20,00/)
+    await u.click(f.getByRole('combobox', { name: 'Cliente' }))
+    await u.click(f.getByRole('option', { name: 'Márcia' }))
+    expect(await f.findByText('Sem valor em aberto para mostrar. Pode guardar; o Carlos confere.')).toBeInTheDocument()
+    await u.click(f.getByLabelText('hoje'))
+    await u.click(f.getByLabelText('fatura do mês'))
+    expect(await f.findByText(/Sem sinal: não deu para ver o valor em aberto/)).toBeInTheDocument()
+  })
+
+  it('recebimento de fatura sem sinal: fica a enviar e a resposta aparece quando entrega', async () => {
+    const u = userEvent.setup()
+    let online = false
+    fila = criarFila(async () => {
+      if (!online) throw new TypeError('Failed to fetch')
+      return { data: { resultado: 'diferente', esperado: 90 }, error: null }
+    })
+    d.carregarCaixa.mockResolvedValue(base())
+    d.saldoEmAberto.mockRejectedValue(new TypeError('Failed to fetch'))
+    render(<MemoryRouter initialEntries={['/van/caixa']}><RespostasVan /><VanCaixa /></MemoryRouter>)
+    await u.click(await screen.findByRole('button', { name: '+ Recebi' }))
+    const f = within(screen.getByRole('region', { name: 'Recebi' }))
+    await u.click(f.getByLabelText('fatura do mês'))
+    await u.click(f.getByRole('combobox', { name: 'Cliente' }))
+    await u.click(f.getByRole('option', { name: 'Priscila' }))
+    await u.type(f.getByLabelText('Valor recebido'), '70')
+    await u.click(f.getByRole('button', { name: 'Guardar' }))
+    expect(await screen.findByText(/a enviar/)).toBeInTheDocument()
+    online = true
+    await fila.sinalVoltou()
+    expect(await screen.findByText('Valor diferente: esperado R$ 90,00, recebido R$ 70,00. O Carlos foi avisado.')).toBeInTheDocument()
+    // nada de preço por serviço na tela
+    expect(screen.queryByText(/Banho|Tosa/)).not.toBeInTheDocument()
+  })
+
   it('"Vale" para uma pessoa da equipe', async () => {
     const u = userEvent.setup()
     d.carregarCaixa.mockResolvedValue(base())

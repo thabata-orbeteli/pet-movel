@@ -225,6 +225,14 @@ Situação: aguardando Thábata
 
 ## Nível B
 
+## D-063 · B · 2026-12-03 · T47 "Em aberto" no "+ Recebi" da van
+Dúvida: o que a van vê ao escolher "fatura do mês".
+Escolhi: só com sinal, ao escolher cliente e "fatura do mês", aparece "Em aberto: R$ X" (negativo com "(crédito do cliente)"); o valor recebido não vem preenchido — a equipe digita o que recebeu. Sem valor para mostrar (cliente fora da lista ou mês não gerado): "Sem valor em aberto para mostrar. Pode guardar; o Carlos confere." Sem sinal: "Sem sinal: não deu para ver o valor em aberto. Pode guardar; o Carlos confere." O recebimento vai pela fila do mesmo jeito, e a resposta ("Valor diferente: esperado…") aparece no topo do app quando entregar (R37). O valor em aberto não fica guardado no celular. Se a primeira resposta se perder na rede, o reenvio só diz "repetido" e a equipe não vê a diferença (o Carlos recebe o aviso do mesmo jeito).
+Alternativa: guardar no celular o em aberto dos clientes do dia para mostrar sem sinal; preencher o valor com o em aberto.
+Se estiver errado: só `web/src/paginas/VanCaixa.tsx`.
+Arquivos: web/src/paginas/VanCaixa.tsx, web/src/paginas/VanCaixa.test.tsx, web/src/dados/caixa.ts
+Situação: aguardando Thábata
+
 ## D-058 · B · 2026-12-03 · T42 Telas de valor, ajuste e correção
 Dúvida: onde e como o Carlos vê e muda os valores dos atendimentos.
 Escolhi: no planejamento, o card mostra "Previsto R$ X" antes de finalizar e "R$ X" depois, com etiquetas "ajustado" e "N sem preço"; em "Mais", cada serviço com o valor, "Ajustar valor" (novo valor + motivo obrigatório) e, no finalizado, "Corrigir serviços" (marcar/desmarcar, serviço feito a mais com listas de pet e serviço, G só para pet atendido, motivo obrigatório). Serviço sem preço tem "Preencher valor" com o motivo já escrito "Sem preço cadastrado" (pode mudar); preenchido, ele fica marcado "ajustado", porque usa o mesmo `ajustar_valor_item`. Na ficha do cliente, seção nova "Atendimentos" por mês (‹ ›), com quantidade, total (previsto enquanto houver algo não finalizado) e o mesmo bloco de valores em "Valores". O app da van não mudou (teste confere que ele não usa nada disso).

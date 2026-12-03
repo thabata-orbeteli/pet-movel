@@ -5,7 +5,7 @@ import { useHoje } from '../lib/useHoje'
 import CampoDinheiro from '../componentes/CampoDinheiro'
 import ListaBusca from '../componentes/ListaBusca'
 import NaoAceitas from '../componentes/NaoAceitas'
-import { assinarCaixa, carregarCaixa, type DadosCaixa } from '../dados/caixa'
+import { assinarCaixa, carregarCaixa, saldoEmAberto, type DadosCaixa } from '../dados/caixa'
 import {
   FUNCOES_CAIXA, aberturaPendente, movimentosPendentes, reduzirFoto, saldo, type PendenteCaixa,
 } from '../lib/caixa'
@@ -67,6 +67,19 @@ export default function VanCaixa() {
   // pré-escolhe o cliente quando vem do "Recebi" da lista do dia
   const clienteSugerido = atendimentoRecebi ? dados?.clienteDoAtendimento[atendimentoRecebi] ?? null : null
   const clienteEscolhido = cliente ?? clienteSugerido
+
+  // "fatura do mês": mostra o valor em aberto do cliente (só o total; a van digita o que recebeu)
+  const [emAberto, setEmAberto] = useState<{ cliente: string; valor: number | null } | 'sem_sinal' | null>(null)
+  useEffect(() => {
+    setEmAberto(null)
+    if (form !== 'recebi' || de !== 'fatura' || !clienteEscolhido) return
+    let vivo = true
+    saldoEmAberto(clienteEscolhido).then(
+      (valor) => { if (vivo) setEmAberto({ cliente: clienteEscolhido, valor }) },
+      () => { if (vivo) setEmAberto('sem_sinal') },
+    )
+    return () => { vivo = false }
+  }, [form, de, clienteEscolhido])
 
   const pendCaixa: PendenteCaixa[] = useMemo(
     () => pendentes.filter((p) => FUNCOES_CAIXA.includes(p.funcao) && p.situacao === 'a_enviar'),
@@ -198,6 +211,14 @@ export default function VanCaixa() {
                     <label className="min-h-11 flex items-center gap-2"><input type="radio" name="de" checked={de === 'avulso'} onChange={() => setDe('avulso')} /> hoje</label>
                     <label className="min-h-11 flex items-center gap-2"><input type="radio" name="de" checked={de === 'fatura'} onChange={() => setDe('fatura')} /> fatura do mês</label>
                   </fieldset>
+                  {de === 'fatura' && clienteEscolhido && (
+                    <p role="status" aria-label="Em aberto" className="rounded-lg bg-fundo p-3">
+                      {emAberto === null ? 'Vendo o valor em aberto…'
+                        : emAberto === 'sem_sinal' ? 'Sem sinal: não deu para ver o valor em aberto. Pode guardar; o Carlos confere.'
+                        : emAberto.valor === null ? 'Sem valor em aberto para mostrar. Pode guardar; o Carlos confere.'
+                        : <>Em aberto: <strong>{formatarReais(emAberto.valor)}</strong>{emAberto.valor < 0 ? ' (crédito do cliente)' : ''}</>}
+                    </p>
+                  )}
                 </>
               )}
               {form === 'vale' && (
