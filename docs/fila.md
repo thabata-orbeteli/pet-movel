@@ -8,7 +8,7 @@ Status: `pendente` · `em andamento AAAA-MM-DD HH:MM` · `feita` · `bloqueada: 
 | --- | --- | --- | --- | --- | --- |
 | R01 | feita | — | Opus | Dinheiro: aceitar ponto como decimal (`lerReais('19.38')` dava 1938) | `19.38` e `19,38` → 19,38; `1.234,56` → 1234,56; `1.234` → 1234; negativo recusado; testes Vitest |
 | R02 | feita | — | Opus | `preco_vigente` usa só a tabela vigente na data (preço apagado na tabela nova voltava para a antiga); `criar_reajuste` recusa data no passado quando já existe tabela | pgTAP: preço apagado na tabela nova devolve nulo; reajuste com data passada falha |
-| R03 | pendente | — | Opus + revisão Fable | Sessão encerrada bloqueia na hora: funções `priv.*` exigem que o `session_id` do token exista em `auth.sessions` (token de celular perdido valia até 1 h) | pgTAP: token de sessão apagada não lê nada; token válido continua lendo |
+| R03 | em andamento 2026-12-03 02:10 | — | Opus + revisão Fable | Sessão encerrada bloqueia na hora: funções `priv.*` exigem que o `session_id` do token exista em `auth.sessions` (token de celular perdido valia até 1 h) | pgTAP: token de sessão apagada não lê nada; token válido continua lendo |
 | R04 | pendente | — | Opus | Acessos: conferir erro ao encerrar sessões e ao bloquear na Edge Function | Falha devolve erro em português; teste |
 | R05 | pendente | — | Sonnet | Tela de tipos de comissão: editar valor padrão de qualquer tipo (inclusive G), criar tipo sem serviço (marcado pela equipe), desativar | Teste de componente |
 | R06 | pendente | — | Sonnet | Editar cliente e condomínio migrados com pendências: com `completar_endereco` ou sem contatos, salva com aviso "falta completar"; cliente novo mantém a regra; filtro "com pendência" na lista | Testes |
