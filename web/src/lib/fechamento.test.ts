@@ -1,0 +1,50 @@
+import { describe, expect, it } from 'vitest'
+import { filtrar, montarLinhas, numerosDoMes, rotuloMes, saldoDaFatura, somarMeses, type FaturaBanco } from './fechamento'
+
+const f = (x: Partial<FaturaBanco> & { id: string }): FaturaBanco => ({
+  cliente_id: x.id, total: 100, saldo_anterior: 0, situacao: 'pronta', bloqueada: false, sem_preco: 0, enviada_em: null,
+  reenviar: false, cliente: { nome: `Cliente ${x.id}`, forma_cobranca: 'plano', contato: [] }, pagamento: [], ...x,
+})
+
+describe('fechamento', () => {
+  it('meses', () => {
+    expect(rotuloMes('2026-11-01')).toBe('novembro de 2026')
+    expect(somarMeses('2026-12-01', 1)).toBe('2027-01-01')
+    expect(somarMeses('2027-01-01', -1)).toBe('2026-12-01')
+  })
+
+  it('saldo: anterior + total − pagamentos não estornados', () => {
+    expect(saldoDaFatura({ total: 100, saldo_anterior: 30, pagamento: [{ valor: 50, estornado_em: null }, { valor: 80, estornado_em: '2026-12-01' }] })).toBe(80)
+  })
+
+  it('linhas: quem paga, atendimentos, rótulo e bloqueada', () => {
+    const l = montarLinhas([
+      f({ id: 'b', situacao: 'paga_parcial', cliente: { nome: 'Bia', forma_cobranca: 'plano', contato: [{ nome: 'Rui', principal_paga: true }] } }),
+      f({ id: 'a', bloqueada: true, cliente: { nome: 'Ana', forma_cobranca: 'na_hora', contato: [] } }),
+    ], { a: 2 })
+    expect(l.map((x) => [x.cliente, x.quemPaga, x.atendimentos, x.rotulo])).toEqual([
+      ['Ana', 'paga no dia', 2, 'bloqueada'], ['Bia', 'Rui', 0, 'paga parcial'],
+    ])
+  })
+
+  it('números do mês saem do saldo, não da situação', () => {
+    const l = montarLinhas([
+      f({ id: '1', saldo_anterior: 20 }),
+      f({ id: '2', situacao: 'enviada', enviada_em: '2026-12-01' }),
+      f({ id: '3', situacao: 'paga', pagamento: [{ valor: 100, estornado_em: null }] }),
+      f({ id: '4', situacao: 'paga_conferir', pagamento: [{ valor: 40, estornado_em: null }] }),
+      f({ id: '5', bloqueada: true }),
+    ], {})
+    const n = numerosDoMes(l)
+    expect(n.aCobrar).toBe(120 + 100 + 60 + 100)
+    expect(n.comSaldo).toBe(4)
+    expect(n.enviadas).toBe(1)
+    expect(n.prontasParaEnviar).toBe(1)
+    expect(n.pagas).toBe(1)
+    expect(n.recebido).toBe(140)
+    expect(n.anteriorEmAberto).toBe(20)
+    expect(filtrar(l, 'com_saldo')).toHaveLength(4)
+    expect(filtrar(l, 'prontas').map((x) => x.id)).toEqual(['1'])
+    expect(filtrar(l, 'conferir').map((x) => x.id)).toEqual(['4'])
+  })
+})

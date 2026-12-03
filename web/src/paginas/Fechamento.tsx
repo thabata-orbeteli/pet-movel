@@ -1,0 +1,202 @@
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Link, useSearchParams } from 'react-router'
+import Botao from '../componentes/Botao'
+import { carregarFechamento, fecharMes, reabrirMes, type DadosFechamento } from '../dados/fechamento'
+import {
+  FILTROS, filtrar, inicioMes, montarLinhas, numerosDoMes, rotuloMes, somarMeses, type Filtro, type LinhaFatura,
+} from '../lib/fechamento'
+import { formatarReais } from '../lib/formatos'
+import { hojeSP } from '../lib/van'
+
+const COR: Record<string, string> = {
+  pronta: 'bg-[#FFF1CC] text-[#8A5A00]',
+  enviada: 'bg-[#efeee9] text-[#5B5B62]',
+  'paga parcial': 'bg-[#fdf1dd] text-[#774700]',
+  'paga a conferir': 'bg-[#fdf1dd] text-[#774700]',
+  paga: 'bg-[#e9f4ee] text-[#165d3a]',
+  bloqueada: 'bg-[#fde8e8] text-[#8a1c1c]',
+}
+const dataCurta = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`
+const quando = (iso: string) => new Date(iso).toLocaleString('pt-BR', {
+  day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo',
+})
+
+function Cartao({ titulo, valor, detalhe }: { titulo: string; valor: string; detalhe: string }) {
+  return (
+    <div role="group" aria-label={titulo} className="rounded-xl border border-borda bg-white p-3">
+      <p className="text-sm text-suave">{titulo}</p>
+      <p className="font-titulo font-bold text-2xl">{valor}</p>
+      <p className="text-sm">{detalhe}</p>
+    </div>
+  )
+}
+
+export default function Fechamento() {
+  const [params, setParams] = useSearchParams()
+  const mesAtual = inicioMes(hojeSP())
+  const pedido = params.get('mes') ?? ''
+  const mes = /^\d{4}-\d{2}$/.test(pedido) ? `${pedido}-01` : somarMeses(mesAtual, -1)
+  const [dados, setDados] = useState<DadosFechamento | null>(null)
+  const [erro, setErro] = useState<string | null>(null)
+  const [filtro, setFiltro] = useState<Filtro>('todas')
+  const [ocupado, setOcupado] = useState(false)
+  const [reabrindo, setReabrindo] = useState(false)
+  const [motivo, setMotivo] = useState('')
+
+  const carregar = useCallback(async () => {
+    try {
+      setDados(await carregarFechamento(mes, mesAtual))
+      setErro(null)
+    } catch (e) {
+      setErro((e as Error).message)
+    }
+  }, [mes, mesAtual])
+  useEffect(() => { setDados(null); void carregar() }, [carregar])
+
+  const linhas = useMemo(() => dados ? montarLinhas(dados.faturas, dados.atendimentos) : [], [dados])
+  const n = useMemo(() => numerosDoMes(linhas), [linhas])
+  const mostradas = filtrar(linhas, filtro)
+  const r = dados?.resumo
+  const mesAnterior = rotuloMes(somarMeses(mes, -1)).split(' ')[0]
+  const terminou = somarMeses(mes, 1) <= hojeSP()
+  const motivosNaoFecha: string[] = []
+  if (r && r.pendentes.length > 0) {
+    motivosNaoFecha.push(r.pendentes.length === 1 ? '1 atendimento ainda não foi finalizado' : `${r.pendentes.length} atendimentos ainda não foram finalizados`)
+  }
+  if (r && r.sem_preco > 0) motivosNaoFecha.push(r.sem_preco === 1 ? '1 serviço está sem preço' : `${r.sem_preco} serviços estão sem preço`)
+  if (r && !terminou) motivosNaoFecha.push(`${rotuloMes(mes).split(' ')[0]} ainda não terminou`)
+
+  async function agir(f: () => Promise<void>) {
+    setOcupado(true)
+    try {
+      await f()
+      setErro(null)
+      setReabrindo(false)
+      setMotivo('')
+      await carregar()
+    } catch (e) {
+      setErro((e as Error).message)
+    } finally {
+      setOcupado(false)
+    }
+  }
+
+  return (
+    <main className="p-4 flex flex-col gap-4 max-w-5xl w-full mx-auto">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <p className="text-sm text-suave">Mês do calendário · do dia 1 ao último dia</p>
+          <h1 className="font-titulo font-bold text-3xl uppercase">Fechamento de {rotuloMes(mes)}</h1>
+        </div>
+        <label className="flex flex-col gap-1">
+          <span className="text-sm font-semibold">Mês</span>
+          <input type="month" className="campo" value={mes.slice(0, 7)} max={mesAtual.slice(0, 7)}
+            onChange={(e) => { if (e.target.value) { setParams({ mes: e.target.value }); setFiltro('todas') } }} />
+        </label>
+      </div>
+
+      {erro && <p role="alert" className="text-erro font-bold">{erro}</p>}
+      {dados?.avisoGerar && <p role="status" className="rounded-lg bg-aviso p-3 font-bold">Faturas não atualizadas: {dados.avisoGerar}</p>}
+      {!dados && !erro && <p>Carregando…</p>}
+
+      {dados && r && (
+        <>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+            <Cartao titulo="A cobrar no mês" valor={formatarReais(n.aCobrar)} detalhe={`${n.comSaldo} ${n.comSaldo === 1 ? 'cliente' : 'clientes'} com saldo`} />
+            <Cartao titulo="Enviadas" valor={String(n.enviadas)} detalhe={`${n.prontasParaEnviar} prontas para enviar`} />
+            <Cartao titulo="Pagas" valor={String(n.pagas)} detalhe={`${formatarReais(n.recebido)} recebidos`} />
+            <Cartao titulo={`${mesAnterior[0].toUpperCase()}${mesAnterior.slice(1)} ainda em aberto`} valor={formatarReais(n.anteriorEmAberto)}
+              detalhe={`${n.clientesAnterior} ${n.clientesAnterior === 1 ? 'cliente' : 'clientes'}`} />
+          </div>
+
+          {(r.pendentes.length > 0 || r.sem_preco > 0) && (
+            <section aria-label="Antes de enviar" className="rounded-xl bg-aviso p-3 flex flex-col gap-2">
+              <p className="font-bold">
+                Antes de enviar:
+                {r.pendentes.length > 0 && ` ${r.pendentes.length === 1 ? '1 atendimento ainda não foi finalizado' : `${r.pendentes.length} atendimentos ainda não foram finalizados`}. A fatura desses clientes fica bloqueada até você conferir.`}
+                {r.sem_preco > 0 && ` ${r.sem_preco === 1 ? '1 serviço finalizado está' : `${r.sem_preco} serviços finalizados estão`} sem preço.`}
+              </p>
+              {r.pendentes.length > 0 && (
+                <ul className="flex flex-col gap-1">
+                  {r.pendentes.map((p) => (
+                    <li key={p.id}>
+                      <Link className="underline min-h-11 inline-flex items-center" to={`/admin?dia=${p.data}`}>
+                        {dataCurta(p.data)} · {p.van} · {p.cliente} ({p.situacao === 'agendado' ? 'agendado' : 'em andamento'})
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          )}
+
+          <section aria-label="Situação do mês" className="rounded-xl border border-borda bg-white p-3 flex flex-col gap-2">
+            {r.fechado ? (
+              <>
+                <p className="font-bold">Mês fechado{r.fechado_em ? ` em ${quando(r.fechado_em)}` : ''}. Para alterar algo, reabra.</p>
+                {!reabrindo ? (
+                  <Botao variante="secundario" onClick={() => setReabrindo(true)}>Reabrir</Botao>
+                ) : (
+                  <div className="flex flex-col gap-2">
+                    <label className="flex flex-col gap-1">
+                      <span className="font-semibold">Motivo da reabertura</span>
+                      <input className="campo" value={motivo} maxLength={300} onChange={(e) => setMotivo(e.target.value)} />
+                    </label>
+                    <div className="flex gap-2">
+                      <Botao disabled={ocupado || !motivo.trim()} onClick={() => void agir(() => reabrirMes(mes, motivo.trim()))}>Reabrir o mês</Botao>
+                      <Botao variante="secundario" onClick={() => { setReabrindo(false); setMotivo('') }}>Voltar</Botao>
+                    </div>
+                  </div>
+                )}
+              </>
+            ) : (
+              <>
+                {motivosNaoFecha.length > 0 && (
+                  <p role="note" aria-label="Por que não fecha">Ainda não dá para fechar: {motivosNaoFecha.join('; ')}.</p>
+                )}
+                <Botao disabled={ocupado || motivosNaoFecha.length > 0} onClick={() => void agir(() => fecharMes(mes))}>Fechar o mês</Botao>
+              </>
+            )}
+          </section>
+
+          <div role="group" aria-label="Filtros" className="flex flex-wrap gap-2">
+            {FILTROS.map(([f, rotulo]) => (
+              <button key={f} type="button" aria-pressed={filtro === f} onClick={() => setFiltro(f)}
+                className={`min-h-11 px-3 rounded-full border ${filtro === f ? 'bg-escuro text-white border-escuro' : 'bg-white border-borda'}`}>
+                {rotulo} · {filtrar(linhas, f).length}
+              </button>
+            ))}
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-left bg-white rounded-xl">
+              <thead>
+                <tr className="text-sm text-suave">
+                  <th className="p-2">Cliente</th><th className="p-2">Quem paga</th><th className="p-2">Atend.</th>
+                  <th className="p-2">Total</th><th className="p-2">Em aberto</th><th className="p-2">Situação</th>
+                </tr>
+              </thead>
+              <tbody>
+                {mostradas.map((l: LinhaFatura) => (
+                  <tr key={l.id} className="border-t border-borda">
+                    <td className="p-2">{l.cliente}</td>
+                    <td className="p-2">{l.quemPaga}</td>
+                    <td className="p-2">{l.atendimentos}</td>
+                    <td className="p-2 whitespace-nowrap">{formatarReais(l.total)}</td>
+                    <td className="p-2 whitespace-nowrap">{formatarReais(l.saldo)}</td>
+                    <td className="p-2">
+                      <span className={`px-2 py-1 rounded-full text-sm font-semibold ${COR[l.rotulo] ?? ''}`}>{l.rotulo}</span>
+                      {l.reenviar && <span className="ml-1 px-2 py-1 rounded-full text-sm font-semibold bg-aviso">reenviar</span>}
+                      {l.semPreco > 0 && <span className="ml-1 text-sm text-erro">sem preço</span>}
+                    </td>
+                  </tr>
+                ))}
+                {mostradas.length === 0 && <tr><td className="p-2 text-suave" colSpan={6}>Nenhuma fatura.</td></tr>}
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+    </main>
+  )
+}

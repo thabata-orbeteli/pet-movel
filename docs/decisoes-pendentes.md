@@ -233,6 +233,14 @@ Situação: aguardando Thábata
 
 ## Nível B
 
+## D-065 · B · 2026-12-03 · T49 Tela "Fechamento e cobrança"
+Dúvida: detalhes da tela não descritos.
+Escolhi: abre no mês anterior (o que se cobra a partir do dia 1); em mês aberto e já começado, gera/atualiza as faturas ao abrir (se o banco recusar, mostra o motivo e segue com o que existe); mês fechado só lê. Cartões: "A cobrar" = soma do que está em aberto das faturas do mês (com o saldo antigo), "Enviadas" e "prontas para enviar" (com saldo, não bloqueadas, prontas ou a reenviar), "Pagas" com o que já entrou, "{mês anterior} ainda em aberto" = saldo anterior que chegou nas faturas do mês. "Quem paga" = contato pagador principal; sem ele, "paga no dia" ou "sem pagador". Filtros Todas, Com saldo, Prontas, Enviadas, A conferir, Pagas, Bloqueadas. "Fechar o mês" fica desligado com a lista do porquê (atendimento não finalizado, serviço sem preço, mês ainda não terminou); os atendimentos pendentes têm link para o dia no planejamento. Ainda sem botão de enviar/dar baixa nas linhas (vêm na T50 e T55).
+Alternativa: abrir no mês corrente; botões de ação por linha já nesta tela.
+Se estiver errado: só `web/src/paginas/Fechamento.tsx` e `web/src/lib/fechamento.ts`.
+Arquivos: web/src/paginas/Fechamento.tsx, web/src/lib/fechamento.ts, web/src/dados/fechamento.ts, testes
+Situação: aguardando Thábata
+
 ## D-063 · B · 2026-12-03 · T47 "Em aberto" no "+ Recebi" da van
 Dúvida: o que a van vê ao escolher "fatura do mês".
 Escolhi: só com sinal, ao escolher cliente e "fatura do mês", aparece "Em aberto: R$ X" (negativo com "(crédito do cliente)"); o valor recebido não vem preenchido — a equipe digita o que recebeu. Sem valor para mostrar (cliente fora da lista ou mês não gerado): "Sem valor em aberto para mostrar. Pode guardar; o Carlos confere." Sem sinal: "Sem sinal: não deu para ver o valor em aberto. Pode guardar; o Carlos confere." O recebimento vai pela fila do mesmo jeito, e a resposta ("Valor diferente: esperado…") aparece no topo do app quando entregar (R37). O valor em aberto não fica guardado no celular. Se a primeira resposta se perder na rede, o reenvio só diz "repetido" e a equipe não vê a diferença (o Carlos recebe o aviso do mesmo jeito).

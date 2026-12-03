@@ -1,0 +1,132 @@
+/**
+ * Fechamento e cobrança (T49): rótulos, saldo de cada fatura e números do mês.
+ * "Quem deve" sai do saldo (saldo anterior + total − pagamentos não estornados), nunca da situação.
+ */
+export type SituacaoFatura = 'pronta' | 'enviada' | 'paga_parcial' | 'paga_conferir' | 'paga'
+
+export type FaturaBanco = {
+  id: string
+  cliente_id: string
+  total: number
+  saldo_anterior: number
+  situacao: SituacaoFatura
+  bloqueada: boolean
+  sem_preco: number
+  enviada_em: string | null
+  reenviar: boolean
+  cliente: { nome: string; forma_cobranca: 'plano' | 'na_hora'; contato: { nome: string; principal_paga: boolean }[] } | null
+  pagamento: { valor: number; estornado_em: string | null }[]
+}
+
+export type LinhaFatura = {
+  id: string
+  cliente: string
+  quemPaga: string
+  atendimentos: number
+  total: number
+  saldoAnterior: number
+  saldo: number
+  situacao: SituacaoFatura
+  rotulo: string
+  bloqueada: boolean
+  reenviar: boolean
+  semPreco: number
+}
+
+const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
+
+/** '2026-11-01' → 'novembro de 2026' */
+export function rotuloMes(mes: string): string {
+  const [a, m] = mes.split('-').map(Number)
+  return `${MESES[m - 1]} de ${a}`
+}
+/** primeiro dia do mês de uma data 'AAAA-MM-DD' */
+export function inicioMes(data: string): string {
+  return `${data.slice(0, 7)}-01`
+}
+export function somarMeses(mes: string, n: number): string {
+  const [a, m] = mes.split('-').map(Number)
+  const t = a * 12 + (m - 1) + n
+  return `${Math.floor(t / 12)}-${String((t % 12) + 1).padStart(2, '0')}-01`
+}
+
+export const ROTULO_SITUACAO: Record<SituacaoFatura, string> = {
+  pronta: 'pronta', enviada: 'enviada', paga_parcial: 'paga parcial', paga_conferir: 'paga a conferir', paga: 'paga',
+}
+
+const centavos = (v: number) => Math.round(v * 100) / 100
+
+export function saldoDaFatura(f: Pick<FaturaBanco, 'total' | 'saldo_anterior' | 'pagamento'>): number {
+  const pago = f.pagamento.filter((p) => !p.estornado_em).reduce((s, p) => s + Number(p.valor), 0)
+  return centavos(Number(f.saldo_anterior) + Number(f.total) - pago)
+}
+
+export function quemPaga(c: FaturaBanco['cliente']): string {
+  if (!c) return ''
+  const principal = c.contato.find((x) => x.principal_paga)
+  return principal?.nome ?? (c.forma_cobranca === 'na_hora' ? 'paga no dia' : 'sem pagador')
+}
+
+/** atendimentosPorCliente: quantos atendimentos finalizados cada cliente teve no mês */
+export function montarLinhas(faturas: FaturaBanco[], atendimentosPorCliente: Record<string, number>): LinhaFatura[] {
+  return faturas
+    .map((f) => ({
+      id: f.id,
+      cliente: f.cliente?.nome ?? '',
+      quemPaga: quemPaga(f.cliente),
+      atendimentos: atendimentosPorCliente[f.cliente_id] ?? 0,
+      total: Number(f.total),
+      saldoAnterior: Number(f.saldo_anterior),
+      saldo: saldoDaFatura(f),
+      situacao: f.situacao,
+      rotulo: f.bloqueada ? 'bloqueada' : ROTULO_SITUACAO[f.situacao],
+      bloqueada: f.bloqueada,
+      reenviar: f.reenviar,
+      semPreco: f.sem_preco,
+    }))
+    .sort((a, b) => a.cliente.localeCompare(b.cliente, 'pt-BR'))
+}
+
+export type Numeros = {
+  aCobrar: number
+  comSaldo: number
+  enviadas: number
+  prontasParaEnviar: number
+  pagas: number
+  /** o que já entrou nessas faturas (pagamentos não estornados) */
+  recebido: number
+  anteriorEmAberto: number
+  clientesAnterior: number
+}
+
+export function numerosDoMes(linhas: LinhaFatura[]): Numeros {
+  const comSaldo = linhas.filter((l) => l.saldo > 0)
+  const anteriores = linhas.filter((l) => l.saldoAnterior > 0)
+  return {
+    aCobrar: centavos(comSaldo.reduce((s, l) => s + l.saldo, 0)),
+    comSaldo: comSaldo.length,
+    enviadas: linhas.filter((l) => l.situacao === 'enviada').length,
+    prontasParaEnviar: comSaldo.filter((l) => !l.bloqueada && (l.situacao === 'pronta' || l.reenviar)).length,
+    pagas: linhas.filter((l) => l.situacao === 'paga').length,
+    recebido: centavos(linhas.reduce((s, l) => s + Math.max(l.total + l.saldoAnterior - l.saldo, 0), 0)),
+    anteriorEmAberto: centavos(anteriores.reduce((s, l) => s + l.saldoAnterior, 0)),
+    clientesAnterior: anteriores.length,
+  }
+}
+
+export type Filtro = 'todas' | 'com_saldo' | 'prontas' | 'enviadas' | 'conferir' | 'pagas' | 'bloqueadas'
+export const FILTROS: [Filtro, string][] = [
+  ['todas', 'Todas'], ['com_saldo', 'Com saldo'], ['prontas', 'Prontas'], ['enviadas', 'Enviadas'],
+  ['conferir', 'A conferir'], ['pagas', 'Pagas'], ['bloqueadas', 'Bloqueadas'],
+]
+export function filtrar(linhas: LinhaFatura[], f: Filtro): LinhaFatura[] {
+  switch (f) {
+    case 'todas': return linhas
+    case 'com_saldo': return linhas.filter((l) => l.saldo > 0)
+    case 'prontas': return linhas.filter((l) => !l.bloqueada && l.situacao === 'pronta')
+    case 'enviadas': return linhas.filter((l) => l.situacao === 'enviada')
+    case 'conferir': return linhas.filter((l) => l.situacao === 'paga_conferir')
+    case 'pagas': return linhas.filter((l) => l.situacao === 'paga')
+    case 'bloqueadas': return linhas.filter((l) => l.bloqueada)
+  }
+}

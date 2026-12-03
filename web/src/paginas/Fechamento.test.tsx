@@ -1,0 +1,89 @@
+import { render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import * as dados from '../dados/fechamento'
+import type { FaturaBanco } from '../lib/fechamento'
+import Fechamento from './Fechamento'
+
+vi.mock('../dados/fechamento')
+vi.mock('../lib/van', async (o) => ({ ...(await o<typeof import('../lib/van')>()), hojeSP: () => '2026-12-03' }))
+const d = vi.mocked(dados)
+
+const fat = (x: Partial<FaturaBanco> & { id: string; nome: string }): FaturaBanco => ({
+  cliente_id: x.id, total: 100, saldo_anterior: 0, situacao: 'pronta', bloqueada: false, sem_preco: 0, enviada_em: null,
+  reenviar: false, cliente: { nome: x.nome, forma_cobranca: 'plano', contato: [{ nome: `Pagador ${x.nome}`, principal_paga: true }] },
+  pagamento: [], ...x,
+})
+const base = (extra: Partial<dados.DadosFechamento> = {}, resumo: Partial<dados.Resumo> = {}): dados.DadosFechamento => ({
+  resumo: { mes: '2026-11-01', fechado: false, fechado_em: null, faturas: 3, bloqueadas: 0, sem_preco: 0, pendentes: [], ...resumo },
+  faturas: [
+    fat({ id: 'f1', nome: 'Priscila' }),
+    fat({ id: 'f2', nome: 'Renata', situacao: 'paga', pagamento: [{ valor: 100, estornado_em: null }] }),
+    fat({ id: 'f3', nome: 'Paula', situacao: 'enviada', enviada_em: '2026-12-01T10:00:00Z', reenviar: true }),
+  ],
+  atendimentos: { f1: 4, f2: 2 },
+  avisoGerar: null,
+  ...extra,
+})
+const abrir = () => render(<MemoryRouter initialEntries={['/admin/fechamento']}><Fechamento /></MemoryRouter>)
+
+beforeEach(() => vi.resetAllMocks())
+
+describe('Fechamento e cobrança', () => {
+  it('abre no mês anterior com números, tabela e situações com rótulo', async () => {
+    d.carregarFechamento.mockResolvedValue(base())
+    abrir()
+    expect(await screen.findByRole('heading', { name: 'Fechamento de novembro de 2026' })).toBeInTheDocument()
+    expect(d.carregarFechamento).toHaveBeenCalledWith('2026-11-01', '2026-12-01')
+    expect(within(screen.getByRole('group', { name: 'A cobrar no mês' })).getByText('R$ 200,00')).toBeInTheDocument()
+    const linhas = screen.getAllByRole('row').slice(1).map((r) => r.textContent)
+    expect(linhas[0]).toMatch(/Paula.*Pagador Paula.*enviada.*reenviar/)
+    expect(linhas[1]).toMatch(/Priscila.*Pagador Priscila.*4.*R\$ 100,00.*pronta/)
+    expect(linhas[2]).toMatch(/Renata.*2.*paga/)
+    await userEvent.click(screen.getByRole('button', { name: 'Pagas · 1' }))
+    expect(screen.getAllByRole('row')).toHaveLength(2)
+  })
+
+  it('pendência impede fechar e mostra por quê, com link para o dia', async () => {
+    d.carregarFechamento.mockResolvedValue(base({}, {
+      sem_preco: 1, pendentes: [{ id: 'a1', data: '2026-11-28', situacao: 'agendado', cliente: 'Sérgio', van: 'Van 2' }],
+    }))
+    abrir()
+    expect(await screen.findByRole('note', { name: 'Por que não fecha' }))
+      .toHaveTextContent('1 atendimento ainda não foi finalizado; 1 serviço está sem preço')
+    expect(screen.getByRole('button', { name: 'Fechar o mês' })).toBeDisabled()
+    expect(screen.getByRole('link', { name: /28\/11 · Van 2 · Sérgio/ })).toHaveAttribute('href', '/admin?dia=2026-11-28')
+  })
+
+  it('sem pendência fecha e recarrega', async () => {
+    d.carregarFechamento.mockResolvedValue(base())
+    d.fecharMes.mockResolvedValue()
+    abrir()
+    await userEvent.click(await screen.findByRole('button', { name: 'Fechar o mês' }))
+    expect(d.fecharMes).toHaveBeenCalledWith('2026-11-01')
+    await waitFor(() => expect(d.carregarFechamento).toHaveBeenCalledTimes(2))
+  })
+
+  it('mês fechado mostra "Reabrir", que pede motivo', async () => {
+    const u = userEvent.setup()
+    d.carregarFechamento.mockResolvedValue(base({}, { fechado: true, fechado_em: '2026-12-01T12:00:00Z' }))
+    d.reabrirMes.mockResolvedValue()
+    abrir()
+    await u.click(await screen.findByRole('button', { name: 'Reabrir' }))
+    expect(screen.queryByRole('button', { name: 'Fechar o mês' })).not.toBeInTheDocument()
+    const reabrir = screen.getByRole('button', { name: 'Reabrir o mês' })
+    expect(reabrir).toBeDisabled()
+    await u.type(screen.getByLabelText('Motivo da reabertura'), 'Faltou um banho')
+    await u.click(reabrir)
+    expect(d.reabrirMes).toHaveBeenCalledWith('2026-11-01', 'Faltou um banho')
+  })
+
+  it('erro do banco ao fechar aparece em português', async () => {
+    d.carregarFechamento.mockResolvedValue(base())
+    d.fecharMes.mockRejectedValue(new Error('Não dá para fechar 11/2026: 1 atendimento agendado ou em andamento'))
+    abrir()
+    await userEvent.click(await screen.findByRole('button', { name: 'Fechar o mês' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Não dá para fechar 11/2026')
+  })
+})
