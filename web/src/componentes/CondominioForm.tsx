@@ -1,0 +1,83 @@
+import { useState, type FormEvent } from 'react'
+import { salvarCondominio, type Condominio } from '../dados/clientes'
+import Botao from './Botao'
+import CampoCep from './CampoCep'
+
+type Props = {
+  inicial?: Partial<Condominio>
+  onSalvo: (id: string) => void
+  onCancelar: () => void
+}
+
+/** Cadastro de condomínio: o Carlos digita o CEP e o número; o resto vem do ViaCEP. */
+export default function CondominioForm({ inicial, onSalvo, onCancelar }: Props) {
+  const [c, setC] = useState({
+    nome: inicial?.nome ?? '',
+    cep: inicial?.cep ?? '',
+    rua: inicial?.rua ?? '',
+    numero: inicial?.numero ?? '',
+    bairro: inicial?.bairro ?? '',
+    cidade: inicial?.cidade ?? '',
+  })
+  const [erro, setErro] = useState<string | null>(null)
+  const [salvando, setSalvando] = useState(false)
+  const muda = (campo: keyof typeof c) => (e: { target: { value: string } }) => setC({ ...c, [campo]: e.target.value })
+
+  async function enviar(e: FormEvent) {
+    e.preventDefault()
+    if (!c.nome.trim()) return setErro('Informe o nome do condomínio.')
+    if (c.cep.length !== 8) return setErro('Informe o CEP (8 números).')
+    setSalvando(true)
+    try {
+      const vazio = (t: string) => t.trim() || null
+      const id = await salvarCondominio({
+        id: inicial?.id, nome: c.nome.trim(), cep: c.cep, rua: vazio(c.rua), numero: vazio(c.numero),
+        bairro: vazio(c.bairro), cidade: vazio(c.cidade),
+      })
+      onSalvo(id)
+    } catch (x) {
+      setErro((x as Error).message)
+    } finally {
+      setSalvando(false)
+    }
+  }
+
+  return (
+    <form onSubmit={enviar} className="flex flex-col gap-3" aria-label="Condomínio">
+      <label className="flex flex-col gap-1 font-semibold">
+        Nome do condomínio
+        <input className="campo" value={c.nome} onChange={muda('nome')} required />
+      </label>
+      <CampoCep
+        valor={c.cep}
+        onChange={(cep) => setC((a) => ({ ...a, cep }))}
+        onEndereco={(e) => setC((a) => ({ ...a, rua: e.rua, bairro: e.bairro, cidade: e.cidade }))}
+      />
+      <div className="grid grid-cols-[1fr_7rem] gap-3">
+        <label className="flex flex-col gap-1 font-semibold">
+          Rua
+          <input className="campo" value={c.rua} onChange={muda('rua')} />
+        </label>
+        <label className="flex flex-col gap-1 font-semibold">
+          Número
+          <input className="campo" value={c.numero} onChange={muda('numero')} inputMode="numeric" />
+        </label>
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        <label className="flex flex-col gap-1 font-semibold">
+          Bairro
+          <input className="campo" value={c.bairro} onChange={muda('bairro')} />
+        </label>
+        <label className="flex flex-col gap-1 font-semibold">
+          Cidade
+          <input className="campo" value={c.cidade} onChange={muda('cidade')} />
+        </label>
+      </div>
+      {erro && <p role="alert" className="text-erro font-semibold">{erro}</p>}
+      <div className="flex gap-2 justify-end">
+        <Botao variante="secundario" onClick={onCancelar}>Cancelar</Botao>
+        <Botao type="submit" disabled={salvando}>{salvando ? 'Salvando…' : 'Salvar condomínio'}</Botao>
+      </div>
+    </form>
+  )
+}

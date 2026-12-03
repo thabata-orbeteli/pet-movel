@@ -25,6 +25,14 @@ Situação: aguardando Thábata
 
 ## Nível B
 
+## D-006 · B · 2026-12-03 · T06 Cadastro de cliente e condomínio
+Dúvida: (1) o cadastro deve exigir alguém em cada papel (paga, agenda, leva e busca)? (2) como chamar as formas de cobrança na tela? (3) a tarefa pedia conferir contra o banco local, mas o Supabase local não sobe nas sessões na nuvem.
+Escolhi: (1) sim, o cliente só salva com pelo menos um contato em cada papel (um contato pode ter os três). Ao marcar o papel, o primeiro vira principal sozinho; a escolha de outro principal aparece só quando há mais de um no papel. (2) "Mensal (fatura)" para `plano` e "No dia" para `na_hora`. (3) Cliente e contatos são salvos por uma função do banco (`salvar_cliente`, uma transação só), testada no pgTAP; as telas foram testadas com o banco simulado. Vale você abrir a tela de Clientes depois da publicação e cadastrar um cliente de teste.
+Alternativa: (1) só avisar, sem impedir, quando faltar papel.
+Se estiver errado: (1) é uma linha em web/src/lib/contatos.ts; (2) textos na tela.
+Arquivos: web/src/lib/contatos.ts, web/src/paginas/ClienteEditar.tsx, supabase/migrations/20261203000007_salvar_cliente.sql
+Situação: aguardando Thábata
+
 ## D-005 · B · 2026-12-02 · T04 Login por nome
 Dúvida: qual e-mail interno fica por trás de cada nome de acesso, e quão tolerante é a digitação.
 Escolhi: `<nome>@acesso.studiopetmovel.com.br` (nunca recebe mensagem). O nome digitado perde espaços, acentos, símbolos e maiúsculas; "VAN 1", "van01" e "VAN 01" viram `van01`. Os logins precisam ser criados no Supabase com esses e-mails (admin@…, dev@…, van01@…, van02@…, van03@…), pela tela de Acessos (T10) ou pelo painel.

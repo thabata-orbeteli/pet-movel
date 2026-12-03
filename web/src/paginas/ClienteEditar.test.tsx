@@ -1,0 +1,93 @@
+import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter, Route, Routes } from 'react-router'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import * as dados from '../dados/clientes'
+import ClienteEditar from './ClienteEditar'
+
+vi.mock('../dados/clientes', async (original) => ({
+  ...(await original<typeof import('../dados/clientes')>()),
+  listarCondominios: vi.fn(),
+  salvarCliente: vi.fn(),
+  buscarCliente: vi.fn(),
+}))
+
+const m = vi.mocked(dados)
+
+function abrir(caminho = '/admin/clientes/novo') {
+  return render(
+    <MemoryRouter initialEntries={[caminho]}>
+      <Routes>
+        <Route path="/admin/clientes/novo" element={<ClienteEditar />} />
+        <Route path="/admin/clientes/:id" element={<ClienteEditar />} />
+      </Routes>
+    </MemoryRouter>,
+  )
+}
+
+beforeEach(() => {
+  vi.resetAllMocks()
+  m.listarCondominios.mockResolvedValue([
+    { id: 'c1', nome: 'Swiss Park', cep: '09010000', rua: 'Av. Dom Pedro II', numero: '1500', bairro: 'Jardim', cidade: 'Santo André', completar_endereco: false },
+  ])
+  m.salvarCliente.mockResolvedValue('novo-id')
+  m.buscarCliente.mockReturnValue(new Promise(() => {})) // após salvar, a tela abre o cliente novo
+})
+
+describe('ClienteEditar', () => {
+  it('cadastra cliente de condomínio com um contato em todos os papéis', async () => {
+    const u = userEvent.setup()
+    abrir()
+    await u.type(screen.getAllByLabelText('Nome')[0], 'Priscila')
+    await u.type(screen.getByRole('combobox', { name: 'Condomínio' }), 'swiss')
+    await u.click(await screen.findByRole('option', { name: /Swiss Park/ }))
+    expect(screen.getByText(/Av\. Dom Pedro II, 1500/)).toBeInTheDocument()
+    await u.type(screen.getByLabelText('Torre'), 'L')
+    await u.type(screen.getByLabelText('Apto'), '622')
+    await u.type(screen.getAllByLabelText('Nome')[1], 'Priscila')
+    await u.type(screen.getByLabelText('WhatsApp'), '11988881234')
+    await u.click(screen.getByRole('checkbox', { name: /Paga/ }))
+    await u.click(screen.getByRole('checkbox', { name: /Agenda/ }))
+    await u.click(screen.getByRole('checkbox', { name: /Leva e busca/ }))
+    await u.click(screen.getByRole('button', { name: 'Salvar cliente' }))
+
+    await waitFor(() => expect(m.salvarCliente).toHaveBeenCalled())
+    const [cliente, contatos] = m.salvarCliente.mock.calls[0]
+    expect(cliente).toMatchObject({ nome: 'Priscila', condominio_id: 'c1', torre: 'L', apto: '622', cep: null, forma_cobranca: 'plano' })
+    expect(contatos).toHaveLength(1)
+    expect(contatos[0]).toMatchObject({
+      nome: 'Priscila', whatsapp: '+5511988881234', paga: true, agenda: true, leva_busca: true,
+      principal_paga: true, principal_agenda: true, principal_leva_busca: true,
+    })
+  })
+
+  it('não salva e mostra o que falta', async () => {
+    const u = userEvent.setup()
+    abrir()
+    await u.click(screen.getByRole('radio', { name: 'Casa' }))
+    await u.click(screen.getByRole('button', { name: 'Salvar cliente' }))
+    const alerta = await screen.findByRole('alert')
+    expect(alerta).toHaveTextContent('Informe o nome do cliente.')
+    expect(alerta).toHaveTextContent('Informe o CEP (8 números).')
+    expect(m.salvarCliente).not.toHaveBeenCalled()
+  })
+
+  it('carrega cliente existente com os contatos', async () => {
+    m.buscarCliente.mockResolvedValue({
+      cliente: {
+        id: 'x1', nome: 'Bruno', condominio_id: null, torre: null, apto: null, cep: '09010000', rua: 'Rua das Figueiras',
+        numero: '88', bairro: 'Centro', cidade: 'Santo André', restricao_horario: null, recado_equipe: 'interfone 88',
+        forma_cobranca: 'na_hora', cliente_desde: null, ativo: true,
+      },
+      contatos: [{
+        id: 'k1', chave: 'k1', nome: 'Bruno', whatsapp: '+5511955550188', quem_e: 'dono', paga: true, agenda: true,
+        leva_busca: true, principal_paga: true, principal_agenda: true, principal_leva_busca: true,
+      }],
+    })
+    abrir('/admin/clientes/x1')
+    expect(await screen.findByRole('heading', { name: 'Bruno' })).toBeInTheDocument()
+    expect(screen.getByLabelText('CEP')).toHaveValue('09010-000')
+    expect(screen.getByLabelText('WhatsApp')).toHaveValue('(11) 95555-0188')
+    expect(screen.getByRole('radio', { name: 'No dia' })).toBeChecked()
+  })
+})

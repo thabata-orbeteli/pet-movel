@@ -1,0 +1,275 @@
+import { useEffect, useState, type FormEvent } from 'react'
+import { Link, useNavigate, useParams } from 'react-router'
+import Botao from '../componentes/Botao'
+import CampoCep from '../componentes/CampoCep'
+import CampoWhatsApp from '../componentes/CampoWhatsApp'
+import { useCarregar } from '../componentes/Carregavel'
+import CondominioForm from '../componentes/CondominioForm'
+import ListaBusca from '../componentes/ListaBusca'
+import { buscarCliente, listarCondominios, salvarCliente, type Cliente } from '../dados/clientes'
+import {
+  PAPEIS, QUEM_E, ajustarPrincipais, contatoVazio, tornarPrincipal, validarCliente,
+  type Contato, type Papel, type QuemE,
+} from '../lib/contatos'
+
+const clienteVazio: Cliente = {
+  nome: '', condominio_id: null, torre: null, apto: null, cep: null, rua: null, numero: null,
+  bairro: null, cidade: null, restricao_horario: null, recado_equipe: null, forma_cobranca: 'plano',
+  cliente_desde: null, ativo: true,
+}
+
+let sequencia = 0
+const novaChave = () => `novo-${++sequencia}`
+
+function Texto({ rotulo, valor, onChange, ...resto }: {
+  rotulo: string
+  valor: string | null
+  onChange: (v: string | null) => void
+  placeholder?: string
+  inputMode?: 'numeric' | 'text'
+}) {
+  return (
+    <label className="flex flex-col gap-1 font-semibold">
+      {rotulo}
+      <input className="campo" value={valor ?? ''} onChange={(e) => onChange(e.target.value || null)} {...resto} />
+    </label>
+  )
+}
+
+export default function ClienteEditar() {
+  const { id } = useParams()
+  const navegar = useNavigate()
+  const condominios = useCarregar(listarCondominios)
+  const [cliente, setCliente] = useState<Cliente>(clienteVazio)
+  const [tipo, setTipo] = useState<'condominio' | 'casa'>('condominio')
+  const [contatos, setContatos] = useState<Contato[]>(() => [contatoVazio(novaChave())])
+  const [carregando, setCarregando] = useState(!!id)
+  const [novoCondominio, setNovoCondominio] = useState<string | null>(null)
+  const [erros, setErros] = useState<string[]>([])
+  const [salvando, setSalvando] = useState(false)
+
+  useEffect(() => {
+    if (!id) return
+    buscarCliente(id).then(
+      ({ cliente, contatos }) => {
+        setCliente(cliente)
+        setTipo(cliente.condominio_id ? 'condominio' : 'casa')
+        setContatos(contatos.length ? contatos : [contatoVazio(novaChave())])
+        setCarregando(false)
+      },
+      (e: Error) => {
+        setErros([e.message])
+        setCarregando(false)
+      },
+    )
+  }, [id])
+
+  const muda = <K extends keyof Cliente>(campo: K) => (v: Cliente[K]) => setCliente((c) => ({ ...c, [campo]: v }))
+  const condominio = condominios.dados?.find((c) => c.id === cliente.condominio_id)
+
+  function mudaContato(chave: string, mudanca: Partial<Contato>) {
+    setContatos((lista) => ajustarPrincipais(lista.map((c) => (c.chave === chave ? { ...c, ...mudanca } : c))))
+  }
+
+  async function enviar(e: FormEvent) {
+    e.preventDefault()
+    const encontrados = validarCliente(
+      { nome: cliente.nome, tipo, condominio_id: cliente.condominio_id, cep: cliente.cep ?? '', rua: cliente.rua ?? '' },
+      contatos,
+    )
+    setErros(encontrados)
+    if (encontrados.length) return
+    setSalvando(true)
+    try {
+      const dados: Cliente =
+        tipo === 'condominio'
+          ? { ...cliente, cep: null, rua: null, numero: null, bairro: null, cidade: null }
+          : { ...cliente, condominio_id: null, torre: null, apto: null }
+      const novoId = await salvarCliente({ ...dados, nome: dados.nome.trim() }, contatos)
+      navegar(`/admin/clientes/${novoId}`, { replace: true })
+      if (id) setErros([])
+    } catch (x) {
+      setErros([(x as Error).message])
+    } finally {
+      setSalvando(false)
+    }
+  }
+
+  if (carregando) return <p className="p-6 text-suave">Carregando…</p>
+
+  return (
+    <main className="p-4 sm:p-6 max-w-3xl w-full mx-auto">
+      <div className="flex items-center gap-2 mb-4">
+        <Link to="/admin/clientes" aria-label="Voltar para clientes" className="min-h-11 min-w-11 inline-flex items-center justify-center rounded-xl border border-borda bg-white text-escuro">
+          ‹
+        </Link>
+        <h1 className="text-3xl font-bold">{id ? cliente.nome || 'Cliente' : 'Novo cliente'}</h1>
+      </div>
+
+      <form onSubmit={enviar} className="flex flex-col gap-4">
+        <section className="bg-white rounded-2xl border border-borda p-4 flex flex-col gap-3">
+          <h2 className="text-xl font-bold">Cliente</h2>
+          <Texto rotulo="Nome" valor={cliente.nome} onChange={(v) => muda('nome')(v ?? '')} />
+          <fieldset className="flex flex-col gap-2">
+            <legend className="font-semibold">Forma de cobrança</legend>
+            <div className="flex gap-2">
+              {([['plano', 'Mensal (fatura)'], ['na_hora', 'No dia']] as const).map(([valor, rotulo]) => (
+                <label key={valor} className={`botao-secundario inline-flex items-center gap-2 ${cliente.forma_cobranca === valor ? 'bg-aviso' : ''}`}>
+                  <input type="radio" name="forma" className="size-5" checked={cliente.forma_cobranca === valor}
+                    onChange={() => muda('forma_cobranca')(valor)} />
+                  {rotulo}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          {id && (
+            <label className="flex items-center gap-2 min-h-11">
+              <input type="checkbox" className="size-5" checked={cliente.ativo} onChange={(e) => muda('ativo')(e.target.checked)} />
+              Cliente ativo
+            </label>
+          )}
+        </section>
+
+        <section className="bg-white rounded-2xl border border-borda p-4 flex flex-col gap-3">
+          <h2 className="text-xl font-bold">Endereço</h2>
+          <div className="flex gap-2" role="radiogroup" aria-label="Tipo de endereço">
+            {([['condominio', 'Condomínio'], ['casa', 'Casa']] as const).map(([valor, rotulo]) => (
+              <label key={valor} className={`botao-secundario inline-flex items-center gap-2 ${tipo === valor ? 'bg-aviso' : ''}`}>
+                <input type="radio" name="tipo" className="size-5" checked={tipo === valor} onChange={() => setTipo(valor)} />
+                {rotulo}
+              </label>
+            ))}
+          </div>
+
+          {tipo === 'condominio' ? (
+            <>
+              <ListaBusca
+                rotulo="Condomínio"
+                opcoes={(condominios.dados ?? []).map((c) => ({ valor: c.id, rotulo: c.nome, detalhe: c.bairro ?? undefined }))}
+                valor={cliente.condominio_id}
+                onChange={muda('condominio_id')}
+                onCriar={(nome) => setNovoCondominio(nome)}
+                placeholder="Digite o nome ou o bairro"
+              />
+              {novoCondominio !== null && (
+                <div className="rounded-2xl border-2 border-amarelo p-4">
+                  <h3 className="text-lg font-bold mb-2">Novo condomínio</h3>
+                  <CondominioForm
+                    inicial={{ nome: novoCondominio }}
+                    onSalvo={(novo) => {
+                      setNovoCondominio(null)
+                      muda('condominio_id')(novo)
+                      condominios.recarregar()
+                    }}
+                    onCancelar={() => setNovoCondominio(null)}
+                  />
+                </div>
+              )}
+              {condominio && (
+                <p className="text-suave">
+                  {[condominio.rua && `${condominio.rua}${condominio.numero ? `, ${condominio.numero}` : ''}`, condominio.bairro, condominio.cidade]
+                    .filter(Boolean).join(' · ')}
+                </p>
+              )}
+              <div className="grid grid-cols-2 gap-3">
+                <Texto rotulo="Torre" valor={cliente.torre} onChange={muda('torre')} />
+                <Texto rotulo="Apto" valor={cliente.apto} onChange={muda('apto')} inputMode="numeric" />
+              </div>
+            </>
+          ) : (
+            <>
+              <CampoCep
+                valor={cliente.cep ?? ''}
+                onChange={(cep) => muda('cep')(cep || null)}
+                onEndereco={(e) => setCliente((c) => ({ ...c, rua: e.rua, bairro: e.bairro, cidade: e.cidade }))}
+              />
+              <div className="grid grid-cols-[1fr_7rem] gap-3">
+                <Texto rotulo="Rua" valor={cliente.rua} onChange={muda('rua')} />
+                <Texto rotulo="Número" valor={cliente.numero} onChange={muda('numero')} inputMode="numeric" />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <Texto rotulo="Bairro" valor={cliente.bairro} onChange={muda('bairro')} />
+                <Texto rotulo="Cidade" valor={cliente.cidade} onChange={muda('cidade')} />
+              </div>
+            </>
+          )}
+          <Texto rotulo="Restrição de horário" valor={cliente.restricao_horario} onChange={muda('restricao_horario')}
+            placeholder="a partir das 13h, pronto até 11h…" />
+          <label className="flex flex-col gap-1 font-semibold">
+            Recado para a equipe
+            <textarea className="campo py-2" rows={2} value={cliente.recado_equipe ?? ''}
+              placeholder="portaria, interfone, vaga…"
+              onChange={(e) => muda('recado_equipe')(e.target.value || null)} />
+          </label>
+        </section>
+
+        <section className="bg-white rounded-2xl border border-borda p-4 flex flex-col gap-3">
+          <h2 className="text-xl font-bold">Contatos</h2>
+          <p className="text-sm text-suave">
+            Papéis: <strong>paga</strong> (recebe a cobrança), <strong>agenda</strong> (marca e remarca) e{' '}
+            <strong>leva e busca</strong> (entrega e recebe o pet). Em cada papel, um contato é o principal. A equipe da
+            van vê só o nome e o “quem é” de leva e busca, sem telefone.
+          </p>
+          {contatos.map((c, i) => (
+            <fieldset key={c.chave} className="rounded-xl border border-borda p-3 flex flex-col gap-3">
+              <legend className="px-1 font-semibold">Contato {i + 1}</legend>
+              <div className="grid sm:grid-cols-2 gap-3">
+                <Texto rotulo="Nome" valor={c.nome} onChange={(v) => mudaContato(c.chave, { nome: v ?? '' })} />
+                <CampoWhatsApp key={`${c.chave}-wa`} valor={c.whatsapp} onChange={(w) => mudaContato(c.chave, { whatsapp: w })} />
+              </div>
+              <ListaBusca
+                rotulo="Quem é"
+                opcoes={QUEM_E.map((q) => ({ valor: q.valor, rotulo: q.rotulo }))}
+                valor={c.quem_e}
+                onChange={(v) => mudaContato(c.chave, { quem_e: v as QuemE | null })}
+                placeholder="Dono(a), familiar, funcionária…"
+              />
+              <div className="flex flex-col gap-1">
+                <span className="font-semibold">Papéis</span>
+                {PAPEIS.map((p) => (
+                  <div key={p.valor} className="flex flex-wrap items-center gap-x-4">
+                    <label className="flex items-center gap-2 min-h-11">
+                      <input type="checkbox" className="size-5" checked={c[p.valor]}
+                        onChange={(e) => mudaContato(c.chave, { [p.valor]: e.target.checked } as Partial<Contato>)} />
+                      {p.rotulo} <span className="text-sm text-suave">({p.ajuda})</span>
+                    </label>
+                    {c[p.valor] && contatos.filter((o) => o[p.valor]).length > 1 && (
+                      <label className="flex items-center gap-2 min-h-11 text-sm">
+                        <input type="radio" className="size-5" name={`principal-${p.valor}`}
+                          checked={c[`principal_${p.valor}` as `principal_${Papel}`]}
+                          onChange={() => setContatos((l) => tornarPrincipal(l, c.chave, p.valor))} />
+                        principal
+                      </label>
+                    )}
+                  </div>
+                ))}
+              </div>
+              {contatos.length > 1 && (
+                <Botao variante="secundario" className="self-start"
+                  onClick={() => setContatos((l) => ajustarPrincipais(l.filter((o) => o.chave !== c.chave)))}>
+                  Remover contato
+                </Botao>
+              )}
+            </fieldset>
+          ))}
+          <Botao variante="secundario" className="self-start" onClick={() => setContatos((l) => [...l, contatoVazio(novaChave())])}>
+            + Adicionar contato
+          </Botao>
+        </section>
+
+        {erros.length > 0 && (
+          <div role="alert" className="rounded-xl bg-aviso p-3">
+            <p className="font-semibold">Falta acertar:</p>
+            <ul className="list-disc pl-5">
+              {erros.map((e) => <li key={e}>{e}</li>)}
+            </ul>
+          </div>
+        )}
+        <div className="flex justify-end gap-2 sticky bottom-0 bg-fundo py-3">
+          <Link to="/admin/clientes" className="botao-secundario inline-flex items-center no-underline">Cancelar</Link>
+          <Botao type="submit" disabled={salvando}>{salvando ? 'Salvando…' : 'Salvar cliente'}</Botao>
+        </div>
+      </form>
+    </main>
+  )
+}

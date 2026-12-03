@@ -1,0 +1,47 @@
+import { useState } from 'react'
+import { Link } from 'react-router'
+import { useCarregar } from '../componentes/Carregavel'
+import { descreverLocal, listarClientes } from '../dados/clientes'
+import { normalizar } from '../lib/formatos'
+
+export default function Clientes() {
+  const { dados, erro } = useCarregar(listarClientes)
+  const [busca, setBusca] = useState('')
+  const [inativos, setInativos] = useState(false)
+
+  const lista = (dados ?? [])
+    .filter((c) => inativos || c.ativo)
+    .filter((c) => normalizar(`${c.nome} ${descreverLocal(c)}`).includes(normalizar(busca)))
+
+  return (
+    <main className="p-4 sm:p-6 flex flex-col gap-4 max-w-3xl w-full mx-auto">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-3xl font-bold">Clientes</h1>
+        <Link to="/admin/clientes/novo" className="botao-principal inline-flex items-center no-underline">
+          + Novo cliente
+        </Link>
+      </div>
+      <input className="campo" placeholder="Buscar por nome, condomínio ou bairro" value={busca}
+        onChange={(e) => setBusca(e.target.value)} aria-label="Buscar cliente" />
+      <label className="flex items-center gap-2 min-h-11">
+        <input type="checkbox" className="size-5" checked={inativos} onChange={(e) => setInativos(e.target.checked)} />
+        Mostrar inativos
+      </label>
+      {erro && <p role="alert" className="text-erro">{erro}</p>}
+      {!dados && !erro && <p className="text-suave">Carregando…</p>}
+      <ul className="bg-white rounded-2xl border border-borda divide-y divide-borda">
+        {lista.map((c) => (
+          <li key={c.id}>
+            <Link to={`/admin/clientes/${c.id}`} className="block min-h-11 px-4 py-3 text-escuro no-underline">
+              <span className="font-semibold">{c.nome}</span>
+              {!c.ativo && <span className="ml-2 text-sm text-suave">(inativo)</span>}
+              {c.completar_endereco && <span className="ml-2 text-sm text-erro">completar endereço</span>}
+              <span className="block text-sm text-suave">{descreverLocal(c)}</span>
+            </Link>
+          </li>
+        ))}
+        {dados && lista.length === 0 && <li className="px-4 py-3 text-suave">Nenhum cliente encontrado.</li>}
+      </ul>
+    </main>
+  )
+}

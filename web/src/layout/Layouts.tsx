@@ -1,4 +1,4 @@
-import { Navigate, Outlet } from 'react-router'
+import { NavLink, Navigate, Outlet } from 'react-router'
 import { useSessao } from '../auth/sessao'
 import type { Perfil } from '../lib/login'
 import { rotaInicial } from '../lib/login'
@@ -35,10 +35,32 @@ export function LayoutAdmin() {
           </button>
         </span>
       </div>
+      <nav aria-label="Menu" className="bg-white border-b border-borda px-2 sm:px-4 flex gap-1 overflow-x-auto">
+        {MENU_ADMIN.map(([para, rotulo]) => (
+          <NavLink
+            key={para}
+            to={para}
+            end={para === '/admin'}
+            className={({ isActive }) =>
+              `min-h-11 px-3 inline-flex items-center whitespace-nowrap font-semibold no-underline border-b-4 ${
+                isActive ? 'border-amarelo text-escuro' : 'border-transparent text-suave'
+              }`
+            }
+          >
+            {rotulo}
+          </NavLink>
+        ))}
+      </nav>
       <Outlet />
     </div>
   )
 }
+
+const MENU_ADMIN: [string, string][] = [
+  ['/admin', 'Planejamento'],
+  ['/admin/clientes', 'Clientes'],
+  ['/admin/condominios', 'Condomínios'],
+]
 
 export function LayoutVan() {
   const { usuario } = useSessao()
