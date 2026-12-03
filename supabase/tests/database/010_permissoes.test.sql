@@ -25,7 +25,8 @@ insert into teste.lista values
   ('van_le', 'atendimento'), ('van_le', 'atendimento_item'), ('van_le', 'escala'),
   ('van_nao_le', 'recorrencia'), ('van_nao_le', 'recorrencia_item'), ('van_nao_le', 'pedido_encaixe'),
   ('van_nao_le', 'atendimento_evento'), ('van_nao_le', 'aviso'),
-  ('van_nao_le', 'atendimento_item_valor'), ('van_nao_le', 'comissao');
+  ('van_nao_le', 'atendimento_item_valor'), ('van_nao_le', 'comissao'),
+  ('van_le', 'caixa_van'), ('van_le', 'movimento_caixa');
 grant select on teste.lista to anon, authenticated;
 
 -- Conta linhas visíveis para o papel atual (security invoker: respeita RLS)
@@ -149,6 +150,14 @@ select gen_random_uuid(), empresa_id, 'a2000000-0000-0000-0000-000000000001', 'n
 from atendimento where id = 'a2000000-0000-0000-0000-000000000001';
 insert into aviso (empresa_id, tipo, atendimento_id, texto)
 values ('00000000-0000-0000-0000-000000000001', 'conflito', 'a2000000-0000-0000-0000-000000000001', 'Conferir');
+-- Caixa da van de hoje com um gasto
+insert into caixa_van (id, empresa_id, van_id, data, saldo_inicial)
+select 'ca000000-0000-0000-0000-000000000001', empresa_id, id, priv.hoje(), 100 from van
+where empresa_id = '00000000-0000-0000-0000-000000000001' and nome = 'Van 1';
+insert into categoria_gasto (empresa_id, nome) values ('00000000-0000-0000-0000-000000000001', 'Gasolina teste');
+insert into movimento_caixa (id, empresa_id, caixa_van_id, tipo, valor, categoria_gasto_id, hora_celular)
+select gen_random_uuid(), '00000000-0000-0000-0000-000000000001', 'ca000000-0000-0000-0000-000000000001', 'gasto', 50, id, now()
+from categoria_gasto where nome = 'Gasolina teste';
 -- Valores e comissões do atendimento: só o admin vê
 insert into atendimento_item_valor (empresa_id, atendimento_item_id, valor, valor_original)
 select empresa_id, id, 50, 50 from atendimento_item where atendimento_id = 'a2000000-0000-0000-0000-000000000001';

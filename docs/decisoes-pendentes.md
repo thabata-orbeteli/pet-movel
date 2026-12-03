@@ -6,6 +6,14 @@ Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. 
 
 ## Nível A
 
+## D-042 · A · 2026-12-03 · T33 Caixa da van no banco
+Dúvida: regras não descritas do caixa da van.
+Escolhi: um caixa por van e dia, aberto com o dinheiro de emergência; se a van registrar algo sem ter aberto, o caixa do dia abre sozinho com emergência zero (o Carlos confere). Gasto (categoria e foto do cupom na pasta da própria van), recebimento (cliente; "do dia" ou "fatura") e vale (pessoa) — cada um com o id do celular (reenvio não duplica), no dia da hora do toque, até 7 dias atrás, até 200 movimentos por caixa. Recebimento "do dia" compara com o total dos atendimentos finalizados do cliente naquela van e dia, descontando o que já foi recebido; se não bater, a van vê "esperado R$ X" e o Carlos recebe aviso. Cliente do plano registrado como "do dia", ou serviço sem preço: a van não vê valor nenhum e o Carlos confere. Fatura: sem comparação até a etapa 4. Caixa já fechado pelo Carlos: o movimento não entra, a van vê "recusado" e o Carlos recebe aviso com o valor. Ao fechar, o Carlos informa o que contou e quanto repôs; o sistema guarda também o saldo calculado. A van lê o próprio caixa de ontem e de hoje, inclusive os vales que registrou. Fotos no armazenamento do Supabase, pasta empresa/van, privadas.
+Alternativa: exigir abrir o caixa antes de qualquer movimento; aceitar movimento em caixa fechado e reabrir.
+Se estiver errado: migration nova; a tela vem na T34.
+Arquivos: supabase/migrations/20261203000031_caixa_van.sql, supabase/tests/database/031_caixa_van.test.sql, supabase/tests/database/010_permissoes.test.sql
+Situação: aguardando Thábata
+
 ## D-041 · A · 2026-12-03 · T32 Planejamento ao vivo
 Dúvida: alerta de espera gravado ou calculado; detalhes do acompanhamento.
 Escolhi: o alerta de espera é calculado na tela (não gravado), com o relógio do computador do Carlos: acende quando "No local" sem "Iniciado" ou "Finalizado" sem "Entregue" passa dos minutos definidos em Cadastros → "Alerta de espera" (padrão 10, de 1 a 120), com o texto "cliente não trouxe o pet há 25 min"; "Avisar o Carlos" acende na hora com o motivo da equipe; some quando a van toca qualquer outro atendimento depois. O card mostra "a caminho" (preenchido pelo servidor quando a parada anterior termina) e o recado da equipe. Sino 🔔 no topo com os avisos não vistos (conflitos, escala diferente, sem preço) e "Marcar como visto" (grava quem e quando). "Finalizar pelo Carlos" fica em "Mais", para atendimento de hoje ou de dias passados ainda não finalizado, com os serviços marcados (o Carlos desmarca o que não foi feito).
