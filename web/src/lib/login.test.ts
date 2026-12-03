@@ -62,3 +62,12 @@ describe('validarPedido (Edge Function acessos)', () => {
     expect(validarPedido({ acao: 'apagar' })).toEqual({ erro: 'Ação desconhecida.' })
   })
 })
+
+describe('mensagens de falha parcial da Edge Function acessos', () => {
+  it('dizem o que aconteceu e pedem para tentar de novo', async () => {
+    const f = await import('../../../supabase/functions/_shared/login.ts')
+    for (const m of [f.ERRO_SESSOES_SENHA, f.ERRO_SESSOES_DESATIVAR, f.ERRO_BLOQUEIO, f.ERRO_DESBLOQUEIO]) {
+      expect(m).toMatch(/Tente .*de novo\.$/)
+    }
+  })
+})

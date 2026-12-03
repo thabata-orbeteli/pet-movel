@@ -53,3 +53,11 @@ export function validarPedido(corpo: unknown): { pedido: Pedido } | { erro: stri
   }
   return { erro: 'Ação desconhecida.' }
 }
+
+// Mensagens quando a troca de senha ou o bloqueio dão certo só pela metade
+export const ERRO_SESSOES_SENHA =
+  'Senha trocada, mas não foi possível tirar os aparelhos do sistema. Tente trocar a senha de novo.'
+export const ERRO_SESSOES_DESATIVAR =
+  'Acesso desativado, mas não foi possível tirar os aparelhos do sistema. Tente desativar de novo.'
+export const ERRO_BLOQUEIO = 'O acesso foi marcado como inativo, mas o login não foi bloqueado. Tente de novo.'
+export const ERRO_DESBLOQUEIO = 'O acesso foi reativado, mas o login continua bloqueado. Tente reativar de novo.'

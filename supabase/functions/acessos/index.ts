@@ -2,7 +2,9 @@
 // Usa a chave de serviço (SUPABASE_SERVICE_ROLE_KEY, que o Supabase injeta na função; nunca no front).
 // Trocar senha ou desativar encerra as sessões abertas daquele login (celular perdido).
 import { createClient } from 'npm:@supabase/supabase-js@2'
-import { loginParaEmail, validarPedido } from '../_shared/login.ts'
+import {
+  ERRO_BLOQUEIO, ERRO_DESBLOQUEIO, ERRO_SESSOES_DESATIVAR, ERRO_SESSOES_SENHA, loginParaEmail, validarPedido,
+} from '../_shared/login.ts'
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -76,7 +78,8 @@ Deno.serve(async (req) => {
   if (p.acao === 'senha') {
     const { error } = await servico.auth.admin.updateUserById(p.usuario_id, { password: p.senha })
     if (error) return resposta({ erro: 'Não foi possível trocar a senha.' }, 400)
-    await servico.rpc('encerrar_sessoes', { p_usuario: p.usuario_id })
+    const { error: e2 } = await servico.rpc('encerrar_sessoes', { p_usuario: p.usuario_id })
+    if (e2) return resposta({ erro: ERRO_SESSOES_SENHA }, 500)
     return resposta({ ok: true })
   }
 
@@ -84,7 +87,13 @@ Deno.serve(async (req) => {
   if (p.usuario_id === quem.user.id && !p.ativo) return resposta({ erro: 'Você não pode desativar o próprio acesso.' }, 400)
   const { error } = await servico.from('usuario').update({ ativo: p.ativo }).eq('id', p.usuario_id)
   if (error) return resposta({ erro: 'Não foi possível mudar o acesso.' }, 400)
-  await servico.auth.admin.updateUserById(p.usuario_id, { ban_duration: p.ativo ? 'none' : '876000h' })
-  if (!p.ativo) await servico.rpc('encerrar_sessoes', { p_usuario: p.usuario_id })
+  const { error: e3 } = await servico.auth.admin.updateUserById(p.usuario_id, {
+    ban_duration: p.ativo ? 'none' : '876000h',
+  })
+  if (e3) return resposta({ erro: p.ativo ? ERRO_DESBLOQUEIO : ERRO_BLOQUEIO }, 500)
+  if (!p.ativo) {
+    const { error: e4 } = await servico.rpc('encerrar_sessoes', { p_usuario: p.usuario_id })
+    if (e4) return resposta({ erro: ERRO_SESSOES_DESATIVAR }, 500)
+  }
   return resposta({ ok: true })
 })
