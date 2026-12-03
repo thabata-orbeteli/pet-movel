@@ -1,9 +1,35 @@
-// Tela provisória até o login (T04).
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
+import { ProvedorSessao } from './auth/sessao'
+import { Inicio, LayoutAdmin, LayoutVan, Protegida } from './layout/Layouts'
+import EmConstrucao from './paginas/EmConstrucao'
+import Entrar from './paginas/Entrar'
+
+export function Rotas() {
+  return (
+    <Routes>
+      <Route path="/" element={<Inicio />} />
+      <Route path="/entrar" element={<Entrar />} />
+      <Route element={<Protegida perfil="admin" />}>
+        <Route element={<LayoutAdmin />}>
+          <Route path="/admin" element={<EmConstrucao titulo="Planejamento do dia" />} />
+        </Route>
+      </Route>
+      <Route element={<Protegida perfil="van" />}>
+        <Route element={<LayoutVan />}>
+          <Route path="/van" element={<EmConstrucao titulo="Atendimentos de hoje" />} />
+        </Route>
+      </Route>
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  )
+}
+
 export default function App() {
   return (
-    <main className="min-h-dvh flex flex-col items-center justify-center gap-3 p-4 text-center">
-      <h1 className="text-4xl font-bold uppercase tracking-wide text-amarelo">Studio Pet Móvel</h1>
-      <p className="text-claro">Sistema de gestão em construção.</p>
-    </main>
+    <ProvedorSessao>
+      <BrowserRouter>
+        <Rotas />
+      </BrowserRouter>
+    </ProvedorSessao>
   )
 }

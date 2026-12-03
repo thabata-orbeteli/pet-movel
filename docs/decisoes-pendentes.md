@@ -25,6 +25,14 @@ Situação: aguardando Thábata
 
 ## Nível B
 
+## D-005 · B · 2026-12-02 · T04 Login por nome
+Dúvida: qual e-mail interno fica por trás de cada nome de acesso, e quão tolerante é a digitação.
+Escolhi: `<nome>@acesso.studiopetmovel.com.br` (nunca recebe mensagem). O nome digitado perde espaços, acentos, símbolos e maiúsculas; "VAN 1", "van01" e "VAN 01" viram `van01`. Os logins precisam ser criados no Supabase com esses e-mails (admin@…, dev@…, van01@…, van02@…, van03@…), pela tela de Acessos (T10) ou pelo painel.
+Alternativa: outro domínio interno, ou exigir o nome exatamente como cadastrado.
+Se estiver errado: trocar a constante `DOMINIO_LOGIN` em web/src/lib/login.ts e recriar os e-mails dos logins.
+Arquivos: web/src/lib/login.ts, web/src/auth/sessao.tsx
+Situação: aguardando Thábata
+
 ## D-002 · B · 2026-12-02 · T01 Estrutura do projeto
 Dúvida: a fila pedia `supabase/config.toml`, mas o Supabase CLI atual (3.x) cria `supabase/config.jsonc`. Além disso, nas sessões na nuvem o Supabase local não sobe (as imagens Docker são bloqueadas), então os testes do banco não rodariam aqui.
 Escolhi: manter o `config.jsonc` padrão do CLI 3.x. Criei `scripts/banco_local/testar.sh`, que testa migrations, seed e pgTAP num Postgres comum com um imitador mínimo do Supabase (`shim_supabase.sql`). O GitHub Actions continua testando no Supabase de verdade a cada push e é ele que vale.

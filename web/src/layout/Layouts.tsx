@@ -1,0 +1,53 @@
+import { Navigate, Outlet } from 'react-router'
+import { useSessao } from '../auth/sessao'
+import type { Perfil } from '../lib/login'
+import { rotaInicial } from '../lib/login'
+
+function Carregando() {
+  return <p className="min-h-dvh flex items-center justify-center text-suave">Carregando…</p>
+}
+
+/** Só deixa passar quem está logado com o perfil certo. */
+export function Protegida({ perfil }: { perfil: Perfil }) {
+  const { carregando, usuario } = useSessao()
+  if (carregando) return <Carregando />
+  if (!usuario) return <Navigate to="/entrar" replace />
+  if (usuario.perfil !== perfil) return <Navigate to={rotaInicial(usuario.perfil)} replace />
+  return <Outlet />
+}
+
+export function Inicio() {
+  const { carregando, usuario } = useSessao()
+  if (carregando) return <Carregando />
+  return <Navigate to={rotaInicial(usuario?.perfil)} replace />
+}
+
+export function LayoutAdmin() {
+  const { usuario, sair } = useSessao()
+  return (
+    <div className="min-h-dvh bg-fundo text-escuro flex flex-col">
+      <div className="bg-escuro text-amarelo px-4 sm:px-6 py-2 flex items-center justify-between gap-3">
+        <span className="font-titulo font-bold text-lg uppercase tracking-wider">Studio Pet Móvel</span>
+        <span className="flex items-center gap-3 text-sm text-white">
+          {usuario?.nome}
+          <button onClick={sair} className="botao-secundario-escuro">
+            Sair
+          </button>
+        </span>
+      </div>
+      <Outlet />
+    </div>
+  )
+}
+
+export function LayoutVan() {
+  const { usuario } = useSessao()
+  return (
+    <div className="min-h-dvh bg-fundo text-escuro flex flex-col">
+      <header className="bg-escuro text-white px-4 py-3">
+        <p className="font-titulo font-bold text-xl uppercase tracking-wide text-amarelo">{usuario?.nome}</p>
+      </header>
+      <Outlet />
+    </div>
+  )
+}

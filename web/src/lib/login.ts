@@ -1,0 +1,29 @@
+// Por trás de cada login ("VAN 01", "admin", "dev") existe um e-mail interno no Supabase Auth.
+// O e-mail nunca recebe mensagem: serve só de identificador.
+export const DOMINIO_LOGIN = 'acesso.studiopetmovel.com.br'
+
+/**
+ * Converte o nome digitado na tela de login no e-mail interno.
+ * Não diferencia maiúsculas nem espaços: "VAN 01", "van01", "Van 1" → van01@…
+ * Devolve null se não sobrar nada aproveitável.
+ */
+export function loginParaEmail(nome: string): string | null {
+  const limpo = nome
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '')
+  if (!limpo) return null
+  const van = /^van0*(\d{1,2})$/.exec(limpo)
+  const usuario = van ? `van${van[1].padStart(2, '0')}` : limpo
+  return `${usuario}@${DOMINIO_LOGIN}`
+}
+
+export type Perfil = 'admin' | 'van'
+
+/** Para onde cada perfil vai depois de entrar. */
+export function rotaInicial(perfil: Perfil | null | undefined): string {
+  if (perfil === 'admin') return '/admin'
+  if (perfil === 'van') return '/van'
+  return '/entrar'
+}

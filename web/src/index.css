@@ -1,21 +1,48 @@
 @import 'tailwindcss';
 
-/* Identidade visual da Studio Pet Móvel */
+/* Identidade visual da Studio Pet Móvel (referência: docs/telas) */
 @theme {
   --color-amarelo: #fdb934;
+  --color-amarelo-escuro: #8a5a00;
   --color-escuro: #2b2b2e;
   --color-claro: #bcbdbf;
+  --color-fundo: #f7f5f0;
+  --color-borda: #e5e1d8;
+  --color-suave: #5b5b62;
+  --color-aviso: #fff1cc;
+  --color-erro: #b42318;
   --font-titulo: 'Barlow Condensed', system-ui, sans-serif;
   --font-texto: 'Source Sans 3', system-ui, sans-serif;
 }
 
 html,
 body {
-  @apply bg-escuro text-white font-texto;
+  @apply bg-fundo text-escuro font-texto;
 }
 
 h1,
 h2,
 h3 {
   @apply font-titulo;
+}
+
+a {
+  @apply text-amarelo-escuro;
+}
+
+@layer components {
+  /* Botões e campos com no mínimo 44 px de altura */
+  .campo {
+    @apply min-h-11 rounded-xl border border-borda bg-white px-3 text-base font-normal text-escuro;
+    @apply focus:outline-2 focus:outline-amarelo;
+  }
+  .botao-principal {
+    @apply min-h-11 rounded-xl bg-amarelo px-4 font-bold text-escuro disabled:opacity-60;
+  }
+  .botao-secundario {
+    @apply min-h-11 rounded-xl border-2 border-escuro bg-white px-4 font-semibold text-escuro;
+  }
+  .botao-secundario-escuro {
+    @apply min-h-11 rounded-xl border-2 border-claro px-4 font-semibold text-white;
+  }
 }
