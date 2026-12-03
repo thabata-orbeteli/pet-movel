@@ -25,6 +25,14 @@ Situação: aguardando Thábata
 
 ## Nível B
 
+## D-007 · B · 2026-12-03 · T07 Pets na ficha do cliente
+Dúvida: detalhes da tela de pets que os requisitos não fixam.
+Escolhi: pets só podem ser cadastrados depois de salvar o cliente; o porte é sugerido pela raça (aviso "Sugerido pela raça") e de novo ao trocar a raça; raça sem porte-padrão (SRD) mantém o porte atual; pet novo começa sem porte, que é obrigatório; nascimento no futuro é recusado; a raça só aparece depois da espécie e é limpa se a espécie mudar; comissões marcadas por padrão aparecem só com o nome (sem valor). Espécie e raça novas não são criadas nesta tela (ficam para a tela de preços e raças, T08). Salvar o pet e as comissões padrão são duas gravações separadas: se a segunda falhar, o pet fica salvo e a tela mostra o erro.
+Alternativa: função do banco única para pet + comissões (atômica), como a do cliente.
+Se estiver errado: textos e regras em web/src/lib/pets.ts e web/src/componentes/PetForm.tsx.
+Arquivos: web/src/lib/pets.ts, web/src/dados/pets.ts, web/src/componentes/PetForm.tsx, web/src/paginas/ClienteEditar.tsx
+Situação: aguardando Thábata
+
 ## D-006 · B · 2026-12-03 · T06 Cadastro de cliente e condomínio
 Dúvida: (1) o cadastro deve exigir alguém em cada papel (paga, agenda, leva e busca)? (2) como chamar as formas de cobrança na tela? (3) a tarefa pedia conferir contra o banco local, mas o Supabase local não sobe nas sessões na nuvem.
 Escolhi: (1) sim, o cliente só salva com pelo menos um contato em cada papel (um contato pode ter os três). Ao marcar o papel, o primeiro vira principal sozinho; a escolha de outro principal aparece só quando há mais de um no papel. (2) "Mensal (fatura)" para `plano` e "No dia" para `na_hora`. (3) Cliente e contatos são salvos por uma função do banco (`salvar_cliente`, uma transação só), testada no pgTAP; as telas foram testadas com o banco simulado. Vale você abrir a tela de Clientes depois da publicação e cadastrar um cliente de teste.

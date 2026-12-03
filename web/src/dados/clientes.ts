@@ -1,0 +1,124 @@
+import { supabase } from '../lib/supabase'
+import type { Contato, QuemE } from '../lib/contatos'
+
+function banco() {
+  if (!supabase) throw new Error('O sistema ainda não está ligado ao banco.')
+  return supabase
+}
+
+/** Mensagem em português para erros do banco. */
+export function mensagemErro(e: { code?: string; message?: string } | null): string {
+  if (!e) return 'Erro desconhecido.'
+  if (e.code === '23505') return 'Já existe um cadastro com esses dados.'
+  if (e.code === '23514') return 'Algum campo obrigatório ficou vazio ou num formato inválido (confira o CEP).'
+  if (e.code === '42501') return 'Você não tem permissão para isso.'
+  return e.message ?? 'Erro ao salvar.'
+}
+
+// ---------------------------------------------------------------- condomínios
+export type Condominio = {
+  id: string
+  nome: string
+  cep: string | null
+  rua: string | null
+  numero: string | null
+  bairro: string | null
+  cidade: string | null
+  completar_endereco: boolean
+}
+
+export async function listarCondominios(): Promise<Condominio[]> {
+  const { data, error } = await banco()
+    .from('condominio')
+    .select('id, nome, cep, rua, numero, bairro, cidade, completar_endereco')
+    .order('nome')
+  if (error) throw new Error(mensagemErro(error))
+  return data as Condominio[]
+}
+
+export async function salvarCondominio(c: Omit<Condominio, 'id' | 'completar_endereco'> & { id?: string }) {
+  const { id, ...campos } = c
+  const consulta = id
+    ? banco().from('condominio').update(campos).eq('id', id).select('id').single()
+    : banco().from('condominio').insert(campos).select('id').single()
+  const { data, error } = await consulta
+  if (error) throw new Error(mensagemErro(error))
+  return (data as { id: string }).id
+}
+
+// ---------------------------------------------------------------- clientes
+export type FormaCobranca = 'plano' | 'na_hora'
+
+export type ClienteResumo = {
+  id: string
+  nome: string
+  torre: string | null
+  apto: string | null
+  bairro: string | null
+  ativo: boolean
+  completar_endereco: boolean
+  condominio: { nome: string; bairro: string | null } | null
+}
+
+export async function listarClientes(): Promise<ClienteResumo[]> {
+  const { data, error } = await banco()
+    .from('cliente')
+    .select('id, nome, torre, apto, bairro, ativo, completar_endereco, condominio(nome, bairro)')
+    .order('nome')
+  if (error) throw new Error(mensagemErro(error))
+  return data as unknown as ClienteResumo[]
+}
+
+export type Cliente = {
+  id?: string
+  nome: string
+  condominio_id: string | null
+  torre: string | null
+  apto: string | null
+  cep: string | null
+  rua: string | null
+  numero: string | null
+  bairro: string | null
+  cidade: string | null
+  restricao_horario: string | null
+  recado_equipe: string | null
+  forma_cobranca: FormaCobranca
+  cliente_desde: string | null
+  ativo: boolean
+}
+
+type ContatoBanco = Omit<Contato, 'chave'> & { id: string; quem_e: QuemE | null }
+
+export async function buscarCliente(id: string): Promise<{ cliente: Cliente; contatos: Contato[] }> {
+  const { data, error } = await banco()
+    .from('cliente')
+    .select(
+      `id, nome, condominio_id, torre, apto, cep, rua, numero, bairro, cidade, restricao_horario,
+       recado_equipe, forma_cobranca, cliente_desde, ativo,
+       contato(id, nome, whatsapp, quem_e, paga, agenda, leva_busca, principal_paga, principal_agenda, principal_leva_busca, created_at)`,
+    )
+    .eq('id', id)
+    .single()
+  if (error) throw new Error(mensagemErro(error))
+  const { contato, ...cliente } = data as Cliente & { contato: (ContatoBanco & { created_at: string })[] }
+  const contatos = [...contato]
+    .sort((a, b) => a.created_at.localeCompare(b.created_at))
+    .map(({ created_at: _ignorado, ...c }) => ({ ...c, chave: c.id }))
+  return { cliente, contatos }
+}
+
+export async function salvarCliente(cliente: Cliente, contatos: Contato[]): Promise<string> {
+  const lista = contatos.map(({ chave: _chave, ...c }) => c)
+  const { data, error } = await banco().rpc('salvar_cliente', { p_cliente: cliente, p_contatos: lista })
+  if (error) throw new Error(mensagemErro(error))
+  return data as string
+}
+
+/** "Cond. Bosque · Torre 1, apto 12 · Centro" ou o bairro da casa. */
+export function descreverLocal(c: Pick<ClienteResumo, 'torre' | 'apto' | 'bairro' | 'condominio'>): string {
+  if (c.condominio) {
+    const unidade = [c.torre && `Torre ${c.torre}`, c.apto && `apto ${c.apto}`].filter(Boolean).join(', ')
+    return [c.condominio.nome, unidade, c.condominio.bairro].filter(Boolean).join(' · ')
+  }
+  return c.bairro ?? 'Casa'
+}

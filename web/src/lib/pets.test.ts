@@ -1,0 +1,55 @@
+import { describe, expect, it } from 'vitest'
+import { porteAoTrocarRaca, porteSugerido, racaAoTrocarEspecie, racasDaEspecie, validarPet } from './pets'
+
+const racas = [
+  { id: 'r1', especie_id: 'cao', nome: 'Poodle', porte_padrao: 'P' as const },
+  { id: 'r2', especie_id: 'cao', nome: 'Vira-lata', porte_padrao: null },
+  { id: 'r3', especie_id: 'gato', nome: 'Siamês', porte_padrao: 'P' as const },
+]
+
+describe('porteSugerido', () => {
+  it('usa o porte-padrão da raça', () => expect(porteSugerido(racas[0])).toBe('P'))
+  it('é null sem porte-padrão ou sem raça', () => {
+    expect(porteSugerido(racas[1])).toBeNull()
+    expect(porteSugerido(null)).toBeNull()
+  })
+})
+
+describe('porteAoTrocarRaca', () => {
+  it('sugere o porte da nova raça', () => {
+    expect(porteAoTrocarRaca(racas[0], 'G')).toEqual({ porte: 'P', sugerido: true })
+  })
+  it('mantém o porte atual quando a raça não tem porte-padrão', () => {
+    expect(porteAoTrocarRaca(racas[1], 'G')).toEqual({ porte: 'G', sugerido: false })
+  })
+  it('mantém o porte atual ao limpar a raça', () => {
+    expect(porteAoTrocarRaca(null, 'M')).toEqual({ porte: 'M', sugerido: false })
+  })
+})
+
+describe('raças e espécie', () => {
+  it('filtra as raças pela espécie', () => {
+    expect(racasDaEspecie(racas, 'cao').map((r) => r.id)).toEqual(['r1', 'r2'])
+    expect(racasDaEspecie(racas, null)).toEqual([])
+  })
+  it('trocar a espécie limpa a raça de outra espécie', () => {
+    expect(racaAoTrocarEspecie(racas, 'r1', 'gato')).toBeNull()
+    expect(racaAoTrocarEspecie(racas, 'r1', 'cao')).toBe('r1')
+    expect(racaAoTrocarEspecie(racas, null, 'cao')).toBeNull()
+  })
+})
+
+describe('validarPet', () => {
+  const agora = new Date(2026, 11, 3)
+  const ok = { nome: 'Thor', especie_id: 'cao', porte: 'M' as const, nascimento: null }
+  it('aceita pet completo', () => expect(validarPet(ok, agora)).toEqual([]))
+  it('exige nome, espécie e porte', () => {
+    expect(validarPet({ nome: '  ', especie_id: null, porte: null, nascimento: null }, agora)).toEqual([
+      'Informe o nome do pet.', 'Escolha a espécie do pet.', 'Escolha o porte do pet (P, M ou G).',
+    ])
+  })
+  it('recusa nascimento no futuro, aceita hoje', () => {
+    expect(validarPet({ ...ok, nascimento: '2026-12-04' }, agora)).toEqual(['A data de nascimento não pode ser no futuro.'])
+    expect(validarPet({ ...ok, nascimento: '2026-12-03' }, agora)).toEqual([])
+  })
+})

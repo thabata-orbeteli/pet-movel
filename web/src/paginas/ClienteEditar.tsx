@@ -5,8 +5,10 @@ import CampoCep from '../componentes/CampoCep'
 import CampoWhatsApp from '../componentes/CampoWhatsApp'
 import { useCarregar } from '../componentes/Carregavel'
 import CondominioForm from '../componentes/CondominioForm'
+import PetForm from '../componentes/PetForm'
 import ListaBusca from '../componentes/ListaBusca'
 import { buscarCliente, listarCondominios, salvarCliente, type Cliente } from '../dados/clientes'
+import { listarEspecies, listarPets, listarRacas, listarTiposComissao, type PetComComissoes } from '../dados/pets'
 import {
   PAPEIS, QUEM_E, ajustarPrincipais, contatoVazio, tornarPrincipal, validarCliente,
   type Contato, type Papel, type QuemE,
@@ -33,6 +35,58 @@ function Texto({ rotulo, valor, onChange, ...resto }: {
       {rotulo}
       <input className="campo" value={valor ?? ''} onChange={(e) => onChange(e.target.value || null)} {...resto} />
     </label>
+  )
+}
+
+function SecaoPets({ clienteId }: { clienteId: string }) {
+  const pets = useCarregar(() => listarPets(clienteId))
+  const especies = useCarregar(listarEspecies)
+  const racas = useCarregar(listarRacas)
+  const tipos = useCarregar(listarTiposComissao)
+  // undefined = formulário fechado; null = pet novo; objeto = editando
+  const [editando, setEditando] = useState<PetComComissoes | null | undefined>(undefined)
+
+  const nomeRaca = (id: string | null) => racas.dados?.find((r) => r.id === id)?.nome
+  const erro = pets.erro ?? especies.erro ?? racas.erro ?? tipos.erro
+  const pronto = especies.dados && racas.dados && tipos.dados
+
+  return (
+    <section className="bg-white rounded-2xl border border-borda p-4 flex flex-col gap-3 mt-4" aria-labelledby="titulo-pets">
+      <h2 id="titulo-pets" className="text-xl font-bold">Pets</h2>
+      {erro && <p role="alert" className="rounded-xl bg-aviso p-3 text-erro">{erro}</p>}
+      {pets.dados?.length === 0 && editando === undefined && <p className="text-suave">Nenhum pet cadastrado ainda.</p>}
+      <ul className="flex flex-col gap-2">
+        {pets.dados?.map((p) => (
+          <li key={p.id}>
+            <button type="button" onClick={() => setEditando(p)}
+              className="w-full min-h-11 text-left rounded-xl border border-borda px-3 py-2 bg-fundo">
+              <span className="font-semibold">
+                {[p.nome, nomeRaca(p.raca_id), `porte ${p.porte}`].filter(Boolean).join(' · ')}
+              </span>
+              {!p.ativo && <span className="ml-2 rounded-lg bg-aviso px-2 text-sm">inativo</span>}
+              {p.observacoes && <span className="block text-sm text-suave">{p.observacoes}</span>}
+            </button>
+          </li>
+        ))}
+      </ul>
+      {editando !== undefined && pronto && (
+        <PetForm
+          key={editando?.id ?? 'novo'}
+          clienteId={clienteId}
+          pet={editando ?? undefined}
+          especies={especies.dados!}
+          racas={racas.dados!}
+          tiposComissao={tipos.dados!}
+          onSalvo={() => { setEditando(undefined); pets.recarregar() }}
+          onCancelar={() => setEditando(undefined)}
+        />
+      )}
+      {editando === undefined && (
+        <Botao variante="secundario" className="self-start" disabled={!pronto} onClick={() => setEditando(null)}>
+          + Adicionar pet
+        </Botao>
+      )}
+    </section>
   )
 }
 
@@ -270,6 +324,10 @@ export default function ClienteEditar() {
           <Botao type="submit" disabled={salvando}>{salvando ? 'Salvando…' : 'Salvar cliente'}</Botao>
         </div>
       </form>
+
+      {id ? <SecaoPets clienteId={id} /> : (
+        <p className="mt-4 text-suave">Salve o cliente para cadastrar os pets.</p>
+      )}
     </main>
   )
 }
