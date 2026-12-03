@@ -15,6 +15,7 @@ import PrestadorEditar from './paginas/PrestadorEditar'
 import Prestadores from './paginas/Prestadores'
 import VanCaixa from './paginas/VanCaixa'
 import VanDia from './paginas/VanDia'
+import VanPonto from './paginas/VanPonto'
 import Entrar from './paginas/Entrar'
 
 export function Rotas() {
@@ -44,6 +45,7 @@ export function Rotas() {
         <Route element={<LayoutVan />}>
           <Route path="/van" element={<VanDia />} />
           <Route path="/van/caixa" element={<VanCaixa />} />
+          <Route path="/van/ponto" element={<VanPonto />} />
         </Route>
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

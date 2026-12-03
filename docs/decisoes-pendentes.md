@@ -145,6 +145,14 @@ Situação: aguardando Thábata
 
 ## Nível B
 
+## D-046 · B · 2026-12-03 · T37 Tela "Ponto" na van
+Dúvida: detalhes da tela do ponto.
+Escolhi: aba "Ponto" no app da van. Quem está na escala da van e recebe por hora já vem escolhido (dá para trocar; se não estiver na escala, a tela avisa que o Carlos será avisado). Quatro botões grandes (Entrada, Saí para o almoço, Voltei do almoço, Saída) com a hora de cada um; o próximo esperado fica amarelo e os já marcados ficam travados. "Trabalhado hoje (até agora)" com o almoço marcado; sem sinal, o toque aparece na hora com "a enviar". Nenhum valor em dinheiro.
+Alternativa: deixar remarcar um botão (o banco não troca a hora; o Carlos corrige).
+Se estiver errado: ajuste de tela.
+Arquivos: web/src/paginas/VanPonto.tsx, web/src/lib/ponto.ts, web/src/dados/ponto.ts
+Situação: aguardando Thábata
+
 ## D-044 · B · 2026-12-03 · T35 Caixas do dia (Carlos)
 Dúvida: o que a tela "Caixas do dia" faz agora.
 Escolhi: nova aba "Caixas": escolhe o dia e mostra, por van, emergência, recebido, gasto, vales, saldo calculado e cada movimento com hora ("Ver cupom" abre a foto por um link de 1 hora). "Conferir e fechar" pede o dinheiro contado (já vem com o calculado), a reposição da emergência e uma observação, e mostra a diferença antes de fechar; fechado, aparece o contado, a diferença e a reposição. "Dar baixa" na fatura fica para a etapa 4 (a fatura ainda não existe): o recebimento de fatura aparece no caixa e o Carlos confere lá.

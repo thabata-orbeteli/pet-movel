@@ -1,0 +1,96 @@
+import { useCallback, useEffect, useState } from 'react'
+import ListaBusca from '../componentes/ListaBusca'
+import { carregarPonto, type DadosPonto } from '../dados/ponto'
+import { filaDaVan, type Acao } from '../lib/fila'
+import {
+  NOME_PONTO, ORDEM_PONTO, formatarDuracao, juntarPendentes, minutosTrabalhados, proximaMarcacao, type TipoPonto,
+} from '../lib/ponto'
+import { horaCurta } from '../lib/van'
+
+const BOTAO = 'min-h-14 px-4 inline-flex items-center justify-between rounded-xl font-bold text-lg'
+
+export default function VanPonto() {
+  const [dados, setDados] = useState<DadosPonto | null>(null)
+  const [erro, setErro] = useState<string | null>(null)
+  const [pessoa, setPessoa] = useState<string | null>(null)
+  const [pendentes, setPendentes] = useState<Acao[]>([])
+  const [agora, setAgora] = useState(() => Date.now())
+
+  const carregar = useCallback(async () => {
+    try {
+      setDados(await carregarPonto())
+      setErro(null)
+    } catch (e) {
+      setErro((e as Error).message)
+    }
+  }, [])
+  useEffect(() => { void carregar() }, [carregar])
+  useEffect(() => {
+    const t = setInterval(() => setAgora(Date.now()), 60_000)
+    return () => clearInterval(t)
+  }, [])
+  useEffect(() => {
+    const fila = filaDaVan()
+    if (!fila) return
+    const parar = fila.aoMudar(setPendentes)
+    const pararEntregas = fila.aoEntregar((a) => { if (a.funcao === 'bater_ponto') void carregar() })
+    void fila.listar().then(setPendentes)
+    const desligar = fila.ligar()
+    return () => { parar(); pararEntregas(); desligar() }
+  }, [carregar])
+
+  const escolhida = pessoa ?? dados?.pessoas.find((p) => p.na_escala)?.id ?? (dados?.pessoas.length === 1 ? dados.pessoas[0].id : null)
+  const nome = dados?.pessoas.find((p) => p.id === escolhida)?.nome
+  const foraDaEscala = !!escolhida && !dados?.pessoas.find((p) => p.id === escolhida)?.na_escala
+  const pendPonto = pendentes.filter((p) => p.funcao === 'bater_ponto')
+  const dia = escolhida ? juntarPendentes(dados?.hoje[escolhida] ?? null, pendPonto, escolhida) : null
+  const conta = dia ? minutosTrabalhados(dia, agora) : null
+  const prox = dia ? proximaMarcacao(dia) : null
+
+  async function marcar(tipo: TipoPonto) {
+    const fila = filaDaVan()
+    if (!fila || !escolhida) { setErro('Não foi possível guardar neste celular.'); return }
+    try {
+      await fila.adicionar('bater_ponto', (id, hora) => ({ p_id: id, p_prestador: escolhida, p_tipo: tipo, p_hora_celular: hora }))
+      setErro(null)
+      void fila.processar()
+    } catch {
+      setErro('Não foi possível guardar neste celular. Tente de novo.')
+    }
+  }
+
+  return (
+    <main className="p-4 flex flex-col gap-3 max-w-xl w-full mx-auto">
+      <h1 className="font-titulo font-bold text-2xl uppercase">Ponto{nome ? ` do ${nome}` : ''}</h1>
+      {erro && <p role="alert" className="text-erro font-bold">{erro}</p>}
+      {dados && dados.pessoas.length === 0 && <p>Ninguém desta empresa marca ponto por hora.</p>}
+      {dados && dados.pessoas.length > 0 && (
+        <ListaBusca rotulo="Quem está marcando" opcoes={dados.pessoas.map((p) => ({ valor: p.id, rotulo: p.nome, detalhe: p.na_escala ? 'na escala desta van' : undefined }))}
+          valor={escolhida} onChange={setPessoa} obrigatorio />
+      )}
+      {foraDaEscala && <p className="text-sm font-bold">Não está na escala desta van hoje: o Carlos vai ser avisado.</p>}
+
+      {dia && conta && (
+        <>
+          <section aria-label="Trabalhado hoje" className="rounded-xl bg-escuro text-white p-4">
+            <p className="text-sm">Trabalhado hoje{conta.ateAgora ? ' até agora' : ''}</p>
+            <p className="font-titulo font-bold text-4xl text-amarelo">{conta.minutos === null ? '—' : formatarDuracao(conta.minutos)}</p>
+            {conta.almoco !== null && <p className="text-sm">Almoço de {conta.almoco} min</p>}
+          </section>
+          <div className="flex flex-col gap-2">
+            {ORDEM_PONTO.map((t) => (
+              <button key={t} type="button" disabled={!!dia[t]} onClick={() => void marcar(t)}
+                className={`${BOTAO} ${dia[t] ? 'bg-fundo text-suave border border-borda' : t === prox ? 'bg-amarelo text-escuro' : 'bg-white border-2 border-escuro'}`}>
+                <span>{NOME_PONTO[t]}</span>
+                <span>{dia[t] ? horaCurta(dia[t]) : '—'}{pendPonto.some((p) => p.args.p_prestador === escolhida && p.args.p_tipo === t) ? ' · a enviar' : ''}</span>
+              </button>
+            ))}
+          </div>
+          <p className="text-sm text-suave">
+            Da entrada à saída, menos o almoço marcado. Se esquecer de marcar o almoço, desconta 1 hora. A hora é a do toque; o Carlos pode corrigir depois.
+          </p>
+        </>
+      )}
+    </main>
+  )
+}
