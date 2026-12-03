@@ -1,7 +1,6 @@
 import { mensagemErro } from '../lib/erros'
 import type { FrequenciaFixa, Quinzena } from '../lib/encaixe'
 import { supabase } from '../lib/supabase'
-import { criarAvulso } from './planejamento'
 
 function banco() {
   if (!supabase) throw new Error('O sistema ainda não está ligado ao banco.')
@@ -63,16 +62,12 @@ export type EncaixeUmaVez = {
   itens: Itens
 }
 
-/** Vira atendimento (origem "encaixe") no fim da lista da van. Devolve o id do atendimento. */
+/** Vira atendimento (origem "encaixe") no fim da lista da van e o pedido fica encaixado. Devolve o id do atendimento. */
 export async function encaixarUmaVez(pedido: { id: string; cliente_id: string }, e: EncaixeUmaVez): Promise<string> {
-  const b = banco()
-  const atendimentoId = await criarAvulso({ ...e, cliente_id: pedido.cliente_id, origem: 'encaixe' })
-  const r = await b.from('pedido_encaixe').update({ situacao: 'encaixado', atendimento_id: atendimentoId }).eq('id', pedido.id)
-  if (r.error) {
-    await b.from('atendimento').delete().eq('id', atendimentoId) // os itens saem junto (cascade)
-    throw new Error(mensagemErro(r.error))
-  }
-  return atendimentoId
+  const { itens, ...dados } = e
+  return ok<string>(
+    await banco().rpc('encaixar_pedido', { p_pedido: pedido.id, p_tipo: 'unica', p_dados: dados, p_itens: itens }),
+  )
 }
 
 export type EncaixeFixo = {
@@ -88,25 +83,10 @@ export type EncaixeFixo = {
   itens: Itens
 }
 
-/** Vira recorrência a partir de uma data, gera os dias e marca o pedido. Devolve o id da recorrência. */
+/** Vira posição fixa a partir de uma data (dias já projetados) e o pedido fica encaixado. Devolve o id da recorrência. */
 export async function encaixarFixo(pedido: { id: string; cliente_id: string }, e: EncaixeFixo): Promise<string> {
-  const b = banco()
-  const { itens, ...campos } = e
-  const { id } = ok<{ id: string }>(
-    await b.from('recorrencia').insert({ ...campos, cliente_id: pedido.cliente_id }).select('id').single(),
+  const { itens, ...dados } = e
+  return ok<string>(
+    await banco().rpc('encaixar_pedido', { p_pedido: pedido.id, p_tipo: 'fixo', p_dados: dados, p_itens: itens }),
   )
-  const desfazer = async () => {
-    await b.from('atendimento').delete().eq('recorrencia_id', id)
-    await b.from('recorrencia').delete().eq('id', id) // os itens saem junto (cascade)
-  }
-  try {
-    const unicos = [...new Map(itens.map((i) => [`${i.pet_id}|${i.servico_id}`, i])).values()]
-    ok(await b.from('recorrencia_item').insert(unicos.map((i) => ({ ...i, recorrencia_id: id }))))
-    ok(await b.rpc('projetar_agenda', { p_ate: null, p_recorrencia: id }))
-    ok(await b.from('pedido_encaixe').update({ situacao: 'encaixado', recorrencia_id: id }).eq('id', pedido.id))
-  } catch (x) {
-    await desfazer()
-    throw x
-  }
-  return id
 }

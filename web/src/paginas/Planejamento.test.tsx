@@ -167,7 +167,7 @@ describe('Planejamento', () => {
     const van1 = await screen.findByRole('region', { name: 'Van 1' })
     await u.click(within(van1).getByRole('combobox', { name: 'Banho e tosa' }))
     await u.click(within(van1).getByRole('option', { name: /Angélica/ }))
-    await waitFor(() => expect(m.salvarEscala).toHaveBeenCalledWith(DATA, 'v1', 'banho', 'p4', expect.any(Array), expect.any(Array)))
+    await waitFor(() => expect(m.salvarEscala).toHaveBeenCalledWith(DATA, 'v1', 'banho', 'p4'))
   })
 })
 

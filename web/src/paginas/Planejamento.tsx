@@ -454,7 +454,7 @@ export default function Planejamento() {
                 lista={atendimentos}
                 acoes={acoes}
                 onTrocarEscala={(papel, prestador) =>
-                  void agir(() => salvarEscala(data, van.id, papel, prestador, doDia.escala, doDia.prestadores))
+                  void agir(() => salvarEscala(data, van.id, papel, prestador))
                 }
               />
             ))}

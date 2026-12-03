@@ -4,7 +4,6 @@ import { mensagemErro } from '../lib/erros'
 import type {
   AtendimentoDia, DisponibilidadeDia, EscalaDia, FeriadoDia, Frequencia, Papel, PrestadorDia, Van,
 } from '../lib/planejamento'
-import { papelDaFuncao } from '../lib/planejamento'
 
 function banco() {
   if (!supabase) throw new Error('O sistema ainda não está ligado ao banco.')
@@ -105,49 +104,19 @@ export type NovoAvulso = {
   origem?: 'manual' | 'encaixe'
 }
 
-/** Atendimento avulso no fim da lista da van. */
+/** Atendimento avulso no fim da lista da van (uma transação só no banco). */
 export async function criarAvulso(n: NovoAvulso): Promise<string> {
-  const b = banco()
-  const ultimo = ok<{ ordem: number }[]>(
-    await b.from('atendimento').select('ordem').eq('data', n.data).eq('van_id', n.van_id).order('ordem', { ascending: false }).limit(1),
-  )
   const { itens, origem = 'manual', ...campos } = n
-  const { id } = ok<{ id: string }>(
-    await b.from('atendimento').insert({ ...campos, origem, ordem: (ultimo[0]?.ordem ?? 0) + 1 }).select('id').single(),
-  )
-  // itens repetidos (mesmo pet e serviço) entram uma vez só
-  const unicos = [...new Map(itens.map((i) => [`${i.pet_id}|${i.servico_id}`, i])).values()]
-  const r = await b.from('atendimento_item').insert(unicos.map((i) => ({ ...i, atendimento_id: id, origem: 'agendado' })))
-  if (r.error) {
-    // acabou de nascer e ficou sem itens: desfaz para não sobrar um atendimento vazio
-    await b.from('atendimento').delete().eq('id', id)
-    throw new Error(mensagemErro(r.error))
-  }
-  return id
+  return ok<string>(await banco().rpc('criar_atendimento', { p_dados: { ...campos, origem }, p_itens: itens }))
 }
 
 /**
  * Troca quem está num lugar da escala (motorista ou banho e tosa) daquele dia e van.
  * `prestadorId` nulo tira a pessoa. Se ela estava em outra van no dia, sai de lá.
- * Trocar a pessoa apaga a confirmação da van (ela confirma de novo).
+ * Trocar a pessoa apaga a confirmação da van (ela confirma de novo). Uma transação só no banco.
  */
-export async function salvarEscala(data: string, vanId: string, papel: Papel, prestadorId: string | null, escala: EscalaDia[], prestadores: PrestadorDia[]) {
-  const b = banco()
-  const atual = escala.find((s) => s.van_id === vanId && papelDaFuncao(s.funcao) === papel)
-  if (atual?.prestador_id === prestadorId) return
-  if (!prestadorId) {
-    if (atual) ok(await b.from('escala').delete().eq('id', atual.id))
-    return
-  }
-  const pessoa = prestadores.find((p) => p.id === prestadorId)
-  if (!pessoa) throw new Error('Pessoa não encontrada.')
-  const funcao = papel === 'motorista' ? 'motorista' : pessoa.funcao === 'motorista' ? 'banhista' : pessoa.funcao
-  ok(await b.from('escala').delete().eq('data', data).eq('prestador_id', prestadorId))
-  if (atual) {
-    ok(await b.from('escala').update({ prestador_id: prestadorId, funcao, confirmado_em: null }).eq('id', atual.id))
-  } else {
-    ok(await b.from('escala').insert({ data, van_id: vanId, prestador_id: prestadorId, funcao }))
-  }
+export async function salvarEscala(data: string, vanId: string, papel: Papel, prestadorId: string | null) {
+  ok(await banco().rpc('salvar_escala', { p_data: data, p_van: vanId, p_papel: papel, p_prestador: prestadorId }))
 }
 
 // ---------------------------------------------------------------- avulso: cadastros
