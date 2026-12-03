@@ -15,13 +15,15 @@ grant usage on schema teste to anon, authenticated;
 create table teste.lista (grupo text, tabela text);
 insert into teste.lista values
   ('van_le', 'empresa'), ('van_le', 'usuario'), ('van_le', 'van'), ('van_le', 'condominio'),
-  ('van_le', 'cliente'), ('van_le', 'contato'), ('van_le', 'especie'), ('van_le', 'raca'),
+  ('van_le', 'cliente'), ('van_nao_le', 'contato'), ('van_le', 'especie'), ('van_le', 'raca'),
   ('van_le', 'servico'), ('van_le', 'pet'), ('van_le', 'feriado'), ('van_le', 'categoria_gasto'),
   ('van_nao_le', 'tipo_comissao'), ('van_nao_le', 'prestador'), ('van_nao_le', 'prestador_valor'),
   ('van_nao_le', 'prestador_comissao'), ('van_nao_le', 'disponibilidade'), ('van_nao_le', 'tabela_preco'),
   ('van_nao_le', 'preco_servico'), ('van_nao_le', 'preco_raca'), ('van_nao_le', 'preco_cliente'),
   ('van_nao_le', 'pet_comissao_padrao'), ('van_nao_le', 'mes_financeiro'),
-  ('van_nao_le', 'mes_financeiro_van'), ('van_nao_le', 'log_alteracao');
+  ('van_nao_le', 'mes_financeiro_van'), ('van_nao_le', 'log_alteracao'),
+  ('van_le', 'atendimento'), ('van_le', 'atendimento_item'), ('van_le', 'escala'),
+  ('van_nao_le', 'recorrencia'), ('van_nao_le', 'recorrencia_item'), ('van_nao_le', 'pedido_encaixe');
 grant select on teste.lista to anon, authenticated;
 
 -- Conta linhas visíveis para o papel atual (security invoker: respeita RLS)
@@ -118,6 +120,27 @@ values ('e0000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000
 insert into mes_financeiro_van (empresa_id, mes_financeiro_id, van_id, faturamento_referencia)
 select empresa_id, 'e0000000-0000-0000-0000-000000000001', id, 1000 from van
 where empresa_id = '00000000-0000-0000-0000-000000000001' and nome = 'Van 1';
+
+-- Agenda: a van tem um atendimento hoje com o Pet A; recorrência e pedido só o admin vê
+insert into atendimento (id, empresa_id, data, van_id, cliente_id)
+select 'a2000000-0000-0000-0000-000000000001', empresa_id, priv.hoje(), id, 'c1000000-0000-0000-0000-000000000001'
+from van where empresa_id = '00000000-0000-0000-0000-000000000001' and nome = 'Van 1';
+insert into atendimento_item (empresa_id, atendimento_id, pet_id, servico_id)
+select empresa_id, 'a2000000-0000-0000-0000-000000000001', 'b0000000-0000-0000-0000-000000000001', id
+from servico where empresa_id = '00000000-0000-0000-0000-000000000001' and nome = 'Banho';
+insert into escala (empresa_id, data, van_id, prestador_id, funcao)
+select v.empresa_id, priv.hoje(), v.id, p.id, p.funcao
+from van v join prestador p on p.empresa_id = v.empresa_id and p.ativo
+where v.empresa_id = '00000000-0000-0000-0000-000000000001' and v.nome = 'Van 1' order by p.nome limit 1;
+insert into recorrencia (empresa_id, cliente_id, frequencia, dia_semana, van_id, vigencia_inicio)
+select empresa_id, 'c1000000-0000-0000-0000-000000000001', 'semanal', 2, id, '2026-01-01'
+from van where empresa_id = '00000000-0000-0000-0000-000000000001' and nome = 'Van 1';
+insert into recorrencia_item (empresa_id, recorrencia_id, pet_id, servico_id)
+select r.empresa_id, r.id, 'b0000000-0000-0000-0000-000000000001', s.id
+from recorrencia r join servico s on s.empresa_id = r.empresa_id and s.nome = 'Banho'
+where r.cliente_id = 'c1000000-0000-0000-0000-000000000001';
+insert into pedido_encaixe (empresa_id, cliente_id, pedido)
+values ('00000000-0000-0000-0000-000000000001', 'c1000000-0000-0000-0000-000000000001', 'Encaixar na sexta');
 
 -- Empresa B: alguns registros para conferir que ficam invisíveis
 insert into cliente (empresa_id, nome, cep) values ('00000000-0000-0000-0000-00000000000b', 'Cliente B', '01001000');

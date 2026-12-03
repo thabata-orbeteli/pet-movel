@@ -11,7 +11,10 @@ insert into auth.sessions (id, user_id) values ('e0000000-0000-0000-0000-0000000
 insert into usuario (id, empresa_id, login, nome, perfil, van_id)
 select 'a0000000-0000-0000-0000-000000000002', empresa_id, 'VAN 01', 'Van 1', 'van', id
 from van where empresa_id = '00000000-0000-0000-0000-000000000001' and nome = 'Van 1';
-insert into cliente (empresa_id, nome, cep) values ('00000000-0000-0000-0000-000000000001', 'Cliente', '09010000');
+insert into cliente (id, empresa_id, nome, cep) values ('c1000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000001', 'Cliente', '09010000');
+insert into atendimento (empresa_id, data, van_id, cliente_id)
+select empresa_id, priv.hoje(), id, 'c1000000-0000-0000-0000-000000000001'
+from van where empresa_id = '00000000-0000-0000-0000-000000000001' and nome = 'Van 1';
 
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000002","session_id":"e0000000-0000-0000-0000-000000000002"}';
