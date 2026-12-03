@@ -37,6 +37,8 @@ export type DadosSemana = {
   vales: ValeSemana[]
   /** quem pode receber comissão (banho e tosa) */
   banhoTosa: PessoaBanhoTosa[]
+  /** prestadores ativos (todas as funções), para lançar vale ou extra a quem ainda não está na semana */
+  ativos: { id: string; nome: string }[]
 }
 
 type LinhaComissao = Omit<ComissaoSemana, 'data' | 'cliente' | 'van' | 'pet' | 'tipo'> & {
@@ -64,7 +66,7 @@ export async function carregarSemana(semana: string): Promise<DadosSemana> {
       .eq('atendimento.situacao', 'finalizado').gte('atendimento.data', de).lte('atendimento.data', ate),
     b.from('vale').select('id, prestador_id, data, valor, origem, obs').is('apagado_em', null)
       .gte('data', de).lte('data', ate).order('data'),
-    b.from('prestador').select('id, nome, funcao, ativo').neq('funcao', 'motorista').order('nome'),
+    b.from('prestador').select('id, nome, funcao, ativo').order('nome').order('id'),
   ])
   const pagoPor: Record<string, string> = {}
   for (const l of ok(sp) as unknown as LinhaPago[]) if (l.pagador) pagoPor[l.prestador_id] = l.pagador.nome
@@ -74,7 +76,12 @@ export async function carregarSemana(semana: string): Promise<DadosSemana> {
     van: c.atendimento.van?.nome ?? '—', pet: c.pet?.nome ?? '—', tipo: c.tipo?.nome ?? '—',
   })).sort((a, b2) => a.data.localeCompare(b2.data) || a.cliente.localeCompare(b2.cliente))
   const vales = (ok(vl) as ValeSemana[]).map((v) => ({ ...v, valor: Number(v.valor) }))
-  return { resumo: ok(r) as ResumoSemana, pagoPor, comissoes, vales, banhoTosa: ok(pr) as PessoaBanhoTosa[] }
+  const prestadores = ok(pr) as (Omit<PessoaBanhoTosa, 'funcao'> & { funcao: PessoaBanhoTosa['funcao'] | 'motorista' })[]
+  return {
+    resumo: ok(r) as ResumoSemana, pagoPor, comissoes, vales,
+    banhoTosa: prestadores.filter((p): p is PessoaBanhoTosa => p.funcao !== 'motorista'),
+    ativos: prestadores.filter((p) => p.ativo).map((p) => ({ id: p.id, nome: p.nome })),
+  }
 }
 
 /** Quem recebe e quanto (0 = sem comissão); fica registrado e não muda com correção da escala. */

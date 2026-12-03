@@ -62,6 +62,7 @@ const banhoTosa: dados.PessoaBanhoTosa[] = [
 function dadosSemana(pessoas: LinhaSemana[], comissoes = [pendente, daAngelica]): dados.DadosSemana {
   return {
     resumo: resumo(pessoas), pagoPor: { l: 'Carlos' }, comissoes, banhoTosa,
+    ativos: [{ id: 'a', nome: 'Angélica' }, { id: 'j', nome: 'José Bispo' }, { id: 'l', nome: 'Leonardo' }, { id: 'm', nome: 'Márcia' }],
     vales: [{ id: 'v1', prestador_id: 'a', data: '2026-12-01', valor: 50, origem: 'caixa', obs: null }],
   }
 }
@@ -279,6 +280,43 @@ describe('comissões e vales na tela da semana (T60)', () => {
     await u.type(f.getByLabelText('Observação'), 'adiantamento')
     await u.click(f.getByRole('button', { name: 'Lançar vale' }))
     expect(d.lancarVale).toHaveBeenCalledWith('j', '2026-12-03', 50, 'adiantamento')
+  })
+
+  it('vale para quem ainda não está na semana: escolhe na lista, lança e a pessoa aparece (R53)', async () => {
+    const u = userEvent.setup()
+    abrir()
+    await u.click(await screen.findByRole('button', { name: '+ Vale ou extra para outra pessoa' }))
+    const s = within(screen.getByRole('region', { name: 'Vale ou extra para outra pessoa' }))
+    const busca = s.getByRole('combobox', { name: 'Pessoa' })
+    await u.click(busca)
+    // só quem não está na semana
+    expect(s.getAllByRole('option').map((o) => o.textContent)).toEqual(['Márcia'])
+    await u.type(busca, 'marc')
+    await u.click(s.getByRole('option', { name: 'Márcia' }))
+    await u.click(s.getByRole('button', { name: '+ Vale' }))
+    const f = within(s.getByRole('group', { name: 'Vale de Márcia' }))
+    await u.type(f.getByLabelText('Valor do vale'), '40')
+    const marcia = linha({ prestador_id: 'm', nome: 'Márcia', vales: 40, base: -40, total: -40 })
+    d.carregarSemana.mockResolvedValue(dadosSemana([angelica, jose, leonardo, marcia]))
+    await u.click(f.getByRole('button', { name: 'Lançar vale' }))
+    expect(d.lancarVale).toHaveBeenCalledWith('m', '2026-12-03', 40, '')
+    expect(await screen.findByRole('listitem', { name: 'Márcia' })).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Vale ou extra para outra pessoa' })).not.toBeInTheDocument()
+  })
+
+  it('extra para quem ainda não está na semana chama definir_extra (R53)', async () => {
+    const u = userEvent.setup()
+    abrir()
+    await u.click(await screen.findByRole('button', { name: '+ Vale ou extra para outra pessoa' }))
+    const s = within(screen.getByRole('region', { name: 'Vale ou extra para outra pessoa' }))
+    await u.click(s.getByRole('combobox', { name: 'Pessoa' }))
+    await u.click(s.getByRole('option', { name: 'Márcia' }))
+    await u.click(s.getByRole('button', { name: '+ Extra' }))
+    const f = within(s.getByRole('group', { name: 'Extra de Márcia' }))
+    await u.type(f.getByLabelText('Valor do extra'), '30')
+    await u.type(f.getByLabelText('Motivo'), 'cobriu folga')
+    await u.click(f.getByRole('button', { name: /Salvar/ }))
+    expect(d.definirExtra).toHaveBeenCalledWith('m', '2026-11-30', 30, 'cobriu folga')
   })
 
   it('apagar vale pede motivo', async () => {

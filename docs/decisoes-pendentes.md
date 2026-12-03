@@ -321,6 +321,14 @@ Situação: aguardando Thábata
 
 ## Nível B
 
+## D-084 · B · 2026-12-03 · R53 Vale ou extra para quem não está na semana
+Dúvida: quem aparece na lista do "+ Vale ou extra para outra pessoa"?
+Escolhi: todos os prestadores ativos (motoristas inclusive) que ainda não estão na semana; o botão fica abaixo da lista, também quando ninguém trabalhou. Depois de escolher a pessoa, "+ Vale" ou "+ Extra" abrem os mesmos formulários das linhas da semana.
+Alternativa: incluir inativos (para acertar com quem saiu) ou só banho e tosa.
+Se estiver errado: um filtro em `web/src/dados/semana.ts` (`ativos`).
+Arquivos: `web/src/paginas/PagamentoSemanal.tsx`, `web/src/dados/semana.ts`
+Situação: aguardando Thábata
+
 ## D-083 · B · 2026-12-03 · R51 Fatura com serviço sem preço na cobrança
 Dúvida: a fatura com serviço sem preço e "em aberto" zero (o único serviço do mês está sem preço) entra nas pendências ou some da cobrança, como as faturas pagas?
 Escolhi: entra nas pendências ("serviço sem preço: preencha o valor", com link para a fatura) sempre que ainda não foi enviada ou está para reenviar, mesmo com em aberto zero: o serviço sem preço pode ser justamente o que falta cobrar. "Enviei" recusa no banco enquanto houver serviço sem preço (migration 0054).

@@ -29,8 +29,10 @@ const comSinal = (v: number) => `${v < 0 ? '−' : '+'} ${formatarReais(Math.abs
 /** Semana em andamento: recarrega sozinha a cada minuto (PROVISÓRIA, D-075). */
 const RECARREGAR_MS = 60_000
 
+type Pessoa = Pick<LinhaSemana, 'prestador_id' | 'nome'>
+
 function FormExtra({ linha, aoSalvar, aoVoltar, semana }: {
-  linha: LinhaSemana; semana: string; aoSalvar: () => void; aoVoltar: () => void
+  linha: Pessoa & Partial<Pick<LinhaSemana, 'extra' | 'motivo_extra'>>; semana: string; aoSalvar: () => void; aoVoltar: () => void
 }) {
   const [valor, setValor] = useState<number | null>(linha.extra || null)
   const [motivo, setMotivo] = useState(linha.motivo_extra ?? '')
@@ -162,7 +164,7 @@ function ComissoesPendentes({ lista, banhoTosa, recarregar }: {
 }
 
 function FormVale({ linha, de, ate, aoSalvar, aoVoltar }: {
-  linha: LinhaSemana; de: string; ate: string; aoSalvar: () => void; aoVoltar: () => void
+  linha: Pessoa; de: string; ate: string; aoSalvar: () => void; aoVoltar: () => void
 }) {
   const hoje = hojeSP()
   const max = ate < hoje ? ate : hoje
@@ -423,6 +425,35 @@ function Linha({ l, semana, de, ate, pagoPor, comissoes, vales, banhoTosa, edita
   )
 }
 
+/** Vale ou extra para quem ainda não está na semana (R53): escolher a pessoa e depois o lançamento. */
+function OutraPessoa({ ativos, naSemana, semana, de, ate, aoSalvar, aoVoltar }: {
+  ativos: { id: string; nome: string }[]; naSemana: Set<string>; semana: string; de: string; ate: string
+  aoSalvar: () => void; aoVoltar: () => void
+}) {
+  const [pessoa, setPessoa] = useState<string | null>(null)
+  const [tipo, setTipo] = useState<'vale' | 'extra' | null>(null)
+  const opcoes = ativos.filter((p) => !naSemana.has(p.id)).map((p) => ({ valor: p.id, rotulo: p.nome }))
+  const escolhida = ativos.find((p) => p.id === pessoa)
+  const linha = escolhida ? { prestador_id: escolhida.id, nome: escolhida.nome } : null
+  return (
+    <section aria-label="Vale ou extra para outra pessoa" className="flex flex-col gap-2 rounded-2xl border border-borda bg-white p-4">
+      <h2 className="font-bold">Vale ou extra para outra pessoa</h2>
+      {opcoes.length === 0 ? <p className="text-suave">Todos os prestadores ativos já estão na semana.</p> : (
+        <ListaBusca rotulo="Pessoa" opcoes={opcoes} valor={pessoa} onChange={(v) => { setPessoa(v); setTipo(null) }} />
+      )}
+      {linha && !tipo && (
+        <div className="flex gap-2">
+          <Botao variante="secundario" onClick={() => setTipo('vale')}>+ Vale</Botao>
+          <Botao variante="secundario" onClick={() => setTipo('extra')}>+ Extra</Botao>
+        </div>
+      )}
+      {linha && tipo === 'vale' && <FormVale linha={linha} de={de} ate={ate} aoVoltar={() => setTipo(null)} aoSalvar={aoSalvar} />}
+      {linha && tipo === 'extra' && <FormExtra linha={linha} semana={semana} aoVoltar={() => setTipo(null)} aoSalvar={aoSalvar} />}
+      {!tipo && <Botao variante="secundario" className="self-start" onClick={aoVoltar}>Voltar</Botao>}
+    </section>
+  )
+}
+
 export default function PagamentoSemanal() {
   const atual = segundaDe(hojeSP())
   const [semana, setSemana] = useState(atual)
@@ -538,6 +569,15 @@ export default function PagamentoSemanal() {
             <ComissoesPendentes lista={pendentes} banhoTosa={dados.banhoTosa} recarregar={() => void carregar()} />
           )}
           {pessoas.length === 0 && <p className="text-suave">Ninguém trabalhou nesta semana.</p>}
+          {editando !== 'outra' && (
+            <Botao variante="secundario" className="self-start" onClick={() => setEditando('outra')}>
+              + Vale ou extra para outra pessoa
+            </Botao>
+          )}
+          {editando === 'outra' && (
+            <OutraPessoa ativos={dados.ativos} naSemana={new Set(pessoas.map((p) => p.prestador_id))} semana={r.semana}
+              de={r.de} ate={r.ate} aoVoltar={() => setEditando(null)} aoSalvar={() => { setEditando(null); void carregar() }} />
+          )}
           {pessoas.length > 0 && (
             <ul className="bg-white rounded-2xl border border-borda divide-y divide-borda">
               {pessoas.map((l) => (
