@@ -4,7 +4,7 @@ const rpc = vi.fn()
 const from = vi.fn()
 vi.mock('../lib/supabase', () => ({ supabase: { rpc: (...a: unknown[]) => rpc(...a), from: (...a: unknown[]) => from(...a) } }))
 
-const { criarAvulso, salvarEscala } = await import('./planejamento')
+const { criarAvulso, mudarSituacao, salvarEscala } = await import('./planejamento')
 const { encaixarFixo, encaixarUmaVez } = await import('./encaixe')
 
 const itens = [{ pet_id: 'p1', servico_id: 's1' }]
@@ -48,5 +48,18 @@ describe('gravações do planejamento: uma chamada só ao banco (R25)', () => {
       .rejects.toThrow('Este pedido já foi encaixado ou cancelado')
     expect(rpc).toHaveBeenCalledTimes(1)
     expect(from).not.toHaveBeenCalled()
+  })
+
+  it('cancelar e reativar pelas funções do banco (T24)', async () => {
+    await mudarSituacao('a1', 'cancelado')
+    expect(rpc).toHaveBeenLastCalledWith('cancelar_atendimento', { p_atendimento: 'a1' })
+    await mudarSituacao('a1', 'agendado')
+    expect(rpc).toHaveBeenLastCalledWith('reativar_atendimento', { p_atendimento: 'a1' })
+    expect(from).not.toHaveBeenCalled()
+  })
+
+  it('recusa do banco ao cancelar chega em português', async () => {
+    rpc.mockResolvedValue({ data: null, error: { code: '22023', message: 'Só dá para cancelar um atendimento que ainda não começou' } })
+    await expect(mudarSituacao('a1', 'cancelado')).rejects.toThrow('Só dá para cancelar um atendimento que ainda não começou')
   })
 })

@@ -54,7 +54,7 @@ reset role;
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000002","session_id":"e0000000-0000-0000-0000-000000000002"}';
 select throws_ok($$select mover_atendimento('a1000000-0000-0000-0000-000000000001', (select v1 from _v), 1)$$,
-  'P0002', null, 'a van não mexe no planejamento');
+  '42501', null, 'a van não mexe no planejamento');
 
 reset role;
 select * from finish();

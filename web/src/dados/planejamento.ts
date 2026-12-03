@@ -88,9 +88,10 @@ export async function editarAtendimento(id: string, mudancas: MudancasDia, itens
   ok(await banco().rpc('editar_atendimento', { p_atendimento: id, p_mudancas: mudancas, p_itens: itens }))
 }
 
-/** Cancelar o dia (nunca apagar) ou reativar. */
+/** Cancelar o dia (nunca apagar; só enquanto agendado) ou reativar, pelas funções do banco. */
 export async function mudarSituacao(id: string, situacao: 'cancelado' | 'agendado') {
-  ok(await banco().from('atendimento').update({ situacao }).eq('id', id))
+  const funcao = situacao === 'cancelado' ? 'cancelar_atendimento' : 'reativar_atendimento'
+  ok(await banco().rpc(funcao, { p_atendimento: id }))
 }
 
 export type NovoAvulso = {

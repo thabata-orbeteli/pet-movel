@@ -18,6 +18,8 @@ export function mensagemErro(e: ErroBanco, contexto?: ContextoErro): string {
   if (erroDeRede(e)) return 'Sem conexão com a internet. Tente de novo.'
   switch (e.code) {
     case '23505':
+      // gatilhos nossos (ex.: escala) levantam 23505 já em português; o do Postgres vem em inglês
+      if (e.message && !/duplicate key|violates|constraint/i.test(e.message)) return e.message.trim()
       return 'Já existe um cadastro com esses dados.'
     case '23514': {
       const base = 'Algum campo ficou vazio ou num formato inválido.'

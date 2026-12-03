@@ -4,6 +4,10 @@ import { mensagemErro } from './erros'
 describe('mensagemErro', () => {
   it('traduz os códigos conhecidos', () => {
     expect(mensagemErro({ code: '23505' })).toBe('Já existe um cadastro com esses dados.')
+    expect(mensagemErro({ code: '23505', message: 'duplicate key value violates unique constraint "x"' }))
+      .toBe('Já existe um cadastro com esses dados.')
+    expect(mensagemErro({ code: '23505', message: 'Esta van já tem motorista neste dia' }))
+      .toBe('Esta van já tem motorista neste dia')
     expect(mensagemErro({ code: '23503' })).toMatch(/ligado a outro cadastro/)
     expect(mensagemErro({ code: '42501' })).toBe('Você não tem permissão para isso.')
   })

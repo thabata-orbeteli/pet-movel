@@ -113,6 +113,14 @@ Situação: aguardando Thábata
 
 ## Nível B
 
+## D-034 · B · 2026-12-03 · T24 Cancelar, reativar e mover
+Dúvida: o que o planejamento deixa fazer com atendimento que já começou.
+Escolhi: cancelar só enquanto agendado; reativar só cancelado (volta a agendado); cancelado e finalizado não mudam de lugar; depois do "No local"/"Iniciado" dá para reordenar na mesma van, mas não trocar de van. Tudo por funções do banco, com a recusa em português na tela. Mensagens de regra que o banco manda com código de duplicado (ex.: "Esta van já tem motorista neste dia") aparecem como vieram.
+Alternativa: travar também a reordenação depois de iniciado.
+Se estiver errado: trocar uma condição na função.
+Arquivos: supabase/migrations/20261203000028_cancelar_mover.sql, web/src/dados/planejamento.ts, web/src/lib/erros.ts
+Situação: aguardando Thábata
+
 ## D-029 · B · 2026-12-03 · T26 Projeção diária às 5h
 Dúvida: o que fazer se o banco não tiver o pg_cron.
 Escolhi: a migration liga o pg_cron e agenda `projetar_agenda()` todo dia às 8h UTC (5h de Brasília); se a extensão não existir ou não puder ser ligada, ela só avisa e segue (a agenda continua sendo completada ao abrir o planejamento). Rodar de novo não duplica o agendamento. Passo de conferência em docs/publicacao.md (4d).
