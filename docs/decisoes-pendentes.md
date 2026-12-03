@@ -6,6 +6,14 @@ Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. 
 
 ## Nível A
 
+## D-060 · A · 2026-12-03 · T44 Baixa e situação da fatura
+Dúvida: como pagamentos, estorno e situação funcionam quando há várias faturas do mesmo cliente.
+Escolhi: o Carlos dá baixa só na fatura mais recente do cliente (ela já carrega o saldo das anteriores; na antiga aparece "O saldo desta fatura já passou para a fatura de MM/AAAA"); a baixa dele já entra conferida; valor maior que o saldo, data futura ou anterior ao mês antes da fatura são recusados. Os pagamentos quitam o mês mais antigo primeiro, e a situação é calculada (nunca digitada): paga (coberta por pagamentos conferidos) → paga a conferir (um pagamento não conferido da van chega nela, mesmo sem cobrir tudo; ao confirmar vira paga ou paga parcial) → paga parcial → enviada → pronta. Fatura sem nada a cobrar fica "paga"; bloqueada sem valor fica "pronta". Estorno: motivo obrigatório, guarda quem e quando, o pagamento fica e deixa de contar; não mexe no caixa da van. As telas filtram "quem deve" pelo saldo, não pela situação. Revisão independente aplicada.
+Alternativa: baixa em qualquer fatura; "paga a conferir" só quando o pagamento da van cobre tudo (senão paga parcial); estorno também lança saída no caixa da van.
+Se estiver errado: migration nova em `priv.calcular_situacao` / `registrar_pagamento`.
+Arquivos: supabase/migrations/20261203000041_baixa.sql, supabase/tests/database/041_baixa.test.sql
+Situação: aguardando Thábata
+
 ## D-059 · A · 2026-12-03 · T43 Fatura e saldo anterior
 Dúvida: regras da fatura que o requisito não detalha (mês, quem tem fatura, saldo anterior, ordem de geração, quem escreve).
 Escolhi: o mês da fatura é o de `atendimento.data`; todo cliente com atendimento não cancelado no mês tem fatura (inclusive quem paga no dia; zera pela baixa da T46), e também quem tem saldo em aberto de meses anteriores (fatura só de saldo). Total = valores gravados dos serviços feitos dos finalizados; sem preço não soma e vira pendência (`sem_preco`); agendado ou em andamento no mês = `bloqueada`. Saldo anterior = totais − pagamentos não estornados de todas as faturas anteriores do cliente, sempre recalculado (ao gerar e a cada pagamento ou estorno), para pagar novembro depois de gerar dezembro não cobrar duas vezes. Fatura que fica sem nada no mês zera, não é apagada. Não gera mês que ainda não começou nem mês com atendimento de mês anterior sem fatura ("Gere antes as faturas de MM/AAAA"). Token: 64 caracteres hexadecimais aleatórios, nunca muda; ele aparece no registro de alterações (só o Carlos lê). Fatura e pagamento só se escrevem por funções do banco (o Carlos lê, mas não altera token, total nem pagamento à mão). Revisão independente aplicada.
