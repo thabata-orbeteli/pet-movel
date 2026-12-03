@@ -68,7 +68,9 @@ export function quemPaga(c: FaturaBanco['cliente']): string {
 }
 
 /** atendimentosPorCliente: quantos atendimentos finalizados cada cliente teve no mês */
-export function montarLinhas(faturas: FaturaBanco[], atendimentosPorCliente: Record<string, number>): LinhaFatura[] {
+/** emAberto: o em aberto de cada fatura calculado pelo banco (dívida acumulada; R49). Sem ele, a conta da própria fatura. */
+export function montarLinhas(faturas: FaturaBanco[], atendimentosPorCliente: Record<string, number>,
+  emAberto: Record<string, number> = {}): LinhaFatura[] {
   return faturas
     .map((f) => ({
       id: f.id,
@@ -77,7 +79,7 @@ export function montarLinhas(faturas: FaturaBanco[], atendimentosPorCliente: Rec
       atendimentos: atendimentosPorCliente[f.cliente_id] ?? 0,
       total: Number(f.total),
       saldoAnterior: Number(f.saldo_anterior),
-      saldo: saldoDaFatura(f),
+      saldo: f.id in emAberto ? Number(emAberto[f.id]) : saldoDaFatura(f),
       situacao: f.situacao,
       rotulo: f.bloqueada ? 'bloqueada' : ROTULO_SITUACAO[f.situacao],
       bloqueada: f.bloqueada,

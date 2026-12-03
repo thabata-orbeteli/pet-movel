@@ -9,18 +9,20 @@ vi.mock('../dados/fatura')
 vi.mock('../lib/van', async (o) => ({ ...(await o<typeof import('../lib/van')>()), hojeSP: () => '2026-12-03' }))
 const d = vi.mocked(dados)
 
-const base = (extra: Partial<dados.FaturaCliente> = {}): dados.DadosFatura => ({
-  fatura: {
+const base = (extra: Partial<dados.FaturaCliente> = {}): dados.DadosFatura => {
+  const f: dados.FaturaCliente = {
     id: 'f1', mes: '2026-11-01', total: 300, saldo_anterior: 20, situacao: 'pronta', bloqueada: false, sem_preco: 0,
     enviada_em: null, total_enviado: null, saldo_anterior_enviado: null, reenviar: false, token: 'tok123', cliente_id: 'c1',
     cliente: { nome: 'Priscila' }, pagamento: [], ...extra,
-  },
+  }
+  return { fatura: f, emAberto: f.saldo_anterior + f.total - f.pagamento.filter((p) => !p.estornado_em).reduce((s, p) => s + p.valor, 0),
+  seguinte: null,
   dias: [{ atendimentoId: 'a1', data: '2026-11-03', linhas: [
     { itemId: 'i1', pet: 'Thor', servico: 'Banho', valor: 150, ajustado: false },
     { itemId: 'i2', pet: 'Lulu', servico: 'Banho', valor: 150, ajustado: true },
   ] }],
   maisRecente: true,
-})
+} }
 const abrir = () => render(
   <MemoryRouter initialEntries={['/admin/faturas/f1']}>
     <Routes><Route path="/admin/faturas/:id" element={<FaturaCliente />} /></Routes>
@@ -93,10 +95,13 @@ describe('Fatura do cliente', () => {
   })
 
   it('alterada depois de enviada mostra "reenviar"; fatura antiga manda dar baixa na seguinte', async () => {
-    d.carregarFatura.mockResolvedValue({ ...base({ reenviar: true, enviada_em: '2026-12-01T10:00:00Z', situacao: 'enviada' }), maisRecente: false })
+    d.carregarFatura.mockResolvedValue({ ...base({ reenviar: true, enviada_em: '2026-12-01T10:00:00Z', situacao: 'enviada' }),
+      maisRecente: false, seguinte: { id: 'f9', mes: '2026-12-01' }, emAberto: 0 })
     abrir()
     expect(await screen.findByText('alterada depois de enviada: reenviar')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Dar baixa' })).not.toBeInTheDocument()
-    expect(screen.getByText(/dê baixa nela/)).toBeInTheDocument()
+    // R49: em aberto vem do banco (baixa dada na fatura seguinte já quitou esta) e há link para a mais recente
+    expect(within(screen.getByRole('region', { name: 'Conta' })).getByText('Em aberto').nextSibling).toHaveTextContent('R$ 0,00')
+    expect(screen.getByRole('link', { name: 'Dar baixa na fatura de 12/2026' })).toHaveAttribute('href', '/admin/faturas/f9')
   })
 })

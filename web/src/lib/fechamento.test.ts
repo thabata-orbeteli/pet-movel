@@ -47,4 +47,13 @@ describe('fechamento', () => {
     expect(filtrar(l, 'prontas').map((x) => x.id)).toEqual(['1'])
     expect(filtrar(l, 'conferir').map((x) => x.id)).toEqual(['4'])
   })
+
+  it('R49: o em aberto do banco (dívida acumulada) vale no lugar da conta da própria fatura', () => {
+    const f = { id: 'n', cliente_id: 'c', total: 100, saldo_anterior: 0, situacao: 'paga', bloqueada: false, sem_preco: 0,
+      enviada_em: null, reenviar: false, cliente: null, pagamento: [] } as unknown as FaturaBanco
+    expect(montarLinhas([f], {})[0].saldo).toBe(100)
+    const [l] = montarLinhas([f], {}, { n: 0 })
+    expect(l.saldo).toBe(0)
+    expect(numerosDoMes([l]).aCobrar).toBe(0)
+  })
 })

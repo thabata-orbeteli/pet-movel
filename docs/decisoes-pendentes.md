@@ -6,6 +6,14 @@ Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. 
 
 ## Nível A
 
+## D-082 · A · 2026-12-03 · R49 Em aberto pela dívida acumulada; a van vê só os meses terminados
+Dúvida: depois de gerado o mês seguinte, a baixa só entra na fatura mais recente, mas a tela da fatura antiga e o "a cobrar" do Fechamento continuavam mostrando a dívida já paga; e a van via como "em aberto" também o mês em andamento.
+Escolhi: o em aberto de cada fatura é a dívida até aquele mês menos tudo o que o cliente pagou (os meses mais antigos são quitados primeiro; é a mesma regra da página do link). O banco calcula e as telas do Fechamento e da fatura mostram esse valor; a fatura antiga traz o link "Dar baixa na fatura de MM/AAAA" (a baixa continua só na mais recente). Na van, "Em aberto" e a comparação do recebimento de fatura usam só os meses já terminados (o mês em andamento ainda não foi cobrado); se o cliente pagou mais do que deve no total, aparece o crédito.
+Alternativa: a tela da fatura antiga aceitar a baixa e o banco lançar na mais recente; a van ver também o mês em andamento.
+Se estiver errado: migration nova em `priv.em_aberto_van` (o que a van vê) ou em `registrar_pagamento` (baixa pela fatura antiga).
+Arquivos: supabase/migrations/20261203000052_em_aberto_acumulado.sql, supabase/tests/database/051_em_aberto_acumulado.test.sql, web/src/dados/fechamento.ts, web/src/dados/fatura.ts, web/src/lib/fechamento.ts, web/src/paginas/FaturaCliente.tsx, web/src/paginas/Fechamento.tsx
+Situação: aguardando Thábata
+
 ## D-081 · A · 2026-12-03 · R48 Consultas do sistema com o nome da ligação entre tabelas
 Dúvida: confirmado no Actions — com as duas chaves por ligação (a simples e a "mesma empresa"), o banco online recusava 20 das consultas do sistema (planejamento, app da van, clientes, faturas, cobrança, caixa, semana de pagamento): essas telas não abririam no Supabase de verdade.
 Escolhi: dizer em cada consulta qual ligação usar (o nome da chave simples, ex.: `cliente!fatura_cliente_id_fkey(nome)`), sem mexer no banco, e um teste no Actions que roda todas as consultas do sistema contra o banco de teste e fica vermelho se alguma for recusada (inclusive uma consulta nova sem o nome da ligação).

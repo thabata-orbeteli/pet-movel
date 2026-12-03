@@ -30,7 +30,15 @@ export type FaturaCliente = {
   cliente: { nome: string } | null
   pagamento: PagamentoFatura[]
 }
-export type DadosFatura = { fatura: FaturaCliente; dias: DiaFatura[]; maisRecente: boolean }
+export type DadosFatura = {
+  fatura: FaturaCliente
+  dias: DiaFatura[]
+  maisRecente: boolean
+  /** em aberto pela dívida acumulada (o banco calcula; R49) */
+  emAberto: number
+  /** fatura mais recente do cliente, onde a baixa entra, quando não é esta */
+  seguinte: { id: string; mes: string } | null
+}
 
 export async function carregarFatura(id: string): Promise<DadosFatura> {
   const b = banco()
@@ -44,10 +52,15 @@ export async function carregarFatura(id: string): Promise<DadosFatura> {
   }
   const [atend, mais] = await Promise.all([
     listarAtendimentosCliente(f.cliente_id, f.mes.slice(0, 7)),
-    b.from('fatura').select('id').eq('cliente_id', f.cliente_id).gt('mes', f.mes).limit(1),
+    b.from('fatura').select('id, mes').eq('cliente_id', f.cliente_id).gt('mes', f.mes).order('mes', { ascending: false }).limit(1),
   ])
+  const aberto = ok(await b.rpc('em_aberto_faturas', { p_faturas: [f.id] })) as Record<string, number>
   const valores = await carregarValores(atend.filter((a) => a.situacao === 'finalizado').map((a) => a.id))
-  return { fatura, dias: montarAtendimentos(atend as unknown as AtendimentoBruto[], valores), maisRecente: (ok(mais) ?? []).length === 0 }
+  const seguinte = ((ok(mais) ?? []) as { id: string; mes: string }[])[0] ?? null
+  return {
+    fatura, dias: montarAtendimentos(atend as unknown as AtendimentoBruto[], valores), maisRecente: !seguinte,
+    emAberto: f.id in aberto ? Number(aberto[f.id]) : Number(f.saldo_anterior) + Number(f.total), seguinte,
+  }
 }
 
 /** "Dar baixa": pagamento do Carlos, já conferido (só na fatura mais recente do cliente). */

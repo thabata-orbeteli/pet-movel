@@ -4,7 +4,7 @@ import Botao from '../componentes/Botao'
 import CampoDinheiro from '../componentes/CampoDinheiro'
 import { carregarFatura, confirmarPagamento, darBaixa, estornarPagamento, type DadosFatura } from '../dados/fatura'
 import { aConferir, linkDaFatura, type PagamentoFatura } from '../lib/fatura'
-import { ROTULO_SITUACAO, rotuloMes, saldoDaFatura } from '../lib/fechamento'
+import { ROTULO_SITUACAO, rotuloMes } from '../lib/fechamento'
 import { formatarReais } from '../lib/formatos'
 import { hojeSP } from '../lib/van'
 
@@ -78,7 +78,7 @@ export default function FaturaCliente() {
 
   if (!dados) return <main className="p-4">{erro ? <p role="alert" className="text-erro font-bold">{erro}</p> : 'Carregando…'}</main>
   const f = dados.fatura
-  const saldo = saldoDaFatura(f)
+  const saldo = dados.emAberto
   const link = linkDaFatura(f.token, window.location.origin)
   const mesNome = rotuloMes(f.mes)
 
@@ -151,7 +151,14 @@ export default function FaturaCliente() {
           {f.pagamento.length === 0 && <li className="text-suave">Nenhum pagamento.</li>}
         </ul>
         {!dados.maisRecente ? (
-          <p className="text-sm text-suave">O saldo desta fatura já passou para a fatura seguinte: dê baixa nela.</p>
+          <p className="text-sm">
+            A baixa entra na fatura mais recente do cliente (ela já carrega o que falta desta).{' '}
+            {dados.seguinte && (
+              <Link className="underline font-semibold" to={`/admin/faturas/${dados.seguinte.id}`}>
+                Dar baixa na fatura de {dados.seguinte.mes.slice(5, 7)}/{dados.seguinte.mes.slice(0, 4)}
+              </Link>
+            )}
+          </p>
         ) : !baixa ? (
           saldo > 0 && <Botao className="self-start" onClick={() => { setBaixa(true); setValor(saldo) }}>Dar baixa</Botao>
         ) : (

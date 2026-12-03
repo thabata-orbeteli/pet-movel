@@ -53,7 +53,7 @@ export default function Fechamento() {
   }, [mes, mesAtual])
   useEffect(() => { setDados(null); void carregar() }, [carregar])
 
-  const linhas = useMemo(() => dados ? montarLinhas(dados.faturas, dados.atendimentos) : [], [dados])
+  const linhas = useMemo(() => dados ? montarLinhas(dados.faturas, dados.atendimentos, dados.emAberto) : [], [dados])
   const n = useMemo(() => numerosDoMes(linhas), [linhas])
   const mostradas = filtrar(linhas, filtro)
   const r = dados?.resumo

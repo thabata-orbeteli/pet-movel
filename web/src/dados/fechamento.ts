@@ -28,6 +28,8 @@ export type DadosFechamento = {
   atendimentos: Record<string, number>
   /** gerar_faturas recusou (ex.: mês anterior sem faturas): a tela mostra e segue com o que existe */
   avisoGerar: string | null
+  /** em aberto de cada fatura pela dívida acumulada (o banco calcula; R49) */
+  emAberto: Record<string, number>
 }
 
 const resumo = async (mes: string) => ok(await banco().rpc('resumo_fechamento', { p_mes: mes })) as Resumo
@@ -53,7 +55,11 @@ export async function carregarFechamento(mes: string, mesAtual: string): Promise
   ])
   const atendimentos: Record<string, number> = {}
   for (const a of ok(at) as { cliente_id: string }[]) atendimentos[a.cliente_id] = (atendimentos[a.cliente_id] ?? 0) + 1
-  return { resumo: r, faturas: ok(fs) as unknown as FaturaBanco[], atendimentos, avisoGerar }
+  const faturas = ok(fs) as unknown as FaturaBanco[]
+  const emAberto = faturas.length
+    ? ok(await b.rpc('em_aberto_faturas', { p_faturas: faturas.map((f) => f.id) })) as Record<string, number>
+    : {}
+  return { resumo: r, faturas, atendimentos, avisoGerar, emAberto }
 }
 
 export async function fecharMes(mes: string): Promise<void> {
