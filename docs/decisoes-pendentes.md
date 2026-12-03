@@ -6,6 +6,14 @@ Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. 
 
 ## Nível A
 
+## D-068 · A · 2026-12-03 · T52 Página da fatura (o que o link mostra)
+Dúvida: falta a cidade do recebedor do Pix; regras da página não descritas.
+Escolhi: cidade do Pix = "SAO PAULO" (dado de exemplo — **confirme a cidade cadastrada no banco do CNPJ**; fica em `empresa.pix_cidade`) e recebedor "STUDIO PET MOVEL" (`empresa.pix_nome`, sem acento). `fatura_publica(token)` é a única função que o visitante sem login executa; mostra só o primeiro nome do pagador principal (sem pagador principal, nenhum nome, porque o nome do cliente migrado traz o condomínio), o mês, atendimentos por data (pet, serviço, valor), saldo anterior, total, pago, em aberto e os dados públicos da empresa. Token errado, curto ou nulo: a mesma resposta vazia. O em aberto do link é a dívida até aquele mês menos tudo o que o cliente pagou: um link velho zera quando a dívida foi paga (mesmo pagando pela fatura seguinte) e não zera só porque a fatura seguinte existe; se a seguinte já foi enviada, a página indica o link novo. Fatura bloqueada ou com serviço sem preço vem marcada "em conferência" (a página não deve mostrar Pix); pagamento da van ainda não conferido já abate e vem marcado. Revisão independente aplicada.
+Alternativa: mostrar o primeiro nome do cliente; esconder a fatura antiga.
+Se estiver errado: `update empresa set pix_cidade = '...'`; o resto é migration nova em `fatura_publica`.
+Arquivos: supabase/migrations/20261203000045_fatura_publica.sql, supabase/seed.sql, supabase/tests/database/045_fatura_publica.test.sql, supabase/tests/database/010_permissoes.test.sql
+Situação: aguardando Thábata
+
 ## D-064 · A · 2026-12-03 · T48 Fatura enviada alterada
 Dúvida: como a fatura enviada percebe mudanças e quando avisar.
 Escolhi: a fatura que já existe passa a acompanhar os atendimentos sozinha (valor gravado, serviço feito, situação, dia ou cliente; ajuste, "Corrigir serviços", atendimento novo, cancelamento): total, sem preço, bloqueio e o saldo anterior dos meses seguintes são recalculados no fim da transação, com a trava de faturas (dois ajustes ao mesmo tempo não se perdem). Fatura nova continua nascendo só pela geração (ou pela van, D-062). "Reenviar" = enviada e com total + saldo anterior diferente do enviado; o Carlos recebe um aviso ligado à fatura (um aberto por vez, com os valores finais), que se resolve sozinho quando a fatura volta a bater ou é reenviada. "Enviei" (`marcar_enviada`) grava o total e o saldo anterior que a tela mostrou; se a fatura mudou no meio, já fica marcada. Fatura bloqueada não se marca como enviada. Fatura antiga enviada também marca e avisa quando muda (a mais recente costuma marcar junto, pelo saldo anterior). `fechar_mes` e `reabrir_mes` passam a pegar a trava do mês antes da de faturas. Revisão independente aplicada.

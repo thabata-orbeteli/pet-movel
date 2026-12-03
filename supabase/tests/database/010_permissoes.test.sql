@@ -234,8 +234,8 @@ select is(
       and has_function_privilege('anon', p.oid, 'execute')
       and not exists (select 1 from pg_depend d where d.classid = 'pg_proc'::regclass
                        and d.objid = p.oid and d.deptype = 'e')),
-  null,
-  'visitante sem login não executa nenhuma função de public'
+  array['fatura_publica(text)'],
+  'visitante sem login só executa a função da página da fatura (T52)'
 );
 
 select is(
