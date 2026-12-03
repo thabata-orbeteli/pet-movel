@@ -8,7 +8,10 @@
 --   digitados, que precisam somar o total). Centavo da divisão igual na primeira van em ordem de nome.
 -- - salvar_lancamento / apagar_lancamento: só admin, numa transação; mês fechado recusa (reabrir libera).
 -- Só pelas funções; van e anon não leem nada.
--- PROVISÓRIA (D-086): "despesa da van" × "rateio" fica para a T71; ver docs/decisoes-pendentes.md.
+-- Limites: valor até R$ 1.000.000; mês de referência de 24 meses atrás a 36 à frente; data até 400 dias do mês.
+-- Van inativa pode ser escolhida em 'uma', 'duas' e 'por_van' (despesa de van que saiu); 'todas' = ativas no
+-- lançamento e, ao editar, as mesmas vans de antes. O rateio é refeito ao editar (o log guarda o anterior).
+-- PROVISÓRIA (D-086): ver docs/decisoes-pendentes.md.
 
 create table public.lancamento_financeiro (
   id              uuid primary key default gen_random_uuid(),
@@ -84,13 +87,22 @@ begin
   if p_data is null or v_mes is null then
     raise exception 'Diga a data e o mês de referência' using errcode = '22023';
   end if;
-  if p_valor is null or p_valor <= 0 or p_valor <> round(p_valor, 2) then
+  -- teto também recusa NaN e Infinity (NaN é maior que qualquer número no Postgres)
+  if p_valor is null or p_valor <= 0 or p_valor > 1000000 or p_valor <> round(p_valor, 2) then
     raise exception 'Valor inválido' using errcode = '22023';
   end if;
   if length(coalesce(p_descricao, '')) > 300 then
     raise exception 'Descrição longa demais (até 300 letras)' using errcode = '22023';
   end if;
-  if not exists (select 1 from public.categoria_gasto where id = p_categoria and empresa_id = v_empresa) then
+  if v_mes < date_trunc('month', priv.hoje())::date - interval '24 months'
+     or v_mes > date_trunc('month', priv.hoje())::date + interval '36 months'
+     or abs(p_data - v_mes) > 400 then
+    raise exception 'Confira a data e o mês de referência' using errcode = '22023';
+  end if;
+  -- categoria ativa; ao editar, a que o lançamento já tem vale mesmo se foi desativada depois
+  if not exists (select 1 from public.categoria_gasto c where c.id = p_categoria and c.empresa_id = v_empresa
+                 and (c.ativa or exists (select 1 from public.lancamento_financeiro l
+                                         where l.id = p_id and l.empresa_id = v_empresa and l.categoria_id = c.id))) then
     raise exception 'Escolha a categoria' using errcode = '22023';
   end if;
   if p_divisao is null or p_divisao not in ('todas', 'uma', 'duas', 'por_van') then
@@ -115,7 +127,7 @@ begin
     raise exception 'Escolha duas vans' using errcode = '22023';
   elsif p_divisao = 'por_van' then
     if coalesce(cardinality(p_vans), 0) = 0 or coalesce(cardinality(p_valores), 0) <> cardinality(p_vans)
-       or exists (select 1 from unnest(p_valores) x where x is null or x < 0 or x <> round(x, 2)) then
+       or exists (select 1 from unnest(p_valores) x where x is null or x < 0 or x > 1000000 or x <> round(x, 2)) then
       raise exception 'Diga o valor de cada van' using errcode = '22023';
     end if;
     select sum(x) into v_soma from unnest(p_valores) x;
@@ -138,6 +150,10 @@ begin
       raise exception 'Lançamento não encontrado ou apagado' using errcode = 'P0002';
     end if;
     perform priv.recusar_mes_fechado(v_empresa, v_antigo.mes);
+    -- 'todas' continua com as vans de quando foi lançado (desativar uma van não muda meses passados)
+    if p_divisao = 'todas' and v_antigo.divisao = 'todas' then
+      select array_agg(van_id) into v_vans from public.lancamento_rateio where lancamento_id = p_id;
+    end if;
     update public.lancamento_financeiro
     set data = p_data, mes = v_mes, categoria_id = p_categoria, descricao = nullif(btrim(p_descricao), ''),
         valor = p_valor, divisao = p_divisao

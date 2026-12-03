@@ -6,6 +6,21 @@ Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. 
 
 ## Nível A
 
+## D-086 · A · 2026-12-03 · T66 Despesas do mês
+Dúvida: regras dos lançamentos que o requisito não diz.
+Escolhi:
+1. Formas de divisão: "todas" (todas as vans ativas, igual), "uma", "duas" (igual) e "por van" (valores digitados que precisam somar o total; senão recusa em português). Centavo da divisão igual inteiro na primeira van em ordem de nome (R$ 100,01 em 3 → 33,35 + 33,33 + 33,33).
+2. Apagar não some com a linha: marca quem, quando e o motivo (como o vale). Ao editar, a divisão por van é refeita (o registro de alterações guarda a anterior).
+3. "Todas" usa as vans ativas no lançamento; ao editar, continua com as mesmas vans (desativar uma van não muda meses passados). Van inativa pode ser escolhida em "uma", "duas" e "por van" (despesa de van que saiu).
+4. Categoria inativa não entra em lançamento novo; o lançamento antigo continua com a dele.
+5. Limites: valor até R$ 1.000.000; mês de referência de 24 meses atrás a 36 à frente; data até ~13 meses do mês de referência.
+6. Mês fechado recusa lançar, editar (de e para o mês fechado) e apagar; reabrir libera.
+7. O que é "despesa da van" e o que é "rateio" no resultado fica para a T71 (D-080 item 4).
+Alternativa: centavo espalhado uma por van; apagar de verdade; recusar van inativa.
+Se estiver errado: só a migration `20261203000056_despesas_mes.sql` (ainda sem tela).
+Arquivos: `supabase/migrations/20261203000056_despesas_mes.sql`, `supabase/tests/database/054_despesas_mes.test.sql`, `supabase/tests/database/010_permissoes.test.sql`
+Situação: aguardando Thábata
+
 ## D-085 · A · 2026-12-03 · T65 Faturamento e prestadores por van
 Dúvida: regras do requisito Financeiro que não estão escritas (ver também D-080, itens 2 e 3).
 Escolhi:

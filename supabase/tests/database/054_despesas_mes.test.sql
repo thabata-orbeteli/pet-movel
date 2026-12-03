@@ -4,7 +4,7 @@ set client_min_messages = warning;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(18);
+select plan(29);
 
 insert into auth.users (id, email) values
   ('a0000000-0000-0000-0000-000000000001', 'admin@teste.local'),
@@ -64,6 +64,39 @@ select throws_ok($$select salvar_lancamento(null, '2026-12-04', '2026-12-01', ca
 select throws_ok($$select salvar_lancamento(null, '2026-12-04', '2026-12-01', cat, null, 100, 'uma', null) from _v$$,
                  '22023', 'Escolha uma van', 'uma van sem van recusada');
 
+insert into _l select 'cent', salvar_lancamento(null, '2026-12-05', '2026-12-01', cat, null, 100.01, 'todas') from _v;
+select results_eq($$select * from pg_temp.rateio((select id from _l where nome = 'cent'))$$,
+                  $$values ('Van 1'::text, 33.35::numeric), ('Van 2', 33.33), ('Van 3', 33.33)$$,
+                  'R$ 100,01 pelas 3: a sobra inteira na primeira van');
+select throws_ok($$select salvar_lancamento(null, '2026-12-04', '2026-12-01', cat, null, 'NaN', 'todas') from _v$$,
+                 '22023', 'Valor inválido', 'NaN recusado');
+select throws_ok($$select salvar_lancamento(null, '2026-12-04', '2026-12-01', cat, null, 123456789012, 'todas') from _v$$,
+                 '22023', 'Valor inválido', 'valor grande demais recusado em português');
+select throws_ok($$select salvar_lancamento(null, '2026-12-04', '2026-12-01', cat, null, 10, 'por_van', array[van1, van2], array['NaN', 5]::numeric[]) from _v$$,
+                 '22023', 'Diga o valor de cada van', 'NaN por van recusado');
+select throws_ok($$select salvar_lancamento(null, '1900-01-01', '2099-12-01', cat, null, 10, 'todas') from _v$$,
+                 '22023', 'Confira a data e o mês de referência', 'ano digitado errado recusado');
+
+-- 'todas' ao editar fica com as vans de quando foi lançado
+reset role;
+update van set ativa = false where nome = 'Van 3';
+set local role authenticated;
+select salvar_lancamento((select id from _l where nome = 'tres'), '2026-12-02', '2026-12-01', cat, 'Contador (nota 12)', 100, 'todas') from _v;
+select results_eq($$select * from pg_temp.rateio((select id from _l where nome = 'tres'))$$,
+                  $$values ('Van 1'::text, 33.34::numeric), ('Van 2', 33.33), ('Van 3', 33.33)$$,
+                  'editar a descrição não tira a van desativada depois');
+reset role;
+update van set ativa = true where nome = 'Van 3';
+update categoria_gasto set ativa = false where id = (select cat from _v);
+set local role authenticated;
+select throws_ok($$select salvar_lancamento(null, '2026-12-04', '2026-12-01', cat, null, 10, 'todas') from _v$$,
+                 '22023', 'Escolha a categoria', 'categoria inativa recusada em lançamento novo');
+select lives_ok($$select salvar_lancamento((select id from _l where nome = 'cent'), '2026-12-05', '2026-12-01', cat, 'x', 100.01, 'todas') from _v$$,
+                'editar lançamento com a categoria que já tinha continua');
+reset role;
+update categoria_gasto set ativa = true where id = (select cat from _v);
+set local role authenticated;
+
 -- editar refaz o rateio
 select salvar_lancamento((select id from _l where nome = 'uma'), '2026-12-03', '2026-12-01', cat, 'Pneu', 480, 'duas', array[van1, van2]) from _v;
 select results_eq($$select * from pg_temp.rateio((select id from _l where nome = 'uma'))$$,
@@ -78,6 +111,8 @@ select throws_ok($$select apagar_lancamento((select id from _l where nome = 'por
 select apagar_lancamento((select id from _l where nome = 'por_van'), 'lançado duas vezes');
 select ok((select apagado_em is not null and motivo_apagado = 'lançado duas vezes' from lancamento_financeiro
            where id = (select id from _l where nome = 'por_van')), 'apagar marca com motivo e a linha continua');
+select throws_ok($$select apagar_lancamento((select id from _l where nome = 'por_van'), 'de novo')$$, 'P0002',
+                 'Lançamento não encontrado ou já apagado', 'apagar duas vezes recusado');
 
 -- ================================================================ mês fechado
 reset role;
@@ -88,6 +123,14 @@ select throws_ok($$select salvar_lancamento(null, '2026-11-20', '2026-11-01', ca
                  '22023', 'O mês 11/2026 está fechado: reabra o mês para alterar', 'mês fechado recusa lançamento novo');
 select throws_ok($$select salvar_lancamento((select id from _l where nome = 'tres'), '2026-12-02', '2026-11-01', cat, null, 100, 'todas') from _v$$,
                  '22023', 'O mês 11/2026 está fechado: reabra o mês para alterar', 'não dá para mover para mês fechado');
+reset role;
+insert into lancamento_financeiro (id, empresa_id, data, mes, categoria_id, valor, divisao)
+select 'df000000-0000-0000-0000-000000000009', '00000000-0000-0000-0000-000000000001', '2026-11-10', '2026-11-01', cat, 5, 'todas' from _v;
+set local role authenticated;
+select throws_ok($$select salvar_lancamento('df000000-0000-0000-0000-000000000009', '2026-12-10', '2026-12-01', cat, null, 5, 'todas') from _v$$,
+                 '22023', 'O mês 11/2026 está fechado: reabra o mês para alterar', 'não dá para tirar de mês fechado');
+select throws_ok($$select apagar_lancamento('df000000-0000-0000-0000-000000000009', 'errado')$$,
+                 '22023', 'O mês 11/2026 está fechado: reabra o mês para alterar', 'não dá para apagar em mês fechado');
 select reabrir_mes('2026-11-01', 'conta esquecida');
 select lives_ok($$select salvar_lancamento(null, '2026-11-20', '2026-11-01', cat, null, 10, 'todas') from _v$$,
                 'reabrir libera');
