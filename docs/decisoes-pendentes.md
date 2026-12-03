@@ -121,6 +121,14 @@ Situação: aguardando Thábata
 
 ## Nível B
 
+## D-040 · B · 2026-12-03 · T31 Confirmação da escala na van
+Dúvida: como a van confirma a escala.
+Escolhi: no topo da lista do dia, "Hoje na van: Leonardo (motorista) e José Bispo (tosador)" com "Confere" e "Está diferente". "Está diferente" abre duas listas (Pessoa 1 e Pessoa 2, já preenchidas com a escala) e o botão "Avisar o Carlos". Vai pela fila; sem sinal mostra "Confirmação a enviar". Se o Carlos mudou a escala antes de a confirmação chegar, aparece "O Carlos mudou a escala. Confira de novo." Depois de confirmada, só "✓ Escala confirmada".
+Alternativa: tela própria de escala antes da lista.
+Se estiver errado: ajuste de tela.
+Arquivos: web/src/paginas/VanDia.tsx, web/src/dados/van.ts
+Situação: aguardando Thábata
+
 ## D-039 · B · 2026-12-03 · T30 Finalização no celular da van
 Dúvida: detalhes de tela da finalização.
 Escolhi: a tela de finalização lista os serviços agendados já marcados (a equipe desmarca o que não fez), "+ Fiz outro serviço" com lista de pets do próprio cliente e lista de serviços (com busca), "Cão muito grande (G)" por pet atendido e recado opcional para o Carlos (até 500 letras). Nenhum valor aparece. Para cliente que paga no dia, depois que o Finalizado chega ao banco aparece só "A receber: R$ …" e o botão "Recebi" (leva ao caixa da van, que vem na T34); sem sinal: "o valor aparece quando o Finalizado for enviado"; algum serviço sem preço: "valor a confirmar com o Carlos". O G não vem pré-marcado pelo cadastro do pet (a van não lê as comissões marcadas por padrão).

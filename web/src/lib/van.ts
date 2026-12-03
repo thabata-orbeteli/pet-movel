@@ -51,6 +51,9 @@ export type AtendimentoVan = {
 export type PetVan = { id: string; nome: string; cliente_id: string }
 export type ServicoVan = { id: string; nome: string }
 
+export type EscalaVan = { prestador_id: string; funcao: 'motorista' | 'banhista' | 'tosador'; confirmado_em: string | null }
+export type PessoaEquipe = { id: string; nome: string }
+
 export type ListaDia = {
   data: string
   vanId: string
@@ -58,6 +61,8 @@ export type ListaDia = {
   contatos: ContatoVan[]
   pets?: PetVan[]
   servicos?: ServicoVan[]
+  escala?: EscalaVan[]
+  equipe?: PessoaEquipe[]
   /** hora em que a lista foi guardada no celular (ISO) */
   guardadaEm: string
   /** true = sem sinal, mostrando a lista guardada */

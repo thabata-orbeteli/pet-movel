@@ -23,6 +23,8 @@ beforeEach(() => {
   respostas.v_contato_equipe = { data: [{ cliente_id: 'c1', nome: 'Bruno', quem_e: 'dono', principal: true }], error: null }
   respostas.pet = { data: [{ id: 'p1', nome: 'Luna', cliente_id: 'c1' }], error: null }
   respostas.servico = { data: [{ id: 's1', nome: 'Banho' }], error: null }
+  respostas.escala = { data: [{ prestador_id: 'e1', funcao: 'motorista', confirmado_em: null }], error: null }
+  respostas.v_prestador_equipe = { data: [{ id: 'e1', nome: 'Leonardo' }], error: null }
 })
 
 const { carregarDiaVan } = await import('./van')
@@ -34,6 +36,8 @@ describe('lista do dia da van (dados)', () => {
     expect(l.contatos).toHaveLength(1)
     expect(l.pets).toEqual([{ id: 'p1', nome: 'Luna', cliente_id: 'c1' }])
     expect(l.servicos).toEqual([{ id: 's1', nome: 'Banho' }])
+    expect(l.escala).toHaveLength(1)
+    expect(l.equipe).toEqual([{ id: 'e1', nome: 'Leonardo' }])
     expect(consultas.map((c) => c.campos).join(' ')).not.toMatch(/valor|preco|whatsapp|comissao/)
     falharRede = true
     const guardada = await carregarDiaVan('v1', '2026-12-03')

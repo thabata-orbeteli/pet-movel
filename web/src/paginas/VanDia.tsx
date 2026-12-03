@@ -7,7 +7,7 @@ import { formatarReais } from '../lib/formatos'
 import {
   NOME_TOQUE, andamento, aplicarPendentes, contatosDoCliente, endereco, esperaAtual, hojeSP, horaCurta, janela,
   linkMaps, linkWaze, paradas, petsDoAtendimento, proximoToque, quemE, unidade,
-  type AtendimentoVan, type ContatoVan, type ListaDia, type PetVan, type ServicoVan, type Toque,
+  type AtendimentoVan, type ContatoVan, type EscalaVan, type ListaDia, type PessoaEquipe, type PetVan, type ServicoVan, type Toque,
 } from '../lib/van'
 
 const DIAS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado']
@@ -244,6 +244,61 @@ function AReceber({ a, aEnviar }: { a: AtendimentoVan; aEnviar: boolean }) {
   )
 }
 
+const FUNCAO: Record<EscalaVan['funcao'], string> = { motorista: 'motorista', banhista: 'banhista', tosador: 'tosador' }
+
+/** Confirmação da escala ao abrir o dia: "Confere" ou "Está diferente" (o Carlos é avisado e ajusta). */
+function Escala({ escala, equipe, aEnviar, resposta, confirmar }: {
+  escala: EscalaVan[]; equipe: PessoaEquipe[]; aEnviar: boolean; resposta: string | null
+  confirmar: (confere: boolean, quem: string[]) => void
+}) {
+  const [diferente, setDiferente] = useState(false)
+  const [p1, setP1] = useState<string | null>(null)
+  const [p2, setP2] = useState<string | null>(null)
+  const nome = (id: string) => equipe.find((e) => e.id === id)?.nome ?? 'alguém'
+  const ordenada = [...escala].sort((a, b) => Number(b.funcao === 'motorista') - Number(a.funcao === 'motorista'))
+  const confirmada = escala.length > 0 && escala.every((e) => e.confirmado_em)
+  const opcoes = equipe.map((e) => ({ valor: e.id, rotulo: e.nome }))
+
+  return (
+    <section aria-label="Escala de hoje" className="rounded-xl border border-borda bg-white p-4 flex flex-col gap-2">
+      <p>
+        <strong>Hoje na van:</strong>{' '}
+        {ordenada.length ? ordenada.map((e) => `${nome(e.prestador_id)} (${FUNCAO[e.funcao]})`).join(' e ') : 'ninguém na escala'}
+      </p>
+      {resposta === 'mudou' && <p role="status" className="text-sm font-bold">O Carlos mudou a escala. Confira de novo.</p>}
+      {resposta === 'aviso' && <p role="status" className="text-sm font-bold">O Carlos foi avisado e vai ajustar.</p>}
+      {aEnviar ? (
+        <p className="text-sm font-bold text-amarelo-escuro">Confirmação a enviar</p>
+      ) : confirmada ? (
+        <p className="text-sm font-bold">✓ Escala confirmada</p>
+      ) : diferente ? (
+        <div className="flex flex-col gap-2">
+          <p className="text-sm">Quem está na van hoje?</p>
+          <ListaBusca rotulo="Pessoa 1" opcoes={opcoes} valor={p1} onChange={setP1} />
+          <ListaBusca rotulo="Pessoa 2" opcoes={opcoes.filter((o) => o.valor !== p1)} valor={p2} onChange={setP2} />
+          <div className="flex gap-2">
+            <button type="button" className={`${BOTAO} flex-1 bg-amarelo`} disabled={!p1 && !p2}
+              onClick={() => { confirmar(false, [p1, p2].filter((x): x is string => !!x)); setDiferente(false) }}>
+              Avisar o Carlos
+            </button>
+            <button type="button" className={`${BOTAO} border border-escuro`} onClick={() => setDiferente(false)}>Voltar</button>
+          </div>
+        </div>
+      ) : (
+        <div className="flex gap-2">
+          <button type="button" className={`${BOTAO} flex-1 bg-amarelo`} onClick={() => confirmar(true, escala.map((e) => e.prestador_id))}>
+            Confere
+          </button>
+          <button type="button" className={`${BOTAO} flex-1 border border-escuro`}
+            onClick={() => { setP1(ordenada[0]?.prestador_id ?? null); setP2(ordenada[1]?.prestador_id ?? null); setDiferente(true) }}>
+            Está diferente
+          </button>
+        </div>
+      )}
+    </section>
+  )
+}
+
 export default function VanDia() {
   const { usuario } = useSessao()
   const vanId = usuario?.van_id ?? null
@@ -253,6 +308,7 @@ export default function VanDia() {
   const [pendentes, setPendentes] = useState<Acao[]>([])
   const [finalizando, setFinalizando] = useState<string | null>(null)
   const [aviso, setAviso] = useState<string | null>(null)
+  const [respostaEscala, setRespostaEscala] = useState<string | null>(null)
 
   const carregar = useCallback(async () => {
     if (!vanId) return
@@ -278,7 +334,10 @@ export default function VanDia() {
     if (!fila) return
     const parar = fila.aoMudar(setPendentes)
     // entregue ao banco: recarrega para mostrar o que ficou gravado lá
-    const pararEntregas = fila.aoEntregar(() => void carregar())
+    const pararEntregas = fila.aoEntregar((acao, resposta) => {
+      if (acao.funcao === 'confirmar_escala') setRespostaEscala(typeof resposta === 'string' && resposta !== 'confirmada' ? resposta : null)
+      void carregar()
+    })
     void fila.listar().then(setPendentes)
     const desligar = fila.ligar()
     return () => { parar(); pararEntregas(); desligar() }
@@ -341,6 +400,18 @@ export default function VanDia() {
       )}
       {aviso && <p role="alert" className="text-erro">{aviso}</p>}
       {erro && !lista && <p role="alert" className="text-erro">{erro}</p>}
+      {lista && (
+        <Escala
+          escala={lista.escala ?? []}
+          equipe={lista.equipe ?? []}
+          aEnviar={pendentes.some((p) => p.funcao === 'confirmar_escala' && p.situacao === 'a_enviar')}
+          resposta={respostaEscala}
+          confirmar={(confere, quem) => {
+            setRespostaEscala(null)
+            void enfileirar('confirmar_escala', () => ({ p_data: data, p_confere: confere, p_quem_esta: quem }))
+          }}
+        />
+      )}
       {lista && at.length === 0 && <p>Nenhum atendimento hoje.</p>}
 
       {aFinalizar && (

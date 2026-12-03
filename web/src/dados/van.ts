@@ -1,7 +1,7 @@
 import { mensagemErro } from '../lib/erros'
 import { guardarLista, lerLista } from '../lib/fila'
 import { supabase } from '../lib/supabase'
-import type { AtendimentoVan, ContatoVan, ListaDia, PetVan, ServicoVan } from '../lib/van'
+import type { AtendimentoVan, ContatoVan, EscalaVan, ListaDia, PessoaEquipe, PetVan, ServicoVan } from '../lib/van'
 
 // Só o que a equipe precisa: nenhum valor em dinheiro, nenhum telefone.
 const CAMPOS = `id, ordem, situacao, janela_inicio, janela_fim, hora_no_local, hora_iniciado, hora_finalizado, hora_entregue,
@@ -35,11 +35,18 @@ export async function carregarDiaVan(vanId: string, data: string): Promise<Lista
       contatos = (c.data ?? []) as ContatoVan[]
       pets = (p.data ?? []) as PetVan[]
     }
-    const sv = await b.from('servico').select('id, nome').eq('ativo', true).order('ordem').order('nome')
-    if (sv.error) throw new Error(mensagemErro(sv.error))
+    const [sv, es, eq] = await Promise.all([
+      b.from('servico').select('id, nome').eq('ativo', true).order('ordem').order('nome'),
+      b.from('escala').select('prestador_id, funcao, confirmado_em').eq('data', data).eq('van_id', vanId),
+      b.from('v_prestador_equipe').select('id, nome').order('nome'),
+    ])
+    for (const r of [sv, es, eq]) if (r.error) throw new Error(mensagemErro(r.error))
     const servicos = (sv.data ?? []) as ServicoVan[]
+    const escala = (es.data ?? []) as EscalaVan[]
+    const equipe = (eq.data ?? []) as PessoaEquipe[]
     const lista: ListaDia = {
-      data, vanId, atendimentos, contatos, pets, servicos, guardadaEm: new Date().toISOString(), semSinal: false,
+      data, vanId, atendimentos, contatos, pets, servicos, escala, equipe,
+      guardadaEm: new Date().toISOString(), semSinal: false,
     }
     try { await guardarLista(chave(vanId, data), lista) } catch { /* celular sem espaço: segue sem guardar */ }
     return lista

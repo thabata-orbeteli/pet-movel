@@ -275,3 +275,66 @@ describe('App da van · finalização (T30)', () => {
     expect(d.valorAReceber).not.toHaveBeenCalled()
   })
 })
+
+describe('App da van · confirmação da escala (T31)', () => {
+  const comEscala = (confirmado: string | null = null): ListaDia => ({
+    ...lista(),
+    escala: [
+      { prestador_id: 'e2', funcao: 'tosador', confirmado_em: confirmado },
+      { prestador_id: 'e1', funcao: 'motorista', confirmado_em: confirmado },
+    ],
+    equipe: [{ id: 'e1', nome: 'Leonardo' }, { id: 'e2', nome: 'José Bispo' }, { id: 'e3', nome: 'Larissa' }],
+  })
+
+  it('"Confere" vai pela fila com quem a van viu na escala', async () => {
+    const u = userEvent.setup()
+    d.carregarDiaVan.mockResolvedValue(comEscala())
+    render(<VanDia />)
+    const e = within(await screen.findByRole('region', { name: 'Escala de hoje' }))
+    expect(e.getByText(/Leonardo \(motorista\) e José Bispo \(tosador\)/)).toBeInTheDocument()
+    await u.click(e.getByRole('button', { name: 'Confere' }))
+    expect(await e.findByText('Confirmação a enviar')).toBeInTheDocument()
+    const [a] = await fila.listar()
+    expect(a.funcao).toBe('confirmar_escala')
+    expect(a.args).toMatchObject({ p_confere: true, p_quem_esta: ['e2', 'e1'] })
+    expect(a.args.p_data).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+  })
+
+  it('"Está diferente": escolhe quem está e o Carlos é avisado', async () => {
+    const u = userEvent.setup()
+    fila = new Fila({
+      armazem: armazemMemoria(), enviar: async () => ({ data: 'aviso', error: null }),
+      renovarSessao: async () => true, usuarioAtual: async () => 'u1',
+    })
+    d.carregarDiaVan.mockResolvedValue(comEscala())
+    render(<VanDia />)
+    const e = within(await screen.findByRole('region', { name: 'Escala de hoje' }))
+    await u.click(e.getByRole('button', { name: 'Está diferente' }))
+    await u.click(e.getByRole('combobox', { name: 'Pessoa 2' }))
+    await u.click(e.getByRole('option', { name: 'Larissa' }))
+    await u.click(e.getByRole('button', { name: 'Avisar o Carlos' }))
+    expect(await e.findByText('O Carlos foi avisado e vai ajustar.')).toBeInTheDocument()
+  })
+
+  it('escala mudou enquanto a van estava sem sinal: pede para conferir de novo', async () => {
+    const u = userEvent.setup()
+    fila = new Fila({
+      armazem: armazemMemoria(), enviar: async () => ({ data: 'mudou', error: null }),
+      renovarSessao: async () => true, usuarioAtual: async () => 'u1',
+    })
+    d.carregarDiaVan.mockResolvedValue(comEscala())
+    render(<VanDia />)
+    const e = within(await screen.findByRole('region', { name: 'Escala de hoje' }))
+    await u.click(e.getByRole('button', { name: 'Confere' }))
+    expect(await e.findByText('O Carlos mudou a escala. Confira de novo.')).toBeInTheDocument()
+    expect(e.getByRole('button', { name: 'Confere' })).toBeInTheDocument()
+  })
+
+  it('já confirmada: só mostra o ✓', async () => {
+    d.carregarDiaVan.mockResolvedValue(comEscala('2026-12-03T10:00:00Z'))
+    render(<VanDia />)
+    const e = within(await screen.findByRole('region', { name: 'Escala de hoje' }))
+    expect(e.getByText('✓ Escala confirmada')).toBeInTheDocument()
+    expect(e.queryByRole('button')).not.toBeInTheDocument()
+  })
+})
