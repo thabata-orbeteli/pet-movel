@@ -1,6 +1,7 @@
 import type { DiaCobranca, FaturaParaEnvio } from '../lib/cobranca'
 import { mensagemErro } from '../lib/erros'
 import { somarMeses } from '../lib/fechamento'
+import { buscarTudo } from '../lib/paginar'
 import { supabase } from '../lib/supabase'
 
 function banco() {
@@ -24,29 +25,27 @@ type LinhaFatura = {
   id: string; cliente_id: string; mes: string; total: number; saldo_anterior: number; bloqueada: boolean
   enviada_em: string | null; reenviar: boolean; token: string
   cliente: { nome: string; contato: { nome: string; whatsapp: string; principal_paga: boolean }[] } | null
-  pagamento: { valor: number; estornado_em: string | null }[]
 }
 type LinhaAtend = { data: string; cliente_id: string; ordem: number; itens: { feito: boolean | null; pet: { nome: string } | null; servico: { nome: string } | null }[] }
 
-const pago = (f: LinhaFatura) => f.pagamento.filter((p) => !p.estornado_em).reduce((s, p) => s + Number(p.valor), 0)
-
 /**
- * Faturas do mês para cobrar. Em aberto = saldo da fatura − pagamentos que entraram em faturas de meses
- * seguintes (os pagamentos quitam o mais antigo primeiro), o mesmo valor da página da fatura.
+ * Faturas do mês para cobrar. Em aberto pela dívida acumulada, calculado no banco (`em_aberto_faturas`, R49),
+ * o mesmo valor da página da fatura. Faturas e atendimentos em páginas de 1000 (R50): o Supabase corta calado.
  */
 export async function carregarCobranca(mes: string): Promise<DadosCobranca> {
   const b = banco()
   const [fs, at, em] = await Promise.all([
-    b.from('fatura')
-      .select('id, cliente_id, mes, total, saldo_anterior, bloqueada, enviada_em, reenviar, token, cliente!fatura_cliente_id_fkey(nome, contato!contato_cliente_id_fkey(nome, whatsapp, principal_paga)), pagamento!pagamento_fatura_id_fkey(valor, estornado_em)')
-      .gte('mes', mes).range(0, 4999),
-    b.from('atendimento').select('data, cliente_id, ordem, itens:atendimento_item!atendimento_item_atendimento_id_fkey(feito, pet!atendimento_item_pet_id_fkey(nome), servico!atendimento_item_servico_id_fkey(nome))')
-      .eq('situacao', 'finalizado').gte('data', mes).lt('data', somarMeses(mes, 1)).order('data').order('ordem').range(0, 9999),
+    buscarTudo((de, ate) => b.from('fatura')
+      .select('id, cliente_id, mes, total, saldo_anterior, bloqueada, enviada_em, reenviar, token, cliente!fatura_cliente_id_fkey(nome, contato!contato_cliente_id_fkey(nome, whatsapp, principal_paga))')
+      .eq('mes', mes).order('id').range(de, ate)),
+    buscarTudo((de, ate) => b.from('atendimento').select('data, cliente_id, ordem, itens:atendimento_item!atendimento_item_atendimento_id_fkey(feito, pet!atendimento_item_pet_id_fkey(nome), servico!atendimento_item_servico_id_fkey(nome))')
+      .eq('situacao', 'finalizado').gte('data', mes).lt('data', somarMeses(mes, 1)).order('data').order('ordem').order('id').range(de, ate)),
     b.from('empresa').select('chave_pix').limit(1).maybeSingle(),
   ])
   const linhas = ok(fs) as unknown as LinhaFatura[]
-  const depois = new Map<string, number>()
-  for (const f of linhas) if (f.mes > mes) depois.set(f.cliente_id, (depois.get(f.cliente_id) ?? 0) + pago(f))
+  const emAberto = linhas.length
+    ? ok(await b.rpc('em_aberto_faturas', { p_faturas: linhas.map((f) => f.id) })) as Record<string, number>
+    : {}
 
   const dias = new Map<string, DiaCobranca[]>()
   for (const a of ok(at) as unknown as LinhaAtend[]) {
@@ -64,12 +63,11 @@ export async function carregarCobranca(mes: string): Promise<DadosCobranca> {
     dias.set(a.cliente_id, lista)
   }
 
-  const faturas = linhas.filter((f) => f.mes === mes).map((f): FaturaCobranca => {
+  const faturas = linhas.map((f): FaturaCobranca => {
     const principal = f.cliente?.contato.find((c) => c.principal_paga) ?? null
-    const saldo = Number(f.saldo_anterior) + Number(f.total) - pago(f)
     return {
       id: f.id, clienteId: f.cliente_id, cliente: f.cliente?.nome ?? '', mes: f.mes,
-      emAberto: Math.max(Math.round((saldo - (depois.get(f.cliente_id) ?? 0)) * 100) / 100, 0),
+      emAberto: Math.max(Math.round(Number(emAberto[f.id] ?? 0) * 100) / 100, 0),
       bloqueada: f.bloqueada, enviada: !!f.enviada_em, reenviar: f.reenviar,
       pagador: principal ? { nome: principal.nome, whatsapp: principal.whatsapp } : null,
       total: Number(f.total), saldoAnterior: Number(f.saldo_anterior), token: f.token, dias: dias.get(f.cliente_id) ?? [],
