@@ -17,7 +17,7 @@ jobs:
           cache: npm
       - run: npm ci
       - name: Subir Supabase local (aplica migrations e seed)
-        run: npx supabase start -x studio,imgproxy,logflare,vector,supavisor,mailpit,edge-runtime,realtime,storage-api
+        run: npx supabase start -x studio,imgproxy,logflare,vector,supavisor,mailpit,edge-runtime,realtime
       - name: Testes pgTAP
         run: npx supabase test db
       - name: Parar Supabase
