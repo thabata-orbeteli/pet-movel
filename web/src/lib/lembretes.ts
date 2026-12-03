@@ -201,3 +201,19 @@ export function montarLembretes(
   }
   return { lembretes, pendencias }
 }
+
+/** Até quantos dias à frente "Lembretes de amanhã" procura o próximo dia com atendimento. */
+export const DIAS_A_FRENTE = 3
+
+/**
+ * Dia dos lembretes abertos "depois de" uma data: o primeiro dos próximos 3 dias que tem atendimento
+ * (no sábado, pula o domingo e abre a segunda). Sem atendimento nenhum, o dia seguinte.
+ * `diasComAtendimento`: datas AAAA-MM-DD com algum atendimento não cancelado.
+ */
+export function diaDosLembretes(depoisDe: string, diasComAtendimento: string[], somar: (iso: string, n: number) => string): string {
+  for (let n = 1; n <= DIAS_A_FRENTE; n++) {
+    const d = somar(depoisDe, n)
+    if (diasComAtendimento.includes(d)) return d
+  }
+  return somar(depoisDe, 1)
+}

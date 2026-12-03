@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { useCarregar } from '../componentes/Carregavel'
-import { carregarLembretes } from '../dados/lembretes'
+import { carregarLembretes, proximoDiaDosLembretes } from '../dados/lembretes'
 import { formatarWhatsApp } from '../lib/formatos'
 import { dataCurta, diaDaSemana, linkWhatsApp, type Lembrete } from '../lib/lembretes'
 import { somarDias } from '../lib/planejamento'
@@ -65,10 +65,17 @@ function Item({ l, dia, aberto, texto, onTexto, onAbrir, refLink }: {
 
 export default function Lembretes() {
   const [params] = useSearchParams()
-  const pedido = params.get('dia') ?? ''
-  const dia = /^\d{4}-\d{2}-\d{2}$/.test(pedido) ? pedido : somarDias(hojeISO(), 1)
-  const { dados, erro } = useCarregar(() => carregarLembretes(dia), dia)
-  const doDia = dados?.dia === dia ? dados : null
+  const valida = (v: string | null) => (v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null)
+  // ?dia=… abre aquele dia; sem ele, o próximo dia com atendimento depois de ?depois=… (ou de hoje)
+  const pedido = valida(params.get('dia'))
+  const depois = valida(params.get('depois')) ?? hojeISO()
+  const chave = pedido ?? `depois:${depois}`
+  const { dados, erro } = useCarregar(
+    async () => carregarLembretes(pedido ?? (await proximoDiaDosLembretes(depois))),
+    chave,
+  )
+  const dia = dados?.dia ?? pedido ?? somarDias(depois, 1)
+  const doDia = dados && (pedido ? dados.dia === pedido : true) ? dados : null
 
   const [abertosPorDia, setAbertosPorDia] = useState<Record<string, string[]>>({})
   const abertos = abertosPorDia[dia] ?? lerAbertos(dia)

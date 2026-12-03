@@ -1,7 +1,8 @@
 import { buscarTudo } from '../lib/paginar'
 import { supabase } from '../lib/supabase'
 import { mensagemErro } from '../lib/erros'
-import { montarLembretes, type AtendimentoLembrete, type Lembrete, type Pendencia } from '../lib/lembretes'
+import { DIAS_A_FRENTE, diaDosLembretes, montarLembretes, type AtendimentoLembrete, type Lembrete, type Pendencia } from '../lib/lembretes'
+import { somarDias } from '../lib/planejamento'
 
 export type LembretesDoDia = { dia: string; lembretes: Lembrete[]; pendencias: Pendencia[] }
 
@@ -35,4 +36,19 @@ export async function carregarLembretes(dia: string): Promise<LembretesDoDia> {
     (empresa.data as { texto_lembrete: string | null } | null)?.texto_lembrete ?? null,
   )
   return { dia, lembretes, pendencias }
+}
+
+/** Próximo dia com atendimento (não cancelado) depois de `depoisDe`, até 3 dias à frente; senão o dia seguinte. */
+export async function proximoDiaDosLembretes(depoisDe: string): Promise<string> {
+  if (!supabase) throw new Error('O sistema ainda não está ligado ao banco.')
+  const r = await supabase
+    .from('atendimento')
+    .select('data')
+    .gt('data', depoisDe)
+    .lte('data', somarDias(depoisDe, DIAS_A_FRENTE))
+    .neq('situacao', 'cancelado')
+    .order('data')
+    .limit(1)
+  if (r.error) throw new Error(mensagemErro(r.error))
+  return diaDosLembretes(depoisDe, (r.data ?? []).map((x: { data: string }) => x.data), somarDias)
 }

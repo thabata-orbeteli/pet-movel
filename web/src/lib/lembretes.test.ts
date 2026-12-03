@@ -1,6 +1,7 @@
+import { somarDias } from './planejamento'
 import { describe, expect, it } from 'vitest'
 import {
-  TEXTO_PADRAO, dataCurta, diaDaSemana, juntarComE, linkWhatsApp, montarLembretes, montarTexto, temWhatsApp,
+  TEXTO_PADRAO, dataCurta, diaDaSemana, diaDosLembretes, juntarComE, linkWhatsApp, montarLembretes, montarTexto, temWhatsApp,
   type AtendimentoLembrete, type ItemLembrete,
 } from './lembretes'
 
@@ -130,5 +131,20 @@ describe('montarLembretes', () => {
   it('usa o texto da empresa', () => {
     const { lembretes } = montarLembretes('2026-12-08', vans, [at({ id: 'a1' })], 'Oi {nome}!')
     expect(lembretes[0].texto).toBe('Oi Priscila!')
+  })
+})
+
+describe('dia dos lembretes (R28)', () => {
+  // 05/12/2026 é sábado
+  it('sábado abre a segunda', () => {
+    expect(diaDosLembretes('2026-12-05', ['2026-12-07', '2026-12-08'], somarDias)).toBe('2026-12-07')
+  })
+  it('dia de semana abre o dia seguinte', () => {
+    expect(diaDosLembretes('2026-12-07', ['2026-12-08', '2026-12-09'], somarDias)).toBe('2026-12-08')
+  })
+  it('procura até 3 dias à frente; sem atendimento, o dia seguinte', () => {
+    expect(diaDosLembretes('2026-12-04', ['2026-12-07'], somarDias)).toBe('2026-12-07')
+    expect(diaDosLembretes('2026-12-04', ['2026-12-08'], somarDias)).toBe('2026-12-05')
+    expect(diaDosLembretes('2026-12-05', [], somarDias)).toBe('2026-12-06')
   })
 })

@@ -77,4 +77,13 @@ describe('Lembretes de amanhã', () => {
     abrir()
     expect(await screen.findByRole('alert')).toHaveTextContent('Sem conexão.')
   })
+
+  it('sem dia escolhido, abre o próximo dia com atendimento depois do planejamento', async () => {
+    d.proximoDiaDosLembretes.mockResolvedValue('2026-12-07')
+    d.carregarLembretes.mockResolvedValue({ dia: '2026-12-07', lembretes: [lembrete(1)], pendencias: [] })
+    render(<MemoryRouter initialEntries={['/admin/lembretes?depois=2026-12-05']}><Lembretes /></MemoryRouter>)
+    expect(await screen.findByRole('heading', { name: 'Lembretes de 07/12 (segunda-feira)' })).toBeInTheDocument()
+    expect(d.proximoDiaDosLembretes).toHaveBeenCalledWith('2026-12-05')
+    expect(d.carregarLembretes).toHaveBeenCalledWith('2026-12-07')
+  })
 })

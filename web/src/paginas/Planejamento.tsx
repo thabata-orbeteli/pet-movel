@@ -369,7 +369,7 @@ export default function Planejamento() {
           <Link to="/admin/encaixar" className="min-h-11 px-4 rounded-xl border-2 border-[#f2a93b] bg-[#fdf1dd] text-[#3a2600] font-semibold no-underline inline-flex items-center gap-2">
             A encaixar <span className="bg-[#f2a93b] rounded-full px-2 text-sm" aria-label={`${doDia?.pedidosAbertos ?? 0} pedidos abertos`}>{doDia?.pedidosAbertos ?? '…'}</span>
           </Link>
-          <Link to={`/admin/lembretes?dia=${somarDias(data, 1)}`} className="min-h-11 px-4 rounded-xl border-2 border-borda bg-white font-semibold no-underline inline-flex items-center">
+          <Link to={`/admin/lembretes?depois=${data}`} className="min-h-11 px-4 rounded-xl border-2 border-borda bg-white font-semibold no-underline inline-flex items-center">
             Lembretes de amanhã
           </Link>
           <Botao variante="secundario" onClick={() => setAvulso(true)} disabled={!doDia}>+ Atendimento avulso</Botao>
