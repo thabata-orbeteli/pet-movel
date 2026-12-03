@@ -1,4 +1,5 @@
 import { mensagemErro } from '../lib/erros'
+import { somarDiasData } from '../lib/pontoAdmin'
 import type { ResumoSemana } from '../lib/semana'
 import { supabase } from '../lib/supabase'
 
@@ -11,25 +12,82 @@ function ok<T>(r: { data: T | null; error: { code?: string; message?: string } |
   return r.data as T
 }
 
+export type ComissaoSemana = {
+  id: string
+  valor: number
+  pendente: boolean
+  definida_pelo_carlos: boolean
+  prestador_id: string | null
+  data: string
+  cliente: string
+  van: string
+  pet: string
+  tipo: string
+}
+export type ValeSemana = { id: string; prestador_id: string; data: string; valor: number; origem: 'caixa' | 'carlos'; obs: string | null }
+export type PessoaBanhoTosa = { id: string; nome: string; funcao: 'banhista' | 'tosador'; ativo: boolean }
+
 export type DadosSemana = {
   resumo: ResumoSemana
   /** prestador → nome de quem marcou o pago */
   pagoPor: Record<string, string>
+  /** comissões dos atendimentos finalizados da semana (pendentes e de cada pessoa) */
+  comissoes: ComissaoSemana[]
+  /** vales que valem (não apagados) da semana */
+  vales: ValeSemana[]
+  /** quem pode receber comissão (banho e tosa) */
+  banhoTosa: PessoaBanhoTosa[]
+}
+
+type LinhaComissao = Omit<ComissaoSemana, 'data' | 'cliente' | 'van' | 'pet' | 'tipo'> & {
+  pet: { nome: string } | null
+  tipo: { nome: string } | null
+  atendimento: { data: string; cliente: { nome: string } | null; van: { nome: string } | null }
 }
 
 type LinhaPago = { prestador_id: string; pagador: { nome: string } | null }
 
-/** Semana de pagamento (segunda-feira) com quem pagou cada pessoa. Só o admin. */
+/**
+ * Semana de pagamento (`semana` = segunda-feira; vai do domingo anterior ao sábado) com quem pagou cada
+ * pessoa, as comissões e os vales da semana. Só o admin.
+ */
 export async function carregarSemana(semana: string): Promise<DadosSemana> {
   const b = banco()
-  const [r, sp] = await Promise.all([
+  const de = somarDiasData(semana, -1)
+  const ate = somarDiasData(semana, 5)
+  const [r, sp, cm, vl, pr] = await Promise.all([
     b.rpc('resumo_semana', { p_semana: semana }),
     b.from('semana_pagamento').select('prestador_id, pagador:usuario!semana_pagamento_pago_por_fkey(nome)')
       .eq('semana', semana).not('pago_em', 'is', null),
+    b.from('comissao')
+      .select('id, valor, pendente, definida_pelo_carlos, prestador_id, pet(nome), tipo:tipo_comissao(nome), atendimento!inner(data, situacao, cliente(nome), van(nome))')
+      .eq('atendimento.situacao', 'finalizado').gte('atendimento.data', de).lte('atendimento.data', ate),
+    b.from('vale').select('id, prestador_id, data, valor, origem, obs').is('apagado_em', null)
+      .gte('data', de).lte('data', ate).order('data'),
+    b.from('prestador').select('id, nome, funcao, ativo').neq('funcao', 'motorista').order('nome'),
   ])
   const pagoPor: Record<string, string> = {}
   for (const l of ok(sp) as unknown as LinhaPago[]) if (l.pagador) pagoPor[l.prestador_id] = l.pagador.nome
-  return { resumo: ok(r) as ResumoSemana, pagoPor }
+  const comissoes = (ok(cm) as unknown as LinhaComissao[]).map((c) => ({
+    id: c.id, valor: Number(c.valor), pendente: c.pendente, definida_pelo_carlos: c.definida_pelo_carlos,
+    prestador_id: c.prestador_id, data: c.atendimento.data, cliente: c.atendimento.cliente?.nome ?? '—',
+    van: c.atendimento.van?.nome ?? '—', pet: c.pet?.nome ?? '—', tipo: c.tipo?.nome ?? '—',
+  })).sort((a, b2) => a.data.localeCompare(b2.data) || a.cliente.localeCompare(b2.cliente))
+  const vales = (ok(vl) as ValeSemana[]).map((v) => ({ ...v, valor: Number(v.valor) }))
+  return { resumo: ok(r) as ResumoSemana, pagoPor, comissoes, vales, banhoTosa: ok(pr) as PessoaBanhoTosa[] }
+}
+
+/** Quem recebe e quanto (0 = sem comissão); fica registrado e não muda com correção da escala. */
+export async function definirComissao(comissao: string, prestador: string, valor: number): Promise<void> {
+  ok(await banco().rpc('definir_comissao', { p_comissao: comissao, p_prestador: prestador, p_valor: valor }))
+}
+
+export async function lancarVale(prestador: string, data: string, valor: number, obs: string): Promise<void> {
+  ok(await banco().rpc('lancar_vale', { p_prestador: prestador, p_data: data, p_valor: valor, p_obs: obs || null }))
+}
+
+export async function apagarVale(vale: string, motivo: string): Promise<void> {
+  ok(await banco().rpc('apagar_vale', { p_vale: vale, p_motivo: motivo }))
 }
 
 export async function definirExtra(prestador: string, semana: string, valor: number, motivo: string): Promise<void> {

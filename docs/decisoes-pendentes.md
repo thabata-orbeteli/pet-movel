@@ -265,6 +265,14 @@ Situação: aguardando Thábata
 
 ## Nível B
 
+## D-076 · B · 2026-12-03 · T60 Comissões e vales na tela da semana
+Dúvida: detalhes não descritos.
+Escolhi: as comissões pendentes da semana ficam num quadro no alto da tela "Pagamento semanal" (dia, van, cliente, pet, comissão e valor), com "Quem recebe" (só banho e tosa, ativos) e o valor já preenchido com o valor gravado. Em "Dia a dia" de cada pessoa aparecem as comissões dela ("Mudar": outra pessoa ou outro valor; 0 = sem comissão; marca "definida pelo Carlos") e os vales da semana (origem caixa ou Carlos) com "Apagar" (pede motivo; o vale não some, deixa de descontar). "+ Vale" em cada pessoa: dia desta semana até hoje (começa em hoje), valor e observação. Mudar comissão ou vale numa semana já paga segue a regra da D-074 (vira ajuste na semana aberta).
+Alternativa: tela separada de vales; valor da pendente pelo valor próprio da pessoa escolhida.
+Se estiver errado: só a tela (`web/src/paginas/PagamentoSemanal.tsx`).
+Arquivos: web/src/paginas/PagamentoSemanal.tsx, web/src/dados/semana.ts
+Situação: aguardando Thábata
+
 ## D-075 · B · 2026-12-03 · T59 Tela "Pagamento semanal"
 Dúvida: detalhes da tela não descritos.
 Escolhi: tela em Prestadores → "Pagamento semanal" (`/admin/prestadores/pagamento`), abre na semana em andamento (domingo a sábado) e volta para semanas anteriores (não avança para semana futura). A semana em andamento se atualiza sozinha a cada minuto e ao voltar para a aba (pausa enquanto um formulário está aberto). Cada pessoa: total, partes (diárias, horas, comissões, extra, vales), correções de semanas pagas, marcas "van avisou diferença", "ponto pendente" (leva ao Ponto daquela semana), "sem valor cadastrado" (leva ao cadastro) e "trabalhando hoje"; "Dia a dia" abre o detalhe. O botão "Pago" fica apagado, com o motivo escrito, quando o banco recusaria (ponto pendente, sem valor, trabalhando, total negativo, nada a pagar). "Marcar todos como pagos" pede confirmação com quantas pessoas e o valor, e depois mostra quem ficou de fora e por quê. Pago mostra quando e quem, e "Desmarcar" pede motivo. Extra: valor e motivo (vazio tira o extra). Comissões pendentes aparecem só como aviso (a lista para resolver é a T60).

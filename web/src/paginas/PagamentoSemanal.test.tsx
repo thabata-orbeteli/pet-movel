@@ -46,6 +46,26 @@ const resumo = (pessoas: LinhaSemana[]): ResumoSemana => ({
   semana: '2026-11-30', de: '2026-11-29', ate: '2026-12-05', comissoes_pendentes: 2, pessoas,
 })
 
+const pendente: dados.ComissaoSemana = {
+  id: 'c1', valor: 25, pendente: true, definida_pelo_carlos: false, prestador_id: null, data: '2026-12-02',
+  cliente: 'Ana Souza', van: 'Van 2', pet: 'Thor', tipo: 'Tosa da raça',
+}
+const daAngelica: dados.ComissaoSemana = {
+  id: 'c2', valor: 40, pendente: false, definida_pelo_carlos: false, prestador_id: 'a', data: '2026-11-30',
+  cliente: 'Bia Lima', van: 'Van 1', pet: 'Mel', tipo: 'Hidratação',
+}
+const banhoTosa: dados.PessoaBanhoTosa[] = [
+  { id: 'a', nome: 'Angélica', funcao: 'banhista', ativo: true },
+  { id: 'j', nome: 'José Bispo', funcao: 'tosador', ativo: true },
+  { id: 'z', nome: 'Zélia', funcao: 'banhista', ativo: false },
+]
+function dadosSemana(pessoas: LinhaSemana[], comissoes = [pendente, daAngelica]): dados.DadosSemana {
+  return {
+    resumo: resumo(pessoas), pagoPor: { l: 'Carlos' }, comissoes, banhoTosa,
+    vales: [{ id: 'v1', prestador_id: 'a', data: '2026-12-01', valor: 50, origem: 'caixa', obs: null }],
+  }
+}
+
 function abrir() {
   return render(<MemoryRouter><PagamentoSemanal /></MemoryRouter>)
 }
@@ -54,10 +74,13 @@ function abrir() {
 beforeEach(() => {
   vi.resetAllMocks()
   vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'], now: new Date('2026-12-03T15:00:00Z') })
-  d.carregarSemana.mockResolvedValue({ resumo: resumo([angelica, jose, leonardo]), pagoPor: { l: 'Carlos' } })
+  d.carregarSemana.mockResolvedValue(dadosSemana([angelica, jose, leonardo]))
   d.marcarPago.mockResolvedValue()
   d.definirExtra.mockResolvedValue()
   d.desmarcarPago.mockResolvedValue()
+  d.definirComissao.mockResolvedValue()
+  d.lancarVale.mockResolvedValue()
+  d.apagarVale.mockResolvedValue()
   d.marcarTodosPagos.mockResolvedValue({ pagos: 1, pulados: [{ nome: 'José Bispo', motivo: 'tem dia de ponto pendente: corrija o ponto antes de pagar' }] })
 })
 afterEach(() => { vi.useRealTimers() })
@@ -99,7 +122,6 @@ describe('tela Pagamento semanal (T59)', () => {
     expect(a.getByText('Extra: ficou até mais tarde')).toBeInTheDocument()
     expect(a.getByText('Correção da semana paga de 22/11: + R$ 10,00')).toBeInTheDocument()
     expect(a.getByText('Van avisou diferença na escala')).toBeInTheDocument()
-    expect(screen.getByText(/2 comissões pendentes/)).toBeInTheDocument()
   })
 
   it('detalhe dia a dia', async () => {
@@ -199,5 +221,78 @@ describe('tela Pagamento semanal (T59)', () => {
     expect(d.carregarSemana).toHaveBeenCalledTimes(1)
     await act(async () => { vi.advanceTimersByTime(60_000) })
     expect(d.carregarSemana).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('comissões e vales na tela da semana (T60)', () => {
+  it('pendente: escolher quem recebe e valor; sai da lista e soma na pessoa', async () => {
+    const u = userEvent.setup()
+    abrir()
+    const sec = within(await screen.findByRole('region', { name: 'Comissões pendentes' }))
+    expect(sec.getByText('qua 02/12 · Van 2 · Ana Souza · Thor · Tosa da raça · R$ 25,00')).toBeInTheDocument()
+    const f = within(sec.getByRole('group', { name: 'Comissão Tosa da raça de Thor' }))
+    await u.click(f.getByRole('button', { name: 'Salvar comissão' }))
+    expect(f.getByRole('alert')).toHaveTextContent('Escolha quem recebe.')
+    // inativa não aparece na lista
+    await u.click(f.getByLabelText('Quem recebe'))
+    expect(screen.queryByRole('option', { name: /Zélia/ })).not.toBeInTheDocument()
+
+    const depois = linha({ ...jose, comissoes: 25, base: 180.04, total: 180.04 })
+    d.carregarSemana.mockResolvedValue(dadosSemana([angelica, depois, leonardo],
+      [{ ...pendente, pendente: false, prestador_id: 'j', definida_pelo_carlos: true }, daAngelica]))
+    await u.click(screen.getByRole('option', { name: /José Bispo/ }))
+    await u.click(f.getByRole('button', { name: 'Salvar comissão' }))
+    expect(d.definirComissao).toHaveBeenCalledWith('c1', 'j', 25)
+    await waitFor(() => expect(screen.queryByRole('region', { name: 'Comissões pendentes' })).not.toBeInTheDocument())
+    const j = within(screen.getByRole('listitem', { name: 'José Bispo' }))
+    expect(j.getByLabelText('Total de José Bispo')).toHaveTextContent('R$ 180,04')
+    await u.click(j.getByRole('button', { name: 'Dia a dia' }))
+    expect(j.getByRole('list', { name: 'Comissões de José Bispo' })).toHaveTextContent('Tosa da raça · R$ 25,00 (definida pelo Carlos)')
+  })
+
+  it('mudar a comissão de um atendimento: valor 0 = sem comissão', async () => {
+    const u = userEvent.setup()
+    abrir()
+    const a = within(await screen.findByRole('listitem', { name: 'Angélica' }))
+    await u.click(a.getByRole('button', { name: 'Dia a dia' }))
+    await u.click(a.getByRole('button', { name: 'Mudar comissão Hidratação de Mel' }))
+    const f = within(a.getByRole('group', { name: 'Comissão Hidratação de Mel' }))
+    const campo = f.getByLabelText('Valor (0 = sem comissão)')
+    await u.clear(campo)
+    await u.type(campo, '0')
+    d.carregarSemana.mockResolvedValue(dadosSemana([angelica, jose, leonardo], [pendente, { ...daAngelica, valor: 0, definida_pelo_carlos: true }]))
+    await u.click(f.getByRole('button', { name: 'Salvar comissão' }))
+    expect(d.definirComissao).toHaveBeenCalledWith('c2', 'a', 0)
+    expect(await a.findByText(/Hidratação · sem comissão/)).toBeInTheDocument()
+  })
+
+  it('+ Vale do Carlos: dia da semana até hoje, valor e observação', async () => {
+    const u = userEvent.setup()
+    abrir()
+    const j = within(await screen.findByRole('listitem', { name: 'José Bispo' }))
+    await u.click(j.getByRole('button', { name: '+ Vale' }))
+    const f = within(j.getByRole('group', { name: 'Vale de José Bispo' }))
+    expect(f.getByLabelText('Dia')).toHaveValue('2026-12-03')
+    await u.click(f.getByRole('button', { name: 'Lançar vale' }))
+    expect(f.getByRole('alert')).toHaveTextContent('Diga o valor do vale.')
+    await u.type(f.getByLabelText('Valor do vale'), '50')
+    await u.type(f.getByLabelText('Observação'), 'adiantamento')
+    await u.click(f.getByRole('button', { name: 'Lançar vale' }))
+    expect(d.lancarVale).toHaveBeenCalledWith('j', '2026-12-03', 50, 'adiantamento')
+  })
+
+  it('apagar vale pede motivo', async () => {
+    const u = userEvent.setup()
+    abrir()
+    const a = within(await screen.findByRole('listitem', { name: 'Angélica' }))
+    await u.click(a.getByRole('button', { name: 'Dia a dia' }))
+    expect(a.getByRole('list', { name: 'Vales de Angélica' })).toHaveTextContent('ter 01/12 · R$ 50,00 · caixa da van')
+    await u.click(a.getByRole('button', { name: 'Apagar vale de ter 01/12' }))
+    const f = within(a.getByRole('group', { name: 'Apagar vale de ter 01/12' }))
+    await u.click(f.getByRole('button', { name: 'Apagar vale' }))
+    expect(f.getByRole('alert')).toHaveTextContent('Diga o motivo.')
+    await u.type(f.getByLabelText('Motivo para apagar'), 'pessoa errada')
+    await u.click(f.getByRole('button', { name: 'Apagar vale' }))
+    expect(d.apagarVale).toHaveBeenCalledWith('v1', 'pessoa errada')
   })
 })

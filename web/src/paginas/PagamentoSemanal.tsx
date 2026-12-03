@@ -2,8 +2,10 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import Botao from '../componentes/Botao'
 import CampoDinheiro from '../componentes/CampoDinheiro'
+import ListaBusca from '../componentes/ListaBusca'
 import {
-  carregarSemana, definirExtra, desmarcarPago, marcarPago, marcarTodosPagos, type DadosSemana, type ResultadoTodos,
+  apagarVale, carregarSemana, definirComissao, definirExtra, desmarcarPago, lancarVale, marcarPago, marcarTodosPagos,
+  type ComissaoSemana, type DadosSemana, type PessoaBanhoTosa, type ResultadoTodos, type ValeSemana,
 } from '../dados/semana'
 import { formatarReais } from '../lib/formatos'
 import { formatarDuracao } from '../lib/ponto'
@@ -98,8 +100,147 @@ function FormDesmarcar({ linha, semana, aoSalvar, aoVoltar }: {
   )
 }
 
-function Linha({ l, semana, de, pagoPor, editando, setEditando, recarregar }: {
-  l: LinhaSemana; semana: string; de: string; pagoPor: string | undefined
+/** Quem recebe a comissão e quanto (0 = sem comissão). Vale para a pendente e para mudar uma já definida. */
+function FormComissao({ c, banhoTosa, aoSalvar, aoVoltar }: {
+  c: ComissaoSemana; banhoTosa: PessoaBanhoTosa[]; aoSalvar: () => void; aoVoltar?: () => void
+}) {
+  const [pessoa, setPessoa] = useState<string | null>(c.prestador_id)
+  const [valor, setValor] = useState<number | null>(c.valor)
+  const [erro, setErro] = useState<string | null>(null)
+  const [salvando, setSalvando] = useState(false)
+  const opcoes = banhoTosa.filter((p) => p.ativo || p.id === c.prestador_id)
+    .map((p) => ({ valor: p.id, rotulo: p.nome, detalhe: rotuloFuncao(p.funcao) }))
+  async function salvar() {
+    if (!pessoa) { setErro('Escolha quem recebe.'); return }
+    if (valor == null) { setErro('Diga o valor (0 = sem comissão).'); return }
+    setErro(null)
+    setSalvando(true)
+    try {
+      await definirComissao(c.id, pessoa, valor)
+    } catch (e) {
+      setErro((e as Error).message)
+      setSalvando(false)
+      return
+    }
+    aoSalvar()
+  }
+  return (
+    <div role="group" aria-label={`Comissão ${c.tipo} de ${c.pet}`} className="flex flex-col gap-2 rounded-xl border border-borda p-3 bg-fundo">
+      <div className="grid sm:grid-cols-2 gap-2">
+        <ListaBusca rotulo="Quem recebe" opcoes={opcoes} valor={pessoa} onChange={setPessoa} />
+        <CampoDinheiro rotulo="Valor (0 = sem comissão)" valor={valor} onChange={setValor} />
+      </div>
+      {erro && <p role="alert" className="text-erro font-semibold">{erro}</p>}
+      <div className="flex gap-2">
+        <Botao disabled={salvando} onClick={() => void salvar()}>Salvar comissão</Botao>
+        {aoVoltar && <Botao variante="secundario" onClick={aoVoltar}>Voltar</Botao>}
+      </div>
+    </div>
+  )
+}
+
+const descreverComissao = (c: ComissaoSemana) => `${rotuloDia(c.data)} · ${c.van} · ${c.cliente} · ${c.pet} · ${c.tipo}`
+
+function ComissoesPendentes({ lista, banhoTosa, recarregar }: {
+  lista: ComissaoSemana[]; banhoTosa: PessoaBanhoTosa[]; recarregar: () => void
+}) {
+  return (
+    <section aria-label="Comissões pendentes" className="rounded-2xl border-2 border-amarelo bg-white p-4 flex flex-col gap-3">
+      <h2 className="text-xl font-bold">Comissões pendentes</h2>
+      <p className="text-sm text-suave">Duas pessoas tinham a mesma comissão liberada, ou faltou a escala. Escolha quem recebe; só depois entra no total.</p>
+      <ul className="flex flex-col gap-3">
+        {lista.map((c) => (
+          <li key={c.id} className="flex flex-col gap-2">
+            <p className="font-semibold">{descreverComissao(c)} · {formatarReais(c.valor)}</p>
+            <FormComissao c={c} banhoTosa={banhoTosa} aoSalvar={recarregar} />
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+function FormVale({ linha, de, ate, aoSalvar, aoVoltar }: {
+  linha: LinhaSemana; de: string; ate: string; aoSalvar: () => void; aoVoltar: () => void
+}) {
+  const hoje = hojeSP()
+  const max = ate < hoje ? ate : hoje
+  const [data, setData] = useState(max)
+  const [valor, setValor] = useState<number | null>(null)
+  const [obs, setObs] = useState('')
+  const [erro, setErro] = useState<string | null>(null)
+  const [salvando, setSalvando] = useState(false)
+  async function salvar() {
+    if (!valor || valor <= 0) { setErro('Diga o valor do vale.'); return }
+    if (!data || data < de || data > max) { setErro('Escolha um dia desta semana, até hoje.'); return }
+    setErro(null)
+    setSalvando(true)
+    try {
+      await lancarVale(linha.prestador_id, data, valor, obs.trim())
+    } catch (e) {
+      setErro((e as Error).message)
+      setSalvando(false)
+      return
+    }
+    aoSalvar()
+  }
+  return (
+    <div role="group" aria-label={`Vale de ${linha.nome}`} className="flex flex-col gap-2 rounded-xl border border-borda p-3 bg-fundo">
+      <div className="grid sm:grid-cols-2 gap-2">
+        <label className="flex flex-col gap-1">
+          <span className="font-semibold">Dia</span>
+          <input type="date" className="campo" value={data} min={de} max={max} onChange={(e) => setData(e.target.value)} />
+        </label>
+        <CampoDinheiro rotulo="Valor do vale" valor={valor} onChange={setValor} />
+      </div>
+      <label className="flex flex-col gap-1">
+        <span className="font-semibold">Observação</span>
+        <input className="campo" value={obs} maxLength={300} onChange={(e) => setObs(e.target.value)} />
+      </label>
+      {erro && <p role="alert" className="text-erro font-semibold">{erro}</p>}
+      <div className="flex gap-2">
+        <Botao disabled={salvando} onClick={() => void salvar()}>Lançar vale</Botao>
+        <Botao variante="secundario" onClick={aoVoltar}>Voltar</Botao>
+      </div>
+    </div>
+  )
+}
+
+function FormApagarVale({ v, aoSalvar, aoVoltar }: { v: ValeSemana; aoSalvar: () => void; aoVoltar: () => void }) {
+  const [motivo, setMotivo] = useState('')
+  const [erro, setErro] = useState<string | null>(null)
+  const [salvando, setSalvando] = useState(false)
+  async function salvar() {
+    if (!motivo.trim()) { setErro('Diga o motivo.'); return }
+    setErro(null)
+    setSalvando(true)
+    try {
+      await apagarVale(v.id, motivo.trim())
+    } catch (e) {
+      setErro((e as Error).message)
+      setSalvando(false)
+      return
+    }
+    aoSalvar()
+  }
+  return (
+    <div role="group" aria-label={`Apagar vale de ${rotuloDia(v.data)}`} className="flex flex-col gap-2 rounded-xl border border-borda p-3 bg-fundo">
+      <label className="flex flex-col gap-1">
+        <span className="font-semibold">Motivo para apagar</span>
+        <input className="campo" value={motivo} maxLength={300} onChange={(e) => setMotivo(e.target.value)} />
+      </label>
+      {erro && <p role="alert" className="text-erro font-semibold">{erro}</p>}
+      <div className="flex gap-2">
+        <Botao disabled={salvando} onClick={() => void salvar()}>Apagar vale</Botao>
+        <Botao variante="secundario" onClick={aoVoltar}>Voltar</Botao>
+      </div>
+    </div>
+  )
+}
+
+function Linha({ l, semana, de, ate, pagoPor, comissoes, vales, banhoTosa, editando, setEditando, recarregar }: {
+  l: LinhaSemana; semana: string; de: string; ate: string; pagoPor: string | undefined
+  comissoes: ComissaoSemana[]; vales: ValeSemana[]; banhoTosa: PessoaBanhoTosa[]
   editando: string | null; setEditando: (v: string | null) => void; recarregar: () => void
 }) {
   const [detalhe, setDetalhe] = useState(false)
@@ -108,6 +249,8 @@ function Linha({ l, semana, de, pagoPor, editando, setEditando, recarregar }: {
   const naoPagar = motivoNaoPagar(l)
   const chaveExtra = `extra|${l.prestador_id}`
   const chaveDesmarcar = `desmarcar|${l.prestador_id}`
+  const chaveVale = `vale|${l.prestador_id}`
+  const fechar = () => { setEditando(null); recarregar() }
 
   async function pagar() {
     setErro(null)
@@ -167,6 +310,9 @@ function Linha({ l, semana, de, pagoPor, editando, setEditando, recarregar }: {
         <Botao variante="secundario" className="text-sm" aria-expanded={detalhe} onClick={() => setDetalhe(!detalhe)}>
           {detalhe ? 'Esconder dias' : 'Dia a dia'}
         </Botao>
+        {editando !== chaveVale && (
+          <Botao variante="secundario" className="text-sm" onClick={() => setEditando(chaveVale)}>+ Vale</Botao>
+        )}
         {l.congelado ? (
           <>
             <p className="font-semibold">
@@ -195,6 +341,9 @@ function Linha({ l, semana, de, pagoPor, editando, setEditando, recarregar }: {
       {editando === chaveExtra && (
         <FormExtra linha={l} semana={semana} aoVoltar={() => setEditando(null)} aoSalvar={() => { setEditando(null); recarregar() }} />
       )}
+      {editando === chaveVale && (
+        <FormVale linha={l} de={de} ate={ate} aoVoltar={() => setEditando(null)} aoSalvar={fechar} />
+      )}
       {editando === chaveDesmarcar && (
         <FormDesmarcar linha={l} semana={semana} aoVoltar={() => setEditando(null)} aoSalvar={() => { setEditando(null); recarregar() }} />
       )}
@@ -219,6 +368,56 @@ function Linha({ l, semana, de, pagoPor, editando, setEditando, recarregar }: {
           })}
         </ul>
       )}
+
+      {detalhe && comissoes.length > 0 && (
+        <div className="flex flex-col gap-1">
+          <h3 className="font-semibold">Comissões</h3>
+          <ul aria-label={`Comissões de ${l.nome}`} className="flex flex-col divide-y divide-borda text-sm">
+            {comissoes.map((c) => (
+              <li key={c.id} className="py-1 flex flex-col gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span>
+                    {descreverComissao(c)} · {c.valor === 0 ? 'sem comissão' : formatarReais(c.valor)}
+                    {c.definida_pelo_carlos && <span className="text-suave"> (definida pelo Carlos)</span>}
+                  </span>
+                  {editando !== `comissao|${c.id}` && (
+                    <Botao variante="secundario" className="text-sm" aria-label={`Mudar comissão ${c.tipo} de ${c.pet}`}
+                      onClick={() => setEditando(`comissao|${c.id}`)}>Mudar</Botao>
+                  )}
+                </div>
+                {editando === `comissao|${c.id}` && (
+                  <FormComissao c={c} banhoTosa={banhoTosa} aoVoltar={() => setEditando(null)} aoSalvar={fechar} />
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {detalhe && vales.length > 0 && (
+        <div className="flex flex-col gap-1">
+          <h3 className="font-semibold">Vales</h3>
+          <ul aria-label={`Vales de ${l.nome}`} className="flex flex-col divide-y divide-borda text-sm">
+            {vales.map((v) => (
+              <li key={v.id} className="py-1 flex flex-col gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span>
+                    {rotuloDia(v.data)} · {formatarReais(v.valor)} · {v.origem === 'caixa' ? 'caixa da van' : 'lançado pelo Carlos'}
+                    {v.obs ? ` · ${v.obs}` : ''}
+                  </span>
+                  {editando !== `apagar|${v.id}` && (
+                    <Botao variante="secundario" className="text-sm" aria-label={`Apagar vale de ${rotuloDia(v.data)}`}
+                      onClick={() => setEditando(`apagar|${v.id}`)}>Apagar</Botao>
+                  )}
+                </div>
+                {editando === `apagar|${v.id}` && (
+                  <FormApagarVale v={v} aoVoltar={() => setEditando(null)} aoSalvar={fechar} />
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </li>
   )
 }
@@ -232,9 +431,8 @@ export default function PagamentoSemanal() {
   const [confirmarTodos, setConfirmarTodos] = useState(false)
   const [resultado, setResultado] = useState<ResultadoTodos | null>(null)
   const editandoRef = useRef(editando)
-  editandoRef.current = editando
   const semanaRef = useRef(semana)
-  semanaRef.current = semana
+  useEffect(() => { editandoRef.current = editando; semanaRef.current = semana })
 
   const carregar = useCallback(async () => {
     try {
@@ -262,6 +460,7 @@ export default function PagamentoSemanal() {
   const pessoas = r?.pessoas ?? []
   const aPagar = pessoas.filter((p) => !p.congelado)
   const podemPagar = aPagar.filter((p) => !motivoNaoPagar(p))
+  const pendentes = dados?.comissoes.filter((c) => c.pendente) ?? []
 
   async function pagarTodos() {
     setConfirmarTodos(false)
@@ -327,16 +526,16 @@ export default function PagamentoSemanal() {
               )}
             </div>
           )}
-          {r.comissoes_pendentes > 0 && (
-            <p className="rounded-xl bg-amarelo/30 p-3 text-sm font-semibold">
-              {r.comissoes_pendentes} {r.comissoes_pendentes === 1 ? 'comissão pendente' : 'comissões pendentes'} nesta semana (ainda fora do total: falta dizer quem recebe).
-            </p>
+          {pendentes.length > 0 && (
+            <ComissoesPendentes lista={pendentes} banhoTosa={dados.banhoTosa} recarregar={() => void carregar()} />
           )}
           {pessoas.length === 0 && <p className="text-suave">Ninguém trabalhou nesta semana.</p>}
           {pessoas.length > 0 && (
             <ul className="bg-white rounded-2xl border border-borda divide-y divide-borda">
               {pessoas.map((l) => (
-                <Linha key={l.prestador_id} l={l} semana={r.semana} de={r.de} pagoPor={dados.pagoPor[l.prestador_id]}
+                <Linha key={l.prestador_id} l={l} semana={r.semana} de={r.de} ate={r.ate} pagoPor={dados.pagoPor[l.prestador_id]}
+                  comissoes={dados.comissoes.filter((c) => !c.pendente && c.prestador_id === l.prestador_id)}
+                  vales={dados.vales.filter((v) => v.prestador_id === l.prestador_id)} banhoTosa={dados.banhoTosa}
                   editando={editando} setEditando={setEditando} recarregar={() => void carregar()} />
               ))}
             </ul>
