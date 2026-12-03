@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { useSessao } from '../auth/sessao'
+import { useHoje } from '../lib/useHoje'
 import ListaBusca from '../componentes/ListaBusca'
 import { assinarDiaVan, carregarDiaVan, valorAReceber } from '../dados/van'
 import { filaDaVan, type Acao } from '../lib/fila'
 import { formatarReais } from '../lib/formatos'
 import {
-  NOME_TOQUE, andamento, aplicarPendentes, contatosDoCliente, endereco, esperaAtual, hojeSP, horaCurta, janela,
+  NOME_TOQUE, andamento, aplicarPendentes, contatosDoCliente, endereco, esperaAtual, horaCurta, janela,
   linkMaps, linkWaze, paradas, petsDoAtendimento, proximoToque, quemE, unidade,
   type AtendimentoVan, type ContatoVan, type EscalaVan, type ListaDia, type PessoaEquipe, type PetVan, type ServicoVan, type Toque,
 } from '../lib/van'
@@ -303,7 +304,7 @@ function Escala({ escala, equipe, aEnviar, resposta, confirmar }: {
 export default function VanDia() {
   const { usuario } = useSessao()
   const vanId = usuario?.van_id ?? null
-  const [data] = useState(() => hojeSP())
+  const data = useHoje()
   const [lista, setLista] = useState<ListaDia | null>(null)
   const [erro, setErro] = useState<string | null>(null)
   const [pendentes, setPendentes] = useState<Acao[]>([])

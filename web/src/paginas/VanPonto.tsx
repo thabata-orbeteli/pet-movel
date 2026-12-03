@@ -6,6 +6,7 @@ import {
   NOME_PONTO, ORDEM_PONTO, formatarDuracao, juntarPendentes, minutosTrabalhados, proximaMarcacao, type TipoPonto,
 } from '../lib/ponto'
 import { horaCurta } from '../lib/van'
+import { useHoje } from '../lib/useHoje'
 
 const BOTAO = 'min-h-14 px-4 inline-flex items-center justify-between rounded-xl font-bold text-lg'
 
@@ -15,6 +16,7 @@ export default function VanPonto() {
   const [pessoa, setPessoa] = useState<string | null>(null)
   const [pendentes, setPendentes] = useState<Acao[]>([])
   const [agora, setAgora] = useState(() => Date.now())
+  const hoje = useHoje()
 
   const carregar = useCallback(async () => {
     try {
@@ -23,7 +25,8 @@ export default function VanPonto() {
     } catch (e) {
       setErro((e as Error).message)
     }
-  }, [])
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- recarrega quando o dia vira
+  }, [hoje])
   useEffect(() => { void carregar() }, [carregar])
   useEffect(() => {
     const t = setInterval(() => setAgora(Date.now()), 60_000)

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { useSessao } from '../auth/sessao'
+import { useHoje } from '../lib/useHoje'
 import CampoDinheiro from '../componentes/CampoDinheiro'
 import ListaBusca from '../componentes/ListaBusca'
 import { assinarCaixa, carregarCaixa, type DadosCaixa } from '../dados/caixa'
@@ -9,7 +10,7 @@ import {
 } from '../lib/caixa'
 import { filaDaVan, type Acao } from '../lib/fila'
 import { formatarReais } from '../lib/formatos'
-import { hojeSP, horaCurta } from '../lib/van'
+import { horaCurta } from '../lib/van'
 
 const BOTAO = 'min-h-11 px-4 inline-flex items-center justify-center rounded-lg font-bold'
 type Form = 'gasto' | 'recebi' | 'vale' | null
@@ -17,7 +18,7 @@ type Form = 'gasto' | 'recebi' | 'vale' | null
 export default function VanCaixa() {
   const { usuario } = useSessao()
   const vanId = usuario?.van_id ?? null
-  const [data] = useState(() => hojeSP())
+  const data = useHoje()
   const [busca] = useSearchParams()
   const [dados, setDados] = useState<DadosCaixa | null>(null)
   const [erro, setErro] = useState<string | null>(null)
