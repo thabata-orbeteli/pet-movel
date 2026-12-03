@@ -24,6 +24,9 @@ export default function Prestadores() {
           <Link to="/admin/prestadores/pagamento" className="botao-secundario inline-flex items-center no-underline">
             Pagamento semanal
           </Link>
+          <Link to="/admin/prestadores/reservas" className="botao-secundario inline-flex items-center no-underline">
+            Reservas de férias
+          </Link>
           <Link to="/admin/prestadores/novo" className="botao-principal inline-flex items-center no-underline">
             + Novo prestador
           </Link>

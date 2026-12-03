@@ -90,6 +90,11 @@ Situação: aguardando Thábata
 
 ## Nível B
 
+## D-102 · B · 2026-12-03 · T73 Tela "Reservas de férias"
+Escolhi: tela própria em `/admin/prestadores/reservas`, com o botão "Reservas de férias" no topo de Prestadores. Ao abrir, guarda o mês de hoje (`garantir_reservas`). Um cartão por pessoa: total guardado, valor mensal, mês de início, divisão em percentuais, linha "Saldo de antes" e movimentos; "Usar a reserva" (valor, data de hoje por padrão, observação) mostra o erro do banco quando passa do saldo. "+ Nova reserva" lista só quem ainda não tem reserva; vans em lista suspensa, cada uma uma vez, e a soma tem de dar 100 antes de salvar. Não há "apagar reserva": desmarcar "ativa" pausa. Na divisão só aparecem vans ativas.
+Se estiver errado: só a tela (`web/src/paginas/Reservas.tsx`).
+Situação: aguardando Thábata
+
 ## D-101 · B · 2026-12-03 · T72 Tela "Despesas do mês"
 Escolhi: "Despesas" no menu logo depois de Fechamento; abre no mês de hoje. O mesmo formulário lança despesa ou receita avulsa (receita com categoria opcional e sem parcelas). Escolher a categoria DAS esconde a divisão e as parcelas (o banco divide pelo faturamento do mês anterior); se o banco pedir, aparece o quadro com o faturamento de referência de cada van ativa e o botão "Salvar referência e lançar". Categoria só do caixa da van não aparece na lista. A soma do "valor por van" é conferida na tela antes de mandar. Apagar pede motivo; em parcela, caixa "Apagar esta e as seguintes". Totais por van: despesas lançadas, do caixa, total e receitas. Mês fechado: só leitura, com aviso para reabrir no Fechamento.
 Se estiver errado: só a tela (`web/src/paginas/Despesas.tsx`).
