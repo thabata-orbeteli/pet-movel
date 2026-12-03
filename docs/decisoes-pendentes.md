@@ -6,6 +6,14 @@ Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. 
 
 ## Nível A
 
+## D-036 · A · 2026-12-03 · T27 Fila offline do celular da van
+Dúvida: como o celular guarda e reenvia o que a equipe tocou sem sinal.
+Escolhi: cada ação ganha id e hora do celular e fica guardada no celular (IndexedDB) até o banco confirmar; "repetido" também conta como entregue. Envio em ordem: a primeira que falha por sinal segura as seguintes, com espera crescente (2 s até 5 min), e tudo vai na hora quando o sinal volta ou o app volta à tela. Erro de regra do banco (ex.: "Atendimento não encontrado") marca só aquela ação, com a mensagem, e as seguintes continuam; a equipe pode "tentar de novo" ou "descartar" (único jeito de apagar sem confirmação). Sem permissão: a ação espera, renova a sessão e, depois de 3 tentativas, mostra "Este celular está sem permissão… fale com o Carlos" — nunca apaga. Cada ação só vai com o login que a criou (trocar de van no celular não manda ações com a identidade errada). Chamada que não responde em 20 s conta como sem sinal. Duas abas não enviam ao mesmo tempo. Contatos de leva e busca na lista guardada são identificados por cliente + nome.
+Alternativa: erro de regra segurar todas as seguintes do mesmo atendimento.
+Se estiver errado: ajuste localizado em web/src/lib/fila.ts; as telas da van (T28 em diante) ainda não usam.
+Arquivos: web/src/lib/fila.ts, web/src/lib/fila.test.ts, web/package.json (fake-indexeddb só nos testes)
+Situação: aguardando Thábata
+
 ## D-033 · A · 2026-12-03 · T23 Finalização e valor a receber
 Dúvida: detalhes não descritos da finalização pela van e pelo Carlos.
 Escolhi: a van manda os serviços que fez; os da lista ficam "feito", os outros "não feito" (não cobram); precisa de pelo menos um feito. "+ Fiz outro serviço" só com pet ativo do cliente e serviço ativo. G por pet atendido. Recado até 500 letras. Valores e comissões gravados na mesma hora (D-032). Reenvio com o mesmo id = repetido; outro celular finalizando de novo com o mesmo conteúdo = repetido; com conteúdo diferente = não muda nada e o Carlos confere (aviso). Conflitos iguais aos toques (D-031); se o Carlos tirou um serviço enquanto a van estava sem sinal, a finalização entra mesmo assim (ignora o que não existe mais) e avisa; serviço que o Carlos pôs depois do toque fica sem marcar e conta como feito, para ele conferir. O Carlos pode finalizar depois qualquer dia passado ou de hoje (não o futuro), sem conflito. Valor a receber: só o total, só cliente que paga no dia, só finalizado e da van de quem chama (ontem a amanhã); se algum serviço feito estiver sem preço, nada aparece (a tela pede para falar com o Carlos). Revisado por outro modelo; os achados foram corrigidos.
