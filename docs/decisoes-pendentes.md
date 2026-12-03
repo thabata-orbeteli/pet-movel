@@ -6,6 +6,15 @@ Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. 
 
 ## Nível A
 
+## D-004 · A · 2026-12-02 · T03 Brechas de permissão fechadas
+Dúvida: ao escrever os testes de permissão apareceram brechas: (1) a van conseguia alterar e apagar tipos de comissão pela view `v_tipo_comissao_equipe` (os privilégios padrão do Supabase dão escrita em views, e a view não passa pela RLS); (2) usuário logado podia esvaziar tabelas com TRUNCATE, que a RLS não cobre; (3) visitante sem login usava a sequence do log. Nenhuma muda quem VÊ valores: só tiram escrita indevida.
+Escolhi: corrigir na migration 0006 (views só leitura; sem TRUNCATE/REFERENCES/TRIGGER pela API; anon sem sequences e funções) e cobrar no teste `010_permissoes`, que também obriga a classificar toda tabela nova em "van lê" ou "van não lê".
+Alternativa: nenhuma razoável; registro porque mexe em permissão.
+Se estiver errado: reverter é uma migration de grants, sem perda de dado.
+Ainda aberto (não mexi): a van lê hoje todos os clientes e os contatos com WhatsApp; isso fecha na T12 (view sem telefone). A van também lê CNPJ e chave Pix da empresa (tabela `empresa`); parece inofensivo, mas me diga se quer esconder.
+Arquivos: supabase/migrations/20261202000006_permissoes.sql, supabase/tests/database/010_permissoes.test.sql
+Situação: aguardando Thábata
+
 ## D-003 · A · 2026-12-02 · T02 Migration 0004 (endereço, contato, mês financeiro)
 Dúvida: a tarefa não dizia (1) se cliente de condomínio precisa de CEP próprio; (2) como marcar migrado sem CEP; (3) o valor de "quem é" de contatos importados sem essa informação; (4) se a van lê as comissões marcadas por padrão do pet; (5) a qual mês se refere o faturamento de referência do DAS.
 Escolhi: (1) cliente de condomínio usa o CEP do condomínio; condomínio também exige CEP. (2) campo `completar_endereco` em cliente e condomínio, que só script de migração (sem login) consegue ligar e que sai sozinho ao receber CEP. (3) "quem é" pode ficar vazio (= não informado). (4) `pet_comissao_padrao` só o admin lê; a finalização (etapa 3) usa por dentro do banco. (5) o faturamento de referência fica no mês cujo DAS é rateado. Também troquei `endereco` (texto livre) por `rua` + `numero` em cliente e condomínio, sem perder dado.

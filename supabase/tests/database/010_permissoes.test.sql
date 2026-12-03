@@ -1,0 +1,380 @@
+-- T03 · Permissões: admin, van, visitante sem login (anon), outra empresa, usuário inativo.
+-- A equipe da van nunca lê preço, comissão, fatura de outro cliente ou dado de prestador.
+-- Tabela nova obriga a classificar nas listas "van lê" / "van não lê" abaixo.
+begin;
+set client_min_messages = warning;
+create extension if not exists pgtap with schema extensions;
+set search_path = public, extensions;
+
+select plan(41);
+
+-- ================================================================ auxiliares (somem no rollback)
+create schema teste;
+grant usage on schema teste to anon, authenticated;
+
+create table teste.lista (grupo text, tabela text);
+insert into teste.lista values
+  ('van_le', 'empresa'), ('van_le', 'usuario'), ('van_le', 'van'), ('van_le', 'condominio'),
+  ('van_le', 'cliente'), ('van_le', 'contato'), ('van_le', 'especie'), ('van_le', 'raca'),
+  ('van_le', 'servico'), ('van_le', 'pet'), ('van_le', 'feriado'), ('van_le', 'categoria_gasto'),
+  ('van_nao_le', 'tipo_comissao'), ('van_nao_le', 'prestador'), ('van_nao_le', 'prestador_valor'),
+  ('van_nao_le', 'prestador_comissao'), ('van_nao_le', 'disponibilidade'), ('van_nao_le', 'tabela_preco'),
+  ('van_nao_le', 'preco_servico'), ('van_nao_le', 'preco_raca'), ('van_nao_le', 'preco_cliente'),
+  ('van_nao_le', 'pet_comissao_padrao'), ('van_nao_le', 'mes_financeiro'),
+  ('van_nao_le', 'mes_financeiro_van'), ('van_nao_le', 'log_alteracao');
+grant select on teste.lista to anon, authenticated;
+
+-- Conta linhas visíveis para o papel atual (security invoker: respeita RLS)
+create function teste.contar(t text, filtro text default 'true') returns bigint
+language plpgsql as $$
+declare n bigint;
+begin
+  execute format('select count(*) from public.%I where %s', t, filtro) into n;
+  return n;
+end $$;
+
+-- Tenta um comando e devolve o SQLSTATE ('ok' se passou), sem abortar a transação
+create function teste.tentar(cmd text) returns text
+language plpgsql as $$
+begin
+  execute cmd;
+  return 'ok';
+exception when others then
+  return sqlstate;
+end $$;
+
+-- Tenta UPDATE/DELETE e devolve quantas linhas mudaram (0 se recusado por permissão; -1 em outro erro)
+create function teste.afetadas(cmd text) returns bigint
+language plpgsql as $$
+declare n bigint;
+begin
+  execute cmd;
+  get diagnostics n = row_count;
+  return n;
+exception
+  when insufficient_privilege then return 0;
+  when others then return -1;
+end $$;
+grant execute on all functions in schema teste to anon, authenticated;
+
+-- ================================================================ fixtures (superusuário)
+-- Empresa A = a do seed. Empresa B = outra.
+insert into empresa (id, nome) values ('00000000-0000-0000-0000-00000000000b', 'Empresa B');
+
+insert into auth.users (id, email) values
+  ('a0000000-0000-0000-0000-000000000001', 'admin@teste.local'),
+  ('a0000000-0000-0000-0000-000000000002', 'van01@teste.local'),
+  ('a0000000-0000-0000-0000-000000000003', 'adminb@teste.local'),
+  ('a0000000-0000-0000-0000-000000000004', 'inativo@teste.local');
+
+insert into usuario (id, empresa_id, login, nome, perfil, van_id, ativo)
+select 'a0000000-0000-0000-0000-000000000001'::uuid, '00000000-0000-0000-0000-000000000001'::uuid, 'admin', 'Carlos', 'admin'::perfil, null::uuid, true
+union all
+select 'a0000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-000000000001', 'VAN 01', 'Van 1', 'van',
+       (select id from van where empresa_id = '00000000-0000-0000-0000-000000000001' and nome = 'Van 1'), true
+union all
+select 'a0000000-0000-0000-0000-000000000003', '00000000-0000-0000-0000-00000000000b', 'admin', 'Admin B', 'admin', null, true
+union all
+select 'a0000000-0000-0000-0000-000000000004', '00000000-0000-0000-0000-000000000001', 'antigo', 'Antigo', 'admin', null, false;
+
+-- Pelo menos uma linha da empresa A em cada tabela
+insert into condominio (id, empresa_id, nome, cep, rua, numero, bairro, cidade)
+values ('c0000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000001',
+        'Cond. A', '09750000', 'Rua A', '1', 'Centro', 'São Bernardo do Campo');
+insert into cliente (id, empresa_id, nome, condominio_id, torre, apto)
+values ('c1000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000001',
+        'Cliente A', 'c0000000-0000-0000-0000-000000000001', '1', '11');
+insert into contato (empresa_id, cliente_id, nome, whatsapp, paga, leva_busca, quem_e)
+values ('00000000-0000-0000-0000-000000000001', 'c1000000-0000-0000-0000-000000000001',
+        'Dona A', '+5511999990001', true, true, 'dono');
+insert into pet (id, empresa_id, cliente_id, nome, especie_id, porte)
+select 'b0000000-0000-0000-0000-000000000001', e.empresa_id, 'c1000000-0000-0000-0000-000000000001', 'Pet A', e.id, 'M'
+from especie e where e.empresa_id = '00000000-0000-0000-0000-000000000001' and e.nome = 'Cão';
+insert into disponibilidade (empresa_id, prestador_id, data, vem)
+select empresa_id, id, '2026-12-10', false from prestador
+where empresa_id = '00000000-0000-0000-0000-000000000001' order by nome limit 1;
+insert into prestador (empresa_id, nome, funcao, forma_pagamento, chave_pix, ativo)
+values ('00000000-0000-0000-0000-000000000001', 'Ex-prestador', 'banhista', 'diaria', 'pix-secreto', false);
+insert into tabela_preco (id, empresa_id, nome, vigencia_inicio)
+values ('d0000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000001', 'Tabela 2026', '2026-01-01');
+insert into preco_servico (empresa_id, tabela_preco_id, servico_id, especie_id, porte, valor)
+select s.empresa_id, 'd0000000-0000-0000-0000-000000000001', s.id, e.id, 'M', 80
+from servico s join especie e on e.empresa_id = s.empresa_id and e.nome = 'Cão'
+where s.empresa_id = '00000000-0000-0000-0000-000000000001' and s.nome = 'Banho';
+insert into preco_raca (empresa_id, raca_id, servico_id, valor, vigencia_inicio)
+select r.empresa_id, r.id, s.id, 90, '2026-01-01'
+from raca r join servico s on s.empresa_id = r.empresa_id and s.nome = 'Banho'
+where r.empresa_id = '00000000-0000-0000-0000-000000000001' order by r.nome limit 1;
+insert into preco_cliente (empresa_id, cliente_id, servico_id, valor)
+select empresa_id, 'c1000000-0000-0000-0000-000000000001', id, 120 from servico
+where empresa_id = '00000000-0000-0000-0000-000000000001' and nome = 'Tosa da raça';
+insert into pet_comissao_padrao (empresa_id, pet_id, tipo_comissao_id)
+select empresa_id, 'b0000000-0000-0000-0000-000000000001', id from tipo_comissao
+where empresa_id = '00000000-0000-0000-0000-000000000001' and nome = 'G';
+insert into mes_financeiro (id, empresa_id, mes)
+values ('e0000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000001', '2026-12-01');
+insert into mes_financeiro_van (empresa_id, mes_financeiro_id, van_id, faturamento_referencia)
+select empresa_id, 'e0000000-0000-0000-0000-000000000001', id, 1000 from van
+where empresa_id = '00000000-0000-0000-0000-000000000001' and nome = 'Van 1';
+
+-- Empresa B: alguns registros para conferir que ficam invisíveis
+insert into cliente (empresa_id, nome, cep) values ('00000000-0000-0000-0000-00000000000b', 'Cliente B', '01001000');
+insert into prestador (empresa_id, nome, funcao, forma_pagamento)
+values ('00000000-0000-0000-0000-00000000000b', 'Prestador B', 'tosador', 'diaria');
+insert into tabela_preco (empresa_id, nome, vigencia_inicio)
+values ('00000000-0000-0000-0000-00000000000b', 'Tabela B', '2026-01-01');
+
+-- ================================================================ catálogo
+select is(
+  (select array_agg(c.relname::text order by 1) from pg_class c
+    where c.relnamespace = 'public'::regnamespace and c.relkind = 'r'
+      and c.relname not in (select tabela from teste.lista)),
+  null,
+  'toda tabela de public está classificada em "van lê" ou "van não lê" neste teste'
+);
+
+select is(
+  (select array_agg(c.relname::text order by 1) from pg_class c
+    where c.relnamespace = 'public'::regnamespace and c.relkind = 'r'
+      and c.relname not in ('empresa', 'usuario', 'log_alteracao')
+      and not exists (select 1 from pg_policy p where p.polrelid = c.oid and p.polname = 'admin_tudo')),
+  null,
+  'toda tabela de negócio tem a política admin_tudo'
+);
+
+select is(
+  (select array_agg(c.relname || '.' || p.polname order by 1) from pg_policy p
+     join pg_class c on c.oid = p.polrelid
+    where c.relnamespace = 'public'::regnamespace and p.polcmd <> 'r'
+      and coalesce(pg_get_expr(p.polqual, p.polrelid), '') || coalesce(pg_get_expr(p.polwithcheck, p.polrelid), '')
+          not like '%is_admin()%'),
+  null,
+  'nenhuma política de escrita sem is_admin()'
+);
+
+select is(
+  (select array_agg(c.relname::text order by 1) from pg_class c
+    where c.relnamespace = 'public'::regnamespace and c.relkind in ('v', 'm')
+      and (has_table_privilege('authenticated', c.oid, 'insert')
+        or has_table_privilege('authenticated', c.oid, 'update')
+        or has_table_privilege('authenticated', c.oid, 'delete'))),
+  null,
+  'nenhuma view de public aceita escrita pela API'
+);
+
+select is(
+  (select array_agg(p.oid::regprocedure::text order by 1) from pg_proc p
+    where p.pronamespace = 'public'::regnamespace
+      and has_function_privilege('anon', p.oid, 'execute')
+      and not exists (select 1 from pg_depend d where d.classid = 'pg_proc'::regclass
+                       and d.objid = p.oid and d.deptype = 'e')),
+  null,
+  'visitante sem login não executa nenhuma função de public'
+);
+
+select is(
+  (select array_agg(c.relname::text order by 1) from pg_class c
+    where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'v', 'm', 'S')
+      and (has_table_privilege('anon', c.oid, 'select') or has_table_privilege('anon', c.oid, 'insert')
+        or has_table_privilege('anon', c.oid, 'update') or has_table_privilege('anon', c.oid, 'delete')
+        or has_table_privilege('anon', c.oid, 'truncate')
+        or (c.relkind = 'S' and has_sequence_privilege('anon', c.oid, 'usage')))),
+  null,
+  'visitante sem login não tem privilégio em tabela, view nem sequence'
+);
+
+select is(
+  (select array_agg(c.relname::text order by 1) from pg_class c
+    where c.relnamespace = 'public'::regnamespace and c.relkind = 'r'
+      and has_table_privilege('authenticated', c.oid, 'truncate')),
+  null,
+  'usuário logado não pode TRUNCATE (não passa pela RLS)'
+);
+
+select ok(
+  not (select prosecdef from pg_proc where oid = 'public.preco_vigente(uuid,uuid,date)'::regprocedure),
+  'preco_vigente respeita a RLS (não é security definer)'
+);
+
+select columns_are('public', 'v_prestador_equipe', array['id', 'nome', 'funcao', 'comissoes_liberadas'],
+  'v_prestador_equipe só tem id, nome, função e comissões liberadas');
+select columns_are('public', 'v_tipo_comissao_equipe', array['id', 'nome', 'servico_id', 'marcada_pela_equipe'],
+  'v_tipo_comissao_equipe não tem valor');
+
+-- ================================================================ admin da empresa A
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000001"}';
+
+select is(
+  (select array_agg(tabela order by 1) from teste.lista where teste.contar(tabela) = 0),
+  null,
+  'admin vê linhas em todas as tabelas'
+);
+
+select is(
+  (select array_agg(tabela order by 1) from teste.lista
+    where tabela <> 'empresa'
+      and teste.contar(tabela, 'empresa_id is distinct from ''00000000-0000-0000-0000-000000000001''') > 0),
+  null,
+  'admin não vê nenhuma linha de outra empresa'
+);
+
+select is(teste.contar('empresa'), 1::bigint, 'admin vê só a própria empresa');
+
+select is(
+  teste.tentar($$insert into cliente (nome, cep) values ('Novo pelo admin', '09750002')$$),
+  'ok', 'admin cadastra cliente sem informar empresa_id'
+);
+select is(
+  (select empresa_id from cliente where nome = 'Novo pelo admin'),
+  '00000000-0000-0000-0000-000000000001'::uuid,
+  'empresa_id é preenchido com a empresa do admin'
+);
+select is(
+  teste.tentar($$insert into tabela_preco (nome, vigencia_inicio) values ('Reajuste', '2027-01-01')$$),
+  'ok', 'admin cadastra tabela de preço'
+);
+select is(
+  teste.afetadas($$update prestador set observacoes = 'ok' where nome = 'Ex-prestador'$$),
+  1::bigint, 'admin altera prestador'
+);
+select is(
+  teste.afetadas($$delete from cliente where nome = 'Novo pelo admin'$$),
+  1::bigint, 'admin apaga cliente'
+);
+select is(
+  preco_vigente('b0000000-0000-0000-0000-000000000001',
+                (select id from servico where nome = 'Banho'), '2026-12-02'),
+  80.00::numeric, 'admin calcula o preço vigente'
+);
+select is(
+  teste.tentar($$insert into cliente (empresa_id, nome, cep)
+                 values ('00000000-0000-0000-0000-00000000000b', 'Intruso', '09750003')$$),
+  '42501', 'admin não grava na outra empresa'
+);
+select is(
+  teste.tentar($$insert into log_alteracao (tabela, operacao) values ('x', 'INSERT')$$),
+  '42501', 'ninguém grava no log pela API'
+);
+
+-- ================================================================ van da empresa A
+reset role;
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000002"}';
+
+select is(
+  (select array_agg(tabela order by 1) from teste.lista
+    where grupo = 'van_nao_le' and teste.contar(tabela) > 0),
+  null,
+  'van não lê preços, comissões, prestadores, mês financeiro nem log'
+);
+
+select is(
+  (select array_agg(tabela order by 1) from teste.lista
+    where grupo = 'van_le' and teste.contar(tabela) = 0),
+  null,
+  'van lê os cadastros liberados'
+);
+
+select is(teste.contar('usuario'), 1::bigint, 'van vê só o próprio usuário');
+
+select is(
+  (select array_agg(tabela order by 1) from teste.lista
+    where grupo = 'van_le' and tabela <> 'empresa'
+      and teste.contar(tabela, 'empresa_id is distinct from ''00000000-0000-0000-0000-000000000001''') > 0),
+  null,
+  'van não vê nada de outra empresa'
+);
+
+select is(
+  (select array_agg(tabela order by 1) from teste.lista
+    where teste.tentar(format('insert into public.%I default values', tabela)) <> '42501'),
+  null,
+  'van não insere em nenhuma tabela'
+);
+
+select is(
+  (select array_agg(tabela order by 1) from teste.lista
+    where teste.afetadas(format('update public.%I set %I = %I', tabela,
+                                case tabela when 'empresa' then 'id' else 'empresa_id' end,
+                                case tabela when 'empresa' then 'id' else 'empresa_id' end)) <> 0
+       or teste.afetadas(format('delete from public.%I', tabela)) <> 0),
+  null,
+  'van não altera nem apaga em nenhuma tabela'
+);
+
+select is(
+  (select count(*)::int from v_prestador_equipe where nome in ('Ex-prestador', 'Prestador B')),
+  0, 'van vê só prestadores ativos da própria empresa na view'
+);
+select ok((select count(*) from v_prestador_equipe) > 0, 'van vê os prestadores ativos (só id e nome)');
+select ok((select count(*) from v_tipo_comissao_equipe) > 0, 'van vê os tipos de comissão sem valor');
+
+select is(
+  teste.tentar($$update v_tipo_comissao_equipe set nome = 'hack'$$),
+  '42501', 'van não altera tipo de comissão pela view'
+);
+select isnt(
+  teste.tentar($$delete from v_prestador_equipe$$),
+  'ok', 'van não apaga prestador pela view'
+);
+
+select is(
+  preco_vigente('b0000000-0000-0000-0000-000000000001',
+                (select id from servico where nome = 'Banho'), '2026-12-02'),
+  null::numeric, 'para a van, preco_vigente devolve vazio'
+);
+
+-- ================================================================ visitante sem login
+reset role;
+set local role anon;
+set local request.jwt.claims = '';
+
+select is(teste.tentar('select 1 from public.cliente'), '42501', 'anon não lê cliente');
+select is(teste.tentar('select 1 from public.v_prestador_equipe'), '42501', 'anon não lê a view de prestadores');
+select is(
+  teste.tentar($$select public.preco_vigente(gen_random_uuid(), gen_random_uuid(), current_date)$$),
+  '42501', 'anon não executa preco_vigente'
+);
+
+-- ================================================================ admin da empresa B
+reset role;
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000003"}';
+
+select is(
+  (select array_agg(tabela order by 1) from teste.lista
+    where tabela <> 'empresa'
+      and teste.contar(tabela, 'empresa_id = ''00000000-0000-0000-0000-000000000001''') > 0),
+  null,
+  'admin da outra empresa não vê nada da empresa A'
+);
+select is(
+  teste.afetadas($$update cliente set nome = 'x' where empresa_id = '00000000-0000-0000-0000-000000000001'$$)
+  + teste.afetadas($$delete from prestador where empresa_id = '00000000-0000-0000-0000-000000000001'$$),
+  0::bigint, 'admin da outra empresa não altera nem apaga dados da empresa A'
+);
+select is(
+  teste.tentar($$update cliente set empresa_id = '00000000-0000-0000-0000-000000000001'$$),
+  '42501', 'admin não move registro para outra empresa'
+);
+
+-- ================================================================ usuário inativo
+reset role;
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000004"}';
+
+select is(
+  (select array_agg(tabela order by 1) from teste.lista
+    where tabela <> 'usuario' and teste.contar(tabela) > 0),
+  null,
+  'usuário desativado não vê nada (só o próprio registro de usuário)'
+);
+select is(
+  teste.tentar($$insert into cliente (nome, cep) values ('Pelo inativo', '09750004')$$),
+  '42501', 'usuário desativado não grava'
+);
+
+reset role;
+select * from finish();
+rollback;
