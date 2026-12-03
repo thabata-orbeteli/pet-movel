@@ -1,4 +1,4 @@
-import { useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { normalizar } from '../lib/formatos'
 
 export type Opcao = { valor: string; rotulo: string; detalhe?: string }
@@ -26,6 +26,9 @@ export default function ListaBusca({ rotulo, opcoes, valor, onChange, placeholde
   const [aberta, setAberta] = useState(false)
   const [ativa, setAtiva] = useState(0)
   const campo = useRef<HTMLInputElement>(null)
+  // o fechamento depois do blur não pode rodar com a tela já desmontada
+  const fechar = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  useEffect(() => () => clearTimeout(fechar.current), [])
 
   const filtradas = useMemo(() => {
     const busca = normalizar(texto ?? '')
@@ -91,7 +94,8 @@ export default function ListaBusca({ rotulo, opcoes, valor, onChange, placeholde
           onClick={() => setAberta(true)}
           onBlur={() => {
             // deixa o clique na opção acontecer antes de fechar
-            setTimeout(() => {
+            clearTimeout(fechar.current)
+            fechar.current = setTimeout(() => {
               setAberta(false)
               setTexto(null)
             }, 150)
