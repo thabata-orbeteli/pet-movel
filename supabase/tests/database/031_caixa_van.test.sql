@@ -73,7 +73,7 @@ select is(registrar_recebimento(pg_temp.m(3), 'c1000000-0000-0000-0000-000000000
 select is(registrar_recebimento(pg_temp.m(4), 'c1000000-0000-0000-0000-000000000001', 10, 'avulso', now()),
           '{"resultado": "aplicado"}'::jsonb, 'o resto (10) fecha o esperado: sem aviso');
 select is(registrar_recebimento(pg_temp.m(5), 'c1000000-0000-0000-0000-000000000002', 80, 'fatura', now()),
-          '{"resultado": "aplicado"}'::jsonb, 'fatura: sem comparação por enquanto');
+          '{"resultado": "conferir"}'::jsonb, 'fatura de cliente fora da lista da van: o Carlos confere (T46)');
 select is(registrar_recebimento(pg_temp.m(8), 'c1000000-0000-0000-0000-000000000002', 0.01, 'avulso', now()),
           '{"resultado": "conferir"}'::jsonb, 'cliente do plano como "avulso": o Carlos confere e a van não vê valor nenhum');
 
