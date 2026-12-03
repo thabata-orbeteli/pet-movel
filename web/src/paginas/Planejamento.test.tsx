@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as dados from '../dados/planejamento'
 import { somarDias, type AtendimentoDia, type ClienteDia } from '../lib/planejamento'
 import { hojeISO } from '../lib/prestadores'
@@ -65,6 +65,9 @@ beforeEach(() => {
   m.listarAvisos.mockResolvedValue([])
 })
 
+/** O alerta só acende no dia de hoje (R39): o relógio (só a data) vai para o meio-dia de DATA em Brasília. */
+const noDia = () => vi.useFakeTimers({ toFake: ['Date'], now: new Date(`${DATA}T15:00:00Z`) })
+afterEach(() => { vi.useRealTimers() })
 const abrir = () => render(<MemoryRouter initialEntries={[`/admin?dia=${DATA}`]}><Planejamento /></MemoryRouter>)
 
 describe('Planejamento', () => {
@@ -92,6 +95,7 @@ describe('Planejamento', () => {
   })
 
   it('card em alerta mostra o motivo', async () => {
+    noDia()
     abrir()
     const van2 = await screen.findByRole('region', { name: 'Van 2' })
     expect(within(van2).getByRole('alert')).toHaveTextContent('Cliente não trouxe o pet')
@@ -268,6 +272,7 @@ describe('Planejamento ao vivo (T32)', () => {
   })
 
   it('espera passou do tempo do Carlos: card acende com o motivo calculado na tela', async () => {
+    noDia()
     const recente = new Date(Date.now() - 25 * 60_000).toISOString()
     m.carregarDia.mockResolvedValue(dia({
       minutosAlerta: 20,

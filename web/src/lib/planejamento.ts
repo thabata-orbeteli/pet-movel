@@ -258,6 +258,9 @@ export function andamento(a: AtendimentoDia): { etapa: Andamento; hora: string |
   return { etapa: 'agendado', hora: null }
 }
 
+/** Depois disto (minutos desde o toque) o alerta por tempo some. */
+export const ALERTA_MAXIMO_MIN = 120
+
 const toques = (a: AtendimentoDia) => [a.hora_no_local, a.hora_iniciado, a.hora_finalizado, a.hora_entregue]
 
 /**
@@ -274,17 +277,21 @@ export function emAlerta(a: AtendimentoDia, listaDaVan: AtendimentoDia[]): boole
 /**
  * Motivo do alerta do card (nulo = sem alerta). Acende quando a equipe toca "Avisar o Carlos" ou quando
  * uma espera passa de `minutos`: "No local" sem "Iniciado" (cliente não trouxe o pet) ou "Finalizado" sem
- * "Entregue" (cliente não veio buscar). Some quando a van toca qualquer outro atendimento depois.
+ * "Entregue" (cliente não veio buscar). Some quando a van toca qualquer outro atendimento depois, e o
+ * alerta por tempo some `ALERTA_MAXIMO_MIN` depois do toque. Só no dia de hoje (em Brasília).
  * Calculado na tela (não gravado), com o relógio `agora`.
  */
 export function motivoAlerta(a: AtendimentoDia, listaDaVan: AtendimentoDia[], minutos: number, agora: number): string | null {
   if (a.situacao === 'cancelado' || a.hora_entregue) return null
+  // só no dia de hoje (dia passado abre sem alertas)
+  if (a.data !== new Date(agora).toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' })) return null
   if (emAlerta(a, listaDaVan)) return a.alerta_motivo ?? 'a equipe pediu para avisar o Carlos'
   const inicio = a.hora_finalizado ?? (a.hora_no_local && !a.hora_iniciado ? a.hora_no_local : null)
   if (!inicio) return null
   const t0 = new Date(inicio).getTime()
   const passou = Math.floor((agora - t0) / 60_000)
-  if (passou < minutos) return null
+  // PROVISÓRIA (D-052): o alerta por tempo some 2 h depois do toque ("Entregue" é opcional)
+  if (passou < minutos || passou >= ALERTA_MAXIMO_MIN) return null
   const seguiu = listaDaVan.some((x) => x.id !== a.id && x.situacao !== 'cancelado'
     && toques(x).some((t) => t && new Date(t).getTime() > t0))
   if (seguiu) return null

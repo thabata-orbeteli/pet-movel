@@ -169,6 +169,14 @@ Situação: aguardando Thábata
 
 ## Nível B
 
+## D-052 · B · 2026-12-03 · R39 Alerta de espera com fim
+Dúvida: quando o alerta de espera do card (cliente não trouxe o pet / não veio buscar) deve parar de acender.
+Escolhi: alerta por tempo e "Avisar o Carlos" só acendem no dia de hoje (Brasília); dia passado abre sem alertas. O alerta por tempo some 2 h depois do toque que o começou (o "Entregue" é opcional, então o último atendimento do dia não fica vermelho para sempre). "Avisar o Carlos" de hoje continua até a van tocar outro atendimento.
+Alternativa: outro teto (1 h, 4 h) ou o Carlos dispensar o alerta à mão.
+Se estiver errado: trocar `ALERTA_MAXIMO_MIN` em `web/src/lib/planejamento.ts`.
+Arquivos: web/src/lib/planejamento.ts
+Situação: aguardando Thábata
+
 ## D-051 · B · 2026-12-03 · R37 Avisos da van que não se perdem
 Dúvida: onde e como mostrar à equipe as respostas do banco que chegam depois (envio atrasado).
 Escolhi: uma faixa amarela no topo do app da van (em Hoje, Caixa e Ponto), uma mensagem por ação, guardada no celular até a equipe tocar "Ok". Entram: "Valor diferente: esperado R$ X, recebido R$ Y. O Carlos foi avisado." (só o total do recebimento, nunca preço por serviço), "Recebimento guardado. O Carlos vai conferir o valor.", "O caixa do dia já tinha sido fechado pelo Carlos. O lançamento foi guardado e ele foi avisado." (gasto, recebimento ou vale) e "Um toque não bateu com a agenda (atendimento mudado ou cancelado). Ficou guardado e o Carlos foi avisado." (toque ou finalização em conflito). A tela do Caixa deixou de mostrar a própria mensagem para não repetir.

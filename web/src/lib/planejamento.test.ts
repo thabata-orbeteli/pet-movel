@@ -235,6 +235,29 @@ describe('alerta de espera no planejamento ao vivo (T32)', () => {
     expect(motivoAlerta({ ...a, situacao: 'cancelado' }, [a], 10, ms('12:30'))).toBeNull()
   })
 
+  it('dia passado abre sem alertas (nem por tempo, nem "Avisar o Carlos")', () => {
+    const ontem = { data: '2026-12-02' }
+    const espera = base('a', 1, { ...ontem, hora_no_local: '2026-12-02T20:00:00Z' })
+    const avisou = base('b', 1, { ...ontem, hora_no_local: '2026-12-02T20:00:00Z', alerta_em: '2026-12-02T20:05:00Z', alerta_motivo: 'x' })
+    expect(motivoAlerta(espera, [espera], 10, Date.now())).toBeNull()
+    expect(motivoAlerta(avisou, [avisou], 10, Date.now())).toBeNull()
+  })
+
+  it('último do dia finalizado sem "Entregue" some 2 h depois do toque', () => {
+    const a = base('a', 1, { hora_no_local: t('09:00'), hora_iniciado: t('09:05'), hora_finalizado: t('10:01'), situacao: 'finalizado' })
+    expect(motivoAlerta(a, [a], 10, Date.now())).toBe('cliente não veio buscar há 119 min')
+    vi.advanceTimersByTime(60_000)
+    expect(motivoAlerta(a, [a], 10, Date.now())).toBeNull()
+  })
+
+  it('hoje, dentro do prazo, continua acendendo; vale o dia de Brasília', () => {
+    const a = base('a', 1, { hora_no_local: t('11:30') })
+    expect(motivoAlerta(a, [a], 10, Date.now())).toBe('cliente não trouxe o pet há 30 min')
+    // 01:30 UTC de 04/12 ainda é 03/12 em Brasília
+    const noite = base('n', 1, { hora_no_local: '2026-12-04T01:00:00Z' })
+    expect(motivoAlerta(noite, [noite], 10, new Date('2026-12-04T01:30:00Z').getTime())).toBe('cliente não trouxe o pet há 30 min')
+  })
+
   it('a caminho aparece antes do No local', () => {
     expect(andamento(base('a', 1, { situacao: 'agendado', hora_a_caminho: t('11:50') }))).toEqual({ etapa: 'a_caminho', hora: t('11:50') })
     expect(andamento(base('a', 1, { hora_a_caminho: t('11:50'), hora_no_local: t('11:58') })).etapa).toBe('no_local')
