@@ -233,6 +233,14 @@ Situação: aguardando Thábata
 
 ## Nível B
 
+## D-067 · B · 2026-12-03 · T51 Pix copia e cola
+Dúvida: detalhes do BR Code não descritos.
+Escolhi: código estático sem o campo 01 (opcional; o banco trata como reutilizável). Chave conferida por tipo: CNPJ ou CPF com dígitos verificadores, telefone +55, e-mail em minúsculas sem acento, chave aleatória; outra coisa dá erro em português. Nome (até 25) e cidade (até 15) sem acento e só com letras, números e espaço (pontuação vira espaço, porque alguns bancos recusam). Identificador só letras e números até 25, "***" se vazio. Valor com ponto e 2 casas; sem valor (nulo ou zero) o campo some e quem paga digita; valor que arredonda para menos de 1 centavo é recusado. Conferido com o exemplo do manual do Banco Central. Revisão independente aplicada.
+Alternativa: aceitar pontuação no nome; código com campo 01 = 11.
+Se estiver errado: só `web/src/lib/pix.ts`.
+Arquivos: web/src/lib/pix.ts, web/src/lib/pix.test.ts
+Situação: aguardando Thábata
+
 ## D-066 · B · 2026-12-03 · T50 Tela da fatura do cliente
 Dúvida: detalhes da tela não descritos.
 Escolhi: `/admin/faturas/:id`, aberta pelo nome do cliente no Fechamento e pela lista "A conferir". Mostra os atendimentos finalizados por dia (pet · serviço · valor, "(ajustado)" e "sem preço"), saldo anterior, total, pago e em aberto; pagamentos com origem (van ou baixa do Carlos), "Confirmar" nos a conferir e "Estornar" com motivo em qualquer um não estornado. "Dar baixa" já vem com o valor em aberto (o Carlos troca se recebeu menos) e a data de hoje; só aparece na fatura mais recente do cliente (nas antigas, o aviso para dar baixa na seguinte) e só com saldo. Link da página `/f/{token}` com "Copiar link" e "Abrir" (a página em si vem na T53). Em "Caixas do dia", bloco "A conferir" no topo com todos os recebimentos da van ainda não conferidos, de qualquer dia.
