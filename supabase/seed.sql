@@ -7,7 +7,7 @@ insert into public.empresa (id, nome, razao_social, cnpj, chave_pix, email, site
 values ('00000000-0000-0000-0000-000000000001', 'Studio Pet Móvel', 'Studio Pet Móvel LTDA',
         '19.780.608/0001-04', '19780608000104', 'falecom@studiopetmovel.com',
         'studiopetmovel.com.br', '+5511965112022',
-        'STUDIO PET MOVEL', 'SAO PAULO');  -- cidade do Pix: PROVISÓRIA (D-068)
+        'STUDIO PET MOVEL', 'SAO BERNARDO DO');  -- São Bernardo do Campo no limite de 15 do BR Code (D-068)
 
 -- Atalho para os inserts abaixo
 create temporary table _e as select '00000000-0000-0000-0000-000000000001'::uuid as id;

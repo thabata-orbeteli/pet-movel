@@ -42,6 +42,12 @@ describe('Pix copia e cola (BR Code estático)', () => {
     expect(c.slice(-4)).toBe(crc16(c.slice(0, -4)))
   })
 
+  it('cidade da empresa no banco (R59, D-068): SAO BERNARDO DO cabe inteira no campo 60', () => {
+    const c = pixCopiaECola({ chave: '19780608000104', nome: 'STUDIO PET MOVEL', cidade: 'SAO BERNARDO DO', valor: 120 })
+    expect(lerTLV(c).find(([id]) => id === '60')).toEqual(['60', 'SAO BERNARDO DO'])
+    expect(c.slice(-4)).toBe(crc16(c.slice(0, -4)))
+  })
+
   it('identificador só letras e números até 25; vazio vira ***', () => {
     expect(limparIdentificador('Fatura 11/2026 · Priscila de Souza Lima')).toBe('Fatura112026PrisciladeSou')
     expect(limparIdentificador('')).toBe('***')
