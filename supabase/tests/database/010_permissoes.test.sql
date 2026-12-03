@@ -24,7 +24,8 @@ insert into teste.lista values
   ('van_nao_le', 'mes_financeiro_van'), ('van_nao_le', 'log_alteracao'),
   ('van_le', 'atendimento'), ('van_le', 'atendimento_item'), ('van_le', 'escala'),
   ('van_nao_le', 'recorrencia'), ('van_nao_le', 'recorrencia_item'), ('van_nao_le', 'pedido_encaixe'),
-  ('van_nao_le', 'atendimento_evento'), ('van_nao_le', 'aviso');
+  ('van_nao_le', 'atendimento_evento'), ('van_nao_le', 'aviso'),
+  ('van_nao_le', 'atendimento_item_valor'), ('van_nao_le', 'comissao');
 grant select on teste.lista to anon, authenticated;
 
 -- Conta linhas visíveis para o papel atual (security invoker: respeita RLS)
@@ -148,6 +149,12 @@ select gen_random_uuid(), empresa_id, 'a2000000-0000-0000-0000-000000000001', 'n
 from atendimento where id = 'a2000000-0000-0000-0000-000000000001';
 insert into aviso (empresa_id, tipo, atendimento_id, texto)
 values ('00000000-0000-0000-0000-000000000001', 'conflito', 'a2000000-0000-0000-0000-000000000001', 'Conferir');
+-- Valores e comissões do atendimento: só o admin vê
+insert into atendimento_item_valor (empresa_id, atendimento_item_id, valor, valor_original)
+select empresa_id, id, 50, 50 from atendimento_item where atendimento_id = 'a2000000-0000-0000-0000-000000000001';
+insert into comissao (empresa_id, atendimento_id, pet_id, tipo_comissao_id, valor, pendente)
+select t.empresa_id, 'a2000000-0000-0000-0000-000000000001', 'b0000000-0000-0000-0000-000000000001', t.id, 10, true
+from tipo_comissao t where t.empresa_id = '00000000-0000-0000-0000-000000000001' and t.nome = 'G';
 
 -- Empresa B: alguns registros para conferir que ficam invisíveis
 insert into cliente (empresa_id, nome, cep) values ('00000000-0000-0000-0000-00000000000b', 'Cliente B', '01001000');

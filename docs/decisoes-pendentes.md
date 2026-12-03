@@ -6,6 +6,14 @@ Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. 
 
 ## Nível A
 
+## D-032 · A · 2026-12-03 · T22 Valores e comissões gravados
+Dúvida: regras de dinheiro não descritas na gravação de valores e comissões.
+Escolhi: ao finalizar, cada serviço feito (ou ainda não desmarcado) grava o preço vigente na data (pet → cliente → raça → tabela); sem preço grava vazio, não bloqueia e avisa o Carlos; o que foi gravado nunca muda sozinho (reajuste, regravar). Preço cadastrado depois não preenche o vazio: o Carlos usa o ajuste (com motivo; o original fica vazio). Comissões são calculadas uma vez por atendimento: a pessoa de banho e tosa da escala recebe se tiver a comissão liberada (valor próprio ou padrão; valor 0 = sem); escala com gente mas ninguém liberado = sem comissão; ninguém de banho e tosa na escala ou duas liberadas = pendente com o valor padrão, para o Carlos decidir; motorista nunca. Mudar escala ou liberações depois não refaz (o Carlos corrige pela comissão do atendimento). O G é o tipo ativo "marcado pela equipe" (o mais antigo, se houver mais de um), só para pet com serviço feito. Corrigido junto: `preco_vigente` passou a usar só a tabela de preços da empresa do pet. Revisado por outro modelo; os achados foram corrigidos.
+Alternativa: recalcular comissões ao regravar; G pelo nome "G"; bloquear finalização sem preço.
+Se estiver errado: migration nova; nenhuma tela usa ainda (T23/T30 e etapa 4).
+Arquivos: supabase/migrations/20261203000026_valores_comissoes.sql, supabase/tests/database/026_valores_comissoes.test.sql, supabase/tests/database/010_permissoes.test.sql
+Situação: aguardando Thábata
+
 ## D-031 · A · 2026-12-03 · T21 Toques da van e conflitos com o Carlos
 Dúvida: o que fazer quando o toque da van chega depois de o Carlos mudar o atendimento, e detalhes não descritos dos toques.
 Escolhi: todo toque fica guardado (evento com hora do celular e do servidor; hora no futuro vira a do servidor; reenvio do mesmo id não duplica). Atendimento cancelado, passado para outra van ou para outro dia depois do toque: o evento fica, o Carlos recebe aviso e o atendimento fica "para conferir", mas as horas e a situação **não** mudam (uma ação antiga não estraga o plano novo). Carlos mudou serviços/pets/data e voltou, na mesma van e dia, depois do toque: o toque é aplicado e o Carlos recebe aviso. A van só registra no que é dela ou no que saiu dela depois do toque, até 7 dias. Horas nunca são sobrescritas. "No local" vale para a parada. "Avisar o Carlos" exige motivo (até 200 letras); um aviso antigo chegando depois não apaga um mais novo. "A caminho": quando todos da parada estão finalizados ou entregues (finalizado sem entregue conta), a parada seguinte fica "a caminho" com a maior hora de fim. O admin pode usar a mesma função sem contar como mudança de plano. Revisado por outro modelo; os achados foram corrigidos.
