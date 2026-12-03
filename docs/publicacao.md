@@ -60,6 +60,14 @@ No seu computador, com Python 3 instalado, na pasta do repositório:
 4. Abra `dados/saida/conferencia_agenda.csv` e confira os casos listados (mensais e avulsos entram à mão).
 5. No Supabase, **SQL Editor**: cole `dados/saida/migracao_agenda.sql` e clique **Run**. Os clientes entram marcados "completar endereço" e os pets como "Pet 1", "Pet 2"… para acertar na ficha.
 
+## 4c. Importar os WhatsApps da agenda do celular (depois do 4b)
+
+1. Exporte os contatos do celular (.vcf) ou do Google Contatos (.csv) para `dados/contatos.vcf` (ou `.csv`).
+2. No Supabase, **SQL Editor**: rode a consulta que está no topo de `scripts/importar_contatos.py` e baixe o resultado como CSV em `dados/clientes.csv`.
+3. `python3 scripts/importar_contatos.py dados/contatos.vcf dados/clientes.csv`
+4. Confira `dados/saida/conferencia_contatos.csv` (casos sem certeza ficam de fora para cadastrar à mão).
+5. **SQL Editor**: cole `dados/saida/importacao_contatos.sql` e clique **Run** (rodar de novo não duplica).
+
 ## 5. Site no Cloudflare Pages
 
 1. Em [dash.cloudflare.com](https://dash.cloudflare.com) → **Workers & Pages → Create → Pages → Connect to Git**, escolha `thabata-orbeteli/pet-movel`.

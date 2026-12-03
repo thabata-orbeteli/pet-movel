@@ -49,6 +49,14 @@ Situação: aguardando Thábata
 
 ## Nível B
 
+## D-019 · B · 2026-12-03 · T17 Importação dos contatos do celular
+Dúvida: como casar os nomes salvos no celular com os clientes, e o que fazer na dúvida.
+Escolhi: casamento conservador — só entra quando há um único cliente cujo nome bate, ou nome/pet junto com condomínio, torre ou apto (ex.: "Priscila Swiss L622", "Thor Priscila"); empate ou casamento fraco vai para a conferência com até 5 candidatos. O contato criado leva o nome do cliente e os três papéis (paga, agenda, leva e busca), "quem é" vazio. Cliente que já tem contato nunca recebe outro (vai para a conferência se o número for diferente). Números: aceita +55, 0 antes do DDD e celular antigo de 8 dígitos (ganha o 9); descarta fixo e número sem DDD; com vários números, prefere o marcado como celular/WhatsApp. O script não grava no banco: gera um SQL (rodar de novo não duplica).
+Alternativa: casamento mais solto, com mais acertos e mais erros.
+Se estiver errado: regras no topo de scripts/importar_contatos.py; gerar de novo antes de rodar.
+Arquivos: scripts/importar_contatos.py, scripts/testes/test_importar_contatos.py, docs/publicacao.md (4c)
+Situação: aguardando Thábata
+
 ## D-017 · B · 2026-12-03 · T15 Lembretes de amanhã
 Dúvida: como preencher o texto do lembrete nos casos não descritos.
 Escolhi: um lembrete por cliente (dois atendimentos no dia viram um, com a janela do mais cedo ao mais tarde); serviços em minúsculas ("banho e hidratação"); "do Thor"/"da Lulu" pelo sexo do pet (sem sexo, "do"); vários pets: "banho do Thor e da Lulu"; serviços diferentes por pet: "banho do Thor e banho e tosa da raça da Lulu"; sem janela: "ao longo do dia". O texto pode ser editado antes de abrir o WhatsApp. Clientes sem contato principal de agenda com WhatsApp aparecem no fim como pendência, com link para o cadastro. A marca "aberto" fica só neste aparelho.
