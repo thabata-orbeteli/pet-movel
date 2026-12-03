@@ -358,3 +358,22 @@ describe('erros definitivos do Storage e do esquema (R40)', () => {
     expect(erroDefinitivo({ code: 'PGRST204', message: 'column' })).toBe(true)
   })
 })
+
+describe('listas antigas saem do celular (R43)', () => {
+  it('lista de 3 dias atrás some ao guardar a de hoje; a de ontem e a de anteontem ficam; chaves sem data ficam', async () => {
+    const f = new IDBFactory()
+    const agora = new Date('2026-12-03T15:00:00Z')
+    await guardarLista('lista:v1:2026-11-30', { x: 1 }, f, new Date('2026-11-30T15:00:00Z'))
+    await guardarLista('caixa:v1:2026-11-29', { x: 1 }, f, new Date('2026-11-30T15:00:00Z'))
+    await guardarLista('lista:v1:2026-12-01', { x: 1 }, f, new Date('2026-12-01T15:00:00Z'))
+    await guardarLista('lista:v1:2026-12-02', { x: 1 }, f, new Date('2026-12-02T15:00:00Z'))
+    await guardarLista('ponto:pessoas', ['p'], f, new Date('2026-11-01T15:00:00Z'))
+    await guardarLista('lista:v1:2026-12-03', { x: 1 }, f, agora)
+    expect(await lerLista('lista:v1:2026-11-30', f)).toBeNull()
+    expect(await lerLista('caixa:v1:2026-11-29', f)).toBeNull()
+    expect(await lerLista('lista:v1:2026-12-01', f)).not.toBeNull()
+    expect(await lerLista('lista:v1:2026-12-02', f)).not.toBeNull()
+    expect(await lerLista('lista:v1:2026-12-03', f)).not.toBeNull()
+    expect(await lerLista('ponto:pessoas', f)).not.toBeNull()
+  })
+})

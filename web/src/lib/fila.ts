@@ -355,11 +355,39 @@ export function armazemIndexedDB(fabrica: IDBFactory = indexedDB): Armazem {
 
 // ---------------------------------------------------------------- lista do dia guardada
 
-/** Guarda a lista do dia (atendimentos, pets, contatos de leva e busca) para trabalhar sem sinal. */
-export async function guardarLista(chave: string, dados: unknown, fabrica: IDBFactory = indexedDB): Promise<void> {
+/** Listas de dias com mais de 2 dias (data no fim da chave, ex.: `lista:<van>:2026-12-01`) são apagadas (LGPD). */
+export const DIAS_GUARDADOS = 2
+
+/** Data de corte: listas de dias antes dela saem do celular. */
+export function corteListas(agora: Date): string {
+  const hoje = agora.toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' })
+  return new Date(new Date(`${hoje}T12:00:00Z`).getTime() - DIAS_GUARDADOS * 86_400_000).toISOString().slice(0, 10)
+}
+
+/**
+ * Guarda a lista do dia (atendimentos, pets, contatos de leva e busca) para trabalhar sem sinal.
+ * Na mesma hora apaga as listas de dias antigos (nomes, endereços e recados não ficam no celular).
+ */
+export async function guardarLista(chave: string, dados: unknown, fabrica: IDBFactory = indexedDB, agora = new Date()): Promise<void> {
+  const corte = corteListas(agora)
   const db = await abrir(fabrica)
   try {
-    await pedido(db, LOJA_LISTAS, 'readwrite', (s) => s.put({ dados, guardadaEm: new Date().toISOString() }, chave))
+    await new Promise<void>((ok, falha) => {
+      const tx = db.transaction(LOJA_LISTAS, 'readwrite')
+      const loja = tx.objectStore(LOJA_LISTAS)
+      loja.put({ dados, guardadaEm: agora.toISOString() }, chave)
+      const cursor = loja.openKeyCursor()
+      cursor.onsuccess = () => {
+        const c = cursor.result
+        if (!c) return
+        const dia = /(\d{4}-\d{2}-\d{2})$/.exec(String(c.key))?.[1]
+        if (dia && dia < corte && c.key !== chave) loja.delete(c.key)
+        c.continue()
+      }
+      tx.oncomplete = () => ok()
+      tx.onerror = () => falha(tx.error)
+      tx.onabort = () => falha(tx.error)
+    })
   } finally {
     db.close()
   }
