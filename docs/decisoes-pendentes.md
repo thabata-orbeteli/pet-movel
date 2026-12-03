@@ -113,6 +113,14 @@ Situação: aguardando Thábata
 
 ## Nível B
 
+## D-035 · B · 2026-12-03 · R30 Limite de toques e funções internas
+Dúvida: quanto a van pode registrar num atendimento; quais funções internas o login pode executar.
+Escolhi: até 50 registros da van por atendimento (o 51º é recusado com "Muitos toques neste atendimento; fale com o Carlos"); o Carlos não tem limite. As funções internas usadas só nas migrations deixaram de ser executáveis pelo login; as que restam (usadas por permissões, gatilhos e telas do Carlos) ficam numa lista conferida por teste, e função nova fora da lista quebra o teste.
+Alternativa: limite maior ou por dia.
+Se estiver errado: trocar o número no gatilho.
+Arquivos: supabase/migrations/20261203000030_defesa_extra.sql, supabase/tests/database/030_defesa_extra.test.sql
+Situação: aguardando Thábata
+
 ## D-034 · B · 2026-12-03 · T24 Cancelar, reativar e mover
 Dúvida: o que o planejamento deixa fazer com atendimento que já começou.
 Escolhi: cancelar só enquanto agendado; reativar só cancelado (volta a agendado); cancelado e finalizado não mudam de lugar; depois do "No local"/"Iniciado" dá para reordenar na mesma van, mas não trocar de van. Tudo por funções do banco, com a recusa em português na tela. Mensagens de regra que o banco manda com código de duplicado (ex.: "Esta van já tem motorista neste dia") aparecem como vieram.
