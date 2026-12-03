@@ -1,7 +1,7 @@
 -- T62 · Etapa 4 pensando como atacante: fatura, pagamento, vales, semana de pagamento, mês fechado, caixa e ponto.
 -- Quem ataca: van da empresa A, visitante sem login (anon), admin e van da empresa B, admin desativado e
 -- celular perdido (sessão apagada). Complementa 010 (tabelas), 029/030 (etapa 3 e funções de priv) e 031–048.
--- Os todo() são brechas achadas aqui; viram tarefas no topo da fila (R45, R46). B1 corrigida na R44.
+-- Os todo() são brechas achadas aqui; viram tarefas no topo da fila (R46). B1 corrigida na R44, B2 na R45 (a van da própria empresa ainda sabe se o mês fechou: D-079).
 begin;
 set client_min_messages = warning;
 create extension if not exists pgtap with schema extensions;
@@ -128,10 +128,6 @@ select is(teste.valor($$select count(*)::text from caixa_van where id = 'cc00000
 select is(teste.tentar($$insert into prestador_valor (prestador_id, valor, vigencia_inicio)
                          values ((select larissa from _v), 1, (select semana_paga from _v) + 1)$$), '42501',
   'van: valor de prestador com semana paga → 42501 (sem dizer se a semana foi paga)');
-select todo('B2 (R45): gatilhos de mês fechado respondem "mês fechado" antes da RLS', 1);
-select is(teste.tentar($$insert into atendimento (empresa_id, data, van_id, cliente_id)
-                         values ((select emp from _v), '2026-11-05', (select van1 from _v), 'c1000000-0000-0000-0000-000000000001')$$),
-  '42501', 'van: atendimento em mês fechado → 42501 (sem dizer que o mês está fechado)');
 reset role;
 
 -- ================================================================ visitante sem login
@@ -195,7 +191,6 @@ select is(teste.tentar($$insert into prestador_valor (prestador_id, valor, vigen
           teste.tentar($$insert into prestador_valor (prestador_id, valor, vigencia_inicio)
                          values ((select thais from _v), 1, (select semana_paga from _v) + 1)$$),
   'admin B: valor em prestador da A com e sem semana paga → mesma resposta');
-select todo('B2 (R45): gatilhos de mês fechado respondem "mês fechado" antes da RLS', 1);
 select is(teste.tentar($$insert into atendimento (empresa_id, data, van_id, cliente_id)
                          values ((select emp from _v), '2026-11-05', gen_random_uuid(), gen_random_uuid())$$),
           teste.tentar($$insert into atendimento (empresa_id, data, van_id, cliente_id)
@@ -221,6 +216,9 @@ set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000007","s
 select is(teste.valor($$select saldo_em_aberto('c1000000-0000-0000-0000-000000000001')::text$$), null,
   'celular perdido não lê saldo em aberto');
 select is(teste.tentar($$select abrir_caixa(10)$$), '42501', 'celular perdido não abre caixa');
+select is(teste.tentar($$insert into atendimento (empresa_id, data, van_id, cliente_id)
+                         values ((select emp from _v), '2026-11-05', (select van1 from _v), 'c1000000-0000-0000-0000-000000000001')$$),
+  '42501', 'celular perdido: atendimento em mês fechado → 42501 (sem dizer que o mês está fechado)');
 select todo('B3 (R46): movimento_repetido responde antes de conferir a sessão e a van', 1);
 select is(teste.tentar($$select registrar_vale('dd000000-0000-0000-0000-00000000000a', (select thais from _v), 10, now())$$), '42501',
   'celular perdido: id de movimento existente → 42501 (sem confirmar que existe)');

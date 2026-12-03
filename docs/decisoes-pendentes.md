@@ -6,6 +6,14 @@ Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. 
 
 ## Nível A
 
+## D-079 · A · 2026-12-03 · R45 Mês fechado sem oráculo
+Dúvida: a trava de mês fechado roda antes da permissão; quem não podia escrever ficava sabendo se o mês de uma empresa estava fechado.
+Escolhi: quem escreve pelo sistema e não é da empresa da linha (admin de outra empresa, celular perdido, usuário desativado) passa pela trava sem resposta própria e a permissão recusa. A equipe da van da própria empresa continua recebendo "O mês … está fechado" quando tenta escrever direto, porque as funções da van usam a mesma trava (finalizar em mês fechado tem de ser recusado); saber se o mês da própria empresa fechou não mostra preço, comissão nem dado de prestador.
+Alternativa: separar a trava das funções da van da trava das escritas diretas (mais código em todas as funções da van).
+Se estiver errado: migration nova em `priv.recusar_mes_fechado`.
+Arquivos: supabase/migrations/20261203000050_mes_fechado_sem_oraculo.sql, supabase/tests/database/049_ataques_etapa4.test.sql
+Situação: aguardando Thábata
+
 ## D-078 · A · 2026-12-03 · T62 Limites que hoje são por desenho (da revisão de ataque da etapa 4)
 Dúvida: a revisão de ataque achou comportamentos que não são brecha de permissão, mas deixam a van mexer em dinheiro sem aviso. Não mudei nada; preciso que você diga se ficam assim.
 1. **Ponto em semana paga:** a van pode bater entrada e saída de até 7 dias atrás para quem recebe por hora; se a semana já foi paga, a diferença vira ajuste na semana aberta (ex.: 18 h = R$ 340) e só há aviso se a pessoa não estava na escala.
