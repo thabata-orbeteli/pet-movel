@@ -1,0 +1,14 @@
+{
+  "name": "pet-movel",
+  "private": true,
+  "description": "Studio Pet Móvel — sistema de gestão",
+  "scripts": {
+    "db:start": "supabase start",
+    "db:reset": "supabase db reset",
+    "db:test": "supabase test db",
+    "db:test:sem-docker": "scripts/banco_local/testar.sh"
+  },
+  "devDependencies": {
+    "supabase": "^3.5.0"
+  }
+}

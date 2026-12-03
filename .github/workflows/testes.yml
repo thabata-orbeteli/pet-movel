@@ -1,0 +1,42 @@
+name: Testes
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  banco:
+    name: Banco (migrations, seed e pgTAP)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Subir Supabase local (aplica migrations e seed)
+        run: npx supabase start -x studio,imgproxy,logflare,vector,supavisor,mailpit,edge-runtime,realtime,storage-api
+      - name: Testes pgTAP
+        run: npx supabase test db
+      - name: Parar Supabase
+        if: always()
+        run: npx supabase stop --no-backup
+
+  web:
+    name: Front (testes e build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
