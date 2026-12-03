@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>App da van · atendimento</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&amp;family=Source+Sans+3:wght@400;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#8A5A00}a:hover{color:#5C3C00}
+</style>
+</helmet>
+<div style="width: 390px; min-height: 1120px; box-sizing: border-box; background: #F7F5F0; font-family: 'Source Sans 3', sans-serif; color: #2B2B2E; font-size: 16px">
+  <header style="background: #2B2B2E; color: #fff; padding: 12px 16px">
+    <p style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 20px; letter-spacing: 0.03em; text-transform: uppercase; color: #FDB934">Van 2</p>
+    <p style="margin: 0; font-size: 14px">Terça, 1/12 · Larissa, José Bispo e Rubens · 2 de 4</p>
+  </header>
+
+  <div style="padding: 16px; display: flex; flex-direction: column; gap: 12px">
+    <section style="background: #fff; border: 2px solid #FDB934; border-radius: 16px; padding: 16px">
+      <p style="margin: 0; font-size: 13px; font-weight: 700; color: #8A5A00; text-transform: uppercase; letter-spacing: 0.04em">Agora</p>
+      <h1 style="margin: 2px 0 0; font-family: 'Barlow Condensed', sans-serif; font-size: 26px; font-weight: 700">Res. Atlântico 88 · Bruno</h1>
+      <p style="margin: 2px 0 0; color: #5B5B62">Rua das Figueiras, 88 · Santo André</p>
+      <a href="#" style="height: 44px; display: inline-flex; align-items: center; font-weight: 700">Abrir no mapa</a>
+      <p style="margin: 4px 0 0; background: #FFF1CC; border-radius: 10px; padding: 8px 10px; font-size: 15px"><strong style="font-weight: 700">Recado:</strong> tocar no interfone 88, a Luna fica no quintal.</p>
+      <div style="margin-top: 8px; display: flex; justify-content: space-between; align-items: center; gap: 8px"><div><p style="margin: 0; font-size: 13px; color: #5B5B62">Leva e busca</p><p style="margin: 0; font-weight: 700">Bruno · +55 11 95555-0188</p></div><a href="#" style="height: 44px; padding: 0 14px; border-radius: 12px; border: 2px solid #2B2B2E; color: #2B2B2E; font-weight: 700; display: flex; align-items: center; text-decoration: none">Avisar que chegou</a></div>
+    </section>
+
+    <section style="background: #fff; border: 1px solid #E5E1D8; border-radius: 16px; padding: 16px">
+      <h2 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-size: 20px; font-weight: 700">Luna · vira-lata · G</h2>
+      <p style="margin: 6px 0 0"><strong style="font-weight: 700">Fazer:</strong> banho e tosa da raça</p>
+      <p style="margin: 6px 0 0; color: #5B5B62">Tem medo do secador: usar no frio e devagar. Morde se mexer na pata de trás.</p>
+    </section>
+
+    <ol style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px">
+      <li style="display: flex; justify-content: space-between; align-items: center; background: #E9F4EE; color: #165D3A; border-radius: 12px; padding: 12px 14px; font-weight: 700"><span>Cheguei</span><span>10:05</span></li>
+      <li style="display: flex; justify-content: space-between; align-items: center; background: #E9F4EE; color: #165D3A; border-radius: 12px; padding: 12px 14px; font-weight: 700"><span>Comecei o banho</span><span>10:12</span></li>
+    </ol>
+
+    <section style="background: #fff; border: 1px solid #E5E1D8; border-radius: 16px; padding: 16px">
+      <h2 style="margin: 0 0 8px; font-family: 'Barlow Condensed', sans-serif; font-size: 20px; font-weight: 700">Finalizar: o que foi feito?</h2>
+      <label style="display: flex; align-items: center; gap: 10px; min-height: 44px"><input type="checkbox" checked style="width: 22px; height: 22px"> Banho (já inclui tosa higiênica)</label>
+      <div style="padding: 6px 0"><label style="display: flex; align-items: center; gap: 10px; min-height: 44px"><input type="checkbox" checked style="width: 22px; height: 22px"> Tosa da raça (agendada) <span style="font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #FFF1CC; color: #5C3C00">comissão</span></label><p style="margin: 0 0 0 32px; font-size: 14px; color: #5B5B62">Tosador da escala: <strong style="font-weight: 700; color: #2B2B2E">José Bispo</strong></p></div>
+      <div style="padding: 6px 0; border-top: 1px solid #E5E1D8"><label style="display: flex; align-items: center; gap: 10px; min-height: 44px"><input type="checkbox" checked style="width: 22px; height: 22px"> Cão muito grande (G) <span style="font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #FFF1CC; color: #5C3C00">comissão</span></label><p style="margin: 0 0 6px 32px; font-size: 14px; color: #5B5B62">Quem deu o banho?</p><div style="margin-left: 32px; display: flex; gap: 6px"><span style="font-size: 14px; font-weight: 700; padding: 6px 12px; border-radius: 999px; background: #2B2B2E; color: #fff">Larissa</span><span style="font-size: 14px; font-weight: 700; padding: 6px 12px; border-radius: 999px; border: 1px solid #E5E1D8; color: #2B2B2E">José Bispo</span></div></div>
+      <button style="margin-top: 4px; height: 44px; padding: 0; border: 0; background: transparent; color: #8A5A00; font-weight: 700; font-size: 16px">+ Fiz outro serviço</button>
+      <p style="margin: 4px 0 0; font-size: 13px; color: #5B5B62">Serviço que o Carlos agendou: a comissão já vai para quem está na escala e tem ela liberada, sem toque. Cão muito grande (G): só a equipe decide e marca aqui, independente do porte do cadastro. A equipe não vê o valor.</p>
+      <label style="display: block; margin-top: 8px; font-size: 14px; font-weight: 700" for="obs">Recado para o Carlos (opcional)</label>
+      <textarea id="obs" rows="2" style="margin-top: 4px; width: 100%; box-sizing: border-box; border: 1px solid #E5E1D8; border-radius: 10px; padding: 8px; font: inherit">Estava com pulga, avisei o Bruno.</textarea>
+      <button style="margin-top: 12px; width: 100%; height: 56px; border-radius: 12px; border: 0; background: #FDB934; color: #2B2B2E; font-weight: 700; font-size: 18px">Devolvi o pet · finalizar</button>
+    </section>
+
+    <p style="margin: 0; font-size: 14px; color: #5B5B62">Cada toque (Cheguei, Comecei, Devolvi) grava a hora sozinho, ninguém digita. Finalizou, já conta para a fatura do cliente. Sem sinal, fica guardado e envia sozinho depois. A equipe não vê valores.</p>
+
+    <section style="background: #fff; border: 1px solid #E5E1D8; border-radius: 16px; padding: 4px 16px">
+      <p style="margin: 0; padding: 10px 0; border-bottom: 1px solid #E5E1D8"><strong style="font-weight: 700">3.</strong> Ed. Monet 51 · Teresa · Toby</p>
+      <p style="margin: 0; padding: 10px 0"><strong style="font-weight: 700">4.</strong> Vila Assunção · Márcia · Max · <span style="color: #992019; font-weight: 700">depois das 13h</span></p>
+    </section>
+
+    <a href="CaixaVan.dc.html" style="height: 48px; border-radius: 12px; border: 2px solid #2B2B2E; color: #2B2B2E; font-weight: 700; display: flex; align-items: center; justify-content: center; text-decoration: none">Caixa da van</a>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1120}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

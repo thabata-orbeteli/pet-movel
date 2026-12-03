@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Tabela de preços</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&amp;family=Source+Sans+3:wght@400;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#8A5A00}a:hover{color:#5C3C00}
+</style>
+</helmet>
+<div style="box-sizing: border-box; width: 100%; min-height: 960px; background: #F7F5F0; font-family: 'Source Sans 3', sans-serif; color: #2B2B2E; font-size: 15px">
+  <div style="background: #2B2B2E; color: #FDB934; padding: 8px 24px; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 18px; letter-spacing: 0.04em; text-transform: uppercase">Studio Pet Móvel</div>
+  <header style="background: #fff; border-bottom: 1px solid #E5E1D8; padding: 14px 24px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px">
+    <div>
+      <p style="margin: 0; font-size: 13px; color: #5B5B62">Tabela em vigor · só administrador vê</p>
+      <h1 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-size: 28px; font-weight: 700">Tabela de preços</h1>
+    </div>
+    <button style="height: 44px; padding: 0 18px; border-radius: 12px; border: 2px solid #2B2B2E; background: #fff; color: #2B2B2E; font-weight: 700; font-size: 15px">Criar reajuste</button>
+  </header>
+
+  <div style="max-width: 1200px; margin: 0 auto; padding: 20px 24px; display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+    <section style="flex: 999 1 600px; min-width: 0; background: #fff; border: 1px solid #E5E1D8; border-radius: 12px; padding: 16px; overflow-x: auto">
+      <table style="width: 100%; min-width: 560px; border-collapse: collapse; font-size: 15px">
+        <thead><tr style="color: #5B5B62; text-align: right"><th style="text-align: left; padding: 8px; font-weight: 600">Serviço</th><th style="padding: 8px; font-weight: 600">P</th><th style="padding: 8px; font-weight: 600">M</th><th style="padding: 8px; font-weight: 600">G</th><th style="text-align: left; padding: 8px; font-weight: 600">Comissão</th></tr></thead>
+        <tbody>
+          <sc-for list="{{linhas}}" as="l" hint-placeholder-count="5">
+            <tr style="border-top: 1px solid #E5E1D8; text-align: right">
+              <td style="text-align: left; padding: 8px"><span style="font-weight: 700">{{l.nome}}</span><br><span style="font-size: 13px; color: #5B5B62">{{l.obs}}</span></td>
+              <td style="padding: 4px 8px"><input value="{{l.p}}" aria-label="Preço P" style="width: 84px; height: 40px; border: 1px solid #E5E1D8; border-radius: 8px; padding: 0 8px; font: inherit; text-align: right"></td>
+              <td style="padding: 4px 8px"><input value="{{l.m}}" aria-label="Preço M" style="width: 84px; height: 40px; border: 1px solid #E5E1D8; border-radius: 8px; padding: 0 8px; font: inherit; text-align: right"></td>
+              <td style="padding: 4px 8px"><input value="{{l.g}}" aria-label="Preço G" style="width: 84px; height: 40px; border: 1px solid #E5E1D8; border-radius: 8px; padding: 0 8px; font: inherit; text-align: right"></td>
+              <td style="text-align: left; padding: 8px; font-size: 14px">{{l.com}}</td>
+            </tr>
+          </sc-for>
+        </tbody>
+      </table>
+      <a href="#" style="height: 44px; display: inline-flex; align-items: center; font-weight: 700">+ Serviço</a>
+      <p style="margin: 4px 0 0; font-size: 13px; color: #992019; font-weight: 600">Valores de exemplo: falta a tabela real.</p>
+    </section>
+
+    <div style="flex: 1 1 320px; display: flex; flex-direction: column; gap: 16px">
+      <section style="background: #fff; border: 1px solid #E5E1D8; border-radius: 12px; padding: 16px">
+        <h2 style="margin: 0 0 8px; font-family: 'Barlow Condensed', sans-serif; font-size: 22px; font-weight: 700">Como o preço é calculado</h2>
+        <ol style="margin: 0; padding-left: 20px; font-size: 14px; line-height: 1.5">
+          <li>Serviço × porte do pet, nesta tabela. (O porte G da tabela não é a comissão G, que é só para cão muito grande e a equipe marca.)</li>
+          <li>Se o cliente tem preço próprio para aquele serviço, vale o dele.</li>
+          <li>Ao finalizar, o valor fica gravado no atendimento: reajuste depois não muda o passado.</li>
+          <li>A fatura do mês é a soma dos atendimentos.</li>
+          <li>O Carlos pode ajustar um atendimento, com registro de quem mudou.</li>
+        </ol>
+      </section>
+      <section style="background: #fff; border: 1px solid #E5E1D8; border-radius: 12px; padding: 16px">
+        <h2 style="margin: 0 0 8px; font-family: 'Barlow Condensed', sans-serif; font-size: 22px; font-weight: 700">Preços próprios</h2>
+        <p style="margin: 0; font-size: 14px">Clientes com valor diferente da tabela, cada um na sua ficha.</p>
+        <a href="#" style="height: 44px; display: flex; align-items: center; font-weight: 700">Ver a lista</a>
+      </section>
+      <section style="background: #FFF1CC; border-radius: 12px; padding: 16px; font-size: 14px">
+        <h2 style="margin: 0 0 6px; font-family: 'Barlow Condensed', sans-serif; font-size: 22px; font-weight: 700">Reajuste</h2>
+        <p style="margin: 0">Cria uma tabela nova com data de início (ex.: % para todos ou valor por serviço). Até a data, vale a atual. O sistema mostra quais clientes com preço próprio ficam de fora.</p>
+      </section>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":960}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      linhas: [
+        { nome: 'Banho', obs: 'já inclui tosa higiênica', p: 'R$ 85', m: 'R$ 100', g: 'R$ 130', com: 'G (cão muito grande): R$ 10' },
+        { nome: 'Tosa da raça', obs: 'com o banho', p: 'R$ 120', m: 'R$ 150', g: 'R$ 190', com: 'R$ 25' },
+        { nome: 'Hidratação', obs: 'adicional', p: 'R$ 30', m: 'R$ 35', g: 'R$ 45', com: 'R$ 5' },
+        { nome: 'Trimming', obs: '', p: 'R$ 150', m: 'R$ 180', g: 'R$ 220', com: 'R$ 30' },
+        { nome: 'Stripping', obs: '', p: 'R$ 160', m: 'R$ 190', g: 'R$ 240', com: '—' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

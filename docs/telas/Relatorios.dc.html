@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Relatórios</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&amp;family=Source+Sans+3:wght@400;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#8A5A00}a:hover{color:#5C3C00}
+</style>
+</helmet>
+<div style="box-sizing: border-box; width: 100%; min-height: 1500px; background: #F7F5F0; font-family: 'Source Sans 3', sans-serif; color: #2B2B2E; font-size: 15px">
+  <div style="background: #2B2B2E; color: #FDB934; padding: 8px 24px; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 18px; letter-spacing: 0.04em; text-transform: uppercase">Studio Pet Móvel</div>
+  <header style="background: #fff; border-bottom: 1px solid #E5E1D8; padding: 14px 24px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px">
+    <div>
+      <p style="margin: 0; font-size: 13px; color: #5B5B62">Competência de 01/11 a 28/11 · comparado com outubro</p>
+      <h1 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-size: 28px; font-weight: 700">Relatórios · novembro</h1>
+    </div>
+    <div style="display: flex; gap: 8px; flex-wrap: wrap">
+      <button style="height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid #E5E1D8; background: #fff; font-weight: 700; font-size: 15px; color: #2B2B2E">Mês ▾</button>
+      <button style="height: 44px; padding: 0 14px; border-radius: 12px; border: 2px solid #2B2B2E; background: #fff; font-weight: 700; font-size: 15px; color: #2B2B2E">Baixar planilha</button>
+    </div>
+  </header>
+
+  <div style="max-width: 1200px; margin: 0 auto; padding: 20px 24px; display: flex; flex-direction: column; gap: 16px">
+    <div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px">
+      <sc-for list="{{kpis}}" as="k" hint-placeholder-count="5">
+        <div style="background: #fff; border: 1px solid #E5E1D8; border-radius: 12px; padding: 14px 16px">
+          <p style="margin: 0; font-size: 13px; color: #5B5B62">{{k.rot}}</p>
+          <p style="margin: 4px 0 0; font-family: 'Barlow Condensed', sans-serif; font-size: 30px; font-weight: 700">{{k.val}}</p>
+          <p style="margin: 0; font-size: 13px; color: {{k.cor}}; font-weight: 600">{{k.var}}</p>
+        </div>
+      </sc-for>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px">
+      <section style="background: #fff; border: 1px solid #E5E1D8; border-radius: 12px; padding: 16px">
+        <h2 style="margin: 0 0 12px; font-family: 'Barlow Condensed', sans-serif; font-size: 22px; font-weight: 700">Procedimentos mais feitos</h2>
+        <sc-for list="{{procs}}" as="p" hint-placeholder-count="5">
+          <div style="display: grid; grid-template-columns: 130px 1fr 44px; align-items: center; gap: 10px; padding: 5px 0">
+            <span>{{p.nome}}</span>
+            <div style="height: 14px; background: #F1EEE6; border-radius: 4px"><div style="height: 14px; width: {{p.w}}; background: #FDB934; border-radius: 4px"></div></div>
+            <span style="text-align: right; font-weight: 700">{{p.n}}</span>
+          </div>
+        </sc-for>
+        <p style="margin: 10px 0 0; font-size: 13px; color: #5B5B62">Contagem por pet. O banho já inclui a tosa higiênica. Clique para ver por porte (P, M, G) e por van.</p>
+      </section>
+
+      <section style="background: #fff; border: 1px solid #E5E1D8; border-radius: 12px; padding: 16px">
+        <h2 style="margin: 0 0 12px; font-family: 'Barlow Condensed', sans-serif; font-size: 22px; font-weight: 700">Clientes</h2>
+        <dl style="margin: 0">
+          <div style="display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #E5E1D8"><dt>Novos no mês</dt><dd style="margin: 0; font-weight: 700">6</dd></div>
+          <div style="display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #E5E1D8"><dt>Pararam (sem atendimento há 60 dias)</dt><dd style="margin: 0; font-weight: 700; color: #992019">3 · ver quem</dd></div>
+          <div style="display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #E5E1D8"><dt>Semanal · quinzenal · mensal · avulso</dt><dd style="margin: 0; font-weight: 700">38 · 41 · 17 · 8</dd></div>
+          <div style="display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #E5E1D8"><dt>Condomínio com mais clientes</dt><dd style="margin: 0; font-weight: 700">Swiss Park · 14</dd></div>
+          <div style="display: flex; justify-content: space-between; padding: 8px 0"><dt>Maiores faturas do mês</dt><dd style="margin: 0; font-weight: 700"><a href="#">ver as 10</a></dd></div>
+        </dl>
+      </section>
+    </div>
+
+    <section style="background: #fff; border: 1px solid #E5E1D8; border-radius: 12px; padding: 16px; overflow-x: auto">
+      <h2 style="margin: 0 0 4px; font-family: 'Barlow Condensed', sans-serif; font-size: 22px; font-weight: 700">Resultado por van</h2>
+      <p style="margin: 0 0 10px; font-size: 13px; color: #5B5B62">Margem da van = faturamento − despesas da van − prestadores. Resultado = margem − rateio geral (÷3) − DAS (pelo faturamento) − reserva de férias.</p>
+      <table style="width: 100%; min-width: 860px; border-collapse: collapse; font-size: 14px">
+        <thead><tr style="text-align: right; color: #5B5B62"><th style="text-align: left; padding: 8px; font-weight: 600">Van</th><th style="padding: 8px; font-weight: 600">Atend.</th><th style="padding: 8px; font-weight: 600">Faturamento</th><th style="padding: 8px; font-weight: 600">Despesas</th><th style="padding: 8px; font-weight: 600">Prestadores</th><th style="padding: 8px; font-weight: 600">Margem da van</th><th style="padding: 8px; font-weight: 600">Rateio</th><th style="padding: 8px; font-weight: 600">DAS</th><th style="padding: 8px; font-weight: 600">Férias</th><th style="padding: 8px; font-weight: 700">Resultado</th></tr></thead>
+        <tbody>
+          <sc-for list="{{vans}}" as="v" hint-placeholder-count="3">
+            <tr style="border-top: 1px solid #E5E1D8; text-align: right; background: {{v.bg}}"><td style="text-align: left; padding: 8px; font-weight: 700">{{v.nome}}</td><td style="padding: 8px">{{v.at}}</td><td style="padding: 8px">{{v.fat}}</td><td style="padding: 8px">{{v.desp}}</td><td style="padding: 8px">{{v.prest}}</td><td style="padding: 8px; font-weight: 700">{{v.marg}}</td><td style="padding: 8px">{{v.rat}}</td><td style="padding: 8px">{{v.das}}</td><td style="padding: 8px">{{v.fer}}</td><td style="padding: 8px; font-weight: 700">{{v.res}}</td></tr>
+          </sc-for>
+        </tbody>
+      </table>
+    </section>
+
+    <section style="background: #fff; border: 1px solid #E5E1D8; border-radius: 12px; padding: 16px; overflow-x: auto">
+      <h2 style="margin: 0 0 4px; font-family: 'Barlow Condensed', sans-serif; font-size: 22px; font-weight: 700">Prestadores</h2>
+      <p style="margin: 0 0 10px; font-size: 13px; color: #5B5B62">Tempo médio vem dos toques "Comecei" e "Finalizar" no app da van. Ordene por qualquer coluna. Motoristas aparecem num relatório à parte (dias e vans).</p>
+      <table style="width: 100%; min-width: 860px; border-collapse: collapse; font-size: 14px">
+        <thead><tr style="text-align: right; color: #5B5B62"><th style="text-align: left; padding: 8px; font-weight: 600">Prestador</th><th style="text-align: left; padding: 8px; font-weight: 600">Van mais frequente</th><th style="padding: 8px; font-weight: 600">Dias</th><th style="padding: 8px; font-weight: 600">Pets</th><th style="padding: 8px; font-weight: 600">Pets por dia</th><th style="padding: 8px; font-weight: 600">Tempo médio por pet</th><th style="padding: 8px; font-weight: 600">Tosas</th><th style="padding: 8px; font-weight: 600">Recados de problema</th></tr></thead>
+        <tbody>
+          <sc-for list="{{prest}}" as="p" hint-placeholder-count="6">
+            <tr style="border-top: 1px solid #E5E1D8; text-align: right"><td style="text-align: left; padding: 8px; font-weight: 700">{{p.nome}}</td><td style="text-align: left; padding: 8px">{{p.van}}</td><td style="padding: 8px">{{p.dias}}</td><td style="padding: 8px">{{p.pets}}</td><td style="padding: 8px; font-weight: 700">{{p.pd}}</td><td style="padding: 8px">{{p.tm}}</td><td style="padding: 8px">{{p.tosas}}</td><td style="padding: 8px">{{p.rec}}</td></tr>
+          </sc-for>
+        </tbody>
+      </table>
+    </section>
+    <p style="margin: 0; font-size: 13px; color: #5B5B62">Números de exemplo.</p>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1500}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const up = '#165D3A', down = '#992019', mut = '#5B5B62';
+    const procs = [['Banho', 412], ['Hidratação', 64], ['Tosa da raça', 41], ['Trimming', 18], ['Stripping', 9]];
+    return {
+      kpis: [
+        { rot: 'Faturamento', val: 'R$ 21.480', var: '+4% vs outubro', cor: up },
+        { rot: 'Atendimentos', val: '268', var: '+9', cor: up },
+        { rot: 'Clientes ativos', val: '104', var: '+3', cor: up },
+        { rot: 'Média por cliente', val: 'R$ 206', var: 'igual a outubro', cor: mut },
+        { rot: 'Em aberto (meses anteriores)', val: 'R$ 870', var: '5 clientes', cor: down }
+      ],
+      procs: procs.map(([nome, n]) => ({ nome, n, w: Math.round(n / 412 * 100) + '%' })),
+      vans: [
+        { nome: 'Van 1', at: 94, fat: 'R$ 7.420', desp: 'R$ 1.380', prest: 'R$ 3.100', marg: 'R$ 2.940', rat: 'R$ 800', das: 'R$ 445', fer: '—', res: 'R$ 1.695', bg: '#FFF8E6' },
+        { nome: 'Van 2', at: 96, fat: 'R$ 7.860', desp: 'R$ 1.520', prest: 'R$ 3.450', marg: 'R$ 2.890', rat: 'R$ 800', das: 'R$ 472', fer: 'R$ 600', res: 'R$ 1.018', bg: '#fff' },
+        { nome: 'Van 3', at: 78, fat: 'R$ 6.200', desp: 'R$ 1.250', prest: 'R$ 2.700', marg: 'R$ 2.250', rat: 'R$ 800', das: 'R$ 372', fer: '—', res: 'R$ 1.078', bg: '#fff' }
+      ],
+      prest: [
+        { nome: 'Angélica', van: 'Van 1', dias: 22, pets: 141, pd: '6,4', tm: '48 min', tosas: '—', rec: 0 },
+        { nome: 'José Bispo', van: 'Van 2', dias: 22, pets: 118, pd: '5,4', tm: '55 min', tosas: 38, rec: 1 },
+        { nome: 'Thaís', van: 'Van 3', dias: 21, pets: 112, pd: '5,3', tm: '50 min', tosas: '—', rec: 0 },
+        { nome: 'Larissa', van: 'Van 2', dias: 20, pets: 104, pd: '5,2', tm: '52 min', tosas: '—', rec: 2 },
+        { nome: 'Tamires', van: 'Van 1', dias: 8, pets: 41, pd: '5,1', tm: '53 min', tosas: '—', rec: 0 }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

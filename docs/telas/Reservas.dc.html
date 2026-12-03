@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Reservas e comissões</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&amp;family=Source+Sans+3:wght@400;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#8A5A00}a:hover{color:#5C3C00}
+</style>
+</helmet>
+<div style="box-sizing: border-box; width: 100%; min-height: 1150px; background: #F7F5F0; font-family: 'Source Sans 3', sans-serif; color: #2B2B2E; font-size: 15px">
+  <div style="background: #2B2B2E; color: #FDB934; padding: 8px 24px; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 18px; letter-spacing: 0.04em; text-transform: uppercase">Studio Pet Móvel</div>
+  <header style="background: #fff; border-bottom: 1px solid #E5E1D8; padding: 14px 24px">
+    <p style="margin: 0; font-size: 13px; color: #5B5B62">Semana de seg 23/11 a sáb 28/11 · atualizado agora, a cada atendimento finalizado</p>
+    <h1 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-size: 28px; font-weight: 700">Prestadores, comissões e reservas</h1>
+  </header>
+
+  <div style="max-width: 1200px; margin: 0 auto; padding: 20px 24px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: start">
+    <section style="grid-column: span 2; background: #fff; border: 1px solid #E5E1D8; border-radius: 12px; padding: 16px; overflow-x: auto">
+      <h2 style="margin: 0 0 4px; font-family: 'Barlow Condensed', sans-serif; font-size: 22px; font-weight: 700">Semana em andamento · paga no sábado</h2>
+      <p style="margin: 0 0 10px; font-size: 13px; color: #5B5B62">Vai somando sozinho: diárias da escala, horas do ponto e comissões de cada atendimento finalizado. Toque num nome para ver dia a dia. O tique de "Pago" grava a data, a hora e quem pagou. Vales já descontados. "Extra" é livre: o Carlos digita um valor e o motivo (ex.: ajuda no sábado).</p>
+      <table style="width: 100%; min-width: 640px; border-collapse: collapse; font-size: 14px">
+        <thead><tr style="text-align: right; color: #5B5B62"><th style="text-align: left; padding: 8px; font-weight: 600">Prestador</th><th style="text-align: left; padding: 8px; font-weight: 600">Base</th><th style="padding: 8px; font-weight: 600">Valor base</th><th style="padding: 8px; font-weight: 600">Comissões</th><th style="padding: 8px; font-weight: 600">Extra</th><th style="padding: 8px; font-weight: 600">Vales</th><th style="padding: 8px; font-weight: 700">A pagar</th><th style="padding: 8px; font-weight: 600; text-align: left">Pago</th></tr></thead>
+        <tbody>
+          <sc-for list="{{pag}}" as="p" hint-placeholder-count="6">
+            <tr style="border-top: 1px solid #E5E1D8; text-align: right"><td style="text-align: left; padding: 8px; font-weight: 700">{{p.nome}}</td><td style="text-align: left; padding: 8px">{{p.base}}</td><td style="padding: 8px">{{p.vb}}</td><td style="padding: 8px">{{p.com}}</td><td style="padding: 4px 8px"><input value="{{p.extra}}" aria-label="Extra da semana" style="width: 90px; height: 36px; border: 1px solid #E5E1D8; border-radius: 8px; padding: 0 8px; font: inherit; text-align: right"></td><td style="padding: 8px; color: #992019">{{p.vale}}</td><td style="padding: 8px; font-weight: 700">{{p.tot}}</td><td style="padding: 4px 8px; text-align: left"><label style="display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 13px; color: #165D3A; font-weight: 600; white-space: nowrap"><input type="checkbox" checked="{{p.pago}}" aria-label="Pago" style="width: 22px; height: 22px">{{p.quando}}</label></td></tr>
+          </sc-for>
+          <tr style="border-top: 2px solid #2B2B2E; text-align: right"><td style="text-align: left; padding: 8px; font-weight: 700" colspan="6">Total da semana</td><td style="padding: 8px; font-weight: 700">R$ 6.017,72</td><td style="padding: 8px; font-size: 13px; color: #5B5B62; text-align: left">2 de 7 pagos</td></tr>
+        </tbody>
+      </table>
+      <div style="display: flex; gap: 8px; flex-wrap: wrap"><button style="margin-top: 12px; height: 48px; padding: 0 20px; border-radius: 12px; border: 0; background: #FDB934; color: #2B2B2E; font-weight: 700; font-size: 16px">Marcar todos como pagos</button><button style="margin-top: 12px; height: 48px; padding: 0 20px; border-radius: 12px; border: 2px solid #2B2B2E; background: #fff; color: #2B2B2E; font-weight: 700; font-size: 16px">Enviar extrato da semana a cada um</button></div>
+    </section>
+
+    <section style="background: #fff; border: 1px solid #E5E1D8; border-radius: 12px; padding: 16px">
+      <h2 style="margin: 0 0 8px; font-family: 'Barlow Condensed', sans-serif; font-size: 22px; font-weight: 700">Detalhe · José Bispo</h2>
+      <dl style="margin: 0; font-size: 14px">
+        <div style="display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #E5E1D8"><dt>44 h no ponto × R$ 19,38</dt><dd style="margin: 0">R$ 852,72</dd></div>
+        <div style="display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #E5E1D8"><dt>Tosa da raça · 12 × R$ 25</dt><dd style="margin: 0">R$ 300</dd></div>
+        <div style="display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #E5E1D8"><dt>Hidratação · 8 × R$ 5</dt><dd style="margin: 0">R$ 40</dd></div>
+        <div style="display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #E5E1D8"><dt>Trimming · 3 × R$ 30</dt><dd style="margin: 0">R$ 90</dd></div>
+        <div style="display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #E5E1D8"><dt>G (cão muito grande) · 5 × R$ 10</dt><dd style="margin: 0">R$ 50</dd></div>
+        <div style="display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #E5E1D8"><dt>Vale de 24/11</dt><dd style="margin: 0; color: #992019">− R$ 50</dd></div>
+        <div style="display: flex; justify-content: space-between; padding: 8px 0 0; font-weight: 700"><dt>A pagar</dt><dd style="margin: 0">R$ 1.282,72</dd></div>
+      </dl>
+      <h3 style="margin: 14px 0 6px; font-family: 'Barlow Condensed', sans-serif; font-size: 18px; font-weight: 700">Tabela de comissões</h3>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; font-size: 14px">
+        <label style="display: flex; flex-direction: column; gap: 2px">Tosa da raça<input value="R$ 25" style="height: 40px; border: 1px solid #E5E1D8; border-radius: 10px; padding: 0 10px; font: inherit"></label>
+        <label style="display: flex; flex-direction: column; gap: 2px">Trimming<input value="R$ 30" style="height: 40px; border: 1px solid #E5E1D8; border-radius: 10px; padding: 0 10px; font: inherit"></label>
+        <label style="display: flex; flex-direction: column; gap: 2px">Hidratação<input value="R$ 5" style="height: 40px; border: 1px solid #E5E1D8; border-radius: 10px; padding: 0 10px; font: inherit"></label>
+        <label style="display: flex; flex-direction: column; gap: 2px">G (cão muito grande)<input value="R$ 10" style="height: 40px; border: 1px solid #E5E1D8; border-radius: 10px; padding: 0 10px; font: inherit"></label>
+      </div>
+      <p style="margin: 8px 0 0; font-size: 13px; color: #5B5B62">Valor padrão. O Carlos pode mudar a comissão de um atendimento específico; fica registrado quem mudou.</p>
+      <a href="#" style="height: 44px; display: flex; align-items: center; font-weight: 700">+ Outro tipo de comissão</a>
+    </section>
+
+    <section style="background: #fff; border: 1px solid #E5E1D8; border-radius: 12px; padding: 16px">
+      <h2 style="margin: 0 0 8px; font-family: 'Barlow Condensed', sans-serif; font-size: 22px; font-weight: 700">Reserva de férias · Van 2</h2>
+      <p style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-size: 34px; font-weight: 700">R$ 6.600</p>
+      <p style="margin: 0; font-size: 14px; color: #5B5B62">guardado até agora · R$ 600 por mês</p>
+      <dl style="margin: 10px 0 0; font-size: 14px">
+        <div style="display: flex; justify-content: space-between; padding: 6px 0; border-top: 1px solid #E5E1D8"><dt>Entra no resultado de</dt><dd style="margin: 0; font-weight: 700">Van 2</dd></div>
+        <div style="display: flex; justify-content: space-between; padding: 6px 0; border-top: 1px solid #E5E1D8"><dt>Próximas férias</dt><dd style="margin: 0; font-weight: 700">[quem e quando]</dd></div>
+      </dl>
+      <button style="margin-top: 8px; width: 100%; height: 44px; border-radius: 12px; border: 2px solid #2B2B2E; background: #fff; color: #2B2B2E; font-weight: 700; font-size: 15px">Usar a reserva</button>
+    </section>
+
+    <section style="background: #fff; border: 1px solid #E5E1D8; border-radius: 12px; padding: 16px">
+      <h2 style="margin: 0 0 8px; font-family: 'Barlow Condensed', sans-serif; font-size: 22px; font-weight: 700">Vales em aberto</h2>
+      <div style="display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #E5E1D8; font-size: 14px"><span>Larissa · caixa Van 2 · 1/12</span><span style="font-weight: 700">R$ 50</span></div>
+      <div style="display: flex; justify-content: space-between; padding: 6px 0; font-size: 14px"><span>Angélica · Carlos · 30/11</span><span style="font-weight: 700">R$ 100</span></div>
+      <p style="margin: 8px 0 0; font-size: 13px; color: #5B5B62">Descontam no próximo sábado.</p>
+    </section>
+
+    <section style="background: #fff; border: 1px solid #E5E1D8; border-radius: 12px; padding: 16px">
+      <h2 style="margin: 0 0 8px; font-family: 'Barlow Condensed', sans-serif; font-size: 22px; font-weight: 700">Prestadores</h2>
+      <p style="margin: 0; font-size: 14px">13 ativos · banhistas e motoristas por diária, José Bispo por hora.</p>
+      <a href="Prestadores.dc.html" style="height: 44px; display: flex; align-items: center; font-weight: 700">Ver cadastro e observações</a>
+      <p style="margin: 0; font-size: 13px; color: #5B5B62">Dias, comissões e vales desta semana são exemplo; diárias e hora são as reais.</p>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1150}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      pag: [
+        { nome: 'José Bispo', base: '44 h no ponto × R$ 19,38', vb: 'R$ 852,72', com: 'R$ 480,00', extra: '', vale: '− R$ 50,00', tot: 'R$ 1.282,72', pago: true, quando: 'pago 28/11 · 10:42' },
+        { nome: 'Angélica', base: '5 diárias × R$ 150', vb: 'R$ 750,00', com: 'R$ 35,00', extra: '', vale: '—', tot: 'R$ 785,00', pago: true, quando: 'pago 28/11 · 10:42' },
+        { nome: 'Larissa', base: '6 diárias × R$ 140', vb: 'R$ 840,00', com: 'R$ 20,00', extra: '', vale: '− R$ 50,00', tot: 'R$ 810,00', pago: false, quando: '' },
+        { nome: 'Thaís', base: '5 diárias × R$ 150', vb: 'R$ 750,00', com: 'R$ 30,00', extra: '', vale: '—', tot: 'R$ 780,00', pago: false, quando: '' },
+        { nome: 'Leonardo', base: '5 diárias × R$ 140', vb: 'R$ 700,00', com: '—', extra: '', vale: '—', tot: 'R$ 700,00', pago: false, quando: '' },
+        { nome: 'Rubens', base: '6 diárias × R$ 160', vb: 'R$ 960,00', com: '—', extra: 'R$ 50,00', vale: '—', tot: 'R$ 1.010,00', pago: false, quando: '' },
+        { nome: 'Edemir', base: '5 diárias × R$ 150', vb: 'R$ 750,00', com: '—', extra: '', vale: '− R$ 100,00', tot: 'R$ 650,00', pago: false, quando: '' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

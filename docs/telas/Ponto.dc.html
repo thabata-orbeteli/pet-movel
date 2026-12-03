@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Ponto do José Bispo</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&amp;family=Source+Sans+3:wght@400;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#8A5A00}a:hover{color:#5C3C00}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #F7F5F0; font-family: 'Source Sans 3', sans-serif; color: #2B2B2E; font-size: 16px; display: flex; flex-direction: column">
+  <header style="background: #2B2B2E; color: #fff; padding: 12px 16px">
+    <p style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 20px; letter-spacing: 0.03em; text-transform: uppercase; color: #FDB934">Van 2 · Ponto</p>
+    <p style="margin: 0; font-size: 14px">Terça, 1/12 · José Bispo · por hora</p>
+  </header>
+
+  <div style="padding: 16px; display: flex; flex-direction: column; gap: 12px; flex: 1">
+    <section style="background: #FDB934; border-radius: 16px; padding: 16px">
+      <p style="margin: 0; font-size: 14px; font-weight: 600">Trabalhado hoje até agora</p>
+      <p style="margin: 2px 0 0; font-family: 'Barlow Condensed', sans-serif; font-size: 40px; font-weight: 700">6h 58min</p>
+      <p style="margin: 0; font-size: 14px">Almoço de 40 min: ganhou 20 min no dia</p>
+    </section>
+
+    <ol style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px">
+      <li style="display: flex; justify-content: space-between; background: #E9F4EE; color: #165D3A; border-radius: 12px; padding: 12px 14px; font-weight: 700"><span>Entrada</span><span>8:02</span></li>
+      <li style="display: flex; justify-content: space-between; background: #E9F4EE; color: #165D3A; border-radius: 12px; padding: 12px 14px; font-weight: 700"><span>Saí para o almoço</span><span>12:10</span></li>
+      <li style="display: flex; justify-content: space-between; background: #E9F4EE; color: #165D3A; border-radius: 12px; padding: 12px 14px; font-weight: 700"><span>Voltei do almoço</span><span>12:50</span></li>
+      <li style="display: flex; justify-content: space-between; border: 1px dashed #5B5B62; border-radius: 12px; padding: 12px 14px; font-weight: 700; color: #5B5B62"><span>Saída</span><span>—</span></li>
+    </ol>
+
+    <section style="background: #fff; border: 1px solid #E5E1D8; border-radius: 12px; padding: 12px 14px; font-size: 14px">
+      <p style="margin: 0"><strong style="font-weight: 700">Como conta:</strong> da entrada à saída, menos o almoço que ele marcou. Se esquecer de marcar o almoço, o sistema desconta 1 hora.</p>
+      <p style="margin: 6px 0 0; color: #5B5B62">A hora é a do toque. O Carlos pode corrigir depois, e fica registrado.</p>
+    </section>
+
+    <button style="margin-top: auto; height: 56px; border-radius: 12px; border: 0; background: #2B2B2E; color: #fff; font-weight: 700; font-size: 18px">Encerrar o dia</button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

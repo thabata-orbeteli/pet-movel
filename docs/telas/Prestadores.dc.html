@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Prestadores</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&amp;family=Source+Sans+3:wght@400;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#8A5A00}a:hover{color:#5C3C00}
+</style>
+</helmet>
+<div style="box-sizing: border-box; width: 100%; min-height: 1000px; background: #F7F5F0; font-family: 'Source Sans 3', sans-serif; color: #2B2B2E; font-size: 15px">
+  <div style="background: #2B2B2E; color: #FDB934; padding: 8px 24px; font-family: 'Barlow Condensed', sans-serif; font-weight: 700; font-size: 18px; letter-spacing: 0.04em; text-transform: uppercase">Studio Pet Móvel</div>
+  <header style="background: #fff; border-bottom: 1px solid #E5E1D8; padding: 14px 24px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px">
+    <h1 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-size: 28px; font-weight: 700">Prestadores</h1>
+    <button style="height: 44px; padding: 0 18px; border-radius: 12px; border: 0; background: #FDB934; color: #2B2B2E; font-weight: 700; font-size: 15px">+ Novo prestador</button>
+  </header>
+
+  <div style="max-width: 1200px; margin: 0 auto; padding: 20px 24px; display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start">
+    <div style="flex: 999 1 560px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+      <sc-for list="{{grupos}}" as="g" hint-placeholder-count="3">
+        <section style="background: #fff; border: 1px solid #E5E1D8; border-radius: 12px; padding: 4px 16px">
+          <h2 style="margin: 10px 0 4px; font-family: 'Barlow Condensed', sans-serif; font-size: 22px; font-weight: 700">{{g.titulo}}</h2>
+          <sc-for list="{{g.pessoas}}" as="p" hint-placeholder-count="4">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 10px 0; border-top: 1px solid #E5E1D8; background: {{p.bg}}">
+              <span style="font-weight: 700">{{p.nome}}</span>
+              <span style="display: flex; gap: 12px; align-items: center"><span style="color: #5B5B62; font-size: 14px">{{p.extra}}</span><strong style="font-weight: 700">{{p.valor}}</strong></span>
+            </div>
+          </sc-for>
+        </section>
+      </sc-for>
+    </div>
+
+    <section style="flex: 1 1 340px; background: #fff; border: 2px solid #FDB934; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 12px">
+      <h2 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; font-size: 22px; font-weight: 700">Angélica</h2>
+      <label style="display: flex; flex-direction: column; gap: 4px; font-weight: 600; font-size: 14px">Função
+        <select style="height: 44px; border: 1px solid #E5E1D8; border-radius: 10px; padding: 0 10px; font: inherit; font-weight: 400; background: #fff"><option>Banhista</option><option>Tosador</option><option>Motorista</option></select></label>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+        <label style="display: flex; flex-direction: column; gap: 4px; font-weight: 600; font-size: 14px">Paga por
+          <select style="height: 44px; border: 1px solid #E5E1D8; border-radius: 10px; padding: 0 10px; font: inherit; font-weight: 400; background: #fff"><option>Diária</option><option>Hora</option></select></label>
+        <label style="display: flex; flex-direction: column; gap: 4px; font-weight: 600; font-size: 14px">Valor
+          <input value="R$ 150,00" style="height: 44px; border: 1px solid #E5E1D8; border-radius: 10px; padding: 0 10px; font: inherit; font-weight: 400"></label>
+      </div>
+      <fieldset style="border: 1px solid #E5E1D8; border-radius: 10px; padding: 8px 12px; margin: 0"><legend style="font-weight: 600; font-size: 14px; padding: 0 4px">Comissões que ela recebe</legend><div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 8px"><label style="display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 15px"><input type="checkbox" checked style="width: 22px; height: 22px"> Hidratação</label><label style="display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 15px"><input type="checkbox" checked style="width: 22px; height: 22px"> G (cão muito grande)</label><label style="display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 15px"><input type="checkbox" style="width: 22px; height: 22px"> Tosa da raça</label><label style="display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 15px"><input type="checkbox" style="width: 22px; height: 22px"> Trimming</label></div><p style="margin: 2px 0 4px; font-size: 13px; color: #5B5B62">O Carlos escolhe por pessoa. Valores na tabela de comissões.</p></fieldset>
+      <label style="display: flex; flex-direction: column; gap: 4px; font-weight: 600; font-size: 14px">WhatsApp
+        <input value="+55 11 9____-____" style="height: 44px; border: 1px solid #E5E1D8; border-radius: 10px; padding: 0 10px; font: inherit; font-weight: 400"></label>
+      <label style="display: flex; flex-direction: column; gap: 4px; font-weight: 600; font-size: 14px">Chave Pix para pagamento
+        <input value="" placeholder="CPF, CNPJ do MEI, e-mail ou celular" style="height: 44px; border: 1px solid #E5E1D8; border-radius: 10px; padding: 0 10px; font: inherit; font-weight: 400"></label>
+      <label style="display: flex; flex-direction: column; gap: 4px; font-weight: 600; font-size: 14px">Observações (só o Carlos vê)
+        <textarea rows="3" style="border: 1px solid #E5E1D8; border-radius: 10px; padding: 8px 10px; font: inherit; font-weight: 400" placeholder="Ex.: dias que não trabalha, preferências de van"></textarea></label>
+      <p style="margin: 0; font-size: 13px; color: #5B5B62">Mudou a diária? O valor novo vale a partir da data escolhida; as semanas já pagas não mudam.</p>
+      <div style="display: flex; gap: 8px">
+        <button style="flex: 1; height: 48px; border-radius: 12px; border: 0; background: #FDB934; color: #2B2B2E; font-weight: 700; font-size: 16px">Salvar</button>
+        <button style="height: 48px; padding: 0 16px; border-radius: 12px; border: 1px solid #E5E1D8; background: #fff; color: #2B2B2E; font-weight: 700; font-size: 15px">Desativar</button>
+      </div>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const sel = '#FFF8E6', w = '#fff';
+    const d = (nome, v, extra) => ({ nome, valor: v, extra: extra || 'diária', bg: w });
+    const ban = [d('Angélica', 'R$ 150'), d('Larissa', 'R$ 140'), d('Thaís', 'R$ 150'), d('Tamires', 'R$ 140')];
+    ban[0].bg = sel;
+    return {
+      grupos: [
+        { titulo: 'Banhistas', pessoas: ban },
+        { titulo: 'Tosador', pessoas: [{ nome: 'José Bispo', valor: 'R$ 19,38', extra: 'por hora · ponto no app · comissões', bg: w }] },
+        { titulo: 'Motoristas', pessoas: [d('Leonardo', 'R$ 140'), d('Edemir', 'R$ 150'), d('Júnior', 'R$ 150'), d('Bernardo', 'R$ 150'), d('Juliano', 'R$ 150'), d('Rubens', 'R$ 160'), d('José', 'R$ 160')] }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

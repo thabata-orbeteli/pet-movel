@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Caixa da van</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&amp;family=Source+Sans+3:wght@400;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#8A5A00}a:hover{color:#5C3C00}
+</style>
+</helmet>
+<div style="width: 390px; min-height: 900px; box-sizing: border-box; background: #F7F5F0; font-family: 'Source Sans 3', sans-serif; color: #2B2B2E; font-size: 15px; display: flex; flex-direction: column">
+  <header style="background: #fff; border-bottom: 1px solid #E5E1D8; padding: 12px 16px">
+    <p style="margin: 0; font-size: 13px; color: #5B5B62">Van 2 · Larissa, José Bispo e Rubens</p>
+    <h1 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; letter-spacing: 0.01em; font-size: 20px; font-weight: 700">Caixa · terça, 1/12</h1>
+  </header>
+
+  <div style="padding: 16px; display: flex; flex-direction: column; gap: 12px; flex: 1">
+    <section style="background: #FDB934; color: #2B2B2E; border-radius: 16px; padding: 16px">
+      <p style="margin: 0; font-size: 14px">Dinheiro na van agora</p>
+      <p style="margin: 2px 0 0; font-family: 'Barlow Condensed', sans-serif; letter-spacing: 0.01em; font-size: 32px; font-weight: 700">R$ 455,00</p>
+      <p style="margin: 4px 0 0; font-size: 13px">Começou o dia com R$ 200,00 de emergência</p>
+    </section>
+
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+      <button style="height: 56px; border-radius: 12px; border: 2px solid #2B2B2E; background: #fff; color: #2B2B2E; font-weight: 600; font-size: 15px">− Gastei</button>
+      <button style="height: 56px; border-radius: 12px; border: 2px solid #2B2B2E; background: #fff; color: #2B2B2E; font-weight: 600; font-size: 15px">+ Recebi</button>
+    </div>
+
+    <section style="background: #fff; border: 1px solid #E5E1D8; border-radius: 12px; padding: 4px 16px">
+      <div style="display: flex; justify-content: space-between; gap: 8px; padding: 10px 0; border-bottom: 1px solid #E5E1D8">
+        <div><p style="margin: 0; font-weight: 600">Combustível</p><p style="margin: 0; font-size: 13px; color: #5B5B62">8:10 · foto do cupom</p></div>
+        <span style="font-weight: 600; color: #992019">− R$ 120,00</span>
+      </div>
+      <div style="display: flex; justify-content: space-between; gap: 8px; padding: 10px 0; border-bottom: 1px solid #E5E1D8">
+        <div><p style="margin: 0; font-weight: 600">Recebi · fatura de novembro</p><p style="margin: 0; font-size: 13px; color: #5B5B62">Swiss Park L 622 · Priscila · 9:30 · dinheiro</p></div>
+        <span style="font-weight: 600; color: #165D3A">+ R$ 300,00</span>
+      </div>
+      <div style="display: flex; justify-content: space-between; gap: 8px; padding: 10px 0; border-bottom: 1px solid #E5E1D8">
+        <div><p style="margin: 0; font-weight: 600">Estacionamento</p><p style="margin: 0; font-size: 13px; color: #5B5B62">10:35</p></div>
+        <span style="font-weight: 600; color: #992019">− R$ 15,00</span>
+      </div>
+      <div style="display: flex; justify-content: space-between; gap: 8px; padding: 10px 0; border-bottom: 1px solid #E5E1D8">
+        <div><p style="margin: 0; font-weight: 600">Recebi · Ed. Monet 51 · Teresa</p><p style="margin: 0; font-size: 13px; color: #5B5B62">11:50 · dinheiro</p></div>
+        <span style="font-weight: 600; color: #165d3a">+ R$ 140,00</span>
+      </div>
+      <div style="display: flex; justify-content: space-between; gap: 8px; padding: 10px 0">
+        <div><p style="margin: 0; font-weight: 600">Vale · Larissa</p><p style="margin: 0; font-size: 13px; color: #5B5B62">13:00 · desconta no sábado</p></div>
+        <span style="font-weight: 600; color: #992019">− R$ 50,00</span>
+      </div>
+    </section>
+
+    <p style="margin: 0; font-size: 13px; color: #5B5B62">"Recebi": avulso ou fatura do mês. A equipe escolhe o cliente e digita o que recebeu, sem ver o valor esperado. A fatura fica "paga, a conferir" até o Carlos receber o dinheiro.</p>
+
+    <button style="margin-top: auto; height: 52px; border-radius: 12px; border: 0; background: #FDB934; color: #2B2B2E; font-weight: 600; font-size: 16px">Fechar o caixa do dia</button>
+    <p style="margin: 0; font-size: 13px; color: #5B5B62; text-align: center">O Carlos confere e repõe a emergência.</p>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

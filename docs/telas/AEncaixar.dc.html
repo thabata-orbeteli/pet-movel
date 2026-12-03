@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>A encaixar</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&amp;family=Source+Sans+3:wght@400;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#8A5A00}a:hover{color:#5C3C00}
+</style>
+</helmet>
+<div style="width: 390px; min-height: 900px; box-sizing: border-box; background: #F7F5F0; font-family: 'Source Sans 3', sans-serif; color: #2B2B2E; font-size: 15px">
+  <header style="background: #fff; border-bottom: 1px solid #E5E1D8; padding: 8px 8px 10px; display: flex; align-items: center; gap: 4px">
+    <a href="Main.dc.html" aria-label="Voltar" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#2B2B2E" stroke-width="2" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></a>
+    <div>
+      <h1 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; letter-spacing: 0.01em; font-size: 18px; font-weight: 700">A encaixar</h1>
+      <p style="margin: 0; font-size: 13px; color: #5B5B62">Pedidos sem dia definido · 4</p>
+    </div>
+  </header>
+
+  <div style="padding: 16px; display: flex; flex-direction: column; gap: 12px">
+    <p style="margin: 0; font-size: 14px; color: #5B5B62">Substitui a aba "lançamentos próxima semana". O mais antigo fica em cima.</p>
+
+    <sc-for list="{{pedidos}}" as="p" hint-placeholder-count="4">
+      <article style="background: #fff; border: 1px solid #E5E1D8; border-radius: 12px; padding: 12px 16px">
+        <div style="display: flex; justify-content: space-between; gap: 8px; align-items: baseline">
+          <h2 style="margin: 0; font-size: 15px; font-weight: 600">{{p.cliente}}</h2>
+          <span style="font-size: 13px; color: {{p.corIdade}}; font-weight: 600; white-space: nowrap">{{p.idade}}</span>
+        </div>
+        <p style="margin: 2px 0 0; font-size: 14px; color: #5B5B62">{{p.pets}}</p>
+        <p style="margin: 6px 0 0; font-size: 14px"><strong style="font-weight: 600">Pediu:</strong> {{p.pedido}}</p>
+        <p style="margin: 2px 0 0; font-size: 13px; color: #5B5B62">Anotado por {{p.quem}}</p>
+        <div style="margin-top: 8px; display: flex; gap: 8px">
+          <button style="flex: 1; height: 44px; border-radius: 12px; border: 0; background: #FDB934; color: #2B2B2E; font-weight: 600; font-size: 15px">Encaixar</button>
+          <button style="height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid #E5E1D8; background: #fff; color: #2B2B2E; font-weight: 600; font-size: 15px">Desistiu</button>
+        </div>
+      </article>
+    </sc-for>
+
+    <button style="height: 48px; border-radius: 12px; border: 2px solid #2B2B2E; background: #fff; color: #2B2B2E; font-weight: 600; font-size: 15px">+ Anotar pedido</button>
+
+    <section style="background: #fff; border: 1px dashed #5B5B62; border-radius: 12px; padding: 12px 16px">
+      <h2 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; letter-spacing: 0.01em; font-size: 15px; font-weight: 700">Ao tocar em Encaixar</h2>
+      <p style="margin: 4px 0 0; font-size: 14px">Escolhe o dia, a van e a posição na lista. Se for recorrente, já vira recorrência no ciclo.</p>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      pedidos: [
+        { cliente: 'Res. Atlântico 88 · Bruno', pets: 'Luna (M)', pedido: 'tosa antes do Natal, qualquer dia de manhã', quem: 'Carlos', idade: 'há 6 dias', corIdade: '#992019' },
+        { cliente: 'Cliente novo · Juliana', pets: 'Paçoca (P) · +55 11 96543-2100', pedido: 'experimentar o banho, quer quinzenal', quem: 'Carlos', idade: 'há 3 dias', corIdade: '#774700' },
+        { cliente: 'Ed. Solar 903 · Fábio', pets: 'Kiwi (P)', pedido: 'banho extra, semana que vem', quem: 'Van 3', idade: 'ontem', corIdade: '#5B5B62' },
+        { cliente: 'Swiss Park S 582 · Carla', pets: 'Mel (M)', pedido: 'trocar de terça para sexta', quem: 'Carlos', idade: 'hoje', corIdade: '#5B5B62' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

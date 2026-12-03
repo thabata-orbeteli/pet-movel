@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Fechamento do mês</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&amp;family=Source+Sans+3:wght@400;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#8A5A00}a:hover{color:#5C3C00}
+</style>
+</helmet>
+<div style="box-sizing: border-box; width: 100%; min-height: 900px; background: #F7F5F0; font-family: 'Source Sans 3', sans-serif; color: #2B2B2E; font-size: 15px">
+  <header style="background: #fff; border-bottom: 1px solid #E5E1D8; padding: 14px 24px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px">
+    <div>
+      <p style="margin: 0; font-size: 13px; color: #5B5B62">Competência de 01/11 a 28/11 · fecha sábado, 28/11</p>
+      <h1 style="margin: 0; font-family: 'Barlow Condensed', sans-serif; letter-spacing: 0.01em; font-size: 22px; font-weight: 700">Fechamento de novembro</h1>
+    </div>
+    <a href="EnviarCobranca.dc.html" style="height: 48px; padding: 0 20px; border-radius: 12px; background: #FDB934; color: #2B2B2E; font-weight: 600; font-size: 16px; display: flex; align-items: center; text-decoration: none">Enviar cobranças · 93 prontas</a>
+  </header>
+
+  <div style="max-width: 1200px; margin: 0 auto; padding: 20px 24px; display: flex; flex-direction: column; gap: 16px">
+    <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px">
+      <div style="background: #fff; border: 1px solid #E5E1D8; border-radius: 12px; padding: 14px 16px"><p style="margin: 0; font-size: 13px; color: #5B5B62">A cobrar no mês</p><p style="margin: 4px 0 0; font-family: 'Barlow Condensed', sans-serif; letter-spacing: 0.01em; font-size: 24px; font-weight: 700">R$ 21.480</p><p style="margin: 0; font-size: 13px; color: #5B5B62">104 clientes</p></div>
+      <div style="background: #fff; border: 1px solid #E5E1D8; border-radius: 12px; padding: 14px 16px"><p style="margin: 0; font-size: 13px; color: #5B5B62">Enviadas</p><p style="margin: 4px 0 0; font-family: 'Barlow Condensed', sans-serif; letter-spacing: 0.01em; font-size: 24px; font-weight: 700">8</p><p style="margin: 0; font-size: 13px; color: #5B5B62">93 prontas para enviar</p></div>
+      <div style="background: #fff; border: 1px solid #E5E1D8; border-radius: 12px; padding: 14px 16px"><p style="margin: 0; font-size: 13px; color: #5B5B62">Pagas</p><p style="margin: 4px 0 0; font-family: 'Barlow Condensed', sans-serif; letter-spacing: 0.01em; font-size: 24px; font-weight: 700; color: #165d3a">R$ 1.640</p><p style="margin: 0; font-size: 13px; color: #5B5B62">6 clientes</p></div>
+      <div style="background: #fcebea; border: 1px solid #f3c9c6; border-radius: 12px; padding: 14px 16px"><p style="margin: 0; font-size: 13px; color: #992019">Outubro ainda em aberto</p><p style="margin: 4px 0 0; font-family: 'Barlow Condensed', sans-serif; letter-spacing: 0.01em; font-size: 24px; font-weight: 700; color: #992019">R$ 870</p><p style="margin: 0; font-size: 13px; color: #992019">5 clientes</p></div>
+    </div>
+
+    <section style="background: #fdf1dd; border: 1px solid #f2d49f; border-radius: 12px; padding: 12px 16px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px">
+      <p style="margin: 0; color: #3a2600"><strong style="font-weight: 600">Antes de enviar:</strong> 3 atendimentos de sábado ainda não foram finalizados na van. Essas faturas ficam de fora até você conferir.</p>
+      <a href="#" style="font-weight: 600; color: #3a2600">Conferir os 3</a>
+    </section>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 8px">
+      <sc-for list="{{filtros}}" as="f" hint-placeholder-count="5">
+        <button style="height: 40px; padding: 0 14px; border-radius: 999px; font-weight: 600; font-size: 14px; border: 1px solid {{f.borda}}; background: {{f.bg}}; color: {{f.fg}}">{{f.txt}}</button>
+      </sc-for>
+    </div>
+
+    <div style="background: #fff; border: 1px solid #E5E1D8; border-radius: 12px; overflow-x: auto">
+      <table style="width: 100%; border-collapse: collapse; font-size: 14px; min-width: 760px">
+        <thead>
+          <tr style="text-align: left; color: #5B5B62">
+            <th style="padding: 10px 16px; font-weight: 600">Cliente</th>
+            <th style="padding: 10px 16px; font-weight: 600">Quem paga</th>
+            <th style="padding: 10px 16px; font-weight: 600; text-align: right">Atend.</th>
+            <th style="padding: 10px 16px; font-weight: 600; text-align: right">Total</th>
+            <th style="padding: 10px 16px; font-weight: 600">Situação</th>
+            <th style="padding: 10px 16px"></th>
+          </tr>
+        </thead>
+        <tbody>
+          <sc-for list="{{faturas}}" as="r" hint-placeholder-count="7">
+            <tr style="border-top: 1px solid #E5E1D8">
+              <td style="padding: 10px 16px; font-weight: 600">{{r.cliente}}</td>
+              <td style="padding: 10px 16px">{{r.paga}}</td>
+              <td style="padding: 10px 16px; text-align: right">{{r.n}}</td>
+              <td style="padding: 10px 16px; text-align: right; font-weight: 600">{{r.total}}</td>
+              <td style="padding: 10px 16px"><span style="font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px; background: {{r.bg}}; color: {{r.fg}}">{{r.sit}}</span></td>
+              <td style="padding: 4px 16px; text-align: right"><a href="#" style="font-weight: 600; display: inline-flex; height: 44px; align-items: center">{{r.acao}}</a></td>
+            </tr>
+          </sc-for>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const st = {
+      pronta: { sit: 'pronta', bg: '#FFF1CC', fg: '#8A5A00', acao: 'Enviar' },
+      enviada: { sit: 'enviada 27/11', bg: '#efeee9', fg: '#5B5B62', acao: 'Marcar paga' },
+      paga: { sit: 'paga 27/11', bg: '#e9f4ee', fg: '#165d3a', acao: 'Ver' },
+      conferir: { sit: 'conferir', bg: '#fdf1dd', fg: '#774700', acao: 'Conferir' }
+    };
+    const on = { borda: '#2B2B2E', bg: '#2B2B2E', fg: '#fff' };
+    const off = { borda: '#E5E1D8', bg: '#fff', fg: '#2B2B2E' };
+    return {
+      filtros: [
+        { txt: 'Todas · 104', ...on }, { txt: 'Prontas · 93', ...off }, { txt: 'Enviadas · 8', ...off },
+        { txt: 'Pagas · 6', ...off }, { txt: 'Conferir · 3', ...off }
+      ],
+      faturas: [
+        { cliente: 'Swiss Park L 622 · Priscila', paga: 'Priscila', n: 4, total: 'R$ 300,00', ...st.pronta },
+        { cliente: 'Swiss Park T1 131 · Renata', paga: 'Renata', n: 4, total: 'R$ 380,00', ...st.paga },
+        { cliente: 'Res. Atlântico 201 · Paula', paga: 'Paula e Ricardo', n: 2, total: 'R$ 340,00', ...st.enviada },
+        { cliente: 'Cond. Primavera 22 · Rita', paga: 'Rita', n: 2, total: 'R$ 190,00', ...st.pronta },
+        { cliente: 'Ed. Bela Vista 34 · Sérgio', paga: 'Sérgio', n: 1, total: 'R$ 95,00', ...st.conferir },
+        { cliente: 'Ed. Solar 903 · Fábio', paga: 'Fábio', n: 8, total: 'R$ 560,00', ...st.pronta },
+        { cliente: 'Res. Atlântico 88 · Bruno', paga: 'Bruno', n: 4, total: 'R$ 320,00', ...st.pronta }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>
