@@ -1,3 +1,4 @@
+import { buscarTudo } from '../lib/paginar'
 import { supabase } from '../lib/supabase'
 import { mensagemErro } from '../lib/erros'
 import type { Contato, QuemE } from '../lib/contatos'
@@ -22,10 +23,14 @@ export type Condominio = {
 }
 
 export async function listarCondominios(): Promise<Condominio[]> {
-  const { data, error } = await banco()
-    .from('condominio')
-    .select('id, nome, cep, rua, numero, bairro, cidade, completar_endereco')
-    .order('nome')
+  const { data, error } = await buscarTudo((de, ate) =>
+    banco()
+      .from('condominio')
+      .select('id, nome, cep, rua, numero, bairro, cidade, completar_endereco')
+      .order('nome')
+      .order('id')
+      .range(de, ate),
+  )
   if (error) throw new Error(mensagemErro(error))
   return data as Condominio[]
 }
@@ -57,10 +62,14 @@ export type ClienteResumo = {
 }
 
 export async function listarClientes(): Promise<ClienteResumo[]> {
-  const { data, error } = await banco()
-    .from('cliente')
-    .select('id, nome, torre, apto, bairro, ativo, completar_endereco, condominio(nome, bairro), contato(count)')
-    .order('nome')
+  const { data, error } = await buscarTudo((de, ate) =>
+    banco()
+      .from('cliente')
+      .select('id, nome, torre, apto, bairro, ativo, completar_endereco, condominio(nome, bairro), contato(count)')
+      .order('nome')
+      .order('id')
+      .range(de, ate),
+  )
   if (error) throw new Error(mensagemErro(error))
   return (data as unknown as (Omit<ClienteResumo, 'sem_contato'> & { contato: { count: number }[] | null })[]).map(
     ({ contato, ...c }) => ({ ...c, sem_contato: (contato?.[0]?.count ?? 0) === 0 }),

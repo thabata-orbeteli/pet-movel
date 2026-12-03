@@ -1,3 +1,4 @@
+import { buscarTudo } from '../lib/paginar'
 import { supabase } from '../lib/supabase'
 import type { Porte } from '../lib/precos'
 import { mensagemErro } from './clientes'
@@ -37,7 +38,14 @@ export const listarTiposComissao = async () =>
   ok<TipoComissao[]>(await banco().from('tipo_comissao').select('id, nome, valor, servico_id, marcada_pela_equipe, ativo').order('nome'))
 export const listarPrecosRaca = async () =>
   ok<PrecoRaca[]>(
-    await banco().from('preco_raca').select('id, raca_id, servico_id, valor, vigencia_inicio').order('vigencia_inicio'),
+    await buscarTudo((de, ate) =>
+      banco()
+        .from('preco_raca')
+        .select('id, raca_id, servico_id, valor, vigencia_inicio')
+        .order('vigencia_inicio')
+        .order('id')
+        .range(de, ate),
+    ),
   )
 export const listarPrecosServico = async (tabelaId: string) =>
   ok<PrecoServico[]>(
@@ -115,11 +123,15 @@ export async function criarReajuste(nome: string, inicio: string, percentual: nu
 }
 
 export async function listarPrecosProprios(clienteId?: string) {
-  let q = banco()
-    .from('preco_cliente')
-    .select('id, servico_id, valor, cliente_id, pet_id, cliente(nome), pet(nome), servico(nome)')
-  if (clienteId) q = q.eq('cliente_id', clienteId)
-  return ok<PrecoProprio[]>((await q) as never)
+  return ok<PrecoProprio[]>(
+    (await buscarTudo((de, ate) => {
+      let q = banco()
+        .from('preco_cliente')
+        .select('id, servico_id, valor, cliente_id, pet_id, cliente(nome), pet(nome), servico(nome)')
+      if (clienteId) q = q.eq('cliente_id', clienteId)
+      return q.order('id').range(de, ate)
+    })) as never,
+  )
 }
 
 export async function salvarPrecoProprio(clienteId: string, petId: string | null, servicoId: string, valor: number) {
