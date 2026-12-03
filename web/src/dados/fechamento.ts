@@ -29,11 +29,38 @@ export type DadosFechamento = {
   atendimentos: Record<string, number>
   /** gerar_faturas recusou (ex.: mês anterior sem faturas): a tela mostra e segue com o que existe */
   avisoGerar: string | null
+  /** mês (AAAA-MM-01) que o aviso manda gerar antes, para o link; nulo se o aviso não diz */
+  avisoGerarMes: string | null
   /** em aberto de cada fatura pela dívida acumulada (o banco calcula; R49) */
   emAberto: Record<string, number>
 }
 
 const resumo = async (mes: string) => ok(await banco().rpc('resumo_fechamento', { p_mes: mes })) as Resumo
+
+/** "Gere antes as faturas de 11/2026" → '2026-11-01' */
+export function mesQueFalta(mensagem: string | undefined): string | null {
+  const m = /Gere antes as faturas de (\d{2})\/(\d{4})/.exec(mensagem ?? '')
+  return m ? `${m[2]}-${m[1]}-01` : null
+}
+
+/**
+ * Gera as faturas do mês; se o banco pedir um mês anterior primeiro, gera esse e tenta de novo, do mais
+ * antigo ao pedido (R52). Devolve o aviso que sobrar (e o mês dele) ou nulo.
+ */
+async function gerarComAnteriores(mes: string): Promise<{ aviso: string; mes: string | null } | null> {
+  const b = banco()
+  const gerados = new Set<string>()
+  for (;;) {
+    const g = await b.rpc('gerar_faturas', { p_mes: mes })
+    if (!g.error) return null
+    const falta = mesQueFalta(g.error.message)
+    // só meses anteriores, cada um uma vez (o banco sempre aponta o mais antigo que falta)
+    if (!falta || falta >= mes || gerados.has(falta)) return { aviso: mensagemErro(g.error), mes: falta }
+    gerados.add(falta)
+    const antes = await b.rpc('gerar_faturas', { p_mes: falta })
+    if (antes.error) return { aviso: mensagemErro(antes.error), mes: mesQueFalta(antes.error.message) ?? falta }
+  }
+}
 
 /**
  * Mês aberto (e já começado): gera/atualiza as faturas antes do resumo. Mês fechado: só lê.
@@ -43,9 +70,10 @@ export async function carregarFechamento(mes: string, mesAtual: string): Promise
   const b = banco()
   let r = await resumo(mes)
   let avisoGerar: string | null = null
+  let avisoGerarMes: string | null = null
   if (!r.fechado && mes <= mesAtual) {
-    const g = await b.rpc('gerar_faturas', { p_mes: mes })
-    if (g.error) avisoGerar = mensagemErro(g.error)
+    const g = await gerarComAnteriores(mes)
+    if (g) { avisoGerar = g.aviso; avisoGerarMes = g.mes }
     else r = await resumo(mes)
   }
   const [fs, at] = await Promise.all([
@@ -61,7 +89,7 @@ export async function carregarFechamento(mes: string, mesAtual: string): Promise
   const emAberto = faturas.length
     ? ok(await b.rpc('em_aberto_faturas', { p_faturas: faturas.map((f) => f.id) })) as Record<string, number>
     : {}
-  return { resumo: r, faturas, atendimentos, avisoGerar, emAberto }
+  return { resumo: r, faturas, atendimentos, avisoGerar, avisoGerarMes, emAberto }
 }
 
 export async function fecharMes(mes: string): Promise<void> {

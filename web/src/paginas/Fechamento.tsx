@@ -97,7 +97,16 @@ export default function Fechamento() {
       </div>
 
       {erro && <p role="alert" className="text-erro font-bold">{erro}</p>}
-      {dados?.avisoGerar && <p role="status" className="rounded-lg bg-aviso p-3 font-bold">Faturas não atualizadas: {dados.avisoGerar}</p>}
+      {dados?.avisoGerar && (
+        <p role="status" className="rounded-lg bg-aviso p-3 font-bold">
+          Faturas não atualizadas: {dados.avisoGerar}
+          {dados.avisoGerarMes && dados.avisoGerarMes !== mes && (
+            <> · <Link className="underline" to={`/admin/fechamento?mes=${dados.avisoGerarMes.slice(0, 7)}`}>
+              Abrir {rotuloMes(dados.avisoGerarMes)}
+            </Link></>
+          )}
+        </p>
+      )}
       {!dados && !erro && <p>Carregando…</p>}
 
       {dados && r && (

@@ -24,6 +24,7 @@ const base = (extra: Partial<dados.DadosFechamento> = {}, resumo: Partial<dados.
   ],
   atendimentos: { f1: 4, f2: 2 },
   avisoGerar: null,
+  avisoGerarMes: null,
   emAberto: {},
   ...extra,
 })
