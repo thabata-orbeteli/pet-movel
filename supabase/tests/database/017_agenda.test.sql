@@ -4,7 +4,7 @@ set client_min_messages = warning;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(32);
+select plan(40);
 
 -- ================================================================ ciclo
 select is(semana_ciclo('2026-11-30'), 'D', '30/11/2026 é semana D');
@@ -97,13 +97,23 @@ select ok(
   'projetados em terças A/C, na van e janela da posição, sem marca de alterado'
 );
 
--- O Carlos muda a ordem de um dia: esse dia fica marcado e não é refeito
+-- Reordenar (arrastar) não marca; mudar a janela marca e esse dia não é refeito
 create temporary table _alterado as
   select id, data from atendimento where recorrencia_id = 'd0000000-0000-0000-0000-000000000001'
   order by data desc limit 1;
-update atendimento set ordem = 5 where id = (select id from _alterado);
+update atendimento set ordem = 5 where recorrencia_id = 'd0000000-0000-0000-0000-000000000001';
+select ok((select not bool_or(alterado_manualmente) from atendimento where recorrencia_id = 'd0000000-0000-0000-0000-000000000001'),
+  'reordenar a lista não marca os dias como alterados');
+update atendimento set janela_inicio = '10:00', janela_fim = '11:00' where id = (select id from _alterado);
 select ok((select alterado_manualmente from atendimento where id = (select id from _alterado)),
-  'mexer num dia projetado marca como alterado');
+  'mudar a janela de um dia projetado marca como alterado');
+
+-- Mover um dia para outra data e projetar de novo não cria outro no lugar
+create temporary table _movido as
+  select id, data from atendimento where recorrencia_id = 'd0000000-0000-0000-0000-000000000001'
+  order by data limit 1;
+update atendimento set data = data + 1 where id = (select id from _movido);
+select is(projetar_agenda(priv.hoje() + 55), 0, 'dia movido para outra data não renasce na data antiga');
 
 -- "Para sempre": a partir da 3ª semana, vai para a Van 2
 create temporary table _nova as
@@ -131,6 +141,9 @@ select is(
 select is((select count(*)::int from recorrencia_item where recorrencia_id = (select id from _nova)), 1,
   'a posição nova herda os serviços-padrão');
 
+select throws_ok($$select trocar_quinzena((select id from recorrencia where frequencia = 'semanal' limit 1), priv.hoje() + 7)$$,
+  '22023', null, 'trocar quinzena de quem não é quinzenal dá erro claro');
+
 -- Trocar quinzena
 create temporary table _troca as select trocar_quinzena((select id from _nova), priv.hoje() + 28) as id;
 select ok(
@@ -144,6 +157,26 @@ select ok(
 );
 select is((select count(*)::int from recorrencia where cliente_id = 'c1000000-0000-0000-0000-000000000002'), 3,
   'o histórico das posições fica guardado');
+
+-- "Para sempre" na própria data de início corrige a posição no lugar
+select is(alterar_recorrencia((select id from _troca), priv.hoje() + 28, '{"posicao": 3}'), (select id from _troca),
+  'mudança na data de início da posição corrige no lugar (sem posição nova)');
+
+-- Projeção sem usuário logado (agendamento diário) grava na empresa da recorrência
+reset role;
+delete from atendimento where cliente_id = 'c1000000-0000-0000-0000-000000000002' and not alterado_manualmente;
+select ok(projetar_agenda(priv.hoje() + 55) > 0, 'projeção roda sem usuário logado');
+select is((select count(*)::int from atendimento where empresa_id is distinct from '00000000-0000-0000-0000-000000000001'), 0,
+  'e grava na empresa certa');
+
+-- Cliente desativado: os dias futuros não alterados saem e as posições terminam
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000001","session_id":"e0000000-0000-0000-0000-000000000001"}';
+update cliente set ativo = false where id = 'c1000000-0000-0000-0000-000000000002';
+select is((select count(*)::int from atendimento where cliente_id = 'c1000000-0000-0000-0000-000000000002'
+             and data >= priv.hoje() and not alterado_manualmente), 0, 'cliente desativado: dias futuros não alterados saem');
+select is((select count(*)::int from recorrencia where cliente_id = 'c1000000-0000-0000-0000-000000000002'
+             and (vigencia_fim is null or vigencia_fim > greatest(vigencia_inicio, priv.hoje()))), 0, 'e as posições terminam');
 
 -- ================================================================ o que a van lê
 delete from atendimento where cliente_id = 'c1000000-0000-0000-0000-000000000002';  -- deixa só o cenário abaixo

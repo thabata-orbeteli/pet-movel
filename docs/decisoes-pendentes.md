@@ -6,6 +6,14 @@ Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. 
 
 ## Nível A
 
+## D-013 · A · 2026-12-03 · T12 Modelo da agenda
+Dúvida: como guardar a posição-padrão, a agenda projetada e as mudanças "para sempre" (os requisitos dizem o quê, não como), e quanto a van enxerga.
+Escolhi: cada posição-padrão é uma `recorrencia` com vigência (início e fim) e seus pets/serviços-padrão; "para sempre" encerra a posição na data e cria outra (o histórico fica); se a data for o próprio início, corrige no lugar. A agenda projetada são atendimentos de verdade gerados para 8 semanas; os dias que ninguém mexeu são ajustados no lugar (mesmo id), os que deixam de cair saem; o que o Carlos alterou (data, van, janela, cancelar) fica como ele deixou — reordenar não conta como alteração. Cliente desativado encerra as posições e tira os dias futuros não alterados. A van lê só clientes, pets e condomínios dos atendimentos da van de ontem, hoje e amanhã (para a lista funcionar sem sinal) e, de contatos, só nome e "quem é" de leva e busca, sem telefone. Mensal: "1ª a 4ª" ou "última" semana do mês. A janela de horário é opcional (clientes migrados não têm).
+Alternativa: guardar só a regra e calcular a agenda na hora (sem atendimentos projetados); ou van vendo só o dia de hoje.
+Se estiver errado: mudança de modelo antes da etapa 3 é barata; depois que a van usar, fica cara.
+Arquivos: supabase/migrations/20261203000016_agenda.sql, supabase/tests/database/017_agenda.test.sql
+Situação: aguardando Thábata
+
 ## D-011 · A · 2026-12-03 · R03 Celular perdido sai na hora
 Dúvida: no Supabase, o token de um celular continua valendo até 1 hora depois de a senha ser trocada. A revisão da etapa 1 apontou que um celular perdido leria clientes nesse intervalo.
 Escolhi: as funções de permissão passam a exigir que a sessão do token ainda exista (e não tenha vencido). Trocar a senha ou desativar apaga as sessões, então o celular para de ver tudo na mesma hora. Aproveitei para fazer as permissões serem calculadas uma vez por consulta (medido: 243 ms → 1 ms com 5.000 clientes). Não muda quem vê o quê.
