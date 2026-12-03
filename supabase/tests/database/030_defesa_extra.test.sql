@@ -11,7 +11,7 @@ select is(
   (select array_agg(p.proname::text order by p.proname::text) from pg_proc p
     where p.pronamespace = 'priv'::regnamespace
       and has_function_privilege('authenticated', p.oid, 'execute')),
-  array['atendimentos_da_van', 'auditar', 'autor', 'cliente_desativado', 'clientes_da_van', 'conta_como_plano',
+  array['atendimentos_da_van', 'auditar', 'autor', 'cliente_desativado', 'clientes_da_van', 'comissao_definida_a_mao', 'conta_como_plano',
         'empresa_id', 'escala_um_por_lugar', 'garantir_principal', 'hoje', 'is_admin', 'marca_completar_endereco',
         'marcar_alterado', 'marcar_alterado_item', 'marcar_plano_alterado', 'marcar_plano_alterado_item',
         'paradas', 'pet_porte_da_raca', 'pets_da_van', 'preco_cliente_valida_pet', 'recorrencia_item_pet_do_cliente',
