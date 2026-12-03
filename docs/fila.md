@@ -18,7 +18,7 @@ Status: `pendente` · `em andamento AAAA-MM-DD HH:MM` · `feita` · `bloqueada: 
 | R10 | feita | — | Opus | Log de acessos com autor (alterações pela Edge Function saem sem `usuario_id`) | pgTAP: log de `usuario` tem o admin que fez |
 | R11 | feita | — | Sonnet | Mensagens de erro por contexto (23514 sempre falava em CEP; textos em inglês chegavam à tela) | Teste de `mensagemErro` |
 | R12 | feita | — | Sonnet | `CampoDinheiro` esvazia ao receber `valor = null` de fora (formulários de preço não limpavam) | Teste |
-| R13 | em andamento 2026-12-03 03:10 | — | Opus | Pet: só comissões marcadas pela equipe na lista de padrão; banco impede raça de outra espécie (FK composta ou gatilho) | Testes Vitest e pgTAP |
+| R13 | feita | — | Opus | Pet: só comissões marcadas pela equipe na lista de padrão; banco impede raça de outra espécie (FK composta ou gatilho) | Testes Vitest e pgTAP |
 | R14 | pendente | T12 | Sonnet | Ficha do cliente: registro de alterações (cliente, contatos, pets, preços próprios) com data e autor | Teste |
 
 ## Etapa 1 — base e cadastros (até 6/12)

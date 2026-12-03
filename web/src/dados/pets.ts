@@ -44,7 +44,7 @@ export async function listarRacas(): Promise<RacaOpcao[]> {
 
 /** Só id e nome: o valor da comissão nunca sai daqui. */
 export async function listarTiposComissao(): Promise<TipoComissaoOpcao[]> {
-  const { data, error } = await banco().from('tipo_comissao').select('id, nome').eq('ativo', true).order('nome')
+  const { data, error } = await banco().from('tipo_comissao').select('id, nome').eq('ativo', true).eq('marcada_pela_equipe', true).order('nome')
   if (error) throw new Error(mensagemErro(error))
   return data as TipoComissaoOpcao[]
 }
