@@ -6,6 +6,18 @@ Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. 
 
 ## Nível A
 
+## D-090 · A · 2026-12-03 · R56 Receita avulsa e fluxo de caixa (sua resposta na D-080.1 e D-080.8)
+Dúvida: o que entra no fluxo de caixa e como a receita avulsa é lançada.
+Escolhi:
+1. Receita avulsa = o mesmo lançamento de "Despesas do mês", marcado "receita", com a mesma divisão por van; pode ficar sem categoria.
+2. Fluxo de caixa do mês (`fluxo_caixa`), separado do resultado da van: **recebido** (pagamentos de fatura pelo dia do recebimento, do Carlos e da van) + **receitas avulsas** − **despesas** do mês − **gastos do caixa das vans** − **prestadores** (semanas pagas pelo dia do "Pago") − **vales** (pelo dia do vale, porque o dinheiro sai nesse dia e o total pago da semana já vem sem eles).
+3. Receitas e despesas lançadas entram pelo **mês de referência** do lançamento (o mesmo de "Despesas do mês"), não pela data.
+4. Se a receita avulsa entra no resultado da van fica para a T71 (sugestão: entra como receita da van escolhida).
+Alternativa: fluxo só com recebido + receitas − despesas (sem prestadores e caixa); receitas pela data.
+Se estiver errado: migration nova em `fluxo_caixa` (só leitura, nada a desfazer).
+Arquivos: `supabase/migrations/20261203000061_receita_fluxo_caixa.sql`, `supabase/tests/database/057_fluxo_caixa.test.sql`
+Situação: aguardando Thábata
+
 ## D-089 · A · 2026-12-03 · R55 Prestadores por van sem proporção (sua resposta na D-080.3)
 Dúvida: como levar cada parte do pagamento para "a van onde aconteceu" com o que o banco guarda.
 Escolhi:
