@@ -19,62 +19,6 @@ Se estiver errado: migration nova pequena; tela só em Cadastros.
 Arquivos: `supabase/migrations/20261203000057_categoria_uso.sql`, `supabase/migrations/20261203000058_categorias_reais.sql`, `supabase/seed.sql`, `supabase/tests/database/055_categoria_uso.test.sql`, `web/src/paginas/Cadastros.tsx`, `web/src/dados/cadastros.ts`, `web/src/dados/caixa.ts`
 Situação: aguardando Thábata
 
-## D-068 · A · 2026-12-03 · T52 Página da fatura (o que o link mostra)
-Dúvida: falta a cidade do recebedor do Pix; regras da página não descritas.
-Escolhi: cidade do Pix = "SAO PAULO" (dado de exemplo — **confirme a cidade cadastrada no banco do CNPJ**; fica em `empresa.pix_cidade`) e recebedor "STUDIO PET MOVEL" (`empresa.pix_nome`, sem acento). `fatura_publica(token)` é a única função que o visitante sem login executa; mostra só o primeiro nome do pagador principal (sem pagador principal, nenhum nome, porque o nome do cliente migrado traz o condomínio), o mês, atendimentos por data (pet, serviço, valor), saldo anterior, total, pago, em aberto e os dados públicos da empresa. Token errado, curto ou nulo: a mesma resposta vazia. O em aberto do link é a dívida até aquele mês menos tudo o que o cliente pagou: um link velho zera quando a dívida foi paga (mesmo pagando pela fatura seguinte) e não zera só porque a fatura seguinte existe; se a seguinte já foi enviada, a página indica o link novo. Fatura bloqueada ou com serviço sem preço vem marcada "em conferência" (a página não deve mostrar Pix); pagamento da van ainda não conferido já abate e vem marcado. Revisão independente aplicada.
-Alternativa: mostrar o primeiro nome do cliente; esconder a fatura antiga.
-Se estiver errado: `update empresa set pix_cidade = '...'`; o resto é migration nova em `fatura_publica`.
-Arquivos: supabase/migrations/20261203000045_fatura_publica.sql, supabase/seed.sql, supabase/tests/database/045_fatura_publica.test.sql, supabase/tests/database/010_permissoes.test.sql
-Situação: aguardando Thábata
-
-## D-064 · A · 2026-12-03 · T48 Fatura enviada alterada
-Dúvida: como a fatura enviada percebe mudanças e quando avisar.
-Escolhi: a fatura que já existe passa a acompanhar os atendimentos sozinha (valor gravado, serviço feito, situação, dia ou cliente; ajuste, "Corrigir serviços", atendimento novo, cancelamento): total, sem preço, bloqueio e o saldo anterior dos meses seguintes são recalculados no fim da transação, com a trava de faturas (dois ajustes ao mesmo tempo não se perdem). Fatura nova continua nascendo só pela geração (ou pela van, D-062). "Reenviar" = enviada e com total + saldo anterior diferente do enviado; o Carlos recebe um aviso ligado à fatura (um aberto por vez, com os valores finais), que se resolve sozinho quando a fatura volta a bater ou é reenviada. "Enviei" (`marcar_enviada`) grava o total e o saldo anterior que a tela mostrou; se a fatura mudou no meio, já fica marcada. Fatura bloqueada não se marca como enviada. Fatura antiga enviada também marca e avisa quando muda (a mais recente costuma marcar junto, pelo saldo anterior). `fechar_mes` e `reabrir_mes` passam a pegar a trava do mês antes da de faturas. Revisão independente aplicada.
-Alternativa: só recalcular ao gerar faturas de novo (o Carlos precisaria lembrar); avisar só na fatura mais recente.
-Se estiver errado: migration nova nos gatilhos `*_refaz_fatura` e `fatura_avisar_reenviar`.
-Arquivos: supabase/migrations/20261203000044_fatura_enviada_alterada.sql, supabase/tests/database/044_fatura_enviada_alterada.test.sql
-Situação: aguardando Thábata
-
-## D-062 · A · 2026-12-03 · T46 Recebimento na van vira pagamento
-Dúvida: em qual fatura entra o que a van recebe, o que ela pode ver e quando comparar.
-Escolhi: todo "+ Recebi" (fatura ou do dia, antes ou depois do fechamento do caixa) cria um pagamento "a conferir" na fatura mais recente do cliente (os pagamentos quitam o mais antigo primeiro, então o saldo fecha igual); cliente sem fatura nenhuma ganha a do mês do caixa, já calculada como na geração (se esse mês estiver fechado, a do mês corrente). Quem paga no dia fica zerado quando o Carlos gera o mês. `saldo_em_aberto` devolve só o total da fatura mais recente (já descontando o que está a conferir), só para cliente com atendimento daquela van de ontem a amanhã — inclusive cancelado ou "não atendido", porque a parada esteve na lista dela — e nulo quando o mês anterior ainda não foi gerado. Fatura: valor igual → aplicado; diferente → a van vê o esperado e o Carlos recebe aviso; cliente fora da lista (no dia do caixa e hoje) ou mês anterior não gerado → "conferir", sem valor, com aviso. Recebimento depois do fechamento do caixa continua sem comparação (D-050), mas vira pagamento. O "Do dia" continua comparado como antes. Se a resposta "diferente" se perder na rede, o reenvio só diz "repetido" (anotado na T47). Revisão independente aplicada.
-Alternativa: pôr o pagamento do dia na fatura do mês do atendimento (criando fatura no meio do mês); não contar parada cancelada na janela da van.
-Se estiver errado: migration nova em `registrar_recebimento` / `priv.garantir_fatura`; os pagamentos ficam e podem ser estornados.
-Arquivos: supabase/migrations/20261203000043_recebimento_na_van.sql, supabase/tests/database/043_recebimento_na_van.test.sql, supabase/tests/database/031_caixa_van.test.sql
-Situação: aguardando Thábata
-
-## D-061 · A · 2026-12-03 · T45 Fechamento do mês
-Dúvida: o que trava e o que continua livre num mês fechado.
-Escolhi: `fechar_mes` só depois que o mês terminou, gera/atualiza as faturas e recusa com atendimento agendado ou em andamento e também com serviço sem preço ("Preencha o valor antes de fechar"). Em mês fechado não se cria, muda nem apaga atendimento, serviço do atendimento nem valor gravado (inclusive ajuste e "Corrigir serviços"); pagamento, confirmação e estorno continuam. O que a van ainda manda depois (horas de No local/Iniciado/Entregue, Avisar o Carlos, recado, conferir) continua aceito. Comissão não fecha com o mês (é paga por semana; a trava dela é a semana paga da T58), então correção de escala atrasada ainda refaz comissões. `reabrir_mes` exige motivo e guarda quem, quando e quando estava fechado (`mes_reabertura`); fechar e reabrir só pelas funções. Trava do mês: um fechamento espera as gravações em curso daquele mês. Reabrir um mês antigo e fechar de novo pode mudar o saldo anterior das faturas seguintes (o saldo segue). Revisão independente aplicada.
-Alternativa: deixar fechar com serviço sem preço; travar também a comissão pelo mês; recusar toques atrasados da van.
-Se estiver errado: migration nova nos gatilhos `*_mes_fechado` / `fechar_mes`.
-Arquivos: supabase/migrations/20261203000042_fechamento_mes.sql, supabase/tests/database/042_fechamento_mes.test.sql, supabase/tests/database/010_permissoes.test.sql
-Situação: aguardando Thábata
-
-## D-060 · A · 2026-12-03 · T44 Baixa e situação da fatura
-Dúvida: como pagamentos, estorno e situação funcionam quando há várias faturas do mesmo cliente.
-Escolhi: o Carlos dá baixa só na fatura mais recente do cliente (ela já carrega o saldo das anteriores; na antiga aparece "O saldo desta fatura já passou para a fatura de MM/AAAA"); a baixa dele já entra conferida; valor maior que o saldo, data futura ou anterior ao mês antes da fatura são recusados. Os pagamentos quitam o mês mais antigo primeiro, e a situação é calculada (nunca digitada): paga (coberta por pagamentos conferidos) → paga a conferir (um pagamento não conferido da van chega nela, mesmo sem cobrir tudo; ao confirmar vira paga ou paga parcial) → paga parcial → enviada → pronta. Fatura sem nada a cobrar fica "paga"; bloqueada sem valor fica "pronta". Estorno: motivo obrigatório, guarda quem e quando, o pagamento fica e deixa de contar; não mexe no caixa da van. As telas filtram "quem deve" pelo saldo, não pela situação. Revisão independente aplicada.
-Alternativa: baixa em qualquer fatura; "paga a conferir" só quando o pagamento da van cobre tudo (senão paga parcial); estorno também lança saída no caixa da van.
-Se estiver errado: migration nova em `priv.calcular_situacao` / `registrar_pagamento`.
-Arquivos: supabase/migrations/20261203000041_baixa.sql, supabase/tests/database/041_baixa.test.sql
-Situação: aguardando Thábata
-
-## D-059 · A · 2026-12-03 · T43 Fatura e saldo anterior
-Dúvida: regras da fatura que o requisito não detalha (mês, quem tem fatura, saldo anterior, ordem de geração, quem escreve).
-Escolhi: o mês da fatura é o de `atendimento.data`; todo cliente com atendimento não cancelado no mês tem fatura (inclusive quem paga no dia; zera pela baixa da T46), e também quem tem saldo em aberto de meses anteriores (fatura só de saldo). Total = valores gravados dos serviços feitos dos finalizados; sem preço não soma e vira pendência (`sem_preco`); agendado ou em andamento no mês = `bloqueada`. Saldo anterior = totais − pagamentos não estornados de todas as faturas anteriores do cliente, sempre recalculado (ao gerar e a cada pagamento ou estorno), para pagar novembro depois de gerar dezembro não cobrar duas vezes. Fatura que fica sem nada no mês zera, não é apagada. Não gera mês que ainda não começou nem mês com atendimento de mês anterior sem fatura ("Gere antes as faturas de MM/AAAA"). Token: 64 caracteres hexadecimais aleatórios, nunca muda; ele aparece no registro de alterações (só o Carlos lê). Fatura e pagamento só se escrevem por funções do banco (o Carlos lê, mas não altera token, total nem pagamento à mão). Revisão independente aplicada.
-Alternativa: saldo anterior congelado na geração; deixar gerar fora de ordem; apagar fatura que ficou vazia; tirar o token do registro de alterações.
-Se estiver errado: migration nova em `gerar_faturas` / `priv.saldo_antes`.
-Arquivos: supabase/migrations/20261203000040_fatura.sql, supabase/tests/database/040_fatura.test.sql, supabase/tests/database/010_permissoes.test.sql
-Situação: aguardando Thábata
-
-## D-057 · A · 2026-12-03 · T42 Valores no planejamento e na ficha
-Dúvida: como o planejamento e a ficha leem o valor previsto e o gravado de muitos atendimentos de uma vez (a `valor_previsto` da T41 é um por vez).
-Escolhi: função nova `valores_atendimentos(ids)` (só o Carlos; a van recebe "Sem permissão"), uma linha por serviço que conta: antes de finalizar, o previsto pelo preço vigente na data; depois, o valor gravado (vazio = sem preço), com ajustado, motivo e valor original. Cancelado e serviço desmarcado ficam fora; até 500 atendimentos por chamada. Quem vê valores não muda: continua só o Carlos.
-Alternativa: chamar `valor_previsto` um atendimento por vez; ler `atendimento_item_valor` direto e calcular o previsto na tela.
-Se estiver errado: migration nova trocando a função; as telas só leem por `web/src/dados/valores.ts`.
-Arquivos: supabase/migrations/20261203000039_valores_atendimentos.sql, supabase/tests/database/039_valores_atendimentos.test.sql
-Situação: aguardando Thábata
-
 ## D-056 · A · 2026-12-03 · T41 Corrigir atendimento finalizado
 Dúvida: o que acontece com valores e comissões quando o Carlos corrige os serviços de um atendimento já finalizado.
 Escolhi: `corrigir_atendimento_finalizado` (só o Carlos, motivo obrigatório) regrava o que foi feito e o G. Serviço que passa a contar e não tem valor ganha o preço vigente na data do atendimento; serviço desmarcado deixa de contar, mas o valor gravado dele não é apagado (todo total soma só os serviços feitos; remarcar volta o mesmo valor); valor ajustado à mão não muda. As comissões automáticas do atendimento são refeitas pela escala do dia e pelo cadastro de hoje (como na D-049); as definidas à mão ficam, e se forem de serviço ou G que não conta mais o Carlos recebe aviso; comissão automática de serviço desmarcado sai mesmo se o tipo foi desativado. Serviço sem preço incluído na correção gera aviso. O registro (quem, quando, motivo, o que ficou marcado) vai para uma tabela só do Carlos (`atendimento_correcao`), porque a van lê o atendimento. Pet desativado ainda pode receber serviço na correção (corrigir o passado). `valor_previsto` soma pelo preço vigente na data os serviços que contam e diz quantos estão sem preço; só o Carlos. Quando houver semana paga (T58) e mês fechado (T45), a correção precisa respeitar essas travas.
@@ -598,6 +542,63 @@ Arquivos: supabase/config.jsonc, scripts/banco_local/, .github/workflows/testes.
 Situação: aguardando Thábata
 
 ## Resolvidas
+
+## D-068 · A · 2026-12-03 · T52 Página da fatura (o que o link mostra)
+Dúvida: falta a cidade do recebedor do Pix; regras da página não descritas.
+Escolhi: cidade do Pix = "SAO PAULO" (dado de exemplo — **confirme a cidade cadastrada no banco do CNPJ**; fica em `empresa.pix_cidade`) e recebedor "STUDIO PET MOVEL" (`empresa.pix_nome`, sem acento). `fatura_publica(token)` é a única função que o visitante sem login executa; mostra só o primeiro nome do pagador principal (sem pagador principal, nenhum nome, porque o nome do cliente migrado traz o condomínio), o mês, atendimentos por data (pet, serviço, valor), saldo anterior, total, pago, em aberto e os dados públicos da empresa. Token errado, curto ou nulo: a mesma resposta vazia. O em aberto do link é a dívida até aquele mês menos tudo o que o cliente pagou: um link velho zera quando a dívida foi paga (mesmo pagando pela fatura seguinte) e não zera só porque a fatura seguinte existe; se a seguinte já foi enviada, a página indica o link novo. Fatura bloqueada ou com serviço sem preço vem marcada "em conferência" (a página não deve mostrar Pix); pagamento da van ainda não conferido já abate e vem marcado. Revisão independente aplicada.
+Alternativa: mostrar o primeiro nome do cliente; esconder a fatura antiga.
+Se estiver errado: `update empresa set pix_cidade = '...'`; o resto é migration nova em `fatura_publica`.
+Arquivos: supabase/migrations/20261203000045_fatura_publica.sql, supabase/seed.sql, supabase/tests/database/045_fatura_publica.test.sql, supabase/tests/database/010_permissoes.test.sql
+Situação: aprovada (Thábata, 2026-12-03). A cidade do CNPJ é São Bernardo do Campo; no Pix o campo tem até 15 letras, então fica 'SAO BERNARDO DO' → R59
+
+## D-061 · A · 2026-12-03 · T45 Fechamento do mês
+Dúvida: o que trava e o que continua livre num mês fechado.
+Escolhi: `fechar_mes` só depois que o mês terminou, gera/atualiza as faturas e recusa com atendimento agendado ou em andamento e também com serviço sem preço ("Preencha o valor antes de fechar"). Em mês fechado não se cria, muda nem apaga atendimento, serviço do atendimento nem valor gravado (inclusive ajuste e "Corrigir serviços"); pagamento, confirmação e estorno continuam. O que a van ainda manda depois (horas de No local/Iniciado/Entregue, Avisar o Carlos, recado, conferir) continua aceito. Comissão não fecha com o mês (é paga por semana; a trava dela é a semana paga da T58), então correção de escala atrasada ainda refaz comissões. `reabrir_mes` exige motivo e guarda quem, quando e quando estava fechado (`mes_reabertura`); fechar e reabrir só pelas funções. Trava do mês: um fechamento espera as gravações em curso daquele mês. Reabrir um mês antigo e fechar de novo pode mudar o saldo anterior das faturas seguintes (o saldo segue). Revisão independente aplicada.
+Alternativa: deixar fechar com serviço sem preço; travar também a comissão pelo mês; recusar toques atrasados da van.
+Se estiver errado: migration nova nos gatilhos `*_mes_fechado` / `fechar_mes`.
+Arquivos: supabase/migrations/20261203000042_fechamento_mes.sql, supabase/tests/database/042_fechamento_mes.test.sql, supabase/tests/database/010_permissoes.test.sql
+Situação: aprovada (Thábata, 2026-12-03)
+
+## D-059 · A · 2026-12-03 · T43 Fatura e saldo anterior
+Dúvida: regras da fatura que o requisito não detalha (mês, quem tem fatura, saldo anterior, ordem de geração, quem escreve).
+Escolhi: o mês da fatura é o de `atendimento.data`; todo cliente com atendimento não cancelado no mês tem fatura (inclusive quem paga no dia; zera pela baixa da T46), e também quem tem saldo em aberto de meses anteriores (fatura só de saldo). Total = valores gravados dos serviços feitos dos finalizados; sem preço não soma e vira pendência (`sem_preco`); agendado ou em andamento no mês = `bloqueada`. Saldo anterior = totais − pagamentos não estornados de todas as faturas anteriores do cliente, sempre recalculado (ao gerar e a cada pagamento ou estorno), para pagar novembro depois de gerar dezembro não cobrar duas vezes. Fatura que fica sem nada no mês zera, não é apagada. Não gera mês que ainda não começou nem mês com atendimento de mês anterior sem fatura ("Gere antes as faturas de MM/AAAA"). Token: 64 caracteres hexadecimais aleatórios, nunca muda; ele aparece no registro de alterações (só o Carlos lê). Fatura e pagamento só se escrevem por funções do banco (o Carlos lê, mas não altera token, total nem pagamento à mão). Revisão independente aplicada.
+Alternativa: saldo anterior congelado na geração; deixar gerar fora de ordem; apagar fatura que ficou vazia; tirar o token do registro de alterações.
+Se estiver errado: migration nova em `gerar_faturas` / `priv.saldo_antes`.
+Arquivos: supabase/migrations/20261203000040_fatura.sql, supabase/tests/database/040_fatura.test.sql, supabase/tests/database/010_permissoes.test.sql
+Situação: aprovada (Thábata, 2026-12-03, em bloco com as regras da fatura)
+
+## D-060 · A · 2026-12-03 · T44 Baixa e situação da fatura
+Dúvida: como pagamentos, estorno e situação funcionam quando há várias faturas do mesmo cliente.
+Escolhi: o Carlos dá baixa só na fatura mais recente do cliente (ela já carrega o saldo das anteriores; na antiga aparece "O saldo desta fatura já passou para a fatura de MM/AAAA"); a baixa dele já entra conferida; valor maior que o saldo, data futura ou anterior ao mês antes da fatura são recusados. Os pagamentos quitam o mês mais antigo primeiro, e a situação é calculada (nunca digitada): paga (coberta por pagamentos conferidos) → paga a conferir (um pagamento não conferido da van chega nela, mesmo sem cobrir tudo; ao confirmar vira paga ou paga parcial) → paga parcial → enviada → pronta. Fatura sem nada a cobrar fica "paga"; bloqueada sem valor fica "pronta". Estorno: motivo obrigatório, guarda quem e quando, o pagamento fica e deixa de contar; não mexe no caixa da van. As telas filtram "quem deve" pelo saldo, não pela situação. Revisão independente aplicada.
+Alternativa: baixa em qualquer fatura; "paga a conferir" só quando o pagamento da van cobre tudo (senão paga parcial); estorno também lança saída no caixa da van.
+Se estiver errado: migration nova em `priv.calcular_situacao` / `registrar_pagamento`.
+Arquivos: supabase/migrations/20261203000041_baixa.sql, supabase/tests/database/041_baixa.test.sql
+Situação: aprovada (Thábata, 2026-12-03, em bloco com as regras da fatura)
+
+## D-062 · A · 2026-12-03 · T46 Recebimento na van vira pagamento
+Dúvida: em qual fatura entra o que a van recebe, o que ela pode ver e quando comparar.
+Escolhi: todo "+ Recebi" (fatura ou do dia, antes ou depois do fechamento do caixa) cria um pagamento "a conferir" na fatura mais recente do cliente (os pagamentos quitam o mais antigo primeiro, então o saldo fecha igual); cliente sem fatura nenhuma ganha a do mês do caixa, já calculada como na geração (se esse mês estiver fechado, a do mês corrente). Quem paga no dia fica zerado quando o Carlos gera o mês. `saldo_em_aberto` devolve só o total da fatura mais recente (já descontando o que está a conferir), só para cliente com atendimento daquela van de ontem a amanhã — inclusive cancelado ou "não atendido", porque a parada esteve na lista dela — e nulo quando o mês anterior ainda não foi gerado. Fatura: valor igual → aplicado; diferente → a van vê o esperado e o Carlos recebe aviso; cliente fora da lista (no dia do caixa e hoje) ou mês anterior não gerado → "conferir", sem valor, com aviso. Recebimento depois do fechamento do caixa continua sem comparação (D-050), mas vira pagamento. O "Do dia" continua comparado como antes. Se a resposta "diferente" se perder na rede, o reenvio só diz "repetido" (anotado na T47). Revisão independente aplicada.
+Alternativa: pôr o pagamento do dia na fatura do mês do atendimento (criando fatura no meio do mês); não contar parada cancelada na janela da van.
+Se estiver errado: migration nova em `registrar_recebimento` / `priv.garantir_fatura`; os pagamentos ficam e podem ser estornados.
+Arquivos: supabase/migrations/20261203000043_recebimento_na_van.sql, supabase/tests/database/043_recebimento_na_van.test.sql, supabase/tests/database/031_caixa_van.test.sql
+Situação: aprovada (Thábata, 2026-12-03, em bloco com as regras da fatura)
+
+## D-064 · A · 2026-12-03 · T48 Fatura enviada alterada
+Dúvida: como a fatura enviada percebe mudanças e quando avisar.
+Escolhi: a fatura que já existe passa a acompanhar os atendimentos sozinha (valor gravado, serviço feito, situação, dia ou cliente; ajuste, "Corrigir serviços", atendimento novo, cancelamento): total, sem preço, bloqueio e o saldo anterior dos meses seguintes são recalculados no fim da transação, com a trava de faturas (dois ajustes ao mesmo tempo não se perdem). Fatura nova continua nascendo só pela geração (ou pela van, D-062). "Reenviar" = enviada e com total + saldo anterior diferente do enviado; o Carlos recebe um aviso ligado à fatura (um aberto por vez, com os valores finais), que se resolve sozinho quando a fatura volta a bater ou é reenviada. "Enviei" (`marcar_enviada`) grava o total e o saldo anterior que a tela mostrou; se a fatura mudou no meio, já fica marcada. Fatura bloqueada não se marca como enviada. Fatura antiga enviada também marca e avisa quando muda (a mais recente costuma marcar junto, pelo saldo anterior). `fechar_mes` e `reabrir_mes` passam a pegar a trava do mês antes da de faturas. Revisão independente aplicada.
+Alternativa: só recalcular ao gerar faturas de novo (o Carlos precisaria lembrar); avisar só na fatura mais recente.
+Se estiver errado: migration nova nos gatilhos `*_refaz_fatura` e `fatura_avisar_reenviar`.
+Arquivos: supabase/migrations/20261203000044_fatura_enviada_alterada.sql, supabase/tests/database/044_fatura_enviada_alterada.test.sql
+Situação: aprovada (Thábata, 2026-12-03, em bloco com as regras da fatura)
+
+## D-057 · A · 2026-12-03 · T42 Valores no planejamento e na ficha
+Dúvida: como o planejamento e a ficha leem o valor previsto e o gravado de muitos atendimentos de uma vez (a `valor_previsto` da T41 é um por vez).
+Escolhi: função nova `valores_atendimentos(ids)` (só o Carlos; a van recebe "Sem permissão"), uma linha por serviço que conta: antes de finalizar, o previsto pelo preço vigente na data; depois, o valor gravado (vazio = sem preço), com ajustado, motivo e valor original. Cancelado e serviço desmarcado ficam fora; até 500 atendimentos por chamada. Quem vê valores não muda: continua só o Carlos.
+Alternativa: chamar `valor_previsto` um atendimento por vez; ler `atendimento_item_valor` direto e calcular o previsto na tela.
+Se estiver errado: migration nova trocando a função; as telas só leem por `web/src/dados/valores.ts`.
+Arquivos: supabase/migrations/20261203000039_valores_atendimentos.sql, supabase/tests/database/039_valores_atendimentos.test.sql
+Situação: aprovada (Thábata, 2026-12-03, em bloco com as regras da fatura)
+
 
 ## D-074 · A · 2026-12-03 · T58 Pagar a semana e correções depois do pago
 Dúvida: como congelar a semana paga e levar as correções para a semana aberta; o que fazer com total negativo.
