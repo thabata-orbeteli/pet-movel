@@ -44,6 +44,15 @@ select _e.id, c.nome, c.ordem from _e, (values
   ('GLP',5),('Diversos',6),('Almoço Carlos',7)
 ) c(nome, ordem);
 
+-- Categorias das despesas do mês: DAS (fixa) e lista de exemplo. PROVISÓRIA (D-087): lista real com o Carlos.
+insert into public.categoria_gasto (empresa_id, nome, ordem, uso, codigo)
+select _e.id, 'DAS', 0, 'mes', 'das' from _e;
+insert into public.categoria_gasto (empresa_id, nome, ordem, uso)
+select _e.id, c.nome, c.ordem, 'mes' from _e, (values
+  ('Contador',8),('Seguro das vans',9),('Manutenção das vans',10),('IPVA e licenciamento',11),
+  ('Celular e internet',12),('Produtos de banho e tosa',13)
+) c(nome, ordem);
+
 -- Prestadores e valores (vigência a partir de 01/01/2026)
 insert into public.prestador (empresa_id, nome, funcao, forma_pagamento)
 select _e.id, p.nome, p.funcao::public.funcao_prestador, p.forma::public.forma_pagamento from _e, (values

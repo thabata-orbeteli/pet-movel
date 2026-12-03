@@ -35,12 +35,17 @@ export const editarFeriado = async (id: string, f: FeriadoForm) =>
 export const apagarFeriado = async (id: string) => void ok(await banco().from('feriado').delete().eq('id', id))
 
 // ---------------------------------------------------------------- categorias de gasto
-export type CategoriaGasto = { id: string; nome: string; ordem: number; ativa: boolean }
+/** Onde a categoria aparece: no "Gastei" do caixa da van, em "Despesas do mês" ou nas duas. */
+export type UsoCategoria = 'van' | 'mes' | 'ambos'
+/** codigo preenchido = categoria fixa do sistema (hoje só 'das'): não muda nem desativa. */
+export type CategoriaGasto = { id: string; nome: string; ordem: number; ativa: boolean; uso: UsoCategoria; codigo: string | null }
 
 export const listarCategoriasGasto = async () =>
-  ok<CategoriaGasto[]>(await banco().from('categoria_gasto').select('id, nome, ordem, ativa').order('ordem').order('nome'))
-export const criarCategoriaGasto = async (nome: string, ordem: number) =>
-  void ok(await banco().from('categoria_gasto').insert({ nome, ordem }))
+  ok<CategoriaGasto[]>(await banco().from('categoria_gasto').select('id, nome, ordem, ativa, uso, codigo').order('ordem').order('nome'))
+export const criarCategoriaGasto = async (nome: string, ordem: number, uso: UsoCategoria = 'ambos') =>
+  void ok(await banco().from('categoria_gasto').insert({ nome, ordem, uso }))
+export const mudarUsoCategoriaGasto = async (id: string, uso: UsoCategoria) =>
+  void ok(await banco().from('categoria_gasto').update({ uso }).eq('id', id))
 export const renomearCategoriaGasto = async (id: string, nome: string) =>
   void ok(await banco().from('categoria_gasto').update({ nome }).eq('id', id))
 export const ativarCategoriaGasto = async (id: string, ativa: boolean) =>

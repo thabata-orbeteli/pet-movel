@@ -71,3 +71,43 @@ describe('Cadastros · alerta de espera (T32)', () => {
     expect(await sec.findByText('Salvo.')).toBeInTheDocument()
   })
 })
+
+describe('Cadastros · categorias de gasto (T67)', () => {
+  const cats = [
+    { id: 'das', nome: 'DAS', ordem: 0, ativa: true, uso: 'mes' as const, codigo: 'das' },
+    { id: 'c1', nome: 'Gasolina', ordem: 1, ativa: true, uso: 'ambos' as const, codigo: null },
+  ]
+
+  it('cria categoria escolhendo onde aparece', async () => {
+    const u = userEvent.setup()
+    m.listarCategoriasGasto.mockResolvedValue(cats)
+    m.criarCategoriaGasto.mockResolvedValue(undefined)
+    render(<Cadastros />)
+    const sec = within(await screen.findByRole('region', { name: 'Categorias de gasto' }))
+    await u.type(sec.getByLabelText('Nome da nova categoria'), 'Contador')
+    await u.click(within(sec.getByRole('group', { name: 'Onde a nova categoria aparece' })).getByRole('button', { name: 'Despesas do mês' }))
+    await u.click(sec.getByRole('button', { name: 'Adicionar' }))
+    await waitFor(() => expect(m.criarCategoriaGasto).toHaveBeenCalledWith('Contador', 2, 'mes'))
+  })
+
+  it('muda onde a categoria aparece', async () => {
+    const u = userEvent.setup()
+    m.listarCategoriasGasto.mockResolvedValue(cats)
+    m.mudarUsoCategoriaGasto.mockResolvedValue(undefined)
+    render(<Cadastros />)
+    const grupo = within(await screen.findByRole('group', { name: 'Onde Gasolina aparece' }))
+    expect(grupo.getByRole('button', { name: 'As duas' })).toHaveAttribute('aria-pressed', 'true')
+    await u.click(grupo.getByRole('button', { name: 'Caixa da van' }))
+    await waitFor(() => expect(m.mudarUsoCategoriaGasto).toHaveBeenCalledWith('c1', 'van'))
+  })
+
+  it('DAS é fixa: sem renomear, desativar nem mudar onde aparece', async () => {
+    m.listarCategoriasGasto.mockResolvedValue(cats)
+    render(<Cadastros />)
+    expect(await screen.findByText(/fixa · Despesas do mês/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Renomear DAS' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Desativar DAS' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: 'Onde DAS aparece' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Desativar Gasolina' })).toBeInTheDocument()
+  })
+})

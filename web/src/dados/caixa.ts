@@ -65,7 +65,7 @@ async function buscarCaixa(vanId: string, data: string): Promise<DadosCaixa> {
   const b = banco()
   const [cx, cat, at, eq] = await Promise.all([
     b.from('caixa_van').select('id, data, saldo_inicial, fechado_em').eq('van_id', vanId).eq('data', data).maybeSingle(),
-    b.from('categoria_gasto').select('id, nome').eq('ativa', true).order('ordem').order('nome'),
+    b.from('categoria_gasto').select('id, nome').eq('ativa', true).neq('uso', 'mes').order('ordem').order('nome'),
     b.from('atendimento').select('id, cliente!atendimento_cliente_id_fkey(id, nome)').eq('van_id', vanId).eq('data', data),
     b.from('v_prestador_equipe').select('id, nome').order('nome'),
   ])

@@ -3,7 +3,7 @@ import Botao from '../componentes/Botao'
 import { useCarregar } from '../componentes/Carregavel'
 import ListaBusca from '../componentes/ListaBusca'
 import * as dados from '../dados/cadastros'
-import type { CategoriaGasto, Van } from '../dados/cadastros'
+import type { CategoriaGasto, UsoCategoria, Van } from '../dados/cadastros'
 import {
   ABRANGENCIAS, CIDADES_FERIADO, agruparPorMes, diaDaSemana, feriadoParaGravar, rotuloAbrangencia,
   trocarAbrangencia, validarFeriado, type Feriado, type FeriadoForm,
@@ -213,10 +213,31 @@ function SecaoFeriados() {
 }
 
 // ---------------------------------------------------------------- categorias de gasto
+const USOS: { valor: UsoCategoria; rotulo: string }[] = [
+  { valor: 'ambos', rotulo: 'As duas' },
+  { valor: 'van', rotulo: 'Caixa da van' },
+  { valor: 'mes', rotulo: 'Despesas do mês' },
+]
+const rotuloUso = (u: UsoCategoria) => USOS.find((x) => x.valor === u)?.rotulo ?? u
+
+function EscolherUso({ valor, rotulo, mudar }: { valor: UsoCategoria; rotulo: string; mudar: (u: UsoCategoria) => void }) {
+  return (
+    <span role="group" aria-label={rotulo} className="flex gap-1">
+      {USOS.map((u) => (
+        <Botao key={u.valor} variante={valor === u.valor ? 'principal' : 'secundario'} aria-pressed={valor === u.valor}
+          onClick={() => valor !== u.valor && mudar(u.valor)}>
+          {u.rotulo}
+        </Botao>
+      ))}
+    </span>
+  )
+}
+
 function SecaoCategorias() {
   const { dados: cats, erro: erroCarga, recarregar } = useCarregar(dados.listarCategoriasGasto)
   const { erro, rodar } = useAcao(recarregar)
   const [novo, setNovo] = useState('')
+  const [usoNovo, setUsoNovo] = useState<UsoCategoria>('ambos')
   const [editando, setEditando] = useState<{ id: string; nome: string } | null>(null)
   const lista: CategoriaGasto[] = cats ?? []
 
@@ -224,7 +245,7 @@ function SecaoCategorias() {
     e.preventDefault()
     if (!novo.trim()) return
     const proxima = Math.max(0, ...lista.map((c) => c.ordem)) + 1
-    if (await rodar(() => dados.criarCategoriaGasto(novo.trim(), proxima))) setNovo('')
+    if (await rodar(() => dados.criarCategoriaGasto(novo.trim(), proxima, usoNovo))) setNovo('')
   }
   function mover(i: number, d: -1 | 1) {
     const ids = lista.map((c) => c.id)
@@ -240,9 +261,11 @@ function SecaoCategorias() {
   return (
     <section className={caixa} aria-labelledby="sec-categorias">
       <h2 id="sec-categorias" className="text-2xl font-bold">Categorias de gasto</h2>
-      <form onSubmit={criar} aria-label="Nova categoria" className="flex gap-2">
+      <p className="text-suave">Onde cada uma aparece: no "Gastei" do caixa da van, em "Despesas do mês" ou nas duas.</p>
+      <form onSubmit={criar} aria-label="Nova categoria" className="flex flex-wrap gap-2">
         <input className="campo flex-1" value={novo} onChange={(e) => setNovo(e.target.value)}
           placeholder="Nova categoria (ex.: combustível)" aria-label="Nome da nova categoria" />
+        <EscolherUso valor={usoNovo} rotulo="Onde a nova categoria aparece" mudar={setUsoNovo} />
         <Botao type="submit">Adicionar</Botao>
       </form>
       {(erro || erroCarga) && <p role="alert" className="text-erro">{erro ?? erroCarga}</p>}
@@ -260,8 +283,11 @@ function SecaoCategorias() {
               <>
                 <span className={c.ativa ? 'font-semibold' : 'text-suave'}>
                   {c.nome}{!c.ativa && ' · desativada'}
+                  {c.codigo && <span className="font-normal text-suave"> · fixa · {rotuloUso(c.uso)}</span>}
                 </span>
-                <span className="flex gap-2">
+                {!c.codigo && <span className="flex flex-wrap gap-2">
+                  <EscolherUso valor={c.uso} rotulo={`Onde ${c.nome} aparece`}
+                    mudar={(u) => rodar(() => dados.mudarUsoCategoriaGasto(c.id, u))} />
                   <Botao variante="secundario" disabled={i === 0} aria-label={`Subir ${c.nome}`} onClick={() => mover(i, -1)}>↑</Botao>
                   <Botao variante="secundario" disabled={i === lista.length - 1} aria-label={`Descer ${c.nome}`} onClick={() => mover(i, 1)}>↓</Botao>
                   <Botao variante="secundario" aria-label={`Renomear ${c.nome}`} onClick={() => setEditando({ id: c.id, nome: c.nome })}>Renomear</Botao>
@@ -269,7 +295,7 @@ function SecaoCategorias() {
                     onClick={() => rodar(() => dados.ativarCategoriaGasto(c.id, !c.ativa))}>
                     {c.ativa ? 'Desativar' : 'Reativar'}
                   </Botao>
-                </span>
+                </span>}
               </>
             )}
           </li>

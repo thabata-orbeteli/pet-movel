@@ -6,6 +6,19 @@ Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. 
 
 ## Nível A
 
+## D-087 · A · 2026-12-03 · T67 Categorias das despesas do mês
+Dúvida: como separar as categorias do "Gastei" da van das categorias de "Despesas do mês", e o que é a categoria fixa "DAS".
+Escolhi:
+1. Uma lista só (`categoria_gasto`) com "onde aparece": Caixa da van, Despesas do mês ou As duas. As 7 que já existiam ficam "As duas" (nada some de onde já aparecia; o Carlos troca em Cadastros). Categoria nova nasce "As duas".
+2. A van só lê as de "Caixa da van" e "As duas" (no banco); o "Gastei" recusa categoria só do mês com a mesma mensagem de categoria inexistente. "Despesas do mês" recusa categoria só da van. Lançamento antigo continua com a categoria dele se ela mudar de lugar depois.
+3. "DAS" é fixa: criada em toda empresa, só em Despesas do mês, sem renomear, desativar, mudar de lugar nem apagar (a T69 a reconhece pelo código `das`, não pelo nome).
+4. Lista de exemplo só do mês (dado real pendente com o Carlos): Contador, Seguro das vans, Manutenção das vans, IPVA e licenciamento, Celular e internet, Produtos de banho e tosa. Só no seed (a produção começa sem elas).
+5. Escolha de "onde aparece" em 3 botões (lista fixa curta, como a abrangência do feriado), não lista suspensa.
+Alternativa: duas tabelas de categorias; as antigas só no caixa da van; DAS renomeável.
+Se estiver errado: migration nova pequena; tela só em Cadastros.
+Arquivos: `supabase/migrations/20261203000057_categoria_uso.sql`, `supabase/seed.sql`, `supabase/tests/database/055_categoria_uso.test.sql`, `web/src/paginas/Cadastros.tsx`, `web/src/dados/cadastros.ts`, `web/src/dados/caixa.ts`
+Situação: aguardando Thábata
+
 ## D-086 · A · 2026-12-03 · T66 Despesas do mês
 Dúvida: regras dos lançamentos que o requisito não diz.
 Escolhi:
