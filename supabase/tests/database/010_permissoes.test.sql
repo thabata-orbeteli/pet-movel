@@ -26,7 +26,8 @@ insert into teste.lista values
   ('van_nao_le', 'recorrencia'), ('van_nao_le', 'recorrencia_item'), ('van_nao_le', 'pedido_encaixe'),
   ('van_nao_le', 'atendimento_evento'), ('van_nao_le', 'aviso'),
   ('van_nao_le', 'atendimento_item_valor'), ('van_nao_le', 'comissao'),
-  ('van_le', 'caixa_van'), ('van_le', 'movimento_caixa');
+  ('van_le', 'caixa_van'), ('van_le', 'movimento_caixa'),
+  ('van_nao_le', 'ponto'), ('van_nao_le', 'ponto_marcacao');
 grant select on teste.lista to anon, authenticated;
 
 -- Conta linhas visíveis para o papel atual (security invoker: respeita RLS)
@@ -150,6 +151,12 @@ select gen_random_uuid(), empresa_id, 'a2000000-0000-0000-0000-000000000001', 'n
 from atendimento where id = 'a2000000-0000-0000-0000-000000000001';
 insert into aviso (empresa_id, tipo, atendimento_id, texto)
 values ('00000000-0000-0000-0000-000000000001', 'conflito', 'a2000000-0000-0000-0000-000000000001', 'Conferir');
+-- Ponto: só o admin lê (a van usa as funções)
+insert into ponto (id, empresa_id, prestador_id, data, entrada)
+select 'b7000000-0000-0000-0000-000000000001', empresa_id, id, priv.hoje(), now() from prestador
+where empresa_id = '00000000-0000-0000-0000-000000000001' order by nome limit 1;
+insert into ponto_marcacao (id, empresa_id, ponto_id, tipo, hora_celular, aplicada)
+values (gen_random_uuid(), '00000000-0000-0000-0000-000000000001', 'b7000000-0000-0000-0000-000000000001', 'entrada', now(), true);
 -- Caixa da van de hoje com um gasto
 insert into caixa_van (id, empresa_id, van_id, data, saldo_inicial)
 select 'ca000000-0000-0000-0000-000000000001', empresa_id, id, priv.hoje(), 100 from van

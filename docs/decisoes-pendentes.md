@@ -6,6 +6,14 @@ Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. 
 
 ## Nível A
 
+## D-045 · A · 2026-12-03 · T36 Ponto de quem recebe por hora
+Dúvida: regras não descritas do ponto.
+Escolhi: um ponto por pessoa e dia (entrada, saí para o almoço, voltei, saída), marcado em qualquer van; só quem recebe por hora e está ativo aparece (quem está na escala da van vem primeiro). Cada toque fica guardado com o id do celular (reenvio não duplica); uma hora já marcada não é trocada por um toque depois (o Carlos corrige). Marcou numa van em que não está na escala: o Carlos recebe aviso (uma vez por pessoa, van e dia). Marcação impossível (ex.: saída antes da entrada) fica guardada e vira aviso. Horas: da entrada à saída menos o almoço marcado; almoço não marcado (ou só metade) desconta 1 hora; sem entrada ou sem saída o dia fica pendente. A van vê só as horas de hoje marcadas nela, nunca valores. O Carlos corrige direto, com registro de quem e quando.
+Alternativa: deixar o último toque valer (sobrescrever).
+Se estiver errado: migration nova; a tela vem na T37.
+Arquivos: supabase/migrations/20261203000032_ponto.sql, supabase/tests/database/032_ponto.test.sql, supabase/tests/database/010_permissoes.test.sql
+Situação: aguardando Thábata
+
 ## D-042 · A · 2026-12-03 · T33 Caixa da van no banco
 Dúvida: regras não descritas do caixa da van.
 Escolhi: um caixa por van e dia, aberto com o dinheiro de emergência; se a van registrar algo sem ter aberto, o caixa do dia abre sozinho com emergência zero (o Carlos confere). Gasto (categoria e foto do cupom na pasta da própria van), recebimento (cliente; "do dia" ou "fatura") e vale (pessoa) — cada um com o id do celular (reenvio não duplica), no dia da hora do toque, até 7 dias atrás, até 200 movimentos por caixa. Recebimento "do dia" compara com o total dos atendimentos finalizados do cliente naquela van e dia, descontando o que já foi recebido; se não bater, a van vê "esperado R$ X" e o Carlos recebe aviso. Cliente do plano registrado como "do dia", ou serviço sem preço: a van não vê valor nenhum e o Carlos confere. Fatura: sem comparação até a etapa 4. Caixa já fechado pelo Carlos: o movimento não entra, a van vê "recusado" e o Carlos recebe aviso com o valor. Ao fechar, o Carlos informa o que contou e quanto repôs; o sistema guarda também o saldo calculado. A van lê o próprio caixa de ontem e de hoje, inclusive os vales que registrou. Fotos no armazenamento do Supabase, pasta empresa/van, privadas.
