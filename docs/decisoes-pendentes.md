@@ -241,6 +241,14 @@ Situação: aguardando Thábata
 
 ## Nível B
 
+## D-069 · B · 2026-12-03 · T53 Página pública da fatura
+Dúvida: textos e comportamentos da página não descritos.
+Escolhi: `/f/:token` sem login, no visual do `Fatura.dc.html`: "Resumo de {mês} · {primeiro nome}" (sem nome quando não há pagador principal), valor em aberto em destaque, atendimentos por dia (serviço sem preço aparece "a confirmar"), saldo anterior, total, pago e em aberto; "Copiar Pix copia e cola" com o valor em aberto e identificador "Fatura{AAAAMM}"; "Enviar comprovante" abre o WhatsApp da empresa com "Olá! Segue o comprovante da fatura de {mês}."; rodapé com razão social, CNPJ, WhatsApp, e-mail e site. Paga: "Paga", sem Pix e sem comprovante. Em conferência: sem Pix, com "Aguarde a mensagem do Carlos antes de pagar". Fatura incluída na seguinte já enviada: aviso para usar o link novo. `noindex` na página e `X-Robots-Tag` + `Referrer-Policy: no-referrer` em `web/public/_headers`.
+Alternativa: mostrar Pix mesmo em conferência; outro texto para o WhatsApp.
+Se estiver errado: só `web/src/paginas/FaturaPublica.tsx`.
+Arquivos: web/src/paginas/FaturaPublica.tsx, web/src/dados/faturaPublica.ts, web/public/_headers, teste
+Situação: aguardando Thábata
+
 ## D-067 · B · 2026-12-03 · T51 Pix copia e cola
 Dúvida: detalhes do BR Code não descritos.
 Escolhi: código estático sem o campo 01 (opcional; o banco trata como reutilizável). Chave conferida por tipo: CNPJ ou CPF com dígitos verificadores, telefone +55, e-mail em minúsculas sem acento, chave aleatória; outra coisa dá erro em português. Nome (até 25) e cidade (até 15) sem acento e só com letras, números e espaço (pontuação vira espaço, porque alguns bancos recusam). Identificador só letras e números até 25, "***" se vazio. Valor com ponto e 2 casas; sem valor (nulo ou zero) o campo some e quem paga digita; valor que arredonda para menos de 1 centavo é recusado. Conferido com o exemplo do manual do Banco Central. Revisão independente aplicada.

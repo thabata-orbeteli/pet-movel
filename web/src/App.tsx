@@ -9,6 +9,7 @@ import PontoAdmin from './paginas/PontoAdmin'
 import CaixasDoDia from './paginas/CaixasDoDia'
 import Fechamento from './paginas/Fechamento'
 import FaturaCliente from './paginas/FaturaCliente'
+import FaturaPublica from './paginas/FaturaPublica'
 import Clientes from './paginas/Clientes'
 import Condominios from './paginas/Condominios'
 import Lembretes from './paginas/Lembretes'
@@ -26,6 +27,7 @@ export function Rotas() {
     <Routes>
       <Route path="/" element={<Inicio />} />
       <Route path="/entrar" element={<Entrar />} />
+      <Route path="/f/:token" element={<FaturaPublica />} />
       <Route element={<Protegida perfil="admin" />}>
         <Route element={<LayoutAdmin />}>
           <Route path="/admin" element={<Planejamento />} />

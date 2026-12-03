@@ -1,0 +1,4 @@
+# Cloudflare Pages: a página da fatura (link sem login) fica fora dos buscadores e não passa o link adiante
+/f/*
+  X-Robots-Tag: noindex, nofollow
+  Referrer-Policy: no-referrer
