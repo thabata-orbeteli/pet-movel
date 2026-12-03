@@ -46,7 +46,7 @@ Substituir a planilha de agenda, o papel do caixa, o Pet Control e as planilhas 
 
 - A equipe nunca digita senha: a senha de cada van é definida pelo Carlos e digitada por ele uma vez em cada celular, que fica logado.
 - Celular perdido: o Carlos troca a senha da van e encerra as sessões abertas dela.
-- O cliente final não tem login; ele acessa só a página da fatura pelo link.
+- Outros perfis (por exemplo, só financeiro) podem entrar depois. O cliente final não tem login; ele acessa só a página da fatura pelo link.
 
 ## Clientes, condomínios, contatos e pets
 
@@ -110,6 +110,7 @@ Substituir a planilha de agenda, o papel do caixa, o Pet Control e as planilhas 
 
 - **Preço por pet.** A fatura soma os pets do cliente.
 - **Tabela:** serviço × espécie × porte (P, M, G). Serviços: banho (já inclui a tosa higiênica), tosa da raça, hidratação, trimming, stripping.
+- **Novos serviços:** o Carlos cria serviços na tela de preços, com preço por espécie e porte e, se quiser, uma comissão ligada. Serviço que não é mais usado é desativado, sem perder o histórico.
 - **Raças:** cada raça tem espécie e porte-padrão. Uma raça pode ter preço exclusivo para um serviço.
 - **Preço próprio do cliente:** por serviço, para todos os pets dele ou para um pet específico. Sem vigência: mudar vale para o que ainda não foi finalizado.
 - **Ordem do preço:** preço do pet → preço do cliente → preço exclusivo da raça → tabela por espécie e porte.
@@ -204,6 +205,7 @@ Substituir a planilha de agenda, o papel do caixa, o Pet Control e as planilhas 
 - **Quem recebe:** como cada van tem uma só pessoa de banho e tosa, a comissão vai para ela, se tiver aquela comissão liberada. Se por exceção houver duas pessoas com a mesma comissão liberada, fica pendente para o Carlos decidir na tela da semana.
 - **G:** a equipe só marca ao finalizar que o cão era muito grande; não tem relação com o porte G da tabela de preços.
 - **Tosa higiênica:** não gera comissão (faz parte do banho).
+- **Motorista** não tem comissão.
 
 ## Financeiro
 
@@ -310,7 +312,7 @@ Referência visual em `docs/telas/`.
 | 18/12 | App da van (botão único de toques, "Avisar o Carlos", paradas, finalização, comissões, sem sinal), acompanhamento ao vivo com alertas, caixa da van e ponto; migração do Pet Control se a exportação chegar até 8/12 |
 | 23/12 | Fechamento, fatura, cobrança, comissões, vales e pagamento semanal |
 | 30/12 | Despesas com rateio, DAS, reservas, relatórios e exportação; revisão final |
-| Janeiro | Uso real em paralelo com o processo atual e correções; primeiro fechamento inteiro pelo sistema até 30/1 |
+| Janeiro | Uso real em paralelo com o processo atual e correções; primeiro fechamento inteiro pelo sistema até 30/1. Se der certo, o Pet Control é cancelado em fevereiro |
 
 ## Depois do sistema atual
 
