@@ -35,3 +35,30 @@ describe('rotaInicial', () => {
     expect(rotaInicial(null)).toBe('/entrar')
   })
 })
+
+describe('regra igual na Edge Function', () => {
+  it('front e função geram o mesmo e-mail', async () => {
+    const funcao = await import('../../../supabase/functions/_shared/login.ts')
+    for (const nome of ['VAN 01', 'van 3', 'admin', 'Dev', 'Fínânceiro', '  ']) {
+      expect(funcao.loginParaEmail(nome)).toBe(loginParaEmail(nome))
+    }
+  })
+})
+
+describe('validarPedido (Edge Function acessos)', () => {
+  it('valida criar, senha e ativo', async () => {
+    const { validarPedido } = await import('../../../supabase/functions/_shared/login.ts')
+    const van = '00000000-0000-0000-0000-000000000001'
+    expect(validarPedido({ acao: 'criar', login: 'VAN 01', nome: 'Van 1', perfil: 'van', van_id: van, senha: '123456' }))
+      .toMatchObject({ pedido: { acao: 'criar', van_id: van } })
+    expect(validarPedido({ acao: 'criar', login: 'VAN 01', nome: 'Van 1', perfil: 'van', senha: '123456' }))
+      .toEqual({ erro: 'Escolha a van.' })
+    expect(validarPedido({ acao: 'criar', login: 'admin', nome: 'Carlos', perfil: 'admin', senha: '123' }))
+      .toEqual({ erro: 'A senha precisa de pelo menos 6 caracteres.' })
+    expect(validarPedido({ acao: 'criar', login: 'x', nome: 'X', perfil: 'dono', senha: '123456' }))
+      .toEqual({ erro: 'Perfil inválido.' })
+    expect(validarPedido({ acao: 'senha', usuario_id: van, senha: 'nova-senha' })).toMatchObject({ pedido: { acao: 'senha' } })
+    expect(validarPedido({ acao: 'ativo', usuario_id: van, ativo: 'sim' })).toEqual({ erro: 'Informe se o acesso fica ativo.' })
+    expect(validarPedido({ acao: 'apagar' })).toEqual({ erro: 'Ação desconhecida.' })
+  })
+})
