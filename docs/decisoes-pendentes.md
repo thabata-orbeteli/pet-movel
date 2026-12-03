@@ -6,6 +6,14 @@ Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. 
 
 ## Nível A
 
+## D-028 · A · 2026-12-03 · T19 Estrutura da van no banco
+Dúvida: detalhes não descritos da estrutura da etapa 3.
+Escolhi: alerta de espera padrão 10 minutos (1 a 120). "Plano alterado pelo Carlos" (`plano_alterado_em`) = admin muda data, van, situação ou pets/serviços de um atendimento que já existia; não contam reordenar, janela, a projeção da agenda, o avulso recém-criado e os toques da van (mesmo se o admin usar as funções da van). Eventos da van guardam o id gerado no celular (reenvio não duplica) e o resultado (aplicado, repetido, conflito). Avisos guardam tipo, atendimento, van e dia, texto e quem resolveu; se o dia some da projeção, o aviso fica (sem o atendimento). A projeção nunca apaga nem muda um dia que tem registro da van. A van passa a ler todos os pets ativos dos clientes dela (para "+ Fiz outro serviço"); da equipe, só id e nome. Paradas: atendimentos seguidos no mesmo condomínio; casa é sempre parada sozinha; cancelado não separa. Revisado por outro modelo; os achados foram corrigidos.
+Alternativa: janela também contar como mudança de plano; a van ler só os pets da lista.
+Se estiver errado: migration nova; nenhuma tela usa ainda.
+Arquivos: supabase/migrations/20261203000022_van_estrutura.sql, supabase/tests/database/023_van_estrutura.test.sql, supabase/tests/database/010_permissoes.test.sql
+Situação: aguardando Thábata
+
 ## D-025 · A · 2026-12-03 · R26 Cliente com duas posições no mesmo dia
 Dúvida: quando o cliente tem duas posições-padrão que caem no mesmo dia (ex.: banho semanal na terça e tosa mensal na terça), a projeção criava dois atendimentos se rodasse tudo junto e um só (sem os itens da segunda) se rodasse uma posição por vez.
 Escolhi: um atendimento por cliente e dia, com os pets e serviços de todas as posições que caem no dia. Van, ordem e janela vêm da posição com menor número na lista (empate: a de menor id) quando o dia é criado. Nos dias que ninguém mexeu, a projeção mantém os pets e serviços iguais aos das posições (tira o que nenhuma posição tem mais, põe o que falta; o "a mais" da van não é mexido). Encerrar ou mudar uma das posições tira só os itens dela; se a posição "dona" do dia sai, o dia continua com a outra. Dia que você mexeu, já começado ou avulso não muda.

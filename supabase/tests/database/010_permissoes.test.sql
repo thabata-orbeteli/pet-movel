@@ -23,7 +23,8 @@ insert into teste.lista values
   ('van_nao_le', 'pet_comissao_padrao'), ('van_nao_le', 'mes_financeiro'),
   ('van_nao_le', 'mes_financeiro_van'), ('van_nao_le', 'log_alteracao'),
   ('van_le', 'atendimento'), ('van_le', 'atendimento_item'), ('van_le', 'escala'),
-  ('van_nao_le', 'recorrencia'), ('van_nao_le', 'recorrencia_item'), ('van_nao_le', 'pedido_encaixe');
+  ('van_nao_le', 'recorrencia'), ('van_nao_le', 'recorrencia_item'), ('van_nao_le', 'pedido_encaixe'),
+  ('van_nao_le', 'atendimento_evento'), ('van_nao_le', 'aviso');
 grant select on teste.lista to anon, authenticated;
 
 -- Conta linhas visíveis para o papel atual (security invoker: respeita RLS)
@@ -141,6 +142,12 @@ from recorrencia r join servico s on s.empresa_id = r.empresa_id and s.nome = 'B
 where r.cliente_id = 'c1000000-0000-0000-0000-000000000001';
 insert into pedido_encaixe (empresa_id, cliente_id, pedido)
 values ('00000000-0000-0000-0000-000000000001', 'c1000000-0000-0000-0000-000000000001', 'Encaixar na sexta');
+-- Eventos da van e avisos: só o admin vê (a van grava pelas funções)
+insert into atendimento_evento (id, empresa_id, atendimento_id, tipo, hora_celular, resultado, van_id)
+select gen_random_uuid(), empresa_id, 'a2000000-0000-0000-0000-000000000001', 'no_local', now(), 'aplicado', van_id
+from atendimento where id = 'a2000000-0000-0000-0000-000000000001';
+insert into aviso (empresa_id, tipo, atendimento_id, texto)
+values ('00000000-0000-0000-0000-000000000001', 'conflito', 'a2000000-0000-0000-0000-000000000001', 'Conferir');
 
 -- Empresa B: alguns registros para conferir que ficam invisíveis
 insert into cliente (empresa_id, nome, cep) values ('00000000-0000-0000-0000-00000000000b', 'Cliente B', '01001000');
@@ -221,8 +228,8 @@ select ok(
   'preco_vigente respeita a RLS (não é security definer)'
 );
 
-select columns_are('public', 'v_prestador_equipe', array['id', 'nome', 'funcao', 'comissoes_liberadas'],
-  'v_prestador_equipe só tem id, nome, função e comissões liberadas');
+select columns_are('public', 'v_prestador_equipe', array['id', 'nome'],
+  'v_prestador_equipe só tem id e nome');
 select columns_are('public', 'v_tipo_comissao_equipe', array['id', 'nome', 'servico_id', 'marcada_pela_equipe'],
   'v_tipo_comissao_equipe não tem valor');
 
