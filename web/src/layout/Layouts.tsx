@@ -60,6 +60,7 @@ const MENU_ADMIN: [string, string][] = [
   ['/admin', 'Planejamento'],
   ['/admin/clientes', 'Clientes'],
   ['/admin/condominios', 'Condomínios'],
+  ['/admin/precos', 'Preços'],
 ]
 
 export function LayoutVan() {

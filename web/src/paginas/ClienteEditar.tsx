@@ -6,6 +6,7 @@ import CampoWhatsApp from '../componentes/CampoWhatsApp'
 import { useCarregar } from '../componentes/Carregavel'
 import CondominioForm from '../componentes/CondominioForm'
 import PetForm from '../componentes/PetForm'
+import PrecosCliente from '../componentes/PrecosCliente'
 import ListaBusca from '../componentes/ListaBusca'
 import { buscarCliente, listarCondominios, salvarCliente, type Cliente } from '../dados/clientes'
 import { listarEspecies, listarPets, listarRacas, listarTiposComissao, type PetComComissoes } from '../dados/pets'
@@ -325,6 +326,7 @@ export default function ClienteEditar() {
         </div>
       </form>
 
+      {id && <PrecosCliente clienteId={id} />}
       {id ? <SecaoPets clienteId={id} /> : (
         <p className="mt-4 text-suave">Salve o cliente para cadastrar os pets.</p>
       )}

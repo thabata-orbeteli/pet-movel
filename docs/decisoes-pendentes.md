@@ -25,6 +25,14 @@ Situação: aguardando Thábata
 
 ## Nível B
 
+## D-008 · B · 2026-12-03 · T08 Tela de preços e reajuste
+Dúvida: como o reajuste e a tabela funcionam na prática (os requisitos dizem o quê, não como).
+Escolhi: o reajuste (função `criar_reajuste`) copia a tabela em vigor na véspera da data de início, aplicando o percentual com arredondamento em centavos, e cria preços de raça novos na mesma data com o mesmo percentual; preços próprios não mudam e aparecem listados na tela. "Valor por serviço" = criar o reajuste com 0% e editar os valores na tabela nova. A primeira tabela também nasce pelo reajuste (0%, qualquer data); depois disso a data de início tem de ser no futuro. Na grade, o valor grava ao sair do campo e campo vazio = sem preço. Serviço novo pode nascer com comissão ligada, com o mesmo nome do serviço. A comissão G (sem serviço) não aparece nesta tela.
+Alternativa: reajuste com tela própria de valor por serviço antes de criar.
+Se estiver errado: regra em supabase/migrations/20261203000008_reajuste.sql (nova migration para mudar) e tela em web/src/paginas/Precos.tsx.
+Arquivos: supabase/migrations/20261203000008_reajuste.sql, web/src/paginas/Precos.tsx, web/src/componentes/PrecosCliente.tsx
+Situação: aguardando Thábata
+
 ## D-007 · B · 2026-12-03 · T07 Pets na ficha do cliente
 Dúvida: detalhes da tela de pets que os requisitos não fixam.
 Escolhi: pets só podem ser cadastrados depois de salvar o cliente; o porte é sugerido pela raça (aviso "Sugerido pela raça") e de novo ao trocar a raça; raça sem porte-padrão (SRD) mantém o porte atual; pet novo começa sem porte, que é obrigatório; nascimento no futuro é recusado; a raça só aparece depois da espécie e é limpa se a espécie mudar; comissões marcadas por padrão aparecem só com o nome (sem valor). Espécie e raça novas não são criadas nesta tela (ficam para a tela de preços e raças, T08). Salvar o pet e as comissões padrão são duas gravações separadas: se a segunda falhar, o pet fica salvo e a tela mostra o erro.

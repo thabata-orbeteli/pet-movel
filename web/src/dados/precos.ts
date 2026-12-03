@@ -1,0 +1,117 @@
+import { supabase } from '../lib/supabase'
+import type { Porte } from '../lib/precos'
+import { mensagemErro } from './clientes'
+
+function banco() {
+  if (!supabase) throw new Error('O sistema ainda não está ligado ao banco.')
+  return supabase
+}
+function ok<T>(r: { data: T | null; error: { code?: string; message?: string } | null }): T {
+  if (r.error) throw new Error(mensagemErro(r.error))
+  return r.data as T
+}
+
+export type Servico = { id: string; nome: string; descricao: string | null; ordem: number; ativo: boolean }
+export type TabelaPreco = { id: string; nome: string; vigencia_inicio: string }
+export type PrecoServico = { id: string; servico_id: string; especie_id: string; porte: Porte; valor: number }
+export type TipoComissao = { id: string; nome: string; valor: number; servico_id: string | null; ativo: boolean }
+export type Especie = { id: string; nome: string }
+export type Raca = { id: string; especie_id: string; nome: string; porte_padrao: Porte | null; ativa: boolean }
+export type PrecoRaca = { id: string; raca_id: string; servico_id: string; valor: number; vigencia_inicio: string }
+export type PrecoProprio = {
+  id: string; servico_id: string; valor: number; cliente_id: string; pet_id: string | null
+  cliente: { nome: string }; pet: { nome: string } | null; servico: { nome: string }
+}
+
+export const listarServicos = async () =>
+  ok<Servico[]>(await banco().from('servico').select('id, nome, descricao, ordem, ativo').order('ordem').order('nome'))
+export const listarTabelas = async () =>
+  ok<TabelaPreco[]>(await banco().from('tabela_preco').select('id, nome, vigencia_inicio').order('vigencia_inicio'))
+export const listarEspecies = async () => ok<Especie[]>(await banco().from('especie').select('id, nome').order('nome'))
+export const listarRacas = async () =>
+  ok<Raca[]>(await banco().from('raca').select('id, especie_id, nome, porte_padrao, ativa').order('nome'))
+export const listarTiposComissao = async () =>
+  ok<TipoComissao[]>(await banco().from('tipo_comissao').select('id, nome, valor, servico_id, ativo').order('nome'))
+export const listarPrecosRaca = async () =>
+  ok<PrecoRaca[]>(
+    await banco().from('preco_raca').select('id, raca_id, servico_id, valor, vigencia_inicio').order('vigencia_inicio'),
+  )
+export const listarPrecosServico = async (tabelaId: string) =>
+  ok<PrecoServico[]>(
+    await banco().from('preco_servico').select('id, servico_id, especie_id, porte, valor').eq('tabela_preco_id', tabelaId),
+  )
+
+/** Grava (ou apaga, se vazio) um preço da tabela. */
+export async function salvarPrecoServico(
+  tabelaId: string, servicoId: string, especieId: string, porte: Porte, valor: number | null,
+) {
+  const chave = { tabela_preco_id: tabelaId, servico_id: servicoId, especie_id: especieId, porte }
+  if (valor == null) {
+    ok(await banco().from('preco_servico').delete().match(chave))
+  } else {
+    ok(await banco().from('preco_servico').upsert({ ...chave, valor }, { onConflict: 'tabela_preco_id,servico_id,especie_id,porte' }))
+  }
+}
+
+/** Serviço novo, com comissão ligada opcional (mesmo nome do serviço). */
+export async function criarServico(nome: string, descricao: string | null, comissao: number | null) {
+  const s = ok<{ id: string; ordem: number }>(
+    await banco().from('servico').insert({ nome, descricao, ordem: 99 }).select('id, ordem').single(),
+  )
+  if (comissao != null) {
+    ok(await banco().from('tipo_comissao').insert({ nome, valor: comissao, servico_id: s.id }))
+  }
+  return s.id
+}
+
+export async function mudarServico(id: string, campos: Partial<Pick<Servico, 'nome' | 'descricao' | 'ativo'>>) {
+  ok(await banco().from('servico').update(campos).eq('id', id))
+}
+
+export async function mudarComissao(id: string, valor: number) {
+  ok(await banco().from('tipo_comissao').update({ valor }).eq('id', id))
+}
+
+export async function mudarPorteRaca(id: string, porte: Porte | null) {
+  ok(await banco().from('raca').update({ porte_padrao: porte }).eq('id', id))
+}
+
+export async function criarRaca(especieId: string, nome: string, porte: Porte | null) {
+  ok(await banco().from('raca').insert({ especie_id: especieId, nome, porte_padrao: porte }))
+}
+
+export async function salvarPrecoRaca(racaId: string, servicoId: string, valor: number, inicio: string) {
+  ok(
+    await banco()
+      .from('preco_raca')
+      .upsert({ raca_id: racaId, servico_id: servicoId, valor, vigencia_inicio: inicio }, { onConflict: 'raca_id,servico_id,vigencia_inicio' }),
+  )
+}
+
+export async function apagarPrecoRaca(id: string) {
+  ok(await banco().from('preco_raca').delete().eq('id', id))
+}
+
+export async function criarReajuste(nome: string, inicio: string, percentual: number) {
+  return ok<string>(await banco().rpc('criar_reajuste', { p_nome: nome, p_inicio: inicio, p_percentual: percentual }))
+}
+
+export async function listarPrecosProprios(clienteId?: string) {
+  let q = banco()
+    .from('preco_cliente')
+    .select('id, servico_id, valor, cliente_id, pet_id, cliente(nome), pet(nome), servico(nome)')
+  if (clienteId) q = q.eq('cliente_id', clienteId)
+  return ok<PrecoProprio[]>((await q) as never)
+}
+
+export async function salvarPrecoProprio(clienteId: string, petId: string | null, servicoId: string, valor: number) {
+  ok(
+    await banco()
+      .from('preco_cliente')
+      .upsert({ cliente_id: clienteId, pet_id: petId, servico_id: servicoId, valor }, { onConflict: 'cliente_id,pet_id,servico_id' }),
+  )
+}
+
+export async function apagarPrecoProprio(id: string) {
+  ok(await banco().from('preco_cliente').delete().eq('id', id))
+}
