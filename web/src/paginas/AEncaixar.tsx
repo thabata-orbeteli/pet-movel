@@ -1,0 +1,378 @@
+import { useEffect, useState, type FormEvent } from 'react'
+import { Link } from 'react-router'
+import Botao from '../componentes/Botao'
+import { useCarregar } from '../componentes/Carregavel'
+import ListaBusca from '../componentes/ListaBusca'
+import {
+  cancelarPedido, criarPedido, encaixarFixo, encaixarUmaVez, listarPedidosAbertos, listarVans, type PedidoAberto,
+} from '../dados/encaixe'
+import { listarClientesAtivos, listarPetsCliente, listarServicosAtivos } from '../dados/planejamento'
+import {
+  DIAS_DA_SEMANA, FREQUENCIAS, QUINZENAS, SEMANAS_DO_MES, esperaLonga, proximoDiaDaSemana, rotuloEspera, validarEncaixe,
+  type EntradaEncaixe, type FrequenciaFixa, type Quinzena, type TipoEncaixe,
+} from '../lib/encaixe'
+import { HORARIOS_JANELA, formatarHora, localDoCliente } from '../lib/planejamento'
+import { formatarData } from '../lib/precos'
+import { hojeISO } from '../lib/prestadores'
+
+type Linha = { chave: number; pet: string | null; servico: string | null }
+let seq = 0
+
+const opcoesHora = (lista: string[]) => lista.map((h) => ({ valor: h, rotulo: formatarHora(h) }))
+
+// ---------------------------------------------------------------- novo pedido
+
+function NovoPedido({ onCriado }: { onCriado: () => void }) {
+  const clientes = useCarregar(listarClientesAtivos)
+  const [cliente, setCliente] = useState<string | null>(null)
+  const [texto, setTexto] = useState('')
+  const [erro, setErro] = useState<string | null>(null)
+  const [salvando, setSalvando] = useState(false)
+
+  async function enviar(e: FormEvent) {
+    e.preventDefault()
+    if (!cliente) return setErro('Escolha o cliente. O pedido precisa de um cliente cadastrado.')
+    if (!texto.trim()) return setErro('Escreva o que o cliente pediu.')
+    setSalvando(true)
+    setErro(null)
+    try {
+      await criarPedido(cliente, texto)
+      setCliente(null)
+      setTexto('')
+      onCriado()
+    } catch (x) {
+      setErro((x as Error).message)
+    } finally {
+      setSalvando(false)
+    }
+  }
+
+  return (
+    <form onSubmit={enviar} aria-label="Novo pedido" className="bg-white rounded-2xl border border-borda p-4 flex flex-col gap-3">
+      <h2 className="text-xl font-bold">Novo pedido</h2>
+      {(erro || clientes.erro) && <p role="alert" className="text-erro font-semibold">{erro ?? clientes.erro}</p>}
+      <ListaBusca
+        rotulo="Cliente"
+        obrigatorio
+        placeholder="Nome ou condomínio"
+        opcoes={(clientes.dados ?? []).map((c) => ({ valor: c.id, rotulo: c.nome, detalhe: localDoCliente(c) }))}
+        valor={cliente}
+        onChange={setCliente}
+      />
+      <div className="flex flex-col gap-1">
+        <label htmlFor="pedido-texto" className="font-semibold">O que o cliente pediu</label>
+        <input
+          id="pedido-texto"
+          className="campo"
+          placeholder="Ex.: quer vir quinzenal às sextas"
+          value={texto}
+          onChange={(e) => setTexto(e.target.value)}
+        />
+      </div>
+      <div className="flex justify-end">
+        <Botao type="submit" disabled={salvando}>{salvando ? 'Salvando…' : 'Anotar pedido'}</Botao>
+      </div>
+    </form>
+  )
+}
+
+// ---------------------------------------------------------------- encaixar
+
+function FormEncaixe({ pedido, onFeito, onFechar }: {
+  pedido: PedidoAberto
+  onFeito: (resultado: { tipo: TipoEncaixe; data: string }) => void
+  onFechar: () => void
+}) {
+  const hoje = hojeISO()
+  const vans = useCarregar(listarVans)
+  const servicos = useCarregar(listarServicosAtivos)
+  const [pets, setPets] = useState<{ id: string; nome: string; porte: string | null }[]>([])
+  const [tipo, setTipo] = useState<TipoEncaixe>('unica')
+  const [data, setData] = useState(hoje)
+  const [van, setVan] = useState<string | null>(null)
+  const [linhas, setLinhas] = useState<Linha[]>([{ chave: ++seq, pet: null, servico: null }])
+  const [inicio, setInicio] = useState<string | null>(null)
+  const [fim, setFim] = useState<string | null>(null)
+  const [frequencia, setFrequencia] = useState<FrequenciaFixa | null>(null)
+  const [quinzena, setQuinzena] = useState<Quinzena | null>(null)
+  const [semana, setSemana] = useState<number | null>(null)
+  const [diaSemana, setDiaSemana] = useState<number | null>(null)
+  const [posicao, setPosicao] = useState('')
+  const [erro, setErro] = useState<string | null>(null)
+  const [salvando, setSalvando] = useState(false)
+
+  // Uma linha por pet do cliente, com o primeiro serviço (o mais comum) já escolhido
+  useEffect(() => {
+    let vivo = true
+    listarPetsCliente(pedido.cliente_id).then(
+      (lista) => {
+        if (!vivo) return
+        setPets(lista)
+        const padrao = servicos.dados?.[0]?.id ?? null
+        setLinhas(lista.length ? lista.map((p) => ({ chave: ++seq, pet: p.id, servico: padrao })) : [{ chave: ++seq, pet: null, servico: null }])
+      },
+      (e: Error) => vivo && setErro(e.message),
+    )
+    return () => {
+      vivo = false
+    }
+  }, [pedido.cliente_id, servicos.dados])
+
+  const mudarLinha = (chave: number, campo: 'pet' | 'servico', v: string | null) =>
+    setLinhas((ls) => ls.map((l) => (l.chave === chave ? { ...l, [campo]: v } : l)))
+
+  function escolherDiaSemana(v: string | null) {
+    const n = v ? Number(v) : null
+    setDiaSemana(n)
+    // ajuda: leva a data de início para o primeiro dia da semana escolhido (o Carlos ainda pode mudar)
+    if (n) setData((d) => proximoDiaDaSemana(d < hoje ? hoje : d, n))
+  }
+
+  async function enviar(e: FormEvent) {
+    e.preventDefault()
+    const entrada: EntradaEncaixe = {
+      tipo, data, vanId: van, itens: linhas, janelaInicio: inicio, janelaFim: fim,
+      frequencia: tipo === 'fixo' ? frequencia : null,
+      quinzena: tipo === 'fixo' && frequencia === 'quinzenal' ? quinzena : null,
+      semanaDoMes: tipo === 'fixo' && frequencia === 'mensal' ? semana : null,
+      diaSemana: tipo === 'fixo' ? diaSemana : null,
+      posicao: posicao.trim() ? Number(posicao) : null,
+    }
+    const msg = validarEncaixe(entrada, hoje)
+    if (msg) return setErro(msg)
+    const itens = linhas.filter((l) => l.pet && l.servico).map((l) => ({ pet_id: l.pet!, servico_id: l.servico! }))
+    setSalvando(true)
+    setErro(null)
+    try {
+      if (tipo === 'unica') {
+        await encaixarUmaVez(pedido, { data, van_id: van!, janela_inicio: inicio, janela_fim: fim, itens })
+      } else {
+        await encaixarFixo(pedido, {
+          frequencia: frequencia!,
+          quinzena: entrada.quinzena,
+          semana_do_mes: entrada.semanaDoMes,
+          dia_semana: diaSemana!,
+          van_id: van!,
+          posicao: entrada.posicao ?? 99,
+          janela_inicio: inicio,
+          janela_fim: fim,
+          vigencia_inicio: data,
+          itens,
+        })
+      }
+      onFeito({ tipo, data })
+    } catch (x) {
+      setErro((x as Error).message)
+    } finally {
+      setSalvando(false)
+    }
+  }
+
+  return (
+    <form onSubmit={enviar} aria-label="Encaixar pedido" className="mt-3 border-t border-borda pt-3 flex flex-col gap-3">
+      {(erro || vans.erro || servicos.erro) && <p role="alert" className="text-erro font-semibold">{erro ?? vans.erro ?? servicos.erro}</p>}
+      <fieldset className="flex flex-wrap gap-2">
+        <legend className="font-semibold mb-1">Como encaixar</legend>
+        {([['unica', 'Só uma vez'], ['fixo', 'Fixo']] as const).map(([v, r]) => (
+          <label
+            key={v}
+            className={`min-h-11 px-4 rounded-xl border-2 inline-flex items-center gap-2 font-semibold cursor-pointer ${tipo === v ? 'border-amarelo bg-aviso' : 'border-borda bg-white'}`}
+          >
+            <input type="radio" name={`tipo-${pedido.id}`} checked={tipo === v} onChange={() => setTipo(v)} />
+            {r}
+          </label>
+        ))}
+      </fieldset>
+
+      {tipo === 'fixo' && (
+        <div className="grid sm:grid-cols-2 gap-3">
+          <ListaBusca
+            rotulo="Frequência"
+            obrigatorio
+            opcoes={FREQUENCIAS}
+            valor={frequencia}
+            onChange={(v) => setFrequencia(v as FrequenciaFixa | null)}
+          />
+          {frequencia === 'quinzenal' && (
+            <ListaBusca rotulo="Quinzena" obrigatorio opcoes={QUINZENAS} valor={quinzena} onChange={(v) => setQuinzena(v as Quinzena | null)} />
+          )}
+          {frequencia === 'mensal' && (
+            <ListaBusca
+              rotulo="Semana do mês"
+              obrigatorio
+              opcoes={SEMANAS_DO_MES.map((s) => ({ valor: String(s.valor), rotulo: s.rotulo }))}
+              valor={semana == null ? null : String(semana)}
+              onChange={(v) => setSemana(v == null ? null : Number(v))}
+            />
+          )}
+          <ListaBusca
+            rotulo="Dia da semana"
+            obrigatorio
+            opcoes={DIAS_DA_SEMANA.map((d) => ({ valor: String(d.valor), rotulo: d.rotulo }))}
+            valor={diaSemana == null ? null : String(diaSemana)}
+            onChange={escolherDiaSemana}
+          />
+        </div>
+      )}
+
+      <div className="grid sm:grid-cols-2 gap-3">
+        <div className="flex flex-col gap-1">
+          <label htmlFor={`data-${pedido.id}`} className="font-semibold">{tipo === 'fixo' ? 'A partir de' : 'Dia'}</label>
+          <input id={`data-${pedido.id}`} type="date" className="campo" min={hoje} value={data} onChange={(e) => setData(e.target.value)} />
+        </div>
+        <ListaBusca
+          rotulo="Van"
+          obrigatorio
+          opcoes={(vans.dados ?? []).map((v) => ({ valor: v.id, rotulo: v.nome }))}
+          valor={van}
+          onChange={setVan}
+        />
+        {tipo === 'fixo' && (
+          <div className="flex flex-col gap-1">
+            <label htmlFor={`pos-${pedido.id}`} className="font-semibold">Posição na lista (opcional)</label>
+            <input
+              id={`pos-${pedido.id}`}
+              type="number"
+              inputMode="numeric"
+              min={1}
+              className="campo"
+              placeholder="Em branco = no fim"
+              value={posicao}
+              onChange={(e) => setPosicao(e.target.value)}
+            />
+          </div>
+        )}
+      </div>
+
+      <fieldset className="flex flex-col gap-2">
+        <legend className="font-semibold">Pets e serviços</legend>
+        {pets.length === 0 && <p className="text-sm text-suave">Este cliente não tem pet ativo cadastrado.</p>}
+        {linhas.map((l, i) => (
+          <div key={l.chave} className="grid grid-cols-[1fr_1fr_auto] gap-2 items-end">
+            <ListaBusca
+              rotulo={`Pet ${i + 1}`}
+              opcoes={pets.map((p) => ({ valor: p.id, rotulo: p.porte ? `${p.nome} (${p.porte})` : p.nome }))}
+              valor={l.pet}
+              onChange={(v) => mudarLinha(l.chave, 'pet', v)}
+            />
+            <ListaBusca
+              rotulo={`Serviço ${i + 1}`}
+              opcoes={(servicos.dados ?? []).map((s) => ({ valor: s.id, rotulo: s.nome }))}
+              valor={l.servico}
+              onChange={(v) => mudarLinha(l.chave, 'servico', v)}
+            />
+            <Botao
+              variante="secundario"
+              aria-label={`Tirar a linha ${i + 1}`}
+              disabled={linhas.length === 1}
+              onClick={() => setLinhas((ls) => ls.filter((x) => x.chave !== l.chave))}
+            >
+              ×
+            </Botao>
+          </div>
+        ))}
+        <Botao variante="secundario" className="self-start" onClick={() => setLinhas((ls) => [...ls, { chave: ++seq, pet: null, servico: null }])}>
+          + Pet ou serviço
+        </Botao>
+      </fieldset>
+
+      <div className="grid grid-cols-2 gap-3 sm:max-w-md">
+        <ListaBusca rotulo="Janela: das (opcional)" opcoes={opcoesHora(HORARIOS_JANELA.slice(0, -1))} valor={inicio} onChange={setInicio} />
+        <ListaBusca rotulo="até" opcoes={opcoesHora(HORARIOS_JANELA.slice(1))} valor={fim} onChange={setFim} />
+      </div>
+
+      <div className="flex gap-2 justify-end">
+        <Botao variante="secundario" onClick={onFechar}>Voltar</Botao>
+        <Botao type="submit" disabled={salvando}>{salvando ? 'Salvando…' : tipo === 'fixo' ? 'Encaixar como fixo' : 'Encaixar'}</Botao>
+      </div>
+    </form>
+  )
+}
+
+// ---------------------------------------------------------------- página
+
+export default function AEncaixar() {
+  const pedidos = useCarregar(listarPedidosAbertos)
+  const [aberto, setAberto] = useState<string | null>(null)
+  const [aviso, setAviso] = useState<{ texto: string; dia?: string } | null>(null)
+  const [erro, setErro] = useState<string | null>(null)
+  const hoje = hojeISO()
+
+  async function cancelar(p: PedidoAberto) {
+    setErro(null)
+    try {
+      await cancelarPedido(p.id)
+      setAviso({ texto: `Pedido de ${p.cliente.nome} cancelado.` })
+      pedidos.recarregar()
+    } catch (x) {
+      setErro((x as Error).message)
+    }
+  }
+
+  function feito(p: PedidoAberto, r: { tipo: TipoEncaixe; data: string }) {
+    setAberto(null)
+    setAviso(
+      r.tipo === 'unica'
+        ? { texto: `${p.cliente.nome} encaixado em ${formatarData(r.data)}.`, dia: r.data }
+        : { texto: `${p.cliente.nome} agora é fixo, a partir de ${formatarData(r.data)}.` },
+    )
+    pedidos.recarregar()
+  }
+
+  const lista = pedidos.dados ?? []
+
+  return (
+    <main className="max-w-3xl w-full mx-auto p-4 flex flex-col gap-4">
+      <header>
+        <h1 className="text-2xl font-bold font-titulo uppercase tracking-wide">A encaixar</h1>
+        <p className="text-suave">Pedidos sem dia definido. O mais antigo fica em cima.</p>
+      </header>
+
+      {aviso && (
+        <p role="status" className="bg-[#e9f4ee] text-[#165d3a] rounded-xl px-4 py-2 font-semibold flex flex-wrap items-center gap-3">
+          {aviso.texto}
+          {aviso.dia && (
+            <Link to={`/admin?dia=${aviso.dia}`} className="min-h-11 inline-flex items-center underline">
+              Ver no planejamento
+            </Link>
+          )}
+        </p>
+      )}
+      {(erro || pedidos.erro) && <p role="alert" className="text-erro font-semibold">{erro ?? pedidos.erro}</p>}
+
+      <NovoPedido
+        onCriado={() => {
+          setAviso({ texto: 'Pedido anotado.' })
+          pedidos.recarregar()
+        }}
+      />
+
+      <section aria-label="Pedidos abertos" className="flex flex-col gap-3">
+        <h2 className="text-xl font-bold">Pedidos abertos{pedidos.dados ? ` · ${lista.length}` : ''}</h2>
+        {pedidos.carregando && <p className="text-suave">Carregando…</p>}
+        {pedidos.dados && lista.length === 0 && <p className="text-suave">Nenhum pedido esperando.</p>}
+        {lista.map((p) => (
+          <article key={p.id} aria-label={`Pedido de ${p.cliente.nome}`} className="bg-white rounded-xl border border-borda p-4">
+            <div className="flex flex-wrap justify-between gap-2 items-baseline">
+              <h3 className="font-semibold">{p.cliente.nome}</h3>
+              <span className={`text-sm font-semibold ${esperaLonga(p.data_pedido, hoje) ? 'text-erro' : 'text-suave'}`}>
+                {rotuloEspera(p.data_pedido, hoje)}
+              </span>
+            </div>
+            <p className="text-sm text-suave">{localDoCliente(p.cliente)}</p>
+            <p className="mt-1"><strong className="font-semibold">Pediu:</strong> {p.pedido}</p>
+            <p className="text-sm text-suave">Anotado em {formatarData(p.data_pedido)}</p>
+            {aberto === p.id ? (
+              <FormEncaixe pedido={p} onFeito={(r) => feito(p, r)} onFechar={() => setAberto(null)} />
+            ) : (
+              <div className="mt-2 flex gap-2">
+                <Botao className="flex-1" onClick={() => setAberto(p.id)}>Encaixar</Botao>
+                <Botao variante="secundario" onClick={() => cancelar(p)}>Cancelar pedido</Botao>
+              </div>
+            )}
+          </article>
+        ))}
+      </section>
+    </main>
+  )
+}

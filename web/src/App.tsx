@@ -1,6 +1,7 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { ProvedorSessao } from './auth/sessao'
 import { Inicio, LayoutAdmin, LayoutVan, Protegida } from './layout/Layouts'
+import AEncaixar from './paginas/AEncaixar'
 import ClienteEditar from './paginas/ClienteEditar'
 import Acessos from './paginas/Acessos'
 import Cadastros from './paginas/Cadastros'
@@ -21,6 +22,7 @@ export function Rotas() {
       <Route element={<Protegida perfil="admin" />}>
         <Route element={<LayoutAdmin />}>
           <Route path="/admin" element={<Planejamento />} />
+          <Route path="/admin/encaixar" element={<AEncaixar />} />
           <Route path="/admin/clientes" element={<Clientes />} />
           <Route path="/admin/clientes/novo" element={<ClienteEditar />} />
           <Route path="/admin/clientes/:id" element={<ClienteEditar />} />

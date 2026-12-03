@@ -2,17 +2,12 @@ import { useEffect, useState, type FormEvent } from 'react'
 import Botao from './Botao'
 import { useCarregar } from './Carregavel'
 import ListaBusca from './ListaBusca'
-import { criarAvulso, listarClientesAtivos, listarPetsCliente, listarServicosAtivos, type ClienteOpcao } from '../dados/planejamento'
-import { HORARIOS_JANELA, formatarHora, validarJanela, type Van } from '../lib/planejamento'
+import { criarAvulso, listarClientesAtivos, listarPetsCliente, listarServicosAtivos } from '../dados/planejamento'
+import { HORARIOS_JANELA, formatarHora, localDoCliente, validarJanela, type Van } from '../lib/planejamento'
 import { formatarData } from '../lib/precos'
 
 type Linha = { chave: number; pet: string | null; servico: string | null }
 let seq = 0
-
-function localCliente(c: ClienteOpcao): string {
-  if (c.condominio) return [c.condominio.nome, [c.torre, c.apto].filter(Boolean).join(' '), c.condominio.bairro].filter(Boolean).join(' · ')
-  return c.bairro ?? 'Casa'
-}
 
 /** Formulário do atendimento avulso: entra no fim da lista da van escolhida. */
 export default function AtendimentoAvulso({ data, vans, onCriado, onFechar }: {
@@ -88,7 +83,7 @@ export default function AtendimentoAvulso({ data, vans, onCriado, onFechar }: {
           rotulo="Cliente"
           obrigatorio
           placeholder="Nome ou condomínio"
-          opcoes={(clientes.dados ?? []).map((c) => ({ valor: c.id, rotulo: c.nome, detalhe: localCliente(c) }))}
+          opcoes={(clientes.dados ?? []).map((c) => ({ valor: c.id, rotulo: c.nome, detalhe: localDoCliente(c) }))}
           valor={cliente}
           onChange={setCliente}
         />

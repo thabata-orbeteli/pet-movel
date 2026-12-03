@@ -86,6 +86,8 @@ export type NovoAvulso = {
   janela_inicio: string | null
   janela_fim: string | null
   itens: { pet_id: string; servico_id: string }[]
+  /** Padrão 'manual'; o encaixe usa 'encaixe'. */
+  origem?: 'manual' | 'encaixe'
 }
 
 /** Atendimento avulso no fim da lista da van. */
@@ -94,9 +96,9 @@ export async function criarAvulso(n: NovoAvulso): Promise<string> {
   const ultimo = ok<{ ordem: number }[]>(
     await b.from('atendimento').select('ordem').eq('data', n.data).eq('van_id', n.van_id).order('ordem', { ascending: false }).limit(1),
   )
-  const { itens, ...campos } = n
+  const { itens, origem = 'manual', ...campos } = n
   const { id } = ok<{ id: string }>(
-    await b.from('atendimento').insert({ ...campos, origem: 'manual', ordem: (ultimo[0]?.ordem ?? 0) + 1 }).select('id').single(),
+    await b.from('atendimento').insert({ ...campos, origem, ordem: (ultimo[0]?.ordem ?? 0) + 1 }).select('id').single(),
   )
   // itens repetidos (mesmo pet e serviço) entram uma vez só
   const unicos = [...new Map(itens.map((i) => [`${i.pet_id}|${i.servico_id}`, i])).values()]

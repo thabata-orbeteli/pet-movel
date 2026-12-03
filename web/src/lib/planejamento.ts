@@ -334,3 +334,14 @@ export function avisosDoDia(e: EntradaAvisos): Aviso[] {
   }
   return avisos
 }
+
+/** Onde o cliente mora, para a lista suspensa: "Condomínio · torre apto · bairro", ou o bairro, ou "Casa". */
+export function localDoCliente(c: {
+  torre: string | null
+  apto: string | null
+  bairro: string | null
+  condominio: { nome: string; bairro: string | null } | null
+}): string {
+  if (c.condominio) return [c.condominio.nome, [c.torre, c.apto].filter(Boolean).join(' '), c.condominio.bairro].filter(Boolean).join(' · ')
+  return c.bairro ?? 'Casa'
+}

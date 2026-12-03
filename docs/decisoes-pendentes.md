@@ -41,6 +41,14 @@ Situação: aguardando Thábata
 
 ## Nível B
 
+## D-016 · B · 2026-12-03 · T14 A encaixar
+Dúvida: detalhes da tela "A encaixar".
+Escolhi: pedido = cliente + texto livre; lista do mais antigo para o mais novo, em vermelho depois de 5 dias de espera. "Encaixar" tem "Só uma vez" (data, van, janela opcional, pets e serviços; entra no fim da lista daquela van no dia) e "Fixo" (cria a posição-padrão a partir de uma data e já gera as próximas 8 semanas). "Cancelar pedido" não apaga, só marca cancelado. A tela de referência mostrava "Anotado por" e os pets do pedido: o banco não guarda isso no pedido (quem anotou está no registro de alterações); se quiser na tela, é uma coluna nova.
+Alternativa: guardar pets e autor no próprio pedido.
+Se estiver errado: regras em web/src/lib/encaixe.ts.
+Arquivos: web/src/lib/encaixe.ts, web/src/dados/encaixe.ts, web/src/paginas/AEncaixar.tsx
+Situação: aguardando Thábata
+
 ## D-015 · B · 2026-12-03 · T13 Planejamento do dia
 Dúvida: detalhes da tela de planejamento não descritos.
 Escolhi: dia na URL (`/admin?dia=AAAA-MM-DD`), setas, "Hoje" e escolher data; 3 colunas com a escala no topo (motorista só entre motoristas; banho e tosa entre banhistas e tosadores; escolher quem está em outra van tira de lá; trocar a pessoa pede nova confirmação da van). Arrastar (também no celular) ou ↑ ↓ e "Mover para" (vai para o fim da van escolhida). Cancelar só antes de começar; cancelado fica riscado no fim da coluna e pode ser reativado. Avisos: feriado nacional/estadual; municipal só se houver parada naquela cidade; escalado que marcou "não vem"; van com atendimentos sem motorista ou sem pessoa de banho e tosa. Cabeçalho da van: atendimentos, paradas e pets. Card em alerta (vermelho piscando) quando a van pede ajuda e não tocou nada depois. Avulso já vem com cada pet e o primeiro serviço (normalmente Banho). Ao abrir, a agenda das próximas 8 semanas é completada. Pendente para a etapa 3: alerta automático por tempo de espera (falta o campo de minutos na empresa) e o andamento "a caminho". Como as outras telas, foi testada com o banco simulado, não contra o Supabase.
