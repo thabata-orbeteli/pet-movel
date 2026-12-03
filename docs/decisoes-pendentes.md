@@ -121,6 +121,14 @@ Situação: aguardando Thábata
 
 ## Nível B
 
+## D-038 · B · 2026-12-03 · T29 Toques no celular da van
+Dúvida: como a equipe pula etapas e avisa o Carlos.
+Escolhi: um botão grande amarelo que muda de nome (No local → Iniciado → Finalizado → Entregue) e, enquanto o próximo for No local ou Iniciado, um botão menor "Pular para Finalizado". "Finalizado" abre a tela de finalização (serviços feitos marcados; T30 completa com serviço a mais, G e recado). "Avisar o Carlos" aparece só nas duas esperas, com o motivo já escrito ("cliente não trouxe o pet" / "cliente não veio buscar") — um toque só. O toque aparece na hora na lista, com "a enviar", mesmo sem sinal; um "No local" vale para a parada inteira.
+Alternativa: pedir o motivo digitado no "Avisar o Carlos".
+Se estiver errado: ajuste de tela.
+Arquivos: web/src/paginas/VanDia.tsx, web/src/lib/van.ts
+Situação: aguardando Thábata
+
 ## D-037 · B · 2026-12-03 · T28 Lista do dia no celular da van
 Dúvida: detalhes de tela da lista do dia.
 Escolhi: cada atendimento mostra parada, condomínio e nome (torre e apto), endereço com dois botões ("Waze" e "Maps"), horário (janela e restrição), recado do endereço, quem leva e busca (principal primeiro, com "dono(a)", "portaria"… e sem telefone), cada pet com raça, serviços e observações, e o andamento ("A fazer", "No local 09:05"…). Cancelado aparece riscado, só com o nome. No topo: "x de y finalizados", aviso "Sem sinal · mostrando a lista guardada às HH:MM" e quantas ações faltam enviar. A lista recarrega sozinha quando o Carlos muda algo e quando o sinal volta. Os botões de toque vêm na T29.

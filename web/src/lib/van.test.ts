@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { andamento, contatosDoCliente, endereco, janela, linkMaps, linkWaze, paradas, petsDoAtendimento, unidade,
+import { aplicarPendentes, esperaAtual, proximoToque, andamento, contatosDoCliente, endereco, janela, linkMaps, linkWaze, paradas, petsDoAtendimento, unidade,
   type AtendimentoVan, type ClienteVan } from './van'
 
 const cond = (id: string) => ({ id, nome: `Cond ${id}`, rua: 'Rua A', numero: '10', bairro: 'Centro', cidade: 'Santo André' })
@@ -55,5 +55,36 @@ describe('regras do app da van', () => {
     expect(andamento(at('A', 1, null, 'cancelado'))).toBe('Cancelado')
     expect(andamento(at('A', 1, null))).toBe('A fazer')
     expect(andamento({ ...at('A', 1, null), hora_no_local: '2026-12-03T12:05:00Z' })).toBe('No local 09:05')
+  })
+})
+
+describe('toques', () => {
+  it('próximo toque e esperas', () => {
+    const a = at('A', 1, null)
+    expect(proximoToque(a)).toBe('no_local')
+    expect(proximoToque({ ...a, hora_no_local: 'x' })).toBe('iniciado')
+    expect(esperaAtual({ ...a, hora_no_local: 'x' })).toBe('Cliente não trouxe o pet')
+    expect(proximoToque({ ...a, hora_iniciado: 'x' })).toBe('finalizado')
+    expect(esperaAtual({ ...a, hora_iniciado: 'x' })).toBeNull()
+    expect(proximoToque({ ...a, situacao: 'finalizado', hora_finalizado: 'x' })).toBe('entregue')
+    expect(esperaAtual({ ...a, situacao: 'finalizado', hora_finalizado: 'x' })).toBe('Cliente não veio buscar')
+    expect(proximoToque({ ...a, hora_entregue: 'x' })).toBeNull()
+    expect(proximoToque({ ...a, situacao: 'cancelado' })).toBeNull()
+  })
+
+  it('o que ainda não chegou ao banco aparece na lista; hora do banco não é trocada', () => {
+    const lista = [at('A', 1, 'X'), at('B', 2, 'X'), at('C', 3, null), { ...at('D', 4, null), hora_iniciado: 'banco' }]
+    const { atendimentos, aEnviar } = aplicarPendentes(lista, [
+      { funcao: 'registrar_evento', args: { p_atendimento: 'A', p_tipo: 'no_local', p_hora_celular: 'h1' } },
+      { funcao: 'registrar_evento', args: { p_atendimento: 'D', p_tipo: 'iniciado', p_hora_celular: 'h2' } },
+      { funcao: 'finalizar_atendimento', args: { p_atendimento: 'C', p_hora_celular: 'h3' } },
+    ])
+    expect(atendimentos.map((a) => [a.id, a.hora_no_local, a.hora_iniciado, a.situacao])).toEqual([
+      ['A', 'h1', null, 'em_andamento'], ['B', 'h1', null, 'em_andamento'],
+      ['C', null, null, 'finalizado'], ['D', null, 'banco', 'em_andamento'],
+    ])
+    expect(atendimentos[2].hora_finalizado).toBe('h3')
+    expect([...aEnviar].sort()).toEqual(['A', 'C', 'D'])
+    expect(lista[0].hora_no_local).toBeNull() // não muda a lista original
   })
 })

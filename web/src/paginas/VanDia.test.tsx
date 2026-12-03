@@ -1,12 +1,26 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as dados from '../dados/van'
+import { Fila, armazemMemoria } from '../lib/fila'
 import type { AtendimentoVan, ListaDia } from '../lib/van'
 import VanDia from './VanDia'
 
 vi.mock('../dados/van')
 vi.mock('../auth/sessao', () => ({ useSessao: () => ({ usuario: { id: 'u1', nome: 'VAN 01', perfil: 'van', van_id: 'v1' } }) }))
 const d = vi.mocked(dados)
+
+// fila de verdade, guardando na memória, com o celular sem sinal
+let fila: Fila
+vi.mock('../lib/fila', async (original) => ({ ...(await original<typeof import('../lib/fila')>()), filaDaVan: () => fila }))
+function filaSemSinal() {
+  return new Fila({
+    armazem: armazemMemoria(),
+    enviar: async () => { throw new TypeError('Failed to fetch') },
+    renovarSessao: async () => true,
+    usuarioAtual: async () => 'u1',
+  })
+}
 
 const cond = { id: 'k1', nome: 'Res. Atlântico', rua: 'Rua das Figueiras', numero: '88', bairro: 'Centro', cidade: 'Santo André' }
 function at(id: string, ordem: number, nome: string, extra: Partial<AtendimentoVan> = {}): AtendimentoVan {
@@ -45,6 +59,7 @@ function lista(extra: Partial<ListaDia> = {}): ListaDia {
 beforeEach(() => {
   vi.resetAllMocks()
   d.assinarDiaVan.mockReturnValue(() => {})
+  fila = filaSemSinal()
 })
 
 describe('App da van · lista do dia', () => {
@@ -106,5 +121,86 @@ describe('App da van · lista do dia', () => {
     render(<VanDia />)
     await screen.findByRole('article', { name: 'Atendimento de Bruno' })
     expect(d.assinarDiaVan).toHaveBeenCalledWith('v1', expect.any(String), expect.any(Function))
+  })
+})
+
+describe('App da van · toques', () => {
+  const enfileiradas = async () => (await fila.listar()).map((a) =>
+    a.funcao === 'registrar_evento' ? `${a.args.p_atendimento}:${a.args.p_tipo}` : `${a.args.p_atendimento}:finalizar`)
+
+  it('sequência No local → Iniciado → Finalizado → Entregue, cada toque com hora, guardado "a enviar" sem sinal', async () => {
+    const u = userEvent.setup()
+    d.carregarDiaVan.mockResolvedValue(lista())
+    render(<VanDia />)
+    const c = within(await screen.findByRole('article', { name: 'Atendimento de Márcia' }))
+    // Márcia já está finalizada: só falta Entregue
+    expect(c.getByRole('button', { name: 'Entregue' })).toBeInTheDocument()
+
+    const b = () => within(screen.getByRole('article', { name: 'Atendimento de Bruno' }))
+    await u.click(b().getByRole('button', { name: 'No local' }))
+    await waitFor(() => expect(b().getByRole('button', { name: 'Iniciado' })).toBeInTheDocument())
+    expect(b().getByText(/^No local \d{2}:\d{2}$/, { selector: 'span' })).toBeInTheDocument()
+    expect(b().getByText('a enviar')).toBeInTheDocument()
+    expect(screen.getByRole('status', { name: 'A enviar' })).toHaveTextContent('1 ação a enviar')
+
+    await u.click(b().getByRole('button', { name: 'Iniciado' }))
+    await waitFor(() => expect(b().getByRole('button', { name: 'Finalizado' })).toBeInTheDocument())
+    await u.click(b().getByRole('button', { name: 'Finalizado' }))
+    const dialogo = within(screen.getByRole('dialog', { name: 'Finalizar Bruno' }))
+    await u.click(dialogo.getByRole('button', { name: 'Confirmar Finalizado' }))
+    await waitFor(() => expect(b().getByRole('button', { name: 'Entregue' })).toBeInTheDocument())
+    await u.click(b().getByRole('button', { name: 'Entregue' }))
+    await waitFor(() => expect(b().queryByRole('button', { name: 'Entregue' })).not.toBeInTheDocument())
+
+    expect(await enfileiradas()).toEqual(['1:no_local', '1:iniciado', '1:finalizar', '1:entregue'])
+    const fin = (await fila.listar()).find((a) => a.funcao === 'finalizar_atendimento')!
+    expect(fin.args).toMatchObject({ p_id: fin.id, p_atendimento: '1', p_itens_feitos: ['i1', 'i2'] })
+    expect(fin.args.p_hora_celular).toBe(fin.hora)
+    expect(screen.getByRole('status', { name: 'A enviar' })).toHaveTextContent('4 ações a enviar')
+  })
+
+  it('pular direto para Finalizado (No local e Iniciado são opcionais)', async () => {
+    const u = userEvent.setup()
+    d.carregarDiaVan.mockResolvedValue(lista())
+    render(<VanDia />)
+    const b = within(await screen.findByRole('article', { name: 'Atendimento de Bruno' }))
+    await u.click(b.getByRole('button', { name: 'Pular para Finalizado' }))
+    const dialogo = within(screen.getByRole('dialog', { name: 'Finalizar Bruno' }))
+    await u.click(dialogo.getByRole('checkbox', { name: 'Luna · Tosa da raça' }))
+    await u.click(dialogo.getByRole('button', { name: 'Confirmar Finalizado' }))
+    await waitFor(async () => expect(await enfileiradas()).toEqual(['1:finalizar']))
+    expect((await fila.listar())[0].args.p_itens_feitos).toEqual(['i1'])
+    expect(within(screen.getByRole('article', { name: 'Atendimento de Bruno' })).getByRole('button', { name: 'Entregue' })).toBeInTheDocument()
+  })
+
+  it('parada com 2 clientes: um No local vale para os dois', async () => {
+    const u = userEvent.setup()
+    const l = lista()
+    l.atendimentos[1] = { ...l.atendimentos[1], situacao: 'agendado' } // Teresa no mesmo condomínio, logo depois
+    d.carregarDiaVan.mockResolvedValue(l)
+    render(<VanDia />)
+    const b = within(await screen.findByRole('article', { name: 'Atendimento de Bruno' }))
+    expect(b.getByText('Parada 1')).toBeInTheDocument()
+    expect(within(screen.getByRole('article', { name: 'Atendimento de Teresa' })).getByText('Parada 1')).toBeInTheDocument()
+    await u.click(b.getByRole('button', { name: 'No local' }))
+    await waitFor(() => expect(within(screen.getByRole('article', { name: 'Atendimento de Teresa' }))
+      .getByRole('button', { name: 'Iniciado' })).toBeInTheDocument())
+    expect(await enfileiradas()).toEqual(['1:no_local']) // um toque só; o banco aplica à parada
+  })
+
+  it('Avisar o Carlos aparece na espera depois do No local, com o motivo', async () => {
+    const u = userEvent.setup()
+    d.carregarDiaVan.mockResolvedValue(lista())
+    render(<VanDia />)
+    const b = () => within(screen.getByRole('article', { name: 'Atendimento de Bruno' }))
+    await screen.findByRole('article', { name: 'Atendimento de Bruno' })
+    expect(b().queryByRole('button', { name: /Avisar o Carlos/ })).not.toBeInTheDocument()
+    await u.click(b().getByRole('button', { name: 'No local' }))
+    await u.click(await screen.findByRole('button', { name: 'Avisar o Carlos (cliente não trouxe o pet)' }))
+    await waitFor(async () => expect(await enfileiradas()).toEqual(['1:no_local', '1:avisar_carlos']))
+    expect((await fila.listar())[1].args.p_dados).toEqual({ motivo: 'Cliente não trouxe o pet' })
+    // depois do Finalizado, a espera é para buscar
+    expect(within(screen.getByRole('article', { name: 'Atendimento de Márcia' }))
+      .getByRole('button', { name: 'Avisar o Carlos (cliente não veio buscar)' })).toBeInTheDocument()
   })
 })

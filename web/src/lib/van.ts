@@ -152,3 +152,66 @@ export function andamento(a: AtendimentoVan): string {
 export function hojeSP(agora = new Date()): string {
   return agora.toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' })
 }
+
+// ---------------------------------------------------------------- toques (T29)
+
+export type Toque = 'no_local' | 'iniciado' | 'finalizado' | 'entregue'
+
+export const NOME_TOQUE: Record<Toque, string> = {
+  no_local: 'No local', iniciado: 'Iniciado', finalizado: 'Finalizado', entregue: 'Entregue',
+}
+
+/** Próximo toque do botão único (nulo = acabou ou cancelado). */
+export function proximoToque(a: AtendimentoVan): Toque | null {
+  if (a.situacao === 'cancelado' || a.hora_entregue) return null
+  if (a.hora_finalizado || a.situacao === 'finalizado') return 'entregue'
+  if (a.hora_iniciado) return 'finalizado'
+  if (a.hora_no_local) return 'iniciado'
+  return 'no_local'
+}
+
+/** "Avisar o Carlos" aparece nas duas esperas, com o motivo de cada uma. */
+export function esperaAtual(a: AtendimentoVan): string | null {
+  if (a.situacao === 'cancelado' || a.hora_entregue) return null
+  if (a.hora_finalizado) return 'Cliente não veio buscar'
+  if (a.hora_no_local && !a.hora_iniciado) return 'Cliente não trouxe o pet'
+  return null
+}
+
+/** Ação ainda guardada no celular, como a tela precisa dela. */
+export type Pendente = { funcao: string; args: Record<string, unknown> }
+
+/**
+ * Mostra na lista o que a equipe já tocou e ainda não chegou ao banco (sem sinal): as horas do celular
+ * entram onde o banco ainda não tem hora; "No local" vale para a parada; finalizar marca como finalizado.
+ * Devolve também quais atendimentos têm algo a enviar.
+ */
+export function aplicarPendentes(lista: AtendimentoVan[], pendentes: Pendente[]): { atendimentos: AtendimentoVan[]; aEnviar: Set<string> } {
+  const porId = new Map(lista.map((a) => [a.id, { ...a }]))
+  const nParada = paradas(lista)
+  const aEnviar = new Set<string>()
+  for (const p of pendentes) {
+    const id = String(p.args.p_atendimento ?? '')
+    const a = porId.get(id)
+    if (!a) continue
+    aEnviar.add(id)
+    const hora = String(p.args.p_hora_celular ?? '')
+    if (p.funcao === 'finalizar_atendimento') {
+      a.hora_finalizado ??= hora
+      if (a.situacao !== 'cancelado') a.situacao = 'finalizado'
+      continue
+    }
+    if (p.funcao !== 'registrar_evento') continue
+    const tipo = p.args.p_tipo
+    const alvos = tipo === 'no_local' && nParada.has(id)
+      ? [...porId.values()].filter((x) => nParada.get(x.id) === nParada.get(id) && x.situacao !== 'cancelado')
+      : [a]
+    for (const x of alvos) {
+      if (tipo === 'no_local') x.hora_no_local ??= hora
+      if (tipo === 'iniciado') x.hora_iniciado ??= hora
+      if (tipo === 'entregue') x.hora_entregue ??= hora
+      if (tipo !== 'avisar_carlos' && x.situacao === 'agendado') x.situacao = 'em_andamento'
+    }
+  }
+  return { atendimentos: lista.map((a) => porId.get(a.id)!), aEnviar }
+}
