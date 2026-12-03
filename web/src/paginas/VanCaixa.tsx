@@ -14,7 +14,6 @@ import { formatarReais } from '../lib/formatos'
 import { horaCurta } from '../lib/van'
 
 const BOTAO = 'min-h-11 px-4 inline-flex items-center justify-center rounded-lg font-bold'
-const MSG_APOS_FECHAMENTO = 'O caixa do dia já tinha sido fechado pelo Carlos. O lançamento foi guardado e ele foi avisado.'
 type Form = 'gasto' | 'recebi' | 'vale' | null
 
 export default function VanCaixa() {
@@ -58,21 +57,8 @@ export default function VanCaixa() {
     const fila = filaDaVan()
     if (!fila) return
     const parar = fila.aoMudar(setPendentes)
-    const pararEntregas = fila.aoEntregar((acao, resposta) => {
-      if (acao.funcao === 'registrar_recebimento') {
-        const r = resposta as { resultado?: string; esperado?: number } | null
-        if (r?.resultado === 'diferente' && r.esperado !== undefined) {
-          setMensagem(`Valor diferente: esperado ${formatarReais(Number(r.esperado))}, recebido ${formatarReais(Number(acao.args.p_valor))}. O Carlos foi avisado.`)
-        } else if (r?.resultado === 'conferir') {
-          setMensagem('Recebimento guardado. O Carlos vai conferir o valor.')
-        } else if (r?.resultado === 'apos_fechamento') {
-          setMensagem(MSG_APOS_FECHAMENTO)
-        }
-      } else if (resposta === 'apos_fechamento') {
-        setMensagem(MSG_APOS_FECHAMENTO)
-      }
-      void carregar()
-    })
+    // respostas que a equipe precisa ver (valor diferente, caixa fechado…) ficam no topo do app (RespostasVan)
+    const pararEntregas = fila.aoEntregar(() => void carregar())
     void fila.listar().then(setPendentes)
     const desligar = fila.ligar()
     return () => { parar(); pararEntregas(); desligar() }

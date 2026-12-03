@@ -169,6 +169,14 @@ Situação: aguardando Thábata
 
 ## Nível B
 
+## D-051 · B · 2026-12-03 · R37 Avisos da van que não se perdem
+Dúvida: onde e como mostrar à equipe as respostas do banco que chegam depois (envio atrasado).
+Escolhi: uma faixa amarela no topo do app da van (em Hoje, Caixa e Ponto), uma mensagem por ação, guardada no celular até a equipe tocar "Ok". Entram: "Valor diferente: esperado R$ X, recebido R$ Y. O Carlos foi avisado." (só o total do recebimento, nunca preço por serviço), "Recebimento guardado. O Carlos vai conferir o valor.", "O caixa do dia já tinha sido fechado pelo Carlos. O lançamento foi guardado e ele foi avisado." (gasto, recebimento ou vale) e "Um toque não bateu com a agenda (atendimento mudado ou cancelado). Ficou guardado e o Carlos foi avisado." (toque ou finalização em conflito). A tela do Caixa deixou de mostrar a própria mensagem para não repetir.
+Alternativa: mostrar só na tela do Caixa; ou sumir sozinha depois de um tempo.
+Se estiver errado: textos e lugar mudam em `web/src/lib/respostasVan.ts` e `web/src/componentes/RespostasVan.tsx`.
+Arquivos: web/src/lib/respostasVan.ts, web/src/componentes/RespostasVan.tsx, web/src/layout/Layouts.tsx, web/src/paginas/VanCaixa.tsx
+Situação: aguardando Thábata
+
 ## D-048 · B · 2026-12-03 · R33 Ações não aceitas no celular
 Dúvida: como a equipe vê e resolve o que o banco recusou.
 Escolhi: bloco vermelho "Não aceitas" no topo de Hoje, Caixa e Ponto, com o tipo, a mensagem do banco e os botões "Tentar de novo" e "Descartar" (que pede "Confirmar descarte"; o texto lembra de falar com o Carlos antes). A ação recusada deixa de aparecer como feita: o cartão volta ao que o banco tem e ganha a marca "não aceito"; o saldo do caixa e o ponto não contam a recusada; "N ações a enviar" conta só as que ainda vão.

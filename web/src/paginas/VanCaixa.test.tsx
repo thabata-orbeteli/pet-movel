@@ -1,9 +1,11 @@
+import 'fake-indexeddb/auto'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as dados from '../dados/caixa'
 import { Fila, armazemMemoria, type Enviar } from '../lib/fila'
+import RespostasVan from '../componentes/RespostasVan'
 import VanCaixa from './VanCaixa'
 
 vi.mock('../dados/caixa')
@@ -87,7 +89,7 @@ describe('Caixa da van', () => {
     const u = userEvent.setup()
     fila = criarFila(async () => ({ data: { resultado: 'diferente', esperado: 120 }, error: null }))
     d.carregarCaixa.mockResolvedValue(base())
-    abrir('/van/caixa?recebi=a9')
+    render(<MemoryRouter initialEntries={['/van/caixa?recebi=a9']}><RespostasVan /><VanCaixa /></MemoryRouter>)
     const f = within(await screen.findByRole('region', { name: 'Recebi' }))
     await waitFor(() => expect(f.getByRole('combobox', { name: 'Cliente' })).toHaveValue('Márcia'))
     await u.type(f.getByLabelText('Valor recebido'), '100')

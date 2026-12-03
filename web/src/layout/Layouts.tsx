@@ -1,5 +1,6 @@
 import { NavLink, Navigate, Outlet } from 'react-router'
 import { useSessao } from '../auth/sessao'
+import RespostasVan from '../componentes/RespostasVan'
 import type { Perfil } from '../lib/login'
 import { rotaInicial } from '../lib/login'
 
@@ -83,6 +84,7 @@ export function LayoutVan() {
           ))}
         </nav>
       </header>
+      <RespostasVan />
       <Outlet />
     </div>
   )
