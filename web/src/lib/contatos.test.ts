@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ajustarPrincipais, contatoVazio, tornarPrincipal, validarCliente, type Contato } from './contatos'
+import { ajustarPrincipais, contatoVazio, faltaCompletar, tornarPrincipal, validarCliente, type Contato } from './contatos'
 
 const contato = (chave: string, extra: Partial<Contato>): Contato => ({
   ...contatoVazio(chave), nome: chave, whatsapp: '+5511999990000', ...extra,
@@ -56,5 +56,39 @@ describe('validarCliente', () => {
     const r = validarCliente(base, [contato('Bia', { whatsapp: '119', paga: true })])
     expect(r).toContain('Bia: WhatsApp incompleto.')
     expect(r).toContain('Ninguém tem o papel "Leva e busca".')
+  })
+})
+
+describe('validarCliente com pendência da migração', () => {
+  const casa = { nome: 'Bruno', tipo: 'casa' as const, condominio_id: null, rua: '' }
+  const em_branco = contatoVazio('x')
+  const pend = { endereco: true, contatos: true }
+
+  it('cliente novo continua exigindo CEP e contato', () => {
+    const erros = validarCliente({ ...casa, cep: '' }, [em_branco])
+    expect(erros).toContain('Informe o CEP (8 números).')
+    expect(erros).toContain('Contato 1: informe o nome.')
+  })
+
+  it('migrado pode salvar sem CEP e sem contato', () => {
+    expect(validarCliente({ ...casa, cep: '' }, [em_branco], pend)).toEqual([])
+  })
+
+  it('migrado: o que foi preenchido precisa ser válido', () => {
+    expect(validarCliente({ ...casa, cep: '0901' }, [em_branco], pend)).toEqual(['CEP incompleto (8 números).'])
+    const parcial = { ...em_branco, nome: 'Ana', whatsapp: null, paga: true }
+    expect(validarCliente({ ...casa, cep: '' }, [parcial], pend)).toEqual(['Ana: WhatsApp incompleto.'])
+  })
+
+  it('pendência só de endereço mantém a regra dos contatos', () => {
+    const erros = validarCliente({ ...casa, cep: '' }, [em_branco], { endereco: true, contatos: false })
+    expect(erros).toContain('Contato 1: informe o nome.')
+    expect(erros).not.toContain('Informe o CEP (8 números).')
+  })
+
+  it('lista o que falta completar', () => {
+    expect(faltaCompletar({ ...casa, cep: '' }, [em_branco], pend)).toEqual(['CEP do endereço', 'contato (nome, WhatsApp e papel)'])
+    expect(faltaCompletar({ ...casa, cep: '09010000' }, [contato('a', { paga: true })], pend)).toEqual([])
+    expect(faltaCompletar({ ...casa, cep: '' }, [em_branco])).toEqual([])
   })
 })

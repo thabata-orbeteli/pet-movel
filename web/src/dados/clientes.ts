@@ -1,4 +1,5 @@
 import { supabase } from '../lib/supabase'
+import { mensagemErro } from '../lib/erros'
 import type { Contato, QuemE } from '../lib/contatos'
 
 function banco() {
@@ -6,14 +7,7 @@ function banco() {
   return supabase
 }
 
-/** Mensagem em português para erros do banco. */
-export function mensagemErro(e: { code?: string; message?: string } | null): string {
-  if (!e) return 'Erro desconhecido.'
-  if (e.code === '23505') return 'Já existe um cadastro com esses dados.'
-  if (e.code === '23514') return 'Algum campo obrigatório ficou vazio ou num formato inválido (confira o CEP).'
-  if (e.code === '42501') return 'Você não tem permissão para isso.'
-  return e.message ?? 'Erro ao salvar.'
-}
+export { mensagemErro }
 
 // ---------------------------------------------------------------- condomínios
 export type Condominio = {
@@ -42,7 +36,7 @@ export async function salvarCondominio(c: Omit<Condominio, 'id' | 'completar_end
     ? banco().from('condominio').update(campos).eq('id', id).select('id').single()
     : banco().from('condominio').insert(campos).select('id').single()
   const { data, error } = await consulta
-  if (error) throw new Error(mensagemErro(error))
+  if (error) throw new Error(mensagemErro(error, 'endereco'))
   return (data as { id: string }).id
 }
 
@@ -57,16 +51,20 @@ export type ClienteResumo = {
   bairro: string | null
   ativo: boolean
   completar_endereco: boolean
+  /** true quando o cliente não tem nenhum contato cadastrado (veio da migração). */
+  sem_contato: boolean
   condominio: { nome: string; bairro: string | null } | null
 }
 
 export async function listarClientes(): Promise<ClienteResumo[]> {
   const { data, error } = await banco()
     .from('cliente')
-    .select('id, nome, torre, apto, bairro, ativo, completar_endereco, condominio(nome, bairro)')
+    .select('id, nome, torre, apto, bairro, ativo, completar_endereco, condominio(nome, bairro), contato(count)')
     .order('nome')
   if (error) throw new Error(mensagemErro(error))
-  return data as unknown as ClienteResumo[]
+  return (data as unknown as (Omit<ClienteResumo, 'sem_contato'> & { contato: { count: number }[] | null })[]).map(
+    ({ contato, ...c }) => ({ ...c, sem_contato: (contato?.[0]?.count ?? 0) === 0 }),
+  )
 }
 
 export type Cliente = {
@@ -85,6 +83,8 @@ export type Cliente = {
   forma_cobranca: FormaCobranca
   cliente_desde: string | null
   ativo: boolean
+  /** Só leitura: o banco liga e desliga sozinho (migrado sem CEP). */
+  completar_endereco?: boolean
 }
 
 type ContatoBanco = Omit<Contato, 'chave'> & { id: string; quem_e: QuemE | null }
@@ -94,7 +94,7 @@ export async function buscarCliente(id: string): Promise<{ cliente: Cliente; con
     .from('cliente')
     .select(
       `id, nome, condominio_id, torre, apto, cep, rua, numero, bairro, cidade, restricao_horario,
-       recado_equipe, forma_cobranca, cliente_desde, ativo,
+       recado_equipe, forma_cobranca, cliente_desde, ativo, completar_endereco,
        contato(id, nome, whatsapp, quem_e, paga, agenda, leva_busca, principal_paga, principal_agenda, principal_leva_busca, created_at)`,
     )
     .eq('id', id)
@@ -109,8 +109,9 @@ export async function buscarCliente(id: string): Promise<{ cliente: Cliente; con
 
 export async function salvarCliente(cliente: Cliente, contatos: Contato[]): Promise<string> {
   const lista = contatos.map(({ chave: _chave, ...c }) => c)
-  const { data, error } = await banco().rpc('salvar_cliente', { p_cliente: cliente, p_contatos: lista })
-  if (error) throw new Error(mensagemErro(error))
+  const { completar_endereco: _marca, ...campos } = cliente // a marca é do banco, não vai na gravação
+  const { data, error } = await banco().rpc('salvar_cliente', { p_cliente: campos, p_contatos: lista })
+  if (error) throw new Error(mensagemErro(error, 'endereco'))
   return data as string
 }
 

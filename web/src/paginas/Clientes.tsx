@@ -8,9 +8,11 @@ export default function Clientes() {
   const { dados, erro } = useCarregar(listarClientes)
   const [busca, setBusca] = useState('')
   const [inativos, setInativos] = useState(false)
+  const [soPendencia, setSoPendencia] = useState(false)
 
   const lista = (dados ?? [])
     .filter((c) => inativos || c.ativo)
+    .filter((c) => !soPendencia || c.completar_endereco || c.sem_contato)
     .filter((c) => normalizar(`${c.nome} ${descreverLocal(c)}`).includes(normalizar(busca)))
 
   return (
@@ -27,6 +29,10 @@ export default function Clientes() {
         <input type="checkbox" className="size-5" checked={inativos} onChange={(e) => setInativos(e.target.checked)} />
         Mostrar inativos
       </label>
+      <label className="flex items-center gap-2 min-h-11">
+        <input type="checkbox" className="size-5" checked={soPendencia} onChange={(e) => setSoPendencia(e.target.checked)} />
+        Só com pendência
+      </label>
       {erro && <p role="alert" className="text-erro">{erro}</p>}
       {!dados && !erro && <p className="text-suave">Carregando…</p>}
       <ul className="bg-white rounded-2xl border border-borda divide-y divide-borda">
@@ -36,6 +42,7 @@ export default function Clientes() {
               <span className="font-semibold">{c.nome}</span>
               {!c.ativo && <span className="ml-2 text-sm text-suave">(inativo)</span>}
               {c.completar_endereco && <span className="ml-2 text-sm text-erro">completar endereço</span>}
+              {c.sem_contato && <span className="ml-2 text-sm text-erro">sem contato</span>}
               <span className="block text-sm text-suave">{descreverLocal(c)}</span>
             </Link>
           </li>

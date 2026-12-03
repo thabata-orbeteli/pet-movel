@@ -71,21 +71,47 @@ export type DadosCliente = {
   rua: string
 }
 
-/** Erros que impedem salvar, em português, prontos para mostrar. */
-export function validarCliente(cliente: DadosCliente, contatos: Contato[]): string[] {
+/** Pendências de um cliente que veio da migração: o que já faltava quando a tela abriu. */
+export type Pendencias = { endereco: boolean; contatos: boolean }
+
+/** Contato que a pessoa não preencheu (nem nome, nem WhatsApp, nem papel). */
+export const contatoEmBranco = (c: Contato) =>
+  !c.nome.trim() && !c.whatsapp && !c.paga && !c.agenda && !c.leva_busca
+
+/** O que ainda falta completar num cliente migrado, para o aviso amarelo. Vazio = nada pendente. */
+export function faltaCompletar(cliente: DadosCliente, contatos: Contato[], pend?: Pendencias): string[] {
+  const falta: string[] = []
+  if (pend?.endereco && cliente.tipo === 'casa' && cliente.cep.length !== 8) falta.push('CEP do endereço')
+  if (pend?.contatos && contatos.every(contatoEmBranco)) falta.push('contato (nome, WhatsApp e papel)')
+  return falta
+}
+
+/**
+ * Erros que impedem salvar, em português, prontos para mostrar.
+ * Com `pend` (cliente existente que veio com pendência), CEP vazio e falta de contato não bloqueiam;
+ * o que for preenchido continua tendo que estar certo.
+ */
+export function validarCliente(cliente: DadosCliente, contatos: Contato[], pend?: Pendencias): string[] {
   const erros: string[] = []
   if (!cliente.nome.trim()) erros.push('Informe o nome do cliente.')
   if (cliente.tipo === 'condominio' && !cliente.condominio_id) erros.push('Escolha o condomínio.')
-  if (cliente.tipo === 'casa' && cliente.cep.length !== 8) erros.push('Informe o CEP (8 números).')
-  if (contatos.length === 0) erros.push('Cadastre pelo menos um contato.')
-  contatos.forEach((c, i) => {
+  if (cliente.tipo === 'casa' && cliente.cep.length !== 8) {
+    if (!pend?.endereco || cliente.cep.length > 0) {
+      erros.push(cliente.cep.length > 0 && pend?.endereco ? 'CEP incompleto (8 números).' : 'Informe o CEP (8 números).')
+    }
+  }
+  const usados = pend?.contatos ? contatos.filter((c) => !contatoEmBranco(c)) : contatos
+  if (usados.length === 0 && !pend?.contatos) erros.push('Cadastre pelo menos um contato.')
+  usados.forEach((c, i) => {
     const quem = c.nome.trim() || `Contato ${i + 1}`
     if (!c.nome.trim()) erros.push(`Contato ${i + 1}: informe o nome.`)
     if (!c.whatsapp || !whatsappParaBanco(c.whatsapp)) erros.push(`${quem}: WhatsApp incompleto.`)
     if (!c.paga && !c.agenda && !c.leva_busca) erros.push(`${quem}: marque pelo menos um papel.`)
   })
-  for (const { valor: p, rotulo } of PAPEIS) {
-    if (!contatos.some((c) => c[p])) erros.push(`Ninguém tem o papel "${rotulo}".`)
+  if (!pend?.contatos) {
+    for (const { valor: p, rotulo } of PAPEIS) {
+      if (!contatos.some((c) => c[p])) erros.push(`Ninguém tem o papel "${rotulo}".`)
+    }
   }
   return erros
 }

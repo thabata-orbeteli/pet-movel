@@ -26,12 +26,16 @@ export default function CondominioForm({ inicial, onSalvo, onCancelar }: Props) 
   async function enviar(e: FormEvent) {
     e.preventDefault()
     if (!c.nome.trim()) return setErro('Informe o nome do condomínio.')
-    if (c.cep.length !== 8) return setErro('Informe o CEP (8 números).')
+    // Condomínio migrado sem CEP pode ser salvo assim; se digitar CEP, tem que ser completo
+    const migrado = !!inicial?.id && !!inicial.completar_endereco
+    if (c.cep.length !== 8 && !(migrado && c.cep.length === 0)) {
+      return setErro(c.cep.length > 0 && migrado ? 'CEP incompleto (8 números).' : 'Informe o CEP (8 números).')
+    }
     setSalvando(true)
     try {
       const vazio = (t: string) => t.trim() || null
       const id = await salvarCondominio({
-        id: inicial?.id, nome: c.nome.trim(), cep: c.cep, rua: vazio(c.rua), numero: vazio(c.numero),
+        id: inicial?.id, nome: c.nome.trim(), cep: c.cep || null, rua: vazio(c.rua), numero: vazio(c.numero),
         bairro: vazio(c.bairro), cidade: vazio(c.cidade),
       })
       onSalvo(id)
@@ -48,6 +52,11 @@ export default function CondominioForm({ inicial, onSalvo, onCancelar }: Props) 
         Nome do condomínio
         <input className="campo" value={c.nome} onChange={muda('nome')} required />
       </label>
+      {!!inicial?.id && !!inicial.completar_endereco && c.cep.length !== 8 && (
+        <p role="status" className="rounded-xl bg-aviso border border-amarelo p-3 font-semibold">
+          Falta completar: CEP do condomínio. Dá para salvar assim e completar depois.
+        </p>
+      )}
       <CampoCep
         valor={c.cep}
         onChange={(cep) => setC((a) => ({ ...a, cep }))}

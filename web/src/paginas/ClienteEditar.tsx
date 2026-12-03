@@ -11,8 +11,8 @@ import ListaBusca from '../componentes/ListaBusca'
 import { buscarCliente, listarCondominios, salvarCliente, type Cliente } from '../dados/clientes'
 import { listarEspecies, listarPets, listarRacas, listarTiposComissao, type PetComComissoes } from '../dados/pets'
 import {
-  PAPEIS, QUEM_E, ajustarPrincipais, contatoVazio, tornarPrincipal, validarCliente,
-  type Contato, type Papel, type QuemE,
+  PAPEIS, QUEM_E, ajustarPrincipais, contatoEmBranco, contatoVazio, faltaCompletar, tornarPrincipal, validarCliente,
+  type Contato, type Papel, type Pendencias, type QuemE,
 } from '../lib/contatos'
 
 const clienteVazio: Cliente = {
@@ -102,14 +102,21 @@ export default function ClienteEditar() {
   const [novoCondominio, setNovoCondominio] = useState<string | null>(null)
   const [erros, setErros] = useState<string[]>([])
   const [salvando, setSalvando] = useState(false)
+  // Pendências com que o cliente existente chegou da migração (só vale para quem já está salvo)
+  const [pendencias, setPendencias] = useState<Pendencias | undefined>(undefined)
+
+  const aplicar = (c: Cliente, lista: Contato[]) => {
+    setCliente(c)
+    setTipo(c.condominio_id ? 'condominio' : 'casa')
+    setContatos(lista.length ? lista : [contatoVazio(novaChave())])
+    setPendencias({ endereco: !!c.completar_endereco, contatos: lista.length === 0 })
+  }
 
   useEffect(() => {
     if (!id) return
     buscarCliente(id).then(
       ({ cliente, contatos }) => {
-        setCliente(cliente)
-        setTipo(cliente.condominio_id ? 'condominio' : 'casa')
-        setContatos(contatos.length ? contatos : [contatoVazio(novaChave())])
+        aplicar(cliente, contatos)
         setCarregando(false)
       },
       (e: Error) => {
@@ -120,6 +127,8 @@ export default function ClienteEditar() {
   }, [id])
 
   const muda = <K extends keyof Cliente>(campo: K) => (v: Cliente[K]) => setCliente((c) => ({ ...c, [campo]: v }))
+  const dadosTela = { nome: cliente.nome, tipo, condominio_id: cliente.condominio_id, cep: cliente.cep ?? '', rua: cliente.rua ?? '' }
+  const falta = id ? faltaCompletar(dadosTela, contatos, pendencias) : []
   const condominio = condominios.dados?.find((c) => c.id === cliente.condominio_id)
 
   function mudaContato(chave: string, mudanca: Partial<Contato>) {
@@ -128,10 +137,7 @@ export default function ClienteEditar() {
 
   async function enviar(e: FormEvent) {
     e.preventDefault()
-    const encontrados = validarCliente(
-      { nome: cliente.nome, tipo, condominio_id: cliente.condominio_id, cep: cliente.cep ?? '', rua: cliente.rua ?? '' },
-      contatos,
-    )
+    const encontrados = validarCliente(dadosTela, contatos, pendencias)
     setErros(encontrados)
     if (encontrados.length) return
     setSalvando(true)
@@ -140,9 +146,15 @@ export default function ClienteEditar() {
         tipo === 'condominio'
           ? { ...cliente, cep: null, rua: null, numero: null, bairro: null, cidade: null }
           : { ...cliente, condominio_id: null, torre: null, apto: null }
-      const novoId = await salvarCliente({ ...dados, nome: dados.nome.trim() }, contatos)
+      // Cliente com pendência: contato em branco não vai; CEP vazio vai como nulo (já estava sem CEP)
+      const contatosEnviados = pendencias?.contatos ? contatos.filter((c) => !contatoEmBranco(c)) : contatos
+      const novoId = await salvarCliente({ ...dados, nome: dados.nome.trim(), cep: dados.cep || null }, contatosEnviados)
       navegar(`/admin/clientes/${novoId}`, { replace: true })
-      if (id) setErros([])
+      if (id) {
+        setErros([])
+        // recarrega: o banco pode ter tirado a marca "completar endereço"
+        buscarCliente(id).then(({ cliente, contatos }) => aplicar(cliente, contatos), () => {})
+      }
     } catch (x) {
       setErros([(x as Error).message])
     } finally {
@@ -312,6 +324,12 @@ export default function ClienteEditar() {
           </Botao>
         </section>
 
+        {falta.length > 0 && (
+          <div role="status" className="rounded-xl bg-aviso border border-amarelo p-3">
+            <p className="font-semibold">Falta completar: {falta.join('; ')}.</p>
+            <p className="text-sm text-suave">Dá para salvar assim e completar depois.</p>
+          </div>
+        )}
         {erros.length > 0 && (
           <div role="alert" className="rounded-xl bg-aviso p-3">
             <p className="font-semibold">Falta acertar:</p>

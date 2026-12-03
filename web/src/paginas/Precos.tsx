@@ -4,6 +4,7 @@ import Botao from '../componentes/Botao'
 import CampoDinheiro from '../componentes/CampoDinheiro'
 import { useCarregar } from '../componentes/Carregavel'
 import ListaBusca from '../componentes/ListaBusca'
+import TiposComissao from '../componentes/TiposComissao'
 import {
   apagarPrecoRaca, criarRaca, criarReajuste, criarServico, listarEspecies, listarPrecosProprios, listarPrecosRaca,
   listarPrecosServico, listarRacas, listarServicos, listarTabelas, listarTiposComissao, mudarComissao, mudarPorteRaca,
@@ -247,7 +248,7 @@ export default function Precos() {
         )}
         <p className="text-sm text-suave">
           O valor grava ao sair do campo. Campo vazio = sem preço nesta tabela. O porte G da tabela não tem relação com a
-          comissão G (cão muito grande, marcada pela equipe). Comissão sem serviço ligado (como a G) fica em Prestadores.
+          comissão G (cão muito grande, marcada pela equipe). Comissão sem serviço ligado (como a G) fica na seção Comissões, logo abaixo.
         </p>
         {novoServico ? (
           <form onSubmit={enviarServico} className="rounded-xl border-2 border-amarelo p-3 grid sm:grid-cols-3 gap-3 items-end" aria-label="Novo serviço">
@@ -271,6 +272,9 @@ export default function Precos() {
           </Botao>
         )}
       </section>
+
+      {/* ------------------------------------------------------------ comissões */}
+      <TiposComissao tipos={comissoes.dados ?? []} servicos={servicos.dados ?? []} onMudou={comissoes.recarregar} />
 
       {/* ------------------------------------------------------------ raças */}
       <section className="bg-white rounded-2xl border border-borda p-4 flex flex-col gap-3">

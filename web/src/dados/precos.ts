@@ -14,7 +14,9 @@ function ok<T>(r: { data: T | null; error: { code?: string; message?: string } |
 export type Servico = { id: string; nome: string; descricao: string | null; ordem: number; ativo: boolean }
 export type TabelaPreco = { id: string; nome: string; vigencia_inicio: string }
 export type PrecoServico = { id: string; servico_id: string; especie_id: string; porte: Porte; valor: number }
-export type TipoComissao = { id: string; nome: string; valor: number; servico_id: string | null; ativo: boolean }
+export type TipoComissao = {
+  id: string; nome: string; valor: number; servico_id: string | null; marcada_pela_equipe: boolean; ativo: boolean
+}
 export type Especie = { id: string; nome: string }
 export type Raca = { id: string; especie_id: string; nome: string; porte_padrao: Porte | null; ativa: boolean }
 export type PrecoRaca = { id: string; raca_id: string; servico_id: string; valor: number; vigencia_inicio: string }
@@ -31,7 +33,7 @@ export const listarEspecies = async () => ok<Especie[]>(await banco().from('espe
 export const listarRacas = async () =>
   ok<Raca[]>(await banco().from('raca').select('id, especie_id, nome, porte_padrao, ativa').order('nome'))
 export const listarTiposComissao = async () =>
-  ok<TipoComissao[]>(await banco().from('tipo_comissao').select('id, nome, valor, servico_id, ativo').order('nome'))
+  ok<TipoComissao[]>(await banco().from('tipo_comissao').select('id, nome, valor, servico_id, marcada_pela_equipe, ativo').order('nome'))
 export const listarPrecosRaca = async () =>
   ok<PrecoRaca[]>(
     await banco().from('preco_raca').select('id, raca_id, servico_id, valor, vigencia_inicio').order('vigencia_inicio'),
@@ -70,6 +72,21 @@ export async function mudarServico(id: string, campos: Partial<Pick<Servico, 'no
 
 export async function mudarComissao(id: string, valor: number) {
   ok(await banco().from('tipo_comissao').update({ valor }).eq('id', id))
+}
+
+export async function mudarTipoComissao(id: string, campos: Partial<Pick<TipoComissao, 'valor' | 'ativo'>>) {
+  ok(await banco().from('tipo_comissao').update(campos).eq('id', id))
+}
+
+/** Tipo de comissão novo. Sem serviço ligado, pode ser marcado pela equipe ao finalizar (como a G). */
+export async function criarTipoComissao(
+  nome: string, valor: number, servicoId: string | null, marcadaPelaEquipe: boolean,
+) {
+  ok(
+    await banco().from('tipo_comissao').insert({
+      nome, valor, servico_id: servicoId, marcada_pela_equipe: servicoId ? false : marcadaPelaEquipe,
+    }),
+  )
 }
 
 export async function mudarPorteRaca(id: string, porte: Porte | null) {

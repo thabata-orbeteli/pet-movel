@@ -33,6 +33,14 @@ Situação: aguardando Thábata
 
 ## Nível B
 
+## D-012 · B · 2026-12-03 · R05, R06, R11, R12 Correções de tela da revisão
+Dúvida: detalhes das correções.
+Escolhi: (R06) cliente que chega da migração com pendência (endereço a completar ou sem contatos) pode ser salvo mesmo incompleto, com aviso "Falta completar: …"; o que for preenchido precisa estar certo; cliente novo segue a regra completa. Lista de clientes com filtro "Só com pendência". (R05) seção "Comissões" na tela de preços: editar valor padrão de qualquer tipo (inclusive G) com botão "Gravar valor", criar tipo novo (com serviço ligado ou marcado pela equipe), desativar; sem renomear nem apagar. (R11) mensagens de erro sempre em português; o aviso de CEP só aparece nas telas de endereço. (R12) campos de valor se esvaziam depois de gravar.
+Alternativa: (R06) exigir completar tudo antes de qualquer mudança.
+Se estiver errado: regras em web/src/lib/contatos.ts, web/src/lib/erros.ts e web/src/componentes/TiposComissao.tsx.
+Arquivos: web/src/lib/contatos.ts, web/src/paginas/ClienteEditar.tsx, web/src/componentes/TiposComissao.tsx, web/src/lib/erros.ts, web/src/componentes/CampoDinheiro.tsx
+Situação: aguardando Thábata
+
 ## D-010 · B · 2026-12-03 · T10 Vans, feriados, categorias e acessos
 Dúvida: como criar logins e trocar senhas sem expor a chave de serviço, e detalhes das telas.
 Escolhi: Edge Function `acessos` (só administrador ativo da mesma empresa) cria login, troca senha e ativa/desativa. Trocar senha ou desativar encerra as sessões abertas daquele login (função `encerrar_sessoes`, que só a chave de serviço executa); desativar também bloqueia o login no Supabase. Ninguém desativa o próprio acesso. Senha mínima de 6 caracteres. Não há apagar login nem van (só desativar). O **primeiro** login de administrador tem de ser criado à mão no painel do Supabase (passo a passo vai em docs/publicacao.md, T10b). Feriados por ano, agrupados por mês; cidade só no municipal, com São Bernardo, Santo André e São Caetano prontos na lista. Categorias de gasto com subir/descer.

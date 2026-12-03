@@ -127,6 +127,28 @@ describe('CampoDinheiro', () => {
     expect(screen.getByLabelText('Valor')).toHaveValue('R$ 1.234,50')
   })
 
+  it('esvazia e reformata quando o valor muda de fora, sem atrapalhar a digitação', async () => {
+    const u = userEvent.setup()
+    function Pai() {
+      const [v, setV] = useState<number | null>(null)
+      return (
+        <>
+          <CampoDinheiro rotulo="Valor" valor={v} onChange={setV} />
+          <button type="button" onClick={() => setV(null)}>zerar</button>
+          <button type="button" onClick={() => setV(50)}>cinquenta</button>
+        </>
+      )
+    }
+    render(<Pai />)
+    const campo = screen.getByLabelText('Valor')
+    await u.type(campo, '1234,5')
+    expect(campo).toHaveValue('1234,5') // digitando: o eco do pai não mexe no texto
+    await u.click(screen.getByRole('button', { name: 'zerar' }))
+    expect(campo).toHaveValue('')
+    await u.click(screen.getByRole('button', { name: 'cinquenta' }))
+    expect(campo).toHaveValue('R$ 50,00')
+  })
+
   it('avisa valor inválido', async () => {
     const u = userEvent.setup()
     render(<CampoDinheiro rotulo="Valor" valor={null} onChange={() => {}} />)

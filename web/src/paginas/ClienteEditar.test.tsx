@@ -90,4 +90,44 @@ describe('ClienteEditar', () => {
     expect(screen.getByLabelText('WhatsApp')).toHaveValue('(11) 95555-0188')
     expect(screen.getByRole('radio', { name: 'No dia' })).toBeChecked()
   })
+
+  it('salva cliente migrado sem CEP e sem contatos, mostrando o aviso do que falta', async () => {
+    const u = userEvent.setup()
+    m.buscarCliente.mockResolvedValueOnce({
+      cliente: {
+        id: 'm1', nome: 'Carla', condominio_id: null, torre: null, apto: null, cep: null, rua: null,
+        numero: null, bairro: null, cidade: null, restricao_horario: null, recado_equipe: null,
+        forma_cobranca: 'plano', cliente_desde: null, ativo: true, completar_endereco: true,
+      },
+      contatos: [],
+    })
+    abrir('/admin/clientes/m1')
+    expect(await screen.findByRole('heading', { name: 'Carla' })).toBeInTheDocument()
+    expect(screen.getByText(/Falta completar: CEP do endereço; contato/)).toBeInTheDocument()
+    await u.type(screen.getByLabelText('Recado para a equipe'), 'portão azul')
+    await u.click(screen.getByRole('button', { name: 'Salvar cliente' }))
+
+    await waitFor(() => expect(m.salvarCliente).toHaveBeenCalled())
+    const [cliente, contatos] = m.salvarCliente.mock.calls[0]
+    expect(cliente).toMatchObject({ id: 'm1', cep: null, recado_equipe: 'portão azul' })
+    expect(contatos).toEqual([])
+  })
+
+  it('migrado com CEP digitado pela metade continua bloqueado', async () => {
+    const u = userEvent.setup()
+    m.buscarCliente.mockResolvedValueOnce({
+      cliente: {
+        id: 'm1', nome: 'Carla', condominio_id: null, torre: null, apto: null, cep: null, rua: null,
+        numero: null, bairro: null, cidade: null, restricao_horario: null, recado_equipe: null,
+        forma_cobranca: 'plano', cliente_desde: null, ativo: true, completar_endereco: true,
+      },
+      contatos: [],
+    })
+    abrir('/admin/clientes/m1')
+    await screen.findByRole('heading', { name: 'Carla' })
+    await u.type(screen.getByLabelText('CEP'), '0901')
+    await u.click(screen.getByRole('button', { name: 'Salvar cliente' }))
+    expect(await screen.findByText('CEP incompleto (8 números).')).toBeInTheDocument()
+    expect(m.salvarCliente).not.toHaveBeenCalled()
+  })
 })

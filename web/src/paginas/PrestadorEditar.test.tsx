@@ -35,8 +35,8 @@ beforeEach(() => {
   m.gravarDisponibilidade.mockResolvedValue()
   m.salvarComissoes.mockResolvedValue()
   p.listarTiposComissao.mockResolvedValue([
-    { id: 'ct', nome: 'Tosa da raça', valor: 25, servico_id: null, ativo: true },
-    { id: 'ch', nome: 'Hidratação', valor: 5, servico_id: null, ativo: true },
+    { id: 'ct', nome: 'Tosa da raça', valor: 25, servico_id: null, marcada_pela_equipe: false, ativo: true },
+    { id: 'ch', nome: 'Hidratação', valor: 5, servico_id: null, marcada_pela_equipe: false, ativo: true },
   ])
 })
 
