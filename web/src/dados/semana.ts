@@ -89,16 +89,23 @@ export async function definirComissao(comissao: string, prestador: string, valor
   ok(await banco().rpc('definir_comissao', { p_comissao: comissao, p_prestador: prestador, p_valor: valor }))
 }
 
-export async function lancarVale(prestador: string, data: string, valor: number, obs: string): Promise<void> {
-  ok(await banco().rpc('lancar_vale', { p_prestador: prestador, p_data: data, p_valor: valor, p_obs: obs || null }))
+/** A van onde o vale do Carlos entra no resultado (R55). */
+export async function lancarVale(prestador: string, data: string, valor: number, obs: string, van: string): Promise<void> {
+  ok(await banco().rpc('lancar_vale', { p_prestador: prestador, p_data: data, p_valor: valor, p_obs: obs || null, p_van: van }))
+}
+
+/** Vans ativas, para o Carlos escolher a van do vale e do extra (R55). */
+export async function listarVansAtivas(): Promise<{ id: string; nome: string }[]> {
+  return ok(await banco().from('van').select('id, nome').eq('ativa', true).order('nome')) as { id: string; nome: string }[]
 }
 
 export async function apagarVale(vale: string, motivo: string): Promise<void> {
   ok(await banco().rpc('apagar_vale', { p_vale: vale, p_motivo: motivo }))
 }
 
-export async function definirExtra(prestador: string, semana: string, valor: number, motivo: string): Promise<void> {
-  ok(await banco().rpc('definir_extra', { p_prestador: prestador, p_semana: semana, p_valor: valor, p_motivo: motivo }))
+/** `van`: onde o extra entra no resultado (R55); obrigatória quando há extra. */
+export async function definirExtra(prestador: string, semana: string, valor: number, motivo: string, van: string | null): Promise<void> {
+  ok(await banco().rpc('definir_extra', { p_prestador: prestador, p_semana: semana, p_valor: valor, p_motivo: motivo, p_van: van }))
 }
 
 /** `total`: o total que a tela mostrou; o banco recusa se mudou. */

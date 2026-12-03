@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import Botao from '../componentes/Botao'
+import { useCarregar } from '../componentes/Carregavel'
 import CampoDinheiro from '../componentes/CampoDinheiro'
 import EnvioExtratos from '../componentes/EnvioExtratos'
 import ListaBusca from '../componentes/ListaBusca'
 import {
-  apagarVale, carregarSemana, definirComissao, definirExtra, desmarcarPago, lancarVale, marcarPago, marcarTodosPagos,
+  apagarVale, carregarSemana, definirComissao, definirExtra, desmarcarPago, lancarVale, listarVansAtivas, marcarPago, marcarTodosPagos,
   type ComissaoSemana, type DadosSemana, type PessoaBanhoTosa, type ResultadoTodos, type ValeSemana,
 } from '../dados/semana'
 import { formatarReais } from '../lib/formatos'
@@ -31,20 +32,28 @@ const RECARREGAR_MS = 60_000
 
 type Pessoa = Pick<LinhaSemana, 'prestador_id' | 'nome'>
 
+/** Van onde o vale ou o extra entra no resultado do mês (R55): lista suspensa com busca. */
+function CampoVan({ valor, onChange }: { valor: string | null; onChange: (v: string | null) => void }) {
+  const { dados: vans } = useCarregar(listarVansAtivas)
+  return <ListaBusca rotulo="Van" opcoes={(vans ?? []).map((v) => ({ valor: v.id, rotulo: v.nome }))} valor={valor} onChange={onChange} />
+}
+
 function FormExtra({ linha, aoSalvar, aoVoltar, semana }: {
   linha: Pessoa & Partial<Pick<LinhaSemana, 'extra' | 'motivo_extra'>>; semana: string; aoSalvar: () => void; aoVoltar: () => void
 }) {
   const [valor, setValor] = useState<number | null>(linha.extra || null)
   const [motivo, setMotivo] = useState(linha.motivo_extra ?? '')
+  const [van, setVan] = useState<string | null>(null)
   const [erro, setErro] = useState<string | null>(null)
   const [salvando, setSalvando] = useState(false)
   async function salvar() {
     const v = valor ?? 0
     if (v > 0 && !motivo.trim()) { setErro('Diga o motivo do extra.'); return }
+    if (v > 0 && !van) { setErro('Escolha a van do extra.'); return }
     setErro(null)
     setSalvando(true)
     try {
-      await definirExtra(linha.prestador_id, semana, v, motivo.trim())
+      await definirExtra(linha.prestador_id, semana, v, motivo.trim(), v > 0 ? van : null)
     } catch (e) {
       setErro((e as Error).message)
       setSalvando(false)
@@ -59,6 +68,7 @@ function FormExtra({ linha, aoSalvar, aoVoltar, semana }: {
         <span className="font-semibold">Motivo</span>
         <input className="campo" value={motivo} maxLength={300} onChange={(e) => setMotivo(e.target.value)} />
       </label>
+      <CampoVan valor={van} onChange={setVan} />
       <p className="text-sm text-suave">Para tirar o extra, deixe o valor vazio. Desconto é lançado como vale.</p>
       {erro && <p role="alert" className="text-erro font-semibold">{erro}</p>}
       <div className="flex gap-2">
@@ -171,15 +181,17 @@ function FormVale({ linha, de, ate, aoSalvar, aoVoltar }: {
   const [data, setData] = useState(max)
   const [valor, setValor] = useState<number | null>(null)
   const [obs, setObs] = useState('')
+  const [van, setVan] = useState<string | null>(null)
   const [erro, setErro] = useState<string | null>(null)
   const [salvando, setSalvando] = useState(false)
   async function salvar() {
     if (!valor || valor <= 0) { setErro('Diga o valor do vale.'); return }
     if (!data || data < de || data > max) { setErro('Escolha um dia desta semana, até hoje.'); return }
+    if (!van) { setErro('Escolha a van do vale.'); return }
     setErro(null)
     setSalvando(true)
     try {
-      await lancarVale(linha.prestador_id, data, valor, obs.trim())
+      await lancarVale(linha.prestador_id, data, valor, obs.trim(), van)
     } catch (e) {
       setErro((e as Error).message)
       setSalvando(false)
@@ -200,6 +212,7 @@ function FormVale({ linha, de, ate, aoSalvar, aoVoltar }: {
         <span className="font-semibold">Observação</span>
         <input className="campo" value={obs} maxLength={300} onChange={(e) => setObs(e.target.value)} />
       </label>
+      <CampoVan valor={van} onChange={setVan} />
       {erro && <p role="alert" className="text-erro font-semibold">{erro}</p>}
       <div className="flex gap-2">
         <Botao disabled={salvando} onClick={() => void salvar()}>Lançar vale</Botao>

@@ -6,6 +6,20 @@ Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. 
 
 ## Nível A
 
+## D-089 · A · 2026-12-03 · R55 Prestadores por van sem proporção (sua resposta na D-080.3)
+Dúvida: como levar cada parte do pagamento para "a van onde aconteceu" com o que o banco guarda.
+Escolhi:
+1. Diária e horas → van da escala do dia (sem escala, a do ponto com entrada). Comissões → van do atendimento. Vale do caixa → van do caixa. Vale do Carlos e extra → van que o Carlos escolhe (lista suspensa obrigatória na tela; o ajuste manual da semana usa a mesma van do extra).
+2. Vales e extras lançados antes disso (sem van) e dia sem van nenhuma → "van da semana" da pessoa (a mais frequente; nenhuma: a primeira van ativa).
+3. Ajuste de semana já paga → vai para as vans cuja diferença (refeito agora − o que foi pago) tem o mesmo sinal do ajuste, na proporção (ex.: comissão nova na Van 1 → Van 1; vale lançado depois na Van 2 → Van 2).
+4. A repartição por van é **congelada no "Pago"**, junto com os valores: o resultado de um mês já apurado não muda com correção posterior (ela entra como ajuste na semana aberta). Semanas pagas antes desta mudança são repartidas com os dados de hoje.
+5. Centavo do arredondamento na primeira van em ordem de nome; soma das vans = total pago.
+Revisão independente aplicada (ajuste com sinais trocados multiplicava valores; mês apurado mudava; total vazio; van do extra não limpava).
+Alternativa: guardar a van em cada linha do detalhe do dia; ajuste sempre na van da semana.
+Se estiver errado: migration nova em `priv.repartir_semana`; as semanas já pagas guardam a repartição antiga.
+Arquivos: `supabase/migrations/20261203000060_prestadores_van_sem_proporcao.sql`, `supabase/tests/database/053_faturamento_prestadores_van.test.sql`, `web/src/paginas/PagamentoSemanal.tsx`, `web/src/dados/semana.ts`
+Situação: aguardando Thábata
+
 ## D-088 · A · 2026-12-03 · R54 Limites da van (sua resposta na D-078)
 Dúvida: detalhes que a resposta não diz.
 Escolhi:

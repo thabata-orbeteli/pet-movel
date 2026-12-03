@@ -4,7 +4,7 @@ set client_min_messages = warning;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(13);
+select plan(16);
 set constraints all immediate;
 
 insert into auth.users (id, email) values
@@ -86,48 +86,92 @@ insert into prestador (id, empresa_id, nome, funcao, forma_pagamento)
 select ('f1000000-0000-0000-0000-00000000000' || n)::uuid, emp, nome, funcao::funcao_prestador, 'diaria'
 from _v, (values (1, 'Banhista Um', 'banhista'), (2, 'Tosador Dois', 'tosador'), (3, 'Motorista Três', 'motorista')) x(n, nome, funcao);
 
-create function pg_temp.pagar(p_n int, p_semana date, p_total numeric) returns void language sql as $$
-  insert into semana_pagamento (empresa_id, prestador_id, semana, pago_em, pago_por, congelado)
+create function pg_temp.pagar(p_n int, p_semana date, p_congelado jsonb, p_van uuid default null) returns void language sql as $$
+  insert into semana_pagamento (empresa_id, prestador_id, semana, pago_em, pago_por, congelado, van_id)
   values ('00000000-0000-0000-0000-000000000001', ('f1000000-0000-0000-0000-00000000000' || p_n)::uuid, p_semana,
-          now(), 'a0000000-0000-0000-0000-000000000001', jsonb_build_object('total', p_total))
+          now(), 'a0000000-0000-0000-0000-000000000001', p_congelado, p_van)
 $$;
+create function pg_temp.dia(p_data text, p_diaria numeric, p_comissoes numeric default 0, p_vales numeric default 0) returns jsonb
+language sql as $$ select jsonb_build_object('data', p_data, 'diaria', p_diaria, 'valor_horas', 0, 'comissoes', p_comissoes, 'vales', p_vales) $$;
 
--- Tosador: semana de 29/11 a 05/12, um dia em cada van → 100 em três (centavo na Van 1)
+-- R55: cada parte na van onde aconteceu (sem proporção de dias)
+-- Tosador, semana de 29/11 a 05/12: escala Van 1 (01/12), Van 2 (02/12), Van 3 (03/12).
+--   02/12: comissões pagas R$ 10; hoje as comissões do dia são 10 num atendimento da Van 1 e 20 num da Van 2 → 1/3 e 2/3.
+--   03/12: vale de R$ 20 lançado pelo Carlos na Van 2. Extra R$ 15 na Van 3 (escolhida pelo Carlos).
 insert into escala (empresa_id, data, van_id, prestador_id, funcao)
 select emp, '2026-12-01'::date, van1, 'f1000000-0000-0000-0000-000000000002'::uuid, 'tosador'::funcao_prestador from _v union all
 select emp, '2026-12-02', van2, 'f1000000-0000-0000-0000-000000000002', 'tosador' from _v union all
 select emp, '2026-12-03', van3, 'f1000000-0000-0000-0000-000000000002', 'tosador' from _v;
-select pg_temp.pagar(2, '2026-11-30', 100);
--- Motorista: semana de 06/12 a 12/12, sem escala, ponto na Van 3
+insert into atendimento (id, empresa_id, data, van_id, cliente_id, situacao, hora_finalizado)
+select 'a1000000-0000-0000-0000-000000000008', emp, '2026-12-02', van2, 'c1000000-0000-0000-0000-000000000001', 'finalizado', now() from _v;
+insert into comissao (empresa_id, atendimento_id, pet_id, tipo_comissao_id, prestador_id, valor)
+select emp, a, 'be000000-0000-0000-0000-000000000001', (select id from tipo_comissao order by nome limit 1),
+       'f1000000-0000-0000-0000-000000000002', v
+from _v, (values ('a1000000-0000-0000-0000-000000000001'::uuid, 10::numeric), ('a1000000-0000-0000-0000-000000000008', 20)) x(a, v);
+insert into vale (empresa_id, prestador_id, data, valor, origem, van_id)
+select emp, 'f1000000-0000-0000-0000-000000000002', '2026-12-03', 20, 'carlos', van2 from _v;
+select pg_temp.pagar(2, '2026-11-30', jsonb_build_object('total', 305, 'extra', 15, 'ajuste', 0,
+  'dias', jsonb_build_array(pg_temp.dia('2026-12-01', 100), pg_temp.dia('2026-12-02', 100, 10), pg_temp.dia('2026-12-03', 100, 0, 20))),
+  van3) from _v;
+-- Motorista, semana de 06/12 a 12/12: sem escala, ponto na Van 3 (o ponto sem entrada na Van 1 não conta)
 insert into ponto (empresa_id, prestador_id, data, van_id, entrada)
 select emp, 'f1000000-0000-0000-0000-000000000003', d, van3, (d + time '09:00') at time zone 'America/Sao_Paulo'
 from _v, unnest(array['2026-12-08'::date, '2026-12-09']) d;
--- ponto sem marcação em outra van não conta como dia
 insert into ponto (empresa_id, prestador_id, data, van_id)
 select emp, 'f1000000-0000-0000-0000-000000000003', '2026-12-10', van1 from _v;
-select pg_temp.pagar(3, '2026-12-07', 210.50);
+select pg_temp.pagar(3, '2026-12-07', jsonb_build_object('total', 210.50,
+  'dias', jsonb_build_array(pg_temp.dia('2026-12-08', 105.25), pg_temp.dia('2026-12-09', 105.25), pg_temp.dia('2026-12-10', 0))));
+-- Banhista: semana de 29/11 paga com 0; depois sai uma comissão de R$ 25 no atendimento da Van 1 de 02/12, que vira
+-- ajuste na semana de 06/12 → o ajuste vai para a Van 1 (van do dia corrigido)
+select pg_temp.pagar(1, '2026-11-30', jsonb_build_object('total', 0, 'dias', '[]'::jsonb));
+insert into comissao (empresa_id, atendimento_id, pet_id, tipo_comissao_id, prestador_id, valor)
+select emp, 'a1000000-0000-0000-0000-000000000001', 'be000000-0000-0000-0000-000000000001',
+       (select id from tipo_comissao order by nome offset 1 limit 1), 'f1000000-0000-0000-0000-000000000001', 25 from _v;
+select pg_temp.pagar(1, '2026-12-07', jsonb_build_object('total', 25, 'ajuste_auto', 25,
+  'ajuste_semanas', jsonb_build_array(jsonb_build_object('semana', '2026-11-30', 'valor', 25)), 'dias', '[]'::jsonb));
 -- Tosador: semana de 13/12 a 19/12 com extra, mas não paga → fora
 insert into semana_pagamento (empresa_id, prestador_id, semana, extra, motivo_extra)
 select emp, 'f1000000-0000-0000-0000-000000000002', '2026-12-14', 50, 'cobriu folga' from _v;
 -- Banhista: semana de 27/12/2026 a 02/01/2027 (paga no sábado 02/01), escala na Van 2 → janeiro
 insert into escala (empresa_id, data, van_id, prestador_id, funcao)
 select emp, '2026-12-29', van2, 'f1000000-0000-0000-0000-000000000001', 'banhista' from _v;
-select pg_temp.pagar(1, '2026-12-28', 300);
--- Banhista: as outras 4 semanas de janeiro (5 sábados), sem nenhum dia → partes iguais entre as vans ativas
-select pg_temp.pagar(1, s::date, 100) from generate_series('2027-01-04'::date, '2027-01-25', interval '7 days') s;
+select pg_temp.pagar(1, '2026-12-28', jsonb_build_object('total', 300, 'dias', jsonb_build_array(pg_temp.dia('2026-12-29', 300))));
+-- Banhista: semana de 04/01 só com extra, sem van escolhida e sem dia → van da semana = primeira van ativa
+select pg_temp.pagar(1, '2027-01-04', jsonb_build_object('total', 100, 'extra', 100, 'dias', '[]'::jsonb));
 
 select results_eq($$select * from pg_temp.prest('2026-12-01')$$,
-                  $$values ('Van 1'::text, 33.34::numeric), ('Van 2', 33.33), ('Van 3', 243.83)$$,
-                  'dezembro: dias por van (escala; sem escala, ponto); centavo na primeira van');
-select is((select sum(valor) from pg_temp.prest('2026-12-01')), 310.50::numeric,
-          'dezembro soma o total pago das semanas com sábado em dezembro (sem perder centavo)');
-select is((select valor from pg_temp.prest('2026-12-01') where van = 'Van 2'), 33.33::numeric,
-          'semana de 28/12 a 02/01 não entra em dezembro; semana não paga também não');
+                  $$values ('Van 1'::text, 128.33::numeric), ('Van 2', 86.67), ('Van 3', 325.50)$$,
+                  'dezembro: diária pela escala (ou ponto), comissão pela van do atendimento, vale e extra pela van escolhida, ajuste pela van do dia corrigido');
+select is((select sum(valor) from pg_temp.prest('2026-12-01')), 540.50::numeric,
+          'soma das vans = total pago das semanas com sábado em dezembro');
+select is((select sum(valor) from priv.partes_pago('00000000-0000-0000-0000-000000000001', 'f1000000-0000-0000-0000-000000000002', '2026-11-30')),
+          305::numeric, 'a semana da pessoa repartida soma o total pago (centavos acertados)');
 select results_eq($$select * from pg_temp.prest('2027-01-01')$$,
-                  $$values ('Van 1'::text, 133.36::numeric), ('Van 2', 433.32), ('Van 3', 133.32)$$,
-                  'janeiro: a semana paga em 02/01 na Van 2 e as sem dia em partes iguais');
-select is((select sum(valor) from pg_temp.prest('2027-01-01')), 700::numeric,
-          'janeiro tem 5 sábados: soma as 5 semanas pagas');
+                  $$values ('Van 1'::text, 100::numeric), ('Van 2', 300), ('Van 3', 0)$$,
+                  'janeiro: a semana paga em 02/01 na Van 2; extra sem van nem dia na primeira van');
+select is((select sum(valor) from pg_temp.prest('2027-01-01')), 400::numeric, 'janeiro soma as semanas pagas com sábado em janeiro');
+
+-- ================================================================ repartição congelada no "Pago" (revisão da R55)
+-- correções depois do pago não mudam o mês já apurado
+update escala set van_id = (select van3 from _v)
+where prestador_id = 'f1000000-0000-0000-0000-000000000002' and data = '2026-12-01';
+update vale set apagado_em = now(), apagado_por = 'a0000000-0000-0000-0000-000000000001', motivo_apagado = 'teste'
+where prestador_id = 'f1000000-0000-0000-0000-000000000002';
+insert into vale (empresa_id, prestador_id, data, valor, origem, van_id)
+select emp, 'f1000000-0000-0000-0000-000000000001', '2026-12-03', 24.99, 'carlos', van2 from _v;
+select results_eq($$select * from pg_temp.prest('2026-12-01')$$,
+                  $$values ('Van 1'::text, 128.33::numeric), ('Van 2', 86.67), ('Van 3', 325.50)$$,
+                  'escala trocada, vale apagado e vale novo depois do pago não mudam dezembro');
+-- ajuste de sinal contrário levado depois: só para a van onde a diferença tem o mesmo sinal (sem multiplicar)
+select pg_temp.pagar(1, '2026-12-14', jsonb_build_object('total', 25.01, 'extra', 50,
+  'ajuste_semanas', jsonb_build_array(jsonb_build_object('semana', '2026-11-30', 'valor', -24.99)), 'dias', '[]'::jsonb),
+  (select van3 from _v));
+select results_eq($$select vn.nome, p.valor from priv.partes_pago('00000000-0000-0000-0000-000000000001',
+                      'f1000000-0000-0000-0000-000000000001', '2026-12-14') p join van vn on vn.id = p.van_id order by vn.nome$$,
+                  $$values ('Van 2'::text, -24.99::numeric), ('Van 3', 50.00)$$,
+                  'ajuste de −24,99 vai inteiro para a Van 2 (van do vale), extra na Van 3');
+select is((select count(*)::int from semana_pagamento where pago_em is not null and not (congelado ? 'vans')), 0,
+          'toda semana paga guarda a repartição por van');
 
 -- ================================================================ ninguém pela API
 set local role authenticated;
