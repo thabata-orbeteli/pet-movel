@@ -6,6 +6,14 @@ Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. 
 
 ## Nível A
 
+## D-096 · A · 2026-12-03 · T68 Parcelas de cartão
+Dúvida: regras das parcelas que o requisito não diz.
+Escolhi: de 2 a 24 parcelas; mês de referência e data avançam um mês por parcela (31/01 → 28/02 → 31/03); cada parcela = total ÷ parcelas truncado, centavos na 1ª. Em "valor por van", cada van é parcelada do mesmo jeito (centavos de cada van na 1ª). Mesma categoria, descrição e divisão em todas, ligadas por um grupo com "k/n". Editar mexe só naquela parcela; para mudar o número de parcelas, apagar e lançar de novo. "Esta e as seguintes" apaga só as que estão em mês aberto (as de mês fechado ficam, mesmo a clicada) e diz quantas apagou. Se algum mês do caminho estiver fechado ao lançar, nada é lançado.
+Alternativa: guardar um lançamento só com o total e mostrar as parcelas calculadas; permitir mudar o número de parcelas editando.
+Se estiver errado: migration nova em `salvar_lancamento` / `apagar_lancamento`; as linhas já lançadas continuam válidas.
+Arquivos: supabase/migrations/20261203000067_parcelas.sql, supabase/tests/database/064_parcelas.test.sql
+Situação: aguardando Thábata
+
 ## D-095 · A · 2026-12-03 · R61 Recebimento sem valor visível entra "a conferir" (sua resposta na D-088)
 Dúvida: como aceitar sem teto sem deixar a van descobrir valores escondidos.
 Escolhi: quando a van não tem o valor (fatura do mês anterior não gerada, cliente fora da lista da van, cliente do plano como pagamento do dia, serviço sem preço, atendimento de ontem ou de outra van), o recebimento entra como pagamento "a conferir", sem teto, e o Carlos recebe aviso com cliente, valor e motivo; a van vê só "Recebimento guardado. O Carlos vai conferir o valor." Com valor visível, acima do em aberto continua recusado. **Efeito colateral necessário:** enquanto um recebimento desses não for conferido (ou estornado) pelo Carlos, nenhuma van vê o "em aberto" daquele cliente, e um novo recebimento de fatura dele também entra a conferir. A revisão independente mostrou que, sem isso, a van leria o em aberto antes e depois e descobriria o valor escondido (ex.: serviço de outra van).
