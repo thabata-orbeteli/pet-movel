@@ -3,7 +3,7 @@ import { primeiroNome } from './cobranca'
 import { formatarReais } from './formatos'
 import { formatarDuracao } from './ponto'
 import { somarDiasData } from './pontoAdmin'
-import type { LinhaSemana } from './semana'
+import { rotuloAjusteSemana, type LinhaSemana } from './semana'
 
 const DIAS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb']
 const ddmm = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`
@@ -22,7 +22,10 @@ export function textoExtrato(l: LinhaSemana, de: string, ate: string): string {
   if (l.comissoes) resumo.push(`Comissões: ${reais(l.comissoes)}`)
   if (l.extra) resumo.push(`Extra: ${reais(l.extra)}${l.motivo_extra ? ` (${l.motivo_extra})` : ''}`)
   if (l.ajuste) resumo.push(`Ajuste: ${sinal(l.ajuste)}${l.motivo_ajuste ? ` (${l.motivo_ajuste})` : ''}`)
-  for (const a of l.ajuste_semanas) resumo.push(`Correção da semana de ${ddmm(somarDiasData(a.semana, -1))}: ${sinal(a.valor)}`)
+  for (const a of l.ajuste_semanas) {
+    const r = rotuloAjusteSemana(a, ddmm(somarDiasData(a.semana, -1))).replace('Correção da semana paga', 'Correção da semana')
+    resumo.push(`${r}: ${sinal(a.valor)}`)
+  }
   if (l.vales) resumo.push(`Vales: − ${reais(l.vales)}`)
 
   const dias = l.dias.map((d) => {
@@ -40,6 +43,7 @@ export function textoExtrato(l: LinhaSemana, de: string, ate: string): string {
     resumo.join('\n'),
     dias.length ? `Dia a dia:\n${dias.join('\n')}` : '',
     `Total: ${reais(l.total)}${l.congelado ? ' (pago)' : ''}`,
+    l.saldo_seguinte ? `Ficou ${sinal(l.saldo_seguinte)} (vales maiores que o ganho): desconto na próxima semana.` : '',
     'STUDIO PET MÓVEL - Carlos',
   ]
   return partes.filter((p) => p !== '').join('\n\n')

@@ -106,7 +106,7 @@ reset role;
 select throws_like($$insert into prestador_valor (empresa_id, prestador_id, valor, vigencia_inicio)
                     select emp, 'f1000000-0000-0000-0000-000000000002', 160, w + 1 from _v$$,
                    '%já foi paga: o valor novo vale a partir de%', 'valor retroativo em semana paga recusado');
--- total negativo não se paga
+-- total negativo
 insert into prestador (id, empresa_id, nome, funcao, forma_pagamento)
 select 'f1000000-0000-0000-0000-000000000004', emp, 'Aad Negativo', 'banhista', 'diaria' from _v;
 insert into prestador_valor (empresa_id, prestador_id, valor, vigencia_inicio)
@@ -115,9 +115,10 @@ insert into escala (empresa_id, data, van_id, prestador_id, funcao)
 select emp, w + 3, (select id from van where nome = 'Van 2'), 'f1000000-0000-0000-0000-000000000004', 'banhista' from _v;
 insert into vale (empresa_id, prestador_id, data, valor, origem) select emp, 'f1000000-0000-0000-0000-000000000004', w + 3, 400, 'carlos' from _v;
 set local role authenticated;
-select throws_like($$select marcar_pago('f1000000-0000-0000-0000-000000000004', (select w from _v))$$,
-                   '%total ficou negativo%', 'total negativo não se paga');
-select is((select count(*)::int from semana_pagamento where prestador_id = 'f1000000-0000-0000-0000-000000000004'), 0, 'e nada fica gravado');
+-- R58 (D-074): o negativo agora paga R$ 0 e vai para a semana seguinte (detalhes no 059_semana_negativa)
+select lives_ok($$select marcar_pago('f1000000-0000-0000-0000-000000000004', (select w from _v))$$, 'total negativo paga R$ 0');
+select ok((select (congelado ->> 'total')::numeric = 0 and (congelado ->> 'saldo_seguinte')::numeric = -250
+           from semana_pagamento where prestador_id = 'f1000000-0000-0000-0000-000000000004'), 'e leva − 250 para a semana seguinte');
 
 select * from finish();
 rollback;

@@ -104,7 +104,9 @@ describe('contas do pagamento semanal (T59)', () => {
   it('mesmos motivos de não pagar do banco', () => {
     expect(motivoNaoPagar(angelica)).toBeNull()
     expect(motivoNaoPagar(jose)).toMatch(/ponto pendente/)
-    expect(motivoNaoPagar(linha({ total: -10, dias: angelica.dias }))).toMatch(/negativo/)
+    expect(motivoNaoPagar(linha({ total: -10, dias: angelica.dias }))).toBeNull() // R58: paga R$ 0 e leva o negativo
+    expect(motivoNaoPagar(linha({ total: -10, ajuste_semanas: [{ semana: '2026-11-23', valor: -10, saldo: -10 }] })))
+      .toBe('sem dias nesta semana: o saldo negativo continua para a próxima')
     expect(motivoNaoPagar(linha({ sem_valor: true }))).toMatch(/valor/)
     expect(motivoNaoPagar(linha({ trabalhando_hoje: true }))).toMatch(/trabalhando/)
     expect(motivoNaoPagar(linha({}))).toBe('nada a pagar nesta semana')

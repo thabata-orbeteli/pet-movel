@@ -38,6 +38,18 @@ describe('texto do extrato (T61)', () => {
     expect(t).not.toContain('Vales')
   })
 
+  it('semana negativa paga com R$ 0 e o saldo descontado na seguinte', () => {
+    const neg = textoExtrato(linhaExtrato({
+      nome: 'Angélica', total: 0, saldo_seguinte: -100, congelado: true, pago_em: '2026-12-05T18:00:00Z',
+    }), '2026-11-29', '2026-12-05')
+    expect(neg).toContain('Total: R$ 0,00 (pago)\n\nFicou − R$ 100,00 (vales maiores que o ganho): desconto na próxima semana.')
+    const seg = textoExtrato(linhaExtrato({
+      nome: 'Angélica', total: 50, ajuste_auto: -100,
+      ajuste_semanas: [{ semana: '2026-11-30', valor: -100, saldo: -100 }, { semana: '2026-11-23', valor: 5 }],
+    }), '2026-12-06', '2026-12-12')
+    expect(seg).toContain('Saldo da semana de 29/11: − R$ 100,00\nCorreção da semana de 22/11: + R$ 5,00')
+  })
+
   it('sem nada na semana: sem linhas vazias', () => {
     const t = textoExtrato(linhaExtrato({ nome: 'Rubens' }), '2026-11-29', '2026-12-05')
     expect(t).toBe('Olá, Rubens! Extrato da semana de 29/11 a 05/12:\n\nTotal: R$ 0,00\n\nSTUDIO PET MÓVEL - Carlos')

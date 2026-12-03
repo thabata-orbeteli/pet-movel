@@ -6,6 +6,20 @@ Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. 
 
 ## Nível A
 
+## D-093 · A · 2026-12-03 · R58 Semana negativa levada para a semana seguinte (sua resposta na D-074)
+Dúvida: detalhes que a resposta não fixou.
+Escolhi:
+1. O desconto entra na **semana aberta atual** da pessoa (a primeira não paga a partir da semana de hoje), o mesmo lugar das correções de semana paga. Se o Carlos pagar uma semana antiga enquanto a seguinte ainda está aberta, o saldo pula para a semana de hoje.
+2. Semana **sem nenhum dia trabalhado** e com só o saldo trazido não é paga com R$ 0 (nem pelo "Marcar todos"): aparece "sem dias nesta semana: o saldo negativo continua para a próxima" e o saldo segue sozinho. Assim a dívida não gera um "Pago" de R$ 0 e um aviso por semana.
+3. Na tela e no extrato: semana negativa paga mostra "Semana negativa (− R$ 100,00): paga com R$ 0…"; na seguinte, "Saldo da semana de dd/mm: − R$ 100,00" (ou "Saldo e correção…" quando houve correção junto).
+4. Aviso para o Carlos ao pagar a semana negativa; pagar de novo depois de desmarcar resolve o aviso antigo.
+5. Por van: a semana negativa soma R$ 0 (o saldo fica na van mais frequente da semana) e na seguinte o saldo sai dessa mesma van; a correção junto segue a van do dia corrigido.
+6. Como as correções, a dívida só é procurada nas semanas pagas dos últimos 6 meses: um saldo não descontado em 6 meses (pessoa que parou de trabalhar) some da conta sem aviso.
+Alternativa: (1) sempre a semana logo depois da negativa; (2) pagar R$ 0 toda semana mesmo sem dias; (6) sem limite de tempo para dívida.
+Se estiver errado: migration nova em `priv.pagar`/`priv.ajustes_empresa`; os dados pagos não precisam mudar.
+Arquivos: supabase/migrations/20261203000063_semana_negativa.sql, supabase/tests/database/059_semana_negativa.test.sql, web/src/lib/semana.ts, web/src/lib/extrato.ts, web/src/paginas/PagamentoSemanal.tsx
+Situação: aguardando Thábata
+
 ## Nível B
 
 ## D-092 · B · 2026-12-03 · R57 Botão "Problema" na finalização

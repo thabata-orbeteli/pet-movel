@@ -13,7 +13,7 @@ import { formatarReais } from '../lib/formatos'
 import { formatarDuracao } from '../lib/ponto'
 import { somarDiasData } from '../lib/pontoAdmin'
 import { rotuloFuncao } from '../lib/prestadores'
-import { motivoNaoPagar, segundaDe, totalSemana, type LinhaSemana } from '../lib/semana'
+import { motivoNaoPagar, rotuloAjusteSemana, segundaDe, totalSemana, type LinhaSemana } from '../lib/semana'
 import { hojeSP } from '../lib/van'
 
 const DIAS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb']
@@ -303,9 +303,14 @@ function Linha({ l, semana, de, ate, pagoPor, comissoes, vales, banhoTosa, edita
       {l.ajuste !== 0 && <p className="text-sm">Ajuste {comSinal(l.ajuste)}{l.motivo_ajuste ? ` · ${l.motivo_ajuste}` : ''}</p>}
       {l.ajuste_semanas.map((a) => (
         <p key={a.semana} className="text-sm">
-          Correção da semana paga de {dataCurta(somarDiasData(a.semana, -1))}: {comSinal(a.valor)}
+          {rotuloAjusteSemana(a, dataCurta(somarDiasData(a.semana, -1)))}: {comSinal(a.valor)}
         </p>
       ))}
+      {l.saldo_seguinte ? (
+        <p className="text-sm font-semibold text-erro">
+          Semana negativa ({comSinal(l.saldo_seguinte)}): paga com R$ 0, o desconto vai para a semana seguinte
+        </p>
+      ) : null}
 
       <div className="flex flex-wrap gap-2 text-sm">
         {l.van_avisou_diferenca && <span className="rounded-full bg-amarelo/40 px-3 py-1 font-semibold">Van avisou diferença na escala</span>}
