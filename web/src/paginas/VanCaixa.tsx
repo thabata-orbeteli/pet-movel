@@ -15,6 +15,8 @@ import { horaCurta } from '../lib/van'
 
 const BOTAO = 'min-h-11 px-4 inline-flex items-center justify-center rounded-lg font-bold'
 type Form = 'gasto' | 'recebi' | 'vale' | null
+/** R54: a van lança vale de até R$ 100 (o banco também recusa acima disso) */
+const VALE_MAXIMO_VAN = 100
 
 export default function VanCaixa() {
   const { usuario } = useSessao()
@@ -147,6 +149,7 @@ export default function VanCaixa() {
       }))
     } else if (form === 'vale') {
       if (!pessoa) { setErro('Escolha a pessoa.'); return }
+      if (valor > VALE_MAXIMO_VAN) { setErro('A van lança até R$ 100 de vale por pessoa no dia; acima disso, peça ao Carlos.'); return }
       certo = await enfileirar('registrar_vale', (id, hora) => ({ p_id: id, p_prestador: pessoa, p_valor: valor, p_hora_celular: hora }))
     }
     if (certo) limpar()
@@ -222,8 +225,12 @@ export default function VanCaixa() {
                 </>
               )}
               {form === 'vale' && (
-                <ListaBusca rotulo="Pessoa" opcoes={(dados?.equipe ?? []).map((c) => ({ valor: c.id, rotulo: c.nome }))}
-                  valor={pessoa} onChange={setPessoa} />
+                <>
+                  <ListaBusca rotulo="Pessoa" valor={pessoa} onChange={setPessoa}
+                    opcoes={(dados?.equipe ?? []).filter((c) => !dados?.escalados || dados.escalados.includes(c.id))
+                      .map((c) => ({ valor: c.id, rotulo: c.nome }))} />
+                  <p className="text-suave">Só quem está na escala da van hoje, até R$ 100. Acima disso, o Carlos lança.</p>
+                </>
               )}
               <CampoDinheiro rotulo={form === 'recebi' ? 'Valor recebido' : 'Valor'} valor={valor} onChange={setValor} />
               <div className="flex gap-2">

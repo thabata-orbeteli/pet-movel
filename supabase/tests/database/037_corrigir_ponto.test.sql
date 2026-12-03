@@ -112,14 +112,14 @@ select '00000000-0000-0000-0000-000000000001', priv.hoje() - 4, van1, bispo, 'to
 select lives_ok($$select corrigir_ponto((select bispo from _v), priv.hoje() - 4, null, null, null, null, 'faltou')$$, 'registra a falta');
 select is((select count(*)::int from pontos_pendentes(priv.hoje() - 7, priv.hoje())), 0, 'falta registrada sai dos pendentes');
 
--- van manda marcação atrasada de um dia já corrigido: registrada, não aplicada, Carlos avisado
+-- van manda marcação de outro dia (mesmo de um dia já corrigido): recusada; só o Carlos lança (R54)
 set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000003","session_id":"e0000000-0000-0000-0000-000000000003"}';
-select is(bater_ponto('ee000000-0000-0000-0000-000000000009', (select bispo from _v), 'saida_almoco',
-                      pg_temp.h((select d3 from _v), '18:00')), 'repetido', 'marcação atrasada em dia corrigido não muda as horas');
+select throws_ok($$select bater_ponto('ee000000-0000-0000-0000-000000000009', (select bispo from _v), 'saida_almoco',
+                      pg_temp.h((select d3 from _v), '18:00'))$$, '22023', 'A van só marca o ponto de hoje; peça ao Carlos para lançar',
+                 'marcação de dia passado é recusada');
 reset role;
-select is((select row(p.saida_almoco is null, (select count(*) from aviso where tipo = 'ponto_conferir' and texto like '%depois da sua correção%'))::text
-           from ponto p where p.prestador_id = (select bispo from _v) and p.data = (select d3 from _v)),
-          '(t,1)', 'o dia corrigido fica como o Carlos deixou e ele é avisado');
+select is((select p.saida_almoco is null from ponto p where p.prestador_id = (select bispo from _v) and p.data = (select d3 from _v)),
+          true, 'o dia corrigido fica como o Carlos deixou');
 
 select * from finish();
 rollback;

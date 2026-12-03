@@ -20,6 +20,8 @@ export type DadosCaixa = {
   /** clientes atendidos hoje pela van (os que a van enxerga) */
   clientes: Opcao[]
   equipe: Opcao[]
+  /** quem está na escala da van no dia (o vale pela van é só para essas pessoas, R54) */
+  escalados?: string[]
   /** atendimento de hoje → cliente (para o "Recebi" que vem da lista do dia) */
   clienteDoAtendimento: Record<string, string>
   /** sem sinal: mostrando o que foi guardado no celular */
@@ -63,11 +65,12 @@ export async function carregarCaixa(vanId: string, data: string): Promise<DadosC
 
 async function buscarCaixa(vanId: string, data: string): Promise<DadosCaixa> {
   const b = banco()
-  const [cx, cat, at, eq] = await Promise.all([
+  const [cx, cat, at, eq, es] = await Promise.all([
     b.from('caixa_van').select('id, data, saldo_inicial, fechado_em').eq('van_id', vanId).eq('data', data).maybeSingle(),
     b.from('categoria_gasto').select('id, nome').eq('ativa', true).neq('uso', 'mes').order('ordem').order('nome'),
     b.from('atendimento').select('id, cliente!atendimento_cliente_id_fkey(id, nome)').eq('van_id', vanId).eq('data', data),
     b.from('v_prestador_equipe').select('id, nome').order('nome'),
+    b.from('escala').select('prestador_id').eq('van_id', vanId).eq('data', data),
   ])
   const caixa = ok<CaixaVan | null>(cx)
   const equipe = ok<Opcao[]>(eq)
@@ -98,6 +101,7 @@ async function buscarCaixa(vanId: string, data: string): Promise<DadosCaixa> {
     categorias: ok<Opcao[]>(cat),
     clientes: [...clientes].map(([id, nome]) => ({ id, nome })).sort((x, y) => x.nome.localeCompare(y.nome, 'pt-BR')),
     equipe,
+    escalados: (ok<{ prestador_id: string }[] | null>(es) ?? []).map((e) => e.prestador_id),
     clienteDoAtendimento,
   }
 }

@@ -177,6 +177,21 @@ describe('Caixa da van', () => {
     expect(await screen.findByText('Vale · Leonardo · desconta no sábado')).toBeInTheDocument()
   })
 
+  it('"Vale" só lista quem está na escala e recusa acima de R$ 100 (R54)', async () => {
+    const u = userEvent.setup()
+    d.carregarCaixa.mockResolvedValue(base({ escalados: ['p2'] }))
+    abrir()
+    await u.click(await screen.findByRole('button', { name: 'Vale' }))
+    const f = within(screen.getByRole('region', { name: 'Vale' }))
+    await u.click(f.getByRole('combobox', { name: 'Pessoa' }))
+    expect(f.queryByRole('option', { name: 'Larissa' })).not.toBeInTheDocument()
+    await u.click(f.getByRole('option', { name: 'Leonardo' }))
+    await u.type(f.getByLabelText('Valor'), '100,01')
+    await u.click(f.getByRole('button', { name: 'Guardar' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('A van lança até R$ 100 de vale por pessoa no dia; acima disso, peça ao Carlos.')
+    expect(await fila.listar()).toHaveLength(0)
+  })
+
   it('caixa fechado: sem botões de movimento', async () => {
     d.carregarCaixa.mockResolvedValue(base({ caixa: { id: 'cx1', data: '2026-12-03', saldo_inicial: 200, fechado_em: '2026-12-03T22:00:00Z' } }))
     abrir()

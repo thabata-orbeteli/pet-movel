@@ -24,6 +24,21 @@ grant select on _v to authenticated;
 insert into cliente (id, empresa_id, nome, cep, forma_cobranca)
 values ('c1000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000001', 'Márcia', '09010000', 'na_hora');
 
+-- Márcia finalizada hoje na Van 1 com banho de R$ 60 (teto do recebimento, R54); Larissa na escala (vale, R54)
+insert into pet (id, empresa_id, cliente_id, nome, especie_id, porte)
+select 'be000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000001', 'c1000000-0000-0000-0000-000000000001',
+       'Max', (select id from especie where nome = 'Cão'), 'P';
+insert into atendimento (id, empresa_id, data, van_id, cliente_id, situacao, hora_finalizado)
+select 'a1000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000001', priv.hoje(),
+       (select id from van where nome = 'Van 1'), 'c1000000-0000-0000-0000-000000000001', 'finalizado', now();
+insert into atendimento_item (id, empresa_id, atendimento_id, pet_id, servico_id, feito)
+select '17000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000001', 'a1000000-0000-0000-0000-000000000001',
+       'be000000-0000-0000-0000-000000000001', (select id from servico where nome = 'Banho'), true;
+insert into atendimento_item_valor (empresa_id, atendimento_item_id, valor, valor_original)
+values ('00000000-0000-0000-0000-000000000001', '17000000-0000-0000-0000-000000000001', 60, 60);
+insert into escala (empresa_id, data, van_id, prestador_id, funcao)
+select '00000000-0000-0000-0000-000000000001', priv.hoje(), (select id from van where nome = 'Van 1'), larissa, 'banhista' from _v;
+
 create function pg_temp.m(n int) returns uuid language sql as
   $$ select ('ee000000-0000-0000-0000-' || lpad(n::text, 12, '0'))::uuid $$;
 create function pg_temp.cx() returns uuid language sql as

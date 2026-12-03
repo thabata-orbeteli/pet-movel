@@ -6,6 +6,20 @@ Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. 
 
 ## Nível A
 
+## D-088 · A · 2026-12-03 · R54 Limites da van (sua resposta na D-078)
+Dúvida: detalhes que a resposta não diz.
+Escolhi:
+1. **Ponto:** vale o dia da hora do celular (Brasília). Toque guardado sem sinal que só chega depois da meia-noite também é recusado e aparece em "Não aceitas" na van; o Carlos lança.
+2. **Teto do recebimento** = o que a van já pode ver, para a recusa não revelar valor escondido: fatura → o mesmo "em aberto" de `saldo_em_aberto` (meses terminados); pagamento do dia → serviços finalizados do cliente naquela van e dia, menos o que já recebeu no dia. Abaixo do teto continua entrando com o aviso de diferença.
+3. Quando a van não vê valor nenhum (cliente de outra van, cliente do plano como "pagamento do dia", serviço sem preço, fatura do mês anterior ainda não gerada) o recebimento é **recusado** ("A van não tem o valor em aberto deste cliente; peça ao Carlos para lançar"). Antes entrava "a conferir". Atenção: no começo do mês, até o Carlos gerar as faturas, a van não recebe fatura de cliente do plano.
+4. Atendimento finalizado ontem e pago hoje (caixa de hoje) é recusado; o Carlos lança.
+5. **Vale:** até R$ 100 **por pessoa no dia**, somando os vales do caixa (cinco vales de R$ 100 não passam). Na tela, a lista mostra só quem está na escala da van.
+Revisão independente aplicada (reenvio simultâneo continua "repetido"; teto do vale por dia; mensagem própria quando não há valor visível).
+Alternativa: (3) continuar aceitando "a conferir" quando a van não vê o valor; (4) aceitar atendimento de ontem; (5) R$ 100 por vale.
+Se estiver errado: migration nova em `registrar_recebimento` / `registrar_vale`.
+Arquivos: `supabase/migrations/20261203000059_limites_van.sql`, `supabase/tests/database/056_limites_van.test.sql` (e 031, 035, 037, 043, 047), `web/src/paginas/VanCaixa.tsx`, `web/src/dados/caixa.ts`
+Situação: aguardando Thábata
+
 ## D-087 · A · 2026-12-03 · T67 Categorias das despesas do mês
 Dúvida: como separar as categorias do "Gastei" da van das categorias de "Despesas do mês", e o que é a categoria fixa "DAS".
 Escolhi:
