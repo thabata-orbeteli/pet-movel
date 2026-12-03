@@ -1,9 +1,10 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as dados from '../dados/planejamento'
-import type { AtendimentoDia, ClienteDia } from '../lib/planejamento'
+import { somarDias, type AtendimentoDia, type ClienteDia } from '../lib/planejamento'
+import { hojeISO } from '../lib/prestadores'
 import Planejamento from './Planejamento'
 
 vi.mock('../dados/planejamento')
@@ -167,5 +168,81 @@ describe('Planejamento', () => {
     await u.click(within(van1).getByRole('combobox', { name: 'Banho e tosa' }))
     await u.click(within(van1).getByRole('option', { name: /Angélica/ }))
     await waitFor(() => expect(m.salvarEscala).toHaveBeenCalledWith(DATA, 'v1', 'banho', 'p4', expect.any(Array), expect.any(Array)))
+  })
+})
+
+describe('Editar este dia', () => {
+  const FUTURO = somarDias(hojeISO(), 7)
+  const daqui = (extra: Partial<AtendimentoDia> = {}) => at('a1', 'v1', 1, cli('Priscila', '622'), { data: FUTURO, ...extra })
+
+  beforeEach(() => {
+    m.carregarDia.mockResolvedValue(dia({ data: FUTURO, atendimentos: [daqui()] }))
+    m.listarPetsCliente.mockResolvedValue([{ id: 'a1-p', nome: 'Thor', porte: 'P' }, { id: 'mel', nome: 'Mel', porte: 'M' }])
+    m.listarServicosAtivos.mockResolvedValue([{ id: 's', nome: 'Banho' }, { id: 't', nome: 'Tosa' }])
+    m.editarAtendimento.mockResolvedValue()
+  })
+
+  const abrirFuturo = () => render(<MemoryRouter initialEntries={[`/admin?dia=${FUTURO}`]}><Planejamento /></MemoryRouter>)
+
+  async function abrirForm() {
+    const u = userEvent.setup()
+    abrirFuturo()
+    const card = await screen.findByRole('listitem', { name: 'Swiss Park L 622 · Priscila' })
+    await u.click(within(card).getByRole('button', { name: 'Mais' }))
+    await u.click(within(card).getByRole('button', { name: 'Editar este dia' }))
+    const form = await screen.findByRole('form', { name: 'Editar este dia' })
+    await waitFor(() => expect(within(form).getByRole('combobox', { name: 'Pet 1' })).toHaveValue('Thor (P)'))
+    return { u, form }
+  }
+
+  it('reagenda para outro dia, chama a função e recarrega', async () => {
+    const { u, form } = await abrirForm()
+    const outro = somarDias(FUTURO, 1)
+    fireEvent.change(within(form).getByLabelText('Dia'), { target: { value: outro } })
+    const chamadas = m.carregarDia.mock.calls.length
+    await u.click(within(form).getByRole('button', { name: 'Salvar este dia' }))
+    await waitFor(() => expect(m.editarAtendimento).toHaveBeenCalledWith('a1', { data: outro }, null))
+    expect(await screen.findByText(/Priscila foi para/)).toHaveAttribute('role', 'status')
+    await waitFor(() => expect(m.carregarDia.mock.calls.length).toBeGreaterThan(chamadas))
+    expect(screen.queryByRole('form', { name: 'Editar este dia' })).not.toBeInTheDocument()
+  })
+
+  it('muda van, janela e pets mandando só o que mudou', async () => {
+    const { u, form } = await abrirForm()
+    await u.click(within(form).getByRole('combobox', { name: 'Van' }))
+    await u.click(await screen.findByRole('option', { name: /Van 3/ }))
+    await u.click(within(form).getByRole('combobox', { name: 'Pet 1' }))
+    await u.click(await screen.findByRole('option', { name: /Mel/ }))
+    await u.click(within(form).getByRole('button', { name: 'Salvar este dia' }))
+    await waitFor(() =>
+      expect(m.editarAtendimento).toHaveBeenCalledWith('a1', { van_id: 'v3' }, [{ pet_id: 'mel', servico_id: 's' }]),
+    )
+  })
+
+  it('recusa dia no passado e "nada mudou" sem chamar o banco', async () => {
+    const { u, form } = await abrirForm()
+    await u.click(within(form).getByRole('button', { name: 'Salvar este dia' }))
+    expect(await within(form).findByRole('alert')).toHaveTextContent('Nada mudou.')
+    fireEvent.change(within(form).getByLabelText('Dia'), { target: { value: somarDias(hojeISO(), -1) } })
+    await u.click(within(form).getByRole('button', { name: 'Salvar este dia' }))
+    expect(await within(form).findByRole('alert')).toHaveTextContent('Não dá para reagendar para um dia que já passou.')
+    expect(m.editarAtendimento).not.toHaveBeenCalled()
+  })
+
+  it('mostra o erro do banco em português', async () => {
+    m.editarAtendimento.mockRejectedValue(new Error('O cliente já tem atendimento nesse dia'))
+    const { u, form } = await abrirForm()
+    fireEvent.change(within(form).getByLabelText('Dia'), { target: { value: somarDias(FUTURO, 1) } })
+    await u.click(within(form).getByRole('button', { name: 'Salvar este dia' }))
+    expect(await within(form).findByRole('alert')).toHaveTextContent('O cliente já tem atendimento nesse dia')
+  })
+
+  it('não oferece editar dia que já começou ou que já passou', async () => {
+    const u = userEvent.setup()
+    m.carregarDia.mockResolvedValue(dia({ data: FUTURO, atendimentos: [daqui({ situacao: 'em_andamento', hora_no_local: '2026-12-01T11:00:00Z' })] }))
+    abrirFuturo()
+    const card = await screen.findByRole('listitem', { name: 'Swiss Park L 622 · Priscila' })
+    await u.click(within(card).getByRole('button', { name: 'Mais' }))
+    expect(within(card).queryByRole('button', { name: 'Editar este dia' })).not.toBeInTheDocument()
   })
 })

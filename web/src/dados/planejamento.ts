@@ -74,6 +74,21 @@ export async function moverAtendimento(id: string, vanId: string, posicao: numbe
   ok(await banco().rpc('mover_atendimento', { p_atendimento: id, p_van: vanId, p_posicao: posicao }))
 }
 
+export type MudancasDia = {
+  data?: string
+  van_id?: string
+  janela_inicio?: string | null
+  janela_fim?: string | null
+}
+
+/**
+ * "Editar este dia": reagendar, trocar de van, mudar janela, pets e serviços de um atendimento ainda
+ * agendado, numa transação só no banco. `itens` null = mantém os pets e serviços.
+ */
+export async function editarAtendimento(id: string, mudancas: MudancasDia, itens: { pet_id: string; servico_id: string }[] | null) {
+  ok(await banco().rpc('editar_atendimento', { p_atendimento: id, p_mudancas: mudancas, p_itens: itens }))
+}
+
 /** Cancelar o dia (nunca apagar) ou reativar. */
 export async function mudarSituacao(id: string, situacao: 'cancelado' | 'agendado') {
   ok(await banco().from('atendimento').update({ situacao }).eq('id', id))

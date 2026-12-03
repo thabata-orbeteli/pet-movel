@@ -65,6 +65,14 @@ Situação: aguardando Thábata
 
 ## Nível B
 
+## D-024 · B · 2026-12-03 · R24 "Editar este dia" no planejamento
+Dúvida: detalhes não descritos de reagendar um dia.
+Escolhi: função `editar_atendimento` no banco (uma transação; só atendimento "agendado" de hoje em diante). Reagendado ou trocado de van entra no fim da lista do dia de destino e a lista de onde saiu é renumerada. Recusa (em português): dia que já passou, domingo, cliente que já tem atendimento não cancelado no dia de destino, janela pela metade, pet de outro cliente, lista de pets vazia. O botão "Editar este dia" fica em "Mais" do card e só aparece para dia agendado de hoje em diante; depois de reagendar aparece "<cliente> foi para <dia>" com "Ver o dia".
+Alternativa: deixar o cliente ter dois atendimentos no mesmo dia; entrar no reagendado na posição que ele tinha.
+Se estiver errado: regra em supabase/migrations/20261203000019_editar_atendimento.sql (migration nova para mudar) e tela em web/src/componentes/EditarDia.tsx.
+Arquivos: supabase/migrations/20261203000019_editar_atendimento.sql, supabase/tests/database/020_editar_atendimento.test.sql, web/src/componentes/EditarDia.tsx, web/src/paginas/Planejamento.tsx, web/src/dados/planejamento.ts
+Situação: aguardando Thábata
+
 ## D-023 · B · 2026-12-03 · R23 Agenda fixa na ficha do cliente
 Dúvida: como criar posição nova (não havia função no banco; o "A encaixar" grava em vários passos pelo navegador) e como mostrar as posições.
 Escolhi: função `criar_recorrencia` no banco (posição + pets/serviços + dias projetados numa transação; data no passado e lista vazia recusadas em português) e um gatilho que recusa pet de outro cliente na posição-padrão (vale também para "mudar para sempre"). Na ficha: posições vigentes e futuras com "Mudar para sempre", "Trocar quinzena" (só quinzenal) e "Encerrar"; as encerradas ficam recolhidas em "Ver encerradas". "Mudar para sempre" manda ao banco só o que mudou (pets e serviços só se mudaram); sem mudança nenhuma avisa "Nada mudou". A data padrão é hoje (ou o início da posição, se ainda não começou). Encerrar pergunta "Sem visitas a partir de" (o dia escolhido já não tem visita).

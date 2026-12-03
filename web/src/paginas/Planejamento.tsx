@@ -8,6 +8,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import AtendimentoAvulso from '../componentes/AtendimentoAvulso'
 import Botao from '../componentes/Botao'
+import EditarDia from '../componentes/EditarDia'
 import ListaBusca from '../componentes/ListaBusca'
 import {
   assinarDia, carregarDia, moverAtendimento, mudarSituacao, projetarAgenda, salvarEscala, type Dia,
@@ -23,6 +24,7 @@ type Acoes = {
   mover: (a: AtendimentoDia, vanId: string, posicaoNaTela: number) => void
   cancelar: (a: AtendimentoDia) => void
   reativar: (a: AtendimentoDia) => void
+  editar: (a: AtendimentoDia) => void
 }
 
 const ETIQUETA = 'text-xs font-semibold px-2 py-0.5 rounded-full'
@@ -147,7 +149,12 @@ function Card({ a, posicao, total, mesmaParada, alerta, vans, acoes }: {
             {cancelado ? (
               <Botao variante="secundario" onClick={() => acoes.reativar(a)}>Reativar</Botao>
             ) : a.situacao === 'agendado' ? (
-              <Botao variante="secundario" className="text-erro border-erro" onClick={() => acoes.cancelar(a)}>Cancelar este dia</Botao>
+              <>
+                {a.data >= hojeISO() && (
+                  <Botao variante="secundario" onClick={() => { setOpcoes(false); acoes.editar(a) }}>Editar este dia</Botao>
+                )}
+                <Botao variante="secundario" className="text-erro border-erro" onClick={() => acoes.cancelar(a)}>Cancelar este dia</Botao>
+              </>
             ) : (
               <p className="text-sm text-suave">Já começou: não dá para cancelar.</p>
             )}
@@ -254,6 +261,8 @@ export default function Planejamento() {
   const [erro, setErro] = useState<string | null>(null)
   const [versao, setVersao] = useState(0)
   const [avulso, setAvulso] = useState(false)
+  const [editando, setEditando] = useState<AtendimentoDia | null>(null)
+  const [aviso, setAviso] = useState<{ texto: string; dia: string } | null>(null)
   const recarregar = useCallback(() => setVersao((v) => v + 1), [])
 
   const irPara = (d: string) => setParams(d === hoje ? {} : { dia: d })
@@ -304,6 +313,11 @@ export default function Planejamento() {
     },
     cancelar: (a) => void agir(() => mudarSituacao(a.id, 'cancelado')),
     reativar: (a) => void agir(() => mudarSituacao(a.id, 'agendado')),
+    editar: (a) => {
+      setAvulso(false)
+      setAviso(null)
+      setEditando(a)
+    },
   }
 
   const sensores = useSensors(
@@ -375,6 +389,31 @@ export default function Planejamento() {
               </p>
             ))
           )}
+        </div>
+      )}
+
+      {aviso && (
+        <p role="status" className="mx-4 sm:mx-6 mt-3 rounded-xl bg-aviso border border-amarelo p-3 font-semibold flex flex-wrap items-center gap-2">
+          {aviso.texto}
+          <Botao variante="secundario" onClick={() => { setAviso(null); irPara(aviso.dia) }}>Ver o dia</Botao>
+        </p>
+      )}
+
+      {editando && doDia && (
+        <div className="px-4 sm:px-6 pb-3">
+          <EditarDia
+            key={editando.id}
+            a={editando}
+            vans={doDia.vans}
+            onFechar={() => setEditando(null)}
+            onFeito={(novaData) => {
+              if (novaData) {
+                setAviso({ texto: `${descreverCliente(editando.cliente)} foi para ${tituloDia(novaData).toLowerCase()}.`, dia: novaData })
+              }
+              setEditando(null)
+              recarregar()
+            }}
+          />
         </div>
       )}
 
