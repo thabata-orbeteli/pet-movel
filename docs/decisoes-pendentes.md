@@ -378,6 +378,12 @@ Situação: aguardando Thábata
 
 ## Resolvidas
 
+## D-091 · A · 2026-12-03 · Thábata: van do cliente fixo é sugestão
+Dúvida: a Thábata pediu para não fixar a van por cliente e deixar o Carlos decidir.
+Escolhi (resposta dela): a van da posição-padrão fica como **sugestão**: os atendimentos nascem nela, e o Carlos muda no planejamento só para aquele dia, sem que a mudança fique "para sempre". Alternativas recusadas: cliente sem van (coluna "Sem van" no planejamento) e migração sem van.
+Arquivos: docs/fila.md (R62), docs/requisitos.md
+Situação: decidida pela Thábata em 2026-12-03 → R62
+
 ## D-088 · A · 2026-12-03 · R54 Limites da van (sua resposta na D-078)
 Dúvida: detalhes que a resposta não diz.
 Escolhi:
