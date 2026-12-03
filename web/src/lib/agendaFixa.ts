@@ -64,7 +64,8 @@ export function descreverFrequencia(p: Pick<Posicao, 'frequencia' | 'quinzena' |
 export function descreverPosicao(p: Posicao): string {
   const dia = DIAS_DA_SEMANA.find((d) => d.valor === p.dia_semana)?.rotulo.toLowerCase()
   const ordem = p.posicao >= 99 ? 'no fim da lista' : `${p.posicao}º da lista`
-  return [descreverFrequencia(p), dia, p.van?.nome, ordem, formatarJanela(p.janela_inicio, p.janela_fim)]
+  // R62: a van da posição-padrão é só sugestão (o Carlos troca no planejamento, só naquele dia)
+  return [descreverFrequencia(p), dia, p.van?.nome && `${p.van.nome} sugerida`, ordem, formatarJanela(p.janela_inicio, p.janela_fim)]
     .filter(Boolean)
     .join(' · ')
 }

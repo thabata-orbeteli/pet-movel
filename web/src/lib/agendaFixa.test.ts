@@ -24,9 +24,9 @@ describe('agenda fixa', () => {
   })
 
   it('descreve a posição', () => {
-    expect(descreverPosicao(base)).toBe('Quinzenal · semanas A e C · terça · Van 1 · 3º da lista · 9h–11h')
+    expect(descreverPosicao(base)).toBe('Quinzenal · semanas A e C · terça · Van 1 sugerida · 3º da lista · 9h–11h')
     expect(descreverPosicao({ ...base, frequencia: 'semanal', quinzena: null, posicao: 99, janela_inicio: null, janela_fim: null }))
-      .toBe('Semanal · terça · Van 1 · no fim da lista')
+      .toBe('Semanal · terça · Van 1 sugerida · no fim da lista')
     expect(descreverPosicao({ ...base, frequencia: 'mensal', quinzena: null, semana_do_mes: -1 }))
       .toMatch(/^Mensal · última semana do mês · terça/)
   })

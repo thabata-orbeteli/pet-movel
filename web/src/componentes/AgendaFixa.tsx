@@ -129,7 +129,7 @@ function FormPosicao({ clienteId, velha, onFeito, onFechar }: {
         <ListaBusca rotulo="Dia da semana" obrigatorio
           opcoes={DIAS_DA_SEMANA.map((d) => ({ valor: String(d.valor), rotulo: d.rotulo }))}
           valor={diaSemana == null ? null : String(diaSemana)} onChange={escolherDiaSemana} />
-        <ListaBusca rotulo="Van" obrigatorio opcoes={(vans.dados ?? []).map((v) => ({ valor: v.id, rotulo: v.nome }))}
+        <ListaBusca rotulo="Van sugerida" obrigatorio opcoes={(vans.dados ?? []).map((v) => ({ valor: v.id, rotulo: v.nome }))}
           valor={van} onChange={setVan} />
         <div className="flex flex-col gap-1">
           <label htmlFor={`pos-${velha?.id ?? 'nova'}`} className="font-semibold">Posição na lista (opcional)</label>
