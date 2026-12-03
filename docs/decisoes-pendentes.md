@@ -59,94 +59,6 @@ Se estiver errado: migration nova pequena; tela só em Cadastros.
 Arquivos: `supabase/migrations/20261203000057_categoria_uso.sql`, `supabase/migrations/20261203000058_categorias_reais.sql`, `supabase/seed.sql`, `supabase/tests/database/055_categoria_uso.test.sql`, `web/src/paginas/Cadastros.tsx`, `web/src/dados/cadastros.ts`, `web/src/dados/caixa.ts`
 Situação: aguardando Thábata
 
-## D-033 · A · 2026-12-03 · T23 Finalização e valor a receber
-Dúvida: detalhes não descritos da finalização pela van e pelo Carlos.
-Escolhi: a van manda os serviços que fez; os da lista ficam "feito", os outros "não feito" (não cobram); precisa de pelo menos um feito. "+ Fiz outro serviço" só com pet ativo do cliente e serviço ativo. G por pet atendido. Recado até 500 letras. Valores e comissões gravados na mesma hora (D-032). Reenvio com o mesmo id = repetido; outro celular finalizando de novo com o mesmo conteúdo = repetido; com conteúdo diferente = não muda nada e o Carlos confere (aviso). Conflitos iguais aos toques (D-031); se o Carlos tirou um serviço enquanto a van estava sem sinal, a finalização entra mesmo assim (ignora o que não existe mais) e avisa; serviço que o Carlos pôs depois do toque fica sem marcar e conta como feito, para ele conferir. O Carlos pode finalizar depois qualquer dia passado ou de hoje (não o futuro), sem conflito. Valor a receber: só o total, só cliente que paga no dia, só finalizado e da van de quem chama (ontem a amanhã); se algum serviço feito estiver sem preço, nada aparece (a tela pede para falar com o Carlos). Revisado por outro modelo; os achados foram corrigidos.
-Alternativa: lista vazia = "todos os agendados" (mais fácil para o Carlos no "esqueceu"); mostrar o total parcial quando falta preço.
-Se estiver errado: migration nova; nenhuma tela usa ainda (T30).
-Arquivos: supabase/migrations/20261203000027_finalizar_atendimento.sql, supabase/tests/database/027_finalizar_atendimento.test.sql
-Situação: aguardando Thábata
-
-## D-032 · A · 2026-12-03 · T22 Valores e comissões gravados
-Dúvida: regras de dinheiro não descritas na gravação de valores e comissões.
-Escolhi: ao finalizar, cada serviço feito (ou ainda não desmarcado) grava o preço vigente na data (pet → cliente → raça → tabela); sem preço grava vazio, não bloqueia e avisa o Carlos; o que foi gravado nunca muda sozinho (reajuste, regravar). Preço cadastrado depois não preenche o vazio: o Carlos usa o ajuste (com motivo; o original fica vazio). Comissões são calculadas uma vez por atendimento: a pessoa de banho e tosa da escala recebe se tiver a comissão liberada (valor próprio ou padrão; valor 0 = sem); escala com gente mas ninguém liberado = sem comissão; ninguém de banho e tosa na escala ou duas liberadas = pendente com o valor padrão, para o Carlos decidir; motorista nunca. Mudar escala ou liberações depois não refaz (o Carlos corrige pela comissão do atendimento). O G é o tipo ativo "marcado pela equipe" (o mais antigo, se houver mais de um), só para pet com serviço feito. Corrigido junto: `preco_vigente` passou a usar só a tabela de preços da empresa do pet. Revisado por outro modelo; os achados foram corrigidos.
-Alternativa: recalcular comissões ao regravar; G pelo nome "G"; bloquear finalização sem preço.
-Se estiver errado: migration nova; nenhuma tela usa ainda (T23/T30 e etapa 4).
-Arquivos: supabase/migrations/20261203000026_valores_comissoes.sql, supabase/tests/database/026_valores_comissoes.test.sql, supabase/tests/database/010_permissoes.test.sql
-Situação: aguardando Thábata
-
-## D-031 · A · 2026-12-03 · T21 Toques da van e conflitos com o Carlos
-Dúvida: o que fazer quando o toque da van chega depois de o Carlos mudar o atendimento, e detalhes não descritos dos toques.
-Escolhi: todo toque fica guardado (evento com hora do celular e do servidor; hora no futuro vira a do servidor; reenvio do mesmo id não duplica). Atendimento cancelado, passado para outra van ou para outro dia depois do toque: o evento fica, o Carlos recebe aviso e o atendimento fica "para conferir", mas as horas e a situação **não** mudam (uma ação antiga não estraga o plano novo). Carlos mudou serviços/pets/data e voltou, na mesma van e dia, depois do toque: o toque é aplicado e o Carlos recebe aviso. A van só registra no que é dela ou no que saiu dela depois do toque, até 7 dias. Horas nunca são sobrescritas. "No local" vale para a parada. "Avisar o Carlos" exige motivo (até 200 letras); um aviso antigo chegando depois não apaga um mais novo. "A caminho": quando todos da parada estão finalizados ou entregues (finalizado sem entregue conta), a parada seguinte fica "a caminho" com a maior hora de fim. O admin pode usar a mesma função sem contar como mudança de plano. Revisado por outro modelo; os achados foram corrigidos.
-Alternativa: aplicar as horas mesmo em cancelado/movido (o requisito diz "o registro é aplicado"), deixando o Carlos desfazer.
-Se estiver errado: trocar uma linha na função (`v_aplica`); nenhuma tela usa ainda (T29).
-Arquivos: supabase/migrations/20261203000025_registrar_evento.sql, supabase/tests/database/025_registrar_evento.test.sql
-Situação: aguardando Thábata
-
-## D-030 · A · 2026-12-03 · T20 Confirmação da escala pela van
-Dúvida: regras não descritas da confirmação da escala.
-Escolhi: o celular manda sempre a lista de quem viu na escala. "Confere" só confirma se a lista ainda for a da escala; se o Carlos trocou alguém enquanto a van estava sem sinal, a resposta é "mudou" e a tela pergunta de novo. "Está diferente" aceita 1 ou 2 pessoas cadastradas e ativas, não muda a escala e cria um aviso para o Carlos ("Van 1 em 03/12: na van estão Angélica e Leonardo; na escala, Larissa e Leonardo."); se a lista for igual à escala, vale como confirmação. O mesmo aviso não se repete no mesmo dia (nem depois de marcado como visto). Van sem ninguém na escala que toca "Confere" gera aviso em vez de confirmar. Só no próprio dia. Qualquer troca de pessoa feita pelo Carlos desfaz a confirmação da van inteira (antes, só da linha trocada). O limite de 1 motorista e 1 pessoa de banho e tosa por van e dia é um gatilho (não índice único), para a publicação não falhar nem apagar nada se o banco online já tiver duplicados antigos; a mensagem sai em português. Revisado por outro modelo; os achados foram corrigidos.
-Alternativa: aceitar 3 pessoas no "Está diferente" (ajudante); permitir confirmar o dia anterior (fila que só reenvia no dia seguinte).
-Se estiver errado: migration nova pequena; nenhuma tela da van usa ainda (T31).
-Arquivos: supabase/migrations/20261203000024_escala_confirmar.sql, supabase/tests/database/024_escala_confirmar.test.sql, supabase/tests/database/021_gravacoes_transacao.test.sql
-Situação: aguardando Thábata
-
-## D-028 · A · 2026-12-03 · T19 Estrutura da van no banco
-Dúvida: detalhes não descritos da estrutura da etapa 3.
-Escolhi: alerta de espera padrão 10 minutos (1 a 120). "Plano alterado pelo Carlos" (`plano_alterado_em`) = admin muda data, van, situação ou pets/serviços de um atendimento que já existia; não contam reordenar, janela, a projeção da agenda, o avulso recém-criado e os toques da van (mesmo se o admin usar as funções da van). Eventos da van guardam o id gerado no celular (reenvio não duplica) e o resultado (aplicado, repetido, conflito). Avisos guardam tipo, atendimento, van e dia, texto e quem resolveu; se o dia some da projeção, o aviso fica (sem o atendimento). A projeção nunca apaga nem muda um dia que tem registro da van. A van passa a ler todos os pets ativos dos clientes dela (para "+ Fiz outro serviço"); da equipe, só id e nome. Paradas: atendimentos seguidos no mesmo condomínio; casa é sempre parada sozinha; cancelado não separa. Revisado por outro modelo; os achados foram corrigidos.
-Alternativa: janela também contar como mudança de plano; a van ler só os pets da lista.
-Se estiver errado: migration nova; nenhuma tela usa ainda.
-Arquivos: supabase/migrations/20261203000022_van_estrutura.sql, supabase/tests/database/023_van_estrutura.test.sql, supabase/tests/database/010_permissoes.test.sql
-Situação: aguardando Thábata
-
-## D-025 · A · 2026-12-03 · R26 Cliente com duas posições no mesmo dia
-Dúvida: quando o cliente tem duas posições-padrão que caem no mesmo dia (ex.: banho semanal na terça e tosa mensal na terça), a projeção criava dois atendimentos se rodasse tudo junto e um só (sem os itens da segunda) se rodasse uma posição por vez.
-Escolhi: um atendimento por cliente e dia, com os pets e serviços de todas as posições que caem no dia. Van, ordem e janela vêm da posição com menor número na lista (empate: a de menor id) quando o dia é criado. Nos dias que ninguém mexeu, a projeção mantém os pets e serviços iguais aos das posições (tira o que nenhuma posição tem mais, põe o que falta; o "a mais" da van não é mexido). Encerrar ou mudar uma das posições tira só os itens dela; se a posição "dona" do dia sai, o dia continua com a outra. Dia que você mexeu, já começado ou avulso não muda.
-Alternativa: um atendimento por cliente, dia e van (duas posições em vans diferentes no mesmo dia virariam dois atendimentos).
-Se estiver errado: migration nova trocando `projetar_agenda` e `priv.refazer_dias`; ainda não há agenda real migrada.
-Arquivos: supabase/migrations/20261203000021_projecao_um_por_dia.sql, supabase/tests/database/022_projecao_um_por_dia.test.sql
-Situação: aguardando Thábata
-
-## D-021 · A · 2026-12-03 · R22 Mapa da AGENDA (texto → cliente)
-Dúvida: na planilha real o texto da célula do mesmo cliente muda entre as semanas ("LIFE T4 274 13:30 / 15:30" e "LIFE T4 274 14:30 / 15:30"; "F344 1" e "F344 4"; "JD STELLA 1" e "JD STELLA 2") e cada texto virava um cliente. Também não estava claro o que é o número solto no fim.
-Escolhi: a migração passa a ter duas passadas. A primeira gera `mapa_agenda.csv` (texto → cliente, nº de pets, restrição de horário, sugestões de "mesmo cliente que…") para você e o Carlos editarem; só a segunda, com `--mapa`, gera o SQL. Na sugestão: horários saem do nome para a restrição de horário do cliente; número solto de 1 algarismo (não colado a uma letra de bloco) é nº de pets; números de 2 ou mais algarismos ficam no nome (apartamento). Textos que ficam iguais depois disso já vêm com o mesmo cliente (juntados) e aparecem na conferência; parecidos (mesmo apartamento, ou um nome contido no outro) aparecem como sugestão, sem juntar. Na planilha real: 128 textos → 123 clientes sugeridos; 5 pares juntados (Cerâmica N14, F344, I 378, Jd Stella, Life T4 274). Cliente que, depois de juntar, cai em duas vans no mesmo dia vai para a conferência (aconteceu com "Cerâmica N14" na quinta: falta juntar "N14 1" no mapa).
-Alternativa: juntar automaticamente também os parecidos; ou tratar o número solto como parte do nome.
-Se estiver errado: é só editar o mapa antes de rodar; a regra de sugestão está em `sugerir` e `parecidos` em scripts/migrar_agenda.py. "Jd Stella 1/2" (terça, Van 1 A+C e Van 3 B+D) pode ser duas clientes diferentes do Jardim Stella: conferir com o Carlos.
-Arquivos: scripts/migrar_agenda.py, scripts/amostras/gerar_agenda_amostra.py, scripts/testes/test_migrar_agenda.py, docs/publicacao.md (4b)
-Situação: aguardando Thábata
-
-## D-020 · A · 2026-12-03 · R21 Verde que alterna de van na AGENDA
-Dúvida: na planilha real, muitos clientes verdes (semanais) aparecem numa van nas semanas A e C e em outra van nas semanas B e D (ex.: Van 1 ⇄ Van 3 no mesmo dia). A primeira versão do script os tratava como semanais nas duas vans, o que duplicaria cerca de um terço da agenda.
-Escolhi: verde que aparece só em A+C ou só em B+D vira uma posição quinzenal daquela van; o cliente fica com duas posições quinzenais (uma em cada van), o que reproduz exatamente a planilha. Semanal só quando aparece nas 4 semanas na mesma van e dia.
-Alternativa: uma posição semanal só, numa van, e o Carlos ajusta as semanas da outra à mão.
-Se estiver errado: regra em `classificar` de scripts/migrar_agenda.py; a migração ainda não foi rodada (falta também a R22).
-Arquivos: scripts/migrar_agenda.py, scripts/testes/test_migrar_agenda.py
-Situação: aguardando Thábata (confirmar com o Carlos o que significa a alternância)
-
-## D-018 · A · 2026-12-03 · T16 Migração da AGENDA.xlsx
-Dúvida: a planilha só tem o texto da célula (ex.: "RESERVA T1 131", "MICHELE (3)"), sem nome de pet, espécie, porte ou serviço.
-Escolhi: o script gera um SQL para você rodar no Supabase (não grava direto). Cada texto diferente vira um cliente (o texto vira o nome; "SC" preenche a cidade São Caetano do Sul e "NP" o bairro Nova Petrópolis), marcado "completar endereço". Os pets entram como "Pet 1", "Pet 2"… (pelo número entre parênteses; sem número, 1 pet), Cão, porte M, com observação "conferir", e a posição-padrão com Banho. O mesmo texto na mesma van e dia é o mesmo cliente; verde = semanal (se não aparecer nas 4 semanas, vai para a conferência), azul = quinzenal A+C ou B+D; outras cores ficam de fora e vão para a conferência. Números soltos no fim do texto (ex.: "ANA TABOÃO 2") ficam no nome — não sei se são pets. As posições começam numa segunda que você escolhe.
-Alternativa: esperar a exportação do Pet Control para cruzar nomes de pets antes de migrar.
-Se estiver errado: o SQL é uma transação só; dá para gerar de novo com outra regra antes de rodar. Depois de rodar, apagar é manual.
-Arquivos: scripts/migrar_agenda.py, scripts/amostras/gerar_agenda_amostra.py, scripts/testes/test_migrar_agenda.py, docs/publicacao.md (4b)
-Situação: aguardando Thábata
-
-## D-013 · A · 2026-12-03 · T12 Modelo da agenda
-Dúvida: como guardar a posição-padrão, a agenda projetada e as mudanças "para sempre" (os requisitos dizem o quê, não como), e quanto a van enxerga.
-Escolhi: cada posição-padrão é uma `recorrencia` com vigência (início e fim) e seus pets/serviços-padrão; "para sempre" encerra a posição na data e cria outra (o histórico fica); se a data for o próprio início, corrige no lugar. A agenda projetada são atendimentos de verdade gerados para 8 semanas; os dias que ninguém mexeu são ajustados no lugar (mesmo id), os que deixam de cair saem; o que o Carlos alterou (data, van, janela, cancelar) fica como ele deixou — reordenar não conta como alteração. Cliente desativado encerra as posições e tira os dias futuros não alterados. A van lê só clientes, pets e condomínios dos atendimentos da van de ontem, hoje e amanhã (para a lista funcionar sem sinal) e, de contatos, só nome e "quem é" de leva e busca, sem telefone. Mensal: "1ª a 4ª" ou "última" semana do mês. A janela de horário é opcional (clientes migrados não têm).
-Alternativa: guardar só a regra e calcular a agenda na hora (sem atendimentos projetados); ou van vendo só o dia de hoje.
-Se estiver errado: mudança de modelo antes da etapa 3 é barata; depois que a van usar, fica cara.
-Arquivos: supabase/migrations/20261203000016_agenda.sql, supabase/tests/database/017_agenda.test.sql
-Situação: aguardando Thábata
-
-## D-003 · A · 2026-12-02 · T02 Migration 0004 (endereço, contato, mês financeiro)
-Dúvida: a tarefa não dizia (1) se cliente de condomínio precisa de CEP próprio; (2) como marcar migrado sem CEP; (3) o valor de "quem é" de contatos importados sem essa informação; (4) se a van lê as comissões marcadas por padrão do pet; (5) a qual mês se refere o faturamento de referência do DAS.
-Escolhi: (1) cliente de condomínio usa o CEP do condomínio; condomínio também exige CEP. (2) campo `completar_endereco` em cliente e condomínio, que só script de migração (sem login) consegue ligar e que sai sozinho ao receber CEP. (3) "quem é" pode ficar vazio (= não informado). (4) `pet_comissao_padrao` só o admin lê; a finalização (etapa 3) usa por dentro do banco. (5) o faturamento de referência fica no mês cujo DAS é rateado. Também troquei `endereco` (texto livre) por `rua` + `numero` em cliente e condomínio, sem perder dado.
-Alternativa: (1) copiar CEP do condomínio para o cliente; (3) padrão "dono"; (4) liberar para a van ver que o pet já vem com G marcado.
-Se estiver errado: mudanças pequenas numa migration nova; nenhuma tela usa ainda.
-Arquivos: supabase/migrations/20261202000004_decisoes_0212.sql, supabase/tests/database/004_decisoes_0212.test.sql
-Situação: aguardando Thábata
-
 ## Nível B
 
 ## D-084 · B · 2026-12-03 · R53 Vale ou extra para quem não está na semana
@@ -518,6 +430,95 @@ Arquivos: supabase/config.jsonc, scripts/banco_local/, .github/workflows/testes.
 Situação: aguardando Thábata
 
 ## Resolvidas
+
+## D-033 · A · 2026-12-03 · T23 Finalização e valor a receber
+Dúvida: detalhes não descritos da finalização pela van e pelo Carlos.
+Escolhi: a van manda os serviços que fez; os da lista ficam "feito", os outros "não feito" (não cobram); precisa de pelo menos um feito. "+ Fiz outro serviço" só com pet ativo do cliente e serviço ativo. G por pet atendido. Recado até 500 letras. Valores e comissões gravados na mesma hora (D-032). Reenvio com o mesmo id = repetido; outro celular finalizando de novo com o mesmo conteúdo = repetido; com conteúdo diferente = não muda nada e o Carlos confere (aviso). Conflitos iguais aos toques (D-031); se o Carlos tirou um serviço enquanto a van estava sem sinal, a finalização entra mesmo assim (ignora o que não existe mais) e avisa; serviço que o Carlos pôs depois do toque fica sem marcar e conta como feito, para ele conferir. O Carlos pode finalizar depois qualquer dia passado ou de hoje (não o futuro), sem conflito. Valor a receber: só o total, só cliente que paga no dia, só finalizado e da van de quem chama (ontem a amanhã); se algum serviço feito estiver sem preço, nada aparece (a tela pede para falar com o Carlos). Revisado por outro modelo; os achados foram corrigidos.
+Alternativa: lista vazia = "todos os agendados" (mais fácil para o Carlos no "esqueceu"); mostrar o total parcial quando falta preço.
+Se estiver errado: migration nova; nenhuma tela usa ainda (T30).
+Arquivos: supabase/migrations/20261203000027_finalizar_atendimento.sql, supabase/tests/database/027_finalizar_atendimento.test.sql
+Situação: aprovada (Thábata, 2026-12-03)
+
+## D-032 · A · 2026-12-03 · T22 Valores e comissões gravados
+Dúvida: regras de dinheiro não descritas na gravação de valores e comissões.
+Escolhi: ao finalizar, cada serviço feito (ou ainda não desmarcado) grava o preço vigente na data (pet → cliente → raça → tabela); sem preço grava vazio, não bloqueia e avisa o Carlos; o que foi gravado nunca muda sozinho (reajuste, regravar). Preço cadastrado depois não preenche o vazio: o Carlos usa o ajuste (com motivo; o original fica vazio). Comissões são calculadas uma vez por atendimento: a pessoa de banho e tosa da escala recebe se tiver a comissão liberada (valor próprio ou padrão; valor 0 = sem); escala com gente mas ninguém liberado = sem comissão; ninguém de banho e tosa na escala ou duas liberadas = pendente com o valor padrão, para o Carlos decidir; motorista nunca. Mudar escala ou liberações depois não refaz (o Carlos corrige pela comissão do atendimento). O G é o tipo ativo "marcado pela equipe" (o mais antigo, se houver mais de um), só para pet com serviço feito. Corrigido junto: `preco_vigente` passou a usar só a tabela de preços da empresa do pet. Revisado por outro modelo; os achados foram corrigidos.
+Alternativa: recalcular comissões ao regravar; G pelo nome "G"; bloquear finalização sem preço.
+Se estiver errado: migration nova; nenhuma tela usa ainda (T23/T30 e etapa 4).
+Arquivos: supabase/migrations/20261203000026_valores_comissoes.sql, supabase/tests/database/026_valores_comissoes.test.sql, supabase/tests/database/010_permissoes.test.sql
+Situação: aprovada (Thábata, 2026-12-03)
+
+## D-031 · A · 2026-12-03 · T21 Toques da van e conflitos com o Carlos
+Dúvida: o que fazer quando o toque da van chega depois de o Carlos mudar o atendimento, e detalhes não descritos dos toques.
+Escolhi: todo toque fica guardado (evento com hora do celular e do servidor; hora no futuro vira a do servidor; reenvio do mesmo id não duplica). Atendimento cancelado, passado para outra van ou para outro dia depois do toque: o evento fica, o Carlos recebe aviso e o atendimento fica "para conferir", mas as horas e a situação **não** mudam (uma ação antiga não estraga o plano novo). Carlos mudou serviços/pets/data e voltou, na mesma van e dia, depois do toque: o toque é aplicado e o Carlos recebe aviso. A van só registra no que é dela ou no que saiu dela depois do toque, até 7 dias. Horas nunca são sobrescritas. "No local" vale para a parada. "Avisar o Carlos" exige motivo (até 200 letras); um aviso antigo chegando depois não apaga um mais novo. "A caminho": quando todos da parada estão finalizados ou entregues (finalizado sem entregue conta), a parada seguinte fica "a caminho" com a maior hora de fim. O admin pode usar a mesma função sem contar como mudança de plano. Revisado por outro modelo; os achados foram corrigidos.
+Alternativa: aplicar as horas mesmo em cancelado/movido (o requisito diz "o registro é aplicado"), deixando o Carlos desfazer.
+Se estiver errado: trocar uma linha na função (`v_aplica`); nenhuma tela usa ainda (T29).
+Arquivos: supabase/migrations/20261203000025_registrar_evento.sql, supabase/tests/database/025_registrar_evento.test.sql
+Situação: aprovada (Thábata, 2026-12-03)
+
+## D-030 · A · 2026-12-03 · T20 Confirmação da escala pela van
+Dúvida: regras não descritas da confirmação da escala.
+Escolhi: o celular manda sempre a lista de quem viu na escala. "Confere" só confirma se a lista ainda for a da escala; se o Carlos trocou alguém enquanto a van estava sem sinal, a resposta é "mudou" e a tela pergunta de novo. "Está diferente" aceita 1 ou 2 pessoas cadastradas e ativas, não muda a escala e cria um aviso para o Carlos ("Van 1 em 03/12: na van estão Angélica e Leonardo; na escala, Larissa e Leonardo."); se a lista for igual à escala, vale como confirmação. O mesmo aviso não se repete no mesmo dia (nem depois de marcado como visto). Van sem ninguém na escala que toca "Confere" gera aviso em vez de confirmar. Só no próprio dia. Qualquer troca de pessoa feita pelo Carlos desfaz a confirmação da van inteira (antes, só da linha trocada). O limite de 1 motorista e 1 pessoa de banho e tosa por van e dia é um gatilho (não índice único), para a publicação não falhar nem apagar nada se o banco online já tiver duplicados antigos; a mensagem sai em português. Revisado por outro modelo; os achados foram corrigidos.
+Alternativa: aceitar 3 pessoas no "Está diferente" (ajudante); permitir confirmar o dia anterior (fila que só reenvia no dia seguinte).
+Se estiver errado: migration nova pequena; nenhuma tela da van usa ainda (T31).
+Arquivos: supabase/migrations/20261203000024_escala_confirmar.sql, supabase/tests/database/024_escala_confirmar.test.sql, supabase/tests/database/021_gravacoes_transacao.test.sql
+Situação: aprovada (Thábata, 2026-12-03)
+
+## D-028 · A · 2026-12-03 · T19 Estrutura da van no banco
+Dúvida: detalhes não descritos da estrutura da etapa 3.
+Escolhi: alerta de espera padrão 10 minutos (1 a 120). "Plano alterado pelo Carlos" (`plano_alterado_em`) = admin muda data, van, situação ou pets/serviços de um atendimento que já existia; não contam reordenar, janela, a projeção da agenda, o avulso recém-criado e os toques da van (mesmo se o admin usar as funções da van). Eventos da van guardam o id gerado no celular (reenvio não duplica) e o resultado (aplicado, repetido, conflito). Avisos guardam tipo, atendimento, van e dia, texto e quem resolveu; se o dia some da projeção, o aviso fica (sem o atendimento). A projeção nunca apaga nem muda um dia que tem registro da van. A van passa a ler todos os pets ativos dos clientes dela (para "+ Fiz outro serviço"); da equipe, só id e nome. Paradas: atendimentos seguidos no mesmo condomínio; casa é sempre parada sozinha; cancelado não separa. Revisado por outro modelo; os achados foram corrigidos.
+Alternativa: janela também contar como mudança de plano; a van ler só os pets da lista.
+Se estiver errado: migration nova; nenhuma tela usa ainda.
+Arquivos: supabase/migrations/20261203000022_van_estrutura.sql, supabase/tests/database/023_van_estrutura.test.sql, supabase/tests/database/010_permissoes.test.sql
+Situação: aprovada (Thábata, 2026-12-03)
+
+## D-025 · A · 2026-12-03 · R26 Cliente com duas posições no mesmo dia
+Dúvida: quando o cliente tem duas posições-padrão que caem no mesmo dia (ex.: banho semanal na terça e tosa mensal na terça), a projeção criava dois atendimentos se rodasse tudo junto e um só (sem os itens da segunda) se rodasse uma posição por vez.
+Escolhi: um atendimento por cliente e dia, com os pets e serviços de todas as posições que caem no dia. Van, ordem e janela vêm da posição com menor número na lista (empate: a de menor id) quando o dia é criado. Nos dias que ninguém mexeu, a projeção mantém os pets e serviços iguais aos das posições (tira o que nenhuma posição tem mais, põe o que falta; o "a mais" da van não é mexido). Encerrar ou mudar uma das posições tira só os itens dela; se a posição "dona" do dia sai, o dia continua com a outra. Dia que você mexeu, já começado ou avulso não muda.
+Alternativa: um atendimento por cliente, dia e van (duas posições em vans diferentes no mesmo dia virariam dois atendimentos).
+Se estiver errado: migration nova trocando `projetar_agenda` e `priv.refazer_dias`; ainda não há agenda real migrada.
+Arquivos: supabase/migrations/20261203000021_projecao_um_por_dia.sql, supabase/tests/database/022_projecao_um_por_dia.test.sql
+Situação: aprovada (Thábata, 2026-12-03)
+
+## D-021 · A · 2026-12-03 · R22 Mapa da AGENDA (texto → cliente)
+Dúvida: na planilha real o texto da célula do mesmo cliente muda entre as semanas ("LIFE T4 274 13:30 / 15:30" e "LIFE T4 274 14:30 / 15:30"; "F344 1" e "F344 4"; "JD STELLA 1" e "JD STELLA 2") e cada texto virava um cliente. Também não estava claro o que é o número solto no fim.
+Escolhi: a migração passa a ter duas passadas. A primeira gera `mapa_agenda.csv` (texto → cliente, nº de pets, restrição de horário, sugestões de "mesmo cliente que…") para você e o Carlos editarem; só a segunda, com `--mapa`, gera o SQL. Na sugestão: horários saem do nome para a restrição de horário do cliente; número solto de 1 algarismo (não colado a uma letra de bloco) é nº de pets; números de 2 ou mais algarismos ficam no nome (apartamento). Textos que ficam iguais depois disso já vêm com o mesmo cliente (juntados) e aparecem na conferência; parecidos (mesmo apartamento, ou um nome contido no outro) aparecem como sugestão, sem juntar. Na planilha real: 128 textos → 123 clientes sugeridos; 5 pares juntados (Cerâmica N14, F344, I 378, Jd Stella, Life T4 274). Cliente que, depois de juntar, cai em duas vans no mesmo dia vai para a conferência (aconteceu com "Cerâmica N14" na quinta: falta juntar "N14 1" no mapa).
+Alternativa: juntar automaticamente também os parecidos; ou tratar o número solto como parte do nome.
+Se estiver errado: é só editar o mapa antes de rodar; a regra de sugestão está em `sugerir` e `parecidos` em scripts/migrar_agenda.py. "Jd Stella 1/2" (terça, Van 1 A+C e Van 3 B+D) pode ser duas clientes diferentes do Jardim Stella: conferir com o Carlos.
+Arquivos: scripts/migrar_agenda.py, scripts/amostras/gerar_agenda_amostra.py, scripts/testes/test_migrar_agenda.py, docs/publicacao.md (4b)
+Situação: aprovada (Thábata, 2026-12-03)
+
+## D-020 · A · 2026-12-03 · R21 Verde que alterna de van na AGENDA
+Dúvida: na planilha real, muitos clientes verdes (semanais) aparecem numa van nas semanas A e C e em outra van nas semanas B e D (ex.: Van 1 ⇄ Van 3 no mesmo dia). A primeira versão do script os tratava como semanais nas duas vans, o que duplicaria cerca de um terço da agenda.
+Escolhi: verde que aparece só em A+C ou só em B+D vira uma posição quinzenal daquela van; o cliente fica com duas posições quinzenais (uma em cada van), o que reproduz exatamente a planilha. Semanal só quando aparece nas 4 semanas na mesma van e dia.
+Alternativa: uma posição semanal só, numa van, e o Carlos ajusta as semanas da outra à mão.
+Se estiver errado: regra em `classificar` de scripts/migrar_agenda.py; a migração ainda não foi rodada (falta também a R22).
+Arquivos: scripts/migrar_agenda.py, scripts/testes/test_migrar_agenda.py
+Situação: aprovada (Thábata, 2026-12-03)
+
+## D-018 · A · 2026-12-03 · T16 Migração da AGENDA.xlsx
+Dúvida: a planilha só tem o texto da célula (ex.: "RESERVA T1 131", "MICHELE (3)"), sem nome de pet, espécie, porte ou serviço.
+Escolhi: o script gera um SQL para você rodar no Supabase (não grava direto). Cada texto diferente vira um cliente (o texto vira o nome; "SC" preenche a cidade São Caetano do Sul e "NP" o bairro Nova Petrópolis), marcado "completar endereço". Os pets entram como "Pet 1", "Pet 2"… (pelo número entre parênteses; sem número, 1 pet), Cão, porte M, com observação "conferir", e a posição-padrão com Banho. O mesmo texto na mesma van e dia é o mesmo cliente; verde = semanal (se não aparecer nas 4 semanas, vai para a conferência), azul = quinzenal A+C ou B+D; outras cores ficam de fora e vão para a conferência. Números soltos no fim do texto (ex.: "ANA TABOÃO 2") ficam no nome — não sei se são pets. As posições começam numa segunda que você escolhe.
+Alternativa: esperar a exportação do Pet Control para cruzar nomes de pets antes de migrar.
+Se estiver errado: o SQL é uma transação só; dá para gerar de novo com outra regra antes de rodar. Depois de rodar, apagar é manual.
+Arquivos: scripts/migrar_agenda.py, scripts/amostras/gerar_agenda_amostra.py, scripts/testes/test_migrar_agenda.py, docs/publicacao.md (4b)
+Situação: aprovada (Thábata, 2026-12-03)
+
+## D-013 · A · 2026-12-03 · T12 Modelo da agenda
+Dúvida: como guardar a posição-padrão, a agenda projetada e as mudanças "para sempre" (os requisitos dizem o quê, não como), e quanto a van enxerga.
+Escolhi: cada posição-padrão é uma `recorrencia` com vigência (início e fim) e seus pets/serviços-padrão; "para sempre" encerra a posição na data e cria outra (o histórico fica); se a data for o próprio início, corrige no lugar. A agenda projetada são atendimentos de verdade gerados para 8 semanas; os dias que ninguém mexeu são ajustados no lugar (mesmo id), os que deixam de cair saem; o que o Carlos alterou (data, van, janela, cancelar) fica como ele deixou — reordenar não conta como alteração. Cliente desativado encerra as posições e tira os dias futuros não alterados. A van lê só clientes, pets e condomínios dos atendimentos da van de ontem, hoje e amanhã (para a lista funcionar sem sinal) e, de contatos, só nome e "quem é" de leva e busca, sem telefone. Mensal: "1ª a 4ª" ou "última" semana do mês. A janela de horário é opcional (clientes migrados não têm).
+Alternativa: guardar só a regra e calcular a agenda na hora (sem atendimentos projetados); ou van vendo só o dia de hoje.
+Se estiver errado: mudança de modelo antes da etapa 3 é barata; depois que a van usar, fica cara.
+Arquivos: supabase/migrations/20261203000016_agenda.sql, supabase/tests/database/017_agenda.test.sql
+Situação: aprovada (Thábata, 2026-12-03)
+
+## D-003 · A · 2026-12-02 · T02 Migration 0004 (endereço, contato, mês financeiro)
+Dúvida: a tarefa não dizia (1) se cliente de condomínio precisa de CEP próprio; (2) como marcar migrado sem CEP; (3) o valor de "quem é" de contatos importados sem essa informação; (4) se a van lê as comissões marcadas por padrão do pet; (5) a qual mês se refere o faturamento de referência do DAS.
+Escolhi: (1) cliente de condomínio usa o CEP do condomínio; condomínio também exige CEP. (2) campo `completar_endereco` em cliente e condomínio, que só script de migração (sem login) consegue ligar e que sai sozinho ao receber CEP. (3) "quem é" pode ficar vazio (= não informado). (4) `pet_comissao_padrao` só o admin lê; a finalização (etapa 3) usa por dentro do banco. (5) o faturamento de referência fica no mês cujo DAS é rateado. Também troquei `endereco` (texto livre) por `rua` + `numero` em cliente e condomínio, sem perder dado.
+Alternativa: (1) copiar CEP do condomínio para o cliente; (3) padrão "dono"; (4) liberar para a van ver que o pet já vem com G marcado.
+Se estiver errado: mudanças pequenas numa migration nova; nenhuma tela usa ainda.
+Arquivos: supabase/migrations/20261202000004_decisoes_0212.sql, supabase/tests/database/004_decisoes_0212.test.sql
+Situação: aprovada (Thábata, 2026-12-03)
+
 
 ## D-056 · A · 2026-12-03 · T41 Corrigir atendimento finalizado
 Dúvida: o que acontece com valores e comissões quando o Carlos corrige os serviços de um atendimento já finalizado.
