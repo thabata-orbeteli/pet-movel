@@ -1,5 +1,6 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as dados from '../dados/van'
 import { Fila, armazemMemoria } from '../lib/fila'
@@ -65,7 +66,7 @@ beforeEach(() => {
 describe('App da van · lista do dia', () => {
   it('mostra a lista em ordem com parada, endereço no mapa, janela, recado, leva e busca e pets', async () => {
     d.carregarDiaVan.mockResolvedValue(lista())
-    render(<VanDia />)
+    render(<MemoryRouter><VanDia /></MemoryRouter>)
     const c = within(await screen.findByRole('article', { name: 'Atendimento de Bruno' }))
     expect(d.carregarDiaVan).toHaveBeenCalledWith('v1', expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/))
     expect(c.getByText('Parada 1')).toBeInTheDocument()
@@ -88,7 +89,7 @@ describe('App da van · lista do dia', () => {
 
   it('cancelado aparece riscado, sem endereço nem serviços', async () => {
     d.carregarDiaVan.mockResolvedValue(lista())
-    render(<VanDia />)
+    render(<MemoryRouter><VanDia /></MemoryRouter>)
     const c = within(await screen.findByRole('article', { name: 'Atendimento de Teresa' }))
     expect(c.getByText('Cancelado')).toBeInTheDocument()
     expect(c.getByRole('heading').parentElement).toHaveClass('line-through')
@@ -98,27 +99,27 @@ describe('App da van · lista do dia', () => {
 
   it('sem sinal: mostra a lista guardada e avisa', async () => {
     d.carregarDiaVan.mockResolvedValue(lista({ semSinal: true }))
-    render(<VanDia />)
+    render(<MemoryRouter><VanDia /></MemoryRouter>)
     expect(await screen.findByRole('status')).toHaveTextContent('Sem sinal · mostrando a lista guardada às 07:15')
     expect(screen.getByRole('article', { name: 'Atendimento de Bruno' })).toBeInTheDocument()
   })
 
   it('sem sinal e sem lista guardada: mensagem em português', async () => {
     d.carregarDiaVan.mockRejectedValue(new Error('Sem conexão com a internet. Tente de novo.'))
-    render(<VanDia />)
+    render(<MemoryRouter><VanDia /></MemoryRouter>)
     expect(await screen.findByRole('alert')).toHaveTextContent('Sem conexão com a internet')
   })
 
   it('nenhum valor em dinheiro nem telefone na tela', async () => {
     d.carregarDiaVan.mockResolvedValue(lista())
-    const { container } = render(<VanDia />)
+    const { container } = render(<MemoryRouter><VanDia /></MemoryRouter>)
     await screen.findByRole('article', { name: 'Atendimento de Bruno' })
     expect(container.textContent).not.toMatch(/R\$|\+55|\(\d{2}\)\s?\d{4,5}/)
   })
 
   it('tempo real: assina a lista da própria van', async () => {
     d.carregarDiaVan.mockResolvedValue(lista())
-    render(<VanDia />)
+    render(<MemoryRouter><VanDia /></MemoryRouter>)
     await screen.findByRole('article', { name: 'Atendimento de Bruno' })
     expect(d.assinarDiaVan).toHaveBeenCalledWith('v1', expect.any(String), expect.any(Function))
   })
@@ -131,7 +132,7 @@ describe('App da van · toques', () => {
   it('sequência No local → Iniciado → Finalizado → Entregue, cada toque com hora, guardado "a enviar" sem sinal', async () => {
     const u = userEvent.setup()
     d.carregarDiaVan.mockResolvedValue(lista())
-    render(<VanDia />)
+    render(<MemoryRouter><VanDia /></MemoryRouter>)
     const c = within(await screen.findByRole('article', { name: 'Atendimento de Márcia' }))
     // Márcia já está finalizada: só falta Entregue
     expect(c.getByRole('button', { name: 'Entregue' })).toBeInTheDocument()
@@ -162,7 +163,7 @@ describe('App da van · toques', () => {
   it('pular direto para Finalizado (No local e Iniciado são opcionais)', async () => {
     const u = userEvent.setup()
     d.carregarDiaVan.mockResolvedValue(lista())
-    render(<VanDia />)
+    render(<MemoryRouter><VanDia /></MemoryRouter>)
     const b = within(await screen.findByRole('article', { name: 'Atendimento de Bruno' }))
     await u.click(b.getByRole('button', { name: 'Pular para Finalizado' }))
     const dialogo = within(screen.getByRole('dialog', { name: 'Finalizar Bruno' }))
@@ -178,7 +179,7 @@ describe('App da van · toques', () => {
     const l = lista()
     l.atendimentos[1] = { ...l.atendimentos[1], situacao: 'agendado' } // Teresa no mesmo condomínio, logo depois
     d.carregarDiaVan.mockResolvedValue(l)
-    render(<VanDia />)
+    render(<MemoryRouter><VanDia /></MemoryRouter>)
     const b = within(await screen.findByRole('article', { name: 'Atendimento de Bruno' }))
     expect(b.getByText('Parada 1')).toBeInTheDocument()
     expect(within(screen.getByRole('article', { name: 'Atendimento de Teresa' })).getByText('Parada 1')).toBeInTheDocument()
@@ -191,7 +192,7 @@ describe('App da van · toques', () => {
   it('Avisar o Carlos aparece na espera depois do No local, com o motivo', async () => {
     const u = userEvent.setup()
     d.carregarDiaVan.mockResolvedValue(lista())
-    render(<VanDia />)
+    render(<MemoryRouter><VanDia /></MemoryRouter>)
     const b = () => within(screen.getByRole('article', { name: 'Atendimento de Bruno' }))
     await screen.findByRole('article', { name: 'Atendimento de Bruno' })
     expect(b().queryByRole('button', { name: /Avisar o Carlos/ })).not.toBeInTheDocument()
@@ -215,7 +216,7 @@ describe('App da van · finalização (T30)', () => {
   it('serviço a mais (pet do cliente), G por pet e recado vão na finalização, sem nenhum valor na tela', async () => {
     const u = userEvent.setup()
     d.carregarDiaVan.mockResolvedValue(comExtras(lista()))
-    render(<VanDia />)
+    render(<MemoryRouter><VanDia /></MemoryRouter>)
     const b = within(await screen.findByRole('article', { name: 'Atendimento de Bruno' }))
     await u.click(b.getByRole('button', { name: 'Pular para Finalizado' }))
     const f = within(screen.getByRole('dialog', { name: 'Finalizar Bruno' }))
@@ -243,7 +244,7 @@ describe('App da van · finalização (T30)', () => {
     l.atendimentos[2].cliente.forma_cobranca = 'na_hora' // Márcia, já finalizada no banco
     d.carregarDiaVan.mockResolvedValue(l)
     d.valorAReceber.mockResolvedValue(120)
-    render(<VanDia />)
+    render(<MemoryRouter><VanDia /></MemoryRouter>)
     const m = within(await screen.findByRole('article', { name: 'Atendimento de Márcia' }))
     expect(await m.findByText('A receber: R$ 120,00')).toBeInTheDocument()
     expect(d.valorAReceber).toHaveBeenCalledWith('3')
@@ -257,7 +258,7 @@ describe('App da van · finalização (T30)', () => {
     l.atendimentos[2].cliente.forma_cobranca = 'na_hora'
     d.carregarDiaVan.mockResolvedValue(l)
     d.valorAReceber.mockResolvedValue(null)
-    render(<VanDia />)
+    render(<MemoryRouter><VanDia /></MemoryRouter>)
     const m = within(await screen.findByRole('article', { name: 'Atendimento de Márcia' }))
     expect(await m.findByText('Paga no dia · valor a confirmar com o Carlos.')).toBeInTheDocument()
   })
@@ -267,7 +268,7 @@ describe('App da van · finalização (T30)', () => {
     const l = lista()
     l.atendimentos[0].cliente.forma_cobranca = 'na_hora'
     d.carregarDiaVan.mockResolvedValue(l)
-    render(<VanDia />)
+    render(<MemoryRouter><VanDia /></MemoryRouter>)
     const b = within(await screen.findByRole('article', { name: 'Atendimento de Bruno' }))
     await u.click(b.getByRole('button', { name: 'Pular para Finalizado' }))
     await u.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Confirmar Finalizado' }))
@@ -289,7 +290,7 @@ describe('App da van · confirmação da escala (T31)', () => {
   it('"Confere" vai pela fila com quem a van viu na escala', async () => {
     const u = userEvent.setup()
     d.carregarDiaVan.mockResolvedValue(comEscala())
-    render(<VanDia />)
+    render(<MemoryRouter><VanDia /></MemoryRouter>)
     const e = within(await screen.findByRole('region', { name: 'Escala de hoje' }))
     expect(e.getByText(/Leonardo \(motorista\) e José Bispo \(tosador\)/)).toBeInTheDocument()
     await u.click(e.getByRole('button', { name: 'Confere' }))
@@ -307,7 +308,7 @@ describe('App da van · confirmação da escala (T31)', () => {
       renovarSessao: async () => true, usuarioAtual: async () => 'u1',
     })
     d.carregarDiaVan.mockResolvedValue(comEscala())
-    render(<VanDia />)
+    render(<MemoryRouter><VanDia /></MemoryRouter>)
     const e = within(await screen.findByRole('region', { name: 'Escala de hoje' }))
     await u.click(e.getByRole('button', { name: 'Está diferente' }))
     await u.click(e.getByRole('combobox', { name: 'Pessoa 2' }))
@@ -323,7 +324,7 @@ describe('App da van · confirmação da escala (T31)', () => {
       renovarSessao: async () => true, usuarioAtual: async () => 'u1',
     })
     d.carregarDiaVan.mockResolvedValue(comEscala())
-    render(<VanDia />)
+    render(<MemoryRouter><VanDia /></MemoryRouter>)
     const e = within(await screen.findByRole('region', { name: 'Escala de hoje' }))
     await u.click(e.getByRole('button', { name: 'Confere' }))
     expect(await e.findByText('O Carlos mudou a escala. Confira de novo.')).toBeInTheDocument()
@@ -332,7 +333,7 @@ describe('App da van · confirmação da escala (T31)', () => {
 
   it('já confirmada: só mostra o ✓', async () => {
     d.carregarDiaVan.mockResolvedValue(comEscala('2026-12-03T10:00:00Z'))
-    render(<VanDia />)
+    render(<MemoryRouter><VanDia /></MemoryRouter>)
     const e = within(await screen.findByRole('region', { name: 'Escala de hoje' }))
     expect(e.getByText('✓ Escala confirmada')).toBeInTheDocument()
     expect(e.queryByRole('button')).not.toBeInTheDocument()

@@ -404,7 +404,14 @@ export function filaDaVan(): Fila | null {
   filaVan ??= new Fila({
     armazem: armazemIndexedDB(),
     enviar: async (funcao, args) => {
-      const r = await banco.rpc(funcao, args).abortSignal(AbortSignal.timeout(20_000))
+      // foto do cupom guardada junto com o gasto: sobe primeiro (já enviada antes = ok)
+      const { _foto, ...resto } = args
+      if (_foto instanceof Blob && typeof resto.p_foto === 'string') {
+        const up = await banco.storage.from('cupons').upload(resto.p_foto, _foto, { contentType: 'image/jpeg' })
+        const jaExiste = up.error && /exist|duplicate|409/i.test(`${up.error.message} ${(up.error as { statusCode?: string }).statusCode ?? ''}`)
+        if (up.error && !jaExiste) return { data: null, error: { message: up.error.message } } // sem código: tenta de novo
+      }
+      const r = await banco.rpc(funcao, resto).abortSignal(AbortSignal.timeout(20_000))
       return { data: r.data, error: r.error }
     },
     renovarSessao: renovarSessaoSupabase,

@@ -12,6 +12,7 @@ import Planejamento from './paginas/Planejamento'
 import Precos from './paginas/Precos'
 import PrestadorEditar from './paginas/PrestadorEditar'
 import Prestadores from './paginas/Prestadores'
+import VanCaixa from './paginas/VanCaixa'
 import VanDia from './paginas/VanDia'
 import Entrar from './paginas/Entrar'
 
@@ -40,6 +41,7 @@ export function Rotas() {
       <Route element={<Protegida perfil="van" />}>
         <Route element={<LayoutVan />}>
           <Route path="/van" element={<VanDia />} />
+          <Route path="/van/caixa" element={<VanCaixa />} />
         </Route>
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

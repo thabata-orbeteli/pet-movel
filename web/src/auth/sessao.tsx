@@ -3,7 +3,7 @@ import type { Session } from '@supabase/supabase-js'
 import { supabase } from '../lib/supabase'
 import { loginParaEmail, type Perfil } from '../lib/login'
 
-export type Usuario = { id: string; nome: string; login: string; perfil: Perfil; van_id: string | null }
+export type Usuario = { id: string; nome: string; login: string; perfil: Perfil; van_id: string | null; empresa_id?: string }
 
 type Estado = {
   carregando: boolean
@@ -19,7 +19,7 @@ async function buscarUsuario(id: string): Promise<Usuario | null> {
   if (!supabase) return null
   const { data } = await supabase
     .from('usuario')
-    .select('id, nome, login, perfil, van_id')
+    .select('id, nome, login, perfil, van_id, empresa_id')
     .eq('id', id)
     .eq('ativo', true)
     .maybeSingle()

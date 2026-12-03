@@ -1,0 +1,118 @@
+import { render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import * as dados from '../dados/caixa'
+import { Fila, armazemMemoria, type Enviar } from '../lib/fila'
+import VanCaixa from './VanCaixa'
+
+vi.mock('../dados/caixa')
+vi.mock('../auth/sessao', () => ({ useSessao: () => ({ usuario: { id: 'u1', nome: 'VAN 01', perfil: 'van', van_id: 'v1', empresa_id: 'e1' } }) }))
+const d = vi.mocked(dados)
+
+let fila: Fila
+vi.mock('../lib/fila', async (original) => ({ ...(await original<typeof import('../lib/fila')>()), filaDaVan: () => fila }))
+const semSinal: Enviar = async () => { throw new TypeError('Failed to fetch') }
+const criarFila = (enviar: Enviar = semSinal) =>
+  new Fila({ armazem: armazemMemoria(), enviar, renovarSessao: async () => true, usuarioAtual: async () => 'u1' })
+
+const base = (extra: Partial<dados.DadosCaixa> = {}): dados.DadosCaixa => ({
+  caixa: { id: 'cx1', data: '2026-12-03', saldo_inicial: 200, fechado_em: null },
+  movimentos: [
+    { id: 'm1', tipo: 'gasto', valor: 120, hora: '2026-12-03T11:10:00Z', descricao: 'Gasolina · foto do cupom' },
+    { id: 'm2', tipo: 'recebimento', valor: 300, hora: '2026-12-03T12:30:00Z', descricao: 'Recebi · fatura · Priscila' },
+    { id: 'm3', tipo: 'vale', valor: 50, hora: '2026-12-03T16:00:00Z', descricao: 'Vale · Larissa · desconta no sábado' },
+  ],
+  categorias: [{ id: 'g1', nome: 'Gasolina' }, { id: 'g2', nome: 'Água' }],
+  clientes: [{ id: 'c1', nome: 'Márcia' }, { id: 'c2', nome: 'Priscila' }],
+  equipe: [{ id: 'p1', nome: 'Larissa' }, { id: 'p2', nome: 'Leonardo' }],
+  clienteDoAtendimento: { a9: 'c1' },
+  ...extra,
+})
+
+beforeEach(() => {
+  vi.resetAllMocks()
+  d.assinarCaixa.mockReturnValue(() => {})
+  fila = criarFila()
+})
+
+const abrir = (url = '/van/caixa') => render(<MemoryRouter initialEntries={[url]}><VanCaixa /></MemoryRouter>)
+
+describe('Caixa da van', () => {
+  it('saldo: emergência + recebimentos − gastos − vales, com a lista do dia', async () => {
+    d.carregarCaixa.mockResolvedValue(base())
+    abrir()
+    const s = within(await screen.findByRole('region', { name: 'Saldo' }))
+    expect(s.getByText('R$ 330,00')).toBeInTheDocument()
+    expect(s.getByText('Começou o dia com R$ 200,00 de emergência')).toBeInTheDocument()
+    const lista = within(screen.getByRole('list', { name: 'Movimentos de hoje' }))
+    expect(lista.getByText('Gasolina · foto do cupom')).toBeInTheDocument()
+    expect(lista.getByText('+ R$ 300,00')).toBeInTheDocument()
+    expect(lista.getByText('− R$ 50,00')).toBeInTheDocument()
+  })
+
+  it('abre o caixa sem sinal: guarda e já mostra o saldo', async () => {
+    const u = userEvent.setup()
+    d.carregarCaixa.mockResolvedValue(base({ caixa: null, movimentos: [] }))
+    abrir()
+    const sec = within(await screen.findByRole('region', { name: 'Abrir o caixa' }))
+    await u.type(sec.getByLabelText('Emergência'), '150')
+    await u.click(sec.getByRole('button', { name: 'Abrir o caixa' }))
+    expect(await screen.findByText('R$ 150,00', { selector: 'p' })).toBeInTheDocument()
+    const [a] = await fila.listar()
+    expect(a.funcao).toBe('abrir_caixa')
+    expect(a.args).toMatchObject({ p_saldo_inicial: 150, p_hora_celular: a.hora })
+  })
+
+  it('"− Gastei" sem sinal: entra na lista "a enviar" e desconta do saldo', async () => {
+    const u = userEvent.setup()
+    d.carregarCaixa.mockResolvedValue(base())
+    abrir()
+    await u.click(await screen.findByRole('button', { name: '− Gastei' }))
+    const f = within(screen.getByRole('region', { name: 'Gastei' }))
+    await u.click(f.getByRole('combobox', { name: 'Categoria' }))
+    await u.click(f.getByRole('option', { name: 'Água' }))
+    await u.type(f.getByLabelText('Valor'), '12,50')
+    await u.click(f.getByRole('button', { name: 'Guardar' }))
+    const lista = within(screen.getByRole('list', { name: 'Movimentos de hoje' }))
+    expect(await lista.findByText('Água')).toBeInTheDocument()
+    expect(lista.getByText(/a enviar/)).toBeInTheDocument()
+    expect(within(screen.getByRole('region', { name: 'Saldo' })).getByText('R$ 317,50')).toBeInTheDocument()
+    const [a] = await fila.listar()
+    expect(a.args).toMatchObject({ p_id: a.id, p_valor: 12.5, p_categoria: 'g2' })
+    expect(a.args).not.toHaveProperty('p_foto')
+  })
+
+  it('"+ Recebi" vindo da lista do dia já escolhe o cliente; valor diferente avisa a equipe', async () => {
+    const u = userEvent.setup()
+    fila = criarFila(async () => ({ data: { resultado: 'diferente', esperado: 120 }, error: null }))
+    d.carregarCaixa.mockResolvedValue(base())
+    abrir('/van/caixa?recebi=a9')
+    const f = within(await screen.findByRole('region', { name: 'Recebi' }))
+    await waitFor(() => expect(f.getByRole('combobox', { name: 'Cliente' })).toHaveValue('Márcia'))
+    await u.type(f.getByLabelText('Valor recebido'), '100')
+    await u.click(f.getByRole('button', { name: 'Guardar' }))
+    expect(await screen.findByText('Valor diferente: esperado R$ 120,00, recebido R$ 100,00. O Carlos foi avisado.')).toBeInTheDocument()
+  })
+
+  it('"Vale" para uma pessoa da equipe', async () => {
+    const u = userEvent.setup()
+    d.carregarCaixa.mockResolvedValue(base())
+    abrir()
+    await u.click(await screen.findByRole('button', { name: 'Vale' }))
+    const f = within(screen.getByRole('region', { name: 'Vale' }))
+    await u.click(f.getByRole('combobox', { name: 'Pessoa' }))
+    await u.click(f.getByRole('option', { name: 'Leonardo' }))
+    await u.type(f.getByLabelText('Valor'), '40')
+    await u.click(f.getByRole('button', { name: 'Guardar' }))
+    await waitFor(async () => expect((await fila.listar())[0]?.args).toMatchObject({ p_prestador: 'p2', p_valor: 40 }))
+    expect(await screen.findByText('Vale · Leonardo · desconta no sábado')).toBeInTheDocument()
+  })
+
+  it('caixa fechado: sem botões de movimento', async () => {
+    d.carregarCaixa.mockResolvedValue(base({ caixa: { id: 'cx1', data: '2026-12-03', saldo_inicial: 200, fechado_em: '2026-12-03T22:00:00Z' } }))
+    abrir()
+    expect(await screen.findByText('Caixa fechado pelo Carlos.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '− Gastei' })).not.toBeInTheDocument()
+  })
+})

@@ -137,6 +137,14 @@ Situação: aguardando Thábata
 
 ## Nível B
 
+## D-043 · B · 2026-12-03 · T34 Tela "Caixa da van"
+Dúvida: detalhes da tela do caixa no celular.
+Escolhi: menu "Hoje" e "Caixa" no topo do app da van. Sem caixa aberto, a tela pede a emergência e "Abrir o caixa". Depois: "Dinheiro na van agora" (emergência + recebimentos − gastos − vales, contando o que ainda está a enviar) e três botões: "− Gastei" (categoria, valor e foto do cupom, reduzida no celular para ~150 KB e enviada junto quando houver sinal), "+ Recebi" (cliente atendido hoje pela van, "pagamento de hoje" ou "fatura do mês", valor) e "Vale" (pessoa, valor). O "Recebi" da lista do dia abre o caixa com o cliente já escolhido. Se o valor não bater, a equipe vê "Valor diferente: esperado R$ X, recebido R$ Y. O Carlos foi avisado." Para a fatura, só aparecem os clientes que a van atende hoje (a van não lê os outros).
+Alternativa: deixar escolher qualquer cliente no "Recebi" de fatura (exigiria liberar para a van a lista de nomes de todos os clientes).
+Se estiver errado: ajuste de tela.
+Arquivos: web/src/paginas/VanCaixa.tsx, web/src/lib/caixa.ts, web/src/dados/caixa.ts, web/src/lib/fila.ts, web/src/layout/Layouts.tsx
+Situação: aguardando Thábata
+
 ## D-040 · B · 2026-12-03 · T31 Confirmação da escala na van
 Dúvida: como a van confirma a escala.
 Escolhi: no topo da lista do dia, "Hoje na van: Leonardo (motorista) e José Bispo (tosador)" com "Confere" e "Está diferente". "Está diferente" abre duas listas (Pessoa 1 e Pessoa 2, já preenchidas com a escala) e o botão "Avisar o Carlos". Vai pela fila; sem sinal mostra "Confirmação a enviar". Se o Carlos mudou a escala antes de a confirmação chegar, aparece "O Carlos mudou a escala. Confira de novo." Depois de confirmada, só "✓ Escala confirmada".

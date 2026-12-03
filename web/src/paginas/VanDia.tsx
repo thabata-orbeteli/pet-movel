@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router'
 import { useSessao } from '../auth/sessao'
 import ListaBusca from '../componentes/ListaBusca'
 import { assinarDiaVan, carregarDiaVan, valorAReceber } from '../dados/van'
@@ -239,7 +240,7 @@ function AReceber({ a, aEnviar }: { a: AtendimentoVan; aEnviar: boolean }) {
   return (
     <div className="rounded-lg bg-aviso p-3 flex items-center justify-between gap-2">
       <p className="font-bold">A receber: {formatarReais(valor)}</p>
-      <a className={`${BOTAO} bg-amarelo`} href={`/van/caixa?recebi=${encodeURIComponent(a.id)}`}>Recebi</a>
+      <Link className={`${BOTAO} bg-amarelo no-underline`} to={`/van/caixa?recebi=${encodeURIComponent(a.id)}`}>Recebi</Link>
     </div>
   )
 }

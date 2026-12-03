@@ -1,0 +1,243 @@
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router'
+import { useSessao } from '../auth/sessao'
+import CampoDinheiro from '../componentes/CampoDinheiro'
+import ListaBusca from '../componentes/ListaBusca'
+import { assinarCaixa, carregarCaixa, type DadosCaixa } from '../dados/caixa'
+import {
+  FUNCOES_CAIXA, aberturaPendente, movimentosPendentes, reduzirFoto, saldo, type PendenteCaixa,
+} from '../lib/caixa'
+import { filaDaVan, type Acao } from '../lib/fila'
+import { formatarReais } from '../lib/formatos'
+import { hojeSP, horaCurta } from '../lib/van'
+
+const BOTAO = 'min-h-11 px-4 inline-flex items-center justify-center rounded-lg font-bold'
+type Form = 'gasto' | 'recebi' | 'vale' | null
+
+export default function VanCaixa() {
+  const { usuario } = useSessao()
+  const vanId = usuario?.van_id ?? null
+  const [data] = useState(() => hojeSP())
+  const [busca] = useSearchParams()
+  const [dados, setDados] = useState<DadosCaixa | null>(null)
+  const [erro, setErro] = useState<string | null>(null)
+  const [pendentes, setPendentes] = useState<Acao[]>([])
+  const [form, setForm] = useState<Form>(busca.get('recebi') ? 'recebi' : null)
+  const [mensagem, setMensagem] = useState<string | null>(null)
+
+  // formulário
+  const [emergencia, setEmergencia] = useState<number | null>(null)
+  const [valor, setValor] = useState<number | null>(null)
+  const [categoria, setCategoria] = useState<string | null>(null)
+  const [foto, setFoto] = useState<Blob | null>(null)
+  const [cliente, setCliente] = useState<string | null>(null)
+  const [de, setDe] = useState<'avulso' | 'fatura'>('avulso')
+  const [pessoa, setPessoa] = useState<string | null>(null)
+  const atendimentoRecebi = busca.get('recebi')
+
+  const carregar = useCallback(async () => {
+    if (!vanId) return
+    try {
+      setDados(await carregarCaixa(vanId, data))
+      setErro(null)
+    } catch (e) {
+      setErro((e as Error).message)
+    }
+  }, [vanId, data])
+
+  useEffect(() => {
+    void carregar()
+    if (!vanId) return
+    return assinarCaixa(vanId, () => void carregar())
+  }, [carregar, vanId])
+
+  useEffect(() => {
+    const fila = filaDaVan()
+    if (!fila) return
+    const parar = fila.aoMudar(setPendentes)
+    const pararEntregas = fila.aoEntregar((acao, resposta) => {
+      if (acao.funcao === 'registrar_recebimento') {
+        const r = resposta as { resultado?: string; esperado?: number } | null
+        if (r?.resultado === 'diferente' && r.esperado !== undefined) {
+          setMensagem(`Valor diferente: esperado ${formatarReais(Number(r.esperado))}, recebido ${formatarReais(Number(acao.args.p_valor))}. O Carlos foi avisado.`)
+        } else if (r?.resultado === 'conferir') {
+          setMensagem('Recebimento guardado. O Carlos vai conferir o valor.')
+        } else if (r?.resultado === 'recusado') {
+          setMensagem('O caixa de hoje já foi fechado pelo Carlos. Ele foi avisado.')
+        }
+      } else if (resposta === 'recusado') {
+        setMensagem('O caixa de hoje já foi fechado pelo Carlos. Ele foi avisado.')
+      }
+      void carregar()
+    })
+    void fila.listar().then(setPendentes)
+    const desligar = fila.ligar()
+    return () => { parar(); pararEntregas(); desligar() }
+  }, [carregar])
+
+  // pré-escolhe o cliente quando vem do "Recebi" da lista do dia
+  const clienteSugerido = atendimentoRecebi ? dados?.clienteDoAtendimento[atendimentoRecebi] ?? null : null
+  const clienteEscolhido = cliente ?? clienteSugerido
+
+  const pendCaixa: PendenteCaixa[] = useMemo(
+    () => pendentes.filter((p) => FUNCOES_CAIXA.includes(p.funcao)),
+    [pendentes],
+  )
+
+  const nome = useCallback((lista: { id: string; nome: string }[] | undefined, id: unknown) =>
+    lista?.find((x) => x.id === id)?.nome ?? '', [])
+
+  const movimentos = useMemo(() => [
+    ...(dados?.movimentos ?? []).filter((m) => !pendCaixa.some((p) => p.id === m.id)),
+    ...movimentosPendentes(pendCaixa, (p) =>
+      p.funcao === 'registrar_gasto' ? [nome(dados?.categorias, p.args.p_categoria) || 'Gasto', p.args.p_foto ? 'foto do cupom' : null].filter(Boolean).join(' · ')
+        : p.funcao === 'registrar_recebimento' ? `Recebi · ${p.args.p_de === 'fatura' ? 'fatura' : 'pagamento do dia'} · ${nome(dados?.clientes, p.args.p_cliente)}`
+          : `Vale · ${nome(dados?.equipe, p.args.p_prestador)} · desconta no sábado`),
+  ].sort((a, b) => a.hora.localeCompare(b.hora)), [dados, pendCaixa, nome])
+
+  if (!vanId) return <main className="p-4"><p>Este login não está ligado a uma van. Fale com o Carlos.</p></main>
+
+  const abertura = dados?.caixa ? dados.caixa.saldo_inicial : aberturaPendente(pendCaixa)
+  const aberto = abertura !== null
+  const fechado = !!dados?.caixa?.fechado_em
+  const atual = saldo(abertura ?? 0, movimentos)
+
+  async function enfileirar(funcao: string, montar: (id: string, hora: string) => Record<string, unknown>) {
+    const fila = filaDaVan()
+    if (!fila) { setErro('Não foi possível guardar neste celular.'); return false }
+    try {
+      await fila.adicionar(funcao, montar)
+      void fila.processar()
+      return true
+    } catch {
+      setErro('Não foi possível guardar neste celular. Tente de novo.')
+      return false
+    }
+  }
+
+  function limpar() {
+    setForm(null); setValor(null); setCategoria(null); setFoto(null); setCliente(null); setPessoa(null); setDe('avulso')
+  }
+
+  async function salvar() {
+    if (!valor || valor <= 0) { setErro('Digite o valor.'); return }
+    setErro(null)
+    setMensagem(null)
+    let certo = false
+    if (form === 'gasto') {
+      if (!categoria) { setErro('Escolha a categoria.'); return }
+      let reduzida: Blob | null = null
+      if (foto) {
+        try { reduzida = await reduzirFoto(foto) } catch { setErro('Não foi possível ler a foto. Tire outra.'); return }
+      }
+      const empresa = usuario?.empresa_id
+      certo = await enfileirar('registrar_gasto', (id, hora) => ({
+        p_id: id, p_valor: valor, p_categoria: categoria, p_hora_celular: hora,
+        ...(reduzida && empresa ? { p_foto: `${empresa}/${vanId}/${id}.jpg`, _foto: reduzida } : {}),
+      }))
+    } else if (form === 'recebi') {
+      const cliente = clienteEscolhido
+      if (!cliente) { setErro('Escolha o cliente.'); return }
+      const atendimento = de === 'avulso' && atendimentoRecebi ? atendimentoRecebi : null
+      certo = await enfileirar('registrar_recebimento', (id, hora) => ({
+        p_id: id, p_cliente: cliente, p_valor: valor, p_de: de, p_hora_celular: hora,
+        ...(atendimento ? { p_atendimento: atendimento } : {}),
+      }))
+    } else if (form === 'vale') {
+      if (!pessoa) { setErro('Escolha a pessoa.'); return }
+      certo = await enfileirar('registrar_vale', (id, hora) => ({ p_id: id, p_prestador: pessoa, p_valor: valor, p_hora_celular: hora }))
+    }
+    if (certo) limpar()
+  }
+
+  return (
+    <main className="p-4 flex flex-col gap-3 max-w-xl w-full mx-auto">
+      <h1 className="font-titulo font-bold text-2xl uppercase">Caixa da van</h1>
+
+      {erro && <p role="alert" className="text-erro font-bold">{erro}</p>}
+      {mensagem && <p role="status" className="rounded-lg bg-aviso p-3 font-bold">{mensagem}</p>}
+
+      {dados && !aberto && (
+        <section aria-label="Abrir o caixa" className="rounded-xl border border-borda bg-white p-4 flex flex-col gap-3">
+          <p>Quanto tem de dinheiro de emergência na van?</p>
+          <CampoDinheiro rotulo="Emergência" valor={emergencia} onChange={setEmergencia} />
+          <button type="button" className={`${BOTAO} bg-amarelo`} disabled={emergencia === null}
+            onClick={() => void enfileirar('abrir_caixa', (_id, hora) => ({ p_saldo_inicial: emergencia, p_hora_celular: hora }))}>
+            Abrir o caixa
+          </button>
+        </section>
+      )}
+
+      {aberto && (
+        <>
+          <section aria-label="Saldo" className="rounded-xl bg-escuro text-white p-4">
+            <p className="text-sm">Dinheiro na van agora</p>
+            <p className="font-titulo font-bold text-4xl text-amarelo">{formatarReais(atual)}</p>
+            <p className="text-sm">Começou o dia com {formatarReais(abertura ?? 0)} de emergência</p>
+            {fechado && <p className="text-sm font-bold mt-1">Caixa fechado pelo Carlos.</p>}
+          </section>
+
+          {!fechado && !form && (
+            <div className="grid grid-cols-3 gap-2">
+              <button type="button" className={`${BOTAO} min-h-14 bg-white border-2 border-escuro`} onClick={() => setForm('gasto')}>− Gastei</button>
+              <button type="button" className={`${BOTAO} min-h-14 bg-amarelo`} onClick={() => setForm('recebi')}>+ Recebi</button>
+              <button type="button" className={`${BOTAO} min-h-14 bg-white border-2 border-escuro`} onClick={() => setForm('vale')}>Vale</button>
+            </div>
+          )}
+
+          {form && (
+            <section aria-label={form === 'gasto' ? 'Gastei' : form === 'recebi' ? 'Recebi' : 'Vale'}
+              className="rounded-xl border-2 border-amarelo bg-white p-4 flex flex-col gap-3">
+              {form === 'gasto' && (
+                <>
+                  <ListaBusca rotulo="Categoria" opcoes={(dados?.categorias ?? []).map((c) => ({ valor: c.id, rotulo: c.nome }))}
+                    valor={categoria} onChange={setCategoria} />
+                  <label className="flex flex-col gap-1">
+                    <span className="font-semibold">Foto do cupom</span>
+                    <input type="file" accept="image/*" capture="environment" onChange={(e) => setFoto(e.target.files?.[0] ?? null)} />
+                  </label>
+                </>
+              )}
+              {form === 'recebi' && (
+                <>
+                  <ListaBusca rotulo="Cliente" opcoes={(dados?.clientes ?? []).map((c) => ({ valor: c.id, rotulo: c.nome }))}
+                    valor={clienteEscolhido} onChange={setCliente} />
+                  <fieldset className="flex gap-4">
+                    <legend className="font-semibold">É pagamento de</legend>
+                    <label className="min-h-11 flex items-center gap-2"><input type="radio" name="de" checked={de === 'avulso'} onChange={() => setDe('avulso')} /> hoje</label>
+                    <label className="min-h-11 flex items-center gap-2"><input type="radio" name="de" checked={de === 'fatura'} onChange={() => setDe('fatura')} /> fatura do mês</label>
+                  </fieldset>
+                </>
+              )}
+              {form === 'vale' && (
+                <ListaBusca rotulo="Pessoa" opcoes={(dados?.equipe ?? []).map((c) => ({ valor: c.id, rotulo: c.nome }))}
+                  valor={pessoa} onChange={setPessoa} />
+              )}
+              <CampoDinheiro rotulo={form === 'recebi' ? 'Valor recebido' : 'Valor'} valor={valor} onChange={setValor} />
+              <div className="flex gap-2">
+                <button type="button" className={`${BOTAO} flex-1 bg-amarelo`} onClick={() => void salvar()}>Guardar</button>
+                <button type="button" className={`${BOTAO} border border-escuro`} onClick={limpar}>Voltar</button>
+              </div>
+            </section>
+          )}
+
+          <ul aria-label="Movimentos de hoje" className="flex flex-col gap-2">
+            {movimentos.map((m) => (
+              <li key={m.id} className="rounded-xl border border-borda bg-white p-3 flex items-center justify-between gap-2">
+                <div>
+                  <p className="font-semibold">{m.descricao}</p>
+                  <p className="text-sm text-suave">{horaCurta(m.hora)}{m.aEnviar ? ' · a enviar' : ''}</p>
+                </div>
+                <span className={`font-bold whitespace-nowrap ${m.tipo === 'recebimento' ? '' : 'text-erro'}`}>
+                  {m.tipo === 'recebimento' ? '+' : '−'} {formatarReais(m.valor)}
+                </span>
+              </li>
+            ))}
+            {movimentos.length === 0 && <li className="text-suave">Nenhum movimento hoje.</li>}
+          </ul>
+          <p className="text-sm text-suave">"Fechar o caixa do dia": o Carlos confere e repõe a emergência.</p>
+        </>
+      )}
+    </main>
+  )
+}
