@@ -6,6 +6,14 @@ Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. 
 
 ## Nível A
 
+## D-054 · A · 2026-12-03 · R41 Correção do ponto pelo Carlos
+Dúvida: regras da correção do ponto (horas pagas) que o requisito não detalha.
+Escolhi: `corrigir_ponto` (só o Carlos) regrava as 4 horas do dia com motivo obrigatório, grava quem, quando e por quê, e cria o dia se faltar (sem van). As horas precisam ser do próprio dia (Brasília) e não podem ser futuras; almoço exige entrada e saída; "não fez almoço" = saída e volta iguais (não desconta a 1 h). Corrigir com as 4 horas vazias = falta (0 h). `pontos_pendentes` lista dias passados sem entrada ou sem saída e dias da escala sem ponto; dia de hoje fica fora (ainda em andamento) e dia já corrigido sai da lista. Marcação da van que chega atrasada para um dia passado já corrigido fica só registrada (não muda as horas) e o Carlos recebe aviso. `ponto_de_hoje` agora mostra para qualquer van o dia de hoje de quem recebe por hora (só horas, sem valor, nome ou motivo), para quem bateu entrada na Van 1 não ver botões livres na Van 2. Sem limite para corrigir dias antigos até existir semana paga (T58: correção em semana paga vira ajuste).
+Alternativa: marcador explícito de "falta"; aceitar saída depois da meia-noite; deixar a van completar dia corrigido.
+Se estiver errado: migration nova ajustando `corrigir_ponto`, `pontos_pendentes` ou `bater_ponto`.
+Arquivos: supabase/migrations/20261203000037_corrigir_ponto.sql, supabase/tests/database/037_corrigir_ponto.test.sql
+Situação: aguardando Thábata
+
 ## D-050 · A · 2026-12-03 · R36 Movimento depois do fechamento do caixa
 Dúvida: o que fazer com gasto, recebimento ou vale que chega (ex.: sem sinal) depois que o Carlos fechou o caixa do dia, e como reabrir.
 Escolhi: o movimento é gravado marcado "depois do fechamento", fica fora do saldo conferido e o Carlos recebe um aviso por movimento (com tipo, cliente quando é recebimento, valor e hora). A van vê "O caixa do dia já tinha sido fechado… o lançamento foi guardado"; o saldo mostrado na van ("dinheiro na van") conta esses movimentos, porque o dinheiro está lá. Recebimento depois do fechamento não é comparado com o esperado (a van não vê "valor diferente"; o Carlos confere pelo aviso). Em "Caixas do dia" eles aparecem num bloco à parte, com o botão "Reabrir" (motivo obrigatório; grava quem, quando e por quê). Ao reabrir, os movimentos passam a contar no saldo; contado, reposição e observação anteriores ficam na linha até o novo fechamento (o formulário vem preenchido com a reposição e a observação anteriores) e o fechamento antigo fica no registro de alterações. Qualquer dia pode ser reaberto (trava por mês fechado entra na T45). Junto: `fechar_caixa` agora trava o caixa antes de somar (corrige corrida da 0031 em que um movimento em andamento ficava fora do saldo calculado). Vale e recebimento depois do fechamento continuam valendo para o sábado e para a baixa (T57/T46).
