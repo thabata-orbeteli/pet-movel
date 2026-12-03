@@ -112,6 +112,41 @@ A cada madrugada (5h de Brasília) o banco completa a agenda das próximas 8 sem
 
 Abra o endereço do site no Chrome do celular, entre com `VAN 01` e a senha, e toque em **Instalar app** (ou menu ⋮ → Adicionar à tela inicial). O celular fica logado.
 
+## 7. Roteiro de teste no celular da van (um dia inteiro)
+
+Faça com um celular de verdade, logado como `VAN 01`, e o computador logado como `admin` no Planejamento ao lado. Prepare antes: um dia de hoje com pelo menos 4 atendimentos na Van 1 (dois no mesmo condomínio, seguidos; um cliente que **paga no dia**; um cliente do plano), a escala da Van 1 com motorista e o José Bispo, e uma categoria de gasto ativa.
+
+| # | No celular da van | Resultado esperado |
+|---|---|---|
+| 1 | Abrir o app (aba **Hoje**) | Lista na ordem do planejamento, com "Parada 1" nos dois do mesmo condomínio, endereço com **Waze** e **Maps**, janela, recado, quem leva e busca **sem telefone**, pets com observações. Nenhum R$ na tela. |
+| 2 | No topo, **Confere** na escala | Aparece "✓ Escala confirmada"; no Planejamento, o selo de confirmado aparece na Van 1. |
+| 3 | No primeiro atendimento: **No local** | O botão vira **Iniciado**; o segundo atendimento do mesmo condomínio também mostra "No local" (vale para a parada). No Planejamento, os dois cards mudam sozinhos. |
+| 4 | Esperar o tempo do alerta (Cadastros → Alerta de espera; pode baixar para 1 minuto no teste) | No Planejamento o card fica vermelho piscando: "cliente não trouxe o pet há N min". |
+| 5 | **Avisar o Carlos (cliente não trouxe o pet)** | O card acende na hora com o motivo da equipe. |
+| 6 | **Iniciado**, depois **Finalizado**: desmarcar um serviço, "+ Fiz outro serviço" (outro pet do cliente), marcar **G** num pet, escrever um recado e **Confirmar Finalizado** | O botão vira **Entregue**. No Planejamento: finalizado, recado da equipe visível. |
+| 7 | **Ligar o modo avião** e tocar **No local**, **Iniciado** e **Finalizado** no próximo atendimento | Tudo aparece na hora com "a enviar" e "N ações a enviar" no topo. |
+| 8 | Fechar o app (tirar da tela) e abrir de novo, ainda em modo avião | A lista volta ("Sem sinal · mostrando a lista guardada às HH:MM") e as ações continuam "a enviar". |
+| 9 | **Desligar o modo avião** | Em segundos as ações somem do "a enviar"; o Planejamento mostra as horas do celular (não a hora do envio). |
+| 10 | Cliente que paga no dia: **Pular para Finalizado** e confirmar | Depois de enviado: "A receber: R$ X" (só o total) e o botão **Recebi**. |
+| 11 | **Recebi** → digitar um valor **diferente** do total → Guardar | Aba Caixa com o cliente já escolhido; aparece "Valor diferente: esperado R$ X, recebido R$ Y. O Carlos foi avisado". No Planejamento, o sino 🔔 ganha um aviso. |
+| 12 | Aba **Caixa** (no começo do dia, antes de tudo): digitar a emergência e **Abrir o caixa** | "Dinheiro na van agora" igual à emergência. |
+| 13 | **− Gastei**: categoria, valor e **foto do cupom** (câmera) | O gasto entra na lista com "foto do cupom" e desconta do saldo. No computador, aba **Caixas** → "Ver cupom" abre a foto. |
+| 14 | **Vale** para alguém da equipe | Entra na lista "Vale · Nome · desconta no sábado" e desconta do saldo. |
+| 15 | Aba **Ponto**: José Bispo já escolhido → **Entrada**, **Saí para o almoço**, **Voltei do almoço** | Horas aparecem nos botões; "Trabalhado hoje até agora" conta sem o almoço. |
+| 16 | Escolher alguém que não está na escala e marcar **Entrada** | A tela avisa; no computador, o sino mostra "marcou o ponto … mas não está na escala desta van". |
+| 17 | No fim: **Entregue** nos que faltam e **Saída** no ponto | Nada mais "a enviar"; "Trabalhado hoje" sem "até agora". |
+
+**No computador (admin), no fim do dia:**
+
+| # | Onde | Resultado esperado |
+|---|---|---|
+| 18 | Planejamento → sino 🔔 | Os avisos do dia (valor diferente, ponto fora da escala). **Marcar como visto** tira da lista. |
+| 19 | Planejamento → card de um atendimento esquecido → Mais → **Finalizar pelo Carlos** | O card fica finalizado. |
+| 20 | Caixas → Van 1 → **Conferir e fechar** (contado, reposição) | "Fechado · contado R$ …" com a diferença, se houver. |
+| 21 | Celular: tentar **− Gastei** depois do fechamento (se ainda aparecer) ou abrir o Caixa | "Caixa fechado pelo Carlos"; um gasto enviado depois vira aviso no sino. |
+
+Se algo não sair como na coluna da direita, anote o número do passo e o que apareceu (de preferência com um print) para virar tarefa.
+
 ## Se algo falhar
 
 - **Workflow "Publicar banco" vermelho:** abra o log; erro de senha ou de ref = confira os segredos. Erro de SQL = uma migration nova falhou; nada é aplicado pela metade (cada migration roda numa transação).
