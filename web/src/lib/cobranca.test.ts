@@ -1,0 +1,63 @@
+import { describe, expect, it } from 'vitest'
+import { filaDeEnvio, linkWhatsApp, textoCobranca, type FaturaParaEnvio } from './cobranca'
+
+const base = {
+  nome: 'Priscila', mes: '2026-11-01',
+  dias: [
+    { data: '2026-11-03', pets: [{ pet: 'Thor', servicos: ['Banho'] }, { pet: 'Lulu', servicos: ['Banho', 'Tosa higiênica'] }] },
+    { data: '2026-11-17', pets: [{ pet: 'Thor', servicos: ['Banho'] }] },
+  ],
+  saldoAnterior: 40, emAberto: 340, chavePix: '19780608000104', link: 'https://app.exemplo/f/abc',
+}
+
+describe('texto da cobrança', () => {
+  it('igual ao do requisito', () => {
+    expect(textoCobranca(base)).toBe(
+      'Boa tarde, Priscila! Segue o fechamento de NOVEMBRO:\n\n' +
+      '03/11 · Thor (banho) · Lulu (banho, tosa higiênica)\n' +
+      '17/11 · Thor (banho)\n\n' +
+      'Saldo de outubro: R$ 40,00\n\n' +
+      'Total: R$ 340,00\n\n' +
+      'PIX - CNPJ: 19780608000104\n' +
+      'Detalhes e Pix copia e cola: https://app.exemplo/f/abc\n\n' +
+      'Por gentileza, caso seja transferência via PIX, enviar comprovante.\n\n' +
+      'Grato\n' +
+      'STUDIO PET MÓVEL - Carlos',
+    )
+  })
+  it('sem saldo anterior a linha some; crédito aparece como crédito', () => {
+    expect(textoCobranca({ ...base, saldoAnterior: 0 })).not.toContain('Saldo de')
+    expect(textoCobranca({ ...base, mes: '2027-01-01', saldoAnterior: -15 })).toContain('Crédito de dezembro: R$ 15,00')
+  })
+  it('link do WhatsApp', () => {
+    expect(linkWhatsApp('+55 11 98888-7777', 'Oi, tudo?')).toBe('https://wa.me/5511988887777?text=Oi%2C%20tudo%3F')
+  })
+})
+
+const f = (x: Partial<FaturaParaEnvio> & { id: string }): FaturaParaEnvio => ({
+  clienteId: x.id, cliente: `Cliente ${x.id}`, mes: '2026-11-01', emAberto: 100, bloqueada: false, enviada: false, reenviar: false,
+  pagador: { nome: 'P', whatsapp: '+5511988887777' }, ...x,
+})
+
+describe('fila de envio', () => {
+  it('só quem deve, não bloqueada, ainda não enviada (ou a reenviar); sem pagador vai para pendências', () => {
+    const { fila, pendencias } = filaDeEnvio([
+      f({ id: 'a' }),
+      f({ id: 'paga', emAberto: 0 }),
+      f({ id: 'credito', emAberto: -10 }),
+      f({ id: 'bloq', bloqueada: true }),
+      f({ id: 'enviada', enviada: true }),
+      f({ id: 'reenviar', enviada: true, reenviar: true }),
+      f({ id: 'sem', pagador: null }),
+    ])
+    expect(fila.map((x) => x.id)).toEqual(['a', 'reenviar'])
+    expect(pendencias.map((p) => [p.fatura.id, p.motivo])).toEqual([['sem', 'sem contato pagador principal com WhatsApp']])
+  })
+  it('só a fatura mais recente de cada cliente', () => {
+    const { fila } = filaDeEnvio([
+      f({ id: 'out', clienteId: 'c', mes: '2026-10-01', emAberto: 50 }),
+      f({ id: 'nov', clienteId: 'c', mes: '2026-11-01', emAberto: 150 }),
+    ])
+    expect(fila.map((x) => x.id)).toEqual(['nov'])
+  })
+})
