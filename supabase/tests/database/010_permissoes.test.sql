@@ -27,7 +27,8 @@ insert into teste.lista values
   ('van_nao_le', 'atendimento_evento'), ('van_nao_le', 'aviso'),
   ('van_nao_le', 'atendimento_item_valor'), ('van_nao_le', 'comissao'), ('van_nao_le', 'atendimento_correcao'),
   ('van_le', 'caixa_van'), ('van_le', 'movimento_caixa'),
-  ('van_nao_le', 'ponto'), ('van_nao_le', 'ponto_marcacao');
+  ('van_nao_le', 'ponto'), ('van_nao_le', 'ponto_marcacao'),
+  ('van_nao_le', 'fatura'), ('van_nao_le', 'pagamento');
 grant select on teste.lista to anon, authenticated;
 
 -- Conta linhas visíveis para o papel atual (security invoker: respeita RLS)
@@ -173,6 +174,12 @@ select t.empresa_id, 'a2000000-0000-0000-0000-000000000001', 'b0000000-0000-0000
 from tipo_comissao t where t.empresa_id = '00000000-0000-0000-0000-000000000001' and t.nome = 'G';
 insert into atendimento_correcao (empresa_id, atendimento_id, motivo, itens_feitos, pets_g)
 values ('00000000-0000-0000-0000-000000000001', 'a2000000-0000-0000-0000-000000000001', 'teste', '{}', '{}');
+-- Fatura e pagamento: só o admin vê (a página pública lê por função, T52)
+insert into fatura (id, empresa_id, cliente_id, mes, total)
+select 'fa000000-0000-0000-0000-000000000001', empresa_id, cliente_id, '2026-12-01', 50
+from atendimento where id = 'a2000000-0000-0000-0000-000000000001';
+insert into pagamento (empresa_id, fatura_id, valor, data, origem)
+values ('00000000-0000-0000-0000-000000000001', 'fa000000-0000-0000-0000-000000000001', 20, '2026-12-02', 'carlos');
 
 -- Empresa B: alguns registros para conferir que ficam invisíveis
 insert into cliente (empresa_id, nome, cep) values ('00000000-0000-0000-0000-00000000000b', 'Cliente B', '01001000');

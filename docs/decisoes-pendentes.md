@@ -6,6 +6,14 @@ Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. 
 
 ## Nível A
 
+## D-059 · A · 2026-12-03 · T43 Fatura e saldo anterior
+Dúvida: regras da fatura que o requisito não detalha (mês, quem tem fatura, saldo anterior, ordem de geração, quem escreve).
+Escolhi: o mês da fatura é o de `atendimento.data`; todo cliente com atendimento não cancelado no mês tem fatura (inclusive quem paga no dia; zera pela baixa da T46), e também quem tem saldo em aberto de meses anteriores (fatura só de saldo). Total = valores gravados dos serviços feitos dos finalizados; sem preço não soma e vira pendência (`sem_preco`); agendado ou em andamento no mês = `bloqueada`. Saldo anterior = totais − pagamentos não estornados de todas as faturas anteriores do cliente, sempre recalculado (ao gerar e a cada pagamento ou estorno), para pagar novembro depois de gerar dezembro não cobrar duas vezes. Fatura que fica sem nada no mês zera, não é apagada. Não gera mês que ainda não começou nem mês com atendimento de mês anterior sem fatura ("Gere antes as faturas de MM/AAAA"). Token: 64 caracteres hexadecimais aleatórios, nunca muda; ele aparece no registro de alterações (só o Carlos lê). Fatura e pagamento só se escrevem por funções do banco (o Carlos lê, mas não altera token, total nem pagamento à mão). Revisão independente aplicada.
+Alternativa: saldo anterior congelado na geração; deixar gerar fora de ordem; apagar fatura que ficou vazia; tirar o token do registro de alterações.
+Se estiver errado: migration nova em `gerar_faturas` / `priv.saldo_antes`.
+Arquivos: supabase/migrations/20261203000040_fatura.sql, supabase/tests/database/040_fatura.test.sql, supabase/tests/database/010_permissoes.test.sql
+Situação: aguardando Thábata
+
 ## D-057 · A · 2026-12-03 · T42 Valores no planejamento e na ficha
 Dúvida: como o planejamento e a ficha leem o valor previsto e o gravado de muitos atendimentos de uma vez (a `valor_previsto` da T41 é um por vez).
 Escolhi: função nova `valores_atendimentos(ids)` (só o Carlos; a van recebe "Sem permissão"), uma linha por serviço que conta: antes de finalizar, o previsto pelo preço vigente na data; depois, o valor gravado (vazio = sem preço), com ajustado, motivo e valor original. Cancelado e serviço desmarcado ficam fora; até 500 atendimentos por chamada. Quem vê valores não muda: continua só o Carlos.
