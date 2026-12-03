@@ -11,10 +11,11 @@ import Botao from '../componentes/Botao'
 import EditarDia from '../componentes/EditarDia'
 import ListaBusca from '../componentes/ListaBusca'
 import {
-  assinarDia, carregarDia, moverAtendimento, mudarSituacao, projetarAgenda, salvarEscala, type Dia,
+  assinarDia, carregarDia, finalizarPeloCarlos, listarAvisos, marcarAvisoVisto, moverAtendimento, mudarSituacao,
+  projetarAgenda, salvarEscala, type AvisoBanco, type Dia,
 } from '../dados/planejamento'
 import {
-  ROTULO_ANDAMENTO, agruparPorVan, andamento, avisosDoDia, descreverCliente, descreverItens, emAlerta, formatarJanela,
+  ROTULO_ANDAMENTO, agruparPorVan, andamento, avisosDoDia, descreverCliente, descreverItens, formatarJanela, motivoAlerta,
   horaCurta, moverLocal, numerarParadas, papelDaFuncao, posicaoNoBanco, semanaCiclo, somarDias, tituloDia, totalPets,
   type AtendimentoDia, type Papel, type Van,
 } from '../lib/planejamento'
@@ -25,6 +26,7 @@ type Acoes = {
   cancelar: (a: AtendimentoDia) => void
   reativar: (a: AtendimentoDia) => void
   editar: (a: AtendimentoDia) => void
+  finalizar: (a: AtendimentoDia, itensFeitos: string[]) => void
 }
 
 const ETIQUETA = 'text-xs font-semibold px-2 py-0.5 rounded-full'
@@ -36,6 +38,7 @@ const COR_FREQUENCIA: Record<string, string> = {
   encaixe: 'bg-[#efeee9] text-suave',
 }
 const COR_ANDAMENTO: Record<string, string> = {
+  a_caminho: 'bg-[#e8f0fb] text-[#1d4a8a]',
   no_local: 'bg-[#fdf1dd] text-[#774700]',
   iniciado: 'bg-[#fdf1dd] text-[#774700]',
   finalizado: 'bg-[#e9f4ee] text-[#165d3a]',
@@ -50,7 +53,8 @@ function Card({ a, posicao, total, mesmaParada, alerta, vans, acoes }: {
   posicao: number
   total: number
   mesmaParada: boolean
-  alerta: boolean
+  /** motivo do alerta (nulo = sem alerta) */
+  alerta: string | null
   vans: Van[]
   acoes: Acoes
 }) {
@@ -60,6 +64,8 @@ function Card({ a, posicao, total, mesmaParada, alerta, vans, acoes }: {
     disabled: cancelado,
   })
   const [opcoes, setOpcoes] = useState(false)
+  const [finalizando, setFinalizando] = useState(false)
+  const [feitos, setFeitos] = useState<Set<string>>(() => new Set())
   const nome = descreverCliente(a.cliente)
   const janela = formatarJanela(a.janela_inicio, a.janela_fim)
   const and = andamento(a)
@@ -119,7 +125,7 @@ function Card({ a, posicao, total, mesmaParada, alerta, vans, acoes }: {
         </div>
         {alerta && (
           <p role="alert" className="text-sm font-bold text-erro">
-            Alerta{a.alerta_em ? ` ${horaCurta(a.alerta_em)}` : ''}: {a.alerta_motivo ?? 'a equipe pediu para avisar o Carlos'}
+            Alerta{a.alerta_em && alerta === (a.alerta_motivo ?? 'a equipe pediu para avisar o Carlos') ? ` ${horaCurta(a.alerta_em)}` : ''}: {alerta}
           </p>
         )}
         {a.recado_equipe && <p className="text-sm bg-aviso rounded-lg px-2 py-1">Recado da equipe: {a.recado_equipe}</p>}
@@ -158,10 +164,75 @@ function Card({ a, posicao, total, mesmaParada, alerta, vans, acoes }: {
             ) : (
               <p className="text-sm text-suave">Já começou: não dá para cancelar.</p>
             )}
+            {!cancelado && a.situacao !== 'finalizado' && a.data <= hojeISO() && (
+              finalizando ? (
+                <fieldset className="flex flex-col gap-1">
+                  <legend className="text-sm font-semibold">Finalizar pelo Carlos: o que foi feito?</legend>
+                  {a.itens.map((i) => (
+                    <label key={i.id} className="min-h-11 flex items-center gap-2 text-sm">
+                      <input type="checkbox" className="size-5" checked={feitos.has(i.id)}
+                        onChange={() => setFeitos((f) => { const n = new Set(f); if (n.has(i.id)) n.delete(i.id); else n.add(i.id); return n })} />
+                      {i.pet.nome} · {i.servico.nome}
+                    </label>
+                  ))}
+                  <div className="flex gap-1">
+                    <Botao disabled={feitos.size === 0} onClick={() => { acoes.finalizar(a, [...feitos]); setFinalizando(false); setOpcoes(false) }}>
+                      Confirmar
+                    </Botao>
+                    <Botao variante="secundario" onClick={() => setFinalizando(false)}>Voltar</Botao>
+                  </div>
+                </fieldset>
+              ) : (
+                <Botao variante="secundario" onClick={() => { setFeitos(new Set(a.itens.map((i) => i.id))); setFinalizando(true) }}>
+                  Finalizar pelo Carlos
+                </Botao>
+              )
+            )}
           </div>
         )}
       </div>
     </li>
+  )
+}
+
+// ---------------------------------------------------------------- sino de avisos
+
+/** Avisos para o Carlos conferir (conflitos com a van, escala diferente, sem preço). Recarrega com o dia. */
+function Sino({ versao }: { versao: unknown }) {
+  const [avisos, setAvisos] = useState<AvisoBanco[]>([])
+  const [aberto, setAberto] = useState(false)
+  const [erro, setErro] = useState<string | null>(null)
+  const carregar = useCallback(() => {
+    listarAvisos().then((l) => { setAvisos(l ?? []); setErro(null) }, (e: Error) => setErro(e.message))
+  }, [])
+  useEffect(() => { carregar() }, [carregar, versao])
+  async function visto(id: string) {
+    try {
+      await marcarAvisoVisto(id)
+      setAvisos((l) => l.filter((a) => a.id !== id))
+    } catch (e) {
+      setErro((e as Error).message)
+    }
+  }
+  return (
+    <div className="relative">
+      <Botao variante="secundario" aria-expanded={aberto} onClick={() => setAberto(!aberto)}
+        className={avisos.length ? 'border-erro text-erro' : ''}>
+        🔔 {avisos.length === 1 ? '1 aviso' : `${avisos.length} avisos`}
+      </Botao>
+      {aberto && (
+        <section aria-label="Avisos para conferir" className="absolute right-0 z-20 mt-1 w-80 max-w-[90vw] rounded-xl border border-borda bg-white p-3 shadow-lg flex flex-col gap-2">
+          {erro && <p role="alert" className="text-sm text-erro">{erro}</p>}
+          {avisos.length === 0 && <p className="text-sm text-suave">Nenhum aviso para conferir.</p>}
+          {avisos.map((a) => (
+            <div key={a.id} className="border-b border-borda pb-2 flex flex-col gap-1">
+              <p className="text-sm">{a.texto}</p>
+              <Botao variante="secundario" className="self-start text-sm" onClick={() => void visto(a.id)}>Marcar como visto</Botao>
+            </div>
+          ))}
+        </section>
+      )}
+    </div>
   )
 }
 
@@ -202,8 +273,9 @@ function Escala({ dia, van, onTrocar }: { dia: Dia; van: Van; onTrocar: (papel: 
 
 // ---------------------------------------------------------------- coluna
 
-function Coluna({ dia, van, lista, acoes, onTrocarEscala }: {
+function Coluna({ dia, van, lista, acoes, onTrocarEscala, agora }: {
   dia: Dia
+  agora: number
   van: Van
   lista: AtendimentoDia[]
   acoes: Acoes
@@ -236,14 +308,14 @@ function Coluna({ dia, van, lista, acoes, onTrocarEscala }: {
               posicao={i + 1}
               total={ativos.length}
               mesmaParada={i > 0 && paradas.get(a.id) === paradas.get(ativos[i - 1].id)}
-              alerta={emAlerta(a, lista)}
+              alerta={motivoAlerta(a, lista, dia.minutosAlerta, agora)}
               vans={dia.vans}
               acoes={acoes}
             />
           ))}
           {ativos.length === 0 && <li className="text-suave p-2">Nenhum atendimento. Arraste um card para cá.</li>}
           {cancelados.map((a) => (
-            <Card key={a.id} a={a} posicao={0} total={0} mesmaParada={false} alerta={false} vans={dia.vans} acoes={acoes} />
+            <Card key={a.id} a={a} posicao={0} total={0} mesmaParada={false} alerta={null} vans={dia.vans} acoes={acoes} />
           ))}
         </ol>
       </SortableContext>
@@ -258,6 +330,12 @@ export default function Planejamento() {
   const hoje = hojeISO()
   const data = /^\d{4}-\d{2}-\d{2}$/.test(params.get('dia') ?? '') ? params.get('dia')! : hoje
   const [dia, setDia] = useState<Dia | null>(null)
+  // relógio da tela: o alerta de espera é calculado aqui, não gravado
+  const [agora, setAgora] = useState(() => Date.now())
+  useEffect(() => {
+    const t = setInterval(() => setAgora(Date.now()), 30_000)
+    return () => clearInterval(t)
+  }, [])
   const [erro, setErro] = useState<string | null>(null)
   const [versao, setVersao] = useState(0)
   const [avulso, setAvulso] = useState(false)
@@ -318,6 +396,7 @@ export default function Planejamento() {
       setAviso(null)
       setEditando(a)
     },
+    finalizar: (a, itens) => void agir(() => finalizarPeloCarlos(a.id, itens)),
   }
 
   const sensores = useSensors(
@@ -373,6 +452,7 @@ export default function Planejamento() {
             Lembretes de amanhã
           </Link>
           <Botao variante="secundario" onClick={() => setAvulso(true)} disabled={!doDia}>+ Atendimento avulso</Botao>
+          <Sino versao={doDia} />
         </div>
       </header>
 
@@ -450,6 +530,7 @@ export default function Planejamento() {
               <Coluna
                 key={van.id}
                 dia={doDia}
+                agora={agora}
                 van={van}
                 lista={atendimentos}
                 acoes={acoes}

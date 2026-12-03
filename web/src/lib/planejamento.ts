@@ -40,6 +40,8 @@ export type AtendimentoDia = {
   hora_iniciado: string | null
   hora_finalizado: string | null
   hora_entregue: string | null
+  /** a van terminou a parada anterior (preenchido pelo servidor) */
+  hora_a_caminho?: string | null
   alerta_motivo: string | null
   alerta_em: string | null
   recado_equipe: string | null
@@ -233,10 +235,11 @@ export function moverLocal(atendimentos: AtendimentoDia[], idMovido: string, van
 
 // ---------------------------------------------------------------- andamento e alerta
 
-export type Andamento = 'agendado' | 'no_local' | 'iniciado' | 'finalizado' | 'entregue' | 'cancelado'
+export type Andamento = 'agendado' | 'a_caminho' | 'no_local' | 'iniciado' | 'finalizado' | 'entregue' | 'cancelado'
 
 export const ROTULO_ANDAMENTO: Record<Andamento, string> = {
   agendado: 'agendado',
+  a_caminho: 'a caminho',
   no_local: 'no local',
   iniciado: 'iniciado',
   finalizado: 'finalizado',
@@ -251,6 +254,7 @@ export function andamento(a: AtendimentoDia): { etapa: Andamento; hora: string |
   if (a.hora_finalizado) return { etapa: 'finalizado', hora: a.hora_finalizado }
   if (a.hora_iniciado) return { etapa: 'iniciado', hora: a.hora_iniciado }
   if (a.hora_no_local) return { etapa: 'no_local', hora: a.hora_no_local }
+  if (a.hora_a_caminho) return { etapa: 'a_caminho', hora: a.hora_a_caminho }
   return { etapa: 'agendado', hora: null }
 }
 
@@ -265,6 +269,26 @@ export function emAlerta(a: AtendimentoDia, listaDaVan: AtendimentoDia[]): boole
   const limite = new Date(a.alerta_em).getTime()
   const lista = listaDaVan.some((x) => x.id === a.id) ? listaDaVan : [...listaDaVan, a]
   return !lista.some((x) => toques(x).some((t) => t && new Date(t).getTime() > limite))
+}
+
+/**
+ * Motivo do alerta do card (nulo = sem alerta). Acende quando a equipe toca "Avisar o Carlos" ou quando
+ * uma espera passa de `minutos`: "No local" sem "Iniciado" (cliente não trouxe o pet) ou "Finalizado" sem
+ * "Entregue" (cliente não veio buscar). Some quando a van toca qualquer outro atendimento depois.
+ * Calculado na tela (não gravado), com o relógio `agora`.
+ */
+export function motivoAlerta(a: AtendimentoDia, listaDaVan: AtendimentoDia[], minutos: number, agora: number): string | null {
+  if (a.situacao === 'cancelado' || a.hora_entregue) return null
+  if (emAlerta(a, listaDaVan)) return a.alerta_motivo ?? 'a equipe pediu para avisar o Carlos'
+  const inicio = a.hora_finalizado ?? (a.hora_no_local && !a.hora_iniciado ? a.hora_no_local : null)
+  if (!inicio) return null
+  const t0 = new Date(inicio).getTime()
+  const passou = Math.floor((agora - t0) / 60_000)
+  if (passou < minutos) return null
+  const seguiu = listaDaVan.some((x) => x.id !== a.id && x.situacao !== 'cancelado'
+    && toques(x).some((t) => t && new Date(t).getTime() > t0))
+  if (seguiu) return null
+  return `${a.hora_finalizado ? 'cliente não veio buscar' : 'cliente não trouxe o pet'} há ${passou} min`
 }
 
 // ---------------------------------------------------------------- avisos do dia

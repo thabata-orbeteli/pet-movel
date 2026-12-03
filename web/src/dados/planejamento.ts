@@ -23,10 +23,12 @@ export type Dia = {
   disponibilidade: DisponibilidadeDia[]
   feriados: FeriadoDia[]
   pedidosAbertos: number
+  /** minutos de espera até o card acender (Cadastros) */
+  minutosAlerta: number
 }
 
 const CAMPOS_ATENDIMENTO = `id, data, van_id, ordem, situacao, janela_inicio, janela_fim, origem, alterado_manualmente,
-  hora_no_local, hora_iniciado, hora_finalizado, hora_entregue, alerta_motivo, alerta_em, recado_equipe, conflito_conferir,
+  hora_no_local, hora_iniciado, hora_finalizado, hora_entregue, hora_a_caminho, alerta_motivo, alerta_em, recado_equipe, conflito_conferir,
   recorrencia(frequencia),
   cliente(id, nome, torre, apto, rua, numero, bairro, cidade, restricao_horario, condominio(id, nome, bairro, cidade)),
   itens:atendimento_item(id, origem, pet(id, nome, porte), servico(id, nome))`
@@ -36,7 +38,7 @@ type AtendimentoBanco = Omit<AtendimentoDia, 'frequencia'> & { recorrencia: { fr
 /** Tudo o que a tela do dia mostra, numa ida só. */
 export async function carregarDia(data: string): Promise<Dia> {
   const b = banco()
-  const [vans, atendimentos, escala, prestadores, disponibilidade, feriados, pedidos] = await Promise.all([
+  const [vans, atendimentos, escala, prestadores, disponibilidade, feriados, pedidos, empresa] = await Promise.all([
     b.from('van').select('id, nome').eq('ativa', true).order('nome'),
     buscarTudo((de, ate) =>
       b.from('atendimento').select(CAMPOS_ATENDIMENTO).eq('data', data).order('ordem').order('id').range(de, ate),
@@ -46,6 +48,7 @@ export async function carregarDia(data: string): Promise<Dia> {
     b.from('disponibilidade').select('prestador_id, vem, comentario').eq('data', data),
     b.from('feriado').select('id, nome, abrangencia, cidade').eq('data', data),
     b.from('pedido_encaixe').select('id', { count: 'exact', head: true }).eq('situacao', 'aberto'),
+    b.from('empresa').select('minutos_espera_alerta').limit(1).maybeSingle(),
   ])
   if (pedidos.error) throw new Error(mensagemErro(pedidos.error))
   return {
@@ -60,6 +63,7 @@ export async function carregarDia(data: string): Promise<Dia> {
     disponibilidade: ok<DisponibilidadeDia[]>(disponibilidade),
     feriados: ok<FeriadoDia[]>(feriados),
     pedidosAbertos: pedidos.count ?? 0,
+    minutosAlerta: (ok(empresa) as { minutos_espera_alerta: number } | null)?.minutos_espera_alerta ?? 10,
   }
 }
 
@@ -173,9 +177,36 @@ export function assinarDia(data: string, aoMudar: () => void, atrasoMs = 400): (
     .on('postgres_changes', { event: '*', schema: 'public', table: 'escala', filter: `data=eq.${data}` }, avisar)
     // item não tem a data: qualquer mudança recarrega (raro fora do dia em andamento)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'atendimento_item' }, avisar)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'aviso' }, avisar)
     .subscribe()
   return () => {
     clearTimeout(espera)
     void s.removeChannel(canal)
   }
+}
+
+// ---------------------------------------------------------------- avisos (sino) e finalizar pelo Carlos
+
+export type AvisoBanco = { id: string; tipo: string; texto: string; data: string | null; created_at: string }
+
+/** Avisos ainda não vistos (conflitos, escala diferente, sem preço…), mais novos primeiro. */
+export async function listarAvisos(): Promise<AvisoBanco[]> {
+  return ok<AvisoBanco[]>(await banco().from('aviso').select('id, tipo, texto, data, created_at')
+    .is('resolvido_em', null).order('created_at', { ascending: false }).limit(100))
+}
+
+export async function marcarAvisoVisto(id: string): Promise<void> {
+  const b = banco()
+  const usuario = (await b.auth.getSession()).data.session?.user.id
+  if (!usuario) throw new Error('Entre de novo para marcar o aviso.')
+  ok(await b.from('aviso').update({ resolvido_em: new Date().toISOString(), resolvido_por: usuario })
+    .eq('id', id).is('resolvido_em', null))
+}
+
+/** O Carlos finaliza depois ("esqueceu"): a mesma função da van, com a hora de agora. */
+export async function finalizarPeloCarlos(atendimentoId: string, itensFeitos: string[]): Promise<void> {
+  ok(await banco().rpc('finalizar_atendimento', {
+    p_id: crypto.randomUUID(), p_atendimento: atendimentoId, p_hora_celular: new Date().toISOString(),
+    p_itens_feitos: itensFeitos,
+  }))
 }

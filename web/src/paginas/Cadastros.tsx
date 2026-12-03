@@ -280,6 +280,49 @@ function SecaoCategorias() {
   )
 }
 
+// ---------------------------------------------------------------- alerta de espera
+function SecaoAlerta() {
+  const { dados: atual, erro: erroCarga, recarregar } = useCarregar(dados.lerMinutosAlerta)
+  const { erro, setErro, rodar } = useAcao(recarregar)
+  const [texto, setTexto] = useState<string | null>(null)
+  const [salvo, setSalvo] = useState(false)
+  const valor = texto ?? (atual !== undefined && atual !== null ? String(atual) : '')
+
+  async function salvar(e: FormEvent) {
+    e.preventDefault()
+    setSalvo(false)
+    const n = Number(valor)
+    if (!Number.isInteger(n) || n < 1 || n > 120) {
+      setErro('Use um número inteiro de 1 a 120 minutos.')
+      return
+    }
+    if (await rodar(() => dados.salvarMinutosAlerta(n))) {
+      setTexto(null)
+      setSalvo(true)
+    }
+  }
+
+  return (
+    <section className={caixa} aria-labelledby="sec-alerta">
+      <h2 id="sec-alerta" className="text-2xl font-bold">Alerta de espera</h2>
+      <p className="text-sm text-suave">
+        O card do planejamento fica vermelho quando a equipe espera mais que isso: "No local" sem "Iniciado"
+        (cliente não trouxe o pet) ou "Finalizado" sem "Entregue" (cliente não veio buscar).
+      </p>
+      <form onSubmit={salvar} className="flex flex-wrap items-end gap-2">
+        <label className="flex flex-col gap-1">
+          <span className="font-semibold">Minutos de espera</span>
+          <input className="campo w-28" inputMode="numeric" value={valor}
+            onChange={(e) => { setTexto(e.target.value.replace(/\D/g, '')); setSalvo(false) }} />
+        </label>
+        <Botao type="submit">Salvar</Botao>
+        {salvo && <span role="status" className="text-sm font-semibold">Salvo.</span>}
+      </form>
+      {(erro || erroCarga) && <p role="alert" className="text-erro">{erro ?? erroCarga}</p>}
+    </section>
+  )
+}
+
 export default function Cadastros() {
   return (
     <main className="p-4 sm:p-6 flex flex-col gap-4 max-w-3xl w-full mx-auto">
@@ -287,6 +330,7 @@ export default function Cadastros() {
       <SecaoVans />
       <SecaoFeriados />
       <SecaoCategorias />
+      <SecaoAlerta />
     </main>
   )
 }

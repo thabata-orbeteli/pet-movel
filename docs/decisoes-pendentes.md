@@ -6,6 +6,14 @@ Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. 
 
 ## Nível A
 
+## D-041 · A · 2026-12-03 · T32 Planejamento ao vivo
+Dúvida: alerta de espera gravado ou calculado; detalhes do acompanhamento.
+Escolhi: o alerta de espera é calculado na tela (não gravado), com o relógio do computador do Carlos: acende quando "No local" sem "Iniciado" ou "Finalizado" sem "Entregue" passa dos minutos definidos em Cadastros → "Alerta de espera" (padrão 10, de 1 a 120), com o texto "cliente não trouxe o pet há 25 min"; "Avisar o Carlos" acende na hora com o motivo da equipe; some quando a van toca qualquer outro atendimento depois. O card mostra "a caminho" (preenchido pelo servidor quando a parada anterior termina) e o recado da equipe. Sino 🔔 no topo com os avisos não vistos (conflitos, escala diferente, sem preço) e "Marcar como visto" (grava quem e quando). "Finalizar pelo Carlos" fica em "Mais", para atendimento de hoje ou de dias passados ainda não finalizado, com os serviços marcados (o Carlos desmarca o que não foi feito).
+Alternativa: gravar o alerta no banco (permitiria relatório de alertas, mas precisa de tarefa agendada a cada minuto).
+Se estiver errado: ajuste na regra `motivoAlerta` (web/src/lib/planejamento.ts).
+Arquivos: web/src/paginas/Planejamento.tsx, web/src/lib/planejamento.ts, web/src/dados/planejamento.ts, web/src/paginas/Cadastros.tsx, web/src/dados/cadastros.ts
+Situação: aguardando Thábata
+
 ## D-036 · A · 2026-12-03 · T27 Fila offline do celular da van
 Dúvida: como o celular guarda e reenvia o que a equipe tocou sem sinal.
 Escolhi: cada ação ganha id e hora do celular e fica guardada no celular (IndexedDB) até o banco confirmar; "repetido" também conta como entregue. Envio em ordem: a primeira que falha por sinal segura as seguintes, com espera crescente (2 s até 5 min), e tudo vai na hora quando o sinal volta ou o app volta à tela. Erro de regra do banco (ex.: "Atendimento não encontrado") marca só aquela ação, com a mensagem, e as seguintes continuam; a equipe pode "tentar de novo" ou "descartar" (único jeito de apagar sem confirmação). Sem permissão: a ação espera, renova a sessão e, depois de 3 tentativas, mostra "Este celular está sem permissão… fale com o Carlos" — nunca apaga. Cada ação só vai com o login que a criou (trocar de van no celular não manda ações com a identidade errada). Chamada que não responde em 20 s conta como sem sinal. Duas abas não enviam ao mesmo tempo. Contatos de leva e busca na lista guardada são identificados por cliente + nome.

@@ -49,6 +49,7 @@ function dia(extra: Partial<dados.Dia> = {}): dados.Dia {
     disponibilidade: [{ prestador_id: 'p2', vem: false, comentario: 'médico' }],
     feriados: [{ id: 'f', nome: 'Aniversário da cidade', abrangencia: 'municipal', cidade: 'SANTO ANDRE' }],
     pedidosAbertos: 4,
+    minutosAlerta: 10,
     ...extra,
   }
 }
@@ -61,6 +62,7 @@ beforeEach(() => {
   m.moverAtendimento.mockResolvedValue()
   m.mudarSituacao.mockResolvedValue()
   m.salvarEscala.mockResolvedValue()
+  m.listarAvisos.mockResolvedValue([])
 })
 
 const abrir = () => render(<MemoryRouter initialEntries={[`/admin?dia=${DATA}`]}><Planejamento /></MemoryRouter>)
@@ -244,5 +246,57 @@ describe('Editar este dia', () => {
     const card = await screen.findByRole('listitem', { name: 'Swiss Park L 622 · Priscila' })
     await u.click(within(card).getByRole('button', { name: 'Mais' }))
     expect(within(card).queryByRole('button', { name: 'Editar este dia' })).not.toBeInTheDocument()
+  })
+})
+
+describe('Planejamento ao vivo (T32)', () => {
+  it('sino com avisos para conferir e "Marcar como visto"', async () => {
+    const u = userEvent.setup()
+    m.listarAvisos.mockResolvedValue([
+      { id: 'av1', tipo: 'conflito', texto: 'Van 1 registrou "No local" às 09:12 em Bruno (01/12), mas o atendimento foi cancelado.', data: DATA, created_at: '' },
+      { id: 'av2', tipo: 'escala_diferente', texto: 'Van 2 em 01/12: na van estão Angélica e Edemir; na escala, Edemir e Larissa.', data: DATA, created_at: '' },
+    ])
+    m.marcarAvisoVisto.mockResolvedValue()
+    abrir()
+    await u.click(await screen.findByRole('button', { name: '🔔 2 avisos' }))
+    const caixa = within(screen.getByRole('region', { name: 'Avisos para conferir' }))
+    expect(caixa.getByText(/foi cancelado/)).toBeInTheDocument()
+    await u.click(caixa.getAllByRole('button', { name: 'Marcar como visto' })[0])
+    expect(m.marcarAvisoVisto).toHaveBeenCalledWith('av1')
+    await waitFor(() => expect(caixa.queryByText(/foi cancelado/)).not.toBeInTheDocument())
+    expect(screen.getByRole('button', { name: '🔔 1 aviso' })).toBeInTheDocument()
+  })
+
+  it('espera passou do tempo do Carlos: card acende com o motivo calculado na tela', async () => {
+    const recente = new Date(Date.now() - 25 * 60_000).toISOString()
+    m.carregarDia.mockResolvedValue(dia({
+      minutosAlerta: 20,
+      atendimentos: [at('a1', 'v1', 1, cli('Priscila', '622'), { situacao: 'em_andamento', hora_no_local: recente })],
+    }))
+    abrir()
+    const card = await screen.findByRole('listitem', { name: 'Swiss Park L 622 · Priscila' })
+    expect(within(card).getByRole('alert')).toHaveTextContent('Alerta: cliente não trouxe o pet há 25 min')
+  })
+
+  it('a caminho e recado da equipe aparecem no card', async () => {
+    m.carregarDia.mockResolvedValue(dia({
+      atendimentos: [at('a1', 'v1', 1, cli('Priscila', '622'), { hora_a_caminho: '2026-12-01T12:30:00Z', recado_equipe: 'Estava com pulga' })],
+    }))
+    abrir()
+    const card = within(await screen.findByRole('listitem', { name: 'Swiss Park L 622 · Priscila' }))
+    expect(card.getByText(/^a caminho \d{2}:30$/)).toBeInTheDocument()
+    expect(card.getByText('Recado da equipe: Estava com pulga')).toBeInTheDocument()
+  })
+
+  it('"Finalizar pelo Carlos" com os serviços feitos', async () => {
+    const u = userEvent.setup()
+    m.finalizarPeloCarlos.mockResolvedValue()
+    abrir()
+    const card = within(await screen.findByRole('listitem', { name: 'Swiss Park L 622 · Priscila' }))
+    await u.click(card.getByRole('button', { name: 'Mais' }))
+    await u.click(card.getByRole('button', { name: 'Finalizar pelo Carlos' }))
+    expect(card.getByRole('checkbox', { name: 'Thor · Banho' })).toBeChecked()
+    await u.click(card.getByRole('button', { name: 'Confirmar' }))
+    await waitFor(() => expect(m.finalizarPeloCarlos).toHaveBeenCalledWith('a1', ['a1-i']))
   })
 })

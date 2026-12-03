@@ -82,3 +82,17 @@ export const trocarSenha = (usuario_id: string, senha: string) =>
   chamarAcessos<{ ok: true }>({ acao: 'senha', usuario_id, senha })
 export const mudarAtivo = (usuario_id: string, ativo: boolean) =>
   chamarAcessos<{ ok: true }>({ acao: 'ativo', usuario_id, ativo })
+
+// ---------------------------------------------------------------- alerta de espera do planejamento
+/** Minutos de espera até o card do planejamento acender (1 a 120). */
+export async function salvarMinutosAlerta(minutos: number): Promise<void> {
+  const b = banco()
+  const atual = ok<{ id: string } | null>(await b.from('empresa').select('id').limit(1).maybeSingle())
+  if (!atual) throw new Error('Empresa não encontrada.')
+  ok(await b.from('empresa').update({ minutos_espera_alerta: minutos }).eq('id', atual.id))
+}
+
+export async function lerMinutosAlerta(): Promise<number> {
+  const r = ok<{ minutos_espera_alerta: number } | null>(await banco().from('empresa').select('minutos_espera_alerta').limit(1).maybeSingle())
+  return r?.minutos_espera_alerta ?? 10
+}

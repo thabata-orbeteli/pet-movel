@@ -1,7 +1,7 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   agruparPorVan, andamento, avisosDoDia, descreverCliente, descreverItens, emAlerta, formatarJanela, HORARIOS_JANELA,
-  moverLocal, numerarParadas, posicaoNoBanco, semanaCiclo, somarDias, tituloDia, totalPets, validarJanela,
+  motivoAlerta, moverLocal, numerarParadas, posicaoNoBanco, semanaCiclo, somarDias, tituloDia, totalPets, validarJanela,
   type AtendimentoDia, type ClienteDia,
 } from './planejamento'
 
@@ -190,5 +190,53 @@ describe('avisos do dia', () => {
       'Van 2 está sem motorista e sem pessoa de banho e tosa.',
     ])
     expect(avisosDoDia({ ...base, escala: [base.escala[0]] }).map((x) => x.texto)).toEqual(['Van 1 está sem pessoa de banho e tosa.'])
+  })
+})
+
+describe('alerta de espera no planejamento ao vivo (T32)', () => {
+  const base = (id: string, ordem: number, extra: Partial<AtendimentoDia> = {}): AtendimentoDia => ({
+    id, data: '2026-12-03', van_id: 'v1', ordem, situacao: 'em_andamento', janela_inicio: null, janela_fim: null,
+    origem: 'projetado', alterado_manualmente: false, hora_no_local: null, hora_iniciado: null, hora_finalizado: null,
+    hora_entregue: null, alerta_motivo: null, alerta_em: null, recado_equipe: null, conflito_conferir: false,
+    frequencia: 'semanal', itens: [],
+    cliente: { id: 'c', nome: 'C', torre: null, apto: null, rua: null, numero: null, bairro: null, cidade: null, restricao_horario: null, condominio: null },
+    ...extra,
+  })
+  const t = (hhmm: string) => `2026-12-03T${hhmm}:00Z`
+  const ms = (hhmm: string) => new Date(t(hhmm)).getTime()
+
+  beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(new Date(t('12:00'))) })
+  afterEach(() => { vi.useRealTimers() })
+
+  it('No local sem Iniciado acende só depois dos minutos do Carlos', () => {
+    const a = base('a', 1, { hora_no_local: t('11:52') })
+    expect(motivoAlerta(a, [a], 10, Date.now())).toBeNull()
+    vi.advanceTimersByTime(2 * 60_000)
+    expect(motivoAlerta(a, [a], 10, Date.now())).toBe('cliente não trouxe o pet há 10 min')
+    expect(motivoAlerta(a, [a], 15, Date.now())).toBeNull()
+  })
+
+  it('Finalizado sem Entregue: cliente não veio buscar', () => {
+    const a = base('a', 1, { hora_no_local: t('11:00'), hora_iniciado: t('11:05'), hora_finalizado: t('11:40'), situacao: 'finalizado' })
+    expect(motivoAlerta(a, [a], 10, ms('12:00'))).toBe('cliente não veio buscar há 20 min')
+    expect(motivoAlerta({ ...a, hora_entregue: t('11:55') }, [a], 10, ms('12:00'))).toBeNull()
+  })
+
+  it('some quando a van toca o próximo atendimento', () => {
+    const a = base('a', 1, { hora_no_local: t('11:30') })
+    const b = base('b', 2, { hora_no_local: t('11:45') })
+    expect(motivoAlerta(a, [a, b], 10, ms('12:00'))).toBeNull()
+    expect(motivoAlerta(b, [a, b], 10, ms('12:00'))).toBe('cliente não trouxe o pet há 15 min')
+  })
+
+  it('"Avisar o Carlos" acende na hora, com o motivo da equipe; cancelado nunca acende', () => {
+    const a = base('a', 1, { hora_no_local: t('11:58'), alerta_em: t('11:59'), alerta_motivo: 'Cliente não trouxe o pet' })
+    expect(motivoAlerta(a, [a], 10, ms('12:00'))).toBe('Cliente não trouxe o pet')
+    expect(motivoAlerta({ ...a, situacao: 'cancelado' }, [a], 10, ms('12:30'))).toBeNull()
+  })
+
+  it('a caminho aparece antes do No local', () => {
+    expect(andamento(base('a', 1, { situacao: 'agendado', hora_a_caminho: t('11:50') }))).toEqual({ etapa: 'a_caminho', hora: t('11:50') })
+    expect(andamento(base('a', 1, { hora_a_caminho: t('11:50'), hora_no_local: t('11:58') })).etapa).toBe('no_local')
   })
 })
