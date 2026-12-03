@@ -12,6 +12,7 @@ Status: `pendente` · `em andamento AAAA-MM-DD HH:MM` · `feita` · `bloqueada: 
 | R57 | pendente | — | Opus | **D-080.12:** botão "Problema" na finalização da van (marca o recado como problema; `recado_problema boolean`), 1 toque, botão grande; aparece destacado no planejamento | Teste do front e pgTAP da finalização com `recado_problema` |
 | R58 | pendente | — | Opus + revisão Fable | **D-074:** semana com total negativo (vales maiores que o ganho) pode ser marcada "Pago" com R$ 0; o negativo entra como desconto ("saldo da semana de dd/mm") na semana seguinte da pessoa, com aviso ao Carlos; desmarcar o pago desfaz o desconto | pgTAP: ganho 300 e vale 400 → pago R$ 0 e −100 na semana seguinte |
 | R59 | pendente | — | Sonnet | **D-068:** cidade do Pix = São Bernardo do Campo. Migration nova: `empresa.pix_cidade = 'SAO BERNARDO DO'` (o campo 60 do BR Code aceita até 15 caracteres); seed igual | `select pix_cidade from empresa` devolve 'SAO BERNARDO DO'; teste do `pix.ts` com essa cidade |
+| R60 | pendente | — | Opus + revisão Fable | **D-042 (Thábata):** o caixa do dia nasce com o que sobrou no caixa anterior da mesma van (saldo final do último caixa fechado: contado + reposição do Carlos; se o último não foi fechado, o saldo calculado dele, com aviso ao Carlos); sem caixa anterior, R$ 0. A van não digita o saldo inicial; vale para abrir pelo botão e para o caixa que abre sozinho | pgTAP: caixa de terça começa com o saldo final de segunda da mesma van; primeiro caixa começa com 0 |
 
 ## Correções da revisão da etapa 4 (T64) — fazer antes da etapa 5
 

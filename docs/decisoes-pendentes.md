@@ -59,70 +59,6 @@ Se estiver errado: migration nova pequena; tela só em Cadastros.
 Arquivos: `supabase/migrations/20261203000057_categoria_uso.sql`, `supabase/migrations/20261203000058_categorias_reais.sql`, `supabase/seed.sql`, `supabase/tests/database/055_categoria_uso.test.sql`, `web/src/paginas/Cadastros.tsx`, `web/src/dados/cadastros.ts`, `web/src/dados/caixa.ts`
 Situação: aguardando Thábata
 
-## D-056 · A · 2026-12-03 · T41 Corrigir atendimento finalizado
-Dúvida: o que acontece com valores e comissões quando o Carlos corrige os serviços de um atendimento já finalizado.
-Escolhi: `corrigir_atendimento_finalizado` (só o Carlos, motivo obrigatório) regrava o que foi feito e o G. Serviço que passa a contar e não tem valor ganha o preço vigente na data do atendimento; serviço desmarcado deixa de contar, mas o valor gravado dele não é apagado (todo total soma só os serviços feitos; remarcar volta o mesmo valor); valor ajustado à mão não muda. As comissões automáticas do atendimento são refeitas pela escala do dia e pelo cadastro de hoje (como na D-049); as definidas à mão ficam, e se forem de serviço ou G que não conta mais o Carlos recebe aviso; comissão automática de serviço desmarcado sai mesmo se o tipo foi desativado. Serviço sem preço incluído na correção gera aviso. O registro (quem, quando, motivo, o que ficou marcado) vai para uma tabela só do Carlos (`atendimento_correcao`), porque a van lê o atendimento. Pet desativado ainda pode receber serviço na correção (corrigir o passado). `valor_previsto` soma pelo preço vigente na data os serviços que contam e diz quantos estão sem preço; só o Carlos. Quando houver semana paga (T58) e mês fechado (T45), a correção precisa respeitar essas travas.
-Alternativa: apagar o valor do serviço desmarcado; refazer só as comissões dos serviços que mudaram (as outras ficariam com o valor da época).
-Se estiver errado: migration nova em `corrigir_atendimento_finalizado`.
-Arquivos: supabase/migrations/20261203000038_corrigir_finalizado.sql, supabase/tests/database/038_corrigir_finalizado.test.sql
-Situação: aguardando Thábata
-
-## D-054 · A · 2026-12-03 · R41 Correção do ponto pelo Carlos
-Dúvida: regras da correção do ponto (horas pagas) que o requisito não detalha.
-Escolhi: `corrigir_ponto` (só o Carlos) regrava as 4 horas do dia com motivo obrigatório, grava quem, quando e por quê, e cria o dia se faltar (sem van). As horas precisam ser do próprio dia (Brasília) e não podem ser futuras; almoço exige entrada e saída; "não fez almoço" = saída e volta iguais (não desconta a 1 h). Corrigir com as 4 horas vazias = falta (0 h). `pontos_pendentes` lista dias passados sem entrada ou sem saída e dias da escala sem ponto; dia de hoje fica fora (ainda em andamento) e dia já corrigido sai da lista. Marcação da van que chega atrasada para um dia passado já corrigido fica só registrada (não muda as horas) e o Carlos recebe aviso. `ponto_de_hoje` agora mostra para qualquer van o dia de hoje de quem recebe por hora (só horas, sem valor, nome ou motivo), para quem bateu entrada na Van 1 não ver botões livres na Van 2. Sem limite para corrigir dias antigos até existir semana paga (T58: correção em semana paga vira ajuste).
-Alternativa: marcador explícito de "falta"; aceitar saída depois da meia-noite; deixar a van completar dia corrigido.
-Se estiver errado: migration nova ajustando `corrigir_ponto`, `pontos_pendentes` ou `bater_ponto`.
-Arquivos: supabase/migrations/20261203000037_corrigir_ponto.sql, supabase/tests/database/037_corrigir_ponto.test.sql
-Situação: aguardando Thábata
-
-## D-050 · A · 2026-12-03 · R36 Movimento depois do fechamento do caixa
-Dúvida: o que fazer com gasto, recebimento ou vale que chega (ex.: sem sinal) depois que o Carlos fechou o caixa do dia, e como reabrir.
-Escolhi: o movimento é gravado marcado "depois do fechamento", fica fora do saldo conferido e o Carlos recebe um aviso por movimento (com tipo, cliente quando é recebimento, valor e hora). A van vê "O caixa do dia já tinha sido fechado… o lançamento foi guardado"; o saldo mostrado na van ("dinheiro na van") conta esses movimentos, porque o dinheiro está lá. Recebimento depois do fechamento não é comparado com o esperado (a van não vê "valor diferente"; o Carlos confere pelo aviso). Em "Caixas do dia" eles aparecem num bloco à parte, com o botão "Reabrir" (motivo obrigatório; grava quem, quando e por quê). Ao reabrir, os movimentos passam a contar no saldo; contado, reposição e observação anteriores ficam na linha até o novo fechamento (o formulário vem preenchido com a reposição e a observação anteriores) e o fechamento antigo fica no registro de alterações. Qualquer dia pode ser reaberto (trava por mês fechado entra na T45). Junto: `fechar_caixa` agora trava o caixa antes de somar (corrige corrida da 0031 em que um movimento em andamento ficava fora do saldo calculado). Vale e recebimento depois do fechamento continuam valendo para o sábado e para a baixa (T57/T46).
-Alternativa: comparar também o recebimento depois do fechamento; ou reabrir zerando contado e reposição (a reposição do primeiro fechamento faz o contado do segundo diferir do calculado exatamente por esse valor).
-Se estiver errado: mudança pequena em `registrar_recebimento`/`reabrir_caixa` (migration nova) e na tela.
-Arquivos: supabase/migrations/20261203000035_caixa_apos_fechamento.sql, supabase/tests/database/035_caixa_apos_fechamento.test.sql, web/src/paginas/CaixasDoDia.tsx, web/src/paginas/VanCaixa.tsx, web/src/dados/caixa.ts
-Situação: aguardando Thábata
-
-## D-049 · A · 2026-12-03 · R35 Comissão acompanha a correção da escala
-Dúvida: o que acontece com as comissões já gravadas quando o Carlos corrige a escala depois (ex.: a van avisou "Está diferente").
-Escolhi: ao trocar (ou tirar) a pessoa de banho e tosa de uma van e dia, as comissões automáticas dos atendimentos já finalizados desse dia são refeitas pela escala nova, com o cadastro de hoje (liberações e valores atuais); as que o Carlos definiu ou corrigiu à mão não mudam; comissão de tipo já desativado não é apagada. Tudo fica no registro de alterações e o Carlos recebe um aviso "comissões refeitas" (um por van e dia enquanto não for visto). Trocar o motorista, ou só banhista ↔ tosador da mesma pessoa, não refaz nada. Finalizar e corrigir a escala ao mesmo tempo usam a mesma trava. Na etapa 4, semana já paga não pode ser refeita (anotado na T56/T58).
-Alternativa: não refazer sozinho e só avisar o Carlos para corrigir comissão por comissão.
-Se estiver errado: tirar o gatilho em migration nova.
-Arquivos: supabase/migrations/20261203000034_comissao_segue_escala.sql, supabase/tests/database/034_comissao_segue_escala.test.sql, supabase/tests/database/030_defesa_extra.test.sql
-Situação: aguardando Thábata
-
-## D-047 · A · 2026-12-03 · R31 "Não atendido"
-Dúvida: o que fazer com atendimento que começou (ex.: "No local" na parada) e não aconteceu.
-Escolhi: no card do planejamento, em "Mais", o botão "Não atendido" (só para atendimento em andamento) pede o motivo (vem "Cliente não trouxe o pet", editável) e cancela; as horas e os toques da van ficam guardados, e o motivo fica no atendimento e no registro de alterações. Finalizado continua sem cancelar. Reativar um "não atendido" volta para "em andamento" (a van já tinha tocado) e tira o motivo. Pendente (já existia antes): se o cliente tem posição fixa no mesmo dia e o atendimento cancelado era avulso ou movido, a projeção pode criar outro dia projetado.
-Alternativa: situação própria "não atendido" em vez de "cancelado".
-Se estiver errado: migration nova pequena.
-Arquivos: supabase/migrations/20261203000033_nao_atendido.sql, supabase/tests/database/033_nao_atendido.test.sql, web/src/paginas/Planejamento.tsx, web/src/dados/planejamento.ts
-Situação: aguardando Thábata
-
-## D-045 · A · 2026-12-03 · T36 Ponto de quem recebe por hora
-Dúvida: regras não descritas do ponto.
-Escolhi: um ponto por pessoa e dia (entrada, saí para o almoço, voltei, saída), marcado em qualquer van; só quem recebe por hora e está ativo aparece (quem está na escala da van vem primeiro). Cada toque fica guardado com o id do celular (reenvio não duplica); uma hora já marcada não é trocada por um toque depois (o Carlos corrige). Marcou numa van em que não está na escala: o Carlos recebe aviso (uma vez por pessoa, van e dia). Marcação impossível (ex.: saída antes da entrada) fica guardada e vira aviso. Horas: da entrada à saída menos o almoço marcado; almoço não marcado (ou só metade) desconta 1 hora; sem entrada ou sem saída o dia fica pendente. A van vê só as horas de hoje marcadas nela, nunca valores. O Carlos corrige direto, com registro de quem e quando.
-Alternativa: deixar o último toque valer (sobrescrever).
-Se estiver errado: migration nova; a tela vem na T37.
-Arquivos: supabase/migrations/20261203000032_ponto.sql, supabase/tests/database/032_ponto.test.sql, supabase/tests/database/010_permissoes.test.sql
-Situação: aguardando Thábata
-
-## D-042 · A · 2026-12-03 · T33 Caixa da van no banco
-Dúvida: regras não descritas do caixa da van.
-Escolhi: um caixa por van e dia, aberto com o dinheiro de emergência; se a van registrar algo sem ter aberto, o caixa do dia abre sozinho com emergência zero (o Carlos confere). Gasto (categoria e foto do cupom na pasta da própria van), recebimento (cliente; "do dia" ou "fatura") e vale (pessoa) — cada um com o id do celular (reenvio não duplica), no dia da hora do toque, até 7 dias atrás, até 200 movimentos por caixa. Recebimento "do dia" compara com o total dos atendimentos finalizados do cliente naquela van e dia, descontando o que já foi recebido; se não bater, a van vê "esperado R$ X" e o Carlos recebe aviso. Cliente do plano registrado como "do dia", ou serviço sem preço: a van não vê valor nenhum e o Carlos confere. Fatura: sem comparação até a etapa 4. Caixa já fechado pelo Carlos: o movimento não entra, a van vê "recusado" e o Carlos recebe aviso com o valor. Ao fechar, o Carlos informa o que contou e quanto repôs; o sistema guarda também o saldo calculado. A van lê o próprio caixa de ontem e de hoje, inclusive os vales que registrou. Fotos no armazenamento do Supabase, pasta empresa/van, privadas.
-Alternativa: exigir abrir o caixa antes de qualquer movimento; aceitar movimento em caixa fechado e reabrir.
-Se estiver errado: migration nova; a tela vem na T34.
-Arquivos: supabase/migrations/20261203000031_caixa_van.sql, supabase/tests/database/031_caixa_van.test.sql, supabase/tests/database/010_permissoes.test.sql
-Situação: aguardando Thábata
-
-## D-041 · A · 2026-12-03 · T32 Planejamento ao vivo
-Dúvida: alerta de espera gravado ou calculado; detalhes do acompanhamento.
-Escolhi: o alerta de espera é calculado na tela (não gravado), com o relógio do computador do Carlos: acende quando "No local" sem "Iniciado" ou "Finalizado" sem "Entregue" passa dos minutos definidos em Cadastros → "Alerta de espera" (padrão 10, de 1 a 120), com o texto "cliente não trouxe o pet há 25 min"; "Avisar o Carlos" acende na hora com o motivo da equipe; some quando a van toca qualquer outro atendimento depois. O card mostra "a caminho" (preenchido pelo servidor quando a parada anterior termina) e o recado da equipe. Sino 🔔 no topo com os avisos não vistos (conflitos, escala diferente, sem preço) e "Marcar como visto" (grava quem e quando). "Finalizar pelo Carlos" fica em "Mais", para atendimento de hoje ou de dias passados ainda não finalizado, com os serviços marcados (o Carlos desmarca o que não foi feito).
-Alternativa: gravar o alerta no banco (permitiria relatório de alertas, mas precisa de tarefa agendada a cada minuto).
-Se estiver errado: ajuste na regra `motivoAlerta` (web/src/lib/planejamento.ts).
-Arquivos: web/src/paginas/Planejamento.tsx, web/src/lib/planejamento.ts, web/src/dados/planejamento.ts, web/src/paginas/Cadastros.tsx, web/src/dados/cadastros.ts
-Situação: aguardando Thábata
-
 ## D-033 · A · 2026-12-03 · T23 Finalização e valor a receber
 Dúvida: detalhes não descritos da finalização pela van e pelo Carlos.
 Escolhi: a van manda os serviços que fez; os da lista ficam "feito", os outros "não feito" (não cobram); precisa de pelo menos um feito. "+ Fiz outro serviço" só com pet ativo do cliente e serviço ativo. G por pet atendido. Recado até 500 letras. Valores e comissões gravados na mesma hora (D-032). Reenvio com o mesmo id = repetido; outro celular finalizando de novo com o mesmo conteúdo = repetido; com conteúdo diferente = não muda nada e o Carlos confere (aviso). Conflitos iguais aos toques (D-031); se o Carlos tirou um serviço enquanto a van estava sem sinal, a finalização entra mesmo assim (ignora o que não existe mais) e avisa; serviço que o Carlos pôs depois do toque fica sem marcar e conta como feito, para ele conferir. O Carlos pode finalizar depois qualquer dia passado ou de hoje (não o futuro), sem conflito. Valor a receber: só o total, só cliente que paga no dia, só finalizado e da van de quem chama (ontem a amanhã); se algum serviço feito estiver sem preço, nada aparece (a tela pede para falar com o Carlos). Revisado por outro modelo; os achados foram corrigidos.
@@ -582,6 +518,71 @@ Arquivos: supabase/config.jsonc, scripts/banco_local/, .github/workflows/testes.
 Situação: aguardando Thábata
 
 ## Resolvidas
+
+## D-056 · A · 2026-12-03 · T41 Corrigir atendimento finalizado
+Dúvida: o que acontece com valores e comissões quando o Carlos corrige os serviços de um atendimento já finalizado.
+Escolhi: `corrigir_atendimento_finalizado` (só o Carlos, motivo obrigatório) regrava o que foi feito e o G. Serviço que passa a contar e não tem valor ganha o preço vigente na data do atendimento; serviço desmarcado deixa de contar, mas o valor gravado dele não é apagado (todo total soma só os serviços feitos; remarcar volta o mesmo valor); valor ajustado à mão não muda. As comissões automáticas do atendimento são refeitas pela escala do dia e pelo cadastro de hoje (como na D-049); as definidas à mão ficam, e se forem de serviço ou G que não conta mais o Carlos recebe aviso; comissão automática de serviço desmarcado sai mesmo se o tipo foi desativado. Serviço sem preço incluído na correção gera aviso. O registro (quem, quando, motivo, o que ficou marcado) vai para uma tabela só do Carlos (`atendimento_correcao`), porque a van lê o atendimento. Pet desativado ainda pode receber serviço na correção (corrigir o passado). `valor_previsto` soma pelo preço vigente na data os serviços que contam e diz quantos estão sem preço; só o Carlos. Quando houver semana paga (T58) e mês fechado (T45), a correção precisa respeitar essas travas.
+Alternativa: apagar o valor do serviço desmarcado; refazer só as comissões dos serviços que mudaram (as outras ficariam com o valor da época).
+Se estiver errado: migration nova em `corrigir_atendimento_finalizado`.
+Arquivos: supabase/migrations/20261203000038_corrigir_finalizado.sql, supabase/tests/database/038_corrigir_finalizado.test.sql
+Situação: aprovada (Thábata, 2026-12-03)
+
+## D-049 · A · 2026-12-03 · R35 Comissão acompanha a correção da escala
+Dúvida: o que acontece com as comissões já gravadas quando o Carlos corrige a escala depois (ex.: a van avisou "Está diferente").
+Escolhi: ao trocar (ou tirar) a pessoa de banho e tosa de uma van e dia, as comissões automáticas dos atendimentos já finalizados desse dia são refeitas pela escala nova, com o cadastro de hoje (liberações e valores atuais); as que o Carlos definiu ou corrigiu à mão não mudam; comissão de tipo já desativado não é apagada. Tudo fica no registro de alterações e o Carlos recebe um aviso "comissões refeitas" (um por van e dia enquanto não for visto). Trocar o motorista, ou só banhista ↔ tosador da mesma pessoa, não refaz nada. Finalizar e corrigir a escala ao mesmo tempo usam a mesma trava. Na etapa 4, semana já paga não pode ser refeita (anotado na T56/T58).
+Alternativa: não refazer sozinho e só avisar o Carlos para corrigir comissão por comissão.
+Se estiver errado: tirar o gatilho em migration nova.
+Arquivos: supabase/migrations/20261203000034_comissao_segue_escala.sql, supabase/tests/database/034_comissao_segue_escala.test.sql, supabase/tests/database/030_defesa_extra.test.sql
+Situação: aprovada (Thábata, 2026-12-03)
+
+## D-054 · A · 2026-12-03 · R41 Correção do ponto pelo Carlos
+Dúvida: regras da correção do ponto (horas pagas) que o requisito não detalha.
+Escolhi: `corrigir_ponto` (só o Carlos) regrava as 4 horas do dia com motivo obrigatório, grava quem, quando e por quê, e cria o dia se faltar (sem van). As horas precisam ser do próprio dia (Brasília) e não podem ser futuras; almoço exige entrada e saída; "não fez almoço" = saída e volta iguais (não desconta a 1 h). Corrigir com as 4 horas vazias = falta (0 h). `pontos_pendentes` lista dias passados sem entrada ou sem saída e dias da escala sem ponto; dia de hoje fica fora (ainda em andamento) e dia já corrigido sai da lista. Marcação da van que chega atrasada para um dia passado já corrigido fica só registrada (não muda as horas) e o Carlos recebe aviso. `ponto_de_hoje` agora mostra para qualquer van o dia de hoje de quem recebe por hora (só horas, sem valor, nome ou motivo), para quem bateu entrada na Van 1 não ver botões livres na Van 2. Sem limite para corrigir dias antigos até existir semana paga (T58: correção em semana paga vira ajuste).
+Alternativa: marcador explícito de "falta"; aceitar saída depois da meia-noite; deixar a van completar dia corrigido.
+Se estiver errado: migration nova ajustando `corrigir_ponto`, `pontos_pendentes` ou `bater_ponto`.
+Arquivos: supabase/migrations/20261203000037_corrigir_ponto.sql, supabase/tests/database/037_corrigir_ponto.test.sql
+Situação: aprovada (Thábata, 2026-12-03)
+
+## D-041 · A · 2026-12-03 · T32 Planejamento ao vivo
+Dúvida: alerta de espera gravado ou calculado; detalhes do acompanhamento.
+Escolhi: o alerta de espera é calculado na tela (não gravado), com o relógio do computador do Carlos: acende quando "No local" sem "Iniciado" ou "Finalizado" sem "Entregue" passa dos minutos definidos em Cadastros → "Alerta de espera" (padrão 10, de 1 a 120), com o texto "cliente não trouxe o pet há 25 min"; "Avisar o Carlos" acende na hora com o motivo da equipe; some quando a van toca qualquer outro atendimento depois. O card mostra "a caminho" (preenchido pelo servidor quando a parada anterior termina) e o recado da equipe. Sino 🔔 no topo com os avisos não vistos (conflitos, escala diferente, sem preço) e "Marcar como visto" (grava quem e quando). "Finalizar pelo Carlos" fica em "Mais", para atendimento de hoje ou de dias passados ainda não finalizado, com os serviços marcados (o Carlos desmarca o que não foi feito).
+Alternativa: gravar o alerta no banco (permitiria relatório de alertas, mas precisa de tarefa agendada a cada minuto).
+Se estiver errado: ajuste na regra `motivoAlerta` (web/src/lib/planejamento.ts).
+Arquivos: web/src/paginas/Planejamento.tsx, web/src/lib/planejamento.ts, web/src/dados/planejamento.ts, web/src/paginas/Cadastros.tsx, web/src/dados/cadastros.ts
+Situação: aprovada (Thábata, 2026-12-03)
+
+## D-047 · A · 2026-12-03 · R31 "Não atendido"
+Dúvida: o que fazer com atendimento que começou (ex.: "No local" na parada) e não aconteceu.
+Escolhi: no card do planejamento, em "Mais", o botão "Não atendido" (só para atendimento em andamento) pede o motivo (vem "Cliente não trouxe o pet", editável) e cancela; as horas e os toques da van ficam guardados, e o motivo fica no atendimento e no registro de alterações. Finalizado continua sem cancelar. Reativar um "não atendido" volta para "em andamento" (a van já tinha tocado) e tira o motivo. Pendente (já existia antes): se o cliente tem posição fixa no mesmo dia e o atendimento cancelado era avulso ou movido, a projeção pode criar outro dia projetado.
+Alternativa: situação própria "não atendido" em vez de "cancelado".
+Se estiver errado: migration nova pequena.
+Arquivos: supabase/migrations/20261203000033_nao_atendido.sql, supabase/tests/database/033_nao_atendido.test.sql, web/src/paginas/Planejamento.tsx, web/src/dados/planejamento.ts
+Situação: aprovada (Thábata, 2026-12-03)
+
+## D-045 · A · 2026-12-03 · T36 Ponto de quem recebe por hora
+Dúvida: regras não descritas do ponto.
+Escolhi: um ponto por pessoa e dia (entrada, saí para o almoço, voltei, saída), marcado em qualquer van; só quem recebe por hora e está ativo aparece (quem está na escala da van vem primeiro). Cada toque fica guardado com o id do celular (reenvio não duplica); uma hora já marcada não é trocada por um toque depois (o Carlos corrige). Marcou numa van em que não está na escala: o Carlos recebe aviso (uma vez por pessoa, van e dia). Marcação impossível (ex.: saída antes da entrada) fica guardada e vira aviso. Horas: da entrada à saída menos o almoço marcado; almoço não marcado (ou só metade) desconta 1 hora; sem entrada ou sem saída o dia fica pendente. A van vê só as horas de hoje marcadas nela, nunca valores. O Carlos corrige direto, com registro de quem e quando.
+Alternativa: deixar o último toque valer (sobrescrever).
+Se estiver errado: migration nova; a tela vem na T37.
+Arquivos: supabase/migrations/20261203000032_ponto.sql, supabase/tests/database/032_ponto.test.sql, supabase/tests/database/010_permissoes.test.sql
+Situação: aprovada (Thábata, 2026-12-03)
+
+## D-050 · A · 2026-12-03 · R36 Movimento depois do fechamento do caixa
+Dúvida: o que fazer com gasto, recebimento ou vale que chega (ex.: sem sinal) depois que o Carlos fechou o caixa do dia, e como reabrir.
+Escolhi: o movimento é gravado marcado "depois do fechamento", fica fora do saldo conferido e o Carlos recebe um aviso por movimento (com tipo, cliente quando é recebimento, valor e hora). A van vê "O caixa do dia já tinha sido fechado… o lançamento foi guardado"; o saldo mostrado na van ("dinheiro na van") conta esses movimentos, porque o dinheiro está lá. Recebimento depois do fechamento não é comparado com o esperado (a van não vê "valor diferente"; o Carlos confere pelo aviso). Em "Caixas do dia" eles aparecem num bloco à parte, com o botão "Reabrir" (motivo obrigatório; grava quem, quando e por quê). Ao reabrir, os movimentos passam a contar no saldo; contado, reposição e observação anteriores ficam na linha até o novo fechamento (o formulário vem preenchido com a reposição e a observação anteriores) e o fechamento antigo fica no registro de alterações. Qualquer dia pode ser reaberto (trava por mês fechado entra na T45). Junto: `fechar_caixa` agora trava o caixa antes de somar (corrige corrida da 0031 em que um movimento em andamento ficava fora do saldo calculado). Vale e recebimento depois do fechamento continuam valendo para o sábado e para a baixa (T57/T46).
+Alternativa: comparar também o recebimento depois do fechamento; ou reabrir zerando contado e reposição (a reposição do primeiro fechamento faz o contado do segundo diferir do calculado exatamente por esse valor).
+Se estiver errado: mudança pequena em `registrar_recebimento`/`reabrir_caixa` (migration nova) e na tela.
+Arquivos: supabase/migrations/20261203000035_caixa_apos_fechamento.sql, supabase/tests/database/035_caixa_apos_fechamento.test.sql, web/src/paginas/CaixasDoDia.tsx, web/src/paginas/VanCaixa.tsx, web/src/dados/caixa.ts
+Situação: aprovada (Thábata, 2026-12-03)
+
+## D-042 · A · 2026-12-03 · T33 Caixa da van no banco
+Dúvida: regras não descritas do caixa da van.
+Escolhi: um caixa por van e dia, aberto com o dinheiro de emergência; se a van registrar algo sem ter aberto, o caixa do dia abre sozinho com emergência zero (o Carlos confere). Gasto (categoria e foto do cupom na pasta da própria van), recebimento (cliente; "do dia" ou "fatura") e vale (pessoa) — cada um com o id do celular (reenvio não duplica), no dia da hora do toque, até 7 dias atrás, até 200 movimentos por caixa. Recebimento "do dia" compara com o total dos atendimentos finalizados do cliente naquela van e dia, descontando o que já foi recebido; se não bater, a van vê "esperado R$ X" e o Carlos recebe aviso. Cliente do plano registrado como "do dia", ou serviço sem preço: a van não vê valor nenhum e o Carlos confere. Fatura: sem comparação até a etapa 4. Caixa já fechado pelo Carlos: o movimento não entra, a van vê "recusado" e o Carlos recebe aviso com o valor. Ao fechar, o Carlos informa o que contou e quanto repôs; o sistema guarda também o saldo calculado. A van lê o próprio caixa de ontem e de hoje, inclusive os vales que registrou. Fotos no armazenamento do Supabase, pasta empresa/van, privadas.
+Alternativa: exigir abrir o caixa antes de qualquer movimento; aceitar movimento em caixa fechado e reabrir.
+Se estiver errado: migration nova; a tela vem na T34.
+Arquivos: supabase/migrations/20261203000031_caixa_van.sql, supabase/tests/database/031_caixa_van.test.sql, supabase/tests/database/010_permissoes.test.sql
+Situação: aprovada (Thábata, 2026-12-03): gasto e recebimento da van até 7 dias atrás ficam (o vale passa a ser só no dia, R54). Acrescentado: o caixa começa com o que sobrou no caixa anterior da mesma van; sem caixa anterior, começa com R$ 0 → R60
+
 
 ## D-068 · A · 2026-12-03 · T52 Página da fatura (o que o link mostra)
 Dúvida: falta a cidade do recebedor do Pix; regras da página não descritas.
