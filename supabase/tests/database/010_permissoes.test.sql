@@ -28,7 +28,7 @@ insert into teste.lista values
   ('van_nao_le', 'atendimento_item_valor'), ('van_nao_le', 'comissao'), ('van_nao_le', 'atendimento_correcao'),
   ('van_le', 'caixa_van'), ('van_le', 'movimento_caixa'),
   ('van_nao_le', 'ponto'), ('van_nao_le', 'ponto_marcacao'),
-  ('van_nao_le', 'fatura'), ('van_nao_le', 'pagamento'), ('van_nao_le', 'mes_reabertura');
+  ('van_nao_le', 'fatura'), ('van_nao_le', 'pagamento'), ('van_nao_le', 'mes_reabertura'), ('van_nao_le', 'semana_pagamento');
 grant select on teste.lista to anon, authenticated;
 
 -- Conta linhas visíveis para o papel atual (security invoker: respeita RLS)
@@ -182,6 +182,9 @@ select 'fa000000-0000-0000-0000-000000000001', empresa_id, cliente_id, '2026-12-
 from atendimento where id = 'a2000000-0000-0000-0000-000000000001';
 insert into pagamento (empresa_id, fatura_id, valor, data, origem)
 values ('00000000-0000-0000-0000-000000000001', 'fa000000-0000-0000-0000-000000000001', 20, '2026-12-02', 'carlos');
+-- Semana de pagamento: só o admin vê
+insert into semana_pagamento (empresa_id, prestador_id, semana)
+select empresa_id, id, '2026-11-30' from prestador where empresa_id = '00000000-0000-0000-0000-000000000001' limit 1;
 
 -- Empresa B: alguns registros para conferir que ficam invisíveis
 insert into cliente (empresa_id, nome, cep) values ('00000000-0000-0000-0000-00000000000b', 'Cliente B', '01001000');

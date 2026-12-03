@@ -6,6 +6,14 @@ Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. 
 
 ## Nível A
 
+## D-072 · A · 2026-12-03 · T56 Semana de pagamento
+Dúvida: regras do cálculo da semana não descritas.
+Escolhi: semana identificada pela segunda-feira, do domingo anterior ao sábado. A forma de pagamento (diária ou hora) passa a ter vigência junto com o valor (`prestador_valor.forma_pagamento`; valor novo sem forma pega a do cadastro naquele momento), e cada dia usa a forma e o valor vigentes no dia — quem passou de diária para hora não recebe horas pelo valor da diária. Diárias: da escala, só até hoje (dia futuro não entra). Horas: do ponto (almoço esquecido desconta 1 h); dia passado sem saída, ou na escala sem ponto nenhum, fica fora do total e marcado "ponto pendente" até o Carlos corrigir (correção sem horas = falta, sem pendência); hoje sem saída = ainda trabalhando. Valor não cadastrado: o dia conta com R$ 0 e a pessoa vem marcada "sem valor". Comissões não pendentes de atendimentos finalizados, pela data do atendimento. Vales do caixa pelo dia do caixa (inclusive os de depois do fechamento). Horas arredondadas por dia (o total é a soma do detalhe). Extra não pode ser negativo (desconto vai em "ajuste", com motivo). Semana paga: a pessoa vem como foi congelada (T58). Revisão independente aplicada.
+Alternativa: forma de pagamento só no cadastro (errado quando muda no meio da semana); incluir diárias planejadas no total.
+Se estiver errado: migration nova em `priv.dias_semana` / `resumo_semana`.
+Arquivos: supabase/migrations/20261203000046_semana_pagamento.sql, supabase/tests/database/046_semana_pagamento.test.sql, supabase/tests/database/010_permissoes.test.sql
+Situação: aguardando Thábata
+
 ## D-068 · A · 2026-12-03 · T52 Página da fatura (o que o link mostra)
 Dúvida: falta a cidade do recebedor do Pix; regras da página não descritas.
 Escolhi: cidade do Pix = "SAO PAULO" (dado de exemplo — **confirme a cidade cadastrada no banco do CNPJ**; fica em `empresa.pix_cidade`) e recebedor "STUDIO PET MOVEL" (`empresa.pix_nome`, sem acento). `fatura_publica(token)` é a única função que o visitante sem login executa; mostra só o primeiro nome do pagador principal (sem pagador principal, nenhum nome, porque o nome do cliente migrado traz o condomínio), o mês, atendimentos por data (pet, serviço, valor), saldo anterior, total, pago, em aberto e os dados públicos da empresa. Token errado, curto ou nulo: a mesma resposta vazia. O em aberto do link é a dívida até aquele mês menos tudo o que o cliente pagou: um link velho zera quando a dívida foi paga (mesmo pagando pela fatura seguinte) e não zera só porque a fatura seguinte existe; se a seguinte já foi enviada, a página indica o link novo. Fatura bloqueada ou com serviço sem preço vem marcada "em conferência" (a página não deve mostrar Pix); pagamento da van ainda não conferido já abate e vem marcado. Revisão independente aplicada.
