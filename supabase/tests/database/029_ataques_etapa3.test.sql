@@ -2,7 +2,7 @@
 -- Quem ataca: van da empresa A (Van 1), outra van da A (Van 2), van que perdeu o atendimento (ex-van),
 -- admin e van da empresa B, usuário desativado, celular perdido (sessão apagada), token forjado e visitante.
 -- Complementa 010 (leitura e escrita direta nas tabelas) e 023–028 (regras de cada função).
--- Os testes marcados com todo() descrevem brechas conhecidas (viram tarefa na fila); ao corrigir, tirar o todo().
+-- As brechas achadas aqui (B1, B2) foram corrigidas na R29.
 begin;
 set client_min_messages = warning;
 create extension if not exists pgtap with schema extensions;
@@ -275,9 +275,8 @@ set local role authenticated;
 set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000003","session_id":"e0000000-0000-0000-0000-000000000003"}';
 select throws_ok($$select registrar_evento(pg_temp.ev(20), pg_temp.at('2'), 'avisar_carlos', now(), '{"motivo":"trote"}')$$,
                  '22023', 'Atendimento não encontrado', 'outra van não manda "Avisar o Carlos" no atendimento alheio');
--- BRECHA (pequena): o "repetido" responde antes de conferir a van; quem souber o id de um toque de outra van
+-- Corrigida na R29 (era brecha pequena): o "repetido" responde antes de conferir a van; quem souber o id de um toque de outra van
 -- confirma que ele existe. O id é um uuid sorteado no celular, então na prática não dá para adivinhar.
-select * from todo('BRECHA: "repetido" é respondido antes de conferir se o atendimento é da van', 2);
 select throws_ok($$select registrar_evento('ee000000-0000-0000-0000-00000000000a', pg_temp.at('2'), 'no_local', now())$$,
                  '22023', 'Atendimento não encontrado', 'id de toque de outra van não vira "repetido"');
 select throws_ok($$select finalizar_atendimento(pg_temp.ev(10), pg_temp.at('1'), now())$$,
@@ -310,9 +309,8 @@ select ok(
   and (select count(*) = 1 from aviso where atendimento_id = pg_temp.at('7') and tipo = 'conflito'),
   'ex-van não finaliza nem deixa recado no atendimento que agora é de outra van; o Carlos recebe o aviso'
 );
--- BRECHA: em atendimento já finalizado pela outra van, a finalização antiga da ex-van grava o recado
+-- Corrigida na R29 (era brecha): em atendimento já finalizado pela outra van, a finalização antiga da ex-van grava o recado
 -- (se estava vazio) e, com a mesma lista de serviços, volta "repetido" sem aviso para o Carlos (contraria a D-031).
-select * from todo('BRECHA: ex-van grava recado em atendimento finalizado por outra van, sem aviso', 2);
 select is((select recado_equipe from atendimento where id = pg_temp.at('5')), null,
           'ex-van não grava recado em atendimento finalizado por outra van');
 select ok((select conflito_conferir from atendimento where id = pg_temp.at('5'))
