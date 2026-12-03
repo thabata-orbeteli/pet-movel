@@ -153,6 +153,14 @@ Situação: aguardando Thábata
 
 ## Nível B
 
+## D-048 · B · 2026-12-03 · R33 Ações não aceitas no celular
+Dúvida: como a equipe vê e resolve o que o banco recusou.
+Escolhi: bloco vermelho "Não aceitas" no topo de Hoje, Caixa e Ponto, com o tipo, a mensagem do banco e os botões "Tentar de novo" e "Descartar" (que pede "Confirmar descarte"; o texto lembra de falar com o Carlos antes). A ação recusada deixa de aparecer como feita: o cartão volta ao que o banco tem e ganha a marca "não aceito"; o saldo do caixa e o ponto não contam a recusada; "N ações a enviar" conta só as que ainda vão.
+Alternativa: só o Carlos poder descartar.
+Se estiver errado: ajuste de tela.
+Arquivos: web/src/componentes/NaoAceitas.tsx, web/src/paginas/VanDia.tsx, web/src/paginas/VanCaixa.tsx, web/src/paginas/VanPonto.tsx
+Situação: aguardando Thábata
+
 ## D-046 · B · 2026-12-03 · T37 Tela "Ponto" na van
 Dúvida: detalhes da tela do ponto.
 Escolhi: aba "Ponto" no app da van. Quem está na escala da van e recebe por hora já vem escolhido (dá para trocar; se não estiver na escala, a tela avisa que o Carlos será avisado). Quatro botões grandes (Entrada, Saí para o almoço, Voltei do almoço, Saída) com a hora de cada um; o próximo esperado fica amarelo e os já marcados ficam travados. "Trabalhado hoje (até agora)" com o almoço marcado; sem sinal, o toque aparece na hora com "a enviar". Nenhum valor em dinheiro.

@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { useSessao } from '../auth/sessao'
 import { useHoje } from '../lib/useHoje'
 import ListaBusca from '../componentes/ListaBusca'
+import NaoAceitas from '../componentes/NaoAceitas'
 import { assinarDiaVan, carregarDiaVan, valorAReceber } from '../dados/van'
 import { filaDaVan, type Acao } from '../lib/fila'
 import { formatarReais } from '../lib/formatos'
@@ -62,8 +63,8 @@ function Toques({ a, acoes }: { a: AtendimentoVan; acoes: Acoes }) {
   )
 }
 
-function Cartao({ a, parada, contatos, aEnviar, acoes }: {
-  a: AtendimentoVan; parada: number | undefined; contatos: ContatoVan[]; aEnviar: boolean; acoes: Acoes
+function Cartao({ a, parada, contatos, aEnviar, naoAceito, acoes }: {
+  a: AtendimentoVan; parada: number | undefined; contatos: ContatoVan[]; aEnviar: boolean; naoAceito: boolean; acoes: Acoes
 }) {
   const cancelado = a.situacao === 'cancelado'
   const c = a.cliente
@@ -86,6 +87,7 @@ function Cartao({ a, parada, contatos, aEnviar, acoes }: {
         <div className="text-right">
           <span className={`block text-sm font-bold whitespace-nowrap ${cancelado ? 'text-erro' : 'text-suave'}`}>{andamento(a)}</span>
           {aEnviar && <span className="block text-xs font-bold text-amarelo-escuro">a enviar</span>}
+          {naoAceito && <span className="block text-xs font-bold text-erro">não aceito</span>}
         </div>
       </div>
 
@@ -367,7 +369,7 @@ export default function VanDia() {
   }), [enfileirar])
 
   const { atendimentos: at, aEnviar } = useMemo(
-    () => aplicarPendentes(lista?.atendimentos ?? [], pendentes),
+    () => aplicarPendentes(lista?.atendimentos ?? [], pendentes.filter((p) => p.situacao === 'a_enviar')),
     [lista, pendentes],
   )
 
@@ -376,7 +378,8 @@ export default function VanDia() {
   const nParada = paradas(at)
   const ativos = at.filter((a) => a.situacao !== 'cancelado')
   const feitos = ativos.filter((a) => a.situacao === 'finalizado').length
-  const comErro = pendentes.filter((p) => p.situacao === 'erro')
+  const aEnviarTotal = pendentes.filter((p) => p.situacao === 'a_enviar')
+  const naoAceitos = new Set(pendentes.filter((p) => p.situacao === 'erro').map((p) => String(p.args.p_atendimento ?? '')))
   const aFinalizar = at.find((a) => a.id === finalizando)
 
   return (
@@ -391,15 +394,13 @@ export default function VanDia() {
           Sem sinal · mostrando a lista guardada às {horaCurta(lista.guardadaEm)}
         </p>
       )}
-      {pendentes.length > 0 && (
+      {aEnviarTotal.length > 0 && (
         <div role="status" aria-label="A enviar" className="rounded-lg bg-white border border-borda p-3 text-sm flex flex-col gap-1">
-          <p>{pendentes.length === 1 ? '1 ação a enviar' : `${pendentes.length} ações a enviar`}</p>
-          {pendentes.filter((p) => p.erro).map((p) => (
-            <p key={p.id} className={p.situacao === 'erro' ? 'text-erro font-bold' : 'text-suave'}>{p.erro}</p>
-          ))}
-          {comErro.length > 0 && <p className="text-erro">Fale com o Carlos sobre o que não foi aceito.</p>}
+          <p>{aEnviarTotal.length === 1 ? '1 ação a enviar' : `${aEnviarTotal.length} ações a enviar`}</p>
+          {aEnviarTotal.filter((p) => p.erro).map((p) => <p key={p.id} className="text-suave">{p.erro}</p>)}
         </div>
       )}
+      <NaoAceitas acoes={pendentes} />
       {aviso && <p role="alert" className="text-erro">{aviso}</p>}
       {erro && !lista && <p role="alert" className="text-erro">{erro}</p>}
       {lista && (
@@ -433,7 +434,7 @@ export default function VanDia() {
       )}
 
       {at.map((a) => (
-        <Cartao key={a.id} a={a} parada={nParada.get(a.id)} contatos={lista?.contatos ?? []} aEnviar={aEnviar.has(a.id)} acoes={acoes} />
+        <Cartao key={a.id} a={a} parada={nParada.get(a.id)} contatos={lista?.contatos ?? []} aEnviar={aEnviar.has(a.id)} naoAceito={naoAceitos.has(a.id)} acoes={acoes} />
       ))}
     </main>
   )

@@ -4,6 +4,7 @@ import { useSessao } from '../auth/sessao'
 import { useHoje } from '../lib/useHoje'
 import CampoDinheiro from '../componentes/CampoDinheiro'
 import ListaBusca from '../componentes/ListaBusca'
+import NaoAceitas from '../componentes/NaoAceitas'
 import { assinarCaixa, carregarCaixa, type DadosCaixa } from '../dados/caixa'
 import {
   FUNCOES_CAIXA, aberturaPendente, movimentosPendentes, reduzirFoto, saldo, type PendenteCaixa,
@@ -81,7 +82,7 @@ export default function VanCaixa() {
   const clienteEscolhido = cliente ?? clienteSugerido
 
   const pendCaixa: PendenteCaixa[] = useMemo(
-    () => pendentes.filter((p) => FUNCOES_CAIXA.includes(p.funcao)),
+    () => pendentes.filter((p) => FUNCOES_CAIXA.includes(p.funcao) && p.situacao === 'a_enviar'),
     [pendentes],
   )
 
@@ -157,6 +158,7 @@ export default function VanCaixa() {
 
       {erro && <p role="alert" className="text-erro font-bold">{erro}</p>}
       {mensagem && <p role="status" className="rounded-lg bg-aviso p-3 font-bold">{mensagem}</p>}
+      <NaoAceitas acoes={pendentes} funcoes={FUNCOES_CAIXA} />
 
       {dados && !aberto && (
         <section aria-label="Abrir o caixa" className="rounded-xl border border-borda bg-white p-4 flex flex-col gap-3">

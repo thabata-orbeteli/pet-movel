@@ -1,0 +1,47 @@
+import { useState } from 'react'
+import { filaDaVan, type Acao } from '../lib/fila'
+
+const NOME: Record<string, string> = {
+  registrar_evento: 'Toque', finalizar_atendimento: 'Finalizado', confirmar_escala: 'Confirmação da escala',
+  abrir_caixa: 'Abertura do caixa', registrar_gasto: 'Gasto', registrar_recebimento: 'Recebimento',
+  registrar_vale: 'Vale', bater_ponto: 'Ponto',
+}
+
+/**
+ * Ações que o banco não aceitou: ficam no celular até a equipe tentar de novo ou descartar
+ * (descartar pede confirmação; é o único jeito de apagar sem o banco confirmar).
+ */
+export default function NaoAceitas({ acoes, funcoes }: { acoes: Acao[]; funcoes?: string[] }) {
+  const [confirmando, setConfirmando] = useState<string | null>(null)
+  const lista = acoes.filter((a) => a.situacao === 'erro' && (!funcoes || funcoes.includes(a.funcao)))
+  if (lista.length === 0) return null
+  const fila = filaDaVan()
+  return (
+    <section aria-label="Não aceitas" className="rounded-xl border-2 border-erro bg-white p-3 flex flex-col gap-2">
+      <p className="font-bold text-erro">{lista.length === 1 ? '1 ação não foi aceita' : `${lista.length} ações não foram aceitas`}</p>
+      {lista.map((a) => (
+        <div key={a.id} className="flex flex-col gap-1 border-t border-borda pt-2">
+          <p className="text-sm"><strong>{NOME[a.funcao] ?? 'Ação'}:</strong> {a.erro}</p>
+          <div className="flex gap-2">
+            <button type="button" className="min-h-11 px-3 rounded-lg border border-escuro font-bold"
+              onClick={() => { setConfirmando(null); void fila?.tentarDeNovo(a.id).then(() => fila.processar()) }}>
+              Tentar de novo
+            </button>
+            {confirmando === a.id ? (
+              <button type="button" className="min-h-11 px-3 rounded-lg bg-erro text-white font-bold"
+                onClick={() => { setConfirmando(null); void fila?.descartar(a.id) }}>
+                Confirmar descarte
+              </button>
+            ) : (
+              <button type="button" className="min-h-11 px-3 rounded-lg border border-erro text-erro font-bold"
+                onClick={() => setConfirmando(a.id)}>
+                Descartar
+              </button>
+            )}
+          </div>
+        </div>
+      ))}
+      <p className="text-xs text-suave">Fale com o Carlos antes de descartar.</p>
+    </section>
+  )
+}

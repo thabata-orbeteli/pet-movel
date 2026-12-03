@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import ListaBusca from '../componentes/ListaBusca'
+import NaoAceitas from '../componentes/NaoAceitas'
 import { carregarPonto, type DadosPonto } from '../dados/ponto'
 import { filaDaVan, type Acao } from '../lib/fila'
 import {
@@ -45,7 +46,7 @@ export default function VanPonto() {
   const escolhida = pessoa ?? dados?.pessoas.find((p) => p.na_escala)?.id ?? (dados?.pessoas.length === 1 ? dados.pessoas[0].id : null)
   const nome = dados?.pessoas.find((p) => p.id === escolhida)?.nome
   const foraDaEscala = !!escolhida && !dados?.pessoas.find((p) => p.id === escolhida)?.na_escala
-  const pendPonto = pendentes.filter((p) => p.funcao === 'bater_ponto')
+  const pendPonto = pendentes.filter((p) => p.funcao === 'bater_ponto' && p.situacao === 'a_enviar')
   const dia = escolhida ? juntarPendentes(dados?.hoje[escolhida] ?? null, pendPonto, escolhida) : null
   const conta = dia ? minutosTrabalhados(dia, agora) : null
   const prox = dia ? proximaMarcacao(dia) : null
@@ -66,6 +67,7 @@ export default function VanPonto() {
     <main className="p-4 flex flex-col gap-3 max-w-xl w-full mx-auto">
       <h1 className="font-titulo font-bold text-2xl uppercase">Ponto{nome ? ` do ${nome}` : ''}</h1>
       {erro && <p role="alert" className="text-erro font-bold">{erro}</p>}
+      <NaoAceitas acoes={pendentes} funcoes={['bater_ponto']} />
       {dados && dados.pessoas.length === 0 && <p>Ninguém desta empresa marca ponto por hora.</p>}
       {dados && dados.pessoas.length > 0 && (
         <ListaBusca rotulo="Quem está marcando" opcoes={dados.pessoas.map((p) => ({ valor: p.id, rotulo: p.nome, detalhe: p.na_escala ? 'na escala desta van' : undefined }))}

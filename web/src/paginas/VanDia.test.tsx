@@ -339,3 +339,53 @@ describe('App da van · confirmação da escala (T31)', () => {
     expect(e.queryByRole('button')).not.toBeInTheDocument()
   })
 })
+
+describe('App da van · ações não aceitas (R33)', () => {
+  it('finalização recusada volta ao estado do banco, marcada "não aceito"; tentar de novo e descartar', async () => {
+    const u = userEvent.setup()
+    let recusar = true
+    const enviadas: string[] = []
+    fila = new Fila({
+      armazem: armazemMemoria(),
+      enviar: async (f) => {
+        enviadas.push(f)
+        return recusar ? { data: null, error: { code: '22023', message: 'Marque pelo menos um serviço feito' } } : { data: 'aplicado', error: null }
+      },
+      renovarSessao: async () => true, usuarioAtual: async () => 'u1',
+    })
+    d.carregarDiaVan.mockResolvedValue(lista())
+    render(<MemoryRouter><VanDia /></MemoryRouter>)
+    const b = () => within(screen.getByRole('article', { name: 'Atendimento de Bruno' }))
+    await screen.findByRole('article', { name: 'Atendimento de Bruno' })
+    await u.click(b().getByRole('button', { name: 'Pular para Finalizado' }))
+    await u.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Confirmar Finalizado' }))
+    const nao = within(await screen.findByRole('region', { name: 'Não aceitas' }))
+    expect(nao.getByText(/Marque pelo menos um serviço feito/)).toBeInTheDocument()
+    expect(b().getByText('não aceito')).toBeInTheDocument()
+    expect(b().getByRole('button', { name: 'No local' })).toBeInTheDocument() // voltou ao estado do banco
+    expect(screen.queryByRole('status', { name: 'A enviar' })).not.toBeInTheDocument()
+
+    recusar = false
+    await u.click(nao.getByRole('button', { name: 'Tentar de novo' }))
+    await waitFor(() => expect(screen.queryByRole('region', { name: 'Não aceitas' })).not.toBeInTheDocument())
+    expect(enviadas).toEqual(['finalizar_atendimento', 'finalizar_atendimento'])
+  })
+
+  it('descartar pede confirmação e tira da fila', async () => {
+    const u = userEvent.setup()
+    fila = new Fila({
+      armazem: armazemMemoria(),
+      enviar: async () => ({ data: null, error: { code: '22023', message: 'Atendimento não encontrado' } }),
+      renovarSessao: async () => true, usuarioAtual: async () => 'u1',
+    })
+    d.carregarDiaVan.mockResolvedValue(lista())
+    render(<MemoryRouter><VanDia /></MemoryRouter>)
+    const b = within(await screen.findByRole('article', { name: 'Atendimento de Bruno' }))
+    await u.click(b.getByRole('button', { name: 'No local' }))
+    const nao = within(await screen.findByRole('region', { name: 'Não aceitas' }))
+    await u.click(nao.getByRole('button', { name: 'Descartar' }))
+    expect(await fila.listar()).toHaveLength(1)
+    await u.click(nao.getByRole('button', { name: 'Confirmar descarte' }))
+    await waitFor(async () => expect(await fila.listar()).toHaveLength(0))
+  })
+})
