@@ -13,7 +13,14 @@ export const CHAVE_RESPOSTAS = 'respostas-van'
 const CAIXA_FECHADO = 'O caixa do dia já tinha sido fechado pelo Carlos. O lançamento foi guardado e ele foi avisado.'
 
 /** Texto para a equipe, ou null quando a resposta não precisa de aviso. Nunca mostra preço de serviço. */
-export function textoDaResposta(acao: Pick<Acao, 'funcao' | 'args'>, resposta: unknown): string | null {
+export function textoDaResposta(acao: Pick<Acao, 'funcao' | 'args'>, resposta: unknown, aviso?: string): string | null {
+  const principal = textoPrincipal(acao, resposta)
+  const foto = aviso === 'foto_nao_enviada'
+    ? 'A foto do cupom não foi enviada: o gasto foi guardado sem ela. Mostre o cupom ao Carlos.' : null
+  return [principal, foto].filter(Boolean).join(' ') || null
+}
+
+function textoPrincipal(acao: Pick<Acao, 'funcao' | 'args'>, resposta: unknown): string | null {
   if (acao.funcao === 'registrar_recebimento') {
     const r = resposta as { resultado?: string; esperado?: number } | null
     if (r?.resultado === 'diferente' && r.esperado !== undefined) {

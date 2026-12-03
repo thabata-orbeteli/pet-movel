@@ -1,6 +1,6 @@
 import { IDBFactory } from 'fake-indexeddb'
-import { describe, expect, it } from 'vitest'
-import { Fila, armazemIndexedDB, armazemMemoria, chaveContato, erroDefinitivo, espera, guardarLista, lerLista,
+import { describe, expect, it, vi } from 'vitest'
+import { Fila, armazemIndexedDB, armazemMemoria, chaveContato, enviarComCupom, erroDefinitivo, espera, guardarLista, lerLista,
   type Armazem, type RespostaBanco } from './fila'
 
 /** Banco falso idempotente pelo p_id; `falhas` simula sem sinal nas próximas N chamadas. */
@@ -280,5 +280,81 @@ describe('lista do dia guardada', () => {
   it('contato de leva e busca pela chave cliente + nome, nunca pelo id', () => {
     expect(chaveContato({ cliente_id: 'c1', nome: ' Maria ' })).toBe('c1|maria')
     expect(chaveContato({ cliente_id: 'c1', nome: 'MARIA' })).toBe(chaveContato({ cliente_id: 'c1', nome: 'maria' }))
+  })
+})
+
+describe('erros definitivos do Storage e do esquema (R40)', () => {
+  const gasto = (foto: Blob | null) => (id: string, hora: string) =>
+    ({ p_id: id, p_valor: 10, p_hora_celular: hora, ...(foto ? { p_foto: `e/v/${id}.jpg`, _foto: foto } : {}) })
+  const blob = new Blob(['x'], { type: 'image/jpeg' })
+
+  function filaCom(subir: () => Promise<{ message: string; statusCode?: string; status?: number } | null>,
+                   chamar: (f: string, a: Record<string, unknown>) => Promise<RespostaBanco>) {
+    const entregas: { funcao: string; aviso?: string }[] = []
+    const fila = new Fila({
+      armazem: armazemMemoria(),
+      enviar: (f, a) => enviarComCupom(f, a, subir, chamar),
+      renovarSessao: async () => true, usuarioAtual: async () => 'van1', esperaBaseMs: 1000, esperaMaxMs: 8000,
+    })
+    fila.aoEntregar((a, _r, aviso) => entregas.push({ funcao: a.funcao, aviso }))
+    return { fila, entregas }
+  }
+
+  it('upload 403: o gasto vai sem a foto, com aviso "foto não enviada", e a fila segue', async () => {
+    const chamar = vi.fn(async (_f: string, _a: Record<string, unknown>): Promise<RespostaBanco> => ({ data: 'aplicado', error: null }))
+    const { fila, entregas } = filaCom(async () => ({ message: 'new row violates row-level security policy', statusCode: '403' }), chamar)
+    await fila.adicionar('registrar_gasto', gasto(blob))
+    await fila.adicionar('registrar_vale', gasto(null))
+    await fila.processar()
+    expect(await fila.listar()).toEqual([])
+    expect(chamar.mock.calls[0][1]).not.toHaveProperty('p_foto')
+    expect(chamar.mock.calls[0][1]).not.toHaveProperty('_foto')
+    expect(entregas).toEqual([{ funcao: 'registrar_gasto', aviso: 'foto_nao_enviada' }, { funcao: 'registrar_vale', aviso: undefined }])
+  })
+
+  it('foto já enviada (409) segue com a foto; 413 e 415 também não travam', async () => {
+    for (const [st, comFoto] of [['409', true], ['413', false], ['415', false]] as const) {
+      const chamar = vi.fn(async (_f: string, _a: Record<string, unknown>): Promise<RespostaBanco> => ({ data: 'aplicado', error: null }))
+      const { fila } = filaCom(async () => ({ message: 'erro', statusCode: st }), chamar)
+      await fila.adicionar('registrar_gasto', gasto(blob))
+      await fila.processar()
+      expect(await fila.listar()).toEqual([])
+      expect('p_foto' in chamar.mock.calls[0][1]).toBe(comFoto)
+    }
+  })
+
+  it('falha de rede, 5xx, 429 ou token vencido no upload: continua esperando', async () => {
+    const casos: (() => Promise<{ message: string; statusCode?: string } | null>)[] = [
+      async () => { throw new TypeError('Failed to fetch') },
+      async () => ({ message: 'Internal', statusCode: '500' }),
+      async () => ({ message: 'Too many', statusCode: '429' }),
+      async () => ({ message: 'jwt expired', statusCode: '403' }),
+    ]
+    for (const subir of casos) {
+      const chamar = vi.fn(async (_f: string, _a: Record<string, unknown>): Promise<RespostaBanco> => ({ data: 'aplicado', error: null }))
+      const { fila } = filaCom(subir, chamar)
+      await fila.adicionar('registrar_gasto', gasto(blob))
+      await fila.processar()
+      const [a] = await fila.listar()
+      expect(a.situacao).toBe('a_enviar')
+      expect(a.args).toHaveProperty('p_foto')
+      expect(chamar).not.toHaveBeenCalled()
+    }
+  })
+
+  it('PGRST202 (função não encontrada): ação em erro com "Atualize o aplicativo" e as seguintes são enviadas', async () => {
+    const chamar = vi.fn(async (f: string) => (f === 'registrar_gasto'
+      ? { data: null, error: { code: 'PGRST202', message: 'Could not find the function' } }
+      : { data: 'aplicado', error: null }))
+    const { fila, entregas } = filaCom(async () => null, chamar)
+    await fila.adicionar('registrar_gasto', gasto(null))
+    await fila.adicionar('registrar_vale', gasto(null))
+    await fila.processar()
+    const [a, ...resto] = await fila.listar()
+    expect(resto).toEqual([])
+    expect(a.situacao).toBe('erro')
+    expect(a.erro).toMatch(/Atualize o aplicativo/)
+    expect(entregas.map((e) => e.funcao)).toEqual(['registrar_vale'])
+    expect(erroDefinitivo({ code: 'PGRST204', message: 'column' })).toBe(true)
   })
 })

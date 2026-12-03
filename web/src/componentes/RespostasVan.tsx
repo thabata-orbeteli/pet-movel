@@ -21,8 +21,8 @@ export default function RespostasVan() {
   useEffect(() => {
     const fila = filaDaVan()
     if (!fila) return
-    return fila.aoEntregar((acao, resposta) => {
-      const texto = textoDaResposta(acao, resposta)
+    return fila.aoEntregar((acao, resposta, aviso) => {
+      const texto = textoDaResposta(acao, resposta, aviso)
       if (!texto) return
       const nova: RespostaVan = { id: acao.id, texto, hora: new Date().toISOString() }
       setLista((atual) => juntar(atual, [nova]))

@@ -169,6 +169,14 @@ Situação: aguardando Thábata
 
 ## Nível B
 
+## D-053 · B · 2026-12-03 · R40 Foto do cupom recusada e app desatualizado
+Dúvida: o que fazer quando o Storage recusa a foto do cupom de vez, e quando o banco não reconhece a função (app antigo).
+Escolhi: recusa definitiva da foto (4xx, menos 408, 409, 429 e token vencido) → o gasto é enviado sem a foto e aparece no topo do app "A foto do cupom não foi enviada: o gasto foi guardado sem ela. Mostre o cupom ao Carlos." (a foto não fica guardada). 409 = já enviada, segue com a foto. Rede, 5xx, 429 e token vencido continuam esperando. `PGRST2xx` vira erro definitivo com "O aplicativo está desatualizado. Atualize o aplicativo (feche e abra de novo) e toque em "Tentar de novo"."; as ações seguintes continuam.
+Alternativa: guardar a foto no celular para reenviar depois, separada do gasto.
+Se estiver errado: `enviarComCupom` em `web/src/lib/fila.ts`.
+Arquivos: web/src/lib/fila.ts, web/src/lib/erros.ts, web/src/lib/respostasVan.ts
+Situação: aguardando Thábata
+
 ## D-052 · B · 2026-12-03 · R39 Alerta de espera com fim
 Dúvida: quando o alerta de espera do card (cliente não trouxe o pet / não veio buscar) deve parar de acender.
 Escolhi: alerta por tempo e "Avisar o Carlos" só acendem no dia de hoje (Brasília); dia passado abre sem alertas. O alerta por tempo some 2 h depois do toque que o começou (o "Entregue" é opcional, então o último atendimento do dia não fica vermelho para sempre). "Avisar o Carlos" de hoje continua até a van tocar outro atendimento.

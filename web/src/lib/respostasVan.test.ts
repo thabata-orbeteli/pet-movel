@@ -17,6 +17,9 @@ describe('respostas que a equipe precisa ver', () => {
     expect(textoDaResposta(rec, { resultado: 'aplicado' })).toBeNull()
     expect(textoDaResposta(rec, { resultado: 'repetido' })).toBeNull()
     expect(textoDaResposta({ funcao: 'registrar_evento', args: {} }, 'aplicado')).toBeNull()
+    expect(textoDaResposta({ funcao: 'registrar_gasto', args: {} }, 'aplicado', 'foto_nao_enviada')).toMatch(/^A foto do cupom não foi enviada/)
+    expect(textoDaResposta({ funcao: 'registrar_gasto', args: {} }, 'apos_fechamento', 'foto_nao_enviada'))
+      .toMatch(/caixa do dia já tinha sido fechado.*A foto do cupom não foi enviada/)
   })
 
   it('guardadas no celular; duas entregas seguidas não se sobrescrevem; Ok tira uma', async () => {

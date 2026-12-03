@@ -42,7 +42,8 @@ export interface Armazem {
   apagar(id: string): Promise<void>
 }
 
-export type RespostaBanco = { data: unknown; error: ErroBanco }
+/** `aviso`: algo que a equipe precisa saber mesmo com a ação entregue (ex.: 'foto_nao_enviada'). */
+export type RespostaBanco = { data: unknown; error: ErroBanco; aviso?: string }
 export type Enviar = (funcao: string, args: Record<string, unknown>) => Promise<RespostaBanco>
 
 export type OpcoesFila = {
@@ -60,7 +61,8 @@ export type OpcoesFila = {
   tempoLimiteMs?: number
 }
 
-const ERROS_DEFINITIVOS = /^(22|23|P0|42P|42883)/
+// PGRST2xx: função/coluna não encontrada no esquema (app desatualizado): não adianta reenviar
+const ERROS_DEFINITIVOS = /^(22|23|P0|42P|42883|PGRST2)/
 const SEM_PERMISSAO = 'Este celular está sem permissão para enviar. Fale com o Carlos (a ação continua guardada).'
 
 /** Erro que não adianta reenviar: regra do banco (22023, P0001), dado inválido, violação de restrição. */
@@ -91,7 +93,7 @@ export class Fila {
   private ultimoSeq = 0
   private forcarRenovacao = false
   private ouvintes = new Set<(acoes: Acao[]) => void>()
-  private entregas = new Set<(acao: Acao, resposta: unknown) => void>()
+  private entregas = new Set<(acao: Acao, resposta: unknown, aviso?: string) => void>()
 
   constructor(opcoes: OpcoesFila) {
     this.o = {
@@ -140,7 +142,7 @@ export class Fila {
   }
 
   /** Avisa quando o banco confirmou uma ação, com a resposta (ex.: confirmar_escala devolve 'mudou'). */
-  aoEntregar(cb: (acao: Acao, resposta: unknown) => void): () => void {
+  aoEntregar(cb: (acao: Acao, resposta: unknown, aviso?: string) => void): () => void {
     this.entregas.add(cb)
     return () => this.entregas.delete(cb)
   }
@@ -224,7 +226,7 @@ export class Fila {
       const r = await this.enviarComLimite(a)
       if (!r.error) {
         await this.o.armazem.apagar(a.id) // aplicado, repetido ou conflito: o banco guardou
-        for (const cb of this.entregas) cb(a, r.data)
+        for (const cb of this.entregas) cb(a, r.data, r.aviso)
       } else if (erroDefinitivo(r.error)) {
         await this.o.armazem.atualizar({ ...a, situacao: 'erro', erro: mensagemErro(r.error) })
       } else {
@@ -395,6 +397,47 @@ export async function renovarSessaoSupabase(forcar = false): Promise<boolean> {
   return !r.error && !!r.data.session
 }
 
+export type ErroUpload = { message: string; status?: number | string; statusCode?: number | string } | null
+
+/**
+ * Envia a ação; a foto do cupom guardada junto com o gasto (`_foto`) sobe primeiro.
+ * - já enviada antes (409, "exists"/"duplicate"): segue;
+ * - recusa definitiva do Storage (4xx, menos 408, 409, 429 e token vencido): o gasto vai sem a foto e a
+ *   entrega leva o aviso 'foto_nao_enviada' (a fila não trava os toques seguintes);
+ * - rede, 5xx, 429 ou token: erro sem código = tenta de novo depois.
+ */
+export async function enviarComCupom(
+  funcao: string, args: Record<string, unknown>,
+  subir: (caminho: string, foto: Blob) => Promise<ErroUpload>,
+  chamar: (funcao: string, args: Record<string, unknown>) => Promise<RespostaBanco>,
+): Promise<RespostaBanco> {
+  const { _foto, ...resto } = args
+  let aviso: string | undefined
+  if (_foto instanceof Blob && typeof resto.p_foto === 'string') {
+    let erro: ErroUpload
+    try {
+      erro = await subir(resto.p_foto, _foto)
+    } catch (e) {
+      return { data: null, error: { name: (e as Error)?.name, message: (e as Error)?.message } }
+    }
+    if (erro) {
+      const st = Number(erro.statusCode ?? erro.status)
+      const jaExiste = st === 409 || /exist|duplicate/i.test(erro.message)
+      const token = st === 401 || /jwt|token|unauthori[sz]ed/i.test(erro.message)
+      if (!jaExiste) {
+        if (st >= 400 && st < 500 && ![408, 429].includes(st) && !token) {
+          aviso = 'foto_nao_enviada'
+          delete resto.p_foto
+        } else {
+          return { data: null, error: { message: erro.message } } // sem código: tenta de novo
+        }
+      }
+    }
+  }
+  const r = await chamar(funcao, resto)
+  return aviso && !r.error ? { ...r, aviso } : r
+}
+
 let filaVan: Fila | null = null
 
 /** A fila única do celular (IndexedDB + Supabase). */
@@ -403,17 +446,12 @@ export function filaDaVan(): Fila | null {
   const banco = supabase
   filaVan ??= new Fila({
     armazem: armazemIndexedDB(),
-    enviar: async (funcao, args) => {
-      // foto do cupom guardada junto com o gasto: sobe primeiro (já enviada antes = ok)
-      const { _foto, ...resto } = args
-      if (_foto instanceof Blob && typeof resto.p_foto === 'string') {
-        const up = await banco.storage.from('cupons').upload(resto.p_foto, _foto, { contentType: 'image/jpeg' })
-        const jaExiste = up.error && /exist|duplicate|409/i.test(`${up.error.message} ${(up.error as { statusCode?: string }).statusCode ?? ''}`)
-        if (up.error && !jaExiste) return { data: null, error: { message: up.error.message } } // sem código: tenta de novo
-      }
-      const r = await banco.rpc(funcao, resto).abortSignal(AbortSignal.timeout(20_000))
-      return { data: r.data, error: r.error }
-    },
+    enviar: (funcao, args) => enviarComCupom(funcao, args,
+      async (caminho, foto) => (await banco.storage.from('cupons').upload(caminho, foto, { contentType: 'image/jpeg' })).error,
+      async (f, a) => {
+        const r = await banco.rpc(f, a).abortSignal(AbortSignal.timeout(20_000))
+        return { data: r.data, error: r.error }
+      }),
     renovarSessao: renovarSessaoSupabase,
     usuarioAtual: async () => (await banco.auth.getSession()).data.session?.user.id ?? null,
   })

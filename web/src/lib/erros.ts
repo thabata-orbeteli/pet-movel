@@ -29,6 +29,11 @@ export function mensagemErro(e: ErroBanco, contexto?: ContextoErro): string {
       return 'Este registro está ligado a outro cadastro e não pode ser alterado assim.'
     case '42501':
       return 'Você não tem permissão para isso.'
+    case 'PGRST202':
+    case 'PGRST204':
+    case 'PGRST205':
+      // função ou coluna que o app espera não existe mais no banco: app antigo depois de atualização
+      return 'O aplicativo está desatualizado. Atualize o aplicativo (feche e abra de novo) e toque em "Tentar de novo".'
     case '22023':
     case 'P0001':
       // Nossas funções do banco levantam estas exceções já com texto em português.
