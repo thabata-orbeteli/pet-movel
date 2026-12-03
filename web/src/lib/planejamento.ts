@@ -25,6 +25,10 @@ export type ItemDia = {
   origem: 'agendado' | 'a_mais'
   pet: { id: string; nome: string; porte: string | null }
   servico: { id: string; nome: string }
+  /** confirmado na finalização (nulo = ainda não); só a tela do Carlos lê */
+  feito?: boolean | null
+  /** pet marcado G na finalização */
+  g?: boolean
 }
 export type AtendimentoDia = {
   id: string

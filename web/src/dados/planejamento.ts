@@ -31,7 +31,7 @@ const CAMPOS_ATENDIMENTO = `id, data, van_id, ordem, situacao, janela_inicio, ja
   hora_no_local, hora_iniciado, hora_finalizado, hora_entregue, hora_a_caminho, alerta_motivo, alerta_em, recado_equipe, conflito_conferir,
   recorrencia(frequencia),
   cliente(id, nome, torre, apto, rua, numero, bairro, cidade, restricao_horario, condominio(id, nome, bairro, cidade)),
-  itens:atendimento_item(id, origem, pet(id, nome, porte), servico(id, nome))`
+  itens:atendimento_item(id, origem, feito, g, pet(id, nome, porte), servico(id, nome))`
 
 type AtendimentoBanco = Omit<AtendimentoDia, 'frequencia'> & { recorrencia: { frequencia: Frequencia } | null }
 

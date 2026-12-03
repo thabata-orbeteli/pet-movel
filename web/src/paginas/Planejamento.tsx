@@ -10,10 +10,13 @@ import AtendimentoAvulso from '../componentes/AtendimentoAvulso'
 import Botao from '../componentes/Botao'
 import EditarDia from '../componentes/EditarDia'
 import ListaBusca from '../componentes/ListaBusca'
+import ValoresAtendimento, { EtiquetasValor } from '../componentes/ValoresAtendimento'
 import {
   assinarDia, carregarDia, conferirAtendimento, finalizarPeloCarlos, listarAvisos, marcarAvisoVisto, marcarNaoAtendido, moverAtendimento, mudarSituacao,
   projetarAgenda, salvarEscala, type AvisoBanco, type Dia,
 } from '../dados/planejamento'
+import { carregarValores } from '../dados/valores'
+import type { ValorItem } from '../lib/valores'
 import {
   ROTULO_ANDAMENTO, agruparPorVan, andamento, avisosDoDia, descreverCliente, descreverItens, formatarJanela, motivoAlerta,
   horaCurta, moverLocal, numerarParadas, papelDaFuncao, posicaoNoBanco, semanaCiclo, somarDias, tituloDia, totalPets,
@@ -29,6 +32,8 @@ type Acoes = {
   finalizar: (a: AtendimentoDia, itensFeitos: string[]) => void
   naoAtendido: (a: AtendimentoDia, motivo: string) => void
   conferido: (a: AtendimentoDia) => void
+  /** valores mudaram (ajuste ou correção): recarrega */
+  valoresMudaram: () => void
 }
 
 const ETIQUETA = 'text-xs font-semibold px-2 py-0.5 rounded-full'
@@ -50,8 +55,10 @@ const COR_ANDAMENTO: Record<string, string> = {
 
 // ---------------------------------------------------------------- card
 
-function Card({ a, posicao, total, mesmaParada, alerta, vans, acoes }: {
+function Card({ a, posicao, total, mesmaParada, alerta, vans, acoes, valores }: {
   a: AtendimentoDia
+  /** previsto ou gravado de cada serviço (só o Carlos lê) */
+  valores: ValorItem[] | undefined
   posicao: number
   total: number
   mesmaParada: boolean
@@ -125,6 +132,7 @@ function Card({ a, posicao, total, mesmaParada, alerta, vans, acoes }: {
           )}
           {a.alterado_manualmente && <span className={`${ETIQUETA} bg-aviso text-amarelo-escuro`}>alterado</span>}
           {a.conflito_conferir && <span className={`${ETIQUETA} bg-[#fcebea] text-erro`}>conferir</span>}
+          {!cancelado && <EtiquetasValor valores={valores} />}
         </div>
         {alerta && (
           <p role="alert" className="text-sm font-bold text-erro">
@@ -150,6 +158,7 @@ function Card({ a, posicao, total, mesmaParada, alerta, vans, acoes }: {
         </div>
         {opcoes && (
           <div className="flex flex-col gap-2 border-t border-borda pt-2">
+            <ValoresAtendimento a={a} valores={valores} onMudou={acoes.valoresMudaram} />
             {!cancelado && (
               <ListaBusca
                 rotulo="Mover para"
@@ -296,8 +305,9 @@ function Escala({ dia, van, onTrocar }: { dia: Dia; van: Van; onTrocar: (papel: 
 
 // ---------------------------------------------------------------- coluna
 
-function Coluna({ dia, van, lista, acoes, onTrocarEscala, agora }: {
+function Coluna({ dia, van, lista, acoes, onTrocarEscala, agora, valores }: {
   dia: Dia
+  valores: Map<string, ValorItem[]>
   agora: number
   van: Van
   lista: AtendimentoDia[]
@@ -334,11 +344,12 @@ function Coluna({ dia, van, lista, acoes, onTrocarEscala, agora }: {
               alerta={motivoAlerta(a, lista, dia.minutosAlerta, agora)}
               vans={dia.vans}
               acoes={acoes}
+              valores={valores.get(a.id)}
             />
           ))}
           {ativos.length === 0 && <li className="text-suave p-2">Nenhum atendimento. Arraste um card para cá.</li>}
           {cancelados.map((a) => (
-            <Card key={a.id} a={a} posicao={0} total={0} mesmaParada={false} alerta={null} vans={dia.vans} acoes={acoes} />
+            <Card key={a.id} a={a} posicao={0} total={0} mesmaParada={false} alerta={null} vans={dia.vans} acoes={acoes} valores={undefined} />
           ))}
         </ol>
       </SortableContext>
@@ -391,6 +402,20 @@ export default function Planejamento() {
   }, [recarregar])
 
   const doDia = dia?.data === data ? dia : null
+
+  // Valores (previsto antes de finalizar, gravado depois): uma ida só ao banco por carga do dia
+  const [valores, setValores] = useState<Map<string, ValorItem[]>>(() => new Map())
+  useEffect(() => {
+    if (!doDia) return
+    let vivo = true
+    carregarValores(doDia.atendimentos.filter((a) => a.situacao !== 'cancelado').map((a) => a.id)).then(
+      (v) => vivo && setValores(v ?? new Map()),
+      (e: Error) => vivo && setErro(e.message),
+    )
+    return () => {
+      vivo = false
+    }
+  }, [doDia])
   const colunas = useMemo(() => (doDia ? agruparPorVan(doDia.vans, doDia.atendimentos) : []), [doDia])
   const avisos = useMemo(() => (doDia ? avisosDoDia(doDia) : []), [doDia])
 
@@ -422,6 +447,7 @@ export default function Planejamento() {
     finalizar: (a, itens) => void agir(() => finalizarPeloCarlos(a.id, itens)),
     naoAtendido: (a, motivo) => void agir(() => marcarNaoAtendido(a.id, motivo)),
     conferido: (a) => void agir(() => conferirAtendimento(a.id)),
+    valoresMudaram: recarregar,
   }
 
   const sensores = useSensors(
@@ -559,6 +585,7 @@ export default function Planejamento() {
                 van={van}
                 lista={atendimentos}
                 acoes={acoes}
+                valores={valores}
                 onTrocarEscala={(papel, prestador) =>
                   void agir(() => salvarEscala(data, van.id, papel, prestador))
                 }

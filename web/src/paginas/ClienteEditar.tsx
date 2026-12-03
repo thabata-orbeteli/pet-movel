@@ -4,6 +4,7 @@ import Botao from '../componentes/Botao'
 import CampoCep from '../componentes/CampoCep'
 import CampoWhatsApp from '../componentes/CampoWhatsApp'
 import AgendaFixa from '../componentes/AgendaFixa'
+import AtendimentosCliente from '../componentes/AtendimentosCliente'
 import { useCarregar } from '../componentes/Carregavel'
 import CondominioForm from '../componentes/CondominioForm'
 import HistoricoCliente from '../componentes/HistoricoCliente'
@@ -351,6 +352,7 @@ export default function ClienteEditar() {
         <p className="mt-4 text-suave">Salve o cliente para cadastrar os pets.</p>
       )}
       {id && <AgendaFixa clienteId={id} />}
+      {id && <AtendimentosCliente clienteId={id} />}
       {id && <HistoricoCliente clienteId={id} />}
     </main>
   )

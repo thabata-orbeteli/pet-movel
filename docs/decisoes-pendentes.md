@@ -6,6 +6,14 @@ Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. 
 
 ## Nível A
 
+## D-057 · A · 2026-12-03 · T42 Valores no planejamento e na ficha
+Dúvida: como o planejamento e a ficha leem o valor previsto e o gravado de muitos atendimentos de uma vez (a `valor_previsto` da T41 é um por vez).
+Escolhi: função nova `valores_atendimentos(ids)` (só o Carlos; a van recebe "Sem permissão"), uma linha por serviço que conta: antes de finalizar, o previsto pelo preço vigente na data; depois, o valor gravado (vazio = sem preço), com ajustado, motivo e valor original. Cancelado e serviço desmarcado ficam fora; até 500 atendimentos por chamada. Quem vê valores não muda: continua só o Carlos.
+Alternativa: chamar `valor_previsto` um atendimento por vez; ler `atendimento_item_valor` direto e calcular o previsto na tela.
+Se estiver errado: migration nova trocando a função; as telas só leem por `web/src/dados/valores.ts`.
+Arquivos: supabase/migrations/20261203000039_valores_atendimentos.sql, supabase/tests/database/039_valores_atendimentos.test.sql
+Situação: aguardando Thábata
+
 ## D-056 · A · 2026-12-03 · T41 Corrigir atendimento finalizado
 Dúvida: o que acontece com valores e comissões quando o Carlos corrige os serviços de um atendimento já finalizado.
 Escolhi: `corrigir_atendimento_finalizado` (só o Carlos, motivo obrigatório) regrava o que foi feito e o G. Serviço que passa a contar e não tem valor ganha o preço vigente na data do atendimento; serviço desmarcado deixa de contar, mas o valor gravado dele não é apagado (todo total soma só os serviços feitos; remarcar volta o mesmo valor); valor ajustado à mão não muda. As comissões automáticas do atendimento são refeitas pela escala do dia e pelo cadastro de hoje (como na D-049); as definidas à mão ficam, e se forem de serviço ou G que não conta mais o Carlos recebe aviso; comissão automática de serviço desmarcado sai mesmo se o tipo foi desativado. Serviço sem preço incluído na correção gera aviso. O registro (quem, quando, motivo, o que ficou marcado) vai para uma tabela só do Carlos (`atendimento_correcao`), porque a van lê o atendimento. Pet desativado ainda pode receber serviço na correção (corrigir o passado). `valor_previsto` soma pelo preço vigente na data os serviços que contam e diz quantos estão sem preço; só o Carlos. Quando houver semana paga (T58) e mês fechado (T45), a correção precisa respeitar essas travas.
@@ -184,6 +192,14 @@ Arquivos: supabase/migrations/20261202000004_decisoes_0212.sql, supabase/tests/d
 Situação: aguardando Thábata
 
 ## Nível B
+
+## D-058 · B · 2026-12-03 · T42 Telas de valor, ajuste e correção
+Dúvida: onde e como o Carlos vê e muda os valores dos atendimentos.
+Escolhi: no planejamento, o card mostra "Previsto R$ X" antes de finalizar e "R$ X" depois, com etiquetas "ajustado" e "N sem preço"; em "Mais", cada serviço com o valor, "Ajustar valor" (novo valor + motivo obrigatório) e, no finalizado, "Corrigir serviços" (marcar/desmarcar, serviço feito a mais com listas de pet e serviço, G só para pet atendido, motivo obrigatório). Serviço sem preço tem "Preencher valor" com o motivo já escrito "Sem preço cadastrado" (pode mudar); preenchido, ele fica marcado "ajustado", porque usa o mesmo `ajustar_valor_item`. Na ficha do cliente, seção nova "Atendimentos" por mês (‹ ›), com quantidade, total (previsto enquanto houver algo não finalizado) e o mesmo bloco de valores em "Valores". O app da van não mudou (teste confere que ele não usa nada disso).
+Alternativa: tela própria de valores; "sem preço" preenchido sem a marca "ajustado" (exigiria mudar a função do banco).
+Se estiver errado: só front (`ValoresAtendimento.tsx`, `AtendimentosCliente.tsx`).
+Arquivos: web/src/componentes/ValoresAtendimento.tsx, web/src/componentes/AtendimentosCliente.tsx, web/src/paginas/Planejamento.tsx, web/src/paginas/ClienteEditar.tsx, web/src/dados/valores.ts, web/src/lib/valores.ts
+Situação: aguardando Thábata
 
 ## D-055 · B · 2026-12-03 · R42 Tela "Ponto" do Carlos
 Dúvida: como organizar a tela de correção do ponto (sem referência visual).

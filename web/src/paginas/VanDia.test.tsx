@@ -6,6 +6,8 @@ import * as dados from '../dados/van'
 import { Fila, armazemMemoria } from '../lib/fila'
 import type { AtendimentoVan, ListaDia } from '../lib/van'
 import VanDia from './VanDia'
+import fonteVanDia from './VanDia.tsx?raw'
+import fonteDadosVan from '../dados/van.ts?raw'
 
 vi.mock('../dados/van')
 vi.mock('../auth/sessao', () => ({ useSessao: () => ({ usuario: { id: 'u1', nome: 'VAN 01', perfil: 'van', van_id: 'v1' } }) }))
@@ -387,5 +389,11 @@ describe('App da van · ações não aceitas (R33)', () => {
     expect(await fila.listar()).toHaveLength(1)
     await u.click(nao.getByRole('button', { name: 'Confirmar descarte' }))
     await waitFor(async () => expect(await fila.listar()).toHaveLength(0))
+  })
+
+  it('a van nunca usa as funções de valor do Carlos (previsto, gravado, ajuste, correção)', () => {
+    for (const fonte of [fonteVanDia, fonteDadosVan]) {
+      expect(fonte).not.toMatch(/valores_atendimentos|atendimento_item_valor|ajustar_valor_item|corrigir_atendimento_finalizado|valor_previsto|ValoresAtendimento|dados\/valores/)
+    }
   })
 })

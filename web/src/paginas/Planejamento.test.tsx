@@ -3,12 +3,15 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as dados from '../dados/planejamento'
+import * as dadosValores from '../dados/valores'
 import { somarDias, type AtendimentoDia, type ClienteDia } from '../lib/planejamento'
 import { hojeISO } from '../lib/prestadores'
 import Planejamento from './Planejamento'
 
 vi.mock('../dados/planejamento')
+vi.mock('../dados/valores')
 const m = vi.mocked(dados)
+const mv = vi.mocked(dadosValores)
 
 const DATA = '2026-12-01'
 const swiss = { id: 'swiss', nome: 'Swiss Park', bairro: 'Centro', cidade: 'São Bernardo do Campo' }
@@ -63,6 +66,7 @@ beforeEach(() => {
   m.mudarSituacao.mockResolvedValue()
   m.salvarEscala.mockResolvedValue()
   m.listarAvisos.mockResolvedValue([])
+  mv.carregarValores.mockResolvedValue(new Map())
 })
 
 /** O alerta só acende no dia de hoje (R39): o relógio (só a data) vai para o meio-dia de DATA em Brasília. */
@@ -344,5 +348,35 @@ describe('Etiqueta "conferir" (R38)', () => {
     await waitFor(() => expect(m.conferirAtendimento).toHaveBeenCalledWith('a1'))
     const outro = within(screen.getByRole('listitem', { name: 'Swiss Park L 101 · Bruno' }))
     expect(outro.queryByRole('button', { name: 'Conferido' })).not.toBeInTheDocument()
+  })
+
+  it('card mostra o previsto antes de finalizar e o gravado "ajustado" depois; ajustar recarrega o dia', async () => {
+    const u = userEvent.setup()
+    const vi_ = (a: string, valor: number, gravado: boolean, ajustado = false) => ({
+      atendimento_id: a, atendimento_item_id: `${a}-i`, valor, gravado, ajustado, motivo: ajustado ? 'desconto' : null, valor_original: valor,
+    })
+    m.carregarDia.mockResolvedValue(dia({
+      atendimentos: [
+        at('a1', 'v1', 1, cli('Priscila', '622')),
+        at('a2', 'v1', 2, cli('Renata', '131'), { situacao: 'finalizado', hora_finalizado: '2026-12-01T13:00:00Z' }),
+      ],
+    }))
+    mv.carregarValores.mockResolvedValue(new Map([['a1', [vi_('a1', 85, false)]], ['a2', [vi_('a2', 70, true, true)]]]))
+    mv.ajustarValor.mockResolvedValue()
+    abrir()
+    const priscila = await screen.findByRole('listitem', { name: 'Swiss Park L 622 · Priscila' })
+    expect(await within(priscila).findByText('Previsto R$ 85,00')).toBeInTheDocument()
+    const renata = screen.getByRole('listitem', { name: 'Swiss Park L 131 · Renata' })
+    expect(within(renata).getByText('R$ 70,00')).toBeInTheDocument()
+    expect(within(renata).getByText('ajustado')).toBeInTheDocument()
+    expect(mv.carregarValores).toHaveBeenCalledWith(['a1', 'a2'])
+    await u.click(within(renata).getByRole('button', { name: 'Mais' }))
+    expect(within(renata).getByRole('button', { name: 'Corrigir serviços' })).toBeInTheDocument()
+    await u.click(within(renata).getByRole('button', { name: 'Ajustar valor' }))
+    await u.type(within(renata).getByLabelText('Motivo do ajuste'), 'cortesia')
+    const antes = m.carregarDia.mock.calls.length
+    await u.click(within(renata).getByRole('button', { name: 'Salvar valor' }))
+    expect(mv.ajustarValor).toHaveBeenCalledWith('a2-i', 70, 'cortesia')
+    await waitFor(() => expect(m.carregarDia.mock.calls.length).toBeGreaterThan(antes))
   })
 })
