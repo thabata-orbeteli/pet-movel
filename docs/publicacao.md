@@ -147,6 +147,33 @@ Faça com um celular de verdade, logado como `VAN 01`, e o computador logado com
 
 Se algo não sair como na coluna da direita, anote o número do passo e o que apareceu (de preferência com um print) para virar tarefa.
 
+## 8. Roteiro de teste do financeiro (fechamento, cobrança e pagamento da semana)
+
+Faça depois do roteiro 7, com o computador logado como `admin` e o celular como `VAN 01`. Use um **cliente de teste** (ex.: "Teste Thábata", com você como contato pagador principal e o seu WhatsApp) e um mês que ainda não tenha cobrança de verdade. Prepare antes: dois ou três atendimentos desse cliente **finalizados** no mês de teste, com preço cadastrado, e nenhum atendimento do mês ainda agendado ou em andamento (de nenhum cliente).
+
+| # | Onde | O que fazer | Resultado esperado |
+|---|---|---|---|
+| 1 | **Fechamento** → mês de teste | Abrir a tela | Cartões com total a cobrar e faturas por situação; o cliente de teste aparece com a fatura **pronta** e o total igual à soma dos serviços. Se houver atendimento agendado ou em andamento no mês, aparece "Ainda não dá para fechar: …" com a lista (finalize ou cancele e volte). |
+| 2 | Fechamento | **Fechar o mês** | O mês aparece como fechado com data e hora. Tentar corrigir um serviço de um atendimento desse mês (ficha do cliente) dá "O mês … está fechado: reabra o mês para alterar". |
+| 3 | Fechamento → fatura do cliente de teste | **Dar baixa** de um valor **menor** que o total (ex.: total − R$ 0,01 … ou metade) → **Guardar baixa** | Situação **paga parcial**; o pagamento aparece na lista com a data; o em aberto é o total menos a baixa. |
+| 4 | Fechamento → **Enviar cobranças** | Ver a primeira cobrança | Texto "Boa tarde, {nome}! Segue o fechamento de MÊS:" com as linhas "data · pet (serviços)", total em aberto, a chave Pix e o link. Fatura paga ou bloqueada não aparece; cliente sem pagador principal aparece em **Pendências**. |
+| 5 | Enviar cobranças | **Abrir no WhatsApp** → enviar para você → **Enviei · próxima** | O WhatsApp abre com o texto pronto para o seu número; a fatura passa a **enviada** no Fechamento. |
+| 6 | Celular (qualquer um, sem login) | Abrir o link que chegou no WhatsApp | Página da fatura com o mês, os atendimentos por data, total, pago e **em aberto**; sem telefone, endereço ou nome completo. Botão **Copiar Pix copia e cola**. |
+| 7 | App do banco | Para testar o Pix sem gastar: faça antes a baixa do passo 3 deixando **R$ 0,01** em aberto. Copiar o Pix da página e pagar no app do banco | O banco mostra o recebedor **STUDIO PET MOVEL** e o valor de **R$ 0,01** já preenchido. Confira a cidade (D-068: hoje "SAO PAULO"). O Pix não dá baixa sozinho. |
+| 8 | Fatura do cliente de teste | **Dar baixa** de R$ 0,01 | Situação **paga**; a página do link (passo 6, recarregar) mostra **Paga**. |
+| 9 | Celular da van → **Caixa** → **+ Recebi** | Escolher outro cliente com fatura em aberto, marcar **fatura do mês** e digitar um valor **diferente** do "Em aberto" | O celular mostra "Em aberto: R$ X" (só o total) e guarda o recebimento. No computador, a fatura desse cliente ganha um pagamento **a conferir** (o link já desconta e avisa "pagamento em conferência"), e o sino 🔔 mostra o aviso de valor diferente. |
+| 10 | Fatura desse cliente | **Confirmar** o pagamento da van (ou **Estornar este pagamento** com motivo, se foi errado) | Confirmado: some o "a conferir". Estornado: o valor volta para o em aberto e o caixa da van não muda. |
+| 11 | Fechamento | **Reabrir o mês** com motivo | Pede motivo; fica registrado quem e quando; o serviço do passo 2 passa a poder ser corrigido. Feche de novo no fim do teste. |
+| 12 | **Prestadores** → **Pagamento semanal** | Abrir a semana em andamento | Uma linha por pessoa com diárias, horas (José Bispo), comissões, extra e vales e o **total**; "Dia a dia" abre o detalhe. Dia de ponto sem saída aparece em vermelho com "Ponto pendente: corrigir" (leva ao Ponto daquela semana); comissões com duas pessoas possíveis aparecem em **Comissões pendentes** no alto. |
+| 13 | Pagamento semanal | Resolver uma comissão pendente (**Quem recebe**, valor, **Salvar comissão**); **+ Extra** com valor e motivo; **+ Vale** de R$ 10 | A comissão sai do quadro e soma na pessoa; o extra e o vale mudam o total na hora. Sem motivo, o extra não salva. |
+| 14 | Pagamento semanal | **Pago** numa pessoa | A linha fica travada com "✓ Pago em dd/mm às hh:mm por Carlos". Quem tem ponto pendente ou valor não cadastrado fica com o botão apagado e o motivo escrito. |
+| 15 | Ponto (ou Pagamento semanal) | Corrigir o ponto de um dia da semana **já paga** | A semana paga não muda; a diferença aparece como "Correção da semana paga de dd/mm" na semana em andamento da pessoa. |
+| 16 | Pagamento semanal | **Marcar todos como pagos** → **Confirmar** | Diz quantas pessoas foram pagas e lista quem ficou de fora e por quê. |
+| 17 | Pagamento semanal | **Desmarcar** um pago (com motivo) | A linha volta a ficar aberta; sem motivo não desmarca. Marque de novo no fim. |
+| 18 | Pagamento semanal | **Enviar extrato da semana a cada um** | Um por vez: nome, texto com o resumo e o dia a dia, **Abrir no WhatsApp** (abre o WhatsApp da pessoa) e **Enviei · próximo**. Quem não tem WhatsApp no cadastro aparece em **Pendências**. Teste mandando para você (ponha o seu WhatsApp num prestador de teste). |
+
+Se algo não sair como na coluna da direita, anote o número do passo e o que apareceu (de preferência com um print) para virar tarefa.
+
 ## Se algo falhar
 
 - **Workflow "Publicar banco" vermelho:** abra o log; erro de senha ou de ref = confira os segredos. Erro de SQL = uma migration nova falhou; nada é aplicado pela metade (cada migration roda numa transação).
