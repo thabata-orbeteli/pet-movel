@@ -29,7 +29,8 @@ insert into teste.lista values
   ('van_le', 'caixa_van'), ('van_le', 'movimento_caixa'),
   ('van_nao_le', 'ponto'), ('van_nao_le', 'ponto_marcacao'),
   ('van_nao_le', 'fatura'), ('van_nao_le', 'pagamento'), ('van_nao_le', 'mes_reabertura'), ('van_nao_le', 'semana_pagamento'), ('van_nao_le', 'vale'),
-  ('van_nao_le', 'lancamento_financeiro'), ('van_nao_le', 'lancamento_rateio');
+  ('van_nao_le', 'lancamento_financeiro'), ('van_nao_le', 'lancamento_rateio'),
+  ('van_nao_le', 'reserva'), ('van_nao_le', 'reserva_van'), ('van_nao_le', 'reserva_movimento');
 grant select on teste.lista to anon, authenticated;
 
 -- Conta linhas visíveis para o papel atual (security invoker: respeita RLS)
@@ -195,6 +196,15 @@ from categoria_gasto where empresa_id = '00000000-0000-0000-0000-000000000001' l
 insert into lancamento_rateio (empresa_id, lancamento_id, van_id, valor)
 select empresa_id, 'df000000-0000-0000-0000-000000000001', id, 90 from van
 where empresa_id = '00000000-0000-0000-0000-000000000001' and nome = 'Van 1';
+-- Reservas de férias: só o admin vê
+insert into reserva (id, empresa_id, prestador_id, valor_mensal, mes_inicio)
+select 'de000000-0000-0000-0000-000000000001', empresa_id, id, 100, '2026-12-01' from prestador
+where empresa_id = '00000000-0000-0000-0000-000000000001' limit 1;
+insert into reserva_van (empresa_id, reserva_id, van_id, percentual)
+select empresa_id, 'de000000-0000-0000-0000-000000000001', id, 100 from van
+where empresa_id = '00000000-0000-0000-0000-000000000001' and nome = 'Van 1';
+insert into reserva_movimento (empresa_id, reserva_id, tipo, valor, mes, data, vans)
+values ('00000000-0000-0000-0000-000000000001', 'de000000-0000-0000-0000-000000000001', 'guardado', 100, '2026-12-01', '2026-12-01', '{}');
 
 -- Empresa B: alguns registros para conferir que ficam invisíveis
 insert into cliente (empresa_id, nome, cep) values ('00000000-0000-0000-0000-00000000000b', 'Cliente B', '01001000');

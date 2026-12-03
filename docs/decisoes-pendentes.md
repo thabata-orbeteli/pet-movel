@@ -6,6 +6,14 @@ Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. 
 
 ## Nível A
 
+## D-098 · A · 2026-12-03 · T70 Reservas de férias
+Dúvida: regras das reservas que o requisito não diz.
+Escolhi: uma reserva por pessoa (saldo inicial, valor mensal, mês de início, ativa) com percentual por van que soma 100. O "guardado" do mês nasce com a divisão por van congelada (centavos na primeira van em ordem de nome), então mudar os percentuais depois não mexe em meses passados. "Guardar o mês" preenche também os meses abertos que faltaram desde o início da reserva; fechar o mês cria o guardado dele antes de fechar; mês fechado nunca muda. Usar: até o saldo, em mês aberto. Editar não pode deixar o saldo negativo. Ainda não há como desfazer um guardado de mês aberto (ex.: valor mensal mudou no meio do mês): ele fica como foi criado.
+Alternativa: começar sempre no mês atual (sem preencher meses passados); recalcular o guardado do mês aberto quando a reserva muda.
+Se estiver errado: migration nova em `priv.garantir_reservas_mes` / `salvar_reserva`.
+Arquivos: supabase/migrations/20261203000069_reservas.sql, supabase/tests/database/066_reservas.test.sql, supabase/tests/database/010_permissoes.test.sql
+Situação: aguardando Thábata
+
 ## D-097 · A · 2026-12-03 · T69 DAS rateado pelo faturamento
 Dúvida: como o lançamento do DAS escolhe as vans e o mês.
 Escolhi: lançamento na categoria DAS ignora a divisão escolhida e divide pela proporção do faturamento de cada van no mês anterior ao mês de referência (o mesmo faturamento das faturas); van com faturamento 0 fica de fora; centavos na primeira van em ordem de nome. Sem faturamento no mês anterior, vale o faturamento de referência digitado para o mês do DAS; sem os dois, "Digite o faturamento de referência de cada van". O mês de referência do DAS tem de ser o mês da data (o mês em que foi pago). DAS não se parcela. Editar recalcula o rateio com o faturamento de agora (se o mês do DAS estiver aberto).
