@@ -1,0 +1,59 @@
+import { describe, expect, it } from 'vitest'
+import { andamento, contatosDoCliente, endereco, janela, linkMaps, linkWaze, paradas, petsDoAtendimento, unidade,
+  type AtendimentoVan, type ClienteVan } from './van'
+
+const cond = (id: string) => ({ id, nome: `Cond ${id}`, rua: 'Rua A', numero: '10', bairro: 'Centro', cidade: 'Santo André' })
+const cliente = (id: string, condId: string | null): ClienteVan => ({
+  id, nome: `Cliente ${id}`, torre: condId ? '1' : null, apto: condId ? '22' : null,
+  rua: condId ? null : 'Rua das Flores', numero: condId ? null : '88', bairro: condId ? null : 'Jardim', cidade: condId ? null : 'Santo André',
+  restricao_horario: null, recado_equipe: null, condominio: condId ? cond(condId) : null,
+})
+const at = (id: string, ordem: number, condId: string | null, situacao: AtendimentoVan['situacao'] = 'agendado'): AtendimentoVan => ({
+  id, ordem, situacao, janela_inicio: null, janela_fim: null, hora_no_local: null, hora_iniciado: null,
+  hora_finalizado: null, hora_entregue: null, cliente: cliente(`c${id}`, condId), itens: [],
+})
+
+describe('regras do app da van', () => {
+  it('paradas: mesmo condomínio seguido junta; casa sozinha; cancelado não separa nem conta (igual ao banco)', () => {
+    const lista = [at('A', 1, 'X'), at('B', 2, 'X'), at('C', 3, null), at('D', 4, 'X'), at('E', 5, 'X', 'cancelado'),
+      at('F', 6, 'X'), at('G', 7, 'Y'), at('H', 8, null), at('I', 9, null)]
+    const p = paradas(lista)
+    expect(['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I'].map((k) => p.get(k) ?? '-')).toEqual([1, 1, 2, 3, '-', 3, 4, 5, 6])
+  })
+
+  it('endereço do condomínio ou da casa, com torre e apto', () => {
+    expect(endereco(cliente('1', 'X'))).toBe('Rua A, 10 · Centro · Santo André')
+    expect(unidade(cliente('1', 'X'))).toBe('Torre 1 · Apto 22')
+    expect(endereco(cliente('2', null))).toBe('Rua das Flores, 88 · Jardim · Santo André')
+    expect(unidade(cliente('2', null))).toBeNull()
+    expect(linkWaze(cliente('2', null))).toBe('https://waze.com/ul?q=Rua%20das%20Flores%2C%2088%2C%20Jardim%2C%20Santo%20Andr%C3%A9&navigate=yes')
+    expect(linkMaps(cliente('1', 'X'))).toContain('query=Rua%20A%2C%2010%2C%20Centro')
+  })
+
+  it('janela sem segundos; contatos com o principal primeiro; pets agrupados', () => {
+    expect(janela({ janela_inicio: '09:00:00', janela_fim: '11:30:00' })).toBe('09:00 às 11:30')
+    expect(janela({ janela_inicio: null, janela_fim: null })).toBeNull()
+    const contatos = [
+      { cliente_id: 'c1', nome: 'Zé', quem_e: 'portaria', principal: false },
+      { cliente_id: 'c1', nome: 'Ana', quem_e: 'dono', principal: true },
+      { cliente_id: 'c2', nome: 'Bia', quem_e: null, principal: true },
+    ]
+    expect(contatosDoCliente(contatos, 'c1').map((c) => c.nome)).toEqual(['Ana', 'Zé'])
+    const a = at('A', 1, null)
+    a.itens = [
+      { id: 'i1', pet_id: 'p2', feito: null, g: false, origem: 'agendado', pet: { nome: 'Toby', observacoes: null, raca: null }, servico: { nome: 'Banho' } },
+      { id: 'i2', pet_id: 'p1', feito: null, g: false, origem: 'agendado', pet: { nome: 'Luna', observacoes: 'Medo do secador', raca: { nome: 'Poodle' } }, servico: { nome: 'Banho' } },
+      { id: 'i3', pet_id: 'p1', feito: null, g: false, origem: 'agendado', pet: { nome: 'Luna', observacoes: 'Medo do secador', raca: { nome: 'Poodle' } }, servico: { nome: 'Tosa da raça' } },
+    ]
+    expect(petsDoAtendimento(a)).toEqual([
+      { petId: 'p1', nome: 'Luna', raca: 'Poodle', observacoes: 'Medo do secador', servicos: ['Banho', 'Tosa da raça'] },
+      { petId: 'p2', nome: 'Toby', raca: null, observacoes: null, servicos: ['Banho'] },
+    ])
+  })
+
+  it('andamento em palavras', () => {
+    expect(andamento(at('A', 1, null, 'cancelado'))).toBe('Cancelado')
+    expect(andamento(at('A', 1, null))).toBe('A fazer')
+    expect(andamento({ ...at('A', 1, null), hora_no_local: '2026-12-03T12:05:00Z' })).toBe('No local 09:05')
+  })
+})

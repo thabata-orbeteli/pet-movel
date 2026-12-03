@@ -12,7 +12,7 @@ import Planejamento from './paginas/Planejamento'
 import Precos from './paginas/Precos'
 import PrestadorEditar from './paginas/PrestadorEditar'
 import Prestadores from './paginas/Prestadores'
-import EmConstrucao from './paginas/EmConstrucao'
+import VanDia from './paginas/VanDia'
 import Entrar from './paginas/Entrar'
 
 export function Rotas() {
@@ -39,7 +39,7 @@ export function Rotas() {
       </Route>
       <Route element={<Protegida perfil="van" />}>
         <Route element={<LayoutVan />}>
-          <Route path="/van" element={<EmConstrucao titulo="Atendimentos de hoje" />} />
+          <Route path="/van" element={<VanDia />} />
         </Route>
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
