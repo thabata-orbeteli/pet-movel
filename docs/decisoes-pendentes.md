@@ -6,6 +6,21 @@ Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. 
 
 ## Nível A
 
+## D-099 · A · 2026-12-03 · T71 Resultado do mês por van
+Dúvida: o que entra em cada coluna do resultado que o requisito não diz.
+Escolhi:
+1. **Prestadores = o que foi pago + os vales já descontados nas semanas pagas** (semana com sábado no mês), cada vale na van onde foi dado. O total pago já é "ganho − vales", e o vale não é despesa; sem somá-lo, o custo da pessoa ficaria menor que o que ela ganhou. A tela mostra os dois números ("pago" e "vales").
+2. **Receita avulsa entra no resultado, não na margem:** resultado = margem + receitas − rateio − DAS − reservas. A margem segue a fórmula do requisito ao pé da letra. A tela do relatório precisa mostrar a coluna "receitas".
+3. Despesa da van = lançamento de uma van ou com valor por van (sem o DAS) + gastos do caixa pelo dia do caixa (inclusive depois do fechamento do caixa); rateio = lançamento dividido igualmente por 2 ou 3 vans (com uma van ativa só, "todas" também cai em rateio); DAS pela categoria fixa; lançamento apagado fica fora.
+4. Visitas = paradas com ao menos um atendimento finalizado (mesma regra das paradas da van); atendimentos = finalizados. O condomínio usado é o de hoje do cliente (se a Bia mudar de condomínio, um mês antigo pode mudar a contagem de visitas).
+5. Ver o resultado guarda as reservas do mês se faltarem (o mesmo que a tela de reservas e o fechamento fazem).
+6. **O resultado é calculado na hora, inclusive de mês fechado.** Despesas, faturas e reservas de mês fechado estão travadas, mas o número ainda muda se o Carlos pagar ou desmarcar uma semana com sábado naquele mês, se entrar gasto de caixa com data dele, ou se um vale for apagado/lançado depois do pago (ver 7).
+7. **Limite conhecido (revisão independente):** vale apagado ou lançado numa semana já paga vira ajuste na semana seguinte, e esse ajuste não é separado como vale: apagar um vale de R$ 30 depois do pago conta R$ 30 a mais de custo; lançar um vale atrasado conta R$ 30 a menos. A van dos vales é refeita com os dados de agora (a do pago é congelada). Vale de semana que nunca é paga não entra em mês nenhum. Os totais fecham quando o erro é corrigido (apagar da pessoa errada e lançar na certa), mas a pessoa, a van ou o mês podem ficar errados. Correção proposta na tarefa R63.
+Alternativa: prestadores = só o pago (vale fora do resultado); vale como despesa da van pelo dia do caixa; guardar o resultado ao fechar o mês (número congelado).
+Se estiver errado: migration nova em `public.resultado_mes` / `priv.vales_pagos_van`; nada é gravado pelo resultado além das reservas.
+Arquivos: supabase/migrations/20261203000070_resultado_mes.sql, supabase/tests/database/067_resultado_mes.test.sql
+Situação: aguardando Thábata
+
 ## D-098 · A · 2026-12-03 · T70 Reservas de férias
 Dúvida: regras das reservas que o requisito não diz.
 Escolhi: uma reserva por pessoa (saldo inicial, valor mensal, mês de início, ativa) com percentual por van que soma 100. O "guardado" do mês nasce com a divisão por van congelada (centavos na primeira van em ordem de nome), então mudar os percentuais depois não mexe em meses passados. "Guardar o mês" preenche também os meses abertos que faltaram desde o início da reserva; fechar o mês cria o guardado dele antes de fechar; mês fechado nunca muda. Usar: até o saldo, em mês aberto. Editar não pode deixar o saldo negativo. Ainda não há como desfazer um guardado de mês aberto (ex.: valor mensal mudou no meio do mês): ele fica como foi criado.
