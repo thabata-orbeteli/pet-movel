@@ -6,7 +6,7 @@ Status: `pendente` · `em andamento AAAA-MM-DD HH:MM` · `feita` · `bloqueada: 
 
 | ID | Status | Depende de | Modelo | Tarefa | Pronto quando |
 | --- | --- | --- | --- | --- | --- |
-| R29 | pendente | T25 | Opus | **Brecha B1:** `finalizar_atendimento` no ramo "já finalizado" grava o recado da ex-van (atendimento passado para outra van) e responde `repetido` sem aviso. Nesse ramo, conflito de van/dia/cancelado vira aviso + `conflito_conferir` e não grava recado. **B2:** `registrar_evento` e `finalizar_atendimento` respondem `repetido` antes de conferir a van (outra van da empresa confirma um id existente); conferir a van antes | Tirar os dois `todo()` de `029_ataques_etapa3.test.sql` e os 4 testes passam |
+| R29 | em andamento 2026-12-03 04:52 | T25 | Opus | **Brecha B1:** `finalizar_atendimento` no ramo "já finalizado" grava o recado da ex-van (atendimento passado para outra van) e responde `repetido` sem aviso. Nesse ramo, conflito de van/dia/cancelado vira aviso + `conflito_conferir` e não grava recado. **B2:** `registrar_evento` e `finalizar_atendimento` respondem `repetido` antes de conferir a van (outra van da empresa confirma um id existente); conferir a van antes | Tirar os dois `todo()` de `029_ataques_etapa3.test.sql` e os 4 testes passam |
 | R30 | pendente | T25 | Opus | Defesa extra: revogar `execute` de `authenticated` nas funções de `priv` que a API não deveria chamar (`travar_escala`, `refazer_dias` e outras criadas sem revoke); limite de eventos por atendimento (ex.: 50) em `registrar_evento` para a van não encher o banco | pgTAP: van não executa `priv.travar_escala`/`refazer_dias`; 51º evento recusado em português |
 
 ## Correções da revisão da etapa 1 (T11) — fazer antes da etapa 2
