@@ -25,6 +25,14 @@ Situação: aguardando Thábata
 
 ## Nível B
 
+## D-010 · B · 2026-12-03 · T10 Vans, feriados, categorias e acessos
+Dúvida: como criar logins e trocar senhas sem expor a chave de serviço, e detalhes das telas.
+Escolhi: Edge Function `acessos` (só administrador ativo da mesma empresa) cria login, troca senha e ativa/desativa. Trocar senha ou desativar encerra as sessões abertas daquele login (função `encerrar_sessoes`, que só a chave de serviço executa); desativar também bloqueia o login no Supabase. Ninguém desativa o próprio acesso. Senha mínima de 6 caracteres. Não há apagar login nem van (só desativar). O **primeiro** login de administrador tem de ser criado à mão no painel do Supabase (passo a passo vai em docs/publicacao.md, T10b). Feriados por ano, agrupados por mês; cidade só no municipal, com São Bernardo, Santo André e São Caetano prontos na lista. Categorias de gasto com subir/descer.
+Alternativa: trocar senha sem derrubar os celulares logados.
+Se estiver errado: regras em supabase/functions/acessos/index.ts; telas em web/src/paginas/Acessos.tsx e Cadastros.tsx.
+Arquivos: supabase/functions/acessos/, supabase/migrations/20261203000009_acessos.sql, web/src/paginas/Acessos.tsx, web/src/paginas/Cadastros.tsx
+Situação: aguardando Thábata
+
 ## D-009 · B · 2026-12-03 · T09 Cadastro de prestadores
 Dúvida: regras da tela de prestadores que os requisitos não detalham.
 Escolhi: valor com vigência nunca apaga o passado (gravar na mesma data corrige aquele registro); a lista mostra o valor vigente hoje, ou "a partir de" quando só há valor futuro. Comissões: todos os tipos ativos podem ser liberados para banhista e tosador (o Carlos decide); valor próprio vazio = usa o padrão, 0 = sem comissão; a seção some para motorista (comissões já gravadas ficam guardadas). Disponibilidade: cada toque no dia alterna sem marcação → vem → não vem → sem marcação e grava na hora; comentário opcional por dia. Valor, comissões e disponibilidade só aparecem depois de salvar o cadastro. Liberar/retirar comissões são gravações separadas, não uma transação.

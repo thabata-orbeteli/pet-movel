@@ -1,0 +1,84 @@
+import { supabase } from '../lib/supabase'
+import type { Feriado, FeriadoForm } from '../lib/feriados'
+import { mensagemErro } from './clientes'
+
+function banco() {
+  if (!supabase) throw new Error('O sistema ainda não está ligado ao banco.')
+  return supabase
+}
+function ok<T>(r: { data: T | null; error: { code?: string; message?: string } | null }): T {
+  if (r.error) throw new Error(mensagemErro(r.error))
+  return r.data as T
+}
+
+// ---------------------------------------------------------------- vans
+export type Van = { id: string; nome: string; placa: string | null; ativa: boolean }
+
+export const listarVans = async () =>
+  ok<Van[]>(await banco().from('van').select('id, nome, placa, ativa').order('nome'))
+export const criarVan = async (nome: string, placa: string | null) =>
+  void ok(await banco().from('van').insert({ nome, placa }))
+export const editarVan = async (id: string, nome: string, placa: string | null) =>
+  void ok(await banco().from('van').update({ nome, placa }).eq('id', id))
+export const ativarVan = async (id: string, ativa: boolean) =>
+  void ok(await banco().from('van').update({ ativa }).eq('id', id))
+
+// ---------------------------------------------------------------- feriados
+export const listarFeriados = async (ano: number) =>
+  ok<Feriado[]>(
+    await banco().from('feriado').select('id, data, nome, abrangencia, cidade')
+      .gte('data', `${ano}-01-01`).lte('data', `${ano}-12-31`).order('data').order('nome'),
+  )
+export const criarFeriado = async (f: FeriadoForm) => void ok(await banco().from('feriado').insert(f))
+export const editarFeriado = async (id: string, f: FeriadoForm) =>
+  void ok(await banco().from('feriado').update(f).eq('id', id))
+export const apagarFeriado = async (id: string) => void ok(await banco().from('feriado').delete().eq('id', id))
+
+// ---------------------------------------------------------------- categorias de gasto
+export type CategoriaGasto = { id: string; nome: string; ordem: number; ativa: boolean }
+
+export const listarCategoriasGasto = async () =>
+  ok<CategoriaGasto[]>(await banco().from('categoria_gasto').select('id, nome, ordem, ativa').order('ordem').order('nome'))
+export const criarCategoriaGasto = async (nome: string, ordem: number) =>
+  void ok(await banco().from('categoria_gasto').insert({ nome, ordem }))
+export const renomearCategoriaGasto = async (id: string, nome: string) =>
+  void ok(await banco().from('categoria_gasto').update({ nome }).eq('id', id))
+export const ativarCategoriaGasto = async (id: string, ativa: boolean) =>
+  void ok(await banco().from('categoria_gasto').update({ ativa }).eq('id', id))
+/** Grava a ordem 1..n na sequência recebida (ids na ordem desejada). */
+export async function reordenarCategoriasGasto(ids: string[]) {
+  for (const [i, id] of ids.entries()) {
+    ok(await banco().from('categoria_gasto').update({ ordem: i + 1 }).eq('id', id))
+  }
+}
+
+// ---------------------------------------------------------------- usuários e Edge Function
+export type UsuarioAcesso = {
+  id: string; login: string; nome: string; perfil: 'admin' | 'van'; van_id: string | null; ativo: boolean
+}
+
+export const listarUsuarios = async () =>
+  ok<UsuarioAcesso[]>(await banco().from('usuario').select('id, login, nome, perfil, van_id, ativo').order('nome'))
+
+async function chamarAcessos<T>(body: Record<string, unknown>): Promise<T> {
+  const { data, error } = await banco().functions.invoke('acessos', { body })
+  if (error) {
+    let msg = 'Não foi possível concluir. Tente de novo.'
+    try {
+      const corpo = await (error as { context?: Response }).context?.json()
+      if (corpo?.erro) msg = corpo.erro
+    } catch {
+      /* corpo sem JSON: fica a mensagem padrão */
+    }
+    throw new Error(msg)
+  }
+  return data as T
+}
+
+export const criarAcesso = (a: {
+  login: string; nome: string; perfil: 'admin' | 'van'; van_id?: string | null; senha: string
+}) => chamarAcessos<{ id: string }>({ acao: 'criar', ...a })
+export const trocarSenha = (usuario_id: string, senha: string) =>
+  chamarAcessos<{ ok: true }>({ acao: 'senha', usuario_id, senha })
+export const mudarAtivo = (usuario_id: string, ativo: boolean) =>
+  chamarAcessos<{ ok: true }>({ acao: 'ativo', usuario_id, ativo })

@@ -1,0 +1,292 @@
+import { useState, type FormEvent } from 'react'
+import Botao from '../componentes/Botao'
+import { useCarregar } from '../componentes/Carregavel'
+import ListaBusca from '../componentes/ListaBusca'
+import * as dados from '../dados/cadastros'
+import type { CategoriaGasto, Van } from '../dados/cadastros'
+import {
+  ABRANGENCIAS, CIDADES_FERIADO, agruparPorMes, diaDaSemana, feriadoParaGravar, rotuloAbrangencia,
+  trocarAbrangencia, validarFeriado, type Feriado, type FeriadoForm,
+} from '../lib/feriados'
+import { formatarData } from '../lib/precos'
+
+/** Executa uma ação e mostra o erro na seção, sem quebrar a tela. */
+function useAcao(depois: () => void) {
+  const [erro, setErro] = useState<string | null>(null)
+  async function rodar(fn: () => Promise<unknown>): Promise<boolean> {
+    setErro(null)
+    try {
+      await fn()
+      depois()
+      return true
+    } catch (e) {
+      setErro((e as Error).message)
+      return false
+    }
+  }
+  return { erro, setErro, rodar }
+}
+
+const caixa = 'bg-white rounded-2xl border border-borda p-4 flex flex-col gap-3'
+
+// ---------------------------------------------------------------- vans
+function SecaoVans() {
+  const { dados: vans, erro: erroCarga, recarregar } = useCarregar(dados.listarVans)
+  const { erro, rodar } = useAcao(recarregar)
+  const [editando, setEditando] = useState<Partial<Van> | null>(null)
+  const [nome, setNome] = useState('')
+  const [placa, setPlaca] = useState('')
+
+  function abrir(v: Partial<Van>) {
+    setEditando(v)
+    setNome(v.nome ?? '')
+    setPlaca(v.placa ?? '')
+  }
+  async function salvar(e: FormEvent) {
+    e.preventDefault()
+    if (!nome.trim()) return
+    const p = placa.trim() || null
+    const feito = await rodar(() => (editando?.id ? dados.editarVan(editando.id, nome.trim(), p) : dados.criarVan(nome.trim(), p)))
+    if (feito) setEditando(null)
+  }
+
+  return (
+    <section className={caixa} aria-labelledby="sec-vans">
+      <div className="flex items-center justify-between gap-3">
+        <h2 id="sec-vans" className="text-2xl font-bold">Vans</h2>
+        <Botao variante="secundario" onClick={() => abrir({})}>+ Van</Botao>
+      </div>
+      {editando && (
+        <form onSubmit={salvar} aria-label="Van" className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] items-end bg-fundo rounded-xl p-3">
+          <label className="flex flex-col gap-1 font-semibold">
+            Nome da van
+            <input className="campo" value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Van 1" required />
+          </label>
+          <label className="flex flex-col gap-1 font-semibold">
+            Placa
+            <input className="campo" value={placa} onChange={(e) => setPlaca(e.target.value.toUpperCase())} />
+          </label>
+          <div className="flex gap-2">
+            <Botao type="submit">Salvar</Botao>
+            <Botao variante="secundario" onClick={() => setEditando(null)}>Cancelar</Botao>
+          </div>
+        </form>
+      )}
+      {(erro || erroCarga) && <p role="alert" className="text-erro">{erro ?? erroCarga}</p>}
+      <ul className="divide-y divide-borda">
+        {(vans ?? []).map((v) => (
+          <li key={v.id} className="py-2 flex flex-wrap items-center justify-between gap-2">
+            <span className={v.ativa ? '' : 'text-suave'}>
+              <span className="font-semibold">{v.nome}</span>
+              <span className="block text-sm text-suave">
+                {v.placa ?? 'sem placa'}{!v.ativa && ' · desativada'}
+              </span>
+            </span>
+            <span className="flex gap-2">
+              <Botao variante="secundario" onClick={() => abrir(v)} aria-label={`Editar ${v.nome}`}>Editar</Botao>
+              <Botao variante="secundario" onClick={() => rodar(() => dados.ativarVan(v.id, !v.ativa))}
+                aria-label={`${v.ativa ? 'Desativar' : 'Reativar'} ${v.nome}`}>
+                {v.ativa ? 'Desativar' : 'Reativar'}
+              </Botao>
+            </span>
+          </li>
+        ))}
+        {vans && vans.length === 0 && <li className="py-2 text-suave">Nenhuma van cadastrada.</li>}
+      </ul>
+    </section>
+  )
+}
+
+// ---------------------------------------------------------------- feriados
+const FERIADO_VAZIO = (ano: number): FeriadoForm => ({ data: `${ano}-01-01`, nome: '', abrangencia: 'nacional', cidade: null })
+
+function SecaoFeriados() {
+  const [ano, setAno] = useState(() => new Date().getFullYear())
+  const { dados: lista, erro: erroCarga, recarregar } = useCarregar(() => dados.listarFeriados(ano), ano)
+  const { erro, setErro, rodar } = useAcao(recarregar)
+  const [editando, setEditando] = useState<{ id?: string; f: FeriadoForm } | null>(null)
+  const [cidadesNovas, setCidadesNovas] = useState<string[]>([])
+
+  const cidades = [...new Set([...CIDADES_FERIADO, ...(lista ?? []).map((f) => f.cidade).filter((c): c is string => !!c), ...cidadesNovas])]
+
+  function mudarAno(novo: number) {
+    setAno(novo)
+    setEditando(null)
+  }
+  async function salvar(e: FormEvent) {
+    e.preventDefault()
+    if (!editando) return
+    const msg = validarFeriado(editando.f)
+    if (msg) return setErro(msg)
+    const f = feriadoParaGravar(editando.f)
+    const feito = await rodar(() => (editando.id ? dados.editarFeriado(editando.id, f) : dados.criarFeriado(f)))
+    if (feito) setEditando(null)
+  }
+  const grupos = agruparPorMes(lista ?? [])
+  const f = editando?.f
+
+  return (
+    <section className={caixa} aria-labelledby="sec-feriados">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 id="sec-feriados" className="text-2xl font-bold">Feriados</h2>
+        <div className="flex items-center gap-2">
+          <Botao variante="secundario" aria-label="Ano anterior" onClick={() => mudarAno(ano - 1)}>‹</Botao>
+          <span className="font-bold text-lg min-w-14 text-center" aria-live="polite">{ano}</span>
+          <Botao variante="secundario" aria-label="Próximo ano" onClick={() => mudarAno(ano + 1)}>›</Botao>
+          <Botao onClick={() => { setErro(null); setEditando({ f: FERIADO_VAZIO(ano) }) }}>+ Feriado</Botao>
+        </div>
+      </div>
+      <p className="text-sm text-suave">O sistema avisa os feriados no planejamento; quem decide quantas vans trabalham é o Carlos.</p>
+
+      {editando && f && (
+        <form onSubmit={salvar} aria-label="Feriado" className="flex flex-col gap-3 bg-fundo rounded-xl p-3">
+          <div className="grid gap-3 sm:grid-cols-[10rem_1fr]">
+            <label className="flex flex-col gap-1 font-semibold">
+              Data
+              <input type="date" className="campo" value={f.data}
+                onChange={(e) => setEditando({ ...editando, f: { ...f, data: e.target.value } })} />
+            </label>
+            <label className="flex flex-col gap-1 font-semibold">
+              Nome do feriado
+              <input className="campo" value={f.nome}
+                onChange={(e) => setEditando({ ...editando, f: { ...f, nome: e.target.value } })} />
+            </label>
+          </div>
+          <fieldset className="flex flex-col gap-1">
+            <legend className="font-semibold mb-1">Abrangência</legend>
+            <div className="flex flex-wrap gap-2">
+              {ABRANGENCIAS.map((a) => (
+                <button key={a.valor} type="button" aria-pressed={f.abrangencia === a.valor}
+                  onClick={() => setEditando({ ...editando, f: trocarAbrangencia(f, a.valor) })}
+                  className={`min-h-11 rounded-xl border-2 px-4 font-semibold ${
+                    f.abrangencia === a.valor ? 'border-escuro bg-amarelo' : 'border-borda bg-white'}`}>
+                  {a.rotulo}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+          {f.abrangencia === 'municipal' && (
+            <ListaBusca rotulo="Cidade" obrigatorio
+              opcoes={cidades.map((c) => ({ valor: c, rotulo: c }))}
+              valor={f.cidade}
+              onChange={(c) => setEditando({ ...editando, f: { ...f, cidade: c } })}
+              onCriar={(c) => {
+                setCidadesNovas((x) => [...x, c])
+                setEditando({ ...editando, f: { ...f, cidade: c } })
+              }} />
+          )}
+          <div className="flex gap-2">
+            <Botao type="submit">Salvar feriado</Botao>
+            <Botao variante="secundario" onClick={() => setEditando(null)}>Cancelar</Botao>
+          </div>
+        </form>
+      )}
+      {(erro || erroCarga) && <p role="alert" className="text-erro">{erro ?? erroCarga}</p>}
+      {lista && grupos.length === 0 && <p className="text-suave">Nenhum feriado cadastrado em {ano}.</p>}
+      {grupos.map((g) => (
+        <div key={g.mes}>
+          <h3 className="font-titulo font-bold uppercase tracking-wide text-suave">{g.nome}</h3>
+          <ul className="divide-y divide-borda">
+            {g.feriados.map((x: Feriado) => (
+              <li key={x.id} className="py-2 flex flex-wrap items-center justify-between gap-2">
+                <span>
+                  <span className="font-semibold">{formatarData(x.data)} · {x.nome}</span>
+                  <span className="block text-sm text-suave">{diaDaSemana(x.data)} · {rotuloAbrangencia(x)}</span>
+                </span>
+                <span className="flex gap-2">
+                  <Botao variante="secundario" aria-label={`Editar ${x.nome}`}
+                    onClick={() => { setErro(null); setEditando({ id: x.id, f: { data: x.data, nome: x.nome, abrangencia: x.abrangencia, cidade: x.cidade } }) }}>
+                    Editar
+                  </Botao>
+                  <Botao variante="secundario" aria-label={`Apagar ${x.nome}`}
+                    onClick={() => { if (window.confirm(`Apagar o feriado "${x.nome}"?`)) rodar(() => dados.apagarFeriado(x.id)) }}>
+                    Apagar
+                  </Botao>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </section>
+  )
+}
+
+// ---------------------------------------------------------------- categorias de gasto
+function SecaoCategorias() {
+  const { dados: cats, erro: erroCarga, recarregar } = useCarregar(dados.listarCategoriasGasto)
+  const { erro, rodar } = useAcao(recarregar)
+  const [novo, setNovo] = useState('')
+  const [editando, setEditando] = useState<{ id: string; nome: string } | null>(null)
+  const lista: CategoriaGasto[] = cats ?? []
+
+  async function criar(e: FormEvent) {
+    e.preventDefault()
+    if (!novo.trim()) return
+    const proxima = Math.max(0, ...lista.map((c) => c.ordem)) + 1
+    if (await rodar(() => dados.criarCategoriaGasto(novo.trim(), proxima))) setNovo('')
+  }
+  function mover(i: number, d: -1 | 1) {
+    const ids = lista.map((c) => c.id)
+    ;[ids[i], ids[i + d]] = [ids[i + d], ids[i]]
+    rodar(() => dados.reordenarCategoriasGasto(ids))
+  }
+  async function renomear(e: FormEvent) {
+    e.preventDefault()
+    if (!editando?.nome.trim()) return
+    if (await rodar(() => dados.renomearCategoriaGasto(editando.id, editando.nome.trim()))) setEditando(null)
+  }
+
+  return (
+    <section className={caixa} aria-labelledby="sec-categorias">
+      <h2 id="sec-categorias" className="text-2xl font-bold">Categorias de gasto</h2>
+      <form onSubmit={criar} aria-label="Nova categoria" className="flex gap-2">
+        <input className="campo flex-1" value={novo} onChange={(e) => setNovo(e.target.value)}
+          placeholder="Nova categoria (ex.: combustível)" aria-label="Nome da nova categoria" />
+        <Botao type="submit">Adicionar</Botao>
+      </form>
+      {(erro || erroCarga) && <p role="alert" className="text-erro">{erro ?? erroCarga}</p>}
+      <ul className="divide-y divide-borda">
+        {lista.map((c, i) => (
+          <li key={c.id} className="py-2 flex flex-wrap items-center justify-between gap-2">
+            {editando?.id === c.id ? (
+              <form onSubmit={renomear} className="flex gap-2 flex-1" aria-label="Renomear categoria">
+                <input className="campo flex-1" value={editando.nome} aria-label="Novo nome"
+                  onChange={(e) => setEditando({ id: c.id, nome: e.target.value })} />
+                <Botao type="submit">Salvar</Botao>
+                <Botao variante="secundario" onClick={() => setEditando(null)}>Cancelar</Botao>
+              </form>
+            ) : (
+              <>
+                <span className={c.ativa ? 'font-semibold' : 'text-suave'}>
+                  {c.nome}{!c.ativa && ' · desativada'}
+                </span>
+                <span className="flex gap-2">
+                  <Botao variante="secundario" disabled={i === 0} aria-label={`Subir ${c.nome}`} onClick={() => mover(i, -1)}>↑</Botao>
+                  <Botao variante="secundario" disabled={i === lista.length - 1} aria-label={`Descer ${c.nome}`} onClick={() => mover(i, 1)}>↓</Botao>
+                  <Botao variante="secundario" aria-label={`Renomear ${c.nome}`} onClick={() => setEditando({ id: c.id, nome: c.nome })}>Renomear</Botao>
+                  <Botao variante="secundario" aria-label={`${c.ativa ? 'Desativar' : 'Reativar'} ${c.nome}`}
+                    onClick={() => rodar(() => dados.ativarCategoriaGasto(c.id, !c.ativa))}>
+                    {c.ativa ? 'Desativar' : 'Reativar'}
+                  </Botao>
+                </span>
+              </>
+            )}
+          </li>
+        ))}
+        {cats && cats.length === 0 && <li className="py-2 text-suave">Nenhuma categoria cadastrada.</li>}
+      </ul>
+    </section>
+  )
+}
+
+export default function Cadastros() {
+  return (
+    <main className="p-4 sm:p-6 flex flex-col gap-4 max-w-3xl w-full mx-auto">
+      <h1 className="text-3xl font-bold">Cadastros</h1>
+      <SecaoVans />
+      <SecaoFeriados />
+      <SecaoCategorias />
+    </main>
+  )
+}
