@@ -20,6 +20,11 @@ jobs:
         run: npx supabase start -x studio,imgproxy,logflare,vector,supavisor,mailpit,edge-runtime,realtime
       - name: Testes pgTAP
         run: npx supabase test db
+      - name: Consultas do front no PostgREST (fumaça)
+        run: |
+          npx supabase status -o env > /tmp/supabase.env
+          set -a; . /tmp/supabase.env; set +a
+          node scripts/fumaca_postgrest.mjs
       - name: Parar Supabase
         if: always()
         run: npx supabase stop --no-backup
