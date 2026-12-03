@@ -81,6 +81,10 @@ Rodar a primeira passada de novo não apaga o mapa editado: o script recusa. Par
    O contato entra com o nome salvo no celular sem endereço e sem pet ("Mariana Life T4 274" → "Mariana"); é esse primeiro nome que aparece no lembrete. Dá para corrigir na ficha do cliente.
 5. **SQL Editor**: cole `dados/saida/importacao_contatos.sql` e clique **Run** (rodar de novo não duplica).
 
+## 4d. Agenda das próximas 8 semanas todo dia (automático)
+
+A cada madrugada (5h de Brasília) o banco completa a agenda das próximas 8 semanas com as posições fixas. Isso usa a extensão **pg_cron** do Supabase, ligada pela própria migration. Para conferir: Supabase → **Integrations → Cron** (ou **Database → Extensions → pg_cron**) deve mostrar o job `projetar-agenda`. Se não aparecer, ligue a extensão pg_cron em **Database → Extensions** e faça um novo push (ou peça para rodar a migration de novo). Sem ela nada quebra: a agenda também é completada sempre que o planejamento é aberto.
+
 ## 5. Site no Cloudflare Pages
 
 1. Em [dash.cloudflare.com](https://dash.cloudflare.com) → **Workers & Pages → Create → Pages → Connect to Git**, escolha `thabata-orbeteli/pet-movel`.

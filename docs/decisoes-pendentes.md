@@ -81,6 +81,14 @@ Situação: aguardando Thábata
 
 ## Nível B
 
+## D-029 · B · 2026-12-03 · T26 Projeção diária às 5h
+Dúvida: o que fazer se o banco não tiver o pg_cron.
+Escolhi: a migration liga o pg_cron e agenda `projetar_agenda()` todo dia às 8h UTC (5h de Brasília); se a extensão não existir ou não puder ser ligada, ela só avisa e segue (a agenda continua sendo completada ao abrir o planejamento). Rodar de novo não duplica o agendamento. Passo de conferência em docs/publicacao.md (4d).
+Alternativa: agendar pelo GitHub Actions.
+Se estiver errado: migration nova com `cron.unschedule('projetar-agenda')`.
+Arquivos: supabase/migrations/20261203000023_agendar_projecao.sql, docs/publicacao.md
+Situação: aguardando Thábata
+
 ## D-027 · B · 2026-12-03 · R27 Nome do contato importado do celular
 Dúvida: o contato criado levava o nome do cliente, e o cliente migrado da AGENDA tem o texto da célula como nome ("Life T4 274"), o que faria o lembrete começar com "Boa tarde, Life!".
 Escolhi: o contato leva o nome salvo no celular sem palavras de endereço e de pet: condomínio, torre, apto, palavras com número, bairros abreviados (JD, SC, NP, PQ, Vila, Centro…), nomes dos pets e, quando o nome do cliente tem número, as palavras antes do primeiro número (o prédio). Ex.: "Mariana Life T4 274" → "Mariana"; "RAFAELA R898 BOLINHA" → "Rafaela Bolinha" (Bolinha pode ser pet não cadastrado: os pets migrados se chamam "Pet 1"). Se não sobrar nada, vai o nome do cliente. No casamento, as palavras com número do nome do cliente migrado contam como endereço: "Mariana Life 274" casa com "Life T4 274", e apto diferente não casa.
