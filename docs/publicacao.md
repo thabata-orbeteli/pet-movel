@@ -52,6 +52,8 @@ on conflict (id) do nothing;
 
 ## 4b. Migrar a AGENDA.xlsx (uma vez só)
 
+> **Ainda não rode:** a revisão encontrou que a versão atual duplicaria parte da agenda (tarefas R21 e R22 na fila). Este aviso sai quando elas estiverem feitas.
+
 No seu computador, com Python 3 instalado, na pasta do repositório:
 
 1. Copie a planilha para `dados/AGENDA.xlsx` (a pasta `dados/` nunca vai para o GitHub).
