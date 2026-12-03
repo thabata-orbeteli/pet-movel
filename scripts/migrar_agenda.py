@@ -14,6 +14,8 @@ Como a planilha é lida (abas "A", "B", "C" e "D" = semanas do ciclo):
     - verde = semanal, azul = quinzenal; outras cores (mensais, avulsos) ficam de fora;
     - "(n)" = quantidade de pets; "SC" = São Caetano do Sul; "NP" = Nova Petrópolis (bairro).
 O mesmo texto na mesma van e dia é o mesmo cliente. Comentários e outras cores são ignorados.
+Verde que aparece só em A+C ou só em B+D (cliente semanal que alterna de van) vira posição
+quinzenal daquela van: o cliente fica com duas posições quinzenais, uma em cada van.
 
 Dados reais nunca entram no repositório: rode com arquivos da pasta dados/ (no .gitignore).
 """
@@ -138,8 +140,15 @@ def classificar(p: Posicao) -> tuple[str, str | None, str | None]:
     """Devolve (frequencia, quinzena, problema para conferir)."""
     s = p.semanas
     if p.cor == VERDE:
-        problema = None if s == set(ABAS) else f"verde (semanal) mas aparece só nas semanas {''.join(sorted(s))}"
-        return "semanal", None, problema
+        if s == set(ABAS):
+            return "semanal", None, None
+        # Verde que alterna de van (ex.: Van 1 em A+C e Van 3 em B+D) vira duas posições
+        # quinzenais do mesmo cliente, uma em cada van. PROVISÓRIA (D-020): confirmar com o Carlos.
+        if s == {"A", "C"}:
+            return "quinzenal", "AC", None
+        if s == {"B", "D"}:
+            return "quinzenal", "BD", None
+        return "semanal", None, f"verde (semanal) mas aparece só nas semanas {''.join(sorted(s))}"
     if s == {"A", "C"}:
         return "quinzenal", "AC", None
     if s == {"B", "D"}:

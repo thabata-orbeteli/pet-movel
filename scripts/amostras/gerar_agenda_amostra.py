@@ -14,6 +14,8 @@ CELULAS = [
     ("AB", 3, 3, 5, "EPSILON", VERDE),                 # verde só em A e B: conferir
     ("A", 4, 1, 5, "ZETA MENSAL", ROSA),               # rosa: fica de fora
     ("ABCD", 6, 3, 7, "ETA O'NEIL", VERDE),            # apóstrofo no nome
+    ("AC", 5, 1, 5, "TETA ALTERNA", VERDE),            # semanal que alterna de van:
+    ("BD", 5, 3, 6, "TETA ALTERNA", VERDE),            #   Van 1 em A+C, Van 3 em B+D
 ]
 
 

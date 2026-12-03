@@ -47,6 +47,30 @@ class MigrarAgenda(unittest.TestCase):
         self.assertEqual(freq, "semanal")
         self.assertIn("só nas semanas AB", problema)
 
+    def test_verde_que_alterna_de_van_vira_duas_quinzenais(self):
+        teta = [p for p in self.posicoes if p.chave == "TETA ALTERNA"]
+        self.assertEqual(len(teta), 2)
+        r = sorted((p.van, m.classificar(p)[:2]) for p in teta)
+        self.assertEqual(r, [(1, ("quinzenal", "AC")), (3, ("quinzenal", "BD"))])
+        self.assertTrue(all(m.classificar(p)[2] is None for p in teta))
+
+    def test_atendimentos_por_semana_batem_com_as_celulas(self):
+        # Cada aba (semana do ciclo) gera uma visita por célula verde/azul, sem cliente repetido no dia.
+        letras = {"semanal": "ABCD", "AC": "AC", "BD": "BD"}
+        for semana in "ABCD":
+            esperadas = sorted((m.interpretar(c.texto)[0], c.dia) for c in self.celulas
+                               if c.semana == semana and c.cor in (m.VERDE, m.AZUL))
+            geradas = []
+            for p in self.posicoes:
+                freq, quinzena, _ = m.classificar(p)
+                if semana in letras[quinzena or freq]:
+                    geradas.append((p.chave, p.dia))
+            # EPSILON (verde só em A e B) é a exceção conhecida: vira semanal e vai para a conferência
+            geradas = [g for g in geradas if g[0] != "EPSILON"]
+            esperadas = [e for e in esperadas if e[0] != "EPSILON"]
+            self.assertEqual(sorted(geradas), esperadas, semana)
+            self.assertEqual(len(geradas), len(set(geradas)), semana)
+
     def test_outras_cores_ficam_de_fora(self):
         self.assertNotIn("ZETA MENSAL", self.por_nome)
         self.assertEqual([i["texto"] for i in self.ignorados], ["ZETA MENSAL"])
@@ -56,9 +80,9 @@ class MigrarAgenda(unittest.TestCase):
         self.assertTrue(sql.strip().startswith("--"))
         self.assertIn("begin;", sql)
         self.assertTrue(sql.rstrip().endswith("commit;"))
-        self.assertEqual(sql.count("insert into public.cliente "), 6)
-        self.assertEqual(sql.count("insert into public.recorrencia "), 6)
-        self.assertEqual(sql.count("insert into public.pet "), 8)  # BETA tem 3
+        self.assertEqual(sql.count("insert into public.cliente "), 7)
+        self.assertEqual(sql.count("insert into public.recorrencia "), 8)  # TETA tem duas posições
+        self.assertEqual(sql.count("insert into public.pet "), 9)  # BETA tem 3
         self.assertIn("'Eta O''Neil'", sql)  # apóstrofo escapado
         self.assertIn("completar_endereco", sql)
         self.assertEqual(len(conferir), 1)

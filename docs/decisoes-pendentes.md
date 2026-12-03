@@ -6,6 +6,14 @@ Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. 
 
 ## Nível A
 
+## D-020 · A · 2026-12-03 · R21 Verde que alterna de van na AGENDA
+Dúvida: na planilha real, muitos clientes verdes (semanais) aparecem numa van nas semanas A e C e em outra van nas semanas B e D (ex.: Van 1 ⇄ Van 3 no mesmo dia). A primeira versão do script os tratava como semanais nas duas vans, o que duplicaria cerca de um terço da agenda.
+Escolhi: verde que aparece só em A+C ou só em B+D vira uma posição quinzenal daquela van; o cliente fica com duas posições quinzenais (uma em cada van), o que reproduz exatamente a planilha. Semanal só quando aparece nas 4 semanas na mesma van e dia.
+Alternativa: uma posição semanal só, numa van, e o Carlos ajusta as semanas da outra à mão.
+Se estiver errado: regra em `classificar` de scripts/migrar_agenda.py; a migração ainda não foi rodada (falta também a R22).
+Arquivos: scripts/migrar_agenda.py, scripts/testes/test_migrar_agenda.py
+Situação: aguardando Thábata (confirmar com o Carlos o que significa a alternância)
+
 ## D-018 · A · 2026-12-03 · T16 Migração da AGENDA.xlsx
 Dúvida: a planilha só tem o texto da célula (ex.: "RESERVA T1 131", "MICHELE (3)"), sem nome de pet, espécie, porte ou serviço.
 Escolhi: o script gera um SQL para você rodar no Supabase (não grava direto). Cada texto diferente vira um cliente (o texto vira o nome; "SC" preenche a cidade São Caetano do Sul e "NP" o bairro Nova Petrópolis), marcado "completar endereço". Os pets entram como "Pet 1", "Pet 2"… (pelo número entre parênteses; sem número, 1 pet), Cão, porte M, com observação "conferir", e a posição-padrão com Banho. O mesmo texto na mesma van e dia é o mesmo cliente; verde = semanal (se não aparecer nas 4 semanas, vai para a conferência), azul = quinzenal A+C ou B+D; outras cores ficam de fora e vão para a conferência. Números soltos no fim do texto (ex.: "ANA TABOÃO 2") ficam no nome — não sei se são pets. As posições começam numa segunda que você escolhe.
