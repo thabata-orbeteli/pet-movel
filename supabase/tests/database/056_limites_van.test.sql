@@ -79,8 +79,8 @@ select throws_ok($$select registrar_vale('ee000000-0000-0000-0000-000000000022',
                  'A van lança até R$ 100 de vale por pessoa no dia; acima disso, peça ao Carlos', 'o teto de R$ 100 soma os vales do dia');
 select is(registrar_vale('ee000000-0000-0000-0000-000000000023', (select larissa from _v), 40, now()), 'aplicado', 'completa os R$ 100 do dia');
 select is(registrar_vale('ee000000-0000-0000-0000-000000000023', (select larissa from _v), 40, now()), 'repetido', 'reenvio no teto continua repetido');
-select throws_ok($$select registrar_recebimento('ee000000-0000-0000-0000-000000000018', 'c1000000-0000-0000-0000-000000000001', 10, 'avulso', now())$$,
-                 '22023', 'A van não tem o valor em aberto deste cliente; peça ao Carlos para lançar', 'sem valor visível: mensagem própria');
+select is(registrar_recebimento('ee000000-0000-0000-0000-000000000018', 'c1000000-0000-0000-0000-000000000001', 10, 'avulso', now()),
+          '{"resultado": "conferir"}'::jsonb, 'sem valor visível: a conferir, sem revelar valor (R61)');
 
 -- ================================================================ Carlos: sem esses limites
 set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000001","session_id":"e0000000-0000-0000-0000-000000000001"}';

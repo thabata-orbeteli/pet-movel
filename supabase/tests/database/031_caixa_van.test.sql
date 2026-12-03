@@ -81,15 +81,15 @@ select is(registrar_recebimento(pg_temp.m(3), 'c1000000-0000-0000-0000-000000000
           '{"resultado": "repetido"}'::jsonb, 'reenvio do recebimento é repetido');
 select is(registrar_recebimento(pg_temp.m(4), 'c1000000-0000-0000-0000-000000000001', 10, 'avulso', now()),
           '{"resultado": "aplicado"}'::jsonb, 'o resto (10) fecha o esperado: sem aviso');
-select throws_ok($$select registrar_recebimento(pg_temp.m(5), 'c1000000-0000-0000-0000-000000000002', 80, 'fatura', now())$$,
-          '22023', 'A van não tem o valor em aberto deste cliente; peça ao Carlos para lançar', 'fatura de cliente fora da lista da van: só o Carlos (R54)');
-select throws_ok($$select registrar_recebimento(pg_temp.m(8), 'c1000000-0000-0000-0000-000000000002', 0.01, 'avulso', now())$$,
-          '22023', 'A van não tem o valor em aberto deste cliente; peça ao Carlos para lançar', 'cliente do plano como "avulso": recusado sem revelar valor (R54)');
+select is(registrar_recebimento(pg_temp.m(5), 'c1000000-0000-0000-0000-000000000002', 80, 'fatura', now()),
+          '{"resultado": "conferir"}'::jsonb, 'fatura de cliente fora da lista da van: a conferir (R61) (R54)');
+select is(registrar_recebimento(pg_temp.m(8), 'c1000000-0000-0000-0000-000000000002', 0.01, 'avulso', now()),
+          '{"resultado": "conferir"}'::jsonb, 'cliente do plano como "avulso": a conferir (R61) sem revelar valor (R54)');
 
 select is(registrar_vale(pg_temp.m(6), (select larissa from _v), 20, now()), 'aplicado', 'vale aplicado');
-select is(saldo_caixa((select id from caixa_van where data = priv.hoje())), 109.50::numeric,
-          'saldo: 100 − 30,50 + 50 + 10 − 20');
-select is((select count(*)::int from movimento_caixa), 4, 'reenvios não duplicaram');
+select is(saldo_caixa((select id from caixa_van where data = priv.hoje())), 189.51::numeric,
+          'saldo: 100 − 30,50 + 50 + 10 + 80 + 0,01 (a conferir, R61) − 20');
+select is((select count(*)::int from movimento_caixa), 6, 'reenvios não duplicaram');
 
 -- ================================================================ Van 2
 set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000003","session_id":"e0000000-0000-0000-0000-000000000003"}';
@@ -98,8 +98,8 @@ select throws_ok($$select registrar_gasto(pg_temp.m(1), 30.5, (select gasolina f
                  'Movimento não encontrado', 'id de movimento da Van 1 não vira "repetido" para a Van 2');
 select throws_ok($$select fechar_caixa((select id from caixa_van limit 1), 0)$$, '42501', null, 'van não fecha caixa');
 -- a Van 2 recebendo "avulso" da cliente atendida pela Van 1 não descobre o valor (esperado 0 nesta van)
-select throws_ok($$select registrar_recebimento(pg_temp.m(20), 'c1000000-0000-0000-0000-000000000001', 5, 'avulso', now())$$,
-          '22023', 'A van não tem o valor em aberto deste cliente; peça ao Carlos para lançar', 'outra van não recebe nem descobre o valor de atendimento alheio');
+select is(registrar_recebimento(pg_temp.m(20), 'c1000000-0000-0000-0000-000000000001', 5, 'avulso', now()),
+          '{"resultado": "conferir"}'::jsonb, 'outra van não recebe nem descobre o valor de atendimento alheio');
 select registrar_gasto(pg_temp.m(21), 5, (select gasolina from _v), now());
 select is((select saldo_inicial from caixa_van where data = priv.hoje()), 0.00::numeric(10,2),
           'movimento sem caixa aberto abre o caixa do dia com emergência 0');
@@ -112,15 +112,15 @@ select ok((select texto like '%esperado R$ 60,00, recebido R$ 50,00%' from aviso
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000001","session_id":"e0000000-0000-0000-0000-000000000001"}';
 select throws_ok($$select abrir_caixa(10)$$, '42501', null, 'admin não abre caixa pela função da van');
-select lives_ok($$select fechar_caixa((select id from caixa_van where data = priv.hoje() and van_id = (select van1 from _v)), 109.50, 30, 'ok')$$, 'Carlos fecha o caixa');
-select is((select saldo_calculado from caixa_van where data = priv.hoje() and van_id = (select van1 from _v)), 109.50::numeric(10,2),
+select lives_ok($$select fechar_caixa((select id from caixa_van where data = priv.hoje() and van_id = (select van1 from _v)), 189.51, 30, 'ok')$$, 'Carlos fecha o caixa');
+select is((select saldo_calculado from caixa_van where data = priv.hoje() and van_id = (select van1 from _v)), 189.51::numeric(10,2),
           'o fechamento guarda o saldo calculado');
 
 -- caixa fechado recusa movimento
 set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000002","session_id":"e0000000-0000-0000-0000-000000000002"}';
 select is(registrar_gasto(pg_temp.m(7), 10, (select gasolina from _v), now()), 'apos_fechamento', 'caixa fechado: movimento guardado depois do fechamento (R36)');
 select is(registrar_gasto(pg_temp.m(1), 30.5, (select gasolina from _v), now()), 'repetido', 'reenvio de movimento já gravado continua "repetido"');
-select is((select count(*)::int from movimento_caixa), 5, 'a van lê os movimentos do próprio caixa (o de depois do fechamento entrou)');
+select is((select count(*)::int from movimento_caixa), 7, 'a van lê os movimentos do próprio caixa (o de depois do fechamento entrou)');
 reset role;
 select is((select count(*)::int from aviso where tipo = 'caixa_fechado'), 1, 'o Carlos é avisado do movimento depois do fechamento');
 

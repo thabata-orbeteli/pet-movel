@@ -6,6 +6,14 @@ Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. 
 
 ## Nível A
 
+## D-095 · A · 2026-12-03 · R61 Recebimento sem valor visível entra "a conferir" (sua resposta na D-088)
+Dúvida: como aceitar sem teto sem deixar a van descobrir valores escondidos.
+Escolhi: quando a van não tem o valor (fatura do mês anterior não gerada, cliente fora da lista da van, cliente do plano como pagamento do dia, serviço sem preço, atendimento de ontem ou de outra van), o recebimento entra como pagamento "a conferir", sem teto, e o Carlos recebe aviso com cliente, valor e motivo; a van vê só "Recebimento guardado. O Carlos vai conferir o valor." Com valor visível, acima do em aberto continua recusado. **Efeito colateral necessário:** enquanto um recebimento desses não for conferido (ou estornado) pelo Carlos, nenhuma van vê o "em aberto" daquele cliente, e um novo recebimento de fatura dele também entra a conferir. A revisão independente mostrou que, sem isso, a van leria o em aberto antes e depois e descobriria o valor escondido (ex.: serviço de outra van).
+Alternativa: deixar o em aberto visível e aceitar esse vazamento; ou continuar recusando (como na R54).
+Se estiver errado: migration nova em `registrar_recebimento` / `priv.saldo_conhecido`; a marca fica em `pagamento.sem_teto`.
+Arquivos: supabase/migrations/20261203000066_recebimento_a_conferir.sql, supabase/tests/database/062_recebimento_a_conferir.test.sql (e 031, 043, 056)
+Situação: aguardando Thábata
+
 ## D-094 · A · 2026-12-03 · R60 Caixa nasce com o que sobrou no anterior (sua resposta na D-042)
 Dúvida: detalhes que a resposta não fixou.
 Escolhi:

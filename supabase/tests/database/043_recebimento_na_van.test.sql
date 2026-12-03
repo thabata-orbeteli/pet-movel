@@ -104,18 +104,18 @@ select ok(not exists (select 1 from pagamento) and not exists (select 1 from fat
 select is(registrar_recebimento(pg_temp.m(2), pg_temp.c(4), 50, 'fatura', now()),
           '{"resultado": "diferente", "esperado": 80.00}'::jsonb, 'valor menor: diferente com o esperado');
 -- cliente de outra van: a van não vê o em aberto, então só o Carlos lança (R54)
-select throws_ok($$select registrar_recebimento(pg_temp.m(3), pg_temp.c(2), 70, 'fatura', now())$$,
-          '22023', 'A van não tem o valor em aberto deste cliente; peça ao Carlos para lançar', 'cliente de outra van: recusado, sem revelar valor');
+select is(registrar_recebimento(pg_temp.m(3), pg_temp.c(2), 70, 'fatura', now()),
+          '{"resultado": "conferir"}'::jsonb, 'cliente de outra van: a conferir (R61), sem revelar valor');
 -- avulso: quem paga no dia
 select is(registrar_recebimento(pg_temp.m(4), pg_temp.c(3), 60, 'avulso', now()),
           '{"resultado": "aplicado"}'::jsonb, 'avulso com o valor do dia: aplicado');
 
 select is(saldo_em_aberto(pg_temp.c(5)), null, 'cliente atendido há 5 dias: nulo');
-select throws_ok($$select registrar_recebimento(pg_temp.m(7), pg_temp.c(5), 0.01, 'fatura', now() - interval '5 days')$$,
-          '22023', 'A van não tem o valor em aberto deste cliente; peça ao Carlos para lançar', 'toque com hora antiga não abre o saldo de quem saiu da janela de hoje');
+select is(registrar_recebimento(pg_temp.m(7), pg_temp.c(5), 0.01, 'fatura', now() - interval '5 days'),
+          '{"resultado": "conferir"}'::jsonb, 'toque com hora antiga não abre o saldo de quem saiu da janela de hoje');
 -- cliente do plano pagando como "avulso": vai para a fatura mais recente, sem criar a do mês
-select throws_ok($$select registrar_recebimento(pg_temp.m(6), pg_temp.c(1), 10, 'avulso', now())$$,
-          '22023', 'A van não tem o valor em aberto deste cliente; peça ao Carlos para lançar', 'plano como avulso: recusado (a van não vê valor de quem não paga no dia)');
+select is(registrar_recebimento(pg_temp.m(6), pg_temp.c(1), 10, 'avulso', now()),
+          '{"resultado": "conferir"}'::jsonb, 'plano como avulso: a conferir (R61) (a van não vê valor de quem não paga no dia)');
 
 -- ================================================================ conferência (dono do banco)
 reset role;
@@ -126,16 +126,17 @@ select ok((select origem = 'van' and conferido_em is null and valor = 100 and fa
 select is((select situacao from fatura where id = pg_temp.fat(1, '2026-11-01')), 'paga_conferir', 'fatura de Ana: paga a conferir');
 select ok(exists (select 1 from aviso where tipo = 'recebimento_diferente'
                   and texto like '%Duda%em aberto R$ 80,00, recebido R$ 50,00%'), 'diferença gera aviso ao Carlos');
-select ok(not exists (select 1 from pagamento where movimento_caixa_id = pg_temp.m(3))
-          and not exists (select 1 from movimento_caixa where id = pg_temp.m(3)), 'cliente de outra van: nada gravado');
-select ok(not exists (select 1 from aviso where texto like '%Bia%'), 'recusa não gera aviso (a van vê a recusa na hora)');
+select ok(exists (select 1 from pagamento where movimento_caixa_id = pg_temp.m(3) and conferido_em is null),
+          'cliente de outra van: entra como pagamento a conferir (R61)');
+select ok(exists (select 1 from aviso where tipo = 'recebimento_conferir'
+                  and texto like '%R$ 70,00 de Bia%não está na lista da van: confira.'), 'com aviso ao Carlos (R61)');
 select ok((select fatura_id = pg_temp.fat(3, mes_hoje) from pg_temp.pag(4), _v),
           'avulso de cliente sem fatura: pagamento na fatura do mês, criada');
 select ok((select total = 60 and not bloqueada from fatura f, _v where f.id = pg_temp.fat(3, mes_hoje)),
           'fatura criada pela van já vem calculada');
-select ok(not exists (select 1 from pagamento where movimento_caixa_id = pg_temp.m(6))
+select ok(exists (select 1 from pagamento where movimento_caixa_id = pg_temp.m(6) and conferido_em is null)
           and not exists (select 1 from fatura f, _v where f.cliente_id = pg_temp.c(1) and f.mes = mes_hoje),
-          'plano como avulso recusado: sem pagamento nem fatura nova');
+          'plano como avulso: a conferir na fatura mais recente, sem fatura nova (R61)');
 
 -- ================================================================ admin confere
 set local role authenticated;
@@ -165,7 +166,7 @@ select is(registrar_recebimento(pg_temp.m(5), pg_temp.c(4), 30, 'fatura', now())
 
 set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000003","session_id":"e0000000-0000-0000-0000-000000000003"}';
 select is(saldo_em_aberto(pg_temp.c(1)), null, 'Van 2 não vê o em aberto de cliente da Van 1');
-select is(saldo_em_aberto(pg_temp.c(2)), 70::numeric, 'Van 2 vê o do próprio cliente (o recebimento recusado na Van 1 não desconta)');
+select is(saldo_em_aberto(pg_temp.c(2)), null, 'recebimento sem teto da Van 1 pendente: nem a Van 2 vê o em aberto até o Carlos conferir (R61)');
 
 -- F: atendimento de novembro finalizado sem fatura gerada: saldo desconhecido
 reset role;
@@ -173,8 +174,8 @@ select pg_temp.at(17, 6, van2, '2026-11-20', 'finalizado', 40) from _v;
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000003","session_id":"e0000000-0000-0000-0000-000000000003"}';
 select is(saldo_em_aberto(pg_temp.c(6)), null, 'mês anterior sem fatura gerada: saldo desconhecido, nulo');
-select throws_ok($$select registrar_recebimento(pg_temp.m(8), pg_temp.c(6), 40, 'fatura', now())$$,
-          '22023', 'A van não tem o valor em aberto deste cliente; peça ao Carlos para lançar', 'fatura antes de gerar o mês: em aberto desconhecido, só o Carlos');
+select is(registrar_recebimento(pg_temp.m(8), pg_temp.c(6), 40, 'fatura', now()),
+          '{"resultado": "conferir"}'::jsonb, 'fatura antes de gerar o mês: em aberto desconhecido, a conferir (R61)');
 
 reset role;
 select ok((select fatura_id = (select id from fatura f, _v where f.cliente_id = pg_temp.c(4) and f.mes = mes_hoje)
