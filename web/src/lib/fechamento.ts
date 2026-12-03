@@ -110,7 +110,8 @@ export function numerosDoMes(linhas: LinhaFatura[]): Numeros {
     enviadas: linhas.filter((l) => l.situacao === 'enviada').length,
     prontasParaEnviar: comSaldo.filter((l) => !l.bloqueada && (l.situacao === 'pronta' || l.reenviar)).length,
     pagas: linhas.filter((l) => l.situacao === 'paga').length,
-    recebido: centavos(linhas.reduce((s, l) => s + Math.max(l.total + l.saldoAnterior - l.saldo, 0), 0)),
+    // crédito que veio do mês anterior não é dinheiro novo; crédito que sobra não some (R49)
+    recebido: centavos(linhas.reduce((s, l) => s + Math.max(l.total + Math.max(l.saldoAnterior, 0) - Math.max(l.saldo, 0), 0), 0)),
     anteriorEmAberto: centavos(anteriores.reduce((s, l) => s + l.saldoAnterior, 0)),
     clientesAnterior: anteriores.length,
   }

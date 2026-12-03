@@ -56,4 +56,14 @@ describe('fechamento', () => {
     expect(l.saldo).toBe(0)
     expect(numerosDoMes([l]).aCobrar).toBe(0)
   })
+
+  it('R49: recebido conta o que pagou adiantado e não conta duas vezes o crédito', () => {
+    const base = { cliente_id: 'c', situacao: 'paga', bloqueada: false, sem_preco: 0, enviada_em: null, reenviar: false,
+      cliente: null, pagamento: [] }
+    const nov = { ...base, id: 'n', total: 80, saldo_anterior: 0 } as unknown as FaturaBanco
+    const dez = { ...base, id: 'd', total: 80, saldo_anterior: -80 } as unknown as FaturaBanco
+    const r = numerosDoMes(montarLinhas([nov, dez], {}, { n: 0, d: 0 }))
+    expect(r.recebido).toBe(160)
+  })
 })
+

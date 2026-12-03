@@ -5,7 +5,7 @@ set client_min_messages = warning;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(12);
+select plan(15);
 
 insert into auth.users (id, email) values
   ('a0000000-0000-0000-0000-000000000001', 'admin@teste.local'),
@@ -72,6 +72,32 @@ set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000002","s
 select is(saldo_em_aberto('c1000000-0000-0000-0000-000000000001'), 0.00, 'van: mês terminado quitado → 0 (o mês em andamento não entra)');
 select throws_ok($$select em_aberto_faturas(array['fa000000-0000-0000-0000-000000000001']::uuid[])$$, '42501', null,
   'van não executa em_aberto_faturas');
+reset role;
+
+-- Caio paga no dia: deve 100 do mês passado; hoje banho de 50 pago avulso na van
+insert into cliente (id, empresa_id, nome, cep, forma_cobranca)
+select 'c1000000-0000-0000-0000-000000000002', emp, 'Caio', '09010000', 'na_hora' from _v;
+insert into pet (id, empresa_id, cliente_id, nome, especie_id, porte)
+select 'be000000-0000-0000-0000-000000000002', emp, 'c1000000-0000-0000-0000-000000000002', 'Rex',
+       (select id from especie where nome = 'Cão' and empresa_id = emp), 'P' from _v;
+insert into atendimento (id, empresa_id, data, van_id, cliente_id, situacao, hora_finalizado)
+select 'a1000000-0000-0000-0000-000000000002', emp, priv.hoje(), van1, 'c1000000-0000-0000-0000-000000000002', 'finalizado', now() from _v;
+insert into atendimento_item (id, empresa_id, atendimento_id, pet_id, servico_id, feito)
+select '17000000-0000-0000-0000-000000000002', emp, 'a1000000-0000-0000-0000-000000000002', 'be000000-0000-0000-0000-000000000002',
+       (select id from servico where nome = 'Banho' and empresa_id = emp), true from _v;
+insert into atendimento_item_valor (empresa_id, atendimento_item_id, valor, valor_original)
+select emp, '17000000-0000-0000-0000-000000000002', 50, 50 from _v;
+insert into fatura (id, empresa_id, cliente_id, mes, total, saldo_anterior)
+select 'fa000000-0000-0000-0000-000000000003'::uuid, emp, 'c1000000-0000-0000-0000-000000000002'::uuid, mes_antes, 100, 0 from _v;
+
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000002","session_id":"e0000000-0000-0000-0000-000000000002"}';
+select is(registrar_recebimento(gen_random_uuid(), 'c1000000-0000-0000-0000-000000000002', 50, 'avulso', now(),
+                                'a1000000-0000-0000-0000-000000000002') ->> 'resultado', 'aplicado', 'banho do dia pago avulso');
+select is(saldo_em_aberto('c1000000-0000-0000-0000-000000000002'), 100.00,
+  'quem paga no dia: o avulso do mês não esconde a dívida do mês passado');
+select is(registrar_recebimento(gen_random_uuid(), 'c1000000-0000-0000-0000-000000000002', 100, 'fatura', now()) ->> 'resultado',
+  'aplicado', 'pagar os 100 do mês passado na van não gera "valor diferente"');
 reset role;
 
 select * from finish();
