@@ -1,7 +1,7 @@
 -- T62 · Etapa 4 pensando como atacante: fatura, pagamento, vales, semana de pagamento, mês fechado, caixa e ponto.
 -- Quem ataca: van da empresa A, visitante sem login (anon), admin e van da empresa B, admin desativado e
 -- celular perdido (sessão apagada). Complementa 010 (tabelas), 029/030 (etapa 3 e funções de priv) e 031–048.
--- Os todo() são brechas achadas aqui; viram tarefas no topo da fila (R44, R45, R46).
+-- Os todo() são brechas achadas aqui; viram tarefas no topo da fila (R45, R46). B1 corrigida na R44.
 begin;
 set client_min_messages = warning;
 create extension if not exists pgtap with schema extensions;
@@ -125,7 +125,6 @@ select is(teste.afetadas($$update movimento_caixa set valor = 1 where id = 'dd00
 select is(teste.valor($$select count(*)::text from caixa_van where id = 'cc000000-0000-0000-0000-00000000000a'$$), '0',
   'van 1 não lê o caixa da Van 2');
 
-select todo('B1 (R44): gatilho de prestador_valor responde "semana já paga" antes da RLS', 1);
 select is(teste.tentar($$insert into prestador_valor (prestador_id, valor, vigencia_inicio)
                          values ((select larissa from _v), 1, (select semana_paga from _v) + 1)$$), '42501',
   'van: valor de prestador com semana paga → 42501 (sem dizer se a semana foi paga)');
@@ -191,7 +190,6 @@ select is(teste.erro($$select reabrir_mes('2026-11-01', 'm')$$), '22023: O mês 
 select is(jsonb_array_length(resumo_semana((select semana_paga from _v)) -> 'pessoas'), 0,
   'admin B: semana de pagamento sem ninguém da A');
 
-select todo('B1 (R44): gatilho de prestador_valor responde "semana já paga" antes da RLS', 1);
 select is(teste.tentar($$insert into prestador_valor (prestador_id, valor, vigencia_inicio)
                          values ((select larissa from _v), 1, (select semana_paga from _v) + 1)$$),
           teste.tentar($$insert into prestador_valor (prestador_id, valor, vigencia_inicio)
