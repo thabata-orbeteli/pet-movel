@@ -53,6 +53,20 @@ describe('dinheiro', () => {
     ['80', 80],
     ['0,05', 0.05],
   ])('lê "%s" como %d', (texto, valor) => expect(lerReais(texto)).toBe(valor))
+  it.each([
+    ['19.38', 19.38],
+    ['150.00', 150],
+    ['19,38', 19.38],
+    ['1.234', 1234],
+    ['1.234.567,8', 1234567.8],
+    ['12.5', 12.5],
+  ])('ponto e vírgula: "%s" → %d', (texto, valor) => expect(lerReais(texto)).toBe(valor))
+  it('recusa negativo e formatos ambíguos', () => {
+    expect(lerReais('-10')).toBeNaN()
+    expect(lerReais('-10,00')).toBeNaN()
+    expect(lerReais('1.2.3')).toBeNaN()
+    expect(lerReais('12.345,6.7')).toBeNaN()
+  })
   it('vazio é null e lixo é NaN', () => {
     expect(lerReais('  ')).toBeNull()
     expect(lerReais('abc')).toBeNaN()

@@ -55,11 +55,25 @@ export function formatarReais(valor: number): string {
   return formatoReais.format(valor).replace(/ /g, ' ')
 }
 
-/** "R$ 1.234,56", "1234,5", "80" → número; texto vazio → null; inválido → NaN. */
+/**
+ * "R$ 1.234,56", "1234,5", "80", "19.38" → número; texto vazio → null; inválido ou negativo → NaN.
+ * Com vírgula, a vírgula é o decimal e os pontos são milhar. Sem vírgula, um ponto seguido de
+ * 1 ou 2 dígitos no fim é decimal ("19.38"); pontos em grupos de 3 são milhar ("1.234").
+ */
 export function lerReais(texto: string): number | null {
   const t = texto.replace(/R\$/i, '').replace(/\s/g, '')
   if (!t) return null
-  if (!/^-?[\d.]*(,\d{0,2})?$/.test(t) || !/\d/.test(t)) return NaN
-  const n = Number(t.replace(/\./g, '').replace(',', '.'))
-  return Math.round(n * 100) / 100
+  let normal: string
+  if (t.includes(',')) {
+    if (!/^\d{1,3}(\.\d{3})*,\d{0,2}$|^\d+,\d{0,2}$/.test(t)) return NaN
+    normal = t.replace(/\./g, '').replace(',', '.')
+  } else if (/^\d+\.\d{1,2}$/.test(t)) {
+    normal = t
+  } else if (/^\d{1,3}(\.\d{3})+$|^\d+$/.test(t)) {
+    normal = t.replace(/\./g, '')
+  } else {
+    return NaN
+  }
+  const n = Number(normal)
+  return Number.isFinite(n) ? Math.round(n * 100) / 100 : NaN
 }
