@@ -52,15 +52,25 @@ on conflict (id) do nothing;
 
 ## 4b. Migrar a AGENDA.xlsx (uma vez só)
 
-> **Ainda não rode:** a revisão encontrou que a versão atual duplicaria parte da agenda (tarefas R21 e R22 na fila). Este aviso sai quando elas estiverem feitas.
+> Antes de rodar, confirme com o Carlos a decisão D-020 (cliente verde que alterna de van) em `docs/decisoes-pendentes.md`.
 
-No seu computador, com Python 3 instalado, na pasta do repositório:
+No seu computador, com Python 3 instalado, na pasta do repositório. São duas passadas, porque o texto da célula muda entre as semanas (horário, número de pets, abreviações) e só vocês sabem quando dois textos são o mesmo cliente.
 
 1. Copie a planilha para `dados/AGENDA.xlsx` (a pasta `dados/` nunca vai para o GitHub).
 2. `pip install -r scripts/requirements.txt`
-3. `python3 scripts/migrar_agenda.py dados/AGENDA.xlsx --inicio AAAA-MM-DD` (a segunda-feira em que a agenda nova começa a valer).
-4. Abra `dados/saida/conferencia_agenda.csv` e confira os casos listados (mensais e avulsos entram à mão).
-5. No Supabase, **SQL Editor**: cole `dados/saida/migracao_agenda.sql` e clique **Run**. Os clientes entram marcados "completar endereço" e os pets como "Pet 1", "Pet 2"… para acertar na ficha.
+3. **Primeira passada:** `python3 scripts/migrar_agenda.py dados/AGENDA.xlsx`. Gera `dados/saida/mapa_agenda.csv` e `dados/saida/conferencia_agenda.csv` (ainda não gera o SQL).
+4. Abra o **mapa** no Excel com o Carlos. Uma linha por texto da planilha:
+   - **cliente**: o nome que vai para o cadastro. Textos com **o mesmo nome** nessa coluna viram **um cliente só** (o script já juntou os que ficam iguais sem horário e sem número de pets; a coluna "observacao" mostra quais). Se dois textos juntados forem pessoas diferentes, mude o nome de um deles. Deixe em branco para tirar o texto da migração.
+   - **pets**: quantidade de pets. Veio do "(n)" ou de um número solto de um algarismo (ex.: "ANA TABOÃO 2" → 2); confira quando a observação disser "número solto".
+   - **restricao_horario**: o horário que saiu do texto (ex.: "a partir das 10h", "até 11 pronto"). Vai para a ficha do cliente; pode reescrever.
+   - **mesmo_cliente_que**: sugestões de textos parecidos (ex.: "Marise Usa" e "Marise Usa Ou Sabado"). Se for o mesmo cliente, escreva o mesmo nome na coluna **cliente** das duas linhas.
+   - **onde**: dia, van e semanas em que o texto aparece (só para ajudar). Não mexa na coluna **texto**.
+   Salve como CSV (pode ser o "CSV (separado por vírgulas)" do Excel).
+5. **Segunda passada:** `python3 scripts/migrar_agenda.py dados/AGENDA.xlsx --mapa dados/saida/mapa_agenda.csv --inicio AAAA-MM-DD` (a segunda-feira em que a agenda nova começa a valer). Gera `dados/saida/migracao_agenda.sql` e a conferência final.
+6. Abra `dados/saida/conferencia_agenda.csv`. Se aparecer "cliente em duas vans no mesmo dia", volte ao passo 4 (provavelmente dois textos foram juntados por engano ou falta juntar um terceiro) e rode a segunda passada de novo. Mensais e avulsos (outras cores) entram à mão.
+7. No Supabase, **SQL Editor**: cole `dados/saida/migracao_agenda.sql` e clique **Run**. Os clientes entram marcados "completar endereço" e os pets como "Pet 1", "Pet 2"… para acertar na ficha.
+
+Rodar a primeira passada de novo não apaga o mapa editado: o script recusa. Para começar do zero, renomeie o mapa antigo.
 
 ## 4c. Importar os WhatsApps da agenda do celular (depois do 4b)
 

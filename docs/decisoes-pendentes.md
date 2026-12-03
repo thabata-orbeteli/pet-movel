@@ -6,6 +6,14 @@ Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. 
 
 ## Nível A
 
+## D-021 · A · 2026-12-03 · R22 Mapa da AGENDA (texto → cliente)
+Dúvida: na planilha real o texto da célula do mesmo cliente muda entre as semanas ("LIFE T4 274 13:30 / 15:30" e "LIFE T4 274 14:30 / 15:30"; "F344 1" e "F344 4"; "JD STELLA 1" e "JD STELLA 2") e cada texto virava um cliente. Também não estava claro o que é o número solto no fim.
+Escolhi: a migração passa a ter duas passadas. A primeira gera `mapa_agenda.csv` (texto → cliente, nº de pets, restrição de horário, sugestões de "mesmo cliente que…") para você e o Carlos editarem; só a segunda, com `--mapa`, gera o SQL. Na sugestão: horários saem do nome para a restrição de horário do cliente; número solto de 1 algarismo (não colado a uma letra de bloco) é nº de pets; números de 2 ou mais algarismos ficam no nome (apartamento). Textos que ficam iguais depois disso já vêm com o mesmo cliente (juntados) e aparecem na conferência; parecidos (mesmo apartamento, ou um nome contido no outro) aparecem como sugestão, sem juntar. Na planilha real: 128 textos → 123 clientes sugeridos; 5 pares juntados (Cerâmica N14, F344, I 378, Jd Stella, Life T4 274). Cliente que, depois de juntar, cai em duas vans no mesmo dia vai para a conferência (aconteceu com "Cerâmica N14" na quinta: falta juntar "N14 1" no mapa).
+Alternativa: juntar automaticamente também os parecidos; ou tratar o número solto como parte do nome.
+Se estiver errado: é só editar o mapa antes de rodar; a regra de sugestão está em `sugerir` e `parecidos` em scripts/migrar_agenda.py. "Jd Stella 1/2" (terça, Van 1 A+C e Van 3 B+D) pode ser duas clientes diferentes do Jardim Stella: conferir com o Carlos.
+Arquivos: scripts/migrar_agenda.py, scripts/amostras/gerar_agenda_amostra.py, scripts/testes/test_migrar_agenda.py, docs/publicacao.md (4b)
+Situação: aguardando Thábata
+
 ## D-020 · A · 2026-12-03 · R21 Verde que alterna de van na AGENDA
 Dúvida: na planilha real, muitos clientes verdes (semanais) aparecem numa van nas semanas A e C e em outra van nas semanas B e D (ex.: Van 1 ⇄ Van 3 no mesmo dia). A primeira versão do script os tratava como semanais nas duas vans, o que duplicaria cerca de um terço da agenda.
 Escolhi: verde que aparece só em A+C ou só em B+D vira uma posição quinzenal daquela van; o cliente fica com duas posições quinzenais (uma em cada van), o que reproduz exatamente a planilha. Semanal só quando aparece nas 4 semanas na mesma van e dia.
@@ -56,6 +64,14 @@ Arquivos: supabase/migrations/20261202000004_decisoes_0212.sql, supabase/tests/d
 Situação: aguardando Thábata
 
 ## Nível B
+
+## D-022 · B · 2026-12-03 · R22 Primeira passada não gera SQL nem sobrescreve o mapa
+Dúvida: sem o mapa, gerar um SQL provisório ou não; e o que fazer se o mapa já existe.
+Escolhi: sem `--mapa` o script só gera o mapa e a conferência (para ninguém rodar no Supabase a versão que duplica clientes) e se recusa a sobrescrever um `mapa_agenda.csv` existente (pode ter edições). O mapa lido aceita `;` ou `,` e o arquivo salvo de novo pelo Excel. Texto da planilha que não está no mapa entra pela sugestão e vai para a conferência; "cliente" em branco tira o texto da migração.
+Alternativa: gerar também um SQL provisório com a sugestão.
+Se estiver errado: mudança pequena em `main` de scripts/migrar_agenda.py.
+Arquivos: scripts/migrar_agenda.py
+Situação: aguardando Thábata
 
 ## D-019 · B · 2026-12-03 · T17 Importação dos contatos do celular
 Dúvida: como casar os nomes salvos no celular com os clientes, e o que fazer na dúvida.

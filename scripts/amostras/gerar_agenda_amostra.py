@@ -16,6 +16,17 @@ CELULAS = [
     ("ABCD", 6, 3, 7, "ETA O'NEIL", VERDE),            # apóstrofo no nome
     ("AC", 5, 1, 5, "TETA ALTERNA", VERDE),            # semanal que alterna de van:
     ("BD", 5, 3, 6, "TETA ALTERNA", VERDE),            #   Van 1 em A+C, Van 3 em B+D
+    # Formato real: o texto muda entre as semanas, horário e nº de pets no meio do nome
+    ("AC", 4, 2, 5, "IOTA T4 274 13:30 / 15:30", VERDE),  # mesmo cliente, horário diferente
+    ("BD", 4, 2, 5, "IOTA T4 274 14:30 / 15:30", VERDE),  #   em A+C e em B+D: semanal
+    ("AC", 4, 3, 5, "KAPA TABOÃO 2", AZUL),             # número solto = 2 pets
+    ("ABCD", 6, 1, 5, "LAMBDA A PARTIR DAS 10H", VERDE),  # restrição de horário
+    ("AC", 1, 2, 5, "MU USA", VERDE),                  # parecidos: o mapa decide se é o mesmo
+    ("BD", 1, 2, 5, "MU USA OU SABADO", VERDE),
+    ("A", 2, 1, 5, "NU CASA 242", AZUL),               # só maiúsculas mudam: mesmo texto
+    ("C", 2, 1, 5, "NU casa 242", AZUL),
+    ("AC", 5, 2, 5, "OMICRON 1", VERDE),               # mesmo nome sugerido em duas vans no mesmo
+    ("AC", 5, 3, 7, "OMICRON 2", VERDE),               #   dia: são dois clientes (o mapa separa)
 ]
 
 
