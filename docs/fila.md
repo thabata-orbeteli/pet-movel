@@ -32,7 +32,7 @@ Status: `pendente` · `em andamento AAAA-MM-DD HH:MM` · `feita` · `bloqueada: 
 | R25 | feita | T14 | Opus | **Média:** trocar gravações em vários passos pelo navegador (`criarAvulso`, `encaixarUmaVez`, `encaixarFixo`, `salvarEscala`) por funções do banco numa transação (`criar_atendimento`, `encaixar_pedido`, `salvar_escala`) e check em `pedido_encaixe` (encaixado ⇔ tem atendimento ou recorrência) | pgTAP das três funções, incluindo falha no meio sem nada gravado; front sem o "desfazer" |
 | R26 | feita | T12 | Opus | **Média:** `projetar_agenda` dá resultados diferentes projetando junto ou separado quando o cliente tem duas posições no mesmo dia. Uma regra só (sugestão: um atendimento por cliente, dia e van, com os itens das duas); registrar decisão | pgTAP: mesmo resultado junto ou separado; rodar de novo não duplica nem perde itens |
 | R27 | feita | R22, T17 | Sonnet | **Média (dados reais):** `importar_contatos.py`: nome do contato = nome salvo no celular sem palavras de endereço e pet (o nome do cliente migrado é o texto da célula); casar também pelas palavras do nome do cliente migrado | Testes com amostra no formato real; lembrete da amostra sai com nome de pessoa |
-| R28 | pendente | T15 | Sonnet | **Baixa:** "Lembretes de amanhã" aberto no sábado abre o próximo dia com atendimento (até 3 dias à frente) | Teste: sábado abre a segunda |
+| R28 | em andamento 2026-12-03 02:41 | T15 | Sonnet | **Baixa:** "Lembretes de amanhã" aberto no sábado abre o próximo dia com atendimento (até 3 dias à frente) | Teste: sábado abre a segunda |
 
 ## Etapa 1 — base e cadastros (até 6/12)
 
