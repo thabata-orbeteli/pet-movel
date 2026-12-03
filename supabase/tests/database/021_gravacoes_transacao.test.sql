@@ -127,8 +127,8 @@ select salvar_escala((select dia from _v), (select van1 from _v), 'banho', 'f000
 select is((select array_agg((p.nome, v.nome, e.confirmado_em is null)::text order by p.nome)
            from escala e join prestador p on p.id = e.prestador_id join van v on v.id = e.van_id
            where e.data = (select dia from _v))::text,
-          '{"(Angélica,\"Van 1\",t)","(Leonardo,\"Van 2\",t)","(Rubens,\"Van 1\",f)"}',
-          'a pessoa sai da outra van; trocar apaga a confirmação; quem ficou mantém');
+          '{"(Angélica,\"Van 1\",t)","(Leonardo,\"Van 2\",t)","(Rubens,\"Van 1\",t)"}',
+          'a pessoa sai da outra van; trocar apaga a confirmação; a van inteira perde a confirmação (T20)');
 
 -- motorista no lugar de banho vira banhista; tirar a pessoa
 select salvar_escala((select dia from _v), (select van2 from _v), 'banho', 'f0000000-0000-0000-0000-000000000001');

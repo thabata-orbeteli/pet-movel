@@ -6,6 +6,14 @@ Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. 
 
 ## Nível A
 
+## D-030 · A · 2026-12-03 · T20 Confirmação da escala pela van
+Dúvida: regras não descritas da confirmação da escala.
+Escolhi: o celular manda sempre a lista de quem viu na escala. "Confere" só confirma se a lista ainda for a da escala; se o Carlos trocou alguém enquanto a van estava sem sinal, a resposta é "mudou" e a tela pergunta de novo. "Está diferente" aceita 1 ou 2 pessoas cadastradas e ativas, não muda a escala e cria um aviso para o Carlos ("Van 1 em 03/12: na van estão Angélica e Leonardo; na escala, Larissa e Leonardo."); se a lista for igual à escala, vale como confirmação. O mesmo aviso não se repete no mesmo dia (nem depois de marcado como visto). Van sem ninguém na escala que toca "Confere" gera aviso em vez de confirmar. Só no próprio dia. Qualquer troca de pessoa feita pelo Carlos desfaz a confirmação da van inteira (antes, só da linha trocada). O limite de 1 motorista e 1 pessoa de banho e tosa por van e dia é um gatilho (não índice único), para a publicação não falhar nem apagar nada se o banco online já tiver duplicados antigos; a mensagem sai em português. Revisado por outro modelo; os achados foram corrigidos.
+Alternativa: aceitar 3 pessoas no "Está diferente" (ajudante); permitir confirmar o dia anterior (fila que só reenvia no dia seguinte).
+Se estiver errado: migration nova pequena; nenhuma tela da van usa ainda (T31).
+Arquivos: supabase/migrations/20261203000024_escala_confirmar.sql, supabase/tests/database/024_escala_confirmar.test.sql, supabase/tests/database/021_gravacoes_transacao.test.sql
+Situação: aguardando Thábata
+
 ## D-028 · A · 2026-12-03 · T19 Estrutura da van no banco
 Dúvida: detalhes não descritos da estrutura da etapa 3.
 Escolhi: alerta de espera padrão 10 minutos (1 a 120). "Plano alterado pelo Carlos" (`plano_alterado_em`) = admin muda data, van, situação ou pets/serviços de um atendimento que já existia; não contam reordenar, janela, a projeção da agenda, o avulso recém-criado e os toques da van (mesmo se o admin usar as funções da van). Eventos da van guardam o id gerado no celular (reenvio não duplica) e o resultado (aplicado, repetido, conflito). Avisos guardam tipo, atendimento, van e dia, texto e quem resolveu; se o dia some da projeção, o aviso fica (sem o atendimento). A projeção nunca apaga nem muda um dia que tem registro da van. A van passa a ler todos os pets ativos dos clientes dela (para "+ Fiz outro serviço"); da equipe, só id e nome. Paradas: atendimentos seguidos no mesmo condomínio; casa é sempre parada sozinha; cancelado não separa. Revisado por outro modelo; os achados foram corrigidos.
