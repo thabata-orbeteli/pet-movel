@@ -118,6 +118,18 @@ Situação: aguardando Thábata
 
 ## Nível B
 
+## D-107 · B · 2026-12-03 · T74 Relatórios: números do mês e procedimentos
+Dúvida: como contar cada número que o requisito só nomeia.
+Escolhi:
+1. Tudo conta só atendimentos **finalizados** do mês (pela data); cancelado e serviço desmarcado ficam fora.
+2. **Pets atendidos** somam por atendimento: o mesmo pet atendido em 4 dias conta 4. **Clientes ativos** = clientes com ao menos um finalizado no mês. **Média por cliente** = faturamento ÷ clientes ativos.
+3. **Procedimentos:** um por pet e serviço em cada atendimento; o detalhe por porte usa o porte do cadastro de hoje.
+4. **Em aberto** = o "a cobrar" do Fechamento (dívida acumulada, regra da R49), calculado hoje: o de dezembro já inclui novembro se ainda devido, e o "mês anterior" é o saldo de hoje das faturas dele, não o do fim daquele mês. Mês sem faturas geradas devolve vazio ("—"), não 0. A tela da T77 precisa explicar isso na legenda.
+Alternativa: pets distintos no mês; em aberto só do que foi faturado no próprio mês; guardar o em aberto ao fechar o mês.
+Se estiver errado: só `priv.numeros_mes` / `public.relatorio_procedimentos`.
+Arquivos: supabase/migrations/20261203000074_relatorio_geral.sql, supabase/tests/database/071_relatorio_geral.test.sql
+Situação: aguardando Thábata
+
 ## D-105 · B · 2026-12-03 · R67 Texto da cobrança
 Dúvida: casos que o modelo da cobrança não mostra.
 Escolhi:
