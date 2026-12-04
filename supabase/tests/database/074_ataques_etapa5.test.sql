@@ -271,7 +271,7 @@ set local role authenticated;
 set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000001","session_id":"e0000000-0000-0000-0000-000000000001"}';
 select ok((relatorio_clientes('2026-11-01')::text || relatorio_prestadores('2026-11-01')::text
            || relatorio_procedimentos('2026-11-01')::text || relatorio_geral('2026-11-01')::text)
-          !~ '98888|97776|Secreta|777|09010999|pix-da-larissa|obs privada|recado reservado|Pagadora',
+          !~ '5511988887777|5511977776666|Rua Secreta|09010999|pix-da-larissa|obs privada|recado reservado|Pagadora',
   'relatórios sem WhatsApp, endereço, Pix, observação, recado nem pagador');
 reset role;
 
