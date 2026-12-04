@@ -12,7 +12,7 @@ const d = vi.mocked(dados)
 const fat = (x: Partial<dados.FaturaCobranca> & { id: string; cliente: string }): dados.FaturaCobranca => ({
   clienteId: x.id, mes: '2026-11-01', emAberto: 300, bloqueada: false, semPreco: 0, enviada: false, reenviar: false,
   pagador: { nome: `${x.cliente} Souza`, whatsapp: '+5511988881234' }, total: 300, saldoAnterior: 0, token: `tok${x.id}`,
-  dias: [{ data: '2026-11-03', pets: [{ pet: 'Thor', servicos: ['Banho'] }] }], ...x,
+  dias: [{ data: '2026-11-03', pets: [{ pet: 'Thor', servicos: ['Banho'], valor: 60 }] }], ...x,
 })
 const base = (): dados.DadosCobranca => ({
   chavePix: '19780608000104',
@@ -37,7 +37,7 @@ describe('Enviar cobranças', () => {
     expect(screen.getByText('Paula · reenviar (mudou depois de enviada)')).toBeInTheDocument()
     const texto = screen.getByRole('textbox') as HTMLTextAreaElement
     await waitFor(() => expect(texto.value).not.toBe(''))
-    expect(texto.value).toMatch(/^Boa tarde, Paula! Segue o fechamento de NOVEMBRO:/)
+    expect(texto.value).toMatch(/^Olá, Paula!\n\*Fechamento de Novembro\*\n\n- 03\/11 - Thor \(banho\) - R\$ 60,00/)
     expect(texto.value).toContain('Saldo de outubro: R$ 20,00')
     expect(texto.value).toContain('Total: R$ 360,00')
     expect(texto.value).toContain('/f/tokf5')

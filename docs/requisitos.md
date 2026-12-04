@@ -131,6 +131,60 @@ Substituir a planilha de agenda, o papel do caixa, o Pet Control e as planilhas 
 - **Pagamentos:** cada fatura pode ter vários. Pagamento parcial deixa saldo, que passa para a fatura do mês seguinte e aparece na mensagem e na página.
 - **Envio:** "Enviar cobranças" lista **só faturas com saldo em aberto** e abre o WhatsApp do contato pagador principal, um por vez, com o texto pronto. O Carlos toca em "Enviei · próxima".
 
+> Olá, {primeiro nome}!
+> *Fechamento de {Mês}*
+>
+> - {dd/mm} - {pet} ({serviço} com {outros serviços}) - R$ {valor} (sem preço: "a confirmar")
+>
+> Saldo de {mês anterior}: R$ {saldo} (ou "Crédito de {mês anterior}", quando houver)
+>
+> Total: R$ {total}
+>
+> PIX - CNPJ: 19780608000104
+> Detalhes e Pix copia e cola: {link da fatura}
+>
+> Por gentileza, caso seja transferência via PIX, enviar comprovante.
+>
+> Grato,
+> *Studio Pet Móvel*
+
+## App da van
+
+- **Lista do dia em ordem.** Para cada atendimento: endereço que abre no Waze ou Maps; janela e restrição; recado do endereço; nome de quem leva e busca o pet (sem telefone); observações de cada pet; serviços a fazer.
+- **Toques do atendimento:** um botão só, sempre no mesmo lugar, que muda de nome: "No local" → "Iniciado" → "Finalizado" → "Entregue". Cada toque grava a hora. "Finalizado" (serviço feito) é obrigatório; os outros são opcionais: a equipe pode pular, sem aviso e sem correção do Carlos.
+- **Avisar o Carlos:** botão separado, que aparece nas duas esperas: depois do "No local" (cliente não trouxe o pet) e depois do "Finalizado" (cliente não veio buscar). Acende o alerta no painel do Carlos com o motivo; a equipe continua podendo ligar para ele.
+- **Finalizar é obrigatório:** o toque "Finalizado" fecha o atendimento, manda para a cobrança e grava a hora.
+- **Parada:** atendimentos seguidos na lista, da mesma van e dia, com o mesmo condomínio cadastrado, formam uma parada. "No local" é tocado uma vez e vale para todos; "Iniciado", "Finalizado" e "Entregue" são por cliente. Se a van sair e voltar ao condomínio mais tarde, é outra parada. Casas sem condomínio não são agrupadas.
+- **Ao finalizar:** a equipe confirma os serviços feitos; pode adicionar um serviço feito a mais (entra na fatura); marca G quando o cão for muito grande; pode deixar um recado para o Carlos e marcá-lo como problema com o botão "Problema" (um toque).
+- **Atendimento finalizado** sempre gera cobrança e entra na fatura do mês do cliente.
+- **Avulso que paga no dia:** ao finalizar, a van vê o total a cobrar, sem o preço de cada serviço, e registra no caixa o que recebeu.
+- **Sem sinal:** a lista do dia fica guardada no celular. As ações ficam guardadas com a hora do celular e são enviadas quando a conexão volta.
+- **Van e Carlos ao mesmo tempo:** a van registra só o que aconteceu; o Carlos mexe só no plano. O que a van registrou nunca é descartado. Se os dois se cruzarem, o registro é aplicado e o Carlos recebe um aviso para conferir. Uma ação antiga da van não desfaz uma correção mais nova do Carlos.
+- **Esqueceu de finalizar:** o Carlos finaliza depois, com registro. Horas que faltam não são corrigidas.
+
+## Preços
+
+- **Preço por pet.** A fatura soma os pets do cliente.
+- **Tabela:** serviço × espécie × porte (P, M, G). Serviços: banho (já inclui a tosa higiênica), tosa da raça, hidratação, trimming, stripping.
+- **Novos serviços:** o Carlos cria serviços na tela de preços, com preço por espécie e porte e, se quiser, uma comissão ligada. Serviço que não é mais usado é desativado, sem perder o histórico.
+- **Raças:** cada raça tem espécie e porte-padrão. Uma raça pode ter preço exclusivo para um serviço.
+- **Preço próprio do cliente:** por serviço, para todos os pets dele ou para um pet específico. Sem vigência: mudar vale para o que ainda não foi finalizado.
+- **Ordem do preço:** preço do pet → preço do cliente → preço exclusivo da raça → tabela por espécie e porte.
+- **Antes de finalizar:** planejamento, ficha e fechamento mostram o valor previsto pelo preço vigente na data.
+- **Valor gravado:** ao finalizar, o valor fica gravado no atendimento. Reajuste depois não muda o passado.
+- **Reajuste:** cria uma tabela nova com data de início (percentual para todos ou valor por serviço), aplicada à tabela e aos preços de raça; preços próprios não mudam sozinhos, e o sistema lista quais ficam de fora.
+- **Ajuste pontual:** o Carlos pode ajustar o valor de um atendimento, com registro; o atendimento fica marcado como "ajustado".
+
+## Cobrança e fatura
+
+- **Período da fatura: mês do calendário** (dia 1 ao último dia), pelos atendimentos finalizados no mês. O Carlos cobra a partir do dia 1 do mês seguinte.
+- **Plano:** a maioria paga ao Carlos (Pix com comprovante). Poucos pagam em dinheiro na van; a equipe pode registrar, ou o Carlos dá baixa depois.
+- **Quem paga no dia** fica com a fatura zerada.
+- **Fechamento do mês:** total a cobrar, faturas por situação e pendências. Um atendimento agendado ou em andamento bloqueia a fatura daquele cliente até ser conferido.
+- **Situações da fatura:** pronta, enviada, paga parcial, paga a conferir, paga.
+- **Pagamentos:** cada fatura pode ter vários. Pagamento parcial deixa saldo, que passa para a fatura do mês seguinte e aparece na mensagem e na página.
+- **Envio:** "Enviar cobranças" lista **só faturas com saldo em aberto** e abre o WhatsApp do contato pagador principal, um por vez, com o texto pronto. O Carlos toca em "Enviei · próxima".
+
 > Boa tarde, {nome}! Segue o fechamento de {MÊS}:
 >
 > {data} · {pet} ({serviços}) · …

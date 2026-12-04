@@ -102,6 +102,16 @@ Situação: aguardando Thábata
 
 ## Nível B
 
+## D-105 · B · 2026-12-03 · R67 Texto da cobrança
+Dúvida: casos que o modelo da cobrança não mostra.
+Escolhi:
+1. Valor da linha = soma dos serviços feitos daquele pet naquele dia; se um deles não tem preço, a linha inteira sai "a confirmar".
+2. "Tosa higiênica" vira "higiênica" quando vem depois do "com" ("banho com higiênica"); sozinha continua "tosa higiênica". Os outros serviços saem com o nome do cadastro em minúsculas.
+3. Dois atendimentos do mesmo pet no mesmo dia saem em duas linhas.
+Se estiver errado: só `web/src/lib/cobranca.ts` (e o carregamento em `web/src/dados/cobranca.ts`).
+Arquivos: web/src/lib/cobranca.ts, web/src/dados/cobranca.ts, docs/requisitos.md
+Situação: aguardando Thábata
+
 ## D-104 · B · 2026-12-03 · R66 Extrato simples
 Dúvida: casos que o modelo do extrato não mostra.
 Escolhi:

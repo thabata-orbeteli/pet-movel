@@ -1,29 +1,34 @@
 import { describe, expect, it } from 'vitest'
-import { filaDeEnvio, linkWhatsApp, textoCobranca, type FaturaParaEnvio } from './cobranca'
+import { filaDeEnvio, linkWhatsApp, servicosTexto, textoCobranca, type FaturaParaEnvio } from './cobranca'
 
 const base = {
   nome: 'Priscila', mes: '2026-11-01',
   dias: [
-    { data: '2026-11-03', pets: [{ pet: 'Thor', servicos: ['Banho'] }, { pet: 'Lulu', servicos: ['Banho', 'Tosa higiênica'] }] },
-    { data: '2026-11-17', pets: [{ pet: 'Thor', servicos: ['Banho'] }] },
+    { data: '2026-11-03', pets: [{ pet: 'Thor', servicos: ['Banho'], valor: 60 }, { pet: 'Lulu', servicos: ['Banho', 'Tosa higiênica'], valor: 70 }] },
+    { data: '2026-11-17', pets: [{ pet: 'Thor', servicos: ['Banho', 'Hidratação', 'Tosa higiênica'], valor: null }] },
   ],
   saldoAnterior: 40, emAberto: 340, chavePix: '19780608000104', link: 'https://app.exemplo/f/abc',
 }
 
 describe('texto da cobrança', () => {
-  it('igual ao do requisito', () => {
+  it('modelo da Thábata (R67): uma linha por pet e dia com o valor', () => {
     expect(textoCobranca(base)).toBe(
-      'Boa tarde, Priscila! Segue o fechamento de NOVEMBRO:\n\n' +
-      '03/11 · Thor (banho) · Lulu (banho, tosa higiênica)\n' +
-      '17/11 · Thor (banho)\n\n' +
+      'Olá, Priscila!\n*Fechamento de Novembro*\n\n' +
+      '- 03/11 - Thor (banho) - R$ 60,00\n' +
+      '- 03/11 - Lulu (banho com higiênica) - R$ 70,00\n' +
+      '- 17/11 - Thor (banho com hidratação, higiênica) - a confirmar\n\n' +
       'Saldo de outubro: R$ 40,00\n\n' +
       'Total: R$ 340,00\n\n' +
       'PIX - CNPJ: 19780608000104\n' +
       'Detalhes e Pix copia e cola: https://app.exemplo/f/abc\n\n' +
       'Por gentileza, caso seja transferência via PIX, enviar comprovante.\n\n' +
-      'Grato\n' +
-      'STUDIO PET MÓVEL - Carlos',
+      'Grato,\n' +
+      '*Studio Pet Móvel*',
     )
+  })
+  it('serviços: o primeiro e os outros com "com"', () => {
+    expect(servicosTexto(['Tosa higiênica'])).toBe('tosa higiênica')
+    expect(servicosTexto(['Banho', 'Tosa da raça'])).toBe('banho com tosa da raça')
   })
   it('sem saldo anterior a linha some; crédito aparece como crédito', () => {
     expect(textoCobranca({ ...base, saldoAnterior: 0 })).not.toContain('Saldo de')

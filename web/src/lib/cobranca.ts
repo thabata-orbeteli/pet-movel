@@ -7,7 +7,8 @@
 import { formatarReais } from './formatos'
 import { rotuloMes, somarMeses } from './fechamento'
 
-export type DiaCobranca = { data: string; pets: { pet: string; servicos: string[] }[] }
+/** valor: soma dos serviços do pet no dia; nulo = algum serviço sem preço ("a confirmar") */
+export type DiaCobranca = { data: string; pets: { pet: string; servicos: string[]; valor: number | null }[] }
 export type DadosTexto = {
   nome: string
   mes: string
@@ -22,21 +23,32 @@ export type DadosTexto = {
 const valor = (v: number) => formatarReais(v).replace(/^R\$\s/, '')
 const ddmm = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`
 
+/** "banho com higiênica, hidratação": o primeiro serviço e os outros com "com" e vírgula (R67) */
+export function servicosTexto(servicos: string[]): string {
+  const [primeiro, ...resto] = servicos.map((x) => x.toLowerCase())
+  if (!primeiro) return ''
+  const outros = resto.map((x) => x.replace(/^tosa higiênica$/, 'higiênica'))
+  return outros.length ? `${primeiro} com ${outros.join(', ')}` : primeiro
+}
+
+/**
+ * Texto da cobrança (R67, D-070): "Olá, {nome}!" / "*Fechamento de Novembro*" / uma linha por pet e dia com o
+ * valor ("a confirmar" sem preço) / saldo ou crédito do mês anterior / total / Pix / comprovante / assinatura.
+ */
 export function textoCobranca(d: DadosTexto): string {
   const mes = rotuloMes(d.mes).split(' ')[0]
+  const Mes = mes.charAt(0).toUpperCase() + mes.slice(1)
   const anterior = rotuloMes(somarMeses(d.mes, -1)).split(' ')[0]
-  const linhas = d.dias.map((x) => `${ddmm(x.data)} · ${x.pets.map((p) => `${p.pet} (${p.servicos.map((s) => s.toLowerCase()).join(', ')})`).join(' · ')}`)
-  const partes = [
-    `Boa tarde, ${d.nome}! Segue o fechamento de ${mes.toUpperCase()}:`,
-    linhas.join('\n'),
-  ]
+  const linhas = d.dias.flatMap((x) => x.pets.map((p) =>
+    `- ${ddmm(x.data)} - ${p.pet} (${servicosTexto(p.servicos)}) - ${p.valor === null ? 'a confirmar' : `R$ ${valor(p.valor)}`}`))
+  const partes = [`Olá, ${d.nome}!\n*Fechamento de ${Mes}*`, linhas.join('\n')]
   if (d.saldoAnterior > 0) partes.push(`Saldo de ${anterior}: R$ ${valor(d.saldoAnterior)}`)
   if (d.saldoAnterior < 0) partes.push(`Crédito de ${anterior}: R$ ${valor(-d.saldoAnterior)}`)
   partes.push(
     `Total: R$ ${valor(d.emAberto)}`,
     `PIX - CNPJ: ${d.chavePix}\nDetalhes e Pix copia e cola: ${d.link}`,
     'Por gentileza, caso seja transferência via PIX, enviar comprovante.',
-    'Grato\nSTUDIO PET MÓVEL - Carlos',
+    'Grato,\n*Studio Pet Móvel*',
   )
   return partes.filter((p) => p !== '').join('\n\n')
 }

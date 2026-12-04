@@ -26,7 +26,7 @@ type LinhaFatura = {
   enviada_em: string | null; reenviar: boolean; token: string
   cliente: { nome: string; contato: { nome: string; whatsapp: string; principal_paga: boolean }[] } | null
 }
-type LinhaAtend = { data: string; cliente_id: string; ordem: number; itens: { feito: boolean | null; pet: { nome: string } | null; servico: { nome: string } | null }[] }
+type LinhaAtend = { data: string; cliente_id: string; ordem: number; itens: { feito: boolean | null; pet: { nome: string } | null; servico: { nome: string } | null; valor: { valor: number | null } | null }[] }
 
 /**
  * Faturas do mês para cobrar. Em aberto pela dívida acumulada, calculado no banco (`em_aberto_faturas`, R49),
@@ -38,7 +38,7 @@ export async function carregarCobranca(mes: string): Promise<DadosCobranca> {
     buscarTudo((de, ate) => b.from('fatura')
       .select('id, cliente_id, mes, total, saldo_anterior, bloqueada, sem_preco, enviada_em, reenviar, token, cliente!fatura_cliente_id_fkey(nome, contato!contato_cliente_id_fkey(nome, whatsapp, principal_paga))')
       .eq('mes', mes).order('id').range(de, ate)),
-    buscarTudo((de, ate) => b.from('atendimento').select('data, cliente_id, ordem, itens:atendimento_item!atendimento_item_atendimento_id_fkey(feito, pet!atendimento_item_pet_id_fkey(nome), servico!atendimento_item_servico_id_fkey(nome))')
+    buscarTudo((de, ate) => b.from('atendimento').select('data, cliente_id, ordem, itens:atendimento_item!atendimento_item_atendimento_id_fkey(feito, pet!atendimento_item_pet_id_fkey(nome), servico!atendimento_item_servico_id_fkey(nome), valor:atendimento_item_valor(valor))')
       .eq('situacao', 'finalizado').gte('data', mes).lt('data', somarMeses(mes, 1)).order('data').order('ordem').order('id').range(de, ate)),
     b.from('empresa').select('chave_pix').limit(1).maybeSingle(),
   ])
@@ -49,15 +49,20 @@ export async function carregarCobranca(mes: string): Promise<DadosCobranca> {
 
   const dias = new Map<string, DiaCobranca[]>()
   for (const a of ok(at) as unknown as LinhaAtend[]) {
-    const pets = new Map<string, string[]>()
+    const pets = new Map<string, { servicos: string[]; centavos: number | null }>()
     for (const i of a.itens) {
       if (i.feito === false || !i.pet || !i.servico) continue
-      pets.set(i.pet.nome, [...(pets.get(i.pet.nome) ?? []), i.servico.nome])
+      const p = pets.get(i.pet.nome) ?? { servicos: [], centavos: 0 }
+      const v = i.valor?.valor
+      p.servicos.push(i.servico.nome)
+      // sem preço gravado: o pet fica "a confirmar"
+      p.centavos = p.centavos === null || v === null || v === undefined ? null : p.centavos + Math.round(Number(v) * 100)
+      pets.set(i.pet.nome, p)
     }
     if (pets.size === 0) continue
     const lista = dias.get(a.cliente_id) ?? []
     const mesmoDia = lista.find((d) => d.data === a.data)
-    const novos = [...pets].map(([pet, servicos]) => ({ pet, servicos }))
+    const novos = [...pets].map(([pet, p]) => ({ pet, servicos: p.servicos, valor: p.centavos === null ? null : p.centavos / 100 }))
     if (mesmoDia) mesmoDia.pets.push(...novos)
     else lista.push({ data: a.data, pets: novos })
     dias.set(a.cliente_id, lista)
