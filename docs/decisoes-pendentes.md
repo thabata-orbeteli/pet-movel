@@ -6,6 +6,19 @@ Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. 
 
 ## Nível A
 
+## D-106 · A · 2026-12-03 · R68 Trocar de van sem limite
+Dúvida: detalhes da troca de van de atendimento já começado ou finalizado que a resposta da D-034 não diz.
+Escolhi:
+1. **Motivo obrigatório só no finalizado.** "No local" e "Iniciado" trocam de van arrastando, como o agendado, sem motivo (a troca fica na auditoria).
+2. **Finalizado não se arrasta:** troca em "Mais › Trocar de van", escolhendo a van e escrevendo o motivo; vai para o fim da lista da van nova. Arrastar um finalizado para outra van mostra o recado para usar o "Mais". Finalizado continua sem reordenar na mesma van.
+3. O motivo vai para o registro de correções do atendimento (só o Carlos vê), como "Trocou de van (Van 1 → Van 2): van quebrou".
+4. Comissões automáticas refeitas pela escala da van nova (cadastro de hoje, como na R35); as definidas à mão ficam. Se a semana já foi paga, a diferença vira acerto na semana em aberto.
+5. A função `mover_atendimento` passou a rodar com as permissões do banco (security definer), só para o admin e sempre filtrando a empresa, para travar as duas vans na mesma ordem da finalização e refazer as comissões.
+Alternativa: pedir motivo também para "No local"/"Iniciado"; deixar arrastar o finalizado e pedir o motivo numa janela.
+Se estiver errado: migration nova em `public.mover_atendimento` e ajuste no card do planejamento.
+Arquivos: supabase/migrations/20261203000073_trocar_van_sem_limite.sql, supabase/tests/database/070_trocar_van.test.sql, supabase/tests/database/028_cancelar_mover.test.sql, web/src/paginas/Planejamento.tsx, web/src/dados/planejamento.ts, docs/requisitos.md
+Situação: aguardando Thábata
+
 ## D-103 · A · 2026-12-03 · R65 Comissão G paga uma vez por mês
 Dúvida: detalhes que a regra do G mensal não diz.
 Escolhi:

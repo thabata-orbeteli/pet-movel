@@ -26,6 +26,8 @@ import { hojeISO, rotuloFuncao } from '../lib/prestadores'
 
 type Acoes = {
   mover: (a: AtendimentoDia, vanId: string, posicaoNaTela: number) => void
+  /** finalizado para outra van, com motivo (R68) */
+  trocarVanFinalizado: (a: AtendimentoDia, vanId: string, motivo: string) => void
   cancelar: (a: AtendimentoDia) => void
   reativar: (a: AtendimentoDia) => void
   editar: (a: AtendimentoDia) => void
@@ -76,6 +78,8 @@ function Card({ a, posicao, total, mesmaParada, alerta, vans, acoes, valores }: 
   const [finalizando, setFinalizando] = useState(false)
   const [feitos, setFeitos] = useState<Set<string>>(() => new Set())
   const [motivo, setMotivo] = useState<string | null>(null)
+  const [vanNova, setVanNova] = useState<string | null>(null)
+  const [motivoVan, setMotivoVan] = useState('')
   const nome = descreverCliente(a.cliente)
   const janela = formatarJanela(a.janela_inicio, a.janela_fim)
   const and = andamento(a)
@@ -163,13 +167,37 @@ function Card({ a, posicao, total, mesmaParada, alerta, vans, acoes, valores }: 
         {opcoes && (
           <div className="flex flex-col gap-2 border-t border-borda pt-2">
             <ValoresAtendimento a={a} valores={valores} onMudou={acoes.valoresMudaram} />
-            {!cancelado && (
+            {!cancelado && a.situacao !== 'finalizado' && (
               <ListaBusca
                 rotulo="Mover para"
                 opcoes={vans.filter((v) => v.id !== a.van_id).map((v) => ({ valor: v.id, rotulo: v.nome, detalhe: 'no fim da lista' }))}
                 valor={null}
                 onChange={(v) => v && acoes.mover(a, v, Number.MAX_SAFE_INTEGER)}
               />
+            )}
+            {a.situacao === 'finalizado' && (
+              <div role="group" aria-label={`Trocar ${nome} de van`} className="flex flex-col gap-2">
+                <ListaBusca
+                  rotulo="Trocar de van"
+                  opcoes={vans.filter((v) => v.id !== a.van_id).map((v) => ({ valor: v.id, rotulo: v.nome, detalhe: 'comissões refeitas pela escala dela' }))}
+                  valor={vanNova}
+                  onChange={(v) => setVanNova(v)}
+                />
+                {vanNova && (
+                  <>
+                    <label className="flex flex-col gap-1 text-sm">
+                      Motivo da troca
+                      <input className="campo" maxLength={200} value={motivoVan} onChange={(e) => setMotivoVan(e.target.value)} />
+                    </label>
+                    <Botao disabled={!motivoVan.trim()} onClick={() => {
+                      acoes.trocarVanFinalizado(a, vanNova, motivoVan.trim())
+                      setVanNova(null)
+                      setMotivoVan('')
+                      setOpcoes(false)
+                    }}>Trocar de van</Botao>
+                  </>
+                )}
+              </div>
             )}
             {cancelado ? (
               <Botao variante="secundario" onClick={() => acoes.reativar(a)}>Reativar</Botao>
@@ -437,10 +465,15 @@ export default function Planejamento() {
   const acoes: Acoes = {
     mover: (a, vanId, posicaoNaTela) => {
       if (!doDia) return
+      if (a.situacao === 'finalizado' && vanId !== a.van_id) {
+        setErro('Atendimento finalizado: para trocar de van, use "Mais" e diga o motivo.')
+        return
+      }
       const pos = posicaoNoBanco(doDia.atendimentos.filter((x) => x.van_id === vanId), a.id, posicaoNaTela)
       setDia({ ...doDia, atendimentos: moverLocal(doDia.atendimentos, a.id, vanId, pos) })
       void agir(() => moverAtendimento(a.id, vanId, pos))
     },
+    trocarVanFinalizado: (a, vanId, motivo) => void agir(() => moverAtendimento(a.id, vanId, Number.MAX_SAFE_INTEGER, motivo)),
     cancelar: (a) => void agir(() => mudarSituacao(a.id, 'cancelado')),
     reativar: (a) => void agir(() => mudarSituacao(a.id, 'agendado')),
     editar: (a) => {

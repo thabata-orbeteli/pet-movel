@@ -303,6 +303,7 @@ Regras que as sessões decidiram sozinhas e a Thábata aprovou. O número entre 
 - **"Não atendido":** no planejamento, em "Mais", para atendimento em andamento. Pede o motivo (vem "Cliente não trouxe o pet") e cancela, mantendo horas e toques da van. Dá para reativar (D-047).
 - **Alerta de espera:** calculado na tela do Carlos, de 1 a 120 minutos (padrão 10). Sino no topo com os avisos não vistos e "Marcar como visto" (D-041).
 - **"Finalizar pelo Carlos":** em "Mais", para hoje ou dias passados ainda não finalizados (D-041).
+- **Trocar de van sem limite:** o Carlos passa para outra van também o atendimento já "No local" ou "Iniciado" (ex.: van quebrou), e o finalizado em "Mais › Trocar de van", com motivo obrigatório. Os toques ficam; a van nova passa a ver e a antiga deixa de ver; no finalizado as comissões automáticas são refeitas pela escala da van nova e o faturamento por van acompanha. Cancelado não muda de lugar; mês fechado trava (D-034, D-106).
 
 ### Migração da AGENDA.xlsx
 

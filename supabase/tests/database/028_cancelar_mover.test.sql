@@ -4,7 +4,7 @@ set client_min_messages = warning;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(13);
+select plan(14);
 
 insert into auth.users (id, email) values
   ('a0000000-0000-0000-0000-000000000001', 'admin@teste.local'),
@@ -42,14 +42,16 @@ select lives_ok($$select reativar_atendimento('a1000000-0000-0000-0000-000000000
 select throws_ok($$select reativar_atendimento('a1000000-0000-0000-0000-000000000003')$$, '22023',
                  'Só dá para reativar um atendimento cancelado', 'finalizado não reativa');
 
-select throws_ok($$select mover_atendimento('a1000000-0000-0000-0000-000000000004', (select v1 from _v), 1)$$, '22023',
-                 'Atendimento cancelado ou finalizado não muda de lugar', 'cancelado não move');
+select throws_ok($$select mover_atendimento('a1000000-0000-0000-0000-000000000004', (select v2 from _v), 1)$$, '22023',
+                 'Atendimento cancelado não muda de lugar', 'cancelado não move');
 select throws_ok($$select mover_atendimento('a1000000-0000-0000-0000-000000000003', (select v1 from _v), 1)$$, '22023',
-                 'Atendimento cancelado ou finalizado não muda de lugar', 'finalizado não move');
-select throws_ok($$select mover_atendimento('a1000000-0000-0000-0000-000000000002', (select v2 from _v), 1)$$, '22023',
-                 'Já começou: não dá para trocar de van', 'iniciado não troca de van');
-select lives_ok($$select mover_atendimento('a1000000-0000-0000-0000-000000000002', (select v1 from _v), 1)$$,
-                'iniciado ainda reordena na mesma van');
+                 'Atendimento finalizado não muda de lugar na mesma van', 'finalizado não reordena na mesma van');
+select throws_ok($$select mover_atendimento('a1000000-0000-0000-0000-000000000003', (select v2 from _v), 1)$$, '22023',
+                 'Diga o motivo para trocar de van um atendimento finalizado', 'finalizado só troca de van com motivo');
+select lives_ok($$select mover_atendimento('a1000000-0000-0000-0000-000000000002', (select v2 from _v), 1)$$,
+                'já começou e troca de van (R68)');
+select lives_ok($$select mover_atendimento('a1000000-0000-0000-0000-000000000002', (select v2 from _v), 1)$$,
+                'e reordena na van nova');
 select lives_ok($$select mover_atendimento('a1000000-0000-0000-0000-000000000001', (select v2 from _v), 1)$$,
                 'agendado troca de van');
 

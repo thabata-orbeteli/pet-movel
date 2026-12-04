@@ -73,8 +73,9 @@ export async function projetarAgenda(): Promise<number> {
 }
 
 /** Arrastar: põe o atendimento na posição (1 = primeiro) da van, renumerando as duas listas. */
-export async function moverAtendimento(id: string, vanId: string, posicao: number) {
-  ok(await banco().rpc('mover_atendimento', { p_atendimento: id, p_van: vanId, p_posicao: posicao }))
+/** `motivo`: obrigatório para trocar de van um atendimento finalizado (R68) */
+export async function moverAtendimento(id: string, vanId: string, posicao: number, motivo?: string) {
+  ok(await banco().rpc('mover_atendimento', { p_atendimento: id, p_van: vanId, p_posicao: posicao, p_motivo: motivo ?? null }))
 }
 
 export type MudancasDia = {

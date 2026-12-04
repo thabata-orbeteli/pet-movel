@@ -394,4 +394,25 @@ describe('Etiqueta "conferir" (R38)', () => {
     expect(mv.ajustarValor).toHaveBeenCalledWith('a2-i', 70, 'cortesia')
     await waitFor(() => expect(m.carregarDia.mock.calls.length).toBeGreaterThan(antes))
   })
+
+  it('finalizado troca de van só pelo "Mais", com motivo (R68)', async () => {
+    const u = userEvent.setup()
+    m.carregarDia.mockResolvedValue(dia({
+      atendimentos: [
+        at('a1', 'v1', 1, cli('Priscila', '622')),
+        at('a2', 'v1', 2, cli('Renata', '131'), { situacao: 'finalizado', hora_finalizado: '2026-12-01T13:00:00Z' }),
+      ],
+    }))
+    mv.carregarValores.mockResolvedValue(new Map())
+    abrir()
+    const renata = await screen.findByRole('listitem', { name: 'Swiss Park L 131 · Renata' })
+    await u.click(within(renata).getByRole('button', { name: 'Mais' }))
+    expect(within(renata).queryByRole('combobox', { name: 'Mover para' })).not.toBeInTheDocument()
+    await u.click(within(renata).getByRole('combobox', { name: 'Trocar de van' }))
+    await u.click(within(renata).getByRole('option', { name: /Van 2/ }))
+    expect(within(renata).getByRole('button', { name: 'Trocar de van' })).toBeDisabled()
+    await u.type(within(renata).getByLabelText('Motivo da troca'), 'van quebrou')
+    await u.click(within(renata).getByRole('button', { name: 'Trocar de van' }))
+    expect(m.moverAtendimento).toHaveBeenCalledWith('a2', 'v2', Number.MAX_SAFE_INTEGER, 'van quebrou')
+  })
 })
