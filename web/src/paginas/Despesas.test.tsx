@@ -3,10 +3,12 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as dados from '../dados/despesas'
+import * as planilha from '../lib/planilha'
 import { montarEnvio, type FormLancamento } from '../lib/despesas'
 import Despesas from './Despesas'
 
 vi.mock('../dados/despesas')
+vi.mock('../lib/planilha', async (orig) => ({ ...(await orig<typeof planilha>()), baixarPlanilha: vi.fn() }))
 const d = vi.mocked(dados)
 
 const VANS = [
@@ -69,6 +71,18 @@ describe('Despesas do mês (T72)', () => {
     const total = within(within(screen.getByRole('region', { name: 'Totais por van' })).getByText('Total de despesas').closest('tr')!)
     expect(total.getByText('R$ 83,34')).toBeInTheDocument() // Van 1: 33,34 + 50 do caixa
     expect(total.getByText('R$ 58,33')).toBeInTheDocument() // Van 2: 33,33 + 25
+  })
+
+  it('"Baixar planilha" baixa lançamentos e caixa com o nome e o mês (T78)', async () => {
+    const u = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+    abrir()
+    await u.click(await screen.findByRole('button', { name: 'Baixar planilha: Despesas' }))
+    const [arquivo, abas] = vi.mocked(planilha.baixarPlanilha).mock.calls[0]
+    expect(arquivo).toBe('Despesas dezembro de 2026.xlsx')
+    expect(abas.map((a) => a.nome)).toEqual(['Lançamentos', 'Do caixa das vans'])
+    const notebook = abas[0].linhas.find((l) => l[3] === 'Notebook')!
+    expect(notebook[4]).toBe('2/4')
+    expect(abas[1].linhas.some((l) => l[3] === 'Posto')).toBe(true)
   })
 
   it('a categoria só do caixa da van não aparece na lista', async () => {

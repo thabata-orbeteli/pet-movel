@@ -3,10 +3,12 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as dados from '../dados/relatorios'
+import * as planilha from '../lib/planilha'
 import { ordenarPrestadores, variacao } from '../lib/relatorios'
 import Relatorios from './Relatorios'
 
 vi.mock('../dados/relatorios')
+vi.mock('../lib/planilha', async (orig) => ({ ...(await orig<typeof planilha>()), baixarPlanilha: vi.fn() }))
 const d = vi.mocked(dados)
 
 const num = (mes: string, p: Partial<dados.NumerosMes>): dados.NumerosMes => ({
@@ -123,6 +125,22 @@ describe('tela Relatórios (T77)', () => {
     expect(screen.getByText('Ninguém na escala neste mês.')).toBeInTheDocument()
     expect(within(screen.getByRole('listitem', { name: 'Em aberto' })).getByText('—')).toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('"Baixar planilha" em cada bloco baixa o arquivo com o nome do relatório e do mês (T78)', async () => {
+    const u = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+    abrir()
+    await screen.findByRole('table', { name: 'Prestadores' })
+    expect(screen.getAllByRole('button', { name: /^Baixar planilha/ })).toHaveLength(5)
+    await u.click(screen.getByRole('button', { name: 'Baixar planilha: Relatório Prestadores' }))
+    const [arquivo, abas] = vi.mocked(planilha.baixarPlanilha).mock.calls[0]
+    expect(arquivo).toBe('Relatório Prestadores dezembro de 2026.xlsx')
+    expect(abas[0].linhas[0].slice(0, 5)).toEqual(['Angela', 'banhista', 2, 3, 4])
+    await u.click(screen.getByRole('button', { name: 'Baixar planilha: Relatório Números do mês' }))
+    const [arq2, abas2] = vi.mocked(planilha.baixarPlanilha).mock.calls[1]
+    expect(arq2).toBe('Relatório Números do mês dezembro de 2026.xlsx')
+    expect(abas2[0].colunas).toEqual(['Número', 'dezembro', 'novembro', 'Diferença'])
+    expect(abas2[0].linhas[0]).toEqual(['Faturamento', { reais: 235 }, { reais: 300 }, { reais: -65 }])
   })
 
   it('erro do banco aparece em português', async () => {

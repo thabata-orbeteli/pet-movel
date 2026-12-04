@@ -118,6 +118,17 @@ Situação: aguardando Thábata
 
 ## Nível B
 
+## D-111 · B · 2026-12-04 · T78 Baixar planilha
+Dúvida: a fila falava em "ponto e vírgula" (arquivo .csv), mas o requisito diz ".xlsx, um arquivo por relatório". Vale o requisito.
+Escolhi:
+1. Arquivo **.xlsx** gerado no navegador, com uma aba por tabela (o de clientes tem 7 abas: novos, pararam, frequências, condomínios, maiores faturas e as duas esperas). Dinheiro vai como número no formato "R$ #.##0,00" (o Excel mostra com vírgula e dá para somar); datas como texto AAAA-MM-DD.
+2. Biblioteca nova só para compactar o arquivo: `fflate` 0.8.2 (pequena, sem dependências).
+3. Nome do arquivo: "Relatório {bloco} {mês de ano}.xlsx" e "Despesas {mês de ano}.xlsx".
+4. Em Despesas do mês, um arquivo com duas abas: lançamentos (com o valor de cada van) e gastos do caixa das vans.
+Se estiver errado: só `web/src/lib/planilha.ts` e as funções `abas…`.
+Arquivos: web/src/lib/planilha.ts, web/src/componentes/BotaoPlanilha.tsx, web/src/lib/relatorios.ts, web/src/lib/despesas.ts, web/src/paginas/Relatorios.tsx, web/src/paginas/Despesas.tsx, web/package.json
+Situação: aguardando Thábata
+
 ## D-110 · B · 2026-12-04 · T77 Tela Relatórios
 Dúvida: onde a tela de referência e os dados do banco não batem.
 Escolhi:

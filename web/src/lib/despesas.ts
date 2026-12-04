@@ -1,4 +1,5 @@
 import { formatarReais } from './formatos'
+import type { Aba } from './planilha'
 
 export type Divisao = 'todas' | 'uma' | 'duas' | 'por_van'
 export type TipoLancamento = 'despesa' | 'receita'
@@ -85,3 +86,31 @@ export function somarPorVan(linhas: LinhaVan[]): Record<string, number> {
 }
 
 export const PEDE_REFERENCIA = 'Digite o faturamento de referência de cada van'
+
+/** Abas da planilha de despesas do mês (T78): lançamentos com o valor de cada van e os gastos do caixa. */
+export function abasDespesas(d: {
+  vans: { id: string; nome: string }[]
+  categorias: { id: string; nome: string }[]
+  lancamentos: { data: string; tipo: string; categoria_id: string | null; descricao: string | null; valor: number;
+    parcela_numero: number | null; parcela_total: number | null; rateio: { van_id: string; valor: number }[] }[]
+  gastosCaixa: { data: string; van_id: string; categoria_id: string | null; descricao: string | null; valor: number }[]
+}): Aba[] {
+  const cat = new Map(d.categorias.map((c) => [c.id, c.nome]))
+  const van = new Map(d.vans.map((v) => [v.id, v.nome]))
+  return [
+    {
+      nome: 'Lançamentos',
+      colunas: ['Data', 'Tipo', 'Categoria', 'Descrição', 'Parcela', 'Valor', ...d.vans.map((v) => v.nome)],
+      linhas: d.lancamentos.map((l) => [
+        l.data, l.tipo === 'receita' ? 'Receita avulsa' : 'Despesa', l.tipo === 'receita' ? '' : cat.get(l.categoria_id ?? '') ?? '',
+        l.descricao ?? '', rotuloParcela(l.parcela_numero, l.parcela_total), { reais: l.valor },
+        ...d.vans.map((v) => { const r = l.rateio.find((x) => x.van_id === v.id); return r ? { reais: r.valor } : null }),
+      ]),
+    },
+    {
+      nome: 'Do caixa das vans',
+      colunas: ['Data', 'Van', 'Categoria', 'Descrição', 'Valor'],
+      linhas: d.gastosCaixa.map((g) => [g.data, van.get(g.van_id) ?? '', cat.get(g.categoria_id ?? '') ?? '', g.descricao ?? '', { reais: g.valor }]),
+    },
+  ]
+}

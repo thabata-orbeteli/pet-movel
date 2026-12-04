@@ -1,13 +1,14 @@
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import Botao from '../componentes/Botao'
+import BotaoPlanilha from '../componentes/BotaoPlanilha'
 import CampoDinheiro from '../componentes/CampoDinheiro'
 import ListaBusca from '../componentes/ListaBusca'
 import {
   apagarLancamento, carregarDespesas, definirFaturamentoReferencia, salvarLancamento, type DespesasDoMes, type Lancamento,
 } from '../dados/despesas'
 import {
-  montarEnvio, PEDE_REFERENCIA, ROTULO_DIVISAO, rotuloParcela, somarPorVan, type Divisao, type FormLancamento,
+  abasDespesas, montarEnvio, PEDE_REFERENCIA, ROTULO_DIVISAO, rotuloParcela, somarPorVan, type Divisao, type FormLancamento,
 } from '../lib/despesas'
 import { inicioMes, rotuloMes, somarMeses } from '../lib/fechamento'
 import { formatarReais } from '../lib/formatos'
@@ -241,6 +242,7 @@ export default function Despesas() {
           ) : (
             <div><Botao onClick={() => setNovo(true)}>+ Despesa</Botao></div>
           )}
+          <BotaoPlanilha relatorio="Despesas" mes={rotuloMes(mes)} abas={() => abasDespesas(d)} />
 
           <section aria-label="Lançamentos" className="overflow-x-auto">
             <h2 className="font-titulo font-bold text-xl uppercase">Lançamentos</h2>

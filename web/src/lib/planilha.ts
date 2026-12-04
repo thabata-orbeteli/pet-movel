@@ -1,0 +1,112 @@
+/**
+ * Planilhas .xlsx geradas no navegador (T78; requisito: "todos os relatórios podem ser baixados em .xlsx, um
+ * arquivo por relatório"). Escreve o mínimo do formato (uma aba por tabela, textos e números) e compacta com
+ * fflate. Dinheiro vai como número com o formato "R$ #.##0,00" (o Excel mostra com vírgula no Brasil).
+ */
+import { strToU8, zipSync } from 'fflate'
+
+/** Célula: texto, número, dinheiro ({ reais }) ou vazia. */
+export type Celula = string | number | { reais: number } | null | undefined
+export type Aba = { nome: string; colunas: string[]; linhas: Celula[][] }
+
+const esc = (t: string) =>
+  t.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '') // controles que o XML não aceita
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+
+/** "A", "B", …, "Z", "AA" */
+export function letraColuna(i: number): string {
+  let s = ''
+  for (let n = i + 1; n > 0; n = Math.floor((n - 1) / 26)) s = String.fromCharCode(65 + ((n - 1) % 26)) + s
+  return s
+}
+
+/** Nome de aba aceito pelo Excel: até 31 letras, sem []:*?/\ e sem repetir. */
+function nomesAbas(abas: Aba[]): string[] {
+  const usados = new Set<string>()
+  return abas.map((a, i) => {
+    let n = (a.nome.replace(/[[\]:*?/\\]/g, ' ').trim() || `Aba ${i + 1}`).slice(0, 31)
+    while (usados.has(n.toLowerCase())) n = `${n.slice(0, 28)} ${i + 1}`
+    usados.add(n.toLowerCase())
+    return n
+  })
+}
+
+function celula(ref: string, c: Celula, estilo?: number): string {
+  if (c === null || c === undefined || c === '') return ''
+  const s = estilo ? ` s="${estilo}"` : ''
+  if (typeof c === 'number') return Number.isFinite(c) ? `<c r="${ref}"${s}><v>${c}</v></c>` : ''
+  if (typeof c === 'object') return Number.isFinite(c.reais) ? `<c r="${ref}" s="1"><v>${c.reais}</v></c>` : ''
+  return `<c r="${ref}" t="inlineStr"${s}><is><t xml:space="preserve">${esc(c)}</t></is></c>`
+}
+
+function folha(a: Aba): string {
+  const linhas = [a.colunas, ...a.linhas].map((l, r) =>
+    `<row r="${r + 1}">${l.map((c, i) => celula(`${letraColuna(i)}${r + 1}`, c, r === 0 ? 2 : undefined)).join('')}</row>`)
+  return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+    '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+    `<sheetData>${linhas.join('')}</sheetData></worksheet>`
+}
+
+const ESTILOS = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+  '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+  '<numFmts count="1"><numFmt numFmtId="164" formatCode="&quot;R$&quot; #,##0.00"/></numFmts>' +
+  '<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts>' +
+  '<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>' +
+  '<borders count="1"><border/></borders>' +
+  '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
+  '<cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
+  '<xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>' +
+  '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs>' +
+  '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>' +
+  '</styleSheet>'
+
+/** Os bytes do arquivo .xlsx com uma aba por tabela. */
+export function gerarXlsx(abas: Aba[]): Uint8Array {
+  const nomes = nomesAbas(abas.length ? abas : [{ nome: 'Planilha', colunas: [], linhas: [] }])
+  const lista = abas.length ? abas : [{ nome: 'Planilha', colunas: [], linhas: [] }]
+  const arquivos: Record<string, Uint8Array> = {
+    '[Content_Types].xml': strToU8('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+      '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+      '<Default Extension="xml" ContentType="application/xml"/>' +
+      '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' +
+      '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' +
+      lista.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('') +
+      '</Types>'),
+    '_rels/.rels': strToU8('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+      '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>' +
+      '</Relationships>'),
+    'xl/workbook.xml': strToU8('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>' +
+      nomes.map((n, i) => `<sheet name="${esc(n)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('') +
+      '</sheets></workbook>'),
+    'xl/_rels/workbook.xml.rels': strToU8('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+      lista.map((_, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('') +
+      `<Relationship Id="rId${lista.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>` +
+      '</Relationships>'),
+    'xl/styles.xml': strToU8(ESTILOS),
+  }
+  lista.forEach((a, i) => { arquivos[`xl/worksheets/sheet${i + 1}.xml`] = strToU8(folha(a)) })
+  return zipSync(arquivos)
+}
+
+/** Nome do arquivo só com letras, números, espaços e ". _ -" (o app do computador estraga os outros). */
+export function nomeArquivo(relatorio: string, mes: string): string {
+  return `${relatorio} ${mes}`.normalize('NFC').replace(/[^\p{L}\p{N} ._-]/gu, ' ').replace(/\s+/g, ' ').trim() + '.xlsx'
+}
+
+/** Baixa a planilha no navegador. */
+export function baixarPlanilha(arquivo: string, abas: Aba[]): void {
+  const bytes = gerarXlsx(abas)
+  const blob = new Blob([bytes as BlobPart], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = arquivo
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 1000)
+}

@@ -1,20 +1,28 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router'
+import BotaoPlanilha from '../componentes/BotaoPlanilha'
 import { useCarregar } from '../componentes/Carregavel'
 import { carregarRelatorios, type LinhaResultado, type NumerosMes, type Relatorios as Dados } from '../dados/relatorios'
 import { inicioMes, rotuloMes, somarMeses } from '../lib/fechamento'
 import { formatarReais } from '../lib/formatos'
-import { minutos, ordenarPrestadores, variacao, type ColunaPrestador } from '../lib/relatorios'
+import type { Aba } from '../lib/planilha'
+import {
+  abasClientes, abasNumeros, abasPrestadores, abasProcedimentos, abasResultado, minutos, ordenarPrestadores, variacao,
+  type ColunaPrestador,
+} from '../lib/relatorios'
 import { hojeSP } from '../lib/van'
 
 const ddmm = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`
 const nomeMes = (mes: string) => rotuloMes(mes).split(' ')[0]
 
-function Secao({ titulo, children }: { titulo: string; children: ReactNode }) {
+function Secao({ titulo, children, planilha }: { titulo: string; children: ReactNode; planilha?: { mes: string; abas: () => Aba[] } }) {
   const id = `sec-${titulo.toLowerCase().replace(/\W+/g, '-')}`
   return (
     <section aria-labelledby={id} className="bg-white rounded-2xl border border-borda p-4 flex flex-col gap-3">
-      <h2 id={id} className="font-titulo font-bold text-2xl uppercase">{titulo}</h2>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 id={id} className="font-titulo font-bold text-2xl uppercase">{titulo}</h2>
+        {planilha && <BotaoPlanilha relatorio={`Relatório ${titulo}`} mes={planilha.mes} abas={planilha.abas} />}
+      </div>
       {children}
     </section>
   )
@@ -250,11 +258,21 @@ export default function Relatorios() {
       {!atual && !erro && <p>Carregando…</p>}
       {atual && (
         <>
-          <Secao titulo="Números do mês"><Numeros atual={atual.geral.atual} anterior={atual.geral.anterior} /></Secao>
-          <Secao titulo="Procedimentos mais feitos"><Procedimentos lista={atual.procedimentos} /></Secao>
-          <Secao titulo="Clientes"><Clientes c={atual.clientes} /></Secao>
-          <Secao titulo="Resultado por van"><Resultado r={atual.resultado} /></Secao>
-          <Secao titulo="Prestadores"><Prestadores linhas={atual.prestadores} /></Secao>
+          <Secao titulo="Números do mês" planilha={{ mes: rotuloMes(mes), abas: () => abasNumeros(atual.geral, nomeMes(mes), nomeMes(atual.geral.anterior.mes)) }}>
+            <Numeros atual={atual.geral.atual} anterior={atual.geral.anterior} />
+          </Secao>
+          <Secao titulo="Procedimentos mais feitos" planilha={{ mes: rotuloMes(mes), abas: () => abasProcedimentos(atual.procedimentos) }}>
+            <Procedimentos lista={atual.procedimentos} />
+          </Secao>
+          <Secao titulo="Clientes" planilha={{ mes: rotuloMes(mes), abas: () => abasClientes(atual.clientes) }}>
+            <Clientes c={atual.clientes} />
+          </Secao>
+          <Secao titulo="Resultado por van" planilha={{ mes: rotuloMes(mes), abas: () => abasResultado(atual.resultado) }}>
+            <Resultado r={atual.resultado} />
+          </Secao>
+          <Secao titulo="Prestadores" planilha={{ mes: rotuloMes(mes), abas: () => abasPrestadores(atual.prestadores) }}>
+            <Prestadores linhas={atual.prestadores} />
+          </Secao>
         </>
       )}
     </main>
