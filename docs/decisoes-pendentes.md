@@ -93,7 +93,7 @@ Alternativa: contar o vale como despesa da van pelo dia em que foi dado (fora do
 Limite: vale lançado ou apagado numa semana já paga só entra no resultado no próximo "Pago" da pessoa (quem saiu da empresa precisa de uma semana paga, mesmo de R$ 0, para acertar). Semanas pagas antes desta mudança são repartidas com os dados de agora.
 Se estiver errado: migration nova em `priv.congelar_vales` / `priv.vales_pagos_van`.
 Arquivos: supabase/migrations/20261203000071_vales_congelados.sql, supabase/tests/database/068_vales_congelados.test.sql
-Situação: aguardando Thábata
+Situação: trocar por: com a D-099.1 nova, os vales saem do resultado; simplificar o congelamento (só a repartição do ganho por van congelada no "Pago"); vale apagado ou atrasado não mexe no resultado (Thábata, 04/12)
 
 ## D-099 · A · 2026-12-03 · T71 Resultado do mês por van
 Dúvida: o que entra em cada coluna do resultado que o requisito não diz.
@@ -108,7 +108,7 @@ Escolhi:
 Alternativa: prestadores = só o pago (vale fora do resultado); vale como despesa da van pelo dia do caixa; guardar o resultado ao fechar o mês (número congelado).
 Se estiver errado: migration nova em `public.resultado_mes` / `priv.vales_pagos_van`; nada é gravado pelo resultado além das reservas.
 Arquivos: supabase/migrations/20261203000070_resultado_mes.sql, supabase/tests/database/067_resultado_mes.test.sql
-Situação: aguardando Thábata
+Situação: item 1: trocar por — prestadores = **valor total da semana da pessoa** (o ganho bruto: diárias/horas + comissões + G + extra, das semanas pagas com sábado no mês), repartido pela van onde o trabalho aconteceu; os vales não entram no resultado (são adiantamento e já estão dentro do valor da semana). Os outros itens sem objeção (Thábata, 04/12)
 
 ## D-098 · A · 2026-12-03 · T70 Reservas de férias
 Dúvida: regras das reservas que o requisito não diz.
@@ -116,7 +116,7 @@ Escolhi: uma reserva por pessoa (saldo inicial, valor mensal, mês de início, a
 Alternativa: começar sempre no mês atual (sem preencher meses passados); recalcular o guardado do mês aberto quando a reserva muda.
 Se estiver errado: migration nova em `priv.garantir_reservas_mes` / `salvar_reserva`.
 Arquivos: supabase/migrations/20261203000069_reservas.sql, supabase/tests/database/066_reservas.test.sql, supabase/tests/database/010_permissoes.test.sql
-Situação: aguardando Thábata
+Situação: aprovada (Thábata, 04/12)
 
 ## D-097 · A · 2026-12-03 · T69 DAS rateado pelo faturamento
 Dúvida: como o lançamento do DAS escolhe as vans e o mês.
@@ -124,7 +124,7 @@ Escolhi: lançamento na categoria DAS ignora a divisão escolhida e divide pela 
 Alternativa: deixar o Carlos escolher outro mês de referência; congelar a proporção no primeiro lançamento.
 Se estiver errado: migration nova em `public.salvar_lancamento` (ramo do DAS) / `priv.pesos_das`.
 Arquivos: supabase/migrations/20261203000068_das.sql, supabase/tests/database/065_das.test.sql
-Situação: aguardando Thábata
+Situação: aprovada (Thábata, 04/12)
 
 ## D-096 · A · 2026-12-03 · T68 Parcelas de cartão
 Dúvida: regras das parcelas que o requisito não diz.
@@ -132,7 +132,7 @@ Escolhi: de 2 a 24 parcelas; mês de referência e data avançam um mês por par
 Alternativa: guardar um lançamento só com o total e mostrar as parcelas calculadas; permitir mudar o número de parcelas editando.
 Se estiver errado: migration nova em `salvar_lancamento` / `apagar_lancamento`; as linhas já lançadas continuam válidas.
 Arquivos: supabase/migrations/20261203000067_parcelas.sql, supabase/tests/database/064_parcelas.test.sql
-Situação: aguardando Thábata
+Situação: aprovada (Thábata, 04/12)
 
 ## D-095 · A · 2026-12-03 · R61 Recebimento sem valor visível entra "a conferir" (sua resposta na D-088)
 Dúvida: como aceitar sem teto sem deixar a van descobrir valores escondidos.
