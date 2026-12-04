@@ -4,7 +4,7 @@ set client_min_messages = warning;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(10);
+select plan(13);
 
 -- R85: base de tempo do teste. De madrugada (antes das 4h de Brasília) os toques "há 30 minutos" cairiam no dia
 -- anterior ao do atendimento; então o cenário inteiro vai para ontem às 23:59 (dia() = ontem). No resto do dia, now().
@@ -106,6 +106,15 @@ select is((select (dados ->> 'recado_problema')::boolean from atendimento_evento
 select ok(not has_function_privilege('anon', 'public.finalizar_atendimento(uuid, uuid, timestamptz, uuid[], jsonb, uuid[], text, boolean)', 'execute')
           and has_function_privilege('authenticated', 'public.finalizar_atendimento(uuid, uuid, timestamptz, uuid[], jsonb, uuid[], text, boolean)', 'execute'),
           'visitante não finaliza; logado sim');
+
+-- Problema também cai no sino (Thábata 04/12), um aviso por atendimento
+select is((select count(*)::int from aviso where tipo = 'problema' and atendimento_id = 'a1000000-0000-0000-0000-000000000001'), 1,
+          'problema vira aviso no sino (a repetição não duplica)');
+select ok((select texto like 'Problema · Van 1 · Paga no dia em %: Cão mordeu o banhista' from aviso
+             where tipo = 'problema' and atendimento_id = 'a1000000-0000-0000-0000-000000000001'),
+          'aviso com van, cliente, dia e recado');
+select is((select count(*)::int from aviso where tipo = 'problema'), 3,
+          'problema marcado na repetição e problema sem texto também avisam; recado comum não');
 
 select * from finish();
 rollback;
