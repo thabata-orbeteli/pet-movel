@@ -4,7 +4,7 @@ set client_min_messages = warning;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(25);
+select plan(26);
 
 insert into auth.users (id, email) values
   ('a0000000-0000-0000-0000-000000000001', 'admin@teste.local'),
@@ -90,7 +90,9 @@ select is((select row(fechado_em is null, reaberto_por, motivo_reabertura)::text
 select is((select count(*)::int from movimento_caixa where apos_fechamento), 0, 'reaberto: os movimentos passam a contar');
 select is(saldo_caixa(pg_temp.cx()), 95::numeric, 'saldo: 100 − 30 − 15 + 60 − 20');
 select throws_ok($$select reabrir_caixa(pg_temp.cx(), 'de novo')$$, '22023', 'O caixa não está fechado', 'caixa aberto não reabre');
-select lives_ok($$select fechar_caixa(pg_temp.cx(), 95, 0)$$, 'Carlos fecha de novo');
+select lives_ok($$select fechar_caixa(pg_temp.cx(), null, 0)$$, 'Carlos fecha de novo, sem contar o dinheiro (D-044)');
+select is((select saldo_conferido from caixa_van where id = pg_temp.cx()), 95.00::numeric(10,2),
+          'sem o contado, fica o saldo calculado pelo banco');
 select is((select saldo_calculado from caixa_van where id = pg_temp.cx()), 95.00::numeric(10,2),
           'o novo fechamento conta os movimentos que estavam depois do fechamento');
 set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000002","session_id":"e0000000-0000-0000-0000-000000000002"}';

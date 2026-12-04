@@ -50,20 +50,18 @@ describe('Caixas do dia (admin)', () => {
     expect(within(screen.getByRole('region', { name: 'Van 2' })).getByText('Caixa não aberto neste dia.')).toBeInTheDocument()
   })
 
-  it('conferir e fechar com o dinheiro contado e a reposição', async () => {
+  it('conferir e fechar sem pedir o dinheiro contado, com a reposição (D-044)', async () => {
     const u = userEvent.setup()
     render(<CaixasDoDia />)
     const v1 = within(await screen.findByRole('region', { name: 'Van 1' }))
     await u.click(v1.getByRole('button', { name: 'Conferir e fechar' }))
-    const contado = v1.getByLabelText('Dinheiro contado')
-    await u.clear(contado)
-    await u.type(contado, '320')
-    expect(v1.getByText('Diferença de -R$ 10,00 em relação ao calculado.')).toBeInTheDocument()
+    expect(v1.queryByLabelText('Dinheiro contado')).toBeNull()
+    expect(v1.getByText('Fecha com o saldo calculado: R$ 330,00')).toBeInTheDocument()
     await u.type(v1.getByLabelText('Reposição da emergência'), '50')
     d.carregarCaixasDoDia.mockResolvedValue(caixas(true))
     await u.click(v1.getByRole('button', { name: 'Fechar o caixa do dia' }))
-    await waitFor(() => expect(d.fecharCaixa).toHaveBeenCalledWith('cx1', 320, 50, null))
-    expect(await v1.findByRole('status')).toHaveTextContent('Fechado · contado R$ 320,00 (diferença de -R$ 10,00) · repôs R$ 50,00')
+    await waitFor(() => expect(d.fecharCaixa).toHaveBeenCalledWith('cx1', null, 50, null))
+    expect(await v1.findByRole('status')).toHaveTextContent('Fechado · saldo R$ 320,00 (diferença de -R$ 10,00) · repôs R$ 50,00')
   })
 
   it('erro do banco aparece em português', async () => {

@@ -9,7 +9,6 @@ import { formatarReais } from '../lib/formatos'
 import { hojeSP, horaCurta } from '../lib/van'
 
 function CaixaDaVan({ c, aoMudar }: { c: CaixaAdmin; aoMudar: () => void }) {
-  const [contado, setContado] = useState<number | null>(null)
   const [reposicao, setReposicao] = useState<number | null>(null)
   const [obs, setObs] = useState('')
   const [erro, setErro] = useState<string | null>(null)
@@ -40,10 +39,10 @@ function CaixaDaVan({ c, aoMudar }: { c: CaixaAdmin; aoMudar: () => void }) {
   }
 
   async function fechar() {
-    if (contado === null) { setErro('Digite o dinheiro contado.'); return }
     setErro(null)
     try {
-      await fecharCaixa(cx.id, contado, reposicao ?? 0, obs.trim() || null)
+      // D-044: sem pedir o dinheiro contado; o banco guarda o saldo calculado por ele
+      await fecharCaixa(cx.id, null, reposicao ?? 0, obs.trim() || null)
       setFechando(false)
       aoMudar()
     } catch (e) {
@@ -105,7 +104,7 @@ function CaixaDaVan({ c, aoMudar }: { c: CaixaAdmin; aoMudar: () => void }) {
 
       {cx.fechado_em ? (
         <p role="status" className="rounded-xl bg-[#e9f4ee] p-3 text-[#165d3a] font-semibold">
-          Fechado · contado {formatarReais(cx.saldo_conferido ?? 0)}
+          Fechado · saldo {formatarReais(cx.saldo_conferido ?? 0)}
           {cx.saldo_calculado !== null && cx.saldo_conferido !== null && cx.saldo_calculado !== cx.saldo_conferido
             ? ` (diferença de ${formatarReais(cx.saldo_conferido - cx.saldo_calculado)})` : ''}
           {cx.reposicao ? ` · repôs ${formatarReais(cx.reposicao)}` : ''}
@@ -127,22 +126,19 @@ function CaixaDaVan({ c, aoMudar }: { c: CaixaAdmin; aoMudar: () => void }) {
         <Botao variante="secundario" className="self-start" onClick={() => setReabrindo(true)}>Reabrir</Botao>
       )) : fechando ? (
         <div className="flex flex-col gap-2 border-t border-borda pt-3">
-          <CampoDinheiro rotulo="Dinheiro contado" valor={contado} onChange={setContado} />
+          <p className="font-semibold">Fecha com o saldo calculado: {formatarReais(calculado)}</p>
           <CampoDinheiro rotulo="Reposição da emergência" valor={reposicao} onChange={setReposicao} />
           <label className="flex flex-col gap-1">
             <span className="font-semibold">Observação</span>
             <input className="campo" value={obs} onChange={(e) => setObs(e.target.value)} />
           </label>
-          {contado !== null && contado !== calculado && (
-            <p className="text-sm font-semibold text-erro">Diferença de {formatarReais(contado - calculado)} em relação ao calculado.</p>
-          )}
           <div className="flex gap-2">
             <Botao onClick={() => void fechar()}>Fechar o caixa do dia</Botao>
             <Botao variante="secundario" onClick={() => setFechando(false)}>Voltar</Botao>
           </div>
         </div>
       ) : (
-        <Botao className="self-start" onClick={() => { setContado(calculado); setReposicao(cx.reposicao); setObs(cx.observacao ?? ''); setFechando(true) }}>Conferir e fechar</Botao>
+        <Botao className="self-start" onClick={() => { setReposicao(cx.reposicao); setObs(cx.observacao ?? ''); setFechando(true) }}>Conferir e fechar</Botao>
       )}
       {erro && <p role="alert" className="text-erro">{erro}</p>}
     </section>

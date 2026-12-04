@@ -4,11 +4,19 @@ Cada decisão tomada sem você vem para cá. Nível **A** (estrutural ou bloquea
 
 Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. A próxima sessão aplica.
 
-Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-126.
+Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-127.
 
 ## Nível A
 
 ## Nível B
+
+## D-127 · B · 2026-12-04 · U06 Fechar o caixa sem o contado
+Dúvida: sem o dinheiro contado, o que fica como saldo de fechamento (que passa para o dia seguinte)?
+Escolhi: o banco guarda o saldo que ele mesmo calcula na hora de fechar (não o da tela, que pode estar um pouco atrás). Se o calculado der negativo (lançamento errado), fica R$ 0. Caixas já fechados com contado continuam mostrando a diferença. O rótulo virou "Fechado · saldo R$ …".
+Alternativa: guardar o saldo negativo (precisaria tirar a trava "saldo ≥ 0" da tabela).
+Se estiver errado: `fechar_caixa` (migration nova) e um texto da tela.
+Arquivos: supabase/migrations/20261204000094_fechar_caixa_sem_contar.sql, web/src/paginas/CaixasDoDia.tsx
+Situação: aguardando Thábata
 
 ## D-126 · B · 2026-12-04 · U05 "Problema" sem recado no banco
 Dúvida: a D-092 pede o recado para liberar o "Problema". O banco também deve recusar?
@@ -186,14 +194,6 @@ Alternativa: abrir no mês corrente; botões de ação por linha já nesta tela.
 Se estiver errado: só `web/src/paginas/Fechamento.tsx` e `web/src/lib/fechamento.ts`.
 Arquivos: web/src/paginas/Fechamento.tsx, web/src/lib/fechamento.ts, web/src/dados/fechamento.ts, testes
 Situação: aprovada (Thábata, 04/12)
-
-## D-044 · B · 2026-12-03 · T35 Caixas do dia (Carlos)
-Dúvida: o que a tela "Caixas do dia" faz agora.
-Escolhi: nova aba "Caixas": escolhe o dia e mostra, por van, emergência, recebido, gasto, vales, saldo calculado e cada movimento com hora ("Ver cupom" abre a foto por um link de 1 hora). "Conferir e fechar" pede o dinheiro contado (já vem com o calculado), a reposição da emergência e uma observação, e mostra a diferença antes de fechar; fechado, aparece o contado, a diferença e a reposição. "Dar baixa" na fatura fica para a etapa 4 (a fatura ainda não existe): o recebimento de fatura aparece no caixa e o Carlos confere lá.
-Alternativa: fechar sem pedir o dinheiro contado.
-Se estiver errado: ajuste de tela.
-Arquivos: web/src/paginas/CaixasDoDia.tsx, web/src/dados/caixa.ts
-Situação: trocar por: fechar o caixa **sem pedir o dinheiro contado** — "Conferir e fechar" mostra o saldo calculado e fecha (reposição da emergência e observação continuam opcionais) (Thábata, 04/12)
 
 ## Resolvidas
 

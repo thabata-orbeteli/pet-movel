@@ -164,7 +164,7 @@ Substituir a planilha de agenda, o papel do caixa, o Pet Control e as planilhas 
 - **"Gastei":** valor, categoria (lista editável pelo Carlos; iniciais: água, gasolina, material de construção, material de limpeza, GLP, diversos, almoço Carlos) e foto do cupom.
 - **"Recebi":** pagamento de avulso ou de fatura, com cliente e valor.
 - **Vales:** registrados no caixa e descontados no sábado. Pela van: só no dia, só para quem está na escala daquela van e até R$ 100 por pessoa no dia (somados). O Carlos lança sem limite.
-- **"Fechar o caixa do dia":** o Carlos confere e repõe a emergência.
+- **"Fechar o caixa do dia":** o Carlos confere e repõe a emergência. "Conferir e fechar" mostra o saldo calculado e fecha, sem pedir o dinheiro contado; reposição e observação são opcionais (Thábata 04/12, D-044).
 - **Destino das despesas:** viram despesa daquela van.
 - **Fotos:** no armazenamento do Supabase, reduzidas no celular para cerca de 150 KB.
 

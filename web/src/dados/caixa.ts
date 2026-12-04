@@ -180,7 +180,7 @@ export async function linkFoto(caminho: string): Promise<string> {
   return r.data.signedUrl
 }
 
-export async function fecharCaixa(caixaId: string, saldoConferido: number, reposicao: number, observacao: string | null): Promise<void> {
+export async function fecharCaixa(caixaId: string, saldoConferido: number | null, reposicao: number, observacao: string | null): Promise<void> {
   ok(await banco().rpc('fechar_caixa', {
     p_caixa: caixaId, p_saldo_conferido: saldoConferido, p_reposicao: reposicao, p_observacao: observacao,
   }))
