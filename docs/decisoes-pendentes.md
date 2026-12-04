@@ -156,14 +156,6 @@ Se estiver errado: só `web/src/paginas/EnviarCobrancas.tsx`.
 Arquivos: web/src/paginas/EnviarCobrancas.tsx, web/src/dados/cobranca.ts, web/src/paginas/Fechamento.tsx, teste
 Situação: aguardando Thábata
 
-## D-070 · B · 2026-12-03 · T54 Texto da cobrança
-Dúvida: detalhes do texto não descritos no modelo do requisito.
-Escolhi: uma linha por dia de atendimento, "DD/MM · Pet (serviço, serviço) · Pet (serviço)", serviços em minúsculas; mês do título em maiúsculas (NOVEMBRO); "Total" = o que falta pagar (saldo anterior + total do mês − o que já foi pago), porque é o valor do Pix da página; "Saldo de {mês anterior}" só quando positivo e "Crédito de {mês anterior}" quando negativo. Saudação sempre "Boa tarde" (o Carlos pode editar o texto antes de enviar, T55). Fila: só a fatura mais recente de cada cliente, com saldo, não bloqueada, ainda não enviada ou marcada "reenviar"; sem pagador principal com WhatsApp vai para "pendências".
-Alternativa: "Total" só do mês; saudação pela hora do dia.
-Se estiver errado: só `web/src/lib/cobranca.ts`.
-Arquivos: web/src/lib/cobranca.ts, web/src/lib/cobranca.test.ts
-Situação: aguardando Thábata — trocas pedidas em 2026-12-04: mês só com a inicial maiúscula e em negrito no WhatsApp (*Novembro*); uma linha por pet com valor ("- 08/11 - Thor (banho com higiênica) - R$ 50,00"); "Grato," com vírgula; nome da empresa "Studio Pet Móvel" em negrito; assinatura ainda em aberto (sem o Carlos?). Pix copia e cola com valor mantido por enquanto
-
 ## D-069 · B · 2026-12-03 · T53 Página pública da fatura
 Dúvida: textos e comportamentos da página não descritos.
 Escolhi: `/f/:token` sem login, no visual do `Fatura.dc.html`: "Resumo de {mês} · {primeiro nome}" (sem nome quando não há pagador principal), valor em aberto em destaque, atendimentos por dia (serviço sem preço aparece "a confirmar"), saldo anterior, total, pago e em aberto; "Copiar Pix copia e cola" com o valor em aberto e identificador "Fatura{AAAAMM}"; "Enviar comprovante" abre o WhatsApp da empresa com "Olá! Segue o comprovante da fatura de {mês}."; rodapé com razão social, CNPJ, WhatsApp, e-mail e site. Paga: "Paga", sem Pix e sem comprovante. Em conferência: sem Pix, com "Aguarde a mensagem do Carlos antes de pagar". Fatura incluída na seguinte já enviada: aviso para usar o link novo. `noindex` na página e `X-Robots-Tag` + `Referrer-Policy: no-referrer` em `web/public/_headers`.
@@ -461,6 +453,15 @@ Arquivos: supabase/config.jsonc, scripts/banco_local/, .github/workflows/testes.
 Situação: aguardando Thábata
 
 ## Resolvidas
+
+## D-070 · B · 2026-12-03 · T54 Texto da cobrança
+Dúvida: detalhes do texto não descritos no modelo do requisito.
+Escolhi: uma linha por dia de atendimento, "DD/MM · Pet (serviço, serviço) · Pet (serviço)", serviços em minúsculas; mês do título em maiúsculas (NOVEMBRO); "Total" = o que falta pagar (saldo anterior + total do mês − o que já foi pago), porque é o valor do Pix da página; "Saldo de {mês anterior}" só quando positivo e "Crédito de {mês anterior}" quando negativo. Saudação sempre "Boa tarde" (o Carlos pode editar o texto antes de enviar, T55). Fila: só a fatura mais recente de cada cliente, com saldo, não bloqueada, ainda não enviada ou marcada "reenviar"; sem pagador principal com WhatsApp vai para "pendências".
+Alternativa: "Total" só do mês; saudação pela hora do dia.
+Se estiver errado: só `web/src/lib/cobranca.ts`.
+Arquivos: web/src/lib/cobranca.ts, web/src/lib/cobranca.test.ts
+Situação: trocada pela Thábata em 2026-12-04 → R67
+
 
 ## D-016 · B · 2026-12-03 · T14 A encaixar
 Dúvida: detalhes da tela "A encaixar".
