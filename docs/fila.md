@@ -8,7 +8,7 @@ Regras que valem já (levar para `docs/requisitos.md` ao fazer). Detalhes não d
 
 | ID | Status | Depende de | Modelo | Tarefa | Pronto quando |
 | --- | --- | --- | --- | --- | --- |
-| U13 | pendente | — | Opus | **Botão "Pedir zona azul" no app da van.** Em cada atendimento (perto do endereço), um botão que manda um aviso ao sino do Carlos: "Van 1 pede zona azul · Cliente X · endereço · 10:32". Um toque, funciona sem sinal (fila da van), mostra "Pedido enviado" e não repete o pedido do mesmo atendimento por 30 min. O Carlos marca como visto quando ativar. pgTAP: van só pede para atendimento da própria van. | Toque na van vira aviso no sino; testes passam |
+| U13 | em andamento 2026-12-04 18:40 | — | Opus | **Botão "Pedir zona azul" no app da van.** Em cada atendimento (perto do endereço), um botão que manda um aviso ao sino do Carlos: "Van 1 pede zona azul · Cliente X · endereço · 10:32". Um toque, funciona sem sinal (fila da van), mostra "Pedido enviado" e não repete o pedido do mesmo atendimento por 30 min. O Carlos marca como visto quando ativar. pgTAP: van só pede para atendimento da própria van. | Toque na van vira aviso no sino; testes passam |
 | U14 | bloqueada: Thábata vai analisar com o Carlos | — | Opus | **Aba Manutenção para os motoristas:** itens de manutenção com dias programados (ex.: calibrar pneu toda segunda, óleo a cada X), o motorista dá check no celular da van; item não feito vai para as pendências do Carlos (sino). Definir com o Carlos: lista de itens, frequência de cada um, quem dá o check, o que acontece se não fizer. | — |
 
 ## Respostas da Thábata nas decisões (04/12, tarde) — fazer primeiro
