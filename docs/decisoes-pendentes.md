@@ -4,11 +4,19 @@ Cada decisão tomada sem você vem para cá. Nível **A** (estrutural ou bloquea
 
 Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. A próxima sessão aplica.
 
-Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-125.
+Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-126.
 
 ## Nível A
 
 ## Nível B
+
+## D-126 · B · 2026-12-04 · U05 "Problema" sem recado no banco
+Dúvida: a D-092 pede o recado para liberar o "Problema". O banco também deve recusar?
+Escolhi: só a tela exige (o botão fica desligado sem recado e desmarca se o recado for apagado). O banco continua aceitando "problema" sem recado: recusar travaria a finalização inteira de uma ação já guardada na fila offline de um celular com a versão antiga do app. Esse caso raro continua aparecendo no planejamento como "Problema (a equipe não deixou recado)".
+Alternativa: o banco recusar (a finalização dessa ação fica parada com erro no celular até a equipe descartar).
+Se estiver errado: um `if` em `finalizar_atendimento` (migration nova).
+Arquivos: web/src/paginas/VanDia.tsx, web/src/paginas/VanDia.test.tsx
+Situação: aguardando Thábata
 
 ## D-125 · B · 2026-12-04 · S09 Ajuste à mão na fatura
 Escolhi:
@@ -138,14 +146,6 @@ Situação: aprovada (Thábata, 04/12)
 Escolhi: "Despesas" no menu logo depois de Fechamento; abre no mês de hoje. O mesmo formulário lança despesa ou receita avulsa (receita com categoria opcional e sem parcelas). Escolher a categoria DAS esconde a divisão e as parcelas (o banco divide pelo faturamento do mês anterior); se o banco pedir, aparece o quadro com o faturamento de referência de cada van ativa e o botão "Salvar referência e lançar". Categoria só do caixa da van não aparece na lista. A soma do "valor por van" é conferida na tela antes de mandar. Apagar pede motivo; em parcela, caixa "Apagar esta e as seguintes". Totais por van: despesas lançadas, do caixa, total e receitas. Mês fechado: só leitura, com aviso para reabrir no Fechamento.
 Se estiver errado: só a tela (`web/src/paginas/Despesas.tsx`).
 Situação: aprovada (Thábata, 04/12)
-
-## D-092 · B · 2026-12-03 · R57 Botão "Problema" na finalização
-Dúvida: o "Problema" pode ir sem recado escrito? E quem desmarca?
-Escolhi: pode ir sem texto (a equipe só aperta o botão; no planejamento aparece "Problema (a equipe não deixou recado)"). O botão fica embaixo do campo de recado, vermelho, e vira "⚠ Problema marcado" no toque. Se dois celulares finalizarem o mesmo atendimento, o segundo pode acrescentar o problema, nunca tirar. No card do planejamento, o recado com problema aparece em vermelho no lugar do "Recado da equipe" amarelo. Ainda não há tela para o Carlos desmarcar.
-Alternativa: exigir texto para liberar o botão; deixar o Carlos desmarcar pelo card.
-Se estiver errado: pequeno (tela da van e um `if` na finalização).
-Arquivos: supabase/migrations/20261203000062_recado_problema.sql, web/src/paginas/VanDia.tsx, web/src/paginas/Planejamento.tsx
-Situação: trocar por: exigir recado — o botão "Problema" só libera depois de a equipe escrever o que aconteceu (Thábata, 04/12)
 
 ## D-076 · B · 2026-12-03 · T60 Comissões e vales na tela da semana
 Dúvida: detalhes não descritos.

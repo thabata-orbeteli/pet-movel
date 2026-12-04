@@ -145,6 +145,8 @@ function Finalizar({ a, pets, servicos, aoConfirmar, aoFechar }: {
   const [g, setG] = useState<Set<string>>(() => new Set(a.itens.filter((i) => i.g).map((i) => i.pet_id)))
   const [recado, setRecado] = useState('')
   const [problema, setProblema] = useState(false)
+  const temRecado = recado.trim() !== ''
+  const comProblema = problema && temRecado
   const alternar = (s: Set<string>, id: string) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n }
 
   const petsCliente = pets.filter((p) => p.cliente_id === a.cliente.id)
@@ -217,16 +219,18 @@ function Finalizar({ a, pets, servicos, aoConfirmar, aoFechar }: {
         <span className="font-bold">Recado para o Carlos (opcional)</span>
         <textarea className="rounded-lg border border-borda p-2" rows={2} maxLength={500} value={recado} onChange={(e) => setRecado(e.target.value)} />
       </label>
-      <button type="button" aria-pressed={problema}
-        className={`${BOTAO} self-start ${problema ? 'bg-erro text-white' : 'border-2 border-erro text-erro'}`}
+      {/* D-092: o "Problema" só libera depois de escrever o que aconteceu */}
+      <button type="button" aria-pressed={comProblema} disabled={!temRecado}
+        className={`${BOTAO} self-start disabled:opacity-50 ${comProblema ? 'bg-erro text-white' : 'border-2 border-erro text-erro'}`}
         onClick={() => setProblema((x) => !x)}>
-        {problema ? '⚠ Problema marcado' : '⚠ Problema'}
+        {comProblema ? '⚠ Problema marcado' : '⚠ Problema'}
       </button>
+      {!temRecado && <p className="text-sm text-suave">Para marcar problema, escreva no recado o que aconteceu.</p>}
 
       {total === 0 && <p className="text-sm text-erro">Marque pelo menos um serviço feito.</p>}
       <div className="flex gap-2">
         <button type="button" className={`${BOTAO} flex-1 bg-amarelo`} disabled={total === 0}
-          onClick={() => aoConfirmar({ itensFeitos: [...feitos], aMais, petsG: [...g], recado: recado.trim() || null, problema })}>
+          onClick={() => aoConfirmar({ itensFeitos: [...feitos], aMais, petsG: [...g], recado: recado.trim() || null, problema: comProblema })}>
           Confirmar Finalizado
         </button>
         <button type="button" className={`${BOTAO} border border-escuro`} onClick={aoFechar}>Voltar</button>

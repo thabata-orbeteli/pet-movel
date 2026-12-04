@@ -241,17 +241,26 @@ describe('App da van · finalização (T30)', () => {
     })
   })
 
-  it('botão "Problema" (um toque) marca o recado como problema na finalização', async () => {
+  it('botão "Problema" só libera com recado escrito e marca o recado como problema (D-092)', async () => {
     const u = userEvent.setup()
     d.carregarDiaVan.mockResolvedValue(comExtras(lista()))
     render(<MemoryRouter><VanDia /></MemoryRouter>)
     const b = within(await screen.findByRole('article', { name: 'Atendimento de Bruno' }))
     await u.click(b.getByRole('button', { name: 'Pular para Finalizado' }))
     const f = within(screen.getByRole('dialog', { name: 'Finalizar Bruno' }))
+    expect(f.getByRole('button', { name: '⚠ Problema' })).toBeDisabled()
+    expect(f.getByText('Para marcar problema, escreva no recado o que aconteceu.')).toBeInTheDocument()
     await u.type(f.getByRole('textbox', { name: 'Recado para o Carlos (opcional)' }), 'Cão mordeu')
     const problema = f.getByRole('button', { name: '⚠ Problema' })
+    expect(problema).toBeEnabled()
     expect(problema).toHaveAttribute('aria-pressed', 'false')
     await u.click(problema)
+    expect(f.getByRole('button', { name: '⚠ Problema marcado' })).toHaveAttribute('aria-pressed', 'true')
+    // apagou o recado: o problema desmarca junto
+    const caixa = f.getByRole('textbox', { name: 'Recado para o Carlos (opcional)' })
+    await u.clear(caixa)
+    expect(f.getByRole('button', { name: '⚠ Problema' })).toBeDisabled()
+    await u.type(caixa, 'Cão mordeu')
     expect(f.getByRole('button', { name: '⚠ Problema marcado' })).toHaveAttribute('aria-pressed', 'true')
     await u.click(f.getByRole('button', { name: 'Confirmar Finalizado' }))
     await waitFor(async () => expect(await fila.listar()).toHaveLength(1))
