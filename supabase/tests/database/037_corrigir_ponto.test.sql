@@ -104,7 +104,9 @@ select throws_ok($$select corrigir_ponto((select bispo from _v), (select ontem f
                    pg_temp.h((select ontem from _v), '17:00'), 'x')$$, '22023', 'Com almoço, preencha também a entrada e a saída',
                  'almoço sem entrada recusa');
 select throws_ok($$select corrigir_ponto((select bispo from _v), priv.hoje(), now() - interval '1 minute', null, null,
-                   now() + interval '1 hour', 'x')$$, '22023', 'Não dá para marcar uma hora que ainda não chegou', 'hora futura recusa');
+                   -- ainda hoje em Brasília (perto da meia-noite, + 1 hora cairia no dia seguinte)
+                   least(now() + interval '1 hour', ((priv.hoje() + 1)::timestamp at time zone 'America/Sao_Paulo') - interval '1 second'),
+                   'x')$$, '22023', 'Não dá para marcar uma hora que ainda não chegou', 'hora futura recusa');
 
 -- falta: corrigir sem horas tira dos pendentes
 insert into escala (empresa_id, data, van_id, prestador_id, funcao)

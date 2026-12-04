@@ -6,6 +6,16 @@ Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. 
 
 ## Nível A
 
+## D-114 · A · 2026-12-03 · T81 Ataques da etapa 5
+Dúvida: o que fazer com o que os ataques acharam.
+Escolhi:
+1. **Corrigidas (R70, R71, migration 0077):** a van conseguia confirmar que um id de categoria só do mês existia (pela mensagem do "Gastei"); o admin de outra empresa conseguia confirmar que um id era de lançamento parcelado da A (pela mensagem do DAS). Nenhuma das duas revelava valor ou nome, só que o id existia.
+2. **Não corrigida, para você decidir (O1, anterior à etapa 5):** quando o admin de outra empresa grava direto numa tabela com um id da A, a mensagem de erro do banco cita um nome de regra diferente do de um id que não existe (ex.: `movimento_caixa_categoria_gasto_id_empresa_fk` × `…_fkey`). Só confirma que o id existe em alguma empresa; não mostra dado. Sugestão: aceitar (o sistema tem uma empresa só, e ids são aleatórios). Alternativa: trocar essas regras por uma única com o mesmo nome (mexe em todas as tabelas).
+3. Teste novo `074_ataques_etapa5`: van, anon, admin B, admin desativado e celular perdido contra todas as funções e tabelas da etapa 5; relatórios sem WhatsApp, endereço, Pix, observação ou recado. Ajustei também o teste 037 (falhava perto da meia-noite, sem relação com o sistema).
+Se estiver errado: O1 vira tarefa; as correções 1 só mudam mensagens.
+Arquivos: supabase/migrations/20261203000077_brechas_t81.sql, supabase/tests/database/074_ataques_etapa5.test.sql, supabase/tests/database/037_corrigir_ponto.test.sql
+Situação: aguardando Thábata
+
 ## D-112 · A · 2026-12-04 · T79 Backup diário cifrado
 Dúvida: como copiar e cifrar o banco (D-080: artefato do GitHub por 30 dias, chave privada só com você, sem as fotos).
 Escolhi:
