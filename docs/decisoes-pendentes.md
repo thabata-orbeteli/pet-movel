@@ -4,7 +4,7 @@ Cada decisão tomada sem você vem para cá. Nível **A** (estrutural ou bloquea
 
 Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. A próxima sessão aplica.
 
-Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-123.
+Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-124.
 
 ## Nível A
 
@@ -21,6 +21,14 @@ Arquivos: supabase/migrations/20261204000082_ganho_sem_vales.sql, supabase/tests
 Situação: aguardando Thábata
 
 ## Nível B
+
+## D-124 · B · 2026-12-04 · S06 O que conta como "toque" no histórico
+Dúvida: a D-115.3 tira os toques da van do histórico; o toque também muda o atendimento (horas, situação) e, na finalização, os itens feitos e o G.
+Escolhi: não entram no histórico o `atendimento_evento` e, durante um toque, só os campos do atendimento que o toque mexe (situação, horas de a caminho/no local/iniciado/finalizado/entregue, aviso ao Carlos e conflito). Recado da equipe, itens feitos e G continuam no histórico (mexem em valor). As linhas de toque já gravadas não foram apagadas; saem com a limpeza de 1 ano (todo dia às 4h).
+Alternativa: tirar tudo o que acontece dentro de um toque, inclusive itens feitos e G.
+Se estiver errado: trocar a lista de campos em `priv.auditar` (uma migration pequena).
+Arquivos: `supabase/migrations/20261204000090_historico_um_ano.sql`, `supabase/tests/database/085_historico_um_ano.test.sql`
+Situação: aguardando Thábata
 
 ## D-122 · B · 2026-12-04 · R87 Tela e texto da NF do mês
 Escolhi: bloco "NF do mês" no fim de Relatórios (mês escolhido no topo), uma linha por prestador com Semana, Comissões, Extra e Total da NF, "Copiar texto" por pessoa e "Baixar planilha" (com a coluna de acertos). Texto copiado: "Olá, José!" / "*Nota fiscal de novembro de 2026*" / "Semana: R$ …" / "Comissões: R$ …" / ("Extra: R$ …" quando houver) / "*Valor da nota: R$ …*" / "*Studio Pet Móvel*".

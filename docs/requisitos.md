@@ -309,7 +309,7 @@ Regras que as sessões decidiram sozinhas e a Thábata aprovou. O número entre 
 
 ## Modelo de dados
 
-Todas as tabelas levam `empresa_id`, preenchido sozinho a partir do usuário logado; as permissões filtram sempre pela empresa. Toda tabela de negócio tem gatilho de auditoria (`log_alteracao`).
+Todas as tabelas levam `empresa_id`, preenchido sozinho a partir do usuário logado; as permissões filtram sempre pela empresa. Toda tabela de negócio tem gatilho de auditoria (`log_alteracao`). Os toques da van não entram no histórico (ficam no atendimento: `atendimento_evento`, horas e situação); o histórico guarda 1 ano e uma limpeza diária apaga o mais antigo (Thábata 04/12, D-115.3).
 
 | Entidade | Principais campos |
 | --- | --- |
