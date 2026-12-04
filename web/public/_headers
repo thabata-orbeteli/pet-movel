@@ -2,3 +2,7 @@
 /f/*
   X-Robots-Tag: noindex, nofollow
   Referrer-Policy: no-referrer
+
+# Abrir backup: fora dos buscadores
+/abrir-backup
+  X-Robots-Tag: noindex, nofollow

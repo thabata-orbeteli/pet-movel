@@ -26,6 +26,7 @@ import VanCaixa from './paginas/VanCaixa'
 import VanDia from './paginas/VanDia'
 import VanPonto from './paginas/VanPonto'
 import Entrar from './paginas/Entrar'
+import AbrirBackup from './paginas/AbrirBackup'
 
 export function Rotas() {
   return (
@@ -33,6 +34,7 @@ export function Rotas() {
       <Route path="/" element={<Inicio />} />
       <Route path="/entrar" element={<Entrar />} />
       <Route path="/f/:token" element={<FaturaPublica />} />
+      <Route path="/abrir-backup" element={<AbrirBackup />} />
       <Route element={<Protegida perfil="admin" />}>
         <Route element={<LayoutAdmin />}>
           <Route path="/admin" element={<Planejamento />} />
