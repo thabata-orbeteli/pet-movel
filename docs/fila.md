@@ -8,6 +8,7 @@ Os textos completos estão em `docs/decisoes-pendentes.md` (cada tarefa tira a s
 
 | ID | Status | Depende de | Modelo | Tarefa | Pronto quando |
 | --- | --- | --- | --- | --- | --- |
+| U09 | em andamento 2026-12-04 13:15 | — | Opus | **D-125 (Thábata 04/12: "o que for referente a dezembro precisa incluir saldo remanescente"):** na ficha do cliente, "Lançar saldo anterior": valor, "É crédito do cliente" e motivo (já vem "Saldo de <mês anterior>") lançado como ajuste na fatura do mês atual, mesmo sem atendimento no mês (o banco cria a fatura); depois leva para a fatura | Teste da tela; build |
 
 ## Achados da revisão final (T83, ver docs/revisao-final.md) — fazer primeiro
 
