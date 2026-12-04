@@ -118,6 +118,18 @@ Situação: aguardando Thábata
 
 ## Nível B
 
+## D-108 · B · 2026-12-03 · T75 Relatório de clientes
+Dúvida: como contar cada lista do relatório de clientes.
+Escolhi:
+1. Data de referência = último dia do mês (ou hoje, se o mês não terminou).
+2. **Pararam:** cliente ativo cujo último atendimento finalizado foi há mais de 60 dias da referência, sem agenda fixa vigente **e** sem atendimento agendado depois da referência (quem já tem dia marcado não parou). A lista mostra todos nessa situação, não só os que "pararam" naquele mês.
+3. **Frequências:** só os clientes atendidos no mês, pela agenda fixa vigente na referência; com mais de uma posição vale a mais frequente; duas quinzenais (A+C e B+D, o caso do verde que alterna de van) contam como semanal.
+4. Condomínios, maiores faturas e esperas: os 10 primeiros. Esperas em minutos (média), só nos atendimentos do mês com os dois toques, mostrando em quantos. O "No local" é da parada: o segundo cliente do condomínio também espera o primeiro ser atendido.
+5. Só id e nome do cliente na resposta (sem telefone nem endereço).
+Se estiver errado: só `public.relatorio_clientes`.
+Arquivos: supabase/migrations/20261203000075_relatorio_clientes.sql, supabase/tests/database/072_relatorio_clientes.test.sql
+Situação: aguardando Thábata
+
 ## D-107 · B · 2026-12-03 · T74 Relatórios: números do mês e procedimentos
 Dúvida: como contar cada número que o requisito só nomeia.
 Escolhi:
