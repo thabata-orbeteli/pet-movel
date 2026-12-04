@@ -132,6 +132,16 @@ Situação: aguardando Thábata
 
 ## Nível B
 
+## D-113 · B · 2026-12-04 · T80 Restauração do backup
+Dúvida: como restaurar num projeto Supabase novo sem abrir permissões.
+Escolhi:
+1. Ordem: logins (`auth.dump`) → `scripts/preparar_restauracao.sql` (tira as permissões padrão que o Supabase dá a tabelas e funções novas; sem isso, a revisão mediu 49 funções liberadas para quem não está logado) → `esquema.dump` → `scripts/restaurar_extras.sql` (tempo real, projeção das 5h, bucket das fotos) → `supabase migration repair` de cada migration.
+2. Teste automático de ida e volta no Postgres temporário (`scripts/banco_local/testar_restauracao.sh`): mesmas linhas (clientes, serviços, usuários, logins) e mesmas permissões (grants de tabela e coluna, funções liberadas, políticas, uso do esquema priv). Não está no GitHub Actions (roda à mão).
+Limite: não foi testado contra um Supabase de verdade; vale fazer um ensaio uma vez num projeto de teste antes de precisar.
+Se estiver errado: só os scripts e o passo 10 do `docs/publicacao.md`.
+Arquivos: docs/publicacao.md (seção 10), scripts/preparar_restauracao.sql, scripts/restaurar_extras.sql, scripts/banco_local/testar_restauracao.sh, CLAUDE.md
+Situação: aguardando Thábata
+
 ## D-111 · B · 2026-12-04 · T78 Baixar planilha
 Dúvida: a fila falava em "ponto e vírgula" (arquivo .csv), mas o requisito diz ".xlsx, um arquivo por relatório". Vale o requisito.
 Escolhi:

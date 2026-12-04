@@ -188,9 +188,26 @@ O GitHub copia o banco todo dia às 3h17, cifra a cópia antes de ela sair da m�
 | `BACKUP_CHAVE_PUBLICA` | o conteúdo inteiro de `chave_publica.pem` (de `-----BEGIN PUBLIC KEY-----` até `-----END PUBLIC KEY-----`) |
 
 4. Em **Actions → Backup → Run workflow**, rode uma vez. Resultado esperado: termina verde e aparece um artifact `backup-…` com um arquivo `backup-AAAA-MM-DD.pmb`. Sem os segredos, ele só avisa e termina verde, sem arquivo. **Teste a chave já no primeiro dia:** baixe esse primeiro backup e abra com o passo 5 — se não abrir, gere as chaves de novo agora, e não no dia em que precisar.
-5. Para abrir um backup: baixe o artifact, descompacte e rode `python3 scripts/backup.py decifrar --entrada backup-AAAA-MM-DD.pmb --chave chave_privada.pem --saida backup.zip`. O `backup.zip` tem `esquema.dump` (tabelas e dados) e `auth.dump` (logins). Ele tem dados de clientes: apague depois de usar. A restauração num projeto novo está no passo a passo de restauração (T80). O backup não leva as fotos dos cupons.
+5. Para abrir um backup: baixe o artifact, descompacte e rode `python3 scripts/backup.py decifrar --entrada backup-AAAA-MM-DD.pmb --chave chave_privada.pem --saida backup.zip`. O `backup.zip` tem `esquema.dump` (tabelas e dados) e `auth.dump` (logins). Ele tem dados de clientes: apague depois de usar. A restauração num projeto novo está no passo 10. O backup não leva as fotos dos cupons.
 
 A cópia diária também conta como uso do banco, o que evita a pausa do plano grátis por falta de acesso.
+
+## 10. Restaurar um backup num projeto novo (se o Supabase sumir ou estragar)
+
+Precisa: o arquivo `.pmb` (passo 9), a chave privada e a senha, e no computador o Python com `pip install cryptography` e o PostgreSQL 17 (para ter `pg_restore` e `psql`).
+
+1. **Abrir:** `python3 scripts/backup.py decifrar --entrada backup-AAAA-MM-DD.pmb --chave chave_privada.pem --saida backup.zip` e descompacte o `backup.zip` numa pasta. Esperado: `esquema.dump`, `auth.dump` e `LEIA-ME.txt`.
+2. **Projeto novo:** faça o passo 1 inteiro (projeto, ref, token, Auth sem cadastro e sem confirmação de e-mail). **Não** rode o "Publicar banco" ainda.
+3. **Endereço do banco novo:** copie a URI de conexão (passo 9.3) do projeto novo; abaixo ela é `URL`.
+4. **Logins primeiro** (a tabela de usuários do sistema aponta para eles): `pg_restore --no-owner -d "URL" auth.dump`. Esperado: termina sem erro.
+5. **Tirar as permissões padrão do Supabase** (senão o banco restaurado fica mais aberto que o original): `psql "URL" -f scripts/preparar_restauracao.sql`.
+6. **Tabelas e dados:** `pg_restore --no-owner -d "URL" esquema.dump`. Esperado: um único erro, `schema "public" already exists` ("errors ignored on restore: 1"). Qualquer outro erro: pare e guarde a mensagem.
+7. **O que é do Supabase:** `psql "URL" -f scripts/restaurar_extras.sql` (tempo real, projeção da agenda às 5h e o bucket das fotos com as regras). As fotos antigas dos cupons não voltam.
+8. **Registrar as migrations como já aplicadas** (senão o "Publicar banco" tenta criar tudo de novo): na pasta do repositório, `npx supabase link --project-ref <ref novo>` e, para cada arquivo de `supabase/migrations`, `npx supabase migration repair --status applied <número do arquivo>` (o número é o começo do nome, ex.: `20261203000072`).
+9. **Segredos e site:** troque no GitHub (passo 2 e passo 9) o `SUPABASE_PROJECT_REF`, a senha, o token e o `SUPABASE_DB_URL` pelos do projeto novo e rode **Actions → Publicar banco** (agora só publica a função `acessos`). No Cloudflare (passo 5), troque o endereço e a chave anon do Supabase e publique de novo.
+10. **Conferir:** entre como administrador; a lista de clientes, as faturas do último mês e a semana de pagamento devem estar como no dia do backup. Entre no celular de uma van e confira o dia. Apague o `backup.zip` e a pasta descompactada.
+
+O teste automático desse caminho (sem o Supabase de verdade) é `scripts/banco_local/testar_restauracao.sh`: faz o backup cifrado de um banco de amostra, abre, restaura num banco novo e confere linhas e permissões. Resultado esperado: a última linha "OK: backup cifrado, aberto e restaurado com as mesmas linhas e permissões".
 
 ## Se algo falhar
 
