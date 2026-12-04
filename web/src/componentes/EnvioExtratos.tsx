@@ -1,14 +1,20 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router'
+import { carregarSemanaPonto } from '../dados/pontoAdmin'
 import { carregarWhatsApps } from '../dados/semana'
 import { linkWhatsApp } from '../lib/cobranca'
 import { filaExtratos, textoExtrato } from '../lib/extrato'
+import type { ComissaoExtrato, PontoExtrato } from '../lib/extratoImagem'
 import type { LinhaSemana } from '../lib/semana'
 import Botao from './Botao'
+import ExtratoImagem from './ExtratoImagem'
 
-/** "Enviar extrato da semana a cada um" (T61): um por vez, texto editável, abre o WhatsApp da pessoa. */
-export default function EnvioExtratos({ pessoas, de, ate, aoFechar }: {
-  pessoas: LinhaSemana[]; de: string; ate: string; aoFechar: () => void
+/**
+ * "Enviar extrato da semana a cada um" (T61): um por vez, texto editável, abre o WhatsApp da pessoa.
+ * Quem recebe por hora recebe o extrato como imagem (R69).
+ */
+export default function EnvioExtratos({ pessoas, comissoes = [], de, ate, aoFechar }: {
+  pessoas: LinhaSemana[]; comissoes?: ComissaoExtrato[]; de: string; ate: string; aoFechar: () => void
 }) {
   const [whatsapps, setWhatsapps] = useState<Record<string, string | null> | null>(null)
   const [erro, setErro] = useState<string | null>(null)
@@ -16,9 +22,20 @@ export default function EnvioExtratos({ pessoas, de, ate, aoFechar }: {
   // texto editado por pessoa; sem edição, o texto acompanha a semana (que se atualiza sozinha)
   const [editados, setEditados] = useState<Record<string, string>>({})
 
+  // ponto (entrada e saída) de quem recebe por hora, para a imagem
+  const [ponto, setPonto] = useState<Record<string, PontoExtrato[]>>({})
+  const temHora = pessoas.some((p) => p.forma_pagamento === 'hora')
+
   useEffect(() => {
     carregarWhatsApps().then(setWhatsapps, (e: Error) => setErro(e.message))
   }, [])
+  useEffect(() => {
+    if (!temHora) return
+    carregarSemanaPonto(de, ate).then(
+      (s) => setPonto(Object.fromEntries(Object.entries(s.dias).map(([id, dias]) =>
+        [id, dias.map((x) => ({ data: x.data, entrada: x.entrada, saida: x.saida }))]))),
+      (e: Error) => setErro(e.message))
+  }, [temHora, de, ate])
 
   const { fila, pendencias } = useMemo(() => filaExtratos(pessoas, whatsapps ?? {}), [pessoas, whatsapps])
   const restantes = fila.filter((l) => !vistos.includes(l.prestador_id))
@@ -43,6 +60,9 @@ export default function EnvioExtratos({ pessoas, de, ate, aoFechar }: {
         <div className="flex flex-col gap-3">
           <p className="text-suave">{posicao} de {fila.length}</p>
           <p className="font-bold text-lg">{atual.nome}</p>
+          {atual.forma_pagamento === 'hora' ? (
+            <ExtratoImagem linha={atual} comissoes={comissoes} ponto={ponto[atual.prestador_id] ?? []} de={de} ate={ate} whatsapp={atual.whatsapp} />
+          ) : (<>
           <label className="flex flex-col gap-1">
             <span className="text-sm font-semibold">Texto (dá para mudar antes de abrir)</span>
             <textarea className="campo min-h-72 font-texto" value={texto} onChange={(e) => atual && setEditados({ ...editados, [atual.prestador_id]: e.target.value })} />
@@ -51,6 +71,7 @@ export default function EnvioExtratos({ pessoas, de, ate, aoFechar }: {
             href={linkWhatsApp(atual.whatsapp, texto)} target="_blank" rel="noopener noreferrer">
             Abrir no WhatsApp
           </a>
+          </>)}
           <div className="flex gap-2">
             <Botao className="flex-1" onClick={() => setVistos((v) => [...v, atual.prestador_id])}>Enviei · próximo</Botao>
             <Botao variante="secundario" onClick={() => setVistos((v) => [...v, atual.prestador_id])}>Pular</Botao>

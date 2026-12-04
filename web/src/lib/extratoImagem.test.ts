@@ -1,0 +1,156 @@
+import { describe, expect, it } from 'vitest'
+import { desenharExtrato, horaBrasilia, montarModeloExtrato, nomeArquivoExtrato, type ComissaoExtrato, type Pincel } from './extratoImagem'
+import type { LinhaSemana } from './semana'
+import { linhaExtrato } from '../test/semana'
+
+const dia = (data: string, p: Partial<LinhaSemana['dias'][number]>) => ({
+  data, diaria: 0, minutos: 0, valor_horas: 0, ponto_pendente: false, comissoes: 0, vales: 0, sem_valor: false,
+  van_avisou_diferenca: false, ...p,
+})
+// R$ 19,38 por hora, cada dia arredondado em centavos como no banco (D-072)
+const horas = (min: number) => Math.round((min * 1938) / 60) / 100
+const iso = (data: string, hhmm: string) => new Date(`${data}T${hhmm}:00-03:00`).toISOString()
+
+/** Exemplo da planilha da Thábata (aba NOVEMBRO e NOVEMBRO - TOSAS): José Bispo, semana de 02/11 a 07/11/2026. */
+function exemploBispo() {
+  const ponto = [
+    ['2026-11-02', '08:00', '16:45', 465], ['2026-11-03', '08:00', '17:15', 495], ['2026-11-04', '08:00', '16:25', 445],
+    ['2026-11-05', '09:45', '17:05', 380], ['2026-11-06', '08:00', '17:15', 495], ['2026-11-07', '08:00', '15:00', 360],
+  ] as const
+  const tosas: Record<string, number> = { '2026-11-02': 1, '2026-11-03': 4, '2026-11-04': 4, '2026-11-05': 2, '2026-11-06': 4, '2026-11-07': 5 }
+  const trimming = ['2026-11-02', '2026-11-05']
+  const vales: Record<string, number> = { '2026-11-02': 100, '2026-11-03': 50, '2026-11-04': 250, '2026-11-06': 50, '2026-11-07': 110 }
+  const comissoes: ComissaoExtrato[] = []
+  for (const [d, n] of Object.entries(tosas)) for (let i = 0; i < n; i++) comissoes.push({ prestador_id: 'bispo', data: d, tipo: 'Tosa', valor: 25, pendente: false, g: false })
+  for (const d of trimming) comissoes.push({ prestador_id: 'bispo', data: d, tipo: 'Trimming/Stripping', valor: 30, pendente: false, g: false })
+  // de outra pessoa, pendente, G e sem comissão (0): ficam fora
+  comissoes.push({ prestador_id: 'outra', data: '2026-11-02', tipo: 'Tosa', valor: 25, pendente: false, g: false })
+  comissoes.push({ prestador_id: null, data: '2026-11-03', tipo: 'Tosa', valor: 25, pendente: true, g: false })
+  comissoes.push({ prestador_id: 'bispo', data: '2026-11-03', tipo: 'G', valor: 10, pendente: false, g: true })
+  comissoes.push({ prestador_id: 'bispo', data: '2026-11-04', tipo: 'Hidratação', valor: 0, pendente: false, g: false })
+
+  const dias = ponto.map(([d, , , min]) => {
+    const com = (tosas[d] ?? 0) * 25 + (trimming.includes(d) ? 30 : 0)
+    return dia(d, { minutos: min, valor_horas: horas(min), comissoes: com, vales: vales[d] ?? 0 })
+  })
+  const valorHoras = dias.reduce((s, d) => s + Math.round(d.valor_horas * 100), 0) / 100
+  const l = linhaExtrato({
+    prestador_id: 'bispo', nome: 'José Bispo', funcao: 'tosador', forma_pagamento: 'hora', minutos: 2640,
+    valor_horas: valorHoras, comissoes: 560, vales: 560, total: valorHoras, dias,
+  })
+  return { l, comissoes, ponto: ponto.map(([d, e, s]) => ({ data: d, entrada: iso(d, e), saida: iso(d, s) })) }
+}
+
+describe('extrato em imagem de quem recebe por hora (R69)', () => {
+  it('exemplo do José Bispo de 02/11 a 07/11: horas, tosas, vales e a receber', () => {
+    const { l, comissoes, ponto } = exemploBispo()
+    const m = montarModeloExtrato(l, comissoes, ponto, '2026-11-01', '2026-11-07')
+    expect(m.nome).toBe('José Bispo')
+    expect(m.periodo).toBe('Semana de 02/11 a 07/11/2026')
+    expect(m.horas?.linhas).toEqual([
+      { dia: 'Seg 02/11', entrada: '08:00', saida: '16:45', horas: '7h45' },
+      { dia: 'Ter 03/11', entrada: '08:00', saida: '17:15', horas: '8h15' },
+      { dia: 'Qua 04/11', entrada: '08:00', saida: '16:25', horas: '7h25' },
+      { dia: 'Qui 05/11', entrada: '09:45', saida: '17:05', horas: '6h20' },
+      { dia: 'Sex 06/11', entrada: '08:00', saida: '17:15', horas: '8h15' },
+      { dia: 'Sáb 07/11', entrada: '08:00', saida: '15:00', horas: '6h00' },
+    ])
+    expect(m.horas?.total).toBe('Total · 44h00 × R$ 19,38')
+    // o banco arredonda cada dia (D-072): R$ 852,74; a planilha faz 44h × 19,38 = R$ 852,72 (D-119)
+    expect(m.horas?.valor).toBe(852.74)
+    expect(m.horas?.nota).toContain('arredondado em centavos')
+
+    expect(m.comissoes?.tipos).toEqual(['Tosa', 'Trimming'])
+    expect(m.comissoes?.linhas.map((x) => [x.dia, ...x.qtd, x.valor])).toEqual([
+      ['Seg 02/11', 1, 1, 55], ['Ter 03/11', 4, null, 100], ['Qua 04/11', 4, null, 100],
+      ['Qui 05/11', 2, 1, 80], ['Sex 06/11', 4, null, 100], ['Sáb 07/11', 5, null, 125],
+    ])
+    expect(m.comissoes?.totais).toEqual([20, 2])
+    expect(m.comissoes?.valor).toBe(560)
+    expect(m.comissoes?.nota).toBe('Tosa R$ 25,00 · Trimming/Stripping R$ 30,00')
+
+    expect(m.vales?.linhas).toEqual([
+      { rotulo: '02/11', valor: -100 }, { rotulo: '03/11', valor: -50 }, { rotulo: '04/11', valor: -250 },
+      { rotulo: '06/11', valor: -50 }, { rotulo: '07/11', valor: -110 },
+    ])
+    expect(m.vales?.total).toBe(-560)
+    expect(m.resumo).toEqual([{ rotulo: 'Semana', valor: 852.74 }, { rotulo: 'Comissões', valor: 560 }, { rotulo: 'Vales', valor: -560 }])
+    expect(m.aReceber).toBe(852.74)
+    expect(m.outros).toEqual([])
+    expect(m.aviso).toBeNull()
+  })
+
+  it('a planilha (44h00 × R$ 19,38 = R$ 852,72): valor da hora sem nota de arredondamento quando o total bate', () => {
+    const l = linhaExtrato({
+      nome: 'José Bispo', forma_pagamento: 'hora', minutos: 2640, valor_horas: 852.72, total: 852.72,
+      dias: [dia('2026-11-02', { minutos: 2640, valor_horas: 852.72 })],
+    })
+    const m = montarModeloExtrato(l, [], [], '2026-11-01', '2026-11-07')
+    expect(m.horas?.total).toBe('Total · 44h00 × R$ 19,38')
+    expect(m.horas?.nota).toBe('Horas já sem 1h de almoço.')
+    expect(m.aReceber).toBe(852.72)
+    expect(m.comissoes).toBeNull()
+    expect(m.vales).toBeNull()
+  })
+
+  it('último sábado do mês: G, acerto, extra e comissões com o G no resumo; dia pendente marcado', () => {
+    const l = linhaExtrato({
+      prestador_id: 'bispo', nome: 'José Bispo', forma_pagamento: 'hora', minutos: 480, valor_horas: 155.04, comissoes: 25,
+      comissoes_g: 90, g: { mes: '2026-11-01', quantidade: 9, valor: 90 }, ajuste_semanas: [{ semana: '2026-11-16', valor: -5 }],
+      ajuste_auto: -5, extra: 20, motivo_extra: 'feriado', total: 285.04,
+      dias: [dia('2026-11-23', { minutos: 480, valor_horas: 155.04, comissoes: 25 }), dia('2026-11-24', { ponto_pendente: true })],
+    })
+    const m = montarModeloExtrato(l, [{ prestador_id: 'bispo', data: '2026-11-23', tipo: 'Tosa', valor: 25, pendente: false, g: false }],
+      [{ data: '2026-11-23', entrada: iso('2026-11-23', '08:00'), saida: iso('2026-11-23', '17:00') }, { data: '2026-11-24', entrada: iso('2026-11-24', '08:00'), saida: null }],
+      '2026-11-22', '2026-11-28')
+    expect(m.horas?.linhas[1]).toEqual({ dia: 'Ter 24/11', entrada: '08:00', saida: '–', horas: 'pendente' })
+    expect(m.horas?.nota).toContain('Dia pendente')
+    expect(m.outros).toEqual([
+      { rotulo: 'G de novembro: 9 × R$ 10,00', valor: 90 },
+      { rotulo: 'Acerto da semana de 15/11', valor: -5 },
+      { rotulo: 'Extra (feriado)', valor: 20 },
+    ])
+    expect(m.resumo).toEqual([
+      { rotulo: 'Semana', valor: 155.04 }, { rotulo: 'Comissões', valor: 115 },
+      { rotulo: 'Acerto da semana de 15/11', valor: -5 }, { rotulo: 'Extra (feriado)', valor: 20 }, { rotulo: 'Vales', valor: 0 },
+    ])
+    expect(m.aReceber).toBe(285.04)
+  })
+
+  it('domingo trabalhado entra no período; semana negativa avisa o desconto na próxima', () => {
+    const l = linhaExtrato({
+      nome: 'José Bispo', forma_pagamento: 'hora', minutos: 60, valor_horas: 19.38, vales: 100, total: 0, saldo_seguinte: -80.62,
+      dias: [dia('2026-11-29', { minutos: 60, valor_horas: 19.38, vales: 100 })],
+    })
+    const m = montarModeloExtrato(l, [], [], '2026-11-29', '2026-12-05')
+    expect(m.periodo).toBe('Semana de 29/11 a 05/12/2026')
+    expect(m.aviso).toBe('Ficou − R$ 80,62 (vales maiores que o ganho): desconto na próxima semana.')
+    expect(m.aReceber).toBe(0)
+  })
+
+  it('o desenho escreve os textos do modelo, a receber no destaque, e mede a mesma altura que desenha', () => {
+    const { l, comissoes, ponto } = exemploBispo()
+    const m = montarModeloExtrato(l, comissoes, ponto, '2026-11-01', '2026-11-07')
+    const textos: string[] = []
+    const pincel: Pincel = {
+      font: '', fillStyle: '', textAlign: 'left', textBaseline: 'alphabetic',
+      fillText: (t) => { textos.push(t) }, fillRect: () => {},
+    }
+    const altura = desenharExtrato(m, pincel)
+    expect(altura).toBe(desenharExtrato(m, null))
+    expect(altura).toBeGreaterThan(1500)
+    for (const t of ['PAGAMENTO DA PRESTAÇÃO DE SERVIÇO', 'José Bispo', 'Semana de 02/11 a 07/11/2026', 'HORAS', 'TOSAS',
+      'VALES', 'Seg 02/11', '16:45', '7h45', 'Total · 44h00 × R$ 19,38', 'R$ 852,74', 'TRIMMING', 'R$ 55,00',
+      '− R$ 250,00', '− R$ 560,00', 'Semana', 'Comissões', 'A RECEBER', 'STUDIO PET MÓVEL']) {
+      expect(textos).toContain(t)
+    }
+    // sem valor por dia nas horas (Thábata 04/12)
+    expect(textos).not.toContain('R$ 150,20')
+  })
+
+  it('hora de Brasília e nome do arquivo', () => {
+    expect(horaBrasilia('2026-11-02T11:00:00Z')).toBe('08:00')
+    expect(horaBrasilia(null)).toBe('–')
+    expect(nomeArquivoExtrato('José Bispo', '2026-11-07')).toBe('extrato-jose-bispo-2026-11-07.png')
+  })
+})

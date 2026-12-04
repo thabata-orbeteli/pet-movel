@@ -6,6 +6,14 @@ Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. 
 
 ## Nível A
 
+## D-119 · A · 2026-12-04 · R69 Horas do José Bispo: arredondar por dia ou pela semana
+Dúvida: a D-072 (aprovada) arredonda o valor das horas **por dia** e soma os dias; a planilha de novembro (e o exemplo da R69) faz **horas da semana × valor da hora**. Na semana de 02/11 a 07/11: por dia dá R$ 852,74 (150,20 + 159,89 + 143,74 + 122,74 + 159,89 + 116,28); pela semana, 44h00 × R$ 19,38 = R$ 852,72. Dois centavos por semana, a favor dele.
+Escolhi: não mexer no cálculo do banco (é dinheiro e contrariaria a D-072 aprovada). A imagem mostra o valor do banco e, quando a conta "horas × valor" não bate por centavos, a nota "Valor de cada dia arredondado em centavos."
+Alternativa: migration nova em `resumo_semana` para quem recebe por hora: total = arredondar(minutos da semana × valor da hora / 60), e o dia a dia só informativo (cuidado com valor da hora que muda no meio da semana e com semanas já pagas, que ficam congeladas).
+Se estiver errado: escreva `trocar por: pela semana`; é uma migration pequena e o teste do extrato passa a esperar R$ 852,72.
+Arquivos: web/src/lib/extratoImagem.ts (só exibe), supabase/migrations/20261203000072_g_mensal.sql (cálculo atual, l.94)
+Situação: aguardando Thábata
+
 ## D-115 · A · 2026-12-04 · T83 Perguntas da revisão final (o que o requisito não diz)
 A revisão completa está em `docs/revisao-final.md` (inclui a ordem para o uso real em janeiro e as contas do plano grátis). Precisam de você:
 1. **G por padrão do pet (R76):** a ficha do pet tem "G marcado por padrão", mas nada usa isso. Sugestão: na finalização da van o G já vem marcado para esse pet, podendo desmarcar. Ou tirar o campo.
@@ -150,6 +158,16 @@ Arquivos: supabase/migrations/20261203000063_semana_negativa.sql, supabase/tests
 Situação: aguardando Thábata
 
 ## Nível B
+
+## D-120 · B · 2026-12-04 · R69 Extrato em imagem do José Bispo
+Escolhi:
+1. Na fila "Enviar extrato da semana a cada um", quem recebe por hora aparece com a imagem (PNG, 800 px de largura, modelo `docs/modelos/extrato-bispo.png`) no lugar do texto. Botões: "Compartilhar imagem" (só no celular que compartilha arquivos; o Carlos escolhe a conversa do WhatsApp), "Baixar imagem" e "Abrir conversa no WhatsApp" (abre a conversa da pessoa com "Olá, José! Segue o extrato da semana de dd/mm a dd/mm." para anexar a imagem no computador). O WhatsApp não deixa mandar imagem direto para um número pelo link.
+2. Período "Semana de 02/11 a 07/11/2026": de segunda a sábado; o domingo entra só se ele trabalhou.
+3. Comissões: uma coluna por tipo que ele teve na semana (os mais frequentes primeiro; "Trimming/Stripping" vira "Trimming" no cabeçalho) e embaixo o valor de cada tipo. O bloco se chama "Tosas" quando há tosa, senão "Comissões". O total vem do banco; o dia a dia é para conferir.
+4. G do mês, acertos de semana paga, ajuste e extra aparecem numa linha cada antes dos vales; no resumo, o G soma em "Comissões" e os outros entram como linha própria. "A receber" = total do banco.
+5. Dia de ponto pendente aparece com "pendente" em vermelho e a nota de que fica fora até a correção.
+Se estiver errado: só `web/src/lib/extratoImagem.ts` e `web/src/componentes/ExtratoImagem.tsx`.
+Situação: aguardando Thábata
 
 ## D-118 · B · 2026-12-04 · R85 Testes que falhavam de madrugada
 Escolhi (só testes; nenhuma função mudou):

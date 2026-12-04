@@ -585,7 +585,7 @@ export default function PagamentoSemanal() {
               Enviar extrato da semana a cada um
             </Botao>
           )}
-          {extratos && <EnvioExtratos pessoas={pessoas} de={r.de} ate={r.ate} aoFechar={() => setExtratos(false)} />}
+          {extratos && <EnvioExtratos pessoas={pessoas} comissoes={dados.comissoes} de={r.de} ate={r.ate} aoFechar={() => setExtratos(false)} />}
           {pendentes.length > 0 && (
             <ComissoesPendentes lista={pendentes} banhoTosa={dados.banhoTosa} recarregar={() => void carregar()} />
           )}
