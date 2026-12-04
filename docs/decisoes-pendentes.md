@@ -130,7 +130,7 @@ Escolhi: "Olá, {primeiro nome}! Extrato da semana de dd/mm a dd/mm:", depois s�
 Alternativa: gravar quando o extrato foi enviado; mandar só o total, sem o dia a dia.
 Se estiver errado: `web/src/lib/extrato.ts` (texto) e `web/src/componentes/EnvioExtratos.tsx`.
 Arquivos: web/src/lib/extrato.ts, web/src/componentes/EnvioExtratos.tsx, web/src/dados/semana.ts, web/src/paginas/PagamentoSemanal.tsx
-Situação: aguardando Thábata (ela vai mandar o modelo do extrato)
+Situação: aguardando Thábata — trocada em 2026-12-04 pelo modelo simples → R64 (diarista aprovado; o de quem recebe por hora aguarda o modelo da Thábata)
 
 ## D-076 · B · 2026-12-03 · T60 Comissões e vales na tela da semana
 Dúvida: detalhes não descritos.
