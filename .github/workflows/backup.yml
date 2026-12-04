@@ -1,0 +1,55 @@
+name: Backup
+
+# Backup diário do banco, cifrado antes de sair do runner (T79, D-080). Guarda 30 dias como artefato.
+# Segredos (Settings › Secrets and variables › Actions): SUPABASE_DB_URL e BACKUP_CHAVE_PUBLICA.
+# Sem eles, avisa e termina sem falhar. O acesso diário ao banco também evita a pausa do plano grátis.
+on:
+  schedule:
+    - cron: '17 6 * * *'   # 03:17 em Brasília
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    name: Copiar o banco (cifrado)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      BACKUP_CHAVE_PUBLICA: ${{ secrets.BACKUP_CHAVE_PUBLICA }}
+    steps:
+      - name: Conferir os segredos
+        id: segredos
+        run: |
+          if [ -z "$SUPABASE_DB_URL" ] || [ -z "$BACKUP_CHAVE_PUBLICA" ]; then
+            echo "::warning::Backup não feito: faltam os segredos SUPABASE_DB_URL e/ou BACKUP_CHAVE_PUBLICA (ver docs/publicacao.md)."
+            echo "ok=nao" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=sim" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.segredos.outputs.ok == 'sim'
+      - uses: actions/setup-python@v5
+        if: steps.segredos.outputs.ok == 'sim'
+        with:
+          python-version: '3.12'
+      - name: Instalar pg_dump 17 e a biblioteca de cifra
+        if: steps.segredos.outputs.ok == 'sim'
+        run: |
+          sudo apt-get install -y -q postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y -q postgresql-client-17
+          echo "/usr/lib/postgresql/17/bin" >> "$GITHUB_PATH"
+          pip install -q -r scripts/requirements.txt
+      - name: Copiar e cifrar
+        if: steps.segredos.outputs.ok == 'sim'
+        run: python3 scripts/backup.py copiar --saida "backup-$(date -u +%Y-%m-%d).pmb"
+      - uses: actions/upload-artifact@v4
+        if: steps.segredos.outputs.ok == 'sim'
+        with:
+          name: backup-${{ github.run_id }}
+          path: backup-*.pmb
+          retention-days: 30
+          if-no-files-found: error

@@ -6,6 +6,20 @@ Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. 
 
 ## Nível A
 
+## D-112 · A · 2026-12-04 · T79 Backup diário cifrado
+Dúvida: como copiar e cifrar o banco (D-080: artefato do GitHub por 30 dias, chave privada só com você, sem as fotos).
+Escolhi:
+1. **O que entra:** os esquemas `public` e `priv` inteiros (tabelas, funções, políticas, permissões e dados) e só os dados dos logins (`auth.users` e `auth.identities`). Fora: fotos dos cupons, configurações do Supabase (Realtime, agendamento das 5h, bucket de fotos, registro das migrations) — essas são refeitas no passo a passo de restauração (T80).
+2. **Cifra:** a cópia vira um .zip só na memória e é cifrada com a sua chave pública (RSA 4096 + AES-256-GCM) antes de ser gravada; o arquivo `.pmb` é o único que sai, guardado 30 dias como artefato do GitHub (repositório privado).
+3. **Chaves:** você gera o par no seu computador com `scripts/backup.py chaves`; a senha é pedida duas vezes e não pode ser vazia (só com `--sem-senha`). A pública vai para o segredo `BACKUP_CHAVE_PUBLICA`.
+4. Horário: todo dia às 3h17 (Brasília). Sem os segredos, o workflow avisa e termina verde.
+5. Erro do pg_dump sai no log sem a URL do banco (senha, usuário e endereço trocados por ***).
+Alternativa: guardar no Google Drive; incluir as fotos; usar uma senha em vez de par de chaves.
+Se estiver errado: só `scripts/backup.py` e `.github/workflows/backup.yml`; nada no banco.
+Limite: a restauração ainda não foi testada num Supabase de verdade (T80 faz o passo a passo e o teste local).
+Arquivos: scripts/backup.py, scripts/testes/test_backup.py, .github/workflows/backup.yml, scripts/requirements.txt, docs/publicacao.md (seção 9)
+Situação: aguardando Thábata
+
 ## D-106 · A · 2026-12-03 · R68 Trocar de van sem limite
 Dúvida: detalhes da troca de van de atendimento já começado ou finalizado que a resposta da D-034 não diz.
 Escolhi:

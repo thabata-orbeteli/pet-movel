@@ -174,6 +174,24 @@ Faça depois do roteiro 7, com o computador logado como `admin` e o celular como
 
 Se algo não sair como na coluna da direita, anote o número do passo e o que apareceu (de preferência com um print) para virar tarefa.
 
+## 9. Backup diário cifrado (uma vez só para ligar)
+
+O GitHub copia o banco todo dia às 3h17, cifra a cópia antes de ela sair da máquina e guarda por 30 dias (Actions → Backup → o dia → "Artifacts"). As fotos dos cupons não entram. Só a sua chave privada abre o arquivo.
+
+1. No seu computador (com Python 3): `pip install cryptography` e, na pasta do repositório, `python3 scripts/backup.py chaves --privada chave_privada.pem --publica chave_publica.pem`. Ele pede duas vezes uma senha para proteger a chave privada (anote num lugar seguro).
+2. Guarde `chave_privada.pem` **fora** do repositório e fora do computador da van (ex.: pendrive e um gerenciador de senhas). Sem ela e sem a senha, nenhum backup abre.
+3. Em **Settings → Secrets and variables → Actions → New repository secret**, crie:
+
+| Nome | Valor |
+| --- | --- |
+| `SUPABASE_DB_URL` | no Supabase, **Project Settings → Database → Connection string → URI** (modo "Session"), com a senha do banco no lugar de `[YOUR-PASSWORD]` (se a senha tiver símbolos como `@` ou `/`, troque-a no Supabase por uma só com letras e números) |
+| `BACKUP_CHAVE_PUBLICA` | o conteúdo inteiro de `chave_publica.pem` (de `-----BEGIN PUBLIC KEY-----` até `-----END PUBLIC KEY-----`) |
+
+4. Em **Actions → Backup → Run workflow**, rode uma vez. Resultado esperado: termina verde e aparece um artifact `backup-…` com um arquivo `backup-AAAA-MM-DD.pmb`. Sem os segredos, ele só avisa e termina verde, sem arquivo. **Teste a chave já no primeiro dia:** baixe esse primeiro backup e abra com o passo 5 — se não abrir, gere as chaves de novo agora, e não no dia em que precisar.
+5. Para abrir um backup: baixe o artifact, descompacte e rode `python3 scripts/backup.py decifrar --entrada backup-AAAA-MM-DD.pmb --chave chave_privada.pem --saida backup.zip`. O `backup.zip` tem `esquema.dump` (tabelas e dados) e `auth.dump` (logins). Ele tem dados de clientes: apague depois de usar. A restauração num projeto novo está no passo a passo de restauração (T80). O backup não leva as fotos dos cupons.
+
+A cópia diária também conta como uso do banco, o que evita a pausa do plano grátis por falta de acesso.
+
 ## Se algo falhar
 
 - **Workflow "Publicar banco" vermelho:** abra o log; erro de senha ou de ref = confira os segredos. Erro de SQL = uma migration nova falhou; nada é aplicado pela metade (cada migration roda numa transação).
