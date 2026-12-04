@@ -129,24 +129,12 @@ export function abasFluxo(f: FluxoCaixa): Aba[] {
 }
 
 /**
- * Texto da NF do mês de uma pessoa para mandar pelo WhatsApp (R87):
- * "Olá, José!" / "*Nota fiscal de novembro de 2026*" / "Semana: …" / "Comissões: …" / "Extra: …" / "Valor da nota: …".
+ * Texto da NF do mês de uma pessoa para mandar pelo WhatsApp (R87; curto, só o valor: D-122):
+ * "Olá, José! Valor da nota de novembro: R$ …".
  */
 export function textoNf(l: LinhaNf, rotuloDoMes: string): string {
-  const r = (v: number) => formatarReais(v)
-  const linhas = [
-    `Olá, ${primeiroNome(l.nome)}!`,
-    `*Nota fiscal de ${rotuloDoMes.toLowerCase()}*`,
-    '',
-    `Semana: ${r(l.semana)}`,
-    `Comissões: ${r(l.comissoes)}`,
-    ...(l.extra ? [`Extra: ${r(l.extra)}`] : []),
-    ...(l.correcoes ? [`Correções de semanas anteriores: ${l.correcoes < 0 ? '− ' : ''}${r(Math.abs(l.correcoes))}`] : []),
-    `*Valor da nota: ${r(l.total)}*`,
-    '',
-    '*Studio Pet Móvel*',
-  ]
-  return linhas.join('\n')
+  const mes = rotuloDoMes.toLowerCase().split(' ')[0]
+  return `Olá, ${primeiroNome(l.nome)}! Valor da nota de ${mes}: ${formatarReais(l.total)}`
 }
 
 export function abasNf(n: NfMes): Aba[] {

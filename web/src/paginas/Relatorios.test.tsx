@@ -184,11 +184,10 @@ describe('tela Relatórios (T77)', () => {
     expect(t.getByRole('row', { name: /Angela Souza/ })).toHaveTextContent('R$ 520,00')
 
     await u.click(t.getByRole('button', { name: 'Copiar texto de José Bispo' }))
-    expect(copiado).toBe('Olá, José!\n*Nota fiscal de dezembro de 2026*\n\nSemana: R$ 3.687,05\nComissões: R$ 2.550,00\n'
-      + '*Valor da nota: R$ 6.237,05*\n\n*Studio Pet Móvel*')
+    expect(copiado).toBe('Olá, José! Valor da nota de dezembro: R$ 6.237,05')
     expect(t.getByRole('button', { name: 'Copiar texto de José Bispo' })).toHaveTextContent('Copiado')
     await u.click(t.getByRole('button', { name: 'Copiar texto de Angela Souza' }))
-    expect(copiado).toContain('Comissões: R$ 40,00\nExtra: R$ 20,00\nCorreções de semanas anteriores: R$ 10,00\n*Valor da nota: R$ 520,00*')
+    expect(copiado).toBe('Olá, Angela! Valor da nota de dezembro: R$ 520,00')
 
     // semana já terminada sem ninguém pago
     expect(screen.getByText(/Ainda sem ninguém pago: semana de 23\/11 a 28\/11\./)).toBeInTheDocument()

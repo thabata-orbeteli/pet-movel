@@ -41,11 +41,6 @@ Se estiver errado: trocar a lista de campos em `priv.auditar` (uma migration peq
 Arquivos: `supabase/migrations/20261204000090_historico_um_ano.sql`, `supabase/tests/database/085_historico_um_ano.test.sql`
 Situação: aprovada (Thábata, 04/12)
 
-## D-122 · B · 2026-12-04 · R87 Tela e texto da NF do mês
-Escolhi: bloco "NF do mês" no fim de Relatórios (mês escolhido no topo), uma linha por prestador com Semana, Comissões, Extra e Total da NF, "Copiar texto" por pessoa e "Baixar planilha" (com a coluna de acertos). Texto copiado: "Olá, José!" / "*Nota fiscal de novembro de 2026*" / "Semana: R$ …" / "Comissões: R$ …" / ("Extra: R$ …" quando houver) / "*Valor da nota: R$ …*" / "*Studio Pet Móvel*".
-Se estiver errado: só `web/src/paginas/Relatorios.tsx` e `textoNf` em `web/src/lib/relatorios.ts`.
-Situação: trocar por: o "Copiar texto" é curto, só o valor — "Olá, José! Valor da nota de novembro: R$ …" (Thábata, 04/12)
-
 ## D-120 · B · 2026-12-04 · R69 Extrato em imagem do José Bispo
 Escolhi:
 1. Na fila "Enviar extrato da semana a cada um", quem recebe por hora aparece com a imagem (PNG, 800 px de largura, modelo `docs/modelos/extrato-bispo.png`) no lugar do texto. Botões: "Compartilhar imagem" (só no celular que compartilha arquivos; o Carlos escolhe a conversa do WhatsApp), "Baixar imagem" e "Abrir conversa no WhatsApp" (abre a conversa da pessoa com "Olá, José! Segue o extrato da semana de dd/mm a dd/mm." para anexar a imagem no computador). O WhatsApp não deixa mandar imagem direto para um número pelo link.
