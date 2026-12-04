@@ -70,4 +70,8 @@ describe('mensagens de falha parcial da Edge Function acessos', () => {
       expect(m).toMatch(/Tente .*de novo\.$/)
     }
   })
+  it('aceita o e-mail inteiro digitado no lugar do nome', () => {
+    expect(loginParaEmail('dev@acesso.studiopetmovel.com.br')).toBe('dev@acesso.studiopetmovel.com.br')
+    expect(loginParaEmail('VAN 01@acesso.studiopetmovel.com.br')).toBe('van01@acesso.studiopetmovel.com.br')
+  })
 })

@@ -4,11 +4,12 @@ export const DOMINIO_LOGIN = 'acesso.studiopetmovel.com.br'
 
 /**
  * Converte o nome digitado na tela de login no e-mail interno.
- * Não diferencia maiúsculas nem espaços: "VAN 01", "van01", "Van 1" → van01@…
+ * Não diferencia maiúsculas nem espaços: "VAN 01", "van01", "Van 1" → van01@…; o e-mail inteiro também vale.
  * Devolve null se não sobrar nada aproveitável.
  */
 export function loginParaEmail(nome: string): string | null {
-  const limpo = nome
+  // quem digita o e-mail inteiro ("dev@acesso.studiopetmovel.com.br"): vale o que vem antes do @
+  const limpo = nome.split('@')[0]
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')
     .toLowerCase()
