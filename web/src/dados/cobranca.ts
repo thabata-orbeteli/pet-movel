@@ -38,7 +38,7 @@ export async function carregarCobranca(mes: string): Promise<DadosCobranca> {
     buscarTudo((de, ate) => b.from('fatura')
       .select('id, cliente_id, mes, total, saldo_anterior, bloqueada, sem_preco, enviada_em, reenviar, token, cliente!fatura_cliente_id_fkey(nome, contato!contato_cliente_id_fkey(nome, whatsapp, principal_paga))')
       .eq('mes', mes).order('id').range(de, ate)),
-    buscarTudo((de, ate) => b.from('atendimento').select('data, cliente_id, ordem, itens:atendimento_item!atendimento_item_atendimento_id_fkey(feito, pet!atendimento_item_pet_id_fkey(nome), servico!atendimento_item_servico_id_fkey(nome), valor:atendimento_item_valor(valor))')
+    buscarTudo((de, ate) => b.from('atendimento').select('data, cliente_id, ordem, itens:atendimento_item!atendimento_item_atendimento_id_fkey(feito, pet!atendimento_item_pet_id_fkey(nome), servico!atendimento_item_servico_id_fkey(nome), valor:atendimento_item_valor!atendimento_item_valor_atendimento_item_id_fkey(valor))')
       .eq('situacao', 'finalizado').gte('data', mes).lt('data', somarMeses(mes, 1)).order('data').order('ordem').order('id').range(de, ate)),
     b.from('empresa').select('chave_pix').limit(1).maybeSingle(),
   ])
