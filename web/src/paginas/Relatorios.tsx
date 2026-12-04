@@ -115,7 +115,7 @@ function Clientes({ c }: { c: Dados['clientes'] }) {
   return (
     <div className="flex flex-col gap-2">
       <ListaNomes titulo="Novos no mês" itens={c.novos.map((x) => ({ chave: x.cliente_id, texto: `${x.nome} (desde ${ddmm(x.primeiro)})` }))} />
-      <ListaNomes titulo="Pararam (60 dias sem atendimento, sem agenda fixa)"
+      <ListaNomes titulo="Pararam (90 dias sem atendimento, sem agenda fixa)"
         itens={c.pararam.map((x) => ({ chave: x.cliente_id, texto: `${x.nome} · último em ${ddmm(x.ultimo)} (${x.dias} dias)` }))} />
       <p aria-label="Frequências"><span className="font-semibold">Semanal · quinzenal · mensal · avulso:</span> {f.semanal} · {f.quinzenal} · {f.mensal} · {f.avulso}</p>
       <ListaNomes titulo="Condomínios com mais clientes"

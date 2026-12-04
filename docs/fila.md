@@ -8,7 +8,6 @@ Os textos completos estão em `docs/decisoes-pendentes.md` (cada tarefa tira a s
 
 | ID | Status | Depende de | Modelo | Tarefa | Pronto quando |
 | --- | --- | --- | --- | --- | --- |
-| U04 | em andamento 2026-12-04 12:58 | — | Sonnet | **D-108 item 2:** "Pararam" com **90 dias** sem atendimento (em vez de 60) em `public.relatorio_clientes`; só a lista do relatório, o cadastro não muda | pgTAP com 89 e 91 dias |
 | U05 | pendente | — | Opus | **D-092:** o botão "Problema" na finalização só libera depois de escrever o recado (tela da van) e o banco recusa problema sem recado (`finalizar_atendimento`/recado_problema; toque offline já gravado sem recado: guardar e avisar, não perder) | pgTAP: problema sem recado recusado; teste da tela |
 | U06 | pendente | — | Sonnet | **D-044:** "Conferir e fechar" do caixa sem pedir o dinheiro contado: mostra o saldo calculado e fecha (reposição da emergência e observação continuam opcionais) | Teste da tela; build |
 | U07 | pendente | U01, U02, U03, U04, U05, U06 | Sonnet | Levar para `docs/requisitos.md` a regra das decisões **aprovadas** (D-124, D-120, D-118, D-117, D-116, D-113, D-111, D-109, D-107, D-105, D-104 e as demais com "aprovada") e tirá-las de `docs/decisoes-pendentes.md` | Arquivo de decisões só com o que ainda espera resposta |

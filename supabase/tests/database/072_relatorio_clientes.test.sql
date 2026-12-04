@@ -29,10 +29,10 @@ select 'cd000000-0000-0000-0000-000000000001', emp, 'Swiss Park', '09010000', 'R
 insert into cliente (id, empresa_id, nome, cep, condominio_id)
 select ('c1000000-0000-0000-0000-00000000000' || n)::uuid, emp, nome, '09010000',
        case when n <= 2 then 'cd000000-0000-0000-0000-000000000001'::uuid end
-from _v, (values (1, 'Ana'), (2, 'Bia'), (3, 'Cris'), (4, 'Duda'), (5, 'Edu'), (6, 'Fabi')) x(n, nome);
+from _v, (values (1, 'Ana'), (2, 'Bia'), (3, 'Cris'), (4, 'Duda'), (5, 'Edu'), (6, 'Fabi'), (7, 'Gil')) x(n, nome);
 insert into pet (id, empresa_id, cliente_id, nome, especie_id, porte)
 select ('be000000-0000-0000-0000-00000000000' || n)::uuid, emp, ('c1000000-0000-0000-0000-00000000000' || n)::uuid, 'Pet ' || n, cao, 'P'
-from _v, generate_series(1, 6) n;
+from _v, generate_series(1, 7) n;
 
 -- atendimento n do cliente c, com banho de valor v e horas (minutos depois das 10h; nulo = sem toque)
 create function pg_temp.at(p_n int, p_cli int, p_data date, p_sit text, p_valor numeric,
@@ -57,10 +57,11 @@ $$;
 select pg_temp.at(1, 1, '2026-11-05', 'finalizado', 100, 30, 60, 80);  -- Ana: nova; espera 30 para entregar e 20 para buscar
 select pg_temp.at(2, 2, '2026-10-01', 'finalizado', 70);
 select pg_temp.at(3, 2, '2026-11-10', 'finalizado', 70, null, 60, 70);  -- Bia: só "No local" (sem Iniciado); buscar 10
-select pg_temp.at(4, 3, '2026-09-15', 'finalizado', 50);               -- Cris: parou (76 dias)
-select pg_temp.at(5, 4, '2026-09-10', 'finalizado', 50);               -- Duda: agendado à frente
+select pg_temp.at(4, 3, '2026-08-31', 'finalizado', 50);               -- Cris: parou (91 dias)
+select pg_temp.at(9, 7, '2026-09-02', 'finalizado', 50);               -- Gil: 89 dias, ainda não parou
+select pg_temp.at(5, 4, '2026-08-20', 'finalizado', 50);               -- Duda: agendado à frente
 select pg_temp.at(6, 4, '2026-12-10', 'agendado', null);
-select pg_temp.at(7, 5, '2026-09-10', 'finalizado', 50);               -- Edu: agenda fixa ativa
+select pg_temp.at(7, 5, '2026-08-20', 'finalizado', 50);               -- Edu: agenda fixa ativa
 select pg_temp.at(8, 6, '2026-11-20', 'finalizado', 50);               -- Fabi: avulsa
 
 insert into recorrencia (empresa_id, cliente_id, frequencia, quinzena, semana_do_mes, dia_semana, van_id, vigencia_inicio)
@@ -70,6 +71,7 @@ from _v, (values (1, 'semanal', null, null), (2, 'quinzenal', 'AC', null), (2, '
 
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000001","session_id":"e0000000-0000-0000-0000-000000000001"}';
+select gerar_faturas('2026-08-01');
 select gerar_faturas('2026-09-01');
 select gerar_faturas('2026-10-01');
 select gerar_faturas('2026-11-01');
@@ -79,8 +81,8 @@ select is((select r ->> 'referencia' from _r), '2026-11-30', 'referência = últ
 select is((select jsonb_agg(x ->> 'nome') from _r, jsonb_array_elements(r -> 'novos') x), '["Ana", "Fabi"]'::jsonb,
           'novo = primeiro atendimento finalizado no mês');
 select is((select r -> 'pararam' from _r),
-          '[{"cliente_id": "c1000000-0000-0000-0000-000000000003", "nome": "Cris", "ultimo": "2026-09-15", "dias": 76}]'::jsonb,
-          'parou = último finalizado há mais de 60 dias, sem agenda fixa nem agendado à frente');
+          '[{"cliente_id": "c1000000-0000-0000-0000-000000000003", "nome": "Cris", "ultimo": "2026-08-31", "dias": 91}]'::jsonb,
+          'parou = último finalizado há mais de 90 dias (91 entra, 89 não; D-108), sem agenda fixa nem agendado à frente');
 select is((select r -> 'frequencias' from _r), '{"semanal": 2, "quinzenal": 0, "mensal": 0, "avulso": 1}'::jsonb,
           'frequência pela posição vigente; duas quinzenais = semanal; sem posição = avulso');
 select is((select r -> 'condominios' -> 0 ->> 'nome' || ':' || (r -> 'condominios' -> 0 ->> 'clientes') from _r), 'Swiss Park:2',
