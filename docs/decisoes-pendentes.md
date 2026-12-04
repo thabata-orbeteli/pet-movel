@@ -15,7 +15,7 @@ Cuidado (revisão independente): ganho que chega como correção fica fora da NF
 Alternativa: guardar no congelado a correção separada por tipo (ganho × vale) e somar só a de ganho; ou tirar o extra do total.
 Se estiver errado: `trocar por: …`; migration nova em `nf_do_mes` (e, para separar a correção, em `priv.ajustes_empresa`).
 Arquivos: supabase/migrations/20261204000079_nf_do_mes.sql, supabase/tests/database/075_nf_do_mes.test.sql, web/src/paginas/Relatorios.tsx, web/src/lib/relatorios.ts, web/src/dados/relatorios.ts
-Situação: aguardando Thábata
+Situação: extra entra na NF: aprovada. Acertos: trocar por — a correção entra na semana seguinte (como já é) e conta na NF do mês em que essa semana é paga; só a parte de ganho (horas, diárias, comissões, G, extra); correção de vale fica fora, como os vales — Thábata, 04/12
 
 ## D-119 · A · 2026-12-04 · R69 Horas do José Bispo: arredondar por dia ou pela semana
 Dúvida: a D-072 (aprovada) arredonda o valor das horas **por dia** e soma os dias; a planilha de novembro (e o exemplo da R69) faz **horas da semana × valor da hora**. Na semana de 02/11 a 07/11: por dia dá R$ 852,74 (150,20 + 159,89 + 143,74 + 122,74 + 159,89 + 116,28); pela semana, 44h00 × R$ 19,38 = R$ 852,72. Dois centavos por semana, a favor dele.
@@ -23,7 +23,7 @@ Escolhi: não mexer no cálculo do banco (é dinheiro e contrariaria a D-072 apr
 Alternativa: migration nova em `resumo_semana` para quem recebe por hora: total = arredondar(minutos da semana × valor da hora / 60), e o dia a dia só informativo (cuidado com valor da hora que muda no meio da semana e com semanas já pagas, que ficam congeladas).
 Se estiver errado: escreva `trocar por: pela semana`; é uma migration pequena e o teste do extrato passa a esperar R$ 852,72.
 Arquivos: web/src/lib/extratoImagem.ts (só exibe), supabase/migrations/20261203000072_g_mensal.sql (cálculo atual, l.94)
-Situação: aguardando Thábata
+Situação: trocar por: pela semana (horas da semana × valor da hora, como a planilha: R$ 852,72) — Thábata, 04/12
 
 ## D-115 · A · 2026-12-04 · T83 Perguntas da revisão final (o que o requisito não diz)
 A revisão completa está em `docs/revisao-final.md` (inclui a ordem para o uso real em janeiro e as contas do plano grátis). Precisam de você:
@@ -32,7 +32,7 @@ A revisão completa está em `docs/revisao-final.md` (inclui a ordem para o uso 
 3. **Histórico de alterações (R82):** o registro de "quem mudou o quê" é 76% do crescimento do banco (os 500 MB do plano grátis chegam em uns 2 anos). Sugestão: não registrar os toques da van (já ficam guardados à parte) e guardar o histórico por 2 anos.
 4. **Saldo de quem fica devendo dezembro:** o sistema não tem "saldo de abertura" do cliente; a fatura de janeiro nasce sem saldo anterior. Lançar à mão como ajuste, ou criar um campo de saldo inicial?
 5. **"Primeiro fechamento até 30/1":** o mês só fecha depois de terminar (a partir de 01/02). Era isso mesmo?
-Situação: aguardando Thábata
+Situação: respostas da Thábata (04/12) — 1: trocar por — tirar o "G por padrão" da ficha do pet; a equipe marca o G na finalização e o Carlos pode incluir o G depois num atendimento (pelo "Corrigir serviços"). 2: trocar por — a liberação de G e de hidratação é por pessoa e o Carlos decide (ex.: Angélica sim, Larissa não; nem toda banhista tem G). Já existe em Prestadores › comissões liberadas; no cadastro inicial liberar o G para as banhistas que recebem G na planilha de pagamentos de novembro (Angélica, Larissa, Tamires) e hidratação para ninguém além do tosador; avisar o Carlos quando a pessoa da escala fizer G ou hidratação sem a comissão liberada. 3: aguardando (explicação pedida). 4: ajuste à mão na fatura de janeiro de cada devedor (sem campo de saldo inicial). 5: aguardando.
 
 ## D-114 · A · 2026-12-03 · T81 Ataques da etapa 5
 Dúvida: o que fazer com o que os ataques acharam.
