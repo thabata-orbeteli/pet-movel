@@ -19,9 +19,14 @@ vi.mock('../lib/supabase', () => {
     },
   }
 })
-import { ProvedorSessao } from './sessao'
+import { ProvedorSessao, useSessao } from './sessao'
 
-beforeEach(() => { fila.apagarListas.mockClear(); resposta.evento = ['INITIAL_SESSION', { user: { id: 'u1' } }] })
+function Quem() {
+  const { usuario, carregando } = useSessao()
+  return <p>{carregando ? 'carregando' : usuario ? `logado ${usuario.nome}` : 'sem login'}</p>
+}
+
+beforeEach(() => { localStorage.clear(); fila.apagarListas.mockClear(); resposta.evento = ['INITIAL_SESSION', { user: { id: 'u1' } }] })
 
 describe('listas do celular e o acesso (R81)', () => {
   it('acesso recusado pelo banco (desativado): apaga as listas guardadas', async () => {
@@ -51,5 +56,42 @@ describe('listas do celular e o acesso (R81)', () => {
     render(<ProvedorSessao><p>x</p></ProvedorSessao>)
     await new Promise((r) => setTimeout(r, 20))
     expect(fila.apagarListas).not.toHaveBeenCalled()
+  })
+
+  it('R84: sem sinal abre com o último acesso confirmado (mesmo login, sessão guardada)', async () => {
+    localStorage.setItem('pet-movel-usuario', JSON.stringify({ id: 'u1', nome: 'VAN 01', login: 'VAN 01', perfil: 'van', van_id: 'v1' }))
+    localStorage.setItem('pet-movel-sessao', '{}')
+    resposta.atual = { data: null, error: { message: 'Failed to fetch' } }
+    const { findByText } = render(<ProvedorSessao><Quem /></ProvedorSessao>)
+    expect(await findByText('logado VAN 01')).toBeInTheDocument()
+  })
+  it('R84: sem sinal e token vencido (INITIAL_SESSION sem sessão) também abre', async () => {
+    localStorage.setItem('pet-movel-usuario', JSON.stringify({ id: 'u1', nome: 'VAN 01', login: 'VAN 01', perfil: 'van', van_id: 'v1' }))
+    localStorage.setItem('pet-movel-sessao', '{}')
+    resposta.evento = ['INITIAL_SESSION', null]
+    const { findByText } = render(<ProvedorSessao><Quem /></ProvedorSessao>)
+    expect(await findByText('logado VAN 01')).toBeInTheDocument()
+  })
+  it('R84: acesso recusado pelo banco vai para entrar e esquece o acesso', async () => {
+    localStorage.setItem('pet-movel-usuario', JSON.stringify({ id: 'u1', nome: 'VAN 01', login: 'VAN 01', perfil: 'van', van_id: 'v1' }))
+    localStorage.setItem('pet-movel-sessao', '{}')
+    resposta.atual = { data: null, error: null }
+    const { findByText } = render(<ProvedorSessao><Quem /></ProvedorSessao>)
+    expect(await findByText('sem login')).toBeInTheDocument()
+    expect(localStorage.getItem('pet-movel-usuario')).toBeNull()
+  })
+  it('R84: sem sessão guardada não abre com o acesso lembrado', async () => {
+    localStorage.setItem('pet-movel-usuario', JSON.stringify({ id: 'u1', nome: 'VAN 01', login: 'VAN 01', perfil: 'van', van_id: 'v1' }))
+    resposta.evento = ['INITIAL_SESSION', null]
+    const { findByText } = render(<ProvedorSessao><Quem /></ProvedorSessao>)
+    expect(await findByText('sem login')).toBeInTheDocument()
+  })
+
+  it('R84: com acesso lembrado e sessão guardada abre na hora, sem esperar o supabase', async () => {
+    localStorage.setItem('pet-movel-usuario', JSON.stringify({ id: 'u1', nome: 'VAN 01', login: 'VAN 01', perfil: 'van', van_id: 'v1' }))
+    localStorage.setItem('pet-movel-sessao', '{}')
+    resposta.atual = { data: null, error: { message: 'Failed to fetch' } }
+    const { getByText } = render(<ProvedorSessao><Quem /></ProvedorSessao>)
+    expect(getByText('logado VAN 01')).toBeInTheDocument()
   })
 })

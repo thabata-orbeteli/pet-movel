@@ -151,6 +151,11 @@ Situação: aguardando Thábata
 
 ## Nível B
 
+## D-117 · B · 2026-12-04 · R84 App da van abre sem sinal
+Escolhi: o celular guarda o último acesso confirmado pelo banco (nome, perfil e van; nada de cliente) e, sem sinal, abre direto com ele, mostrando a lista do dia guardada. Assim que o banco responde, vale a resposta dele: acesso recusado (van desativada ou senha trocada) ou "Sair" esquecem o acesso e apagam as listas. Limite: um celular perdido **sem sinal** continua vendo a lista do dia guardada até pegar sinal (a lista é só de hoje e ontem).
+Se estiver errado: só `web/src/auth/sessao.tsx`.
+Situação: aguardando Thábata
+
 ## D-116 · B · 2026-12-04 · R81 Dados no celular ao sair e fontes
 Escolhi:
 1. Ao **sair**, ou quando o banco responde que o acesso não existe (van desativada, senha trocada), o celular apaga as listas guardadas (nomes, endereços, recados, caixa, ponto e os avisos que a equipe ainda não confirmou com "Ok" — o Carlos já recebeu esses avisos pelo banco). As ações ainda não enviadas ficam (D-036). Sem sinal nada é apagado.
