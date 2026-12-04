@@ -46,15 +46,20 @@ export function horaBrasilia(iso: string | null): string {
 }
 
 /**
- * Valor da hora em centavos, se for o mesmo em todos os dias: o candidato sai do dia mais longo e cada dia tem de
- * dar `round(minutos × valor / 60)` igual ao do banco. Nulo = valores diferentes na semana.
+ * Valor da hora em centavos, se for o mesmo em toda a semana. O banco calcula pela semana (D-119): o valor de cada
+ * dia é a diferença dos acumulados, então cada acumulado tem de dar `round(minutos acumulados × valor / 60)`.
+ * Nulo = valores diferentes na semana.
  */
-function valorDaHora(dias: { minutos: number; valor_horas: number }[]): number | null {
+function valorDaHora(dias: { data: string; minutos: number; valor_horas: number }[]): number | null {
   if (!dias.length) return null
-  const maior = dias.reduce((a, b) => (b.minutos > a.minutos ? b : a))
-  const candidato = Math.round((centavos(maior.valor_horas) * 60) / maior.minutos)
+  const ordem = [...dias].sort((a, b) => a.data.localeCompare(b.data))
+  const min = ordem.reduce((s, d) => s + d.minutos, 0)
+  const total = ordem.reduce((s, d) => s + centavos(d.valor_horas), 0)
+  const candidato = Math.round((total * 60) / min)
   for (const c of [candidato, candidato - 1, candidato + 1]) {
-    if (c > 0 && dias.every((d) => Math.round((c * d.minutos) / 60) === centavos(d.valor_horas))) return c
+    let m = 0
+    let v = 0
+    if (c > 0 && ordem.every((d) => { m += d.minutos; v += centavos(d.valor_horas); return Math.round((c * m) / 60) === v })) return c
   }
   return null
 }
@@ -84,11 +89,9 @@ export function montarModeloExtrato(l: LinhaSemana, comissoes: ComissaoExtrato[]
         horas: d.ponto_pendente ? 'pendente' : horasCurtas(d.minutos),
       }
     })
-    // valor da hora: o mesmo em todos os dias (o banco arredonda cada dia em centavos; D-072); senão mostra só as horas
+    // valor da hora: o mesmo em toda a semana (horas da semana × valor; D-119); senão mostra só as horas
     const taxa = valorDaHora(diasHora.filter((d) => d.minutos > 0))
-    const porDia = taxa !== null && Math.round((taxa * l.minutos) / 60) !== centavos(l.valor_horas)
     const notas = ['Horas já sem 1h de almoço.']
-    if (porDia) notas.push('Valor de cada dia arredondado em centavos.')
     if (diasHora.some((d) => d.ponto_pendente)) notas.push('Dia pendente fica fora até o ponto ser corrigido.')
     horas = {
       linhas,
