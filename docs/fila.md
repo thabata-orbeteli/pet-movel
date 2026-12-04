@@ -16,12 +16,6 @@ Os textos completos estão em `docs/decisoes-pendentes.md` (cada tarefa tira a s
 | U06 | pendente | — | Sonnet | **D-044:** "Conferir e fechar" do caixa sem pedir o dinheiro contado: mostra o saldo calculado e fecha (reposição da emergência e observação continuam opcionais) | Teste da tela; build |
 | U07 | pendente | U01, U02, U03, U04, U05, U06 | Sonnet | Levar para `docs/requisitos.md` a regra das decisões **aprovadas** (D-124, D-120, D-118, D-117, D-116, D-113, D-111, D-109, D-107, D-105, D-104 e as demais com "aprovada") e tirá-las de `docs/decisoes-pendentes.md` | Arquivo de decisões só com o que ainda espera resposta |
 
-## Respostas da Thábata (04/12) — fazer primeiro
-
-| ID | Status | Depende de | Modelo | Tarefa | Pronto quando |
-| --- | --- | --- | --- | --- | --- |
-| S09 | em andamento 2026-12-04 12:20 | — | Opus + revisão | **D-115.4 (falta no sistema):** a Thábata quer o saldo de quem fica devendo dezembro como "ajuste à mão na fatura de janeiro", mas hoje só dá para ajustar o valor de um serviço, não a fatura. Migration nova: `fatura_ajuste` (fatura, valor com sinal, motivo obrigatório, quem e quando; só admin; `preparar_tabela`, `politica_admin`, `fk_empresa`; recusa em mês fechado) somado ao total da fatura em `gerar_faturas` e no em aberto; aparece no texto da cobrança ("Ajuste: saldo de dezembro · R$ …"), na página pública e na tela da fatura do cliente ("Ajuste na fatura", com motivo). A van nunca lê | pgTAP: ajuste soma no total e no em aberto, sai no mês seguinte como saldo; sem motivo recusa; mês fechado recusa; van e anon não leem. Teste de componente da tela e do texto da cobrança |
-
 ## Achados da revisão final (T83, ver docs/revisao-final.md) — fazer primeiro
 
 | ID | Status | Depende de | Modelo | Tarefa | Pronto quando |

@@ -30,6 +30,11 @@ describe('texto da cobrança', () => {
     expect(servicosTexto(['Tosa higiênica'])).toBe('tosa higiênica')
     expect(servicosTexto(['Banho', 'Tosa da raça'])).toBe('banho com tosa da raça')
   })
+  it('ajustes à mão entram como linhas antes do total (S09)', () => {
+    const t = textoCobranca({ ...base, ajustes: [{ motivo: 'Saldo de dezembro', valor: 150 }, { motivo: 'Desconto', valor: -10 }] })
+    expect(t).toContain('- Saldo de dezembro - R$ 150,00\n- Desconto - − R$ 10,00')
+  })
+
   it('sem saldo anterior a linha some; crédito aparece como crédito', () => {
     expect(textoCobranca({ ...base, saldoAnterior: 0 })).not.toContain('Saldo de')
     expect(textoCobranca({ ...base, mes: '2027-01-01', saldoAnterior: -15 })).toContain('Crédito de dezembro: R$ 15,00')

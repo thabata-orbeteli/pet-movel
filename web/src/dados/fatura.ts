@@ -13,10 +13,16 @@ function ok<T>(r: { data: T | null; error: { code?: string; message?: string } |
   return r.data as T
 }
 
+/** Ajuste à mão na fatura (S09): valor com sinal, motivo e quem lançou */
+export type AjusteFatura = { id: string; valor: number; motivo: string; created_at: string; criado_por: string | null }
+
 export type FaturaCliente = {
   id: string
   mes: string
+  /** serviços + ajustes */
   total: number
+  /** soma dos ajustes à mão (já dentro do total) */
+  ajustes: number
   saldo_anterior: number
   situacao: SituacaoFatura
   bloqueada: boolean
@@ -31,6 +37,9 @@ export type FaturaCliente = {
   pagamento: PagamentoFatura[]
 }
 export type DadosFatura = {
+  ajustes: AjusteFatura[]
+  /** mês fechado: não aceita ajuste */
+  fechado: boolean
   fatura: FaturaCliente
   dias: DiaFatura[]
   maisRecente: boolean
@@ -43,24 +52,37 @@ export type DadosFatura = {
 export async function carregarFatura(id: string): Promise<DadosFatura> {
   const b = banco()
   const f = ok(await b.from('fatura')
-    .select('id, mes, total, saldo_anterior, situacao, bloqueada, sem_preco, enviada_em, total_enviado, saldo_anterior_enviado, reenviar, token, cliente_id, cliente!fatura_cliente_id_fkey(nome), pagamento!pagamento_fatura_id_fkey(id, valor, data, origem, obs, conferido_em, estornado_em, estorno_motivo)')
+    .select('id, mes, total, ajustes, saldo_anterior, situacao, bloqueada, sem_preco, enviada_em, total_enviado, saldo_anterior_enviado, reenviar, token, cliente_id, cliente!fatura_cliente_id_fkey(nome), pagamento!pagamento_fatura_id_fkey(id, valor, data, origem, obs, conferido_em, estornado_em, estorno_motivo)')
     .eq('id', id).maybeSingle()) as unknown as FaturaCliente | null
   if (!f) throw new Error('Fatura não encontrada.')
   const fatura: FaturaCliente = {
-    ...f, total: Number(f.total), saldo_anterior: Number(f.saldo_anterior),
+    ...f, total: Number(f.total), ajustes: Number(f.ajustes ?? 0), saldo_anterior: Number(f.saldo_anterior),
     pagamento: [...f.pagamento].map((p) => ({ ...p, valor: Number(p.valor) })).sort((a, b) => a.data.localeCompare(b.data)),
   }
-  const [atend, mais] = await Promise.all([
+  type LinhaAjuste = Omit<AjusteFatura, 'criado_por'> & { autor: { nome: string } | null }
+  const [atend, mais, aj, mf] = await Promise.all([
     listarAtendimentosCliente(f.cliente_id, f.mes.slice(0, 7)),
     b.from('fatura').select('id, mes').eq('cliente_id', f.cliente_id).gt('mes', f.mes).order('mes', { ascending: false }).limit(1),
+    b.from('fatura_ajuste').select('id, valor, motivo, created_at, autor:usuario!fatura_ajuste_criado_por_fkey(nome)')
+      .eq('fatura_id', f.id).order('created_at').order('id'),
+    b.from('mes_financeiro').select('situacao').eq('mes', f.mes).maybeSingle(),
   ])
+  const ajustes = (ok(aj) as unknown as LinhaAjuste[]).map((a) => ({
+    id: a.id, valor: Number(a.valor), motivo: a.motivo, created_at: a.created_at, criado_por: a.autor?.nome ?? null,
+  }))
+  const fechado = (ok(mf) as { situacao: string } | null)?.situacao === 'fechado'
   const aberto = ok(await b.rpc('em_aberto_faturas', { p_faturas: [f.id] })) as Record<string, number>
   const valores = await carregarValores(atend.filter((a) => a.situacao === 'finalizado').map((a) => a.id))
   const seguinte = ((ok(mais) ?? []) as { id: string; mes: string }[])[0] ?? null
   return {
-    fatura, dias: montarAtendimentos(atend as unknown as AtendimentoBruto[], valores), maisRecente: !seguinte,
+    ajustes, fechado, fatura, dias: montarAtendimentos(atend as unknown as AtendimentoBruto[], valores), maisRecente: !seguinte,
     emAberto: f.id in aberto ? Number(aberto[f.id]) : Number(f.saldo_anterior) + Number(f.total), seguinte,
   }
+}
+
+/** Ajuste à mão na fatura do cliente no mês (cria a fatura se faltar); valor negativo = desconto. */
+export async function ajustarFatura(clienteId: string, mes: string, valor: number, motivo: string): Promise<void> {
+  ok(await banco().rpc('ajustar_fatura', { p_cliente: clienteId, p_mes: mes, p_valor: valor, p_motivo: motivo }))
 }
 
 /** "Dar baixa": pagamento do Carlos, já conferido (só na fatura mais recente do cliente). */

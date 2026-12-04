@@ -4,7 +4,7 @@ Cada decisão tomada sem você vem para cá. Nível **A** (estrutural ou bloquea
 
 Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. A próxima sessão aplica.
 
-Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-124.
+Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-125.
 
 ## Nível A
 
@@ -21,6 +21,17 @@ Arquivos: supabase/migrations/20261204000082_ganho_sem_vales.sql, supabase/tests
 Situação: item 2: trocar por — o **ajuste à mão do Carlos entra na NF** (e no resultado), como o extra; o resto aprovado (Thábata, 04/12)
 
 ## Nível B
+
+## D-125 · B · 2026-12-04 · S09 Ajuste à mão na fatura
+Escolhi:
+1. Na tela da fatura do cliente, bloco "Ajustes da fatura" com "Ajustar a fatura": valor, "É desconto" e motivo (obrigatório). O ajuste entra no total da fatura, no em aberto e no saldo do mês seguinte; o **motivo aparece para o cliente** no texto da cobrança e na página da fatura (ex.: "- Saldo de dezembro - R$ 150,00").
+2. Errou: lance outro ajuste com o valor contrário (não há "apagar"; fica o histórico).
+3. O ajuste não é faturamento do mês: o "faturado" do fechamento, o resultado por van e os relatórios continuam só com os serviços. Em "maiores faturas" (Relatórios › Clientes) a fatura aparece com o ajuste.
+4. Desconto maior que os serviços (serviço cancelado depois do desconto): a fatura fica em R$ 0, sem erro.
+5. Mês fechado não aceita ajuste (reabrir o mês antes).
+Limite: o ajuste se lança na tela de uma fatura que já existe; quem ficou devendo dezembro e não tiver atendimento em janeiro ainda não aparece na lista de faturas (o banco já cria a fatura pelo ajuste; falta um botão na ficha do cliente, se precisar).
+Se estiver errado: `web/src/componentes/AjustesFatura.tsx`, `web/src/lib/cobranca.ts`; regras na migration 0085.
+Situação: aguardando Thábata
 
 ## D-124 · B · 2026-12-04 · S06 O que conta como "toque" no histórico
 Dúvida: a D-115.3 tira os toques da van do histórico; o toque também muda o atendimento (horas, situação) e, na finalização, os itens feitos e o G.

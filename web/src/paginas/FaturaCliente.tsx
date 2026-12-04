@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router'
+import AjustesFatura from '../componentes/AjustesFatura'
 import Botao from '../componentes/Botao'
 import CampoDinheiro from '../componentes/CampoDinheiro'
 import { carregarFatura, confirmarPagamento, darBaixa, estornarPagamento, type DadosFatura } from '../dados/fatura'
@@ -137,8 +138,12 @@ export default function FaturaCliente() {
         ))}
       </section>
 
+      <AjustesFatura clienteId={f.cliente_id} mes={f.mes} ajustes={dados.ajustes} fechado={dados.fechado} aoMudar={carregar} />
+
       <section aria-label="Conta" className="rounded-xl bg-escuro text-white p-3 flex flex-col gap-1">
         {f.saldo_anterior !== 0 && <p className="flex justify-between"><span>Saldo anterior</span><span>{formatarReais(f.saldo_anterior)}</span></p>}
+        {f.ajustes !== 0 && <p className="flex justify-between"><span>Serviços do mês</span><span>{formatarReais(f.total - f.ajustes)}</span></p>}
+        {f.ajustes !== 0 && <p className="flex justify-between"><span>Ajustes</span><span>{f.ajustes < 0 ? `− ${formatarReais(-f.ajustes)}` : formatarReais(f.ajustes)}</span></p>}
         <p className="flex justify-between"><span>Total do mês</span><span>{formatarReais(f.total)}</span></p>
         <p className="flex justify-between"><span>Pago</span><span>{formatarReais(f.saldo_anterior + f.total - saldo)}</span></p>
         <p className="flex justify-between font-bold text-amarelo text-xl"><span>Em aberto</span><span>{formatarReais(saldo)}</span></p>

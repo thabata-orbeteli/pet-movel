@@ -12,7 +12,7 @@ const d = vi.mocked(dados)
 const fat = (x: Partial<dados.FaturaCobranca> & { id: string; cliente: string }): dados.FaturaCobranca => ({
   clienteId: x.id, mes: '2026-11-01', emAberto: 300, bloqueada: false, semPreco: 0, enviada: false, reenviar: false,
   pagador: { nome: `${x.cliente} Souza`, whatsapp: '+5511988881234' }, total: 300, saldoAnterior: 0, token: `tok${x.id}`,
-  dias: [{ data: '2026-11-03', pets: [{ pet: 'Thor', servicos: ['Banho'], valor: 60 }] }], ...x,
+  dias: [{ data: '2026-11-03', pets: [{ pet: 'Thor', servicos: ['Banho'], valor: 60 }] }], ajustes: [], ...x,
 })
 const base = (): dados.DadosCobranca => ({
   chavePix: '19780608000104',

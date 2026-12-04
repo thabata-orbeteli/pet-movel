@@ -34,7 +34,7 @@ export default function EnviarCobrancas() {
   const posicao = fila.length - restantes.length + 1
 
   const textoPronto = useCallback((f: FaturaCobranca) => textoCobranca({
-    nome: primeiroNome(f.pagador?.nome ?? ''), mes: f.mes, dias: f.dias, saldoAnterior: f.saldoAnterior,
+    nome: primeiroNome(f.pagador?.nome ?? ''), mes: f.mes, dias: f.dias, ajustes: f.ajustes, saldoAnterior: f.saldoAnterior,
     emAberto: f.emAberto, chavePix: dados?.chavePix ?? '', link: linkDaFatura(f.token, window.location.origin),
   }), [dados])
   useEffect(() => { setTexto(atual ? textoPronto(atual) : '') }, [atual, textoPronto])

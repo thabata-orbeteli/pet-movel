@@ -126,6 +126,7 @@ Substituir a planilha de agenda, o papel do caixa, o Pet Control e as planilhas 
 - **Período da fatura: mês do calendário** (dia 1 ao último dia), pelos atendimentos finalizados no mês. O Carlos cobra a partir do dia 1 do mês seguinte.
 - **Plano:** a maioria paga ao Carlos (Pix com comprovante). Poucos pagam em dinheiro na van; a equipe pode registrar, ou o Carlos dá baixa depois.
 - **Quem paga no dia** fica com a fatura zerada.
+- **Ajuste à mão na fatura:** o Carlos lança um acréscimo ou desconto na fatura, com motivo (ex.: o saldo de quem ficou devendo dezembro, na fatura de janeiro). Entra no total, no em aberto e no texto da cobrança; não é faturamento do mês (Thábata 04/12, D-115.4).
 - **Fechamento do mês:** total a cobrar, faturas por situação e pendências. Um atendimento agendado ou em andamento bloqueia a fatura daquele cliente até ser conferido.
 - **Situações da fatura:** pronta, enviada, paga parcial, paga a conferir, paga.
 - **Pagamentos:** cada fatura pode ter vários. Pagamento parcial deixa saldo, que passa para a fatura do mês seguinte e aparece na mensagem e na página.

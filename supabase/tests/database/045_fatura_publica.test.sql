@@ -78,7 +78,7 @@ select is((select r -> 'atendimentos' -> 0 from _r),
           'pet, serviço e valor');
 select is((select r -> 'empresa' ->> 'chave_pix' from _r), '19780608000104', 'chave Pix da empresa');
 select is((select array_agg(k order by k) from _r, jsonb_object_keys(r) k),
-          array['a_conferir', 'atendimentos', 'em_aberto', 'em_conferencia', 'empresa', 'encontrada', 'mes', 'nome', 'pago', 'saldo_anterior', 'substituida', 'total'],
+          array['a_conferir', 'ajustes', 'atendimentos', 'em_aberto', 'em_conferencia', 'empresa', 'encontrada', 'mes', 'nome', 'pago', 'saldo_anterior', 'substituida', 'total'],
           'só esses campos: nada de id, token, endereço ou telefone');
 select ok((select r::text !~ ('(Rua Secreta|98888|c1000000|be000000|a1000000|Swiss|' || (select novembro from _t) || ')') from _r),
           'nenhum endereço, telefone, id, nome completo ou token na resposta');

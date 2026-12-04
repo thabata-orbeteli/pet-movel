@@ -6,6 +6,8 @@ export type FaturaPublica = {
   nome: string | null
   mes: string
   atendimentos: { data: string; servicos: ServicoPublico[] }[]
+  /** ajustes à mão na fatura (S09); versões antigas do banco não mandam */
+  ajustes?: { motivo: string; valor: number }[]
   saldo_anterior: number
   total: number
   pago: number

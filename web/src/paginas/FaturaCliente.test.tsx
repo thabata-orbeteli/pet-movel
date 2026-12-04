@@ -11,11 +11,11 @@ const d = vi.mocked(dados)
 
 const base = (extra: Partial<dados.FaturaCliente> = {}): dados.DadosFatura => {
   const f: dados.FaturaCliente = {
-    id: 'f1', mes: '2026-11-01', total: 300, saldo_anterior: 20, situacao: 'pronta', bloqueada: false, sem_preco: 0,
+    id: 'f1', mes: '2026-11-01', total: 300, ajustes: 0, saldo_anterior: 20, situacao: 'pronta', bloqueada: false, sem_preco: 0,
     enviada_em: null, total_enviado: null, saldo_anterior_enviado: null, reenviar: false, token: 'tok123', cliente_id: 'c1',
     cliente: { nome: 'Priscila' }, pagamento: [], ...extra,
   }
-  return { fatura: f, emAberto: f.saldo_anterior + f.total - f.pagamento.filter((p) => !p.estornado_em).reduce((s, p) => s + p.valor, 0),
+  return { ajustes: [], fechado: false, fatura: f, emAberto: f.saldo_anterior + f.total - f.pagamento.filter((p) => !p.estornado_em).reduce((s, p) => s + p.valor, 0),
   seguinte: null,
   dias: [{ atendimentoId: 'a1', data: '2026-11-03', linhas: [
     { itemId: 'i1', pet: 'Thor', servico: 'Banho', valor: 150, ajustado: false },
@@ -103,5 +103,40 @@ describe('Fatura do cliente', () => {
     // R49: em aberto vem do banco (baixa dada na fatura seguinte já quitou esta) e há link para a mais recente
     expect(within(screen.getByRole('region', { name: 'Conta' })).getByText('Em aberto').nextSibling).toHaveTextContent('R$ 0,00')
     expect(screen.getByRole('link', { name: 'Dar baixa na fatura de 12/2026' })).toHaveAttribute('href', '/admin/faturas/f9')
+  })
+
+  it('ajuste à mão na fatura: lista, soma na conta e o desconto vai negativo (S09)', async () => {
+    const u = userEvent.setup()
+    const dadosAj = base({ total: 450, ajustes: 150 })
+    dadosAj.ajustes = [{ id: 'aj1', valor: 150, motivo: 'saldo de dezembro', created_at: '2027-01-05T10:00:00Z', criado_por: 'Carlos' }]
+    d.carregarFatura.mockResolvedValue(dadosAj)
+    d.ajustarFatura.mockResolvedValue()
+    render(<MemoryRouter initialEntries={['/admin/faturas/f1']}><Routes><Route path="/admin/faturas/:id" element={<FaturaCliente />} /></Routes></MemoryRouter>)
+    const sec = within(await screen.findByRole('region', { name: 'Ajustes da fatura' }))
+    expect(sec.getByText(/saldo de dezembro/)).toBeInTheDocument()
+    expect(sec.getByText('+ R$ 150,00')).toBeInTheDocument()
+    const conta = within(screen.getByRole('region', { name: 'Conta' }))
+    expect(conta.getByText('Serviços do mês').nextSibling).toHaveTextContent('R$ 300,00')
+    expect(conta.getByText('Ajustes').nextSibling).toHaveTextContent('R$ 150,00')
+
+    await u.click(sec.getByRole('button', { name: 'Ajustar a fatura' }))
+    await u.click(sec.getByRole('button', { name: 'Guardar ajuste' }))
+    expect(sec.getByRole('alert')).toHaveTextContent('Diga o valor do ajuste.')
+    await u.type(sec.getByLabelText('Valor do ajuste'), '20')
+    await u.click(sec.getByRole('checkbox', { name: /desconto/ }))
+    await u.click(sec.getByRole('button', { name: 'Guardar ajuste' }))
+    expect(sec.getByRole('alert')).toHaveTextContent('Diga o motivo do ajuste.')
+    await u.type(sec.getByLabelText('Motivo'), 'desconto combinado')
+    await u.click(sec.getByRole('button', { name: 'Guardar ajuste' }))
+    await waitFor(() => expect(d.ajustarFatura).toHaveBeenCalledWith('c1', '2026-11-01', -20, 'desconto combinado'))
+  })
+
+  it('mês fechado não deixa ajustar', async () => {
+    const x = base()
+    x.fechado = true
+    d.carregarFatura.mockResolvedValue(x)
+    render(<MemoryRouter initialEntries={['/admin/faturas/f1']}><Routes><Route path="/admin/faturas/:id" element={<FaturaCliente />} /></Routes></MemoryRouter>)
+    expect(await screen.findByText('Mês fechado: reabra o mês para ajustar.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Ajustar a fatura' })).not.toBeInTheDocument()
   })
 })

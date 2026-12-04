@@ -14,6 +14,8 @@ export type DadosTexto = {
   mes: string
   dias: DiaCobranca[]
   saldoAnterior: number
+  /** ajustes à mão na fatura (S09): ex.: saldo de dezembro, de antes do sistema */
+  ajustes?: { motivo: string; valor: number }[]
   /** o que falta pagar (saldo anterior + total − pagamentos) */
   emAberto: number
   chavePix: string
@@ -41,6 +43,7 @@ export function textoCobranca(d: DadosTexto): string {
   const anterior = rotuloMes(somarMeses(d.mes, -1)).split(' ')[0]
   const linhas = d.dias.flatMap((x) => x.pets.map((p) =>
     `- ${ddmm(x.data)} - ${p.pet} (${servicosTexto(p.servicos)}) - ${p.valor === null ? 'a confirmar' : `R$ ${valor(p.valor)}`}`))
+  for (const a of d.ajustes ?? []) linhas.push(`- ${a.motivo} - ${a.valor < 0 ? '− ' : ''}R$ ${valor(Math.abs(a.valor))}`)
   const partes = [`Olá, ${d.nome}!\n*Fechamento de ${Mes}*`, linhas.join('\n')]
   if (d.saldoAnterior > 0) partes.push(`Saldo de ${anterior}: R$ ${valor(d.saldoAnterior)}`)
   if (d.saldoAnterior < 0) partes.push(`Crédito de ${anterior}: R$ ${valor(-d.saldoAnterior)}`)

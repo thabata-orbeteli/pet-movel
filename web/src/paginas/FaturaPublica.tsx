@@ -101,6 +101,16 @@ export default function FaturaPublica() {
             </ul>
           </div>
         ))}
+        {(dados.ajustes ?? []).length > 0 && (
+          <ul aria-label="Ajustes">
+            {(dados.ajustes ?? []).map((a, i) => (
+              <li key={i} className="flex justify-between gap-2">
+                <span>{a.motivo}</span>
+                <span>{Number(a.valor) < 0 ? `− ${formatarReais(-Number(a.valor))}` : formatarReais(Number(a.valor))}</span>
+              </li>
+            ))}
+          </ul>
+        )}
         <div className="border-t border-borda pt-2 flex flex-col gap-1">
           {Number(dados.saldo_anterior) !== 0 && (
             <p className="flex justify-between"><span>Saldo anterior</span><span>{formatarReais(Number(dados.saldo_anterior))}</span></p>
