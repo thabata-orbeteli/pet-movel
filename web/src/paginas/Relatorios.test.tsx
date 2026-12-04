@@ -1,0 +1,133 @@
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import * as dados from '../dados/relatorios'
+import { ordenarPrestadores, variacao } from '../lib/relatorios'
+import Relatorios from './Relatorios'
+
+vi.mock('../dados/relatorios')
+const d = vi.mocked(dados)
+
+const num = (mes: string, p: Partial<dados.NumerosMes>): dados.NumerosMes => ({
+  mes, faturamento: 0, visitas: 0, atendimentos: 0, pets_atendidos: 0, clientes_ativos: 0, media_por_cliente: null, em_aberto: null, ...p,
+})
+const linhaVan = (nome: string, p: Partial<dados.LinhaResultado>) => ({
+  nome, visitas: 0, atendimentos: 0, faturamento: 0, despesas_van: 0, prestadores: 0, margem: 0, receitas: 0, rateio: 0, das: 0,
+  reservas: 0, resultado: 0, ...p,
+})
+const prest = (p: Partial<dados.LinhaPrestador> & { nome: string }): dados.LinhaPrestador => ({
+  prestador_id: p.nome, funcao: 'banhista', dias: 0, atendimentos: 0, pets: 0, pets_por_dia: null, intervalo_min: null,
+  espera_entregar_min: null, espera_buscar_min: null, tempo_servico_min: null, tempo_servico_n: null, tosas: 0, recados: 0, problemas: 0, ...p,
+})
+
+function cheio(mes = '2026-12-01'): dados.Relatorios {
+  return {
+    geral: {
+      mes,
+      atual: num(mes, { faturamento: 235, visitas: 2, atendimentos: 3, pets_atendidos: 3, clientes_ativos: 3, media_por_cliente: 78.33, em_aberto: 295 }),
+      anterior: num('2026-11-01', { faturamento: 300, visitas: 2, atendimentos: 1, pets_atendidos: 1, clientes_ativos: 1, media_por_cliente: 60, em_aberto: 60 }),
+    },
+    procedimentos: [
+      { servico_id: 's1', servico: 'Banho', quantidade: 3, por_porte: { P: 1, M: 1, G: 1 }, por_van: [{ van_id: 'v1', van: 'Van 1', quantidade: 2 }, { van_id: 'v2', van: 'Van 2', quantidade: 1 }] },
+      { servico_id: 's2', servico: 'Hidratação', quantidade: 1, por_porte: { P: 1, M: 0, G: 0 }, por_van: [{ van_id: 'v1', van: 'Van 1', quantidade: 1 }] },
+    ],
+    clientes: {
+      mes, referencia: '2026-12-31',
+      novos: [{ cliente_id: 'c1', nome: 'Ana', primeiro: '2026-12-02' }],
+      pararam: [{ cliente_id: 'c3', nome: 'Cris', ultimo: '2026-09-15', dias: 107 }],
+      frequencias: { semanal: 2, quinzenal: 0, mensal: 0, avulso: 1 },
+      condominios: [{ condominio_id: 'cd', nome: 'Swiss Park', clientes: 2 }],
+      maiores_faturas: [{ fatura_id: 'f1', cliente_id: 'c1', nome: 'Ana', total: 135 }],
+      esperam_entregar: [{ cliente_id: 'c1', nome: 'Ana', minutos: 30, n: 1 }],
+      esperam_buscar: [],
+    },
+    resultado: {
+      mes, fechado: false, vales_sem_pagamento: 0,
+      vans: [{ ...linhaVan('Van 1', { atendimentos: 2, faturamento: 165, margem: 100, resultado: 80, rateio: 20 }), van_id: 'v1', ativa: true }],
+      total: { ...linhaVan('', { atendimentos: 2, faturamento: 165, margem: 100, resultado: 80, rateio: 20 }) },
+    },
+    prestadores: [
+      prest({ nome: 'Angela', dias: 2, atendimentos: 3, pets: 4, pets_por_dia: 2, tempo_servico_min: 55, tempo_servico_n: 2, tosas: 1, problemas: 1 }),
+      prest({ nome: 'Rui', funcao: 'motorista', dias: 3, atendimentos: 3, pets: 6, pets_por_dia: 2 }),
+    ],
+  }
+}
+
+beforeEach(() => {
+  vi.resetAllMocks()
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-03T15:00:00Z') })
+  d.carregarRelatorios.mockResolvedValue(cheio())
+})
+afterEach(() => { vi.useRealTimers() })
+
+const abrir = (url = '/admin/relatorios') => render(<MemoryRouter initialEntries={[url]}><Relatorios /></MemoryRouter>)
+
+describe('variação e ordenação (T77)', () => {
+  it('variação com sinal', () => {
+    expect(variacao(235, 300, true)?.texto).toBe('− R$ 65,00')
+    expect(variacao(3, 1, false)).toEqual({ texto: '+ 2', sinal: 1 })
+    expect(variacao(5, 5, false)).toEqual({ texto: 'igual', sinal: 0 })
+    expect(variacao(null, 60, true)).toBeNull()
+  })
+  it('ordena por coluna com vazios no fim', () => {
+    const l = [prest({ nome: 'B', tempo_servico_min: 50 }), prest({ nome: 'A', tempo_servico_min: null }), prest({ nome: 'C', tempo_servico_min: 40 })]
+    expect(ordenarPrestadores(l, 'tempo_servico_min', true).map((p) => p.nome)).toEqual(['C', 'B', 'A'])
+    expect(ordenarPrestadores(l, 'tempo_servico_min', false).map((p) => p.nome)).toEqual(['B', 'C', 'A'])
+  })
+})
+
+describe('tela Relatórios (T77)', () => {
+  it('mostra os números do banco com a variação, do mês de hoje', async () => {
+    abrir()
+    const fat = within(await screen.findByRole('listitem', { name: 'Faturamento' }))
+    expect(d.carregarRelatorios).toHaveBeenCalledWith('2026-12-01')
+    expect(fat.getByText('R$ 235,00')).toBeInTheDocument()
+    expect(fat.getByText('− R$ 65,00 vs novembro')).toBeInTheDocument()
+    expect(within(screen.getByRole('listitem', { name: 'Atendimentos' })).getByText('+ 2 vs novembro')).toBeInTheDocument()
+    expect(within(screen.getByRole('listitem', { name: 'Em aberto' })).getByText('R$ 295,00')).toBeInTheDocument()
+    expect(screen.getByLabelText('Frequências')).toHaveTextContent('2 · 0 · 0 · 1')
+    expect(screen.getByText(/Por van: Van 1 2 · Van 2 1/)).toBeInTheDocument()
+    expect(screen.getByText(/Margem da van = faturamento − despesas da van − prestadores\. Resultado = margem/)).toBeInTheDocument()
+    const van1 = within(screen.getByRole('row', { name: /Van 1/ }))
+    expect(van1.getByText('R$ 165,00')).toBeInTheDocument()
+    expect(van1.getByText('R$ 80,00')).toBeInTheDocument()
+  })
+
+  it('prestadores: tempo "em N de M", motorista sem tempo e ordenação por coluna', async () => {
+    const u = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+    abrir()
+    const tabela = within(await screen.findByRole('table', { name: 'Prestadores' }))
+    expect(tabela.getByRole('row', { name: /Angela/ })).toHaveTextContent('55 min (em 2 de 3)')
+    expect(tabela.getAllByRole('row').map((r) => r.querySelector('th')?.textContent)).toEqual(expect.arrayContaining(['Angela', 'Rui']))
+    await u.click(tabela.getByRole('button', { name: 'Dias' }))
+    const nomes = () => tabela.getAllByRole('row').slice(1).map((r) => r.querySelector('th')?.textContent)
+    expect(nomes()).toEqual(['Rui', 'Angela'])
+    await u.click(tabela.getByRole('button', { name: /Dias/ }))
+    expect(nomes()).toEqual(['Angela', 'Rui'])
+  })
+
+  it('mês sem dado mostra vazio, sem erro', async () => {
+    const vazio: dados.Relatorios = {
+      geral: { mes: '2027-01-01', atual: num('2027-01-01', {}), anterior: num('2026-12-01', {}) },
+      procedimentos: [],
+      clientes: { mes: '2027-01-01', referencia: '2027-01-31', novos: [], pararam: [], frequencias: { semanal: 0, quinzenal: 0, mensal: 0, avulso: 0 },
+        condominios: [], maiores_faturas: [], esperam_entregar: [], esperam_buscar: [] },
+      resultado: { mes: '2027-01-01', fechado: false, vales_sem_pagamento: 0, vans: [], total: linhaVan('', {}) },
+      prestadores: [],
+    }
+    d.carregarRelatorios.mockResolvedValue(vazio)
+    abrir('/admin/relatorios?mes=2027-01')
+    expect(await screen.findByText('Nenhum atendimento finalizado no mês.')).toBeInTheDocument()
+    expect(d.carregarRelatorios).toHaveBeenCalledWith('2027-01-01')
+    expect(screen.getByText('Ninguém na escala neste mês.')).toBeInTheDocument()
+    expect(within(screen.getByRole('listitem', { name: 'Em aberto' })).getByText('—')).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('erro do banco aparece em português', async () => {
+    d.carregarRelatorios.mockRejectedValue(new Error('Sem permissão'))
+    abrir()
+    expect(await screen.findByRole('alert')).toHaveTextContent('Sem permissão')
+  })
+})

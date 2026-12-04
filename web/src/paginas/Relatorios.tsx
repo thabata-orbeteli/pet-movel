@@ -1,0 +1,262 @@
+import { useMemo, useState, type ReactNode } from 'react'
+import { useSearchParams } from 'react-router'
+import { useCarregar } from '../componentes/Carregavel'
+import { carregarRelatorios, type LinhaResultado, type NumerosMes, type Relatorios as Dados } from '../dados/relatorios'
+import { inicioMes, rotuloMes, somarMeses } from '../lib/fechamento'
+import { formatarReais } from '../lib/formatos'
+import { minutos, ordenarPrestadores, variacao, type ColunaPrestador } from '../lib/relatorios'
+import { hojeSP } from '../lib/van'
+
+const ddmm = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`
+const nomeMes = (mes: string) => rotuloMes(mes).split(' ')[0]
+
+function Secao({ titulo, children }: { titulo: string; children: ReactNode }) {
+  const id = `sec-${titulo.toLowerCase().replace(/\W+/g, '-')}`
+  return (
+    <section aria-labelledby={id} className="bg-white rounded-2xl border border-borda p-4 flex flex-col gap-3">
+      <h2 id={id} className="font-titulo font-bold text-2xl uppercase">{titulo}</h2>
+      {children}
+    </section>
+  )
+}
+
+const COR_SINAL = { 1: 'text-[#165D3A]', 0: 'text-suave', [-1]: 'text-erro' } as const
+
+function Numeros({ atual, anterior }: { atual: NumerosMes; anterior: NumerosMes }) {
+  const itens: [string, keyof NumerosMes, boolean][] = [
+    ['Faturamento', 'faturamento', true],
+    ['Visitas', 'visitas', false],
+    ['Atendimentos', 'atendimentos', false],
+    ['Pets atendidos', 'pets_atendidos', false],
+    ['Clientes ativos', 'clientes_ativos', false],
+    ['Média por cliente', 'media_por_cliente', true],
+    ['Em aberto', 'em_aberto', true],
+  ]
+  return (
+    <>
+      <ul className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        {itens.map(([rotulo, chave, reais]) => {
+          const a = atual[chave] as number | null
+          const v = variacao(a, anterior[chave] as number | null, reais)
+          return (
+            <li key={chave} aria-label={rotulo} className="rounded-xl border border-borda p-3 flex flex-col gap-1">
+              <span className="text-sm text-suave">{rotulo}</span>
+              <span className="text-2xl font-bold">{a === null ? '—' : reais ? formatarReais(a) : a.toLocaleString('pt-BR')}</span>
+              <span className={`text-sm ${v ? COR_SINAL[v.sinal] : 'text-suave'}`}>
+                {v ? `${v.texto} vs ${nomeMes(anterior.mes)}` : 'sem comparação'}
+              </span>
+            </li>
+          )
+        })}
+      </ul>
+      <p className="text-sm text-suave">
+        Visita = parada (clientes seguidos do mesmo condomínio contam uma); atendimento = cliente atendido; pets contados à
+        parte. Em aberto = o que falta receber das faturas do mês, somando meses anteriores ainda devidos, calculado hoje
+        (vazio enquanto as faturas do mês não foram geradas).
+      </p>
+    </>
+  )
+}
+
+function Procedimentos({ lista }: { lista: Dados['procedimentos'] }) {
+  if (lista.length === 0) return <p className="text-suave">Nenhum atendimento finalizado no mês.</p>
+  const max = lista[0].quantidade
+  return (
+    <>
+      <ul className="flex flex-col gap-2">
+        {lista.map((p) => (
+          <li key={p.servico_id}>
+            <details>
+              <summary className="cursor-pointer min-h-11 flex items-center gap-3">
+                <span className="w-32 font-semibold">{p.servico}</span>
+                <span className="flex-1 h-3 rounded-full bg-fundo overflow-hidden" aria-hidden="true">
+                  <span className="block h-full bg-amarelo" style={{ width: `${Math.round((p.quantidade / max) * 100)}%` }} />
+                </span>
+                <span className="w-12 text-right font-bold">{p.quantidade}</span>
+              </summary>
+              <p className="text-sm pl-2">
+                Por porte: P {p.por_porte.P} · M {p.por_porte.M} · G {p.por_porte.G}
+                <br />
+                Por van: {p.por_van.map((v) => `${v.van} ${v.quantidade}`).join(' · ')}
+              </p>
+            </details>
+          </li>
+        ))}
+      </ul>
+      <p className="text-sm text-suave">Contagem por pet. O banho já inclui a tosa higiênica. Toque no serviço para ver por porte e por van.</p>
+    </>
+  )
+}
+
+function ListaNomes({ titulo, itens }: { titulo: string; itens: { chave: string; texto: string }[] }) {
+  return (
+    <details>
+      <summary className="cursor-pointer min-h-11 flex items-center">
+        <span className="font-semibold">{titulo}:</span>&nbsp;{itens.length}
+      </summary>
+      {itens.length === 0 ? <p className="text-sm text-suave">Nenhum.</p> : (
+        <ul className="text-sm list-disc pl-6">{itens.map((i) => <li key={i.chave}>{i.texto}</li>)}</ul>
+      )}
+    </details>
+  )
+}
+
+function Clientes({ c }: { c: Dados['clientes'] }) {
+  const f = c.frequencias
+  return (
+    <div className="flex flex-col gap-2">
+      <ListaNomes titulo="Novos no mês" itens={c.novos.map((x) => ({ chave: x.cliente_id, texto: `${x.nome} (desde ${ddmm(x.primeiro)})` }))} />
+      <ListaNomes titulo="Pararam (60 dias sem atendimento, sem agenda fixa)"
+        itens={c.pararam.map((x) => ({ chave: x.cliente_id, texto: `${x.nome} · último em ${ddmm(x.ultimo)} (${x.dias} dias)` }))} />
+      <p aria-label="Frequências"><span className="font-semibold">Semanal · quinzenal · mensal · avulso:</span> {f.semanal} · {f.quinzenal} · {f.mensal} · {f.avulso}</p>
+      <ListaNomes titulo="Condomínios com mais clientes"
+        itens={c.condominios.map((x) => ({ chave: x.condominio_id, texto: `${x.nome} · ${x.clientes}` }))} />
+      <ListaNomes titulo="Maiores faturas do mês"
+        itens={c.maiores_faturas.map((x) => ({ chave: x.fatura_id, texto: `${x.nome} · ${formatarReais(x.total)}` }))} />
+      <ListaNomes titulo="Fazem esperar para entregar (No local → Iniciado)"
+        itens={c.esperam_entregar.map((x) => ({ chave: x.cliente_id, texto: `${x.nome} · ${minutos(x.minutos)} (em ${x.n})` }))} />
+      <ListaNomes titulo="Fazem esperar para buscar (Finalizado → Entregue)"
+        itens={c.esperam_buscar.map((x) => ({ chave: x.cliente_id, texto: `${x.nome} · ${minutos(x.minutos)} (em ${x.n})` }))} />
+    </div>
+  )
+}
+
+const COLUNAS_RESULTADO: [keyof Omit<LinhaResultado, 'nome'>, string][] = [
+  ['atendimentos', 'Atend.'], ['faturamento', 'Faturamento'], ['despesas_van', 'Despesas'], ['prestadores', 'Prestadores'],
+  ['margem', 'Margem da van'], ['receitas', 'Receitas'], ['rateio', 'Rateio'], ['das', 'DAS'], ['reservas', 'Férias'],
+  ['resultado', 'Resultado'],
+]
+
+function Resultado({ r }: { r: Dados['resultado'] }) {
+  const celula = (k: string, v: number) => (k === 'atendimentos' ? v.toLocaleString('pt-BR') : v === 0 ? '—' : formatarReais(v))
+  return (
+    <>
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm" aria-label="Resultado por van">
+          <thead>
+            <tr className="text-left border-b border-borda">
+              <th className="py-2 pr-3">Van</th>
+              {COLUNAS_RESULTADO.map(([k, rot]) => <th key={k} className="py-2 pr-3 text-right whitespace-nowrap">{rot}</th>)}
+            </tr>
+          </thead>
+          <tbody>
+            {r.vans.map((v) => (
+              <tr key={v.van_id} className="border-b border-borda">
+                <th scope="row" className="py-2 pr-3 text-left">{v.nome}</th>
+                {COLUNAS_RESULTADO.map(([k]) => <td key={k} className="py-2 pr-3 text-right whitespace-nowrap">{celula(k, v[k])}</td>)}
+              </tr>
+            ))}
+            <tr className="font-bold">
+              <th scope="row" className="py-2 pr-3 text-left">Total</th>
+              {COLUNAS_RESULTADO.map(([k]) => <td key={k} className="py-2 pr-3 text-right whitespace-nowrap">{celula(k, r.total[k])}</td>)}
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p className="text-sm text-suave">
+        Margem da van = faturamento − despesas da van − prestadores. Resultado = margem + receitas − rateio das despesas
+        divididas − DAS (pelo faturamento do mês anterior) − reserva de férias. Prestadores = semanas pagas com sábado no
+        mês, com os vales.
+      </p>
+      {r.vales_sem_pagamento > 0 && (
+        <p role="status" className="text-sm bg-aviso rounded-lg px-2 py-1">
+          {formatarReais(r.vales_sem_pagamento)} em vales de semanas ainda não pagas ficam fora até o "Pago".
+        </p>
+      )}
+    </>
+  )
+}
+
+const COLUNAS_PRESTADOR: [ColunaPrestador, string][] = [
+  ['nome', 'Prestador'], ['dias', 'Dias'], ['pets', 'Pets'], ['pets_por_dia', 'Pets por dia'],
+  ['intervalo_min', 'Intervalo entre finalizações'], ['espera_entregar_min', 'Espera para entregar'],
+  ['espera_buscar_min', 'Espera para buscar'], ['tempo_servico_min', 'Tempo de serviço'], ['tosas', 'Tosas'],
+  ['problemas', 'Recados de problema'],
+]
+
+function Prestadores({ linhas }: { linhas: Dados['prestadores'] }) {
+  const [coluna, setColuna] = useState<ColunaPrestador>('nome')
+  const [crescente, setCrescente] = useState(true)
+  const ordenadas = useMemo(() => ordenarPrestadores(linhas, coluna, crescente), [linhas, coluna, crescente])
+  if (linhas.length === 0) return <p className="text-suave">Ninguém na escala neste mês.</p>
+  function ordenar(c: ColunaPrestador) {
+    if (c === coluna) setCrescente(!crescente)
+    else { setColuna(c); setCrescente(c === 'nome') }
+  }
+  return (
+    <>
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm" aria-label="Prestadores">
+          <thead>
+            <tr className="text-left border-b border-borda">
+              {COLUNAS_PRESTADOR.map(([c, rot]) => (
+                <th key={c} className="py-1 pr-2" aria-sort={c === coluna ? (crescente ? 'ascending' : 'descending') : 'none'}>
+                  <button type="button" className="min-h-11 font-semibold text-left" onClick={() => ordenar(c)}>
+                    {rot}{c === coluna ? (crescente ? ' ▲' : ' ▼') : ''}
+                  </button>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {ordenadas.map((p) => (
+              <tr key={p.prestador_id} className="border-b border-borda">
+                <th scope="row" className="py-2 pr-2 text-left">{p.nome}</th>
+                <td className="py-2 pr-2">{p.dias}</td>
+                <td className="py-2 pr-2">{p.pets}</td>
+                <td className="py-2 pr-2">{p.pets_por_dia === null ? '—' : p.pets_por_dia.toLocaleString('pt-BR', { minimumFractionDigits: 1 })}</td>
+                <td className="py-2 pr-2">{minutos(p.intervalo_min)}</td>
+                <td className="py-2 pr-2">{minutos(p.espera_entregar_min)}</td>
+                <td className="py-2 pr-2">{minutos(p.espera_buscar_min)}</td>
+                <td className="py-2 pr-2">
+                  {p.funcao === 'motorista' ? '—' : `${minutos(p.tempo_servico_min)} (em ${p.tempo_servico_n ?? 0} de ${p.atendimentos})`}
+                </td>
+                <td className="py-2 pr-2">{p.tosas || '—'}</td>
+                <td className="py-2 pr-2">{p.problemas}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="text-sm text-suave">
+        Pela escala do dia. Tempo de serviço do "Iniciado" ao "Finalizado", só nos atendimentos com os dois toques. Toque no
+        título de uma coluna para ordenar.
+      </p>
+    </>
+  )
+}
+
+export default function Relatorios() {
+  const [params, setParams] = useSearchParams()
+  const pedido = params.get('mes') ?? ''
+  const mes = /^\d{4}-\d{2}$/.test(pedido) ? `${pedido}-01` : inicioMes(hojeSP())
+  const { dados, erro } = useCarregar(() => carregarRelatorios(mes), mes)
+  const atual = dados?.geral.mes === mes ? dados : null
+
+  return (
+    <main className="p-4 flex flex-col gap-4 max-w-6xl">
+      <div className="flex flex-wrap items-end gap-4 justify-between">
+        <div>
+          <p className="text-sm text-suave">Mês do calendário · comparado com {nomeMes(somarMeses(mes, -1))}</p>
+          <h1 className="font-titulo font-bold text-3xl uppercase">Relatórios de {rotuloMes(mes)}</h1>
+        </div>
+        <label className="flex flex-col gap-1">
+          <span className="text-sm font-semibold">Mês</span>
+          <input type="month" className="campo" value={mes.slice(0, 7)}
+            onChange={(e) => { if (e.target.value) setParams({ mes: e.target.value }) }} />
+        </label>
+      </div>
+      {erro && <p role="alert" className="text-erro font-semibold">{erro}</p>}
+      {!atual && !erro && <p>Carregando…</p>}
+      {atual && (
+        <>
+          <Secao titulo="Números do mês"><Numeros atual={atual.geral.atual} anterior={atual.geral.anterior} /></Secao>
+          <Secao titulo="Procedimentos mais feitos"><Procedimentos lista={atual.procedimentos} /></Secao>
+          <Secao titulo="Clientes"><Clientes c={atual.clientes} /></Secao>
+          <Secao titulo="Resultado por van"><Resultado r={atual.resultado} /></Secao>
+          <Secao titulo="Prestadores"><Prestadores linhas={atual.prestadores} /></Secao>
+        </>
+      )}
+    </main>
+  )
+}

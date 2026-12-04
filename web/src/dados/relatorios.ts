@@ -1,0 +1,112 @@
+import { mensagemErro } from '../lib/erros'
+import { supabase } from '../lib/supabase'
+
+function banco() {
+  if (!supabase) throw new Error('O sistema ainda não está ligado ao banco.')
+  return supabase
+}
+function ok<T>(r: { data: T | null; error: { code?: string; message?: string } | null }): T {
+  if (r.error) throw new Error(mensagemErro(r.error))
+  return r.data as T
+}
+
+/** Números gerais de um mês (T74). `em_aberto` nulo = mês ainda sem faturas. */
+export type NumerosMes = {
+  mes: string
+  faturamento: number
+  visitas: number
+  atendimentos: number
+  pets_atendidos: number
+  clientes_ativos: number
+  media_por_cliente: number | null
+  em_aberto: number | null
+}
+export type RelatorioGeral = { mes: string; atual: NumerosMes; anterior: NumerosMes }
+
+export type Procedimento = {
+  servico_id: string
+  servico: string
+  quantidade: number
+  por_porte: { P: number; M: number; G: number }
+  por_van: { van_id: string; van: string; quantidade: number }[]
+}
+
+type ClienteNome = { cliente_id: string; nome: string }
+export type RelatorioClientes = {
+  mes: string
+  referencia: string
+  novos: (ClienteNome & { primeiro: string })[]
+  pararam: (ClienteNome & { ultimo: string; dias: number })[]
+  frequencias: { semanal: number; quinzenal: number; mensal: number; avulso: number }
+  condominios: { condominio_id: string; nome: string; clientes: number }[]
+  maiores_faturas: (ClienteNome & { fatura_id: string; total: number })[]
+  esperam_entregar: (ClienteNome & { minutos: number; n: number })[]
+  esperam_buscar: (ClienteNome & { minutos: number; n: number })[]
+}
+
+export type LinhaResultado = {
+  nome: string
+  visitas: number
+  atendimentos: number
+  faturamento: number
+  despesas_van: number
+  prestadores: number
+  margem: number
+  receitas: number
+  rateio: number
+  das: number
+  reservas: number
+  resultado: number
+}
+export type ResultadoMes = {
+  mes: string
+  fechado: boolean
+  vans: (LinhaResultado & { van_id: string; ativa: boolean })[]
+  total: Omit<LinhaResultado, 'nome'>
+  vales_sem_pagamento: number
+}
+
+export type LinhaPrestador = {
+  prestador_id: string
+  nome: string
+  funcao: 'banhista' | 'tosador' | 'motorista'
+  dias: number
+  atendimentos: number
+  pets: number
+  pets_por_dia: number | null
+  intervalo_min: number | null
+  espera_entregar_min: number | null
+  espera_buscar_min: number | null
+  tempo_servico_min: number | null
+  tempo_servico_n: number | null
+  tosas: number
+  recados: number
+  problemas: number
+}
+
+export type Relatorios = {
+  geral: RelatorioGeral
+  procedimentos: Procedimento[]
+  clientes: RelatorioClientes
+  resultado: ResultadoMes
+  prestadores: LinhaPrestador[]
+}
+
+/** Todos os relatórios de um mês (`mes` = 'AAAA-MM-01'). Só o admin (o banco recusa a van). */
+export async function carregarRelatorios(mes: string): Promise<Relatorios> {
+  const b = banco()
+  const [g, p, c, r, pr] = await Promise.all([
+    b.rpc('relatorio_geral', { p_mes: mes }),
+    b.rpc('relatorio_procedimentos', { p_mes: mes }),
+    b.rpc('relatorio_clientes', { p_mes: mes }),
+    b.rpc('resultado_mes', { p_mes: mes }),
+    b.rpc('relatorio_prestadores', { p_mes: mes }),
+  ])
+  return {
+    geral: ok(g) as RelatorioGeral,
+    procedimentos: ok(p) as Procedimento[],
+    clientes: ok(c) as RelatorioClientes,
+    resultado: ok(r) as ResultadoMes,
+    prestadores: ok(pr) as LinhaPrestador[],
+  }
+}
