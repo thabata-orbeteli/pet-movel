@@ -21,7 +21,8 @@ export type DiaSemana = {
 export type GMes = { mes: string; quantidade: number; valor: number }
 
 /** saldo: semana negativa paga com R$ 0 cujo negativo vem descontado aqui (R58) */
-export type AjusteSemana = { semana: string; valor: number; saldo?: number }
+/** ganho: parte de ganho da correção (diárias, horas, comissões, G), que conta na NF e no resultado (S03) */
+export type AjusteSemana = { semana: string; valor: number; saldo?: number; ganho?: number }
 
 export type LinhaSemana = {
   prestador_id: string

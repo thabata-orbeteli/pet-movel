@@ -123,22 +123,22 @@ create function pg_temp.van(p_nome text) returns jsonb language sql as $$
 
 select is(pg_temp.van('Van 1'),
   '{"visitas": 1, "atendimentos": 2, "faturamento": 150, "despesas_van": 40, "lancamentos_van": 40, "gastos_caixa": 0,
-    "prestadores": 100, "prestadores_pago": 100, "vales": 0, "margem": 10, "rateio": 35, "das": 30, "reservas": 70,
+    "prestadores": 100, "margem": 10, "rateio": 35, "das": 30, "reservas": 70,
     "receitas": 0, "resultado": -125}'::jsonb,
   'Van 1: 1 visita com 2 atendimentos; margem 150 − 40 − 100 = 10; resultado 10 − 35 − 30 − 70 = −125');
 select is(pg_temp.van('Van 2'),
   '{"visitas": 1, "atendimentos": 1, "faturamento": 80, "despesas_van": 35, "lancamentos_van": 25, "gastos_caixa": 10,
-    "prestadores": 100, "prestadores_pago": 70, "vales": 30, "margem": -55, "rateio": 35, "das": 18, "reservas": 0,
+    "prestadores": 100, "margem": -55, "rateio": 35, "das": 18, "reservas": 0,
     "receitas": 0, "resultado": -108}'::jsonb,
   'Van 2: gastos do caixa (inclusive depois do fechamento) e o vale da semana paga entram; resultado −108');
 select is(pg_temp.van('Van 3'),
   '{"visitas": 0, "atendimentos": 0, "faturamento": 0, "despesas_van": 5, "lancamentos_van": 5, "gastos_caixa": 0,
-    "prestadores": 0, "prestadores_pago": 0, "vales": 0, "margem": -5, "rateio": 30, "das": 12, "reservas": 30,
+    "prestadores": 0, "margem": -5, "rateio": 30, "das": 12, "reservas": 30,
     "receitas": 12, "resultado": -65}'::jsonb,
   'Van 3: a receita avulsa entra no resultado; lançamento apagado fica fora');
 select is((select r -> 'total' from _r),
   '{"visitas": 2, "atendimentos": 3, "faturamento": 230, "despesas_van": 80, "lancamentos_van": 70, "gastos_caixa": 10,
-    "prestadores": 200, "prestadores_pago": 170, "vales": 30, "margem": -50, "rateio": 100, "das": 60, "reservas": 100,
+    "prestadores": 200, "margem": -50, "rateio": 100, "das": 60, "reservas": 100,
     "receitas": 12, "resultado": -298}'::jsonb,
   'total de novembro');
 

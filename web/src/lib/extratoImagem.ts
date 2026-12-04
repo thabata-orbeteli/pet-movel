@@ -133,7 +133,7 @@ export function montarModeloExtrato(l: LinhaSemana, comissoes: ComissaoExtrato[]
 
   const outros: ValorRotulado[] = []
   if (l.g && l.comissoes_g) outros.push({ rotulo: rotuloG(l.g, reais).replace(/ = .*$/, ''), valor: l.comissoes_g })
-  for (const a of l.ajuste_semanas) {
+  for (const a of l.ajuste_semanas.filter((x) => x.valor !== 0)) {
     outros.push({ rotulo: rotuloAjusteSemana(a, ddmm(somarDiasData(a.semana, -1))).replace('Correção da semana paga', 'Acerto da semana'), valor: a.valor })
   }
   if (l.ajuste) outros.push({ rotulo: `Ajuste${l.motivo_ajuste ? ` (${l.motivo_ajuste})` : ''}`, valor: l.ajuste })

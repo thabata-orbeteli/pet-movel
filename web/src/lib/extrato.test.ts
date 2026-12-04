@@ -92,4 +92,13 @@ describe('fila de extratos (T61)', () => {
       { prestador_id: 'c', nome: 'Carla', motivo: 'sem WhatsApp no cadastro' },
     ])
   })
+
+  it('correção que se anula (diária a mais e vale do mesmo valor) não aparece no texto (S03)', () => {
+    const t = textoExtrato(linhaExtrato({
+      nome: 'Angélica', diarias: 1, valor_diarias: 150, total: 150,
+      ajuste_semanas: [{ semana: '2026-11-23', valor: 0, ganho: 100 }],
+      dias: [dia('2026-11-30', { diaria: 150 })],
+    }), '2026-11-29', '2026-12-05')
+    expect(t).not.toContain('Acerto')
+  })
 })

@@ -28,7 +28,7 @@ export function textoExtrato(l: LinhaSemana, de: string, ate: string): string {
   if (l.minutos || l.valor_horas) linhas.push(`Horas: ${formatarDuracao(l.minutos)} = ${reais(l.valor_horas)}`)
   if (l.comissoes) linhas.push(`Comissões: ${reais(l.comissoes)}`)
   if (l.g) linhas.push(rotuloG(l.g, reais))
-  for (const a of l.ajuste_semanas) {
+  for (const a of l.ajuste_semanas.filter((x) => x.valor !== 0)) {
     const r = rotuloAjusteSemana(a, ddmm(somarDiasData(a.semana, -1))).replace('Correção da semana paga', 'Acerto da semana')
     linhas.push(`${r}: ${sinal(a.valor)}`)
   }

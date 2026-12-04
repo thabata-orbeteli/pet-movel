@@ -141,6 +141,7 @@ export function textoNf(l: LinhaNf, rotuloDoMes: string): string {
     `Semana: ${r(l.semana)}`,
     `Comissões: ${r(l.comissoes)}`,
     ...(l.extra ? [`Extra: ${r(l.extra)}`] : []),
+    ...(l.correcoes ? [`Correções de semanas anteriores: ${l.correcoes < 0 ? '− ' : ''}${r(Math.abs(l.correcoes))}`] : []),
     `*Valor da nota: ${r(l.total)}*`,
     '',
     '*Studio Pet Móvel*',
@@ -151,8 +152,8 @@ export function textoNf(l: LinhaNf, rotuloDoMes: string): string {
 export function abasNf(n: NfMes): Aba[] {
   return [{
     nome: 'NF do mês',
-    colunas: ['Prestador', 'Semana', 'Comissões', 'Extra', 'Total da NF', 'Acertos (fora do total)', 'Semanas pagas'],
-    linhas: n.pessoas.map((p) => [p.nome, { reais: p.semana }, { reais: p.comissoes }, { reais: p.extra }, { reais: p.total },
-      { reais: p.acertos }, p.semanas_pagas.length]),
+    colunas: ['Prestador', 'Semana', 'Comissões', 'Extra', 'Correções', 'Total da NF', 'Ajuste à mão (fora do total)', 'Semanas pagas'],
+    linhas: n.pessoas.map((p) => [p.nome, { reais: p.semana }, { reais: p.comissoes }, { reais: p.extra }, { reais: p.correcoes },
+      { reais: p.total }, { reais: p.ajuste }, p.semanas_pagas.length]),
   }]
 }

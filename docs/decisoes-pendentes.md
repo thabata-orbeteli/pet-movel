@@ -4,9 +4,21 @@ Cada decisão tomada sem você vem para cá. Nível **A** (estrutural ou bloquea
 
 Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. A próxima sessão aplica.
 
-Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-122.
+Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-123.
 
 ## Nível A
+
+## D-123 · A · 2026-12-04 · S03 Correções de ganho na NF e no resultado
+Dúvida: detalhes que as respostas da D-099, D-100 e D-121 não fixaram.
+Escolhi:
+1. A correção de uma semana paga passa a ter duas partes: **ganho** (diárias, horas, comissões, G) e **vale**. Só o ganho entra na NF e no resultado, no mês em que a semana que recebeu a correção é paga.
+2. **Ajuste à mão do Carlos** (o campo "ajuste", com motivo) fica **fora** da NF e do resultado, porque não está na sua lista (diárias/horas + comissões + G + extra). Aparece ao lado do nome na NF.
+3. No resultado, a correção de ganho entra na **van da semana de origem** (a van onde a pessoa mais trabalhou naquela semana).
+4. Correção que se anula na conta da pessoa (ex.: diária esquecida de R$ 100 e vale de R$ 100 na mesma semana paga) não aparece no extrato nem na tela, mas o ganho dela conta na NF e no resultado.
+Alternativa: (2) somar o ajuste à mão no resultado (é dinheiro que saiu ou deixou de sair); (3) repartir a correção pela van de cada dia corrigido.
+Se estiver errado: `trocar por: …`; migration nova em `priv.partes_ganho` e `nf_do_mes`.
+Arquivos: supabase/migrations/20261204000082_ganho_sem_vales.sql, supabase/tests/database/068_ganho_congelado.test.sql, 075_nf_do_mes.test.sql, web/src/paginas/Relatorios.tsx
+Situação: aguardando Thábata
 
 ## Nível B
 

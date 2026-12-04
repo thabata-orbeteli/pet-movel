@@ -164,14 +164,10 @@ function Resultado({ r }: { r: Dados['resultado'] }) {
       </div>
       <p className="text-sm text-suave">
         Margem da van = faturamento − despesas da van − prestadores. Resultado = margem + receitas − rateio das despesas
-        divididas − DAS (pelo faturamento do mês anterior) − reserva de férias. Prestadores = semanas pagas com sábado no
-        mês, com os vales.
+        divididas − DAS (pelo faturamento do mês anterior) − reserva de férias. Prestadores = valor total das semanas pagas
+        com sábado no mês (diárias ou horas, comissões, G, extra e correções de ganho), na van onde o trabalho aconteceu;
+        os vales não entram (são adiantamento).
       </p>
-      {r.vales_sem_pagamento > 0 && (
-        <p role="status" className="text-sm bg-aviso rounded-lg px-2 py-1">
-          {formatarReais(r.vales_sem_pagamento)} em vales de semanas ainda não pagas ficam fora até o "Pago".
-        </p>
-      )}
     </>
   )
 }
@@ -298,7 +294,8 @@ function NfDoMes({ n, mes }: { n: Dados['nf']; mes: string }) {
                     {l.nome}
                     <span className="block text-xs font-normal text-suave">
                       {l.semanas_pagas.length} {l.semanas_pagas.length === 1 ? 'semana paga' : 'semanas pagas'}
-                      {l.acertos ? ` · acertos ${l.acertos < 0 ? '− ' : ''}${formatarReais(Math.abs(l.acertos))} fora do total` : ''}
+                      {l.correcoes ? ` · correções ${l.correcoes < 0 ? '− ' : '+ '}${formatarReais(Math.abs(l.correcoes))}` : ''}
+                      {l.ajuste ? ` · ajuste ${l.ajuste < 0 ? '− ' : '+ '}${formatarReais(Math.abs(l.ajuste))} fora do total` : ''}
                     </span>
                   </th>
                   <td className="py-2 pr-2 text-right whitespace-nowrap">{formatarReais(l.semana)}</td>
@@ -324,8 +321,8 @@ function NfDoMes({ n, mes }: { n: Dados['nf']; mes: string }) {
       )}
       <p className="text-sm text-suave">
         Valor da nota fiscal de cada prestador: semanas pagas com sábado no mês (a semana de 30/11 a 05/12 entra em
-        dezembro), diárias ou horas + todas as comissões (com o G) + extra. Vales não descontam. Acertos de semanas pagas
-        aparecem ao lado, fora do total.
+        dezembro), diárias ou horas + todas as comissões (com o G) + extra + correções de ganho de semanas já pagas (no mês
+        em que a semana que as recebeu foi paga). Vales não descontam. O ajuste à mão aparece ao lado, fora do total.
       </p>
     </>
   )

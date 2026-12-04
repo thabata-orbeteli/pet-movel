@@ -1,5 +1,5 @@
 -- R87 · NF do mês por prestador: semanas pagas com sábado no mês (valores congelados), semana + todas as comissões
--- (com o G) + extra, sem vales; acertos à parte; só o admin
+-- (com o G) + extra + parte de ganho das correções (S03, D-121), sem vales; ajuste à mão à parte; só o admin
 begin;
 set client_min_messages = warning;
 create extension if not exists pgtap with schema extensions;
@@ -38,7 +38,7 @@ select pg_temp.paga(1, '2026-11-23', '{"valor_diarias":0,"valor_horas":984.33,"c
 -- semana de 30/11 a 05/12 ainda não paga: não entra em dezembro
 select pg_temp.paga(1, '2026-11-30', null, false);
 -- Angela: extra entra; saldo negativo levado (R58) não é acerto
-select pg_temp.paga(2, '2026-11-02', '{"valor_diarias":450,"valor_horas":0,"comissoes":40,"comissoes_g":0,"vales":80,"extra":20,"ajuste":0,"ajuste_semanas":[{"semana":"2026-10-26","valor":-30,"saldo":-30}]}');
+select pg_temp.paga(2, '2026-11-02', '{"valor_diarias":450,"valor_horas":0,"comissoes":40,"comissoes_g":0,"vales":80,"extra":20,"ajuste":0,"ajuste_semanas":[{"semana":"2026-10-26","valor":-30,"saldo":-30},{"semana":"2026-10-19","valor":-5,"ganho":10}]}');
 -- sábado 31/10 → outubro; sábado 05/12 → dezembro
 select pg_temp.paga(2, '2026-10-26', '{"valor_diarias":999,"valor_horas":0,"comissoes":0,"vales":0,"extra":0,"ajuste":0}');
 select pg_temp.paga(2, '2026-11-30', '{"valor_diarias":300,"valor_horas":0,"comissoes":15,"vales":0,"extra":0,"ajuste":0}');
@@ -53,10 +53,10 @@ select is((select (pg_temp.p(r, 'José Bispo') ->> 'semana')::numeric from _n), 
 select is((select (pg_temp.p(r, 'José Bispo') ->> 'comissoes')::numeric from _n), 2550.00, 'Bispo: todas as comissões, com o G');
 select is((select (pg_temp.p(r, 'José Bispo') ->> 'total')::numeric from _n), 6237.05,
   'Bispo: NF de novembro = R$ 3.687,05 + R$ 2.460,00 + G R$ 90,00, sem descontar vales');
-select is((select (pg_temp.p(r, 'José Bispo') ->> 'acertos')::numeric from _n), -15.00, 'acertos (ajuste e correção de semana paga) à parte, fora do total');
+select is((select pg_temp.p(r, 'José Bispo') -> 'ajuste' from _n), '-10'::jsonb, 'ajuste à mão do Carlos à parte, fora do total; correção sem parte de ganho não entra');
 select is((select pg_temp.p(r, 'Angela') - 'prestador_id' from _n),
-  '{"nome":"Angela","funcao":"banhista","forma_pagamento":"diaria","semana":450,"comissoes":40,"extra":20,"acertos":0,"total":510,"semanas_pagas":["2026-11-02"]}'::jsonb,
-  'Angela: diárias + comissões + extra; saldo negativo levado não é acerto; outubro e dezembro fora');
+  '{"nome":"Angela","funcao":"banhista","forma_pagamento":"diaria","semana":450,"comissoes":40,"extra":20,"correcoes":10,"ajuste":0,"total":520,"semanas_pagas":["2026-11-02"]}'::jsonb,
+  'Angela: diárias + comissões + extra + R$ 10 de ganho da correção (o vale da correção e o saldo negativo levado ficam fora); outubro e dezembro fora');
 select is((select r -> 'semanas' from _n),
   '[{"semana":"2026-11-02","pagas":2},{"semana":"2026-11-09","pagas":1},{"semana":"2026-11-16","pagas":1},{"semana":"2026-11-23","pagas":1}]'::jsonb,
   'semanas com sábado em novembro e quantas pessoas pagas em cada');

@@ -302,7 +302,8 @@ function Linha({ l, semana, de, ate, pagoPor, comissoes, vales, banhoTosa, edita
 
       {l.extra > 0 && l.motivo_extra && <p className="text-sm text-suave">Extra: {l.motivo_extra}</p>}
       {l.ajuste !== 0 && <p className="text-sm">Ajuste {comSinal(l.ajuste)}{l.motivo_ajuste ? ` · ${l.motivo_ajuste}` : ''}</p>}
-      {l.ajuste_semanas.map((a) => (
+      {/* correção que se anula (ganho e vale iguais) não aparece; o ganho dela conta na NF e no resultado (S03) */}
+      {l.ajuste_semanas.filter((a) => a.valor !== 0).map((a) => (
         <p key={a.semana} className="text-sm">
           {rotuloAjusteSemana(a, dataCurta(somarDiasData(a.semana, -1)))}: {comSinal(a.valor)}
         </p>

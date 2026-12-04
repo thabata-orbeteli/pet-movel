@@ -45,7 +45,7 @@ function cheio(mes = '2026-12-01'): dados.Relatorios {
       esperam_buscar: [],
     },
     resultado: {
-      mes, fechado: false, vales_sem_pagamento: 0,
+      mes, fechado: false,
       vans: [{ ...linhaVan('Van 1', { atendimentos: 2, faturamento: 165, margem: 100, resultado: 80, rateio: 20 }), van_id: 'v1', ativa: true }],
       total: { ...linhaVan('', { atendimentos: 2, faturamento: 165, margem: 100, resultado: 80, rateio: 20 }) },
     },
@@ -55,9 +55,9 @@ function cheio(mes = '2026-12-01'): dados.Relatorios {
       mes, semanas: [{ semana: '2026-11-23', pagas: 0 }, { semana: '2026-11-30', pagas: 2 }],
       pessoas: [
         { prestador_id: 'j', nome: 'José Bispo', funcao: 'tosador', forma_pagamento: 'hora', semana: 3687.05, comissoes: 2550,
-          extra: 0, acertos: -15, total: 6237.05, semanas_pagas: ['2026-11-02', '2026-11-09', '2026-11-16', '2026-11-23'] },
+          extra: 0, correcoes: 0, ajuste: -15, total: 6237.05, semanas_pagas: ['2026-11-02', '2026-11-09', '2026-11-16', '2026-11-23'] },
         { prestador_id: 'a', nome: 'Angela Souza', funcao: 'banhista', forma_pagamento: 'diaria', semana: 450, comissoes: 40,
-          extra: 20, acertos: 0, total: 510, semanas_pagas: ['2026-11-30'] },
+          extra: 20, correcoes: 10, ajuste: 0, total: 520, semanas_pagas: ['2026-11-30'] },
       ],
     },
     prestadores: [
@@ -126,7 +126,7 @@ describe('tela Relatórios (T77)', () => {
       procedimentos: [],
       clientes: { mes: '2027-01-01', referencia: '2027-01-31', novos: [], pararam: [], frequencias: { semanal: 0, quinzenal: 0, mensal: 0, avulso: 0 },
         condominios: [], maiores_faturas: [], esperam_entregar: [], esperam_buscar: [] },
-      resultado: { mes: '2027-01-01', fechado: false, vales_sem_pagamento: 0, vans: [], total: linhaVan('', {}) },
+      resultado: { mes: '2027-01-01', fechado: false, vans: [], total: linhaVan('', {}) },
       prestadores: [],
       nf: { mes: '2027-01-01', semanas: [], pessoas: [] },
       fluxo: { mes: '2027-01-01', recebido: 0, receitas_avulsas: 0, despesas: 0, gastos_caixa: 0, prestadores: 0, vales: 0, entradas: 0, saidas: 0, saldo: 0 },
@@ -170,7 +170,7 @@ describe('tela Relatórios (T77)', () => {
     expect(abas[0].linhas.at(-1)).toEqual(['Saldo do mês', { reais: 85 }])
   })
 
-  it('NF do mês por prestador: semana + comissões + extra, sem vales; copiar o texto e baixar a planilha (R87)', async () => {
+  it('NF do mês por prestador: semana + comissões + extra + correções de ganho, sem vales; copiar o texto e baixar a planilha (R87)', async () => {
     const u = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
     let copiado = ''
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t: string) => { copiado = t } } })
@@ -180,15 +180,15 @@ describe('tela Relatórios (T77)', () => {
     expect(bispo).toHaveTextContent('R$ 3.687,05')
     expect(bispo).toHaveTextContent('R$ 2.550,00')
     expect(bispo).toHaveTextContent('R$ 6.237,05')
-    expect(bispo).toHaveTextContent('4 semanas pagas · acertos − R$ 15,00 fora do total')
-    expect(t.getByRole('row', { name: /Angela Souza/ })).toHaveTextContent('R$ 510,00')
+    expect(bispo).toHaveTextContent('4 semanas pagas · ajuste − R$ 15,00 fora do total')
+    expect(t.getByRole('row', { name: /Angela Souza/ })).toHaveTextContent('R$ 520,00')
 
     await u.click(t.getByRole('button', { name: 'Copiar texto de José Bispo' }))
     expect(copiado).toBe('Olá, José!\n*Nota fiscal de dezembro de 2026*\n\nSemana: R$ 3.687,05\nComissões: R$ 2.550,00\n'
       + '*Valor da nota: R$ 6.237,05*\n\n*Studio Pet Móvel*')
     expect(t.getByRole('button', { name: 'Copiar texto de José Bispo' })).toHaveTextContent('Copiado')
     await u.click(t.getByRole('button', { name: 'Copiar texto de Angela Souza' }))
-    expect(copiado).toContain('Comissões: R$ 40,00\nExtra: R$ 20,00\n*Valor da nota: R$ 510,00*')
+    expect(copiado).toContain('Comissões: R$ 40,00\nExtra: R$ 20,00\nCorreções de semanas anteriores: R$ 10,00\n*Valor da nota: R$ 520,00*')
 
     // semana já terminada sem ninguém pago
     expect(screen.getByText(/Ainda sem ninguém pago: semana de 23\/11 a 28\/11\./)).toBeInTheDocument()
@@ -196,7 +196,7 @@ describe('tela Relatórios (T77)', () => {
     await u.click(screen.getByRole('button', { name: 'Baixar planilha: Relatório NF do mês' }))
     const [arquivo, abas] = vi.mocked(planilha.baixarPlanilha).mock.calls[0]
     expect(arquivo).toBe('Relatório NF do mês dezembro de 2026.xlsx')
-    expect(abas[0].linhas[0]).toEqual(['José Bispo', { reais: 3687.05 }, { reais: 2550 }, { reais: 0 }, { reais: 6237.05 }, { reais: -15 }, 4])
+    expect(abas[0].linhas[0]).toEqual(['José Bispo', { reais: 3687.05 }, { reais: 2550 }, { reais: 0 }, { reais: 0 }, { reais: 6237.05 }, { reais: -15 }, 4])
   })
 
   it('erro do banco aparece em português', async () => {

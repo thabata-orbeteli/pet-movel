@@ -63,7 +63,6 @@ export type ResultadoMes = {
   fechado: boolean
   vans: (LinhaResultado & { van_id: string; ativa: boolean })[]
   total: Omit<LinhaResultado, 'nome'>
-  vales_sem_pagamento: number
 }
 
 export type LinhaPrestador = {
@@ -109,8 +108,10 @@ export type LinhaNf = {
   /** todas as comissões, com o G */
   comissoes: number
   extra: number
-  /** ajuste e correções de semanas pagas: só informativo, fora do total */
-  acertos: number
+  /** parte de ganho das correções de semanas pagas (D-121): dentro do total */
+  correcoes: number
+  /** ajuste à mão do Carlos: só informativo, fora do total */
+  ajuste: number
   total: number
   semanas_pagas: string[]
 }

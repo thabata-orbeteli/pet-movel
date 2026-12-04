@@ -217,7 +217,7 @@ Substituir a planilha de agenda, o papel do caixa, o Pet Control e as planilhas 
 - **O que entra em cada mês:**
   - faturamento dos atendimentos finalizados no mês;
   - despesas lançadas com aquele mês de referência;
-  - **prestadores pelo regime de caixa:** a semana paga entra no mês do sábado da semana; semana não paga fica fora. Ex.: a semana de 28/12/2026 a 02/01/2027 é paga em 02/01 e entra em janeiro. Meses com 5 sábados de pagamento têm mais gasto com prestadores (efeito aceito).
+  - **prestadores pelo regime de caixa:** a semana paga entra no mês do sábado da semana; semana não paga fica fora. Ex.: a semana de 28/12/2026 a 02/01/2027 é paga em 02/01 e entra em janeiro. Meses com 5 sábados de pagamento têm mais gasto com prestadores (efeito aceito). **Prestadores = valor total da semana da pessoa** (ganho bruto: diárias ou horas + comissões + G + extra, mais a parte de ganho das correções de semanas já pagas), repartido pela van onde o trabalho aconteceu; **os vales não entram** (são adiantamento e já estão dentro do valor da semana); vale apagado ou atrasado não mexe no resultado (Thábata 04/12, D-099/D-100).
 - **Despesas e receitas avulsas:** lançadas pelo Carlos em "Despesas do mês" (receita avulsa, como Petlove ou venda de produto, usa o mesmo lançamento). Em cada lançamento: dividir pelas vans ativas igualmente, uma van, duas vans igualmente, ou valor específico por van. A receita avulsa entra no resultado da van (ou vans) escolhida.
 - **Despesas do caixa da van:** entram sozinhas como despesa daquela van.
 - **DAS:** entra no mês em que foi pago, rateado pela proporção do faturamento de cada van no mês anterior. O faturamento de referência digitado pelo Carlos só vale quando o mês anterior não tem faturamento no sistema.
@@ -233,6 +233,7 @@ Substituir a planilha de agenda, o papel do caixa, o Pet Control e as planilhas 
 - **Procedimentos mais feitos:** por pet, com detalhe por porte e por van.
 - **Clientes:** novos; os que pararam (60 dias sem atendimento finalizado, contados do último; cliente com agenda fixa ativa não conta); semanais, quinzenais, mensais e avulsos; condomínios com mais clientes; maiores faturas; clientes que mais fazem esperar, para entregar (do "No local" ao "Iniciado") e para buscar (do "Finalizado" ao "Entregue").
 - **Resultado por van:** visitas, faturamento, despesas, prestadores, margem, rateio, DAS, reservas e resultado.
+- **NF do mês por prestador:** valor da nota fiscal de cada prestador no mês do pagamento (semanas pagas com sábado no mês): semana (diárias ou horas) + todas as comissões (com o G) + extra + a parte de ganho das correções de semanas já pagas (conta no mês em que a semana que recebeu a correção é paga). Vales e correções de vale ficam fora. Copiar o texto para o WhatsApp e baixar planilha (Thábata 04/12, R87, D-121).
 - **Prestadores:** dias, pets, pets por dia, intervalo médio entre finalizações, esperas médias e tempo médio de serviço (do "Iniciado" ao "Finalizado", só nos atendimentos com os toques, mostrando em quantos havia dado), tosas e recados de problema.
 - **Exportação:** todos os relatórios podem ser baixados em .xlsx, um arquivo por relatório.
 - **Contagem:** visita = parada; atendimento = cliente atendido; pets contados à parte.

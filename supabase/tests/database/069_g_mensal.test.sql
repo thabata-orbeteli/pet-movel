@@ -101,7 +101,7 @@ create temporary table _alvo as
 grant select on _alvo to authenticated;
 set local role authenticated;
 select is((select pg_temp.p(s) -> 'ajuste_semanas' from _alvo),
-          '[{"semana": "2026-12-21", "valor": 5}]'::jsonb, 'G corrigido depois do pago: + R$ 5 de acerto');
+          '[{"semana": "2026-12-21", "valor": 5, "ganho": 5}]'::jsonb, 'G corrigido depois do pago: + R$ 5 de acerto, todo de ganho');
 reset role;
 select is((select r.valor from _alvo, _v, priv.repartir_semana(emp, 'f1000000-0000-0000-0000-000000000001', _alvo.s,
              jsonb_build_object('total', 5, 'dias', '[]'::jsonb, 'ajuste_semanas', '[{"semana": "2026-12-21", "valor": 5}]'::jsonb), null) r
