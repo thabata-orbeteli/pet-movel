@@ -6,6 +6,15 @@ Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. 
 
 ## Nível A
 
+## D-115 · A · 2026-12-04 · T83 Perguntas da revisão final (o que o requisito não diz)
+A revisão completa está em `docs/revisao-final.md` (inclui a ordem para o uso real em janeiro e as contas do plano grátis). Precisam de você:
+1. **G por padrão do pet (R76):** a ficha do pet tem "G marcado por padrão", mas nada usa isso. Sugestão: na finalização da van o G já vem marcado para esse pet, podendo desmarcar. Ou tirar o campo.
+2. **Hidratação e G das banhistas (R77):** hoje só o tosador tem essas comissões liberadas no cadastro inicial; hidratação e G feitos por banhista não geram comissão, sem aviso. Sugestão: liberar as duas para as 4 banhistas e avisar o Carlos quando a pessoa da escala não tiver a comissão liberada. Muda dinheiro: por isso não fiz.
+3. **Histórico de alterações (R82):** o registro de "quem mudou o quê" é 76% do crescimento do banco (os 500 MB do plano grátis chegam em uns 2 anos). Sugestão: não registrar os toques da van (já ficam guardados à parte) e guardar o histórico por 2 anos.
+4. **Saldo de quem fica devendo dezembro:** o sistema não tem "saldo de abertura" do cliente; a fatura de janeiro nasce sem saldo anterior. Lançar à mão como ajuste, ou criar um campo de saldo inicial?
+5. **"Primeiro fechamento até 30/1":** o mês só fecha depois de terminar (a partir de 01/02). Era isso mesmo?
+Situação: aguardando Thábata
+
 ## D-114 · A · 2026-12-03 · T81 Ataques da etapa 5
 Dúvida: o que fazer com o que os ataques acharam.
 Escolhi:

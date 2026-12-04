@@ -8,7 +8,7 @@ Sessões agendadas trabalham sozinhas. A Thábata revisa depois, uma vez por dia
 2. Em `docs/fila.md`, pegue a **primeira tarefa `pendente`** cujas dependências estejam `feita`. Ignore `em andamento` com menos de 3 horas (outra sessão está nela); se tiver mais de 3 horas, considere abandonada e assuma.
 3. Marque `em andamento AAAA-MM-DD HH:MM` (horário de Brasília), faça commit e `git push` **antes** de começar. Se o push falhar por conflito, `git pull --rebase` e escolha de novo.
 4. Faça a tarefa. Rode os testes e o build.
-5. Marque `feita`, registre as decisões (seção 4), commit e push na `main`.
+5. Marque `feita`, registre as decisões (seção 4), commit e push na `main`. Depois do push, confira o workflow "Testes" no GitHub (`gh api repos/{dono}/{repo}/actions/workflows/testes.yml/runs?branch=main&per_page=1`); vermelho é a primeira tarefa da sessão (com ele vermelho o "Publicar banco" não roda sozinho).
 6. Se ainda houver limite, volte ao passo 2. Pare ao chegar perto do limite, sempre com tudo commitado.
 
 Se a tarefa não puder ser concluída: deixe o que funciona commitado, volte a tarefa para `pendente` com uma nota do que falta, ou marque `bloqueada: <motivo>` e siga para a próxima.
