@@ -87,7 +87,7 @@ select p.empresa_id, p.id, t.id
 from public.prestador p join public.tipo_comissao t on t.empresa_id = p.empresa_id and t.nome = 'G'
 where p.nome in ('Angélica', 'Larissa', 'Tamires');
 
--- Feriados nacionais e estadual (SP) até o fim de 2027. Municipais: o Carlos cadastra.
+-- Feriados nacionais e estadual (SP) até o fim de 2027.
 insert into public.feriado (empresa_id, data, nome, abrangencia)
 select _e.id, f.data::date, f.nome, f.abr::public.abrangencia from _e, (values
   ('2026-12-25','Natal','nacional'),
@@ -106,6 +106,18 @@ select _e.id, f.data::date, f.nome, f.abr::public.abrangencia from _e, (values
   ('2027-11-20','Consciência Negra','nacional'),
   ('2027-12-25','Natal','nacional')
 ) f(data, nome, abr);
+
+-- Municipais de 2027 (R83; pesquisados em 04/12/2026 a pedido da Thábata: datas fixas por lei e Corpus Christi,
+-- conforme o calendário do TJSP publicado pela OAB SP). Conferir com o Carlos.
+insert into public.feriado (empresa_id, data, nome, abrangencia, cidade)
+select _e.id, f.data::date, f.nome, 'municipal'::public.abrangencia, f.cidade from _e, (values
+  ('2027-04-08','Aniversário de Santo André','Santo André'),
+  ('2027-05-27','Corpus Christi (Santo André)','Santo André'),
+  ('2027-05-27','Corpus Christi (São Caetano do Sul)','São Caetano do Sul'),
+  ('2027-07-28','Aniversário de São Caetano do Sul','São Caetano do Sul'),
+  ('2027-05-27','Corpus Christi (São Bernardo do Campo)','São Bernardo do Campo'),
+  ('2027-08-20','Aniversário de São Bernardo do Campo','São Bernardo do Campo')
+) f(data, nome, cidade);
 
 -- Raças (proposta em docs/racas.md, a conferir com o Carlos)
 insert into public.raca (empresa_id, especie_id, nome, porte_padrao)
