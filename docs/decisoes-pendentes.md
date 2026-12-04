@@ -6,6 +6,15 @@ Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. 
 
 ## Nível A
 
+## D-121 · A · 2026-12-04 · R87 NF do mês: extra e acertos
+Dúvida: a R87 pede decidir o que fazer com o extra e com os acertos de semanas já pagas no valor da NF.
+Escolhi: NF = semana (diárias ou horas) + todas as comissões (semanais e o G) + **extra**, das semanas **pagas** com sábado no mês, pelos valores congelados no "Pago". Vales nunca descontam. **Acertos** (ajuste do Carlos e correções de semanas já pagas, sem o saldo negativo levado da R58) aparecem ao lado do nome, **fora do total**: o congelado não separa correção de ganho (ponto, comissão) de correção de vale, e somar tudo descontaria vale da NF. Semana ainda não paga não entra; a tela avisa a semana do mês já terminada sem ninguém pago.
+Cuidado (revisão independente): ganho que chega como correção fica fora da NF. Ex.: o Carlos paga a semana na sexta e o sábado entra como correção na semana seguinte; ou uma comissão/G aprovado depois do "Pago" da semana do último sábado.
+Alternativa: guardar no congelado a correção separada por tipo (ganho × vale) e somar só a de ganho; ou tirar o extra do total.
+Se estiver errado: `trocar por: …`; migration nova em `nf_do_mes` (e, para separar a correção, em `priv.ajustes_empresa`).
+Arquivos: supabase/migrations/20261204000079_nf_do_mes.sql, supabase/tests/database/075_nf_do_mes.test.sql, web/src/paginas/Relatorios.tsx, web/src/lib/relatorios.ts, web/src/dados/relatorios.ts
+Situação: aguardando Thábata
+
 ## D-119 · A · 2026-12-04 · R69 Horas do José Bispo: arredondar por dia ou pela semana
 Dúvida: a D-072 (aprovada) arredonda o valor das horas **por dia** e soma os dias; a planilha de novembro (e o exemplo da R69) faz **horas da semana × valor da hora**. Na semana de 02/11 a 07/11: por dia dá R$ 852,74 (150,20 + 159,89 + 143,74 + 122,74 + 159,89 + 116,28); pela semana, 44h00 × R$ 19,38 = R$ 852,72. Dois centavos por semana, a favor dele.
 Escolhi: não mexer no cálculo do banco (é dinheiro e contrariaria a D-072 aprovada). A imagem mostra o valor do banco e, quando a conta "horas × valor" não bate por centavos, a nota "Valor de cada dia arredondado em centavos."
@@ -158,6 +167,11 @@ Arquivos: supabase/migrations/20261203000063_semana_negativa.sql, supabase/tests
 Situação: aguardando Thábata
 
 ## Nível B
+
+## D-122 · B · 2026-12-04 · R87 Tela e texto da NF do mês
+Escolhi: bloco "NF do mês" no fim de Relatórios (mês escolhido no topo), uma linha por prestador com Semana, Comissões, Extra e Total da NF, "Copiar texto" por pessoa e "Baixar planilha" (com a coluna de acertos). Texto copiado: "Olá, José!" / "*Nota fiscal de novembro de 2026*" / "Semana: R$ …" / "Comissões: R$ …" / ("Extra: R$ …" quando houver) / "*Valor da nota: R$ …*" / "*Studio Pet Móvel*".
+Se estiver errado: só `web/src/paginas/Relatorios.tsx` e `textoNf` em `web/src/lib/relatorios.ts`.
+Situação: aguardando Thábata
 
 ## D-120 · B · 2026-12-04 · R69 Extrato em imagem do José Bispo
 Escolhi:

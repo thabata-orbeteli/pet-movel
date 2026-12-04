@@ -7,9 +7,10 @@ import { inicioMes, rotuloMes, somarMeses } from '../lib/fechamento'
 import { formatarReais } from '../lib/formatos'
 import type { Aba } from '../lib/planilha'
 import {
-  abasClientes, abasFluxo, abasNumeros, linhasFluxo, abasPrestadores, abasProcedimentos, abasResultado, minutos, ordenarPrestadores, variacao,
+  abasClientes, abasFluxo, abasNf, abasNumeros, linhasFluxo, abasPrestadores, abasProcedimentos, abasResultado, minutos, ordenarPrestadores, textoNf, variacao,
   type ColunaPrestador,
 } from '../lib/relatorios'
+import { somarDiasData as somarDias } from '../lib/pontoAdmin'
 import { hojeSP } from '../lib/van'
 
 const ddmm = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`
@@ -260,6 +261,76 @@ function Prestadores({ linhas }: { linhas: Dados['prestadores'] }) {
   )
 }
 
+function NfDoMes({ n, mes }: { n: Dados['nf']; mes: string }) {
+  const [copiado, setCopiado] = useState<string | null>(null)
+  const [erro, setErro] = useState<string | null>(null)
+  const hoje = hojeSP()
+  // semanas do mês já terminadas (sábado até hoje) sem ninguém pago
+  const semAberto = n.semanas.filter((s) => s.pagas === 0 && somarDias(s.semana, 5) <= hoje)
+  async function copiar(l: Dados['nf']['pessoas'][number]) {
+    try {
+      await navigator.clipboard.writeText(textoNf(l, rotuloMes(mes)))
+      setCopiado(l.prestador_id)
+      setErro(null)
+    } catch {
+      setErro('Não deu para copiar. Tente de novo.')
+    }
+  }
+  return (
+    <>
+      {n.pessoas.length === 0 ? <p className="text-suave">Nenhuma semana paga com sábado neste mês.</p> : (
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm" aria-label="NF do mês">
+            <thead>
+              <tr className="text-left border-b border-borda">
+                <th className="py-2 pr-2">Prestador</th>
+                <th className="py-2 pr-2 text-right">Semana</th>
+                <th className="py-2 pr-2 text-right">Comissões</th>
+                <th className="py-2 pr-2 text-right">Extra</th>
+                <th className="py-2 pr-2 text-right">Total da NF</th>
+                <th className="py-2 pr-2"><span className="sr-only">Copiar</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              {n.pessoas.map((l) => (
+                <tr key={l.prestador_id} className="border-b border-borda">
+                  <th scope="row" className="py-2 pr-2 text-left">
+                    {l.nome}
+                    <span className="block text-xs font-normal text-suave">
+                      {l.semanas_pagas.length} {l.semanas_pagas.length === 1 ? 'semana paga' : 'semanas pagas'}
+                      {l.acertos ? ` · acertos ${l.acertos < 0 ? '− ' : ''}${formatarReais(Math.abs(l.acertos))} fora do total` : ''}
+                    </span>
+                  </th>
+                  <td className="py-2 pr-2 text-right whitespace-nowrap">{formatarReais(l.semana)}</td>
+                  <td className="py-2 pr-2 text-right whitespace-nowrap">{formatarReais(l.comissoes)}</td>
+                  <td className="py-2 pr-2 text-right whitespace-nowrap">{l.extra ? formatarReais(l.extra) : '—'}</td>
+                  <td className="py-2 pr-2 text-right whitespace-nowrap font-bold">{formatarReais(l.total)}</td>
+                  <td className="py-2 pr-2 text-right">
+                    <button type="button" className="botao-secundario min-h-11 px-3" aria-label={`Copiar texto de ${l.nome}`} onClick={() => void copiar(l)}>
+                      {copiado === l.prestador_id ? 'Copiado' : 'Copiar texto'}
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {erro && <p role="alert" className="text-erro font-semibold">{erro}</p>}
+      {semAberto.length > 0 && (
+        <p role="status" className="rounded-xl bg-aviso p-3 text-sm">
+          Ainda sem ninguém pago: {semAberto.map((s) => `semana de ${ddmm(s.semana)} a ${ddmm(somarDias(s.semana, 5))}`).join(', ')}.
+        </p>
+      )}
+      <p className="text-sm text-suave">
+        Valor da nota fiscal de cada prestador: semanas pagas com sábado no mês (a semana de 30/11 a 05/12 entra em
+        dezembro), diárias ou horas + todas as comissões (com o G) + extra. Vales não descontam. Acertos de semanas pagas
+        aparecem ao lado, fora do total.
+      </p>
+    </>
+  )
+}
+
 export default function Relatorios() {
   const [params, setParams] = useSearchParams()
   const pedido = params.get('mes') ?? ''
@@ -301,6 +372,9 @@ export default function Relatorios() {
           </Secao>
           <Secao titulo="Prestadores" planilha={{ mes: rotuloMes(mes), abas: () => abasPrestadores(atual.prestadores) }}>
             <Prestadores linhas={atual.prestadores} />
+          </Secao>
+          <Secao titulo="NF do mês" planilha={{ mes: rotuloMes(mes), abas: () => abasNf(atual.nf) }}>
+            <NfDoMes n={atual.nf} mes={mes} />
           </Secao>
         </>
       )}

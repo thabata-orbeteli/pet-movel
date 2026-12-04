@@ -1,6 +1,7 @@
 /** Contas da tela Relatórios (T77). */
+import { primeiroNome } from './cobranca'
 import { formatarReais } from './formatos'
-import type { FluxoCaixa, LinhaPrestador, Relatorios } from '../dados/relatorios'
+import type { FluxoCaixa, LinhaNf, LinhaPrestador, NfMes, Relatorios } from '../dados/relatorios'
 import type { Aba } from './planilha'
 
 export type Variacao = { texto: string; sinal: 1 | 0 | -1 }
@@ -124,5 +125,34 @@ export function abasFluxo(f: FluxoCaixa): Aba[] {
     nome: 'Fluxo de caixa', colunas: ['Item', 'Valor'],
     linhas: [...linhasFluxo(f).map(([rot, v]) => [rot, { reais: v }]), ['Entradas', { reais: f.entradas }],
       ['Saídas', { reais: -f.saidas }], ['Saldo do mês', { reais: f.saldo }]],
+  }]
+}
+
+/**
+ * Texto da NF do mês de uma pessoa para mandar pelo WhatsApp (R87):
+ * "Olá, José!" / "*Nota fiscal de novembro de 2026*" / "Semana: …" / "Comissões: …" / "Extra: …" / "Valor da nota: …".
+ */
+export function textoNf(l: LinhaNf, rotuloDoMes: string): string {
+  const r = (v: number) => formatarReais(v)
+  const linhas = [
+    `Olá, ${primeiroNome(l.nome)}!`,
+    `*Nota fiscal de ${rotuloDoMes.toLowerCase()}*`,
+    '',
+    `Semana: ${r(l.semana)}`,
+    `Comissões: ${r(l.comissoes)}`,
+    ...(l.extra ? [`Extra: ${r(l.extra)}`] : []),
+    `*Valor da nota: ${r(l.total)}*`,
+    '',
+    '*Studio Pet Móvel*',
+  ]
+  return linhas.join('\n')
+}
+
+export function abasNf(n: NfMes): Aba[] {
+  return [{
+    nome: 'NF do mês',
+    colunas: ['Prestador', 'Semana', 'Comissões', 'Extra', 'Total da NF', 'Acertos (fora do total)', 'Semanas pagas'],
+    linhas: n.pessoas.map((p) => [p.nome, { reais: p.semana }, { reais: p.comissoes }, { reais: p.extra }, { reais: p.total },
+      { reais: p.acertos }, p.semanas_pagas.length]),
   }]
 }

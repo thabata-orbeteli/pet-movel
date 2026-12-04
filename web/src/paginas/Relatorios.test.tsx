@@ -51,6 +51,15 @@ function cheio(mes = '2026-12-01'): dados.Relatorios {
     },
     fluxo: { mes, recebido: 1000, receitas_avulsas: 50, despesas: 300, gastos_caixa: 25, prestadores: 600, vales: 40,
       entradas: 1050, saidas: 965, saldo: 85 },
+    nf: {
+      mes, semanas: [{ semana: '2026-11-23', pagas: 0 }, { semana: '2026-11-30', pagas: 2 }],
+      pessoas: [
+        { prestador_id: 'j', nome: 'José Bispo', funcao: 'tosador', forma_pagamento: 'hora', semana: 3687.05, comissoes: 2550,
+          extra: 0, acertos: -15, total: 6237.05, semanas_pagas: ['2026-11-02', '2026-11-09', '2026-11-16', '2026-11-23'] },
+        { prestador_id: 'a', nome: 'Angela Souza', funcao: 'banhista', forma_pagamento: 'diaria', semana: 450, comissoes: 40,
+          extra: 20, acertos: 0, total: 510, semanas_pagas: ['2026-11-30'] },
+      ],
+    },
     prestadores: [
       prest({ nome: 'Angela', dias: 2, atendimentos: 3, pets: 4, pets_por_dia: 2, tempo_servico_min: 55, tempo_servico_n: 2, tosas: 1, problemas: 1 }),
       prest({ nome: 'Rui', funcao: 'motorista', dias: 3, atendimentos: 3, pets: 6, pets_por_dia: 2 }),
@@ -119,6 +128,7 @@ describe('tela Relatórios (T77)', () => {
         condominios: [], maiores_faturas: [], esperam_entregar: [], esperam_buscar: [] },
       resultado: { mes: '2027-01-01', fechado: false, vales_sem_pagamento: 0, vans: [], total: linhaVan('', {}) },
       prestadores: [],
+      nf: { mes: '2027-01-01', semanas: [], pessoas: [] },
       fluxo: { mes: '2027-01-01', recebido: 0, receitas_avulsas: 0, despesas: 0, gastos_caixa: 0, prestadores: 0, vales: 0, entradas: 0, saidas: 0, saldo: 0 },
     }
     d.carregarRelatorios.mockResolvedValue(vazio)
@@ -126,6 +136,7 @@ describe('tela Relatórios (T77)', () => {
     expect(await screen.findByText('Nenhum atendimento finalizado no mês.')).toBeInTheDocument()
     expect(d.carregarRelatorios).toHaveBeenCalledWith('2027-01-01')
     expect(screen.getByText('Ninguém na escala neste mês.')).toBeInTheDocument()
+    expect(screen.getByText('Nenhuma semana paga com sábado neste mês.')).toBeInTheDocument()
     expect(within(screen.getByRole('listitem', { name: 'Em aberto' })).getByText('—')).toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
@@ -134,7 +145,7 @@ describe('tela Relatórios (T77)', () => {
     const u = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
     abrir()
     await screen.findByRole('table', { name: 'Prestadores' })
-    expect(screen.getAllByRole('button', { name: /^Baixar planilha/ })).toHaveLength(6)
+    expect(screen.getAllByRole('button', { name: /^Baixar planilha/ })).toHaveLength(7)
     await u.click(screen.getByRole('button', { name: 'Baixar planilha: Relatório Prestadores' }))
     const [arquivo, abas] = vi.mocked(planilha.baixarPlanilha).mock.calls[0]
     expect(arquivo).toBe('Relatório Prestadores dezembro de 2026.xlsx')
@@ -157,6 +168,35 @@ describe('tela Relatórios (T77)', () => {
     const [arquivo, abas] = vi.mocked(planilha.baixarPlanilha).mock.calls[0]
     expect(arquivo).toBe('Relatório Fluxo de caixa dezembro de 2026.xlsx')
     expect(abas[0].linhas.at(-1)).toEqual(['Saldo do mês', { reais: 85 }])
+  })
+
+  it('NF do mês por prestador: semana + comissões + extra, sem vales; copiar o texto e baixar a planilha (R87)', async () => {
+    const u = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+    let copiado = ''
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t: string) => { copiado = t } } })
+    abrir()
+    const t = within(await screen.findByRole('table', { name: 'NF do mês' }))
+    const bispo = t.getByRole('row', { name: /José Bispo/ })
+    expect(bispo).toHaveTextContent('R$ 3.687,05')
+    expect(bispo).toHaveTextContent('R$ 2.550,00')
+    expect(bispo).toHaveTextContent('R$ 6.237,05')
+    expect(bispo).toHaveTextContent('4 semanas pagas · acertos − R$ 15,00 fora do total')
+    expect(t.getByRole('row', { name: /Angela Souza/ })).toHaveTextContent('R$ 510,00')
+
+    await u.click(t.getByRole('button', { name: 'Copiar texto de José Bispo' }))
+    expect(copiado).toBe('Olá, José!\n*Nota fiscal de dezembro de 2026*\n\nSemana: R$ 3.687,05\nComissões: R$ 2.550,00\n'
+      + '*Valor da nota: R$ 6.237,05*\n\n*Studio Pet Móvel*')
+    expect(t.getByRole('button', { name: 'Copiar texto de José Bispo' })).toHaveTextContent('Copiado')
+    await u.click(t.getByRole('button', { name: 'Copiar texto de Angela Souza' }))
+    expect(copiado).toContain('Comissões: R$ 40,00\nExtra: R$ 20,00\n*Valor da nota: R$ 510,00*')
+
+    // semana já terminada sem ninguém pago
+    expect(screen.getByText(/Ainda sem ninguém pago: semana de 23\/11 a 28\/11\./)).toBeInTheDocument()
+
+    await u.click(screen.getByRole('button', { name: 'Baixar planilha: Relatório NF do mês' }))
+    const [arquivo, abas] = vi.mocked(planilha.baixarPlanilha).mock.calls[0]
+    expect(arquivo).toBe('Relatório NF do mês dezembro de 2026.xlsx')
+    expect(abas[0].linhas[0]).toEqual(['José Bispo', { reais: 3687.05 }, { reais: 2550 }, { reais: 0 }, { reais: 6237.05 }, { reais: -15 }, 4])
   })
 
   it('erro do banco aparece em português', async () => {

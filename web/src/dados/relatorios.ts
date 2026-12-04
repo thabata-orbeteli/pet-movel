@@ -98,6 +98,24 @@ export type FluxoCaixa = {
   saldo: number
 }
 
+/** Uma pessoa na NF do mês (R87): semanas pagas com sábado no mês, valores congelados no pagamento. */
+export type LinhaNf = {
+  prestador_id: string
+  nome: string
+  funcao: 'motorista' | 'banhista' | 'tosador'
+  forma_pagamento: 'diaria' | 'hora'
+  /** diárias + horas */
+  semana: number
+  /** todas as comissões, com o G */
+  comissoes: number
+  extra: number
+  /** ajuste e correções de semanas pagas: só informativo, fora do total */
+  acertos: number
+  total: number
+  semanas_pagas: string[]
+}
+export type NfMes = { mes: string; semanas: { semana: string; pagas: number }[]; pessoas: LinhaNf[] }
+
 export type Relatorios = {
   geral: RelatorioGeral
   procedimentos: Procedimento[]
@@ -105,18 +123,20 @@ export type Relatorios = {
   resultado: ResultadoMes
   prestadores: LinhaPrestador[]
   fluxo: FluxoCaixa
+  nf: NfMes
 }
 
 /** Todos os relatórios de um mês (`mes` = 'AAAA-MM-01'). Só o admin (o banco recusa a van). */
 export async function carregarRelatorios(mes: string): Promise<Relatorios> {
   const b = banco()
-  const [g, p, c, r, pr, fx] = await Promise.all([
+  const [g, p, c, r, pr, fx, nf] = await Promise.all([
     b.rpc('relatorio_geral', { p_mes: mes }),
     b.rpc('relatorio_procedimentos', { p_mes: mes }),
     b.rpc('relatorio_clientes', { p_mes: mes }),
     b.rpc('resultado_mes', { p_mes: mes }),
     b.rpc('relatorio_prestadores', { p_mes: mes }),
     b.rpc('fluxo_caixa', { p_mes: mes }),
+    b.rpc('nf_do_mes', { p_mes: mes }),
   ])
   return {
     geral: ok(g) as RelatorioGeral,
@@ -125,5 +145,6 @@ export async function carregarRelatorios(mes: string): Promise<Relatorios> {
     resultado: ok(r) as ResultadoMes,
     prestadores: ok(pr) as LinhaPrestador[],
     fluxo: ok(fx) as FluxoCaixa,
+    nf: ok(nf) as NfMes,
   }
 }
