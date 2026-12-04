@@ -7,16 +7,19 @@ import type { Aba } from './planilha'
 export type Variacao = { texto: string; sinal: 1 | 0 | -1 }
 
 /**
- * Diferença para o mês anterior, com sinal: "+ R$ 235,00", "− 3", "igual". Nulo quando um dos dois meses não tem o
- * número (ex.: em aberto de mês sem faturas).
+ * Variação para o mês anterior em porcentagem, com sinal: "+ 12%", "− 3%", "igual" (D-110). Abaixo de 1% mostra uma
+ * casa ("+ 0,4%"). Nulo quando um dos dois meses não tem o número (ex.: em aberto de mês sem faturas) ou quando o
+ * mês anterior é zero (não há porcentagem).
  */
-export function variacao(atual: number | null, anterior: number | null, reais: boolean): Variacao | null {
+export function variacao(atual: number | null, anterior: number | null): Variacao | null {
   if (atual === null || anterior === null) return null
   const dif = Math.round((atual - anterior) * 100) / 100
   if (dif === 0) return { texto: 'igual', sinal: 0 }
-  const abs = Math.abs(dif)
-  const valor = reais ? formatarReais(abs) : abs.toLocaleString('pt-BR')
-  return { texto: `${dif > 0 ? '+' : '−'} ${valor}`, sinal: dif > 0 ? 1 : -1 }
+  if (anterior === 0) return null
+  const pct = Math.abs(dif / anterior) * 100
+  const casas = pct < 1 ? 1 : 0
+  const texto = pct.toLocaleString('pt-BR', { minimumFractionDigits: casas, maximumFractionDigits: casas })
+  return { texto: `${dif > 0 ? '+' : '−'} ${texto}%`, sinal: dif > 0 ? 1 : -1 }
 }
 
 export type ColunaPrestador = 'nome' | 'dias' | 'pets' | 'pets_por_dia' | 'intervalo_min' | 'espera_entregar_min'

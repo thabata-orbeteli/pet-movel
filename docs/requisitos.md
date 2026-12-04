@@ -230,7 +230,7 @@ Substituir a planilha de agenda, o papel do caixa, o Pet Control e as planilhas 
 
 ## Relatórios
 
-- **Números gerais do mês:** faturamento, visitas, pets atendidos, clientes ativos, média por cliente e valor em aberto, comparados com o mês anterior.
+- **Números gerais do mês:** faturamento, visitas, pets atendidos, clientes ativos, média por cliente e valor em aberto, comparados com o mês anterior em porcentagem ("+ 12%"; sem porcentagem quando o mês anterior é zero; Thábata 04/12, D-110).
 - **Procedimentos mais feitos:** por pet, com detalhe por porte e por van.
 - **Clientes:** novos; os que pararam (60 dias sem atendimento finalizado, contados do último; cliente com agenda fixa ativa não conta); semanais, quinzenais, mensais e avulsos; condomínios com mais clientes; maiores faturas; clientes que mais fazem esperar, para entregar (do "No local" ao "Iniciado") e para buscar (do "Finalizado" ao "Entregue").
 - **Resultado por van:** visitas, faturamento, despesas, prestadores, margem, rateio, DAS, reservas e resultado.

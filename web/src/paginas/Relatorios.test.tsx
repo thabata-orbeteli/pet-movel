@@ -78,10 +78,12 @@ const abrir = (url = '/admin/relatorios') => render(<MemoryRouter initialEntries
 
 describe('variação e ordenação (T77)', () => {
   it('variação com sinal', () => {
-    expect(variacao(235, 300, true)?.texto).toBe('− R$ 65,00')
-    expect(variacao(3, 1, false)).toEqual({ texto: '+ 2', sinal: 1 })
-    expect(variacao(5, 5, false)).toEqual({ texto: 'igual', sinal: 0 })
-    expect(variacao(null, 60, true)).toBeNull()
+    expect(variacao(235, 300)?.texto).toBe('− 22%')
+    expect(variacao(3, 1)).toEqual({ texto: '+ 200%', sinal: 1 })
+    expect(variacao(5, 5)).toEqual({ texto: 'igual', sinal: 0 })
+    expect(variacao(1004, 1000)?.texto).toBe('+ 0,4%')
+    expect(variacao(10, 0)).toBeNull()
+    expect(variacao(null, 60)).toBeNull()
   })
   it('ordena por coluna com vazios no fim', () => {
     const l = [prest({ nome: 'B', tempo_servico_min: 50 }), prest({ nome: 'A', tempo_servico_min: null }), prest({ nome: 'C', tempo_servico_min: 40 })]
@@ -96,8 +98,8 @@ describe('tela Relatórios (T77)', () => {
     const fat = within(await screen.findByRole('listitem', { name: 'Faturamento' }))
     expect(d.carregarRelatorios).toHaveBeenCalledWith('2026-12-01')
     expect(fat.getByText('R$ 235,00')).toBeInTheDocument()
-    expect(fat.getByText('− R$ 65,00 vs novembro')).toBeInTheDocument()
-    expect(within(screen.getByRole('listitem', { name: 'Atendimentos' })).getByText('+ 2 vs novembro')).toBeInTheDocument()
+    expect(fat.getByText('− 22% vs novembro')).toBeInTheDocument()
+    expect(within(screen.getByRole('listitem', { name: 'Atendimentos' })).getByText('+ 200% vs novembro')).toBeInTheDocument()
     expect(within(screen.getByRole('listitem', { name: 'Em aberto' })).getByText('R$ 295,00')).toBeInTheDocument()
     expect(screen.getByLabelText('Frequências')).toHaveTextContent('2 · 0 · 0 · 1')
     expect(screen.getByText(/Por van: Van 1 2 · Van 2 1/)).toBeInTheDocument()

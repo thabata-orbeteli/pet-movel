@@ -94,18 +94,6 @@ Se estiver errado: só `web/src/lib/planilha.ts` e as funções `abas…`.
 Arquivos: web/src/lib/planilha.ts, web/src/componentes/BotaoPlanilha.tsx, web/src/lib/relatorios.ts, web/src/lib/despesas.ts, web/src/paginas/Relatorios.tsx, web/src/paginas/Despesas.tsx, web/package.json
 Situação: aprovada (Thábata, 04/12)
 
-## D-110 · B · 2026-12-04 · T77 Tela Relatórios
-Dúvida: onde a tela de referência e os dados do banco não batem.
-Escolhi:
-1. Variação com o mês anterior em valor (+ R$ 235,00, − 3, "igual"), não em porcentagem; verde para mais, vermelho para menos (inclusive no "em aberto", onde mais é pior — fica só a cor do sinal).
-2. Motoristas aparecem na mesma tabela de prestadores, com "—" no tempo de serviço (a referência falava de um relatório à parte). Sem a coluna "Van mais frequente" (o banco ainda não devolve).
-3. Listas de clientes (novos, pararam, condomínios, maiores faturas, esperas) abrem com um toque; mostram até 10.
-4. A tabela de resultado ganhou a coluna "Receitas" (D-099.2).
-5. "Baixar planilha" fica para a T78.
-Se estiver errado: só `web/src/paginas/Relatorios.tsx`.
-Arquivos: web/src/paginas/Relatorios.tsx, web/src/lib/relatorios.ts, web/src/dados/relatorios.ts, web/src/App.tsx, web/src/layout/Layouts.tsx
-Situação: item 1: trocar por — variação com o mês anterior em **porcentagem** ("+ 12%"); o resto aprovado (Thábata, 04/12)
-
 ## D-109 · B · 2026-12-03 · T76 Relatório de prestadores
 Dúvida: como contar os números de cada prestador.
 Escolhi:

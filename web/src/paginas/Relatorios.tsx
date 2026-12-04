@@ -46,7 +46,7 @@ function Numeros({ atual, anterior }: { atual: NumerosMes; anterior: NumerosMes 
       <ul className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         {itens.map(([rotulo, chave, reais]) => {
           const a = atual[chave] as number | null
-          const v = variacao(a, anterior[chave] as number | null, reais)
+          const v = variacao(a, anterior[chave] as number | null)
           return (
             <li key={chave} aria-label={rotulo} className="rounded-xl border border-borda p-3 flex flex-col gap-1">
               <span className="text-sm text-suave">{rotulo}</span>
