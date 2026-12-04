@@ -12,7 +12,8 @@ function ok<T>(r: { data: T | null; error: { code?: string; message?: string } |
   return r.data as T
 }
 
-export type Pendente = { id: string; data: string; situacao: string; cliente: string; van: string }
+/** previsto: pelo preço vigente na data (R79); previsto_sem_preco: serviços sem preço cadastrado */
+export type Pendente = { id: string; data: string; situacao: string; cliente: string; van: string; previsto?: number; previsto_sem_preco?: number }
 export type Resumo = {
   mes: string
   fechado: boolean
@@ -21,6 +22,8 @@ export type Resumo = {
   bloqueadas: number
   sem_preco: number
   pendentes: Pendente[]
+  /** soma do previsto das pendências (R79) */
+  previsto_pendentes?: number
 }
 export type DadosFechamento = {
   resumo: Resumo

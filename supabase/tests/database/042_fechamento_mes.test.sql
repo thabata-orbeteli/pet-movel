@@ -4,7 +4,7 @@ set client_min_messages = warning;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(28);
+select plan(30);
 
 insert into auth.users (id, email) values
   ('a0000000-0000-0000-0000-000000000001', 'admin@teste.local'),
@@ -36,6 +36,13 @@ insert into atendimento_item_valor (empresa_id, atendimento_item_id, valor, valo
 select emp, '17000000-0000-0000-0000-000000000011', 100, 100 from _v;
 insert into atendimento (id, empresa_id, data, van_id, cliente_id)
 select 'a1000000-0000-0000-0000-000000000012', emp, '2026-11-20', van1, 'c1000000-0000-0000-0000-000000000001' from _v;
+-- R79: o agendado tem um banho de R$ 50 pela tabela de preços (previsto) e um serviço sem preço
+insert into tabela_preco (id, empresa_id, nome, vigencia_inicio) select 'd0000000-0000-0000-0000-000000000001', emp, 'Tabela', '2026-01-01' from _v;
+insert into preco_servico (empresa_id, tabela_preco_id, servico_id, especie_id, porte, valor)
+select emp, 'd0000000-0000-0000-0000-000000000001', banho, cao, 'P', 50 from _v;
+insert into atendimento_item (empresa_id, atendimento_id, pet_id, servico_id)
+select emp, 'a1000000-0000-0000-0000-000000000012', 'be000000-0000-0000-0000-000000000001', s from _v,
+       unnest(array[banho, (select id from servico where nome = 'Trimming')]) s;
 
 -- ================================================================ van
 set local role authenticated;
@@ -48,6 +55,9 @@ select throws_ok($$select reabrir_mes('2026-11-01', 'x')$$, '42501', null, 'van 
 set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000001","session_id":"e0000000-0000-0000-0000-000000000001"}';
 select is(jsonb_array_length(resumo_fechamento('2026-11-01') -> 'pendentes'), 1, 'resumo: o agendado aparece como pendência');
 select is((resumo_fechamento('2026-11-01') -> 'pendentes' -> 0 ->> 'cliente'), 'Cliente X', 'pendência com o nome do cliente');
+select is(((resumo_fechamento('2026-11-01') -> 'pendentes' -> 0) - array['id', 'data', 'situacao', 'cliente', 'van']),
+          '{"previsto": 50, "previsto_sem_preco": 1}'::jsonb, 'R79: pendência com o valor previsto e quantos serviços sem preço');
+select is((resumo_fechamento('2026-11-01') ->> 'previsto_pendentes')::numeric, 50::numeric, 'R79: soma do previsto das pendências');
 select throws_like($$select fechar_mes('2026-11-01')$$, 'Não dá para fechar 11/2026: 1 atendimento agendado ou em andamento%',
                    'fechar com agendado falha em português');
 select throws_ok($$select fechar_mes((date_trunc('month', now() at time zone 'America/Sao_Paulo'))::date)$$, '22023', null,

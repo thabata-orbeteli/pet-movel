@@ -49,13 +49,16 @@ describe('Fechamento e cobrança', () => {
 
   it('pendência impede fechar e mostra por quê, com link para o dia', async () => {
     d.carregarFechamento.mockResolvedValue(base({}, {
-      sem_preco: 1, pendentes: [{ id: 'a1', data: '2026-11-28', situacao: 'agendado', cliente: 'Sérgio', van: 'Van 2' }],
+      sem_preco: 1, pendentes: [{ id: 'a1', data: '2026-11-28', situacao: 'agendado', cliente: 'Sérgio', van: 'Van 2', previsto: 50, previsto_sem_preco: 1 },
+        { id: 'a2', data: '2026-11-29', situacao: 'em_andamento', cliente: 'Rita', van: 'Van 1', previsto: 30, previsto_sem_preco: 0 }], previsto_pendentes: 80,
     }))
     abrir()
     expect(await screen.findByRole('note', { name: 'Por que não fecha' }))
-      .toHaveTextContent('1 atendimento ainda não foi finalizado; 1 serviço está sem preço')
+      .toHaveTextContent('2 atendimentos ainda não foram finalizados; 1 serviço está sem preço')
     expect(screen.getByRole('button', { name: 'Fechar o mês' })).toBeDisabled()
     expect(screen.getByRole('link', { name: /28\/11 · Van 2 · Sérgio/ })).toHaveAttribute('href', '/admin?dia=2026-11-28')
+    expect(screen.getByText(/previsto R\$ 50,00 \(1 serviço sem preço\)/)).toBeInTheDocument()
+    expect(screen.getByText('Previsto das pendências: R$ 80,00')).toBeInTheDocument()
   })
 
   it('sem pendência fecha e recarrega', async () => {

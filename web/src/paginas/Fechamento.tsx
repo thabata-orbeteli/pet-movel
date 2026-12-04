@@ -133,8 +133,15 @@ export default function Fechamento() {
                       <Link className="underline min-h-11 inline-flex items-center" to={`/admin?dia=${p.data}`}>
                         {dataCurta(p.data)} · {p.van} · {p.cliente} ({p.situacao === 'agendado' ? 'agendado' : 'em andamento'})
                       </Link>
+                      {p.previsto !== undefined && (
+                        <span className="text-sm"> · previsto {formatarReais(p.previsto)}
+                          {p.previsto_sem_preco ? ` (${p.previsto_sem_preco === 1 ? '1 serviço sem preço' : `${p.previsto_sem_preco} serviços sem preço`})` : ''}</span>
+                      )}
                     </li>
                   ))}
+                  {r.previsto_pendentes !== undefined && r.pendentes.length > 1 && (
+                    <li className="font-semibold">Previsto das pendências: {formatarReais(r.previsto_pendentes)}</li>
+                  )}
                 </ul>
               )}
             </section>
