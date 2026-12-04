@@ -116,16 +116,7 @@ insert into pet (id, empresa_id, cliente_id, nome, especie_id, porte)
 select '30000000-0000-0000-0000-000000000001', _e.id, '20000000-0000-0000-0000-000000000001', 'Thor', e.id, 'G'
 from _e join especie e on e.empresa_id = _e.id and e.nome = 'Cão';
 
-insert into pet_comissao_padrao (empresa_id, pet_id, tipo_comissao_id)
-select _e.id, '30000000-0000-0000-0000-000000000001', t.id
-from _e join tipo_comissao t on t.empresa_id = _e.id and t.nome = 'G';
-
-select throws_ok(
-  $$insert into pet_comissao_padrao (empresa_id, pet_id, tipo_comissao_id)
-    select _e.id, '30000000-0000-0000-0000-000000000001', t.id
-    from _e join tipo_comissao t on t.empresa_id = _e.id and t.nome = 'G'$$,
-  '23505', null, 'a mesma comissão padrão não se repete no pet'
-);
+select hasnt_table('pet_comissao_padrao', 'sem comissão marcada por padrão no pet (S04, D-115.1)');
 
 -- ---------------------------------------------------------------- mês financeiro
 select throws_ok(

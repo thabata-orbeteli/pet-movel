@@ -20,7 +20,7 @@ insert into teste.lista values
   ('van_nao_le', 'tipo_comissao'), ('van_nao_le', 'prestador'), ('van_nao_le', 'prestador_valor'),
   ('van_nao_le', 'prestador_comissao'), ('van_nao_le', 'disponibilidade'), ('van_nao_le', 'tabela_preco'),
   ('van_nao_le', 'preco_servico'), ('van_nao_le', 'preco_raca'), ('van_nao_le', 'preco_cliente'),
-  ('van_nao_le', 'pet_comissao_padrao'), ('van_nao_le', 'mes_financeiro'),
+  ('van_nao_le', 'mes_financeiro'),
   ('van_nao_le', 'mes_financeiro_van'), ('van_nao_le', 'log_alteracao'),
   ('van_le', 'atendimento'), ('van_le', 'atendimento_item'), ('van_le', 'escala'),
   ('van_nao_le', 'recorrencia'), ('van_nao_le', 'recorrencia_item'), ('van_nao_le', 'pedido_encaixe'),
@@ -119,9 +119,6 @@ where r.empresa_id = '00000000-0000-0000-0000-000000000001' order by r.nome limi
 insert into preco_cliente (empresa_id, cliente_id, servico_id, valor)
 select empresa_id, 'c1000000-0000-0000-0000-000000000001', id, 120 from servico
 where empresa_id = '00000000-0000-0000-0000-000000000001' and nome = 'Tosa da raça';
-insert into pet_comissao_padrao (empresa_id, pet_id, tipo_comissao_id)
-select empresa_id, 'b0000000-0000-0000-0000-000000000001', id from tipo_comissao
-where empresa_id = '00000000-0000-0000-0000-000000000001' and nome = 'G';
 insert into mes_financeiro (id, empresa_id, mes)
 values ('e0000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000001', '2026-12-01');
 insert into mes_financeiro_van (empresa_id, mes_financeiro_id, van_id, faturamento_referencia)

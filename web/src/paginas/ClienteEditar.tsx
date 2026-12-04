@@ -13,7 +13,7 @@ import PetForm from '../componentes/PetForm'
 import PrecosCliente from '../componentes/PrecosCliente'
 import ListaBusca from '../componentes/ListaBusca'
 import { buscarCliente, listarCondominios, salvarCliente, type Cliente } from '../dados/clientes'
-import { listarEspecies, listarPets, listarRacas, listarTiposComissao, type PetComComissoes } from '../dados/pets'
+import { listarEspecies, listarPets, listarRacas, type PetCadastrado } from '../dados/pets'
 import {
   PAPEIS, QUEM_E, ajustarPrincipais, contatoEmBranco, contatoVazio, faltaCompletar, tornarPrincipal, validarCliente,
   type Contato, type Papel, type Pendencias, type QuemE,
@@ -47,13 +47,12 @@ function SecaoPets({ clienteId }: { clienteId: string }) {
   const pets = useCarregar(() => listarPets(clienteId))
   const especies = useCarregar(listarEspecies)
   const racas = useCarregar(listarRacas)
-  const tipos = useCarregar(listarTiposComissao)
   // undefined = formulário fechado; null = pet novo; objeto = editando
-  const [editando, setEditando] = useState<PetComComissoes | null | undefined>(undefined)
+  const [editando, setEditando] = useState<PetCadastrado | null | undefined>(undefined)
 
   const nomeRaca = (id: string | null) => racas.dados?.find((r) => r.id === id)?.nome
-  const erro = pets.erro ?? especies.erro ?? racas.erro ?? tipos.erro
-  const pronto = especies.dados && racas.dados && tipos.dados
+  const erro = pets.erro ?? especies.erro ?? racas.erro
+  const pronto = especies.dados && racas.dados
 
   return (
     <section className="bg-white rounded-2xl border border-borda p-4 flex flex-col gap-3 mt-4" aria-labelledby="titulo-pets">
@@ -81,7 +80,6 @@ function SecaoPets({ clienteId }: { clienteId: string }) {
           pet={editando ?? undefined}
           especies={especies.dados!}
           racas={racas.dados!}
-          tiposComissao={tipos.dados!}
           onSalvo={() => { setEditando(undefined); pets.recarregar() }}
           onCancelar={() => setEditando(undefined)}
         />

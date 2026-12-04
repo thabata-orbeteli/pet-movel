@@ -14,11 +14,10 @@ const racas = [
   { id: 'srd', especie_id: 'cao', nome: 'Vira-lata', porte_padrao: null },
   { id: 'siames', especie_id: 'gato', nome: 'Siamês', porte_padrao: 'P' as const },
 ]
-const tipos = [{ id: 't1', nome: 'Pet G' }, { id: 't2', nome: 'Pelo embolado' }]
 
 function abrir() {
   const onSalvo = vi.fn()
-  render(<PetForm clienteId="c1" especies={especies} racas={racas} tiposComissao={tipos} onSalvo={onSalvo} onCancelar={() => {}} />)
+  render(<PetForm clienteId="c1" especies={especies} racas={racas} onSalvo={onSalvo} onCancelar={() => {}} />)
   return { onSalvo }
 }
 
@@ -66,16 +65,16 @@ describe('PetForm', () => {
     expect(screen.queryByText(/Sugerido pela raça/)).not.toBeInTheDocument()
     await u.click(screen.getByRole('radio', { name: 'Macho' }))
     await u.type(screen.getByLabelText('Observações para a equipe'), 'medo de secador')
-    await u.click(screen.getByRole('checkbox', { name: 'Pet G' }))
+    // sem "G por padrão" na ficha (S04, D-115.1)
+    expect(screen.queryByText(/por padrão/)).not.toBeInTheDocument()
     await u.click(screen.getByRole('button', { name: 'Salvar pet' }))
 
     await waitFor(() => expect(m.salvarPet).toHaveBeenCalled())
-    const [pet, comissoes] = m.salvarPet.mock.calls[0]
+    const [pet] = m.salvarPet.mock.calls[0]
     expect(pet).toMatchObject({
       cliente_id: 'c1', nome: 'Thor', especie_id: 'cao', raca_id: 'poodle', porte: 'M', sexo: 'macho',
       observacoes: 'medo de secador', pelagem: null, nascimento: null, ativo: true,
     })
-    expect(comissoes).toEqual(['t1'])
     await waitFor(() => expect(onSalvo).toHaveBeenCalled())
   })
 

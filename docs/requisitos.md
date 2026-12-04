@@ -321,7 +321,7 @@ Todas as tabelas levam `empresa_id`, preenchido sozinho a partir do usuário log
 | cliente | condomínio, torre/apto, CEP e endereço (casa), restrições, recado, forma de cobrança |
 | contato | cliente, nome, WhatsApp, "quem é", papéis (paga, agenda, leva e busca), principal por papel |
 | especie / raca | nome; raça com espécie e porte-padrão |
-| pet | cliente, nome, espécie, raça, sexo, porte, pelagem, nascimento, observações, comissões marcadas por padrão |
+| pet | cliente, nome, espécie, raça, sexo, porte, pelagem, nascimento, observações (sem "G por padrão": a equipe marca o G na finalização e o Carlos inclui depois pelo "Corrigir serviços"; Thábata 04/12, D-115.1) |
 | servico | nome, descrição |
 | tabela_preco / preco_servico | vigência; serviço × espécie × porte × valor |
 | preco_raca | raça, serviço, valor, vigência |
@@ -409,7 +409,6 @@ Referência visual em `docs/telas/`.
 - Conferir a lista de raças (`docs/racas.md`).
 - Exportação do Pet Control e quantidade de clientes ativos.
 - Quantos clientes mensais existem.
-- Comissão G marcada por padrão em alguns pets.
 - WhatsApp e chave Pix de cada prestador.
 - Exportar os contatos do celular.
 - Tempo de espera que acende o alerta (padrão 10 minutos).

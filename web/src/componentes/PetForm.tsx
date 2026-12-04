@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import Botao from './Botao'
 import ListaBusca from './ListaBusca'
-import { salvarPet, type Especie, type Pet, type PetComComissoes, type TipoComissaoOpcao } from '../dados/pets'
+import { salvarPet, type Especie, type Pet, type PetCadastrado } from '../dados/pets'
 import {
   PORTES, porteAoTrocarRaca, racaAoTrocarEspecie, racasDaEspecie, validarPet,
   type Porte, type RacaOpcao, type Sexo,
@@ -10,10 +10,9 @@ import {
 type Props = {
   clienteId: string
   /** Pet em edição; sem ele, cadastra um novo. */
-  pet?: PetComComissoes
+  pet?: PetCadastrado
   especies: Especie[]
   racas: RacaOpcao[]
-  tiposComissao: TipoComissaoOpcao[]
   onSalvo: () => void
   onCancelar: () => void
 }
@@ -24,7 +23,7 @@ const SEXOS: { valor: Sexo | null; rotulo: string }[] = [
   { valor: 'femea', rotulo: 'Fêmea' },
 ]
 
-export default function PetForm({ clienteId, pet, especies, racas, tiposComissao, onSalvo, onCancelar }: Props) {
+export default function PetForm({ clienteId, pet, especies, racas, onSalvo, onCancelar }: Props) {
   const [nome, setNome] = useState(pet?.nome ?? '')
   const [especieId, setEspecieId] = useState<string | null>(pet?.especie_id ?? null)
   const [racaId, setRacaId] = useState<string | null>(pet?.raca_id ?? null)
@@ -34,7 +33,6 @@ export default function PetForm({ clienteId, pet, especies, racas, tiposComissao
   const [pelagem, setPelagem] = useState(pet?.pelagem ?? '')
   const [nascimento, setNascimento] = useState(pet?.nascimento ?? '')
   const [observacoes, setObservacoes] = useState(pet?.observacoes ?? '')
-  const [comissoes, setComissoes] = useState<string[]>(pet?.tipos_comissao_ids ?? [])
   const [ativo, setAtivo] = useState(pet?.ativo ?? true)
   const [erros, setErros] = useState<string[]>([])
   const [salvando, setSalvando] = useState(false)
@@ -64,17 +62,13 @@ export default function PetForm({ clienteId, pet, especies, racas, tiposComissao
         pelagem: pelagem.trim() || null, nascimento: nascimento || null, observacoes: observacoes.trim() || null,
         ativo,
       }
-      await salvarPet(dados, comissoes)
+      await salvarPet(dados)
       onSalvo()
     } catch (x) {
       setErros([(x as Error).message])
     } finally {
       setSalvando(false)
     }
-  }
-
-  function alternarComissao(id: string, marcada: boolean) {
-    setComissoes((l) => (marcada ? [...l, id] : l.filter((t) => t !== id)))
   }
 
   return (
@@ -142,19 +136,6 @@ export default function PetForm({ clienteId, pet, especies, racas, tiposComissao
           placeholder="tem medo de secador, não gosta de patas…" />
       </label>
 
-      {tiposComissao.length > 0 && (
-        <fieldset className="flex flex-col">
-          <legend className="font-semibold">Comissões marcadas por padrão</legend>
-          <p className="text-sm text-suave mb-1">Já vem marcada ao finalizar o atendimento deste pet (ex.: G).</p>
-          {tiposComissao.map((t) => (
-            <label key={t.id} className="flex items-center gap-2 min-h-11">
-              <input type="checkbox" className="size-5" checked={comissoes.includes(t.id)}
-                onChange={(e) => alternarComissao(t.id, e.target.checked)} />
-              {t.nome}
-            </label>
-          ))}
-        </fieldset>
-      )}
 
       {pet && (
         <label className="flex items-center gap-2 min-h-11">
