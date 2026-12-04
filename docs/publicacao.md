@@ -10,7 +10,7 @@ Quem faz: **T** = Thábata, **C** = Carlos. Detalhes e motivos em `docs/revisao-
 
 | # | Quem | O que fazer | Pronto quando |
 |---|---|---|---|
-| 1 | T | Responder as decisões nível A em `docs/decisoes-pendentes.md` (pelo menos D-112, D-094, D-095, D-106, D-103, D-093 e a D-115) | Cada uma com "aprovada" ou "trocar por: …" |
+| 1 | T | Responder as decisões nível A que ainda estiverem em `docs/decisoes-pendentes.md` | Cada uma com "aprovada" ou "trocar por: …" |
 | 2 | T | Publicar: passos 1 a 5 e 9 deste documento (Supabase, segredos, dados iniciais, logins, site, backup) | Site abre no endereço do Cloudflare; Actions "Testes", "Publicar banco" e "Backup" verdes; o primeiro backup abre com a sua chave |
 | 3 | T | Roteiros 7, 8 e 8b com um celular de verdade (e o 8b.13: restaurar num projeto de teste) | Tudo como na coluna "Resultado esperado"; o que falhar vira tarefa |
 | 4 | C | **Preços** reais (tabela por porte e raças com preço próprio), antes do primeiro "Finalizado" de verdade | Nenhum serviço da agenda sem preço (sem preço, a fatura fica "em conferência" e o mês não fecha) |
@@ -22,6 +22,7 @@ Quem faz: **T** = Thábata, **C** = Carlos. Detalhes e motivos em `docs/revisao-
 | 10 | C | Cadastros: feriados municipais, categorias de gasto, alerta de espera | Feriados de 2027 na lista |
 | 11 | T + C | Treinar uma van por vez com o `docs/guia-equipe.md` (papel como plano B na primeira semana); o Carlos usa o `docs/guia-carlos.md` | Equipe faz um dia inteiro sozinha |
 | 12 | C | Primeira semana: conferir a escala todo dia, fechar o caixa de cada van e pagar o primeiro sábado pelo sistema **e** pela planilha, comparando | Os dois dão o mesmo valor |
+| 12b | C | Quem fica devendo dezembro: na fatura de janeiro de cada um, lançar o saldo de dezembro como ajuste à mão ("Ajustar valor", com o motivo "saldo de dezembro"); o sistema não tem saldo de abertura (Thábata 04/12, D-115.4) | Fatura de janeiro de cada devedor com o saldo de dezembro |
 | 13 | C + T | A partir de 01/02: fechar janeiro, enviar as cobranças, lançar despesas e DAS (com o faturamento de referência, porque dezembro não está no sistema), conferir o resultado por van | Cobranças enviadas; se bater, cancelar o Pet Control |
 
 ## 1. Supabase
@@ -218,7 +219,7 @@ Faça com o computador logado como `admin`, num **mês de teste** ainda aberto (
 
 ## 9. Backup diário cifrado (uma vez só para ligar)
 
-O GitHub copia o banco todo dia às 3h17, cifra a cópia antes de ela sair da máquina e guarda por 30 dias (Actions → Backup → o dia → "Artifacts"). As fotos dos cupons não entram. Só a sua chave privada abre o arquivo.
+O GitHub copia o banco todo dia às 3h17, cifra a cópia antes de ela sair da máquina e guarda por 90 dias (Actions → Backup → o dia → "Artifacts"). As fotos dos cupons não entram. Só a sua chave privada abre o arquivo.
 
 1. No seu computador (com Python 3): `pip install cryptography` e, na pasta do repositório, `python3 scripts/backup.py chaves --privada chave_privada.pem --publica chave_publica.pem`. Ele pede duas vezes uma senha para proteger a chave privada (anote num lugar seguro).
 2. Guarde `chave_privada.pem` **fora** do repositório e fora do computador da van (ex.: pendrive e um gerenciador de senhas). Sem ela e sem a senha, nenhum backup abre.

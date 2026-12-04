@@ -305,7 +305,7 @@ Regras que as sessões decidiram sozinhas e a Thábata aprovou. O número entre 
 - **Prestadores por van:** cada parte vai para a van onde aconteceu. Diárias e horas pela van da escala do dia; comissões pela van do atendimento; vale do caixa pela van do caixa; vale do Carlos e extra pela van que o Carlos escolher; ajuste pela van do dia corrigido. A repartição fica congelada no "Pago" (D-089).
 - **Categorias:** uma lista só, com "onde aparece" (caixa da van, despesas do mês ou as duas). "DAS" é fixa. Lista do mês: Contador, Produtos, Laços/bandanas/toalhas, Sistemas e telefone, Impostos, Combustível, Estacionamento, Alimentação, Manutenção, Rastreador, Transporte, Diversos (D-087).
 - **Despesa apagada** não some: guarda quem, quando e o motivo. Centavo da divisão vai para a primeira van em ordem de nome (D-086).
-- **Backup:** artefato do GitHub por 30 dias, cifrado com chave pública; a chave privada fica só com a Thábata; sem as fotos dos cupons (D-080).
+- **Backup:** artefato do GitHub por 90 dias (Thábata 04/12, D-112; o workflow avisa quando passar de 400 MB dos 500 MB do plano grátis), cifrado com chave pública; a chave privada fica só com a Thábata; sem as fotos dos cupons (D-080).
 
 ## Modelo de dados
 
@@ -387,7 +387,8 @@ Referência visual em `docs/telas/`.
 | 18/12 | App da van (botão único de toques, "Avisar o Carlos", paradas, finalização, comissões, sem sinal), acompanhamento ao vivo com alertas, caixa da van e ponto; migração do Pet Control se a exportação chegar até 8/12 |
 | 23/12 | Fechamento, fatura, cobrança, comissões, vales e pagamento semanal |
 | 30/12 | Despesas com rateio, DAS, reservas, relatórios e exportação; revisão final |
-| Janeiro | Uso real em paralelo com o processo atual e correções; primeiro fechamento inteiro pelo sistema até 30/1. Se der certo, o Pet Control é cancelado em fevereiro |
+| Janeiro | Começar a lançar no sistema em janeiro, em paralelo com o processo atual, e corrigir o que aparecer. O saldo de quem fica devendo dezembro entra como ajuste à mão na fatura de janeiro (sem campo de saldo inicial) |
+| Começo de fevereiro | Fechar janeiro pelo sistema (o mês só fecha depois de terminar). Se der certo, o Pet Control é cancelado em fevereiro (Thábata 04/12, D-115.4 e D-115.5) |
 
 ## Depois do sistema atual
 

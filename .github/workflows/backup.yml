@@ -1,6 +1,6 @@
 name: Backup
 
-# Backup diário do banco, cifrado antes de sair do runner (T79, D-080). Guarda 30 dias como artefato.
+# Backup diário do banco, cifrado antes de sair do runner (T79, D-080). Guarda 90 dias como artefato (D-112).
 # Segredos (Settings › Secrets and variables › Actions): SUPABASE_DB_URL e BACKUP_CHAVE_PUBLICA.
 # Sem eles, avisa e termina sem falhar. O acesso diário ao banco também evita a pausa do plano grátis.
 on:
@@ -10,6 +10,7 @@ on:
 
 permissions:
   contents: read
+  actions: read   # para somar o espaço dos artefatos
 
 jobs:
   backup:
@@ -51,5 +52,24 @@ jobs:
         with:
           name: backup-${{ github.run_id }}
           path: backup-*.pmb
-          retention-days: 30
+          retention-days: 90
           if-no-files-found: error
+      # O plano grátis do GitHub tem 500 MB para artefatos (somados). Com 90 cópias diárias, avisa a partir de 80%.
+      - name: Conferir o espaço dos artefatos
+        if: steps.segredos.outputs.ok == 'sim'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          total=0; pagina=1
+          while :; do
+            tamanhos=$(gh api "repos/${{ github.repository }}/actions/artifacts?per_page=100&page=$pagina" \
+              --jq '[.artifacts[] | select(.expired | not) | .size_in_bytes] | .[]')
+            [ -z "$tamanhos" ] && break
+            for t in $tamanhos; do total=$((total + t)); done
+            pagina=$((pagina + 1))
+          done
+          mb=$((total / 1048576))
+          echo "Artefatos guardados: ${mb} MB de 500 MB."
+          if [ "$mb" -ge 400 ]; then
+            echo "::warning::Os backups já ocupam ${mb} MB dos 500 MB do plano grátis do GitHub. Proposta: guardar as cópias diárias por 30 dias e uma por semana até 90 dias (ver docs/decisoes-pendentes.md)."
+          fi
