@@ -305,7 +305,7 @@ function Sino({ versao }: { versao: unknown }) {
 function Escala({ dia, van, onTrocar }: { dia: Dia; van: Van; onTrocar: (papel: Papel, prestador: string | null) => void }) {
   const lugares: { papel: Papel; rotulo: string }[] = [
     { papel: 'motorista', rotulo: 'Motorista' },
-    { papel: 'banho', rotulo: 'Banho e tosa' },
+    { papel: 'banho', rotulo: 'Profissional' },
   ]
   return (
     <div className="flex flex-col gap-2">

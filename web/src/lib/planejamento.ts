@@ -365,7 +365,7 @@ export function avisosDoDia(e: EntradaAvisos): Aviso[] {
     const daVan = e.escala.filter((s) => s.van_id === v.id)
     const falta = [
       !daVan.some((s) => papelDaFuncao(s.funcao) === 'motorista') && 'motorista',
-      !daVan.some((s) => papelDaFuncao(s.funcao) === 'banho') && 'pessoa de banho e tosa',
+      !daVan.some((s) => papelDaFuncao(s.funcao) === 'banho') && 'profissional',
     ].filter(Boolean)
     if (falta.length) avisos.push({ chave: `escala-${v.id}`, tipo: 'escala', texto: `${v.nome} está sem ${falta.join(' e sem ')}.` })
   }

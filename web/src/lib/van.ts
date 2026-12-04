@@ -52,7 +52,7 @@ export type PetVan = { id: string; nome: string; cliente_id: string }
 export type ServicoVan = { id: string; nome: string }
 
 export type EscalaVan = { prestador_id: string; funcao: 'motorista' | 'banhista' | 'tosador'; confirmado_em: string | null }
-export type PessoaEquipe = { id: string; nome: string }
+export type PessoaEquipe = { id: string; nome: string; funcao?: 'banhista' | 'tosador' | 'motorista' }
 
 export type ListaDia = {
   data: string

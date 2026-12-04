@@ -39,7 +39,7 @@ export async function carregarDiaVan(vanId: string, data: string): Promise<Lista
     const [sv, es, eq] = await Promise.all([
       b.from('servico').select('id, nome').eq('ativo', true).order('ordem').order('nome'),
       b.from('escala').select('prestador_id, funcao, confirmado_em').eq('data', data).eq('van_id', vanId),
-      b.from('v_prestador_equipe').select('id, nome').order('nome'),
+      b.from('v_prestador_equipe').select('id, nome, funcao').order('nome'),
     ])
     for (const r of [sv, es, eq]) if (r.error) throw new Error(mensagemErro(r.error))
     const servicos = (sv.data ?? []) as ServicoVan[]

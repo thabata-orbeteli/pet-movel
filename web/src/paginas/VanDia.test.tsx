@@ -312,7 +312,7 @@ describe('App da van · confirmação da escala (T31)', () => {
       { prestador_id: 'e2', funcao: 'tosador', confirmado_em: confirmado },
       { prestador_id: 'e1', funcao: 'motorista', confirmado_em: confirmado },
     ],
-    equipe: [{ id: 'e1', nome: 'Leonardo' }, { id: 'e2', nome: 'José Bispo' }, { id: 'e3', nome: 'Larissa' }],
+    equipe: [{ id: 'e1', nome: 'Leonardo', funcao: 'motorista' }, { id: 'e2', nome: 'José Bispo', funcao: 'tosador' }, { id: 'e3', nome: 'Larissa', funcao: 'banhista' }],
   })
 
   it('"Confere" vai pela fila com quem a van viu na escala', async () => {
@@ -329,7 +329,7 @@ describe('App da van · confirmação da escala (T31)', () => {
     expect(a.args.p_data).toMatch(/^\d{4}-\d{2}-\d{2}$/)
   })
 
-  it('"Está diferente": escolhe quem está e o Carlos é avisado', async () => {
+  it('"Está diferente": motorista e profissional em listas por função; o Carlos é avisado', async () => {
     const u = userEvent.setup()
     fila = new Fila({
       armazem: armazemMemoria(), enviar: async () => ({ data: 'aviso', error: null }),
@@ -339,7 +339,13 @@ describe('App da van · confirmação da escala (T31)', () => {
     render(<MemoryRouter><VanDia /></MemoryRouter>)
     const e = within(await screen.findByRole('region', { name: 'Escala de hoje' }))
     await u.click(e.getByRole('button', { name: 'Está diferente' }))
-    await u.click(e.getByRole('combobox', { name: 'Pessoa 2' }))
+    expect(e.getByRole('combobox', { name: 'Motorista' })).toHaveValue('Leonardo')
+    expect(e.getByRole('combobox', { name: 'Profissional' })).toHaveValue('José Bispo')
+    await u.click(e.getByRole('combobox', { name: 'Motorista' }))
+    expect(e.queryByRole('option', { name: 'Larissa' })).toBeNull()
+    await u.keyboard('{Escape}')
+    await u.click(e.getByRole('combobox', { name: 'Profissional' }))
+    expect(e.queryByRole('option', { name: 'Leonardo' })).toBeNull()
     await u.click(e.getByRole('option', { name: 'Larissa' }))
     await u.click(e.getByRole('button', { name: 'Avisar o Carlos' }))
     expect(await e.findByText('O Carlos foi avisado e vai ajustar.')).toBeInTheDocument()

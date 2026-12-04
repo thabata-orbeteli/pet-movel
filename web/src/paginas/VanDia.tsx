@@ -268,12 +268,16 @@ function Escala({ escala, equipe, aEnviar, resposta, confirmar }: {
   confirmar: (confere: boolean, quem: string[]) => void
 }) {
   const [diferente, setDiferente] = useState(false)
-  const [p1, setP1] = useState<string | null>(null)
-  const [p2, setP2] = useState<string | null>(null)
+  const [p1, setP1] = useState<string | null>(null) // motorista
+  const [p2, setP2] = useState<string | null>(null) // profissional
   const nome = (id: string) => equipe.find((e) => e.id === id)?.nome ?? 'alguém'
   const ordenada = [...escala].sort((a, b) => Number(b.funcao === 'motorista') - Number(a.funcao === 'motorista'))
   const confirmada = escala.length > 0 && escala.every((e) => e.confirmado_em)
-  const opcoes = equipe.map((e) => ({ valor: e.id, rotulo: e.nome }))
+  // listas por função (Thábata 04/12); sem a função (dado antigo guardado no celular), todos aparecem nas duas
+  const daFuncao = (motorista: boolean) => equipe
+    .filter((e) => !e.funcao || (e.funcao === 'motorista') === motorista)
+    .map((e) => ({ valor: e.id, rotulo: e.nome }))
+  const naEscala = (motorista: boolean) => escala.find((e) => (e.funcao === 'motorista') === motorista)?.prestador_id ?? null
 
   return (
     <section aria-label="Escala de hoje" className="rounded-xl border border-borda bg-white p-4 flex flex-col gap-2">
@@ -290,8 +294,8 @@ function Escala({ escala, equipe, aEnviar, resposta, confirmar }: {
       ) : diferente ? (
         <div className="flex flex-col gap-2">
           <p className="text-sm">Quem está na van hoje?</p>
-          <ListaBusca rotulo="Pessoa 1" opcoes={opcoes} valor={p1} onChange={setP1} />
-          <ListaBusca rotulo="Pessoa 2" opcoes={opcoes.filter((o) => o.valor !== p1)} valor={p2} onChange={setP2} />
+          <ListaBusca rotulo="Motorista" opcoes={daFuncao(true).filter((o) => o.valor !== p2)} valor={p1} onChange={setP1} />
+          <ListaBusca rotulo="Profissional" opcoes={daFuncao(false).filter((o) => o.valor !== p1)} valor={p2} onChange={setP2} />
           <div className="flex gap-2">
             <button type="button" className={`${BOTAO} flex-1 bg-amarelo`} disabled={!p1 && !p2}
               onClick={() => { confirmar(false, [p1, p2].filter((x): x is string => !!x)); setDiferente(false) }}>
@@ -306,7 +310,7 @@ function Escala({ escala, equipe, aEnviar, resposta, confirmar }: {
             Confere
           </button>
           <button type="button" className={`${BOTAO} flex-1 border border-escuro`}
-            onClick={() => { setP1(ordenada[0]?.prestador_id ?? null); setP2(ordenada[1]?.prestador_id ?? null); setDiferente(true) }}>
+            onClick={() => { setP1(naEscala(true)); setP2(naEscala(false)); setDiferente(true) }}>
             Está diferente
           </button>
         </div>

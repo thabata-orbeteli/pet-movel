@@ -83,6 +83,30 @@ export type LinhaPrestador = {
   problemas: number
 }
 
+/** Uma dupla no mês (Thábata 04/12): quem estava junto na escala da mesma van e dia. */
+export type LinhaDupla = {
+  motorista_id: string | null
+  motorista: string | null
+  profissionais: string[]
+  profissional: string | null
+  dias: number
+  atendimentos: number
+  pets: number
+  pets_por_dia: number | null
+  intervalo_min: number | null
+  espera_entregar_min: number | null
+  espera_buscar_min: number | null
+  tempo_servico_min: number | null
+  tempo_servico_n: number
+  tosas: number
+  recados: number
+  problemas: number
+  /** "Avisar o Carlos" nos atendimentos da van e dia */
+  avisos: number
+  faturamento: number
+  faturamento_por_dia: number | null
+}
+
 /** Fluxo de caixa do mês (R56): dinheiro que entrou e saiu, separado do resultado (que segue pelo faturado). */
 export type FluxoCaixa = {
   mes: string
@@ -123,6 +147,7 @@ export type Relatorios = {
   clientes: RelatorioClientes
   resultado: ResultadoMes
   prestadores: LinhaPrestador[]
+  duplas: LinhaDupla[]
   fluxo: FluxoCaixa
   nf: NfMes
 }
@@ -130,12 +155,13 @@ export type Relatorios = {
 /** Todos os relatórios de um mês (`mes` = 'AAAA-MM-01'). Só o admin (o banco recusa a van). */
 export async function carregarRelatorios(mes: string): Promise<Relatorios> {
   const b = banco()
-  const [g, p, c, r, pr, fx, nf] = await Promise.all([
+  const [g, p, c, r, pr, du, fx, nf] = await Promise.all([
     b.rpc('relatorio_geral', { p_mes: mes }),
     b.rpc('relatorio_procedimentos', { p_mes: mes }),
     b.rpc('relatorio_clientes', { p_mes: mes }),
     b.rpc('resultado_mes', { p_mes: mes }),
     b.rpc('relatorio_prestadores', { p_mes: mes }),
+    b.rpc('relatorio_duplas', { p_mes: mes }),
     b.rpc('fluxo_caixa', { p_mes: mes }),
     b.rpc('nf_do_mes', { p_mes: mes }),
   ])
@@ -145,6 +171,7 @@ export async function carregarRelatorios(mes: string): Promise<Relatorios> {
     clientes: ok(c) as RelatorioClientes,
     resultado: ok(r) as ResultadoMes,
     prestadores: ok(pr) as LinhaPrestador[],
+    duplas: ok(du) as LinhaDupla[],
     fluxo: ok(fx) as FluxoCaixa,
     nf: ok(nf) as NfMes,
   }

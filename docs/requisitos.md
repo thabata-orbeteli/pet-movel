@@ -84,7 +84,7 @@ Substituir a planilha de agenda, o papel do caixa, o Pet Control e as planilhas 
 ## Planejamento do dia e escala
 
 - **Planejamento do dia:** as 3 vans lado a lado. O Carlos arrasta clientes para mudar a ordem ou trocar de van, e as mudanças aparecem na hora no app da van.
-- **Escala do dia por van:** motorista + **uma** pessoa de banho e tosa (a banhista ou o tosador). É a base das diárias e das comissões automáticas.
+- **Escala do dia por van:** motorista + **um profissional** (a banhista ou o tosador; na tela, o lugar se chama "Profissional", Thábata 04/12). É a base das diárias e das comissões automáticas.
 - **Confirmação da escala:** ao abrir o dia, a van confirma quem está nela com um toque. Se for diferente, o Carlos é avisado e ajusta.
 - **Atendimento avulso:** pode ser incluído no planejamento.
 - **Acompanhamento ao vivo:** no planejamento, cada atendimento mostra o andamento (a caminho, no local, iniciado, finalizado, entregue). O card fica vermelho e piscando quando a equipe toca "Avisar o Carlos" ou quando uma espera passa do tempo definido pelo Carlos (padrão: 10 minutos): "No local" sem "Iniciado" (cliente não trouxe o pet) ou "Finalizado" sem "Entregue" (cliente não veio buscar). O alerta some quando a van toca qualquer botão do próximo atendimento.
@@ -242,6 +242,7 @@ Substituir a planilha de agenda, o papel do caixa, o Pet Control e as planilhas 
 - **Resultado por van:** visitas, faturamento, despesas, prestadores, margem, rateio, DAS, reservas e resultado.
 - **NF do mês por prestador:** valor da nota fiscal de cada prestador no mês do pagamento (semanas pagas com sábado no mês): semana (diárias ou horas) + todas as comissões (com o G) + extra + ajuste à mão do Carlos (com sinal; D-123) + a parte de ganho das correções de semanas já pagas (conta no mês em que a semana que recebeu a correção é paga). Vales e correções de vale ficam fora. Copiar o texto para o WhatsApp, curto, só o valor ("Olá, José! Valor da nota de novembro: R$ …"; D-122), e baixar planilha (Thábata 04/12, R87, D-121).
 - **Prestadores:** dias, pets, pets por dia, intervalo médio entre finalizações, esperas médias e tempo médio de serviço (do "Iniciado" ao "Finalizado", só nos atendimentos com os toques, mostrando em quantos havia dado), tosas e recados de problema. Contagem pela escala do dia (inclusive motorista, sem tempo de serviço): pets por dia = pets ÷ dias na escala; esperas e tempo de serviço só nos atendimentos com os dois toques; tosas = tosa da raça, trimming e stripping; sem valores de diária, hora ou comissão (Thábata 04/12, D-109).
+- **Duplas:** dupla = profissional + motorista na escala da mesma van e dia. Por dupla: dias juntos, atendimentos, pets, pets por dia, intervalo médio entre finalizações, esperas médias para entregar e para buscar, tempo médio de serviço ("em N de M"), tosas, recados e recados de problema, "Avisar o Carlos" e faturamento (total e por dia, dos serviços feitos nos finalizados). Ordem: mais pets por dia primeiro. Só o administrador (Thábata 04/12).
 - **Exportação:** todos os relatórios podem ser baixados em .xlsx, um arquivo por relatório, com uma aba por tabela; dinheiro vai como número em R$ (dá para somar). "Despesas do mês" também baixa, com abas de lançamentos e de gastos do caixa das vans (Thábata 04/12, D-111).
 - **Contagem:** visita = parada; atendimento = cliente atendido; pets contados à parte.
 
@@ -268,7 +269,7 @@ Regras que as sessões decidiram sozinhas e a Thábata aprovou. O número entre 
 
 ### Equipe da van e escala
 
-- **"Está diferente":** aceita 1 ou 2 pessoas cadastradas, não muda a escala e avisa o Carlos. Só no próprio dia. Se o Carlos trocar alguém da escala, a confirmação da van é desfeita (D-030).
+- **"Está diferente":** aceita 1 ou 2 pessoas cadastradas, em duas listas, **Motorista** e **Profissional**, cada uma só com quem tem aquela função (a van vê o nome e a função de quem está ativo, nada mais; Thábata 04/12); não muda a escala e avisa o Carlos. Só no próprio dia. Se o Carlos trocar alguém da escala, a confirmação da van é desfeita (D-030).
 - **Correção da escala refaz as comissões** automáticas dos atendimentos já finalizados naquele dia e van; as definidas à mão ficam. Semana já paga recebe a diferença como ajuste (D-049, D-074).
 - **Toques que chegam depois de o Carlos cancelar ou mover o atendimento** ficam guardados, viram aviso e não mudam horas nem situação. Hora já gravada nunca é sobrescrita (D-031).
 - **Finalização:** precisa de pelo menos um serviço feito; o que não foi marcado fica "não feito" e não cobra. Recado até 500 letras; "Avisar o Carlos" com motivo até 200 letras (D-031, D-033).

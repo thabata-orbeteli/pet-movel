@@ -186,10 +186,10 @@ describe('avisos do dia', () => {
   it('van com atendimento sem motorista ou sem banho e tosa', () => {
     const r = avisosDoDia({ ...base, escala: [], atendimentos: [at({ van_id: 'v1' }), at({ van_id: 'v2' })] })
     expect(r.map((x) => x.texto)).toEqual([
-      'Van 1 está sem motorista e sem pessoa de banho e tosa.',
-      'Van 2 está sem motorista e sem pessoa de banho e tosa.',
+      'Van 1 está sem motorista e sem profissional.',
+      'Van 2 está sem motorista e sem profissional.',
     ])
-    expect(avisosDoDia({ ...base, escala: [base.escala[0]] }).map((x) => x.texto)).toEqual(['Van 1 está sem pessoa de banho e tosa.'])
+    expect(avisosDoDia({ ...base, escala: [base.escala[0]] }).map((x) => x.texto)).toEqual(['Van 1 está sem profissional.'])
   })
 })
 

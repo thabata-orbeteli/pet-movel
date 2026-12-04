@@ -88,7 +88,7 @@ describe('Planejamento', () => {
     expect(van1).toHaveTextContent('alterado')
     expect(van1).toHaveTextContent('confirmada pela van')
     expect(within(van1).getByRole('combobox', { name: 'Motorista' })).toHaveValue('Rubens')
-    expect(within(van1).getByRole('combobox', { name: 'Banho e tosa' })).toHaveValue('Leonardo')
+    expect(within(van1).getByRole('combobox', { name: 'Profissional' })).toHaveValue('Leonardo')
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Terça, 1 de dezembro')
     expect(screen.getByText(/Semana D do ciclo/)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /A encaixar/ })).toHaveAttribute('href', '/admin/encaixar')
@@ -171,11 +171,11 @@ describe('Planejamento', () => {
     )
   })
 
-  it('trocar a pessoa de banho e tosa grava a escala da van', async () => {
+  it('trocar o profissional grava a escala da van', async () => {
     const u = userEvent.setup()
     abrir()
     const van1 = await screen.findByRole('region', { name: 'Van 1' })
-    await u.click(within(van1).getByRole('combobox', { name: 'Banho e tosa' }))
+    await u.click(within(van1).getByRole('combobox', { name: 'Profissional' }))
     await u.click(within(van1).getByRole('option', { name: /Angélica/ }))
     await waitFor(() => expect(m.salvarEscala).toHaveBeenCalledWith(DATA, 'v1', 'banho', 'p4'))
   })

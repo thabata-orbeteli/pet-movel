@@ -64,6 +64,11 @@ function cheio(mes = '2026-12-01'): dados.Relatorios {
       prest({ nome: 'Angela', dias: 2, atendimentos: 3, pets: 4, pets_por_dia: 2, tempo_servico_min: 55, tempo_servico_n: 2, tosas: 1, problemas: 1 }),
       prest({ nome: 'Rui', funcao: 'motorista', dias: 3, atendimentos: 3, pets: 6, pets_por_dia: 2 }),
     ],
+    duplas: [{
+      motorista_id: 'r', motorista: 'Rui', profissionais: ['a'], profissional: 'Angela', dias: 2, atendimentos: 3, pets: 4,
+      pets_por_dia: 2, intervalo_min: 60, espera_entregar_min: 10, espera_buscar_min: 30, tempo_servico_min: 55, tempo_servico_n: 2,
+      tosas: 1, recados: 1, problemas: 1, avisos: 1, faturamento: 250, faturamento_por_dia: 125,
+    }],
   }
 }
 
@@ -122,6 +127,15 @@ describe('tela Relatórios (T77)', () => {
     expect(nomes()).toEqual(['Angela', 'Rui'])
   })
 
+  it('duplas: profissional + motorista, avisos e faturamento por dia', async () => {
+    abrir()
+    const t = await screen.findByRole('table', { name: 'Duplas' })
+    const linha = within(t).getByRole('row', { name: /Angela \+ Rui/ })
+    expect(linha).toHaveTextContent('55 min (em 2 de 3)')
+    expect(linha).toHaveTextContent('R$ 250,00')
+    expect(linha).toHaveTextContent('R$ 125,00')
+  })
+
   it('mês sem dado mostra vazio, sem erro', async () => {
     const vazio: dados.Relatorios = {
       geral: { mes: '2027-01-01', atual: num('2027-01-01', {}), anterior: num('2026-12-01', {}) },
@@ -130,6 +144,7 @@ describe('tela Relatórios (T77)', () => {
         condominios: [], maiores_faturas: [], esperam_entregar: [], esperam_buscar: [] },
       resultado: { mes: '2027-01-01', fechado: false, vans: [], total: linhaVan('', {}) },
       prestadores: [],
+      duplas: [],
       nf: { mes: '2027-01-01', semanas: [], pessoas: [] },
       fluxo: { mes: '2027-01-01', recebido: 0, receitas_avulsas: 0, despesas: 0, gastos_caixa: 0, prestadores: 0, vales: 0, entradas: 0, saidas: 0, saldo: 0 },
     }
@@ -137,7 +152,7 @@ describe('tela Relatórios (T77)', () => {
     abrir('/admin/relatorios?mes=2027-01')
     expect(await screen.findByText('Nenhum atendimento finalizado no mês.')).toBeInTheDocument()
     expect(d.carregarRelatorios).toHaveBeenCalledWith('2027-01-01')
-    expect(screen.getByText('Ninguém na escala neste mês.')).toBeInTheDocument()
+    expect(screen.getAllByText('Ninguém na escala neste mês.')).toHaveLength(2)
     expect(screen.getByText('Nenhuma semana paga com sábado neste mês.')).toBeInTheDocument()
     expect(within(screen.getByRole('listitem', { name: 'Em aberto' })).getByText('—')).toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
@@ -147,7 +162,7 @@ describe('tela Relatórios (T77)', () => {
     const u = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
     abrir()
     await screen.findByRole('table', { name: 'Prestadores' })
-    expect(screen.getAllByRole('button', { name: /^Baixar planilha/ })).toHaveLength(7)
+    expect(screen.getAllByRole('button', { name: /^Baixar planilha/ })).toHaveLength(8)
     await u.click(screen.getByRole('button', { name: 'Baixar planilha: Relatório Prestadores' }))
     const [arquivo, abas] = vi.mocked(planilha.baixarPlanilha).mock.calls[0]
     expect(arquivo).toBe('Relatório Prestadores dezembro de 2026.xlsx')

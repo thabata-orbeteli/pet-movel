@@ -284,8 +284,8 @@ select ok(
   'preco_vigente respeita a RLS (não é security definer)'
 );
 
-select columns_are('public', 'v_prestador_equipe', array['id', 'nome'],
-  'v_prestador_equipe só tem id e nome');
+select columns_are('public', 'v_prestador_equipe', array['id', 'nome', 'funcao'],
+  'v_prestador_equipe só tem id, nome e função (nenhum valor)');
 select columns_are('public', 'v_tipo_comissao_equipe', array['id', 'nome', 'servico_id', 'marcada_pela_equipe'],
   'v_tipo_comissao_equipe não tem valor');
 

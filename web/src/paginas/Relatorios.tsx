@@ -7,7 +7,7 @@ import { inicioMes, rotuloMes, somarMeses } from '../lib/fechamento'
 import { formatarReais } from '../lib/formatos'
 import type { Aba } from '../lib/planilha'
 import {
-  abasClientes, abasFluxo, abasNf, abasNumeros, linhasFluxo, abasPrestadores, abasProcedimentos, abasResultado, minutos, ordenarPrestadores, textoNf, variacao,
+  abasClientes, abasFluxo, abasNf, abasNumeros, linhasFluxo, abasPrestadores, abasProcedimentos, abasDuplas, nomeDupla, abasResultado, minutos, ordenarPrestadores, textoNf, variacao,
   type ColunaPrestador,
 } from '../lib/relatorios'
 import { somarDiasData as somarDias } from '../lib/pontoAdmin'
@@ -257,6 +257,49 @@ function Prestadores({ linhas }: { linhas: Dados['prestadores'] }) {
   )
 }
 
+function Duplas({ linhas }: { linhas: Dados['duplas'] }) {
+  if (linhas.length === 0) return <p className="text-suave">Ninguém na escala neste mês.</p>
+  const ordenadas = [...linhas].sort((a, b) => (b.pets_por_dia ?? -1) - (a.pets_por_dia ?? -1) || nomeDupla(a).localeCompare(nomeDupla(b), 'pt-BR'))
+  const num = (n: number | null) => (n === null ? '—' : n.toLocaleString('pt-BR', { minimumFractionDigits: 1 }))
+  return (
+    <>
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm" aria-label="Duplas">
+          <thead>
+            <tr className="text-left border-b border-borda">
+              {['Dupla', 'Dias juntos', 'Pets', 'Pets por dia', 'Intervalo', 'Espera p/ entregar', 'Espera p/ buscar', 'Tempo de serviço',
+                'Tosas', 'Problemas', 'Avisar o Carlos', 'Faturamento', 'Por dia'].map((t) => <th key={t} className="py-2 pr-2">{t}</th>)}
+            </tr>
+          </thead>
+          <tbody>
+            {ordenadas.map((d) => (
+              <tr key={`${d.motorista_id}:${d.profissionais.join(',')}`} className="border-b border-borda">
+                <th scope="row" className="py-2 pr-2 text-left">{nomeDupla(d)}</th>
+                <td className="py-2 pr-2">{d.dias}</td>
+                <td className="py-2 pr-2">{d.pets}</td>
+                <td className="py-2 pr-2">{num(d.pets_por_dia)}</td>
+                <td className="py-2 pr-2">{minutos(d.intervalo_min)}</td>
+                <td className="py-2 pr-2">{minutos(d.espera_entregar_min)}</td>
+                <td className="py-2 pr-2">{minutos(d.espera_buscar_min)}</td>
+                <td className="py-2 pr-2">{`${minutos(d.tempo_servico_min)} (em ${d.tempo_servico_n} de ${d.atendimentos})`}</td>
+                <td className="py-2 pr-2">{d.tosas || '—'}</td>
+                <td className="py-2 pr-2">{d.problemas}</td>
+                <td className="py-2 pr-2">{d.avisos}</td>
+                <td className="py-2 pr-2 text-right">{formatarReais(d.faturamento)}</td>
+                <td className="py-2 pr-2 text-right">{d.faturamento_por_dia === null ? '—' : formatarReais(d.faturamento_por_dia)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="text-sm text-suave">
+        Dupla = profissional + motorista na escala da mesma van e dia, da maior para a menor quantidade de pets por dia.
+        Faturamento dos serviços feitos nos atendimentos finalizados da dupla.
+      </p>
+    </>
+  )
+}
+
 function NfDoMes({ n, mes }: { n: Dados['nf']; mes: string }) {
   const [copiado, setCopiado] = useState<string | null>(null)
   const [erro, setErro] = useState<string | null>(null)
@@ -369,6 +412,9 @@ export default function Relatorios() {
           </Secao>
           <Secao titulo="Prestadores" planilha={{ mes: rotuloMes(mes), abas: () => abasPrestadores(atual.prestadores) }}>
             <Prestadores linhas={atual.prestadores} />
+          </Secao>
+          <Secao titulo="Duplas" planilha={{ mes: rotuloMes(mes), abas: () => abasDuplas(atual.duplas) }}>
+            <Duplas linhas={atual.duplas} />
           </Secao>
           <Secao titulo="NF do mês" planilha={{ mes: rotuloMes(mes), abas: () => abasNf(atual.nf) }}>
             <NfDoMes n={atual.nf} mes={mes} />
