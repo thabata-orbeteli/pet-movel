@@ -108,22 +108,6 @@ Se estiver errado: pequeno (tela da van e um `if` na finalização).
 Arquivos: supabase/migrations/20261203000062_recado_problema.sql, web/src/paginas/VanDia.tsx, web/src/paginas/Planejamento.tsx
 Situação: aguardando Thábata
 
-## D-084 · B · 2026-12-03 · R53 Vale ou extra para quem não está na semana
-Dúvida: quem aparece na lista do "+ Vale ou extra para outra pessoa"?
-Escolhi: todos os prestadores ativos (motoristas inclusive) que ainda não estão na semana; o botão fica abaixo da lista, também quando ninguém trabalhou. Depois de escolher a pessoa, "+ Vale" ou "+ Extra" abrem os mesmos formulários das linhas da semana.
-Alternativa: incluir inativos (para acertar com quem saiu) ou só banho e tosa.
-Se estiver errado: um filtro em `web/src/dados/semana.ts` (`ativos`).
-Arquivos: `web/src/paginas/PagamentoSemanal.tsx`, `web/src/dados/semana.ts`
-Situação: aguardando Thábata
-
-## D-083 · B · 2026-12-03 · R51 Fatura com serviço sem preço na cobrança
-Dúvida: a fatura com serviço sem preço e "em aberto" zero (o único serviço do mês está sem preço) entra nas pendências ou some da cobrança, como as faturas pagas?
-Escolhi: entra nas pendências ("serviço sem preço: preencha o valor", com link para a fatura) sempre que ainda não foi enviada ou está para reenviar, mesmo com em aberto zero: o serviço sem preço pode ser justamente o que falta cobrar. "Enviei" recusa no banco enquanto houver serviço sem preço (migration 0054).
-Alternativa: só mostrar a pendência quando há valor em aberto.
-Se estiver errado: uma linha em `web/src/lib/cobranca.ts` (`filaDeEnvio`).
-Arquivos: `supabase/migrations/20261203000054_enviada_sem_preco.sql`, `web/src/lib/cobranca.ts`, `web/src/dados/cobranca.ts`, `web/src/paginas/EnviarCobrancas.tsx`
-Situação: aguardando Thábata
-
 ## D-077 · B · 2026-12-03 · T61 Extrato da semana
 Dúvida: o texto do extrato não está descrito.
 Escolhi: "Olá, {primeiro nome}! Extrato da semana de dd/mm a dd/mm:", depois só as linhas com valor (Diárias: quantidade = valor; Horas: duração = valor; Comissões; Extra (motivo); Ajuste; Correção da semana paga de dd/mm; Vales), "Dia a dia" (dia de ponto pendente aparece como "ponto em conferência"), "Total" ("(pago)" se a semana já foi paga) e "STUDIO PET MÓVEL - Carlos". "Enviar extrato da semana a cada um" abre um por vez, com o texto editável, "Abrir no WhatsApp", "Enviei · próximo" e "Pular"; quem não tem WhatsApp no cadastro vai para "Pendências" com link para o cadastro. O envio não fica gravado no banco (dá para mandar de novo quando quiser).
@@ -156,22 +140,6 @@ Se estiver errado: só `web/src/paginas/EnviarCobrancas.tsx`.
 Arquivos: web/src/paginas/EnviarCobrancas.tsx, web/src/dados/cobranca.ts, web/src/paginas/Fechamento.tsx, teste
 Situação: aguardando Thábata
 
-## D-069 · B · 2026-12-03 · T53 Página pública da fatura
-Dúvida: textos e comportamentos da página não descritos.
-Escolhi: `/f/:token` sem login, no visual do `Fatura.dc.html`: "Resumo de {mês} · {primeiro nome}" (sem nome quando não há pagador principal), valor em aberto em destaque, atendimentos por dia (serviço sem preço aparece "a confirmar"), saldo anterior, total, pago e em aberto; "Copiar Pix copia e cola" com o valor em aberto e identificador "Fatura{AAAAMM}"; "Enviar comprovante" abre o WhatsApp da empresa com "Olá! Segue o comprovante da fatura de {mês}."; rodapé com razão social, CNPJ, WhatsApp, e-mail e site. Paga: "Paga", sem Pix e sem comprovante. Em conferência: sem Pix, com "Aguarde a mensagem do Carlos antes de pagar". Fatura incluída na seguinte já enviada: aviso para usar o link novo. `noindex` na página e `X-Robots-Tag` + `Referrer-Policy: no-referrer` em `web/public/_headers`.
-Alternativa: mostrar Pix mesmo em conferência; outro texto para o WhatsApp.
-Se estiver errado: só `web/src/paginas/FaturaPublica.tsx`.
-Arquivos: web/src/paginas/FaturaPublica.tsx, web/src/dados/faturaPublica.ts, web/public/_headers, teste
-Situação: aguardando Thábata
-
-## D-067 · B · 2026-12-03 · T51 Pix copia e cola
-Dúvida: detalhes do BR Code não descritos.
-Escolhi: código estático sem o campo 01 (opcional; o banco trata como reutilizável). Chave conferida por tipo: CNPJ ou CPF com dígitos verificadores, telefone +55, e-mail em minúsculas sem acento, chave aleatória; outra coisa dá erro em português. Nome (até 25) e cidade (até 15) sem acento e só com letras, números e espaço (pontuação vira espaço, porque alguns bancos recusam). Identificador só letras e números até 25, "***" se vazio. Valor com ponto e 2 casas; sem valor (nulo ou zero) o campo some e quem paga digita; valor que arredonda para menos de 1 centavo é recusado. Conferido com o exemplo do manual do Banco Central. Revisão independente aplicada.
-Alternativa: aceitar pontuação no nome; código com campo 01 = 11.
-Se estiver errado: só `web/src/lib/pix.ts`.
-Arquivos: web/src/lib/pix.ts, web/src/lib/pix.test.ts
-Situação: aguardando Thábata
-
 ## D-066 · B · 2026-12-03 · T50 Tela da fatura do cliente
 Dúvida: detalhes da tela não descritos.
 Escolhi: `/admin/faturas/:id`, aberta pelo nome do cliente no Fechamento e pela lista "A conferir". Mostra os atendimentos finalizados por dia (pet · serviço · valor, "(ajustado)" e "sem preço"), saldo anterior, total, pago e em aberto; pagamentos com origem (van ou baixa do Carlos), "Confirmar" nos a conferir e "Estornar" com motivo em qualquer um não estornado. "Dar baixa" já vem com o valor em aberto (o Carlos troca se recebeu menos) e a data de hoje; só aparece na fatura mais recente do cliente (nas antigas, o aviso para dar baixa na seguinte) e só com saldo. Link da página `/f/{token}` com "Copiar link" e "Abrir" (a página em si vem na T53). Em "Caixas do dia", bloco "A conferir" no topo com todos os recebimentos da van ainda não conferidos, de qualquer dia.
@@ -188,70 +156,6 @@ Se estiver errado: só `web/src/paginas/Fechamento.tsx` e `web/src/lib/fechament
 Arquivos: web/src/paginas/Fechamento.tsx, web/src/lib/fechamento.ts, web/src/dados/fechamento.ts, testes
 Situação: aguardando Thábata
 
-## D-063 · B · 2026-12-03 · T47 "Em aberto" no "+ Recebi" da van
-Dúvida: o que a van vê ao escolher "fatura do mês".
-Escolhi: só com sinal, ao escolher cliente e "fatura do mês", aparece "Em aberto: R$ X" (negativo com "(crédito do cliente)"); o valor recebido não vem preenchido — a equipe digita o que recebeu. Sem valor para mostrar (cliente fora da lista ou mês não gerado): "Sem valor em aberto para mostrar. Pode guardar; o Carlos confere." Sem sinal: "Sem sinal: não deu para ver o valor em aberto. Pode guardar; o Carlos confere." O recebimento vai pela fila do mesmo jeito, e a resposta ("Valor diferente: esperado…") aparece no topo do app quando entregar (R37). O valor em aberto não fica guardado no celular. Se a primeira resposta se perder na rede, o reenvio só diz "repetido" e a equipe não vê a diferença (o Carlos recebe o aviso do mesmo jeito).
-Alternativa: guardar no celular o em aberto dos clientes do dia para mostrar sem sinal; preencher o valor com o em aberto.
-Se estiver errado: só `web/src/paginas/VanCaixa.tsx`.
-Arquivos: web/src/paginas/VanCaixa.tsx, web/src/paginas/VanCaixa.test.tsx, web/src/dados/caixa.ts
-Situação: aguardando Thábata
-
-## D-058 · B · 2026-12-03 · T42 Telas de valor, ajuste e correção
-Dúvida: onde e como o Carlos vê e muda os valores dos atendimentos.
-Escolhi: no planejamento, o card mostra "Previsto R$ X" antes de finalizar e "R$ X" depois, com etiquetas "ajustado" e "N sem preço"; em "Mais", cada serviço com o valor, "Ajustar valor" (novo valor + motivo obrigatório) e, no finalizado, "Corrigir serviços" (marcar/desmarcar, serviço feito a mais com listas de pet e serviço, G só para pet atendido, motivo obrigatório). Serviço sem preço tem "Preencher valor" com o motivo já escrito "Sem preço cadastrado" (pode mudar); preenchido, ele fica marcado "ajustado", porque usa o mesmo `ajustar_valor_item`. Na ficha do cliente, seção nova "Atendimentos" por mês (‹ ›), com quantidade, total (previsto enquanto houver algo não finalizado) e o mesmo bloco de valores em "Valores". O app da van não mudou (teste confere que ele não usa nada disso).
-Alternativa: tela própria de valores; "sem preço" preenchido sem a marca "ajustado" (exigiria mudar a função do banco).
-Se estiver errado: só front (`ValoresAtendimento.tsx`, `AtendimentosCliente.tsx`).
-Arquivos: web/src/componentes/ValoresAtendimento.tsx, web/src/componentes/AtendimentosCliente.tsx, web/src/paginas/Planejamento.tsx, web/src/paginas/ClienteEditar.tsx, web/src/dados/valores.ts, web/src/lib/valores.ts
-Situação: aguardando Thábata
-
-## D-055 · B · 2026-12-03 · R42 Tela "Ponto" do Carlos
-Dúvida: como organizar a tela de correção do ponto (sem referência visual).
-Escolhi: menu "Ponto" (`/admin/ponto`); uma semana por vez, de domingo a sábado (domingo conta na semana seguinte), com ← →; um quadro por pessoa que recebe por hora (inativos só se tiverem ponto na semana), com cada dia: entrada, almoço, saída, horas e total da semana. Dia pendente (sem saída, sem entrada, ou na escala sem ponto) fica em vermelho com o motivo. "Corrigir" em qualquer dia até hoje (inclusive dia sem ponto, que é criado), com as 4 horas, "Não fez almoço" e motivo obrigatório; "não fez almoço" grava saída e volta do almoço iguais à hora da saída. Mostra "Corrigido por … em … · motivo".
-Alternativa: semana de segunda a sábado com o domingo à parte; lista só de pendentes.
-Se estiver errado: só a tela (`web/src/paginas/PontoAdmin.tsx`, `web/src/lib/pontoAdmin.ts`).
-Arquivos: web/src/paginas/PontoAdmin.tsx, web/src/lib/pontoAdmin.ts, web/src/dados/pontoAdmin.ts, web/src/App.tsx, web/src/layout/Layouts.tsx
-Situação: aguardando Thábata
-
-## D-053 · B · 2026-12-03 · R40 Foto do cupom recusada e app desatualizado
-Dúvida: o que fazer quando o Storage recusa a foto do cupom de vez, e quando o banco não reconhece a função (app antigo).
-Escolhi: recusa definitiva da foto (4xx, menos 408, 409, 429 e token vencido) → o gasto é enviado sem a foto e aparece no topo do app "A foto do cupom não foi enviada: o gasto foi guardado sem ela. Mostre o cupom ao Carlos." (a foto não fica guardada). 409 = já enviada, segue com a foto. Rede, 5xx, 429 e token vencido continuam esperando. `PGRST2xx` vira erro definitivo com "O aplicativo está desatualizado. Atualize o aplicativo (feche e abra de novo) e toque em "Tentar de novo"."; as ações seguintes continuam.
-Alternativa: guardar a foto no celular para reenviar depois, separada do gasto.
-Se estiver errado: `enviarComCupom` em `web/src/lib/fila.ts`.
-Arquivos: web/src/lib/fila.ts, web/src/lib/erros.ts, web/src/lib/respostasVan.ts
-Situação: aguardando Thábata
-
-## D-052 · B · 2026-12-03 · R39 Alerta de espera com fim
-Dúvida: quando o alerta de espera do card (cliente não trouxe o pet / não veio buscar) deve parar de acender.
-Escolhi: alerta por tempo e "Avisar o Carlos" só acendem no dia de hoje (Brasília); dia passado abre sem alertas. O alerta por tempo some 2 h depois do toque que o começou (o "Entregue" é opcional, então o último atendimento do dia não fica vermelho para sempre). "Avisar o Carlos" de hoje continua até a van tocar outro atendimento.
-Alternativa: outro teto (1 h, 4 h) ou o Carlos dispensar o alerta à mão.
-Se estiver errado: trocar `ALERTA_MAXIMO_MIN` em `web/src/lib/planejamento.ts`.
-Arquivos: web/src/lib/planejamento.ts
-Situação: aguardando Thábata
-
-## D-051 · B · 2026-12-03 · R37 Avisos da van que não se perdem
-Dúvida: onde e como mostrar à equipe as respostas do banco que chegam depois (envio atrasado).
-Escolhi: uma faixa amarela no topo do app da van (em Hoje, Caixa e Ponto), uma mensagem por ação, guardada no celular até a equipe tocar "Ok". Entram: "Valor diferente: esperado R$ X, recebido R$ Y. O Carlos foi avisado." (só o total do recebimento, nunca preço por serviço), "Recebimento guardado. O Carlos vai conferir o valor.", "O caixa do dia já tinha sido fechado pelo Carlos. O lançamento foi guardado e ele foi avisado." (gasto, recebimento ou vale) e "Um toque não bateu com a agenda (atendimento mudado ou cancelado). Ficou guardado e o Carlos foi avisado." (toque ou finalização em conflito). A tela do Caixa deixou de mostrar a própria mensagem para não repetir.
-Alternativa: mostrar só na tela do Caixa; ou sumir sozinha depois de um tempo.
-Se estiver errado: textos e lugar mudam em `web/src/lib/respostasVan.ts` e `web/src/componentes/RespostasVan.tsx`.
-Arquivos: web/src/lib/respostasVan.ts, web/src/componentes/RespostasVan.tsx, web/src/layout/Layouts.tsx, web/src/paginas/VanCaixa.tsx
-Situação: aguardando Thábata
-
-## D-048 · B · 2026-12-03 · R33 Ações não aceitas no celular
-Dúvida: como a equipe vê e resolve o que o banco recusou.
-Escolhi: bloco vermelho "Não aceitas" no topo de Hoje, Caixa e Ponto, com o tipo, a mensagem do banco e os botões "Tentar de novo" e "Descartar" (que pede "Confirmar descarte"; o texto lembra de falar com o Carlos antes). A ação recusada deixa de aparecer como feita: o cartão volta ao que o banco tem e ganha a marca "não aceito"; o saldo do caixa e o ponto não contam a recusada; "N ações a enviar" conta só as que ainda vão.
-Alternativa: só o Carlos poder descartar.
-Se estiver errado: ajuste de tela.
-Arquivos: web/src/componentes/NaoAceitas.tsx, web/src/paginas/VanDia.tsx, web/src/paginas/VanCaixa.tsx, web/src/paginas/VanPonto.tsx
-Situação: aguardando Thábata
-
-## D-046 · B · 2026-12-03 · T37 Tela "Ponto" na van
-Dúvida: detalhes da tela do ponto.
-Escolhi: aba "Ponto" no app da van. Quem está na escala da van e recebe por hora já vem escolhido (dá para trocar; se não estiver na escala, a tela avisa que o Carlos será avisado). Quatro botões grandes (Entrada, Saí para o almoço, Voltei do almoço, Saída) com a hora de cada um; o próximo esperado fica amarelo e os já marcados ficam travados. "Trabalhado hoje (até agora)" com o almoço marcado; sem sinal, o toque aparece na hora com "a enviar". Nenhum valor em dinheiro.
-Alternativa: deixar remarcar um botão (o banco não troca a hora; o Carlos corrige).
-Se estiver errado: ajuste de tela.
-Arquivos: web/src/paginas/VanPonto.tsx, web/src/lib/ponto.ts, web/src/dados/ponto.ts
-Situação: aguardando Thábata
-
 ## D-044 · B · 2026-12-03 · T35 Caixas do dia (Carlos)
 Dúvida: o que a tela "Caixas do dia" faz agora.
 Escolhi: nova aba "Caixas": escolhe o dia e mostra, por van, emergência, recebido, gasto, vales, saldo calculado e cada movimento com hora ("Ver cupom" abre a foto por um link de 1 hora). "Conferir e fechar" pede o dinheiro contado (já vem com o calculado), a reposição da emergência e uma observação, e mostra a diferença antes de fechar; fechado, aparece o contado, a diferença e a reposição. "Dar baixa" na fatura fica para a etapa 4 (a fatura ainda não existe): o recebimento de fatura aparece no caixa e o Carlos confere lá.
@@ -260,37 +164,7 @@ Se estiver errado: ajuste de tela.
 Arquivos: web/src/paginas/CaixasDoDia.tsx, web/src/dados/caixa.ts
 Situação: aguardando Thábata
 
-## D-043 · B · 2026-12-03 · T34 Tela "Caixa da van"
-Dúvida: detalhes da tela do caixa no celular.
-Escolhi: menu "Hoje" e "Caixa" no topo do app da van. Sem caixa aberto, a tela pede a emergência e "Abrir o caixa". Depois: "Dinheiro na van agora" (emergência + recebimentos − gastos − vales, contando o que ainda está a enviar) e três botões: "− Gastei" (categoria, valor e foto do cupom, reduzida no celular para ~150 KB e enviada junto quando houver sinal), "+ Recebi" (cliente atendido hoje pela van, "pagamento de hoje" ou "fatura do mês", valor) e "Vale" (pessoa, valor). O "Recebi" da lista do dia abre o caixa com o cliente já escolhido. Se o valor não bater, a equipe vê "Valor diferente: esperado R$ X, recebido R$ Y. O Carlos foi avisado." Para a fatura, só aparecem os clientes que a van atende hoje (a van não lê os outros).
-Alternativa: deixar escolher qualquer cliente no "Recebi" de fatura (exigiria liberar para a van a lista de nomes de todos os clientes).
-Se estiver errado: ajuste de tela.
-Arquivos: web/src/paginas/VanCaixa.tsx, web/src/lib/caixa.ts, web/src/dados/caixa.ts, web/src/lib/fila.ts, web/src/layout/Layouts.tsx
-Situação: aguardando Thábata
-
-## D-040 · B · 2026-12-03 · T31 Confirmação da escala na van
-Dúvida: como a van confirma a escala.
-Escolhi: no topo da lista do dia, "Hoje na van: Leonardo (motorista) e José Bispo (tosador)" com "Confere" e "Está diferente". "Está diferente" abre duas listas (Pessoa 1 e Pessoa 2, já preenchidas com a escala) e o botão "Avisar o Carlos". Vai pela fila; sem sinal mostra "Confirmação a enviar". Se o Carlos mudou a escala antes de a confirmação chegar, aparece "O Carlos mudou a escala. Confira de novo." Depois de confirmada, só "✓ Escala confirmada".
-Alternativa: tela própria de escala antes da lista.
-Se estiver errado: ajuste de tela.
-Arquivos: web/src/paginas/VanDia.tsx, web/src/dados/van.ts
-Situação: aguardando Thábata
-
-## D-039 · B · 2026-12-03 · T30 Finalização no celular da van
-Dúvida: detalhes de tela da finalização.
-Escolhi: a tela de finalização lista os serviços agendados já marcados (a equipe desmarca o que não fez), "+ Fiz outro serviço" com lista de pets do próprio cliente e lista de serviços (com busca), "Cão muito grande (G)" por pet atendido e recado opcional para o Carlos (até 500 letras). Nenhum valor aparece. Para cliente que paga no dia, depois que o Finalizado chega ao banco aparece só "A receber: R$ …" e o botão "Recebi" (leva ao caixa da van, que vem na T34); sem sinal: "o valor aparece quando o Finalizado for enviado"; algum serviço sem preço: "valor a confirmar com o Carlos". O G não vem pré-marcado pelo cadastro do pet (a van não lê as comissões marcadas por padrão).
-Alternativa: pré-marcar o G pelo cadastro do pet (exigiria liberar para a van só essa marca).
-Se estiver errado: ajuste de tela.
-Arquivos: web/src/paginas/VanDia.tsx, web/src/dados/van.ts
-Situação: aguardando Thábata
-
-## D-038 · B · 2026-12-03 · T29 Toques no celular da van
-Dúvida: como a equipe pula etapas e avisa o Carlos.
-Escolhi: um botão grande amarelo que muda de nome (No local → Iniciado → Finalizado → Entregue) e, enquanto o próximo for No local ou Iniciado, um botão menor "Pular para Finalizado". "Finalizado" abre a tela de finalização (serviços feitos marcados; T30 completa com serviço a mais, G e recado). "Avisar o Carlos" aparece só nas duas esperas, com o motivo já escrito ("cliente não trouxe o pet" / "cliente não veio buscar") — um toque só. O toque aparece na hora na lista, com "a enviar", mesmo sem sinal; um "No local" vale para a parada inteira.
-Alternativa: pedir o motivo digitado no "Avisar o Carlos".
-Se estiver errado: ajuste de tela.
-Arquivos: web/src/paginas/VanDia.tsx, web/src/lib/van.ts
-Situação: aguardando Thábata
+## Resolvidas
 
 ## D-037 · B · 2026-12-03 · T28 Lista do dia no celular da van
 Dúvida: detalhes de tela da lista do dia.
@@ -298,79 +172,79 @@ Escolhi: cada atendimento mostra parada, condomínio e nome (torre e apto), ende
 Alternativa: um botão só de mapa, escolhendo o aplicativo.
 Se estiver errado: ajuste de tela.
 Arquivos: web/src/paginas/VanDia.tsx, web/src/lib/van.ts, web/src/dados/van.ts
-Situação: aguardando Thábata
+Situação: aprovada (Thábata, 2026-12-04): recado para a equipe mantido; quem leva e busca aparece quando o Carlos cadastrou (sem cadastro, nada aparece)
 
-## D-035 · B · 2026-12-03 · R30 Limite de toques e funções internas
-Dúvida: quanto a van pode registrar num atendimento; quais funções internas o login pode executar.
-Escolhi: até 50 registros da van por atendimento (o 51º é recusado com "Muitos toques neste atendimento; fale com o Carlos"); o Carlos não tem limite. As funções internas usadas só nas migrations deixaram de ser executáveis pelo login; as que restam (usadas por permissões, gatilhos e telas do Carlos) ficam numa lista conferida por teste, e função nova fora da lista quebra o teste.
-Alternativa: limite maior ou por dia.
-Se estiver errado: trocar o número no gatilho.
-Arquivos: supabase/migrations/20261203000030_defesa_extra.sql, supabase/tests/database/030_defesa_extra.test.sql
-Situação: aguardando Thábata
+## D-038 · B · 2026-12-03 · T29 Toques no celular da van
+Dúvida: como a equipe pula etapas e avisa o Carlos.
+Escolhi: um botão grande amarelo que muda de nome (No local → Iniciado → Finalizado → Entregue) e, enquanto o próximo for No local ou Iniciado, um botão menor "Pular para Finalizado". "Finalizado" abre a tela de finalização (serviços feitos marcados; T30 completa com serviço a mais, G e recado). "Avisar o Carlos" aparece só nas duas esperas, com o motivo já escrito ("cliente não trouxe o pet" / "cliente não veio buscar") — um toque só. O toque aparece na hora na lista, com "a enviar", mesmo sem sinal; um "No local" vale para a parada inteira.
+Alternativa: pedir o motivo digitado no "Avisar o Carlos".
+Se estiver errado: ajuste de tela.
+Arquivos: web/src/paginas/VanDia.tsx, web/src/lib/van.ts
+Situação: aprovada (Thábata, 2026-12-04)
 
-## D-034 · B · 2026-12-03 · T24 Cancelar, reativar e mover
-Dúvida: o que o planejamento deixa fazer com atendimento que já começou.
-Escolhi: cancelar só enquanto agendado; reativar só cancelado (volta a agendado); cancelado e finalizado não mudam de lugar; depois do "No local"/"Iniciado" dá para reordenar na mesma van, mas não trocar de van. Tudo por funções do banco, com a recusa em português na tela. Mensagens de regra que o banco manda com código de duplicado (ex.: "Esta van já tem motorista neste dia") aparecem como vieram.
-Alternativa: travar também a reordenação depois de iniciado.
-Se estiver errado: trocar uma condição na função.
-Arquivos: supabase/migrations/20261203000028_cancelar_mover.sql, web/src/dados/planejamento.ts, web/src/lib/erros.ts
-Situação: aguardando Thábata
+## D-039 · B · 2026-12-03 · T30 Finalização no celular da van
+Dúvida: detalhes de tela da finalização.
+Escolhi: a tela de finalização lista os serviços agendados já marcados (a equipe desmarca o que não fez), "+ Fiz outro serviço" com lista de pets do próprio cliente e lista de serviços (com busca), "Cão muito grande (G)" por pet atendido e recado opcional para o Carlos (até 500 letras). Nenhum valor aparece. Para cliente que paga no dia, depois que o Finalizado chega ao banco aparece só "A receber: R$ …" e o botão "Recebi" (leva ao caixa da van, que vem na T34); sem sinal: "o valor aparece quando o Finalizado for enviado"; algum serviço sem preço: "valor a confirmar com o Carlos". O G não vem pré-marcado pelo cadastro do pet (a van não lê as comissões marcadas por padrão).
+Alternativa: pré-marcar o G pelo cadastro do pet (exigiria liberar para a van só essa marca).
+Se estiver errado: ajuste de tela.
+Arquivos: web/src/paginas/VanDia.tsx, web/src/dados/van.ts
+Situação: aprovada (Thábata, 2026-12-04)
 
-## D-029 · B · 2026-12-03 · T26 Projeção diária às 5h
-Dúvida: o que fazer se o banco não tiver o pg_cron.
-Escolhi: a migration liga o pg_cron e agenda `projetar_agenda()` todo dia às 8h UTC (5h de Brasília); se a extensão não existir ou não puder ser ligada, ela só avisa e segue (a agenda continua sendo completada ao abrir o planejamento). Rodar de novo não duplica o agendamento. Passo de conferência em docs/publicacao.md (4d).
-Alternativa: agendar pelo GitHub Actions.
-Se estiver errado: migration nova com `cron.unschedule('projetar-agenda')`.
-Arquivos: supabase/migrations/20261203000023_agendar_projecao.sql, docs/publicacao.md
-Situação: aguardando Thábata
+## D-040 · B · 2026-12-03 · T31 Confirmação da escala na van
+Dúvida: como a van confirma a escala.
+Escolhi: no topo da lista do dia, "Hoje na van: Leonardo (motorista) e José Bispo (tosador)" com "Confere" e "Está diferente". "Está diferente" abre duas listas (Pessoa 1 e Pessoa 2, já preenchidas com a escala) e o botão "Avisar o Carlos". Vai pela fila; sem sinal mostra "Confirmação a enviar". Se o Carlos mudou a escala antes de a confirmação chegar, aparece "O Carlos mudou a escala. Confira de novo." Depois de confirmada, só "✓ Escala confirmada".
+Alternativa: tela própria de escala antes da lista.
+Se estiver errado: ajuste de tela.
+Arquivos: web/src/paginas/VanDia.tsx, web/src/dados/van.ts
+Situação: aprovada (Thábata, 2026-12-04)
 
-## D-027 · B · 2026-12-03 · R27 Nome do contato importado do celular
-Dúvida: o contato criado levava o nome do cliente, e o cliente migrado da AGENDA tem o texto da célula como nome ("Life T4 274"), o que faria o lembrete começar com "Boa tarde, Life!".
-Escolhi: o contato leva o nome salvo no celular sem palavras de endereço e de pet: condomínio, torre, apto, palavras com número, bairros abreviados (JD, SC, NP, PQ, Vila, Centro…), nomes dos pets e, quando o nome do cliente tem número, as palavras antes do primeiro número (o prédio). Ex.: "Mariana Life T4 274" → "Mariana"; "RAFAELA R898 BOLINHA" → "Rafaela Bolinha" (Bolinha pode ser pet não cadastrado: os pets migrados se chamam "Pet 1"). Se não sobrar nada, vai o nome do cliente. No casamento, as palavras com número do nome do cliente migrado contam como endereço: "Mariana Life 274" casa com "Life T4 274", e apto diferente não casa.
-Alternativa: continuar com o nome do cliente e corrigir à mão.
-Se estiver errado: regra em `nome_do_contato` de scripts/importar_contatos.py; o nome do contato se corrige na ficha.
-Arquivos: scripts/importar_contatos.py, scripts/amostras/gerar_contatos_amostra.py, scripts/testes/test_importar_contatos.py, docs/publicacao.md (4c)
-Situação: aguardando Thábata
+## D-043 · B · 2026-12-03 · T34 Tela "Caixa da van"
+Dúvida: detalhes da tela do caixa no celular.
+Escolhi: menu "Hoje" e "Caixa" no topo do app da van. Sem caixa aberto, a tela pede a emergência e "Abrir o caixa". Depois: "Dinheiro na van agora" (emergência + recebimentos − gastos − vales, contando o que ainda está a enviar) e três botões: "− Gastei" (categoria, valor e foto do cupom, reduzida no celular para ~150 KB e enviada junto quando houver sinal), "+ Recebi" (cliente atendido hoje pela van, "pagamento de hoje" ou "fatura do mês", valor) e "Vale" (pessoa, valor). O "Recebi" da lista do dia abre o caixa com o cliente já escolhido. Se o valor não bater, a equipe vê "Valor diferente: esperado R$ X, recebido R$ Y. O Carlos foi avisado." Para a fatura, só aparecem os clientes que a van atende hoje (a van não lê os outros).
+Alternativa: deixar escolher qualquer cliente no "Recebi" de fatura (exigiria liberar para a van a lista de nomes de todos os clientes).
+Se estiver errado: ajuste de tela.
+Arquivos: web/src/paginas/VanCaixa.tsx, web/src/lib/caixa.ts, web/src/dados/caixa.ts, web/src/lib/fila.ts, web/src/layout/Layouts.tsx
+Situação: aprovada (Thábata, 2026-12-04): o caixa começa com o que sobrou no dia anterior (R60), mais a reposição do Carlos e os recebimentos
 
-## D-026 · B · 2026-12-03 · R25 Gravações do planejamento numa transação
-Dúvida: regras não descritas ao passar avulso, encaixe e escala para funções do banco.
-Escolhi: `criar_atendimento` aceita dia no passado (para registrar um avulso esquecido), mas exige pets do próprio cliente e van ativa; `encaixar_pedido` recusa pedido que não está aberto ("Este pedido já foi encaixado ou cancelado"); `salvar_escala` manteve as regras de antes (a pessoa sai da outra van do dia; motorista no lugar de banho e tosa entra como banhista; trocar apaga a confirmação). A regra nova "pedido encaixado ⇔ aponta para atendimento ou posição" vale para todos os pedidos; se o banco online já tiver algum pedido antigo fora da regra, a migration não falha e a regra passa a valer para os novos e alterados.
-Alternativa: recusar avulso em dia passado.
-Se estiver errado: migration nova em cima de supabase/migrations/20261203000020_gravacoes_transacao.sql.
-Arquivos: supabase/migrations/20261203000020_gravacoes_transacao.sql, supabase/tests/database/021_gravacoes_transacao.test.sql, web/src/dados/planejamento.ts, web/src/dados/encaixe.ts
-Situação: aguardando Thábata
+## D-046 · B · 2026-12-03 · T37 Tela "Ponto" na van
+Dúvida: detalhes da tela do ponto.
+Escolhi: aba "Ponto" no app da van. Quem está na escala da van e recebe por hora já vem escolhido (dá para trocar; se não estiver na escala, a tela avisa que o Carlos será avisado). Quatro botões grandes (Entrada, Saí para o almoço, Voltei do almoço, Saída) com a hora de cada um; o próximo esperado fica amarelo e os já marcados ficam travados. "Trabalhado hoje (até agora)" com o almoço marcado; sem sinal, o toque aparece na hora com "a enviar". Nenhum valor em dinheiro.
+Alternativa: deixar remarcar um botão (o banco não troca a hora; o Carlos corrige).
+Se estiver errado: ajuste de tela.
+Arquivos: web/src/paginas/VanPonto.tsx, web/src/lib/ponto.ts, web/src/dados/ponto.ts
+Situação: aprovada (Thábata, 2026-12-04)
 
-## D-024 · B · 2026-12-03 · R24 "Editar este dia" no planejamento
-Dúvida: detalhes não descritos de reagendar um dia.
-Escolhi: função `editar_atendimento` no banco (uma transação; só atendimento "agendado" de hoje em diante). Reagendado ou trocado de van entra no fim da lista do dia de destino e a lista de onde saiu é renumerada. Recusa (em português): dia que já passou, domingo, cliente que já tem atendimento não cancelado no dia de destino, janela pela metade, pet de outro cliente, lista de pets vazia. O botão "Editar este dia" fica em "Mais" do card e só aparece para dia agendado de hoje em diante; depois de reagendar aparece "<cliente> foi para <dia>" com "Ver o dia".
-Alternativa: deixar o cliente ter dois atendimentos no mesmo dia; entrar no reagendado na posição que ele tinha.
-Se estiver errado: regra em supabase/migrations/20261203000019_editar_atendimento.sql (migration nova para mudar) e tela em web/src/componentes/EditarDia.tsx.
-Arquivos: supabase/migrations/20261203000019_editar_atendimento.sql, supabase/tests/database/020_editar_atendimento.test.sql, web/src/componentes/EditarDia.tsx, web/src/paginas/Planejamento.tsx, web/src/dados/planejamento.ts
-Situação: aguardando Thábata
+## D-048 · B · 2026-12-03 · R33 Ações não aceitas no celular
+Dúvida: como a equipe vê e resolve o que o banco recusou.
+Escolhi: bloco vermelho "Não aceitas" no topo de Hoje, Caixa e Ponto, com o tipo, a mensagem do banco e os botões "Tentar de novo" e "Descartar" (que pede "Confirmar descarte"; o texto lembra de falar com o Carlos antes). A ação recusada deixa de aparecer como feita: o cartão volta ao que o banco tem e ganha a marca "não aceito"; o saldo do caixa e o ponto não contam a recusada; "N ações a enviar" conta só as que ainda vão.
+Alternativa: só o Carlos poder descartar.
+Se estiver errado: ajuste de tela.
+Arquivos: web/src/componentes/NaoAceitas.tsx, web/src/paginas/VanDia.tsx, web/src/paginas/VanCaixa.tsx, web/src/paginas/VanPonto.tsx
+Situação: aprovada (Thábata, 2026-12-04)
 
-## D-023 · B · 2026-12-03 · R23 Agenda fixa na ficha do cliente
-Dúvida: como criar posição nova (não havia função no banco; o "A encaixar" grava em vários passos pelo navegador) e como mostrar as posições.
-Escolhi: função `criar_recorrencia` no banco (posição + pets/serviços + dias projetados numa transação; data no passado e lista vazia recusadas em português) e um gatilho que recusa pet de outro cliente na posição-padrão (vale também para "mudar para sempre"). Na ficha: posições vigentes e futuras com "Mudar para sempre", "Trocar quinzena" (só quinzenal) e "Encerrar"; as encerradas ficam recolhidas em "Ver encerradas". "Mudar para sempre" manda ao banco só o que mudou (pets e serviços só se mudaram); sem mudança nenhuma avisa "Nada mudou". A data padrão é hoje (ou o início da posição, se ainda não começou). Encerrar pergunta "Sem visitas a partir de" (o dia escolhido já não tem visita).
-Alternativa: gravar a posição nova pelo navegador como no "A encaixar"; mostrar as encerradas sempre abertas.
-Se estiver errado: textos e layout em web/src/componentes/AgendaFixa.tsx; a função e o gatilho numa migration nova.
-Arquivos: supabase/migrations/20261203000018_criar_recorrencia.sql, supabase/tests/database/019_criar_recorrencia.test.sql, web/src/componentes/AgendaFixa.tsx, web/src/lib/agendaFixa.ts, web/src/dados/agendaFixa.ts
-Situação: aguardando Thábata
+## D-051 · B · 2026-12-03 · R37 Avisos da van que não se perdem
+Dúvida: onde e como mostrar à equipe as respostas do banco que chegam depois (envio atrasado).
+Escolhi: uma faixa amarela no topo do app da van (em Hoje, Caixa e Ponto), uma mensagem por ação, guardada no celular até a equipe tocar "Ok". Entram: "Valor diferente: esperado R$ X, recebido R$ Y. O Carlos foi avisado." (só o total do recebimento, nunca preço por serviço), "Recebimento guardado. O Carlos vai conferir o valor.", "O caixa do dia já tinha sido fechado pelo Carlos. O lançamento foi guardado e ele foi avisado." (gasto, recebimento ou vale) e "Um toque não bateu com a agenda (atendimento mudado ou cancelado). Ficou guardado e o Carlos foi avisado." (toque ou finalização em conflito). A tela do Caixa deixou de mostrar a própria mensagem para não repetir.
+Alternativa: mostrar só na tela do Caixa; ou sumir sozinha depois de um tempo.
+Se estiver errado: textos e lugar mudam em `web/src/lib/respostasVan.ts` e `web/src/componentes/RespostasVan.tsx`.
+Arquivos: web/src/lib/respostasVan.ts, web/src/componentes/RespostasVan.tsx, web/src/layout/Layouts.tsx, web/src/paginas/VanCaixa.tsx
+Situação: aprovada (Thábata, 2026-12-04)
 
-## D-022 · B · 2026-12-03 · R22 Primeira passada não gera SQL nem sobrescreve o mapa
-Dúvida: sem o mapa, gerar um SQL provisório ou não; e o que fazer se o mapa já existe.
-Escolhi: sem `--mapa` o script só gera o mapa e a conferência (para ninguém rodar no Supabase a versão que duplica clientes) e se recusa a sobrescrever um `mapa_agenda.csv` existente (pode ter edições). O mapa lido aceita `;` ou `,` e o arquivo salvo de novo pelo Excel. Texto da planilha que não está no mapa entra pela sugestão e vai para a conferência; "cliente" em branco tira o texto da migração.
-Alternativa: gerar também um SQL provisório com a sugestão.
-Se estiver errado: mudança pequena em `main` de scripts/migrar_agenda.py.
-Arquivos: scripts/migrar_agenda.py
-Situação: aguardando Thábata
+## D-052 · B · 2026-12-03 · R39 Alerta de espera com fim
+Dúvida: quando o alerta de espera do card (cliente não trouxe o pet / não veio buscar) deve parar de acender.
+Escolhi: alerta por tempo e "Avisar o Carlos" só acendem no dia de hoje (Brasília); dia passado abre sem alertas. O alerta por tempo some 2 h depois do toque que o começou (o "Entregue" é opcional, então o último atendimento do dia não fica vermelho para sempre). "Avisar o Carlos" de hoje continua até a van tocar outro atendimento.
+Alternativa: outro teto (1 h, 4 h) ou o Carlos dispensar o alerta à mão.
+Se estiver errado: trocar `ALERTA_MAXIMO_MIN` em `web/src/lib/planejamento.ts`.
+Arquivos: web/src/lib/planejamento.ts
+Situação: aprovada (Thábata, 2026-12-04)
 
-## D-019 · B · 2026-12-03 · T17 Importação dos contatos do celular
-Dúvida: como casar os nomes salvos no celular com os clientes, e o que fazer na dúvida.
-Escolhi: casamento conservador — só entra quando há um único cliente cujo nome bate, ou nome/pet junto com condomínio, torre ou apto (ex.: "Priscila Swiss L622", "Thor Priscila"); empate ou casamento fraco vai para a conferência com até 5 candidatos. O contato criado leva o nome do cliente e os três papéis (paga, agenda, leva e busca), "quem é" vazio. Cliente que já tem contato nunca recebe outro (vai para a conferência se o número for diferente). Números: aceita +55, 0 antes do DDD e celular antigo de 8 dígitos (ganha o 9); descarta fixo e número sem DDD; com vários números, prefere o marcado como celular/WhatsApp. O script não grava no banco: gera um SQL (rodar de novo não duplica).
-Alternativa: casamento mais solto, com mais acertos e mais erros.
-Se estiver errado: regras no topo de scripts/importar_contatos.py; gerar de novo antes de rodar.
-Arquivos: scripts/importar_contatos.py, scripts/testes/test_importar_contatos.py, docs/publicacao.md (4c)
-Situação: aguardando Thábata
+## D-053 · B · 2026-12-03 · R40 Foto do cupom recusada e app desatualizado
+Dúvida: o que fazer quando o Storage recusa a foto do cupom de vez, e quando o banco não reconhece a função (app antigo).
+Escolhi: recusa definitiva da foto (4xx, menos 408, 409, 429 e token vencido) → o gasto é enviado sem a foto e aparece no topo do app "A foto do cupom não foi enviada: o gasto foi guardado sem ela. Mostre o cupom ao Carlos." (a foto não fica guardada). 409 = já enviada, segue com a foto. Rede, 5xx, 429 e token vencido continuam esperando. `PGRST2xx` vira erro definitivo com "O aplicativo está desatualizado. Atualize o aplicativo (feche e abra de novo) e toque em "Tentar de novo"."; as ações seguintes continuam.
+Alternativa: guardar a foto no celular para reenviar depois, separada do gasto.
+Se estiver errado: `enviarComCupom` em `web/src/lib/fila.ts`.
+Arquivos: web/src/lib/fila.ts, web/src/lib/erros.ts, web/src/lib/respostasVan.ts
+Situação: aprovada (Thábata, 2026-12-04)
 
 ## D-015 · B · 2026-12-03 · T13 Planejamento do dia
 Dúvida: detalhes da tela de planejamento não descritos.
@@ -378,71 +252,23 @@ Escolhi: dia na URL (`/admin?dia=AAAA-MM-DD`), setas, "Hoje" e escolher data; 3 
 Alternativa: —
 Se estiver errado: regras em web/src/lib/planejamento.ts; tela em web/src/paginas/Planejamento.tsx.
 Arquivos: web/src/lib/planejamento.ts, web/src/dados/planejamento.ts, web/src/paginas/Planejamento.tsx, web/src/componentes/AtendimentoAvulso.tsx
-Situação: aguardando Thábata
+Situação: aprovada (Thábata, 2026-12-04)
 
-## D-014 · B · 2026-12-03 · R14 Registro de alterações na ficha
-Dúvida: como mostrar o log de alterações de forma legível.
-Escolhi: seção "Quem alterou o quê" na ficha, mais recentes primeiro, 100 por vez ("Ver mais"); frases como "Carlos alterou o Cliente: Recado para a equipe de "x" para "y""; mudanças do mesmo registro, autor e segundo aparecem juntas; alterações feitas por script aparecem como "Sistema/migração"; campos técnicos (ids, datas de criação) ficam escondidos; horário de Brasília.
-Alternativa: tela de log separada, com filtros.
-Se estiver errado: textos em web/src/lib/historico.ts.
-Arquivos: web/src/lib/historico.ts, web/src/componentes/HistoricoCliente.tsx
-Situação: aguardando Thábata
+## D-024 · B · 2026-12-03 · R24 "Editar este dia" no planejamento
+Dúvida: detalhes não descritos de reagendar um dia.
+Escolhi: função `editar_atendimento` no banco (uma transação; só atendimento "agendado" de hoje em diante). Reagendado ou trocado de van entra no fim da lista do dia de destino e a lista de onde saiu é renumerada. Recusa (em português): dia que já passou, domingo, cliente que já tem atendimento não cancelado no dia de destino, janela pela metade, pet de outro cliente, lista de pets vazia. O botão "Editar este dia" fica em "Mais" do card e só aparece para dia agendado de hoje em diante; depois de reagendar aparece "<cliente> foi para <dia>" com "Ver o dia".
+Alternativa: deixar o cliente ter dois atendimentos no mesmo dia; entrar no reagendado na posição que ele tinha.
+Se estiver errado: regra em supabase/migrations/20261203000019_editar_atendimento.sql (migration nova para mudar) e tela em web/src/componentes/EditarDia.tsx.
+Arquivos: supabase/migrations/20261203000019_editar_atendimento.sql, supabase/tests/database/020_editar_atendimento.test.sql, web/src/componentes/EditarDia.tsx, web/src/paginas/Planejamento.tsx, web/src/dados/planejamento.ts
+Situação: aprovada (Thábata, 2026-12-04)
 
-## D-012 · B · 2026-12-03 · R05, R06, R11, R12 Correções de tela da revisão
-Dúvida: detalhes das correções.
-Escolhi: (R06) cliente que chega da migração com pendência (endereço a completar ou sem contatos) pode ser salvo mesmo incompleto, com aviso "Falta completar: …"; o que for preenchido precisa estar certo; cliente novo segue a regra completa. Lista de clientes com filtro "Só com pendência". (R05) seção "Comissões" na tela de preços: editar valor padrão de qualquer tipo (inclusive G) com botão "Gravar valor", criar tipo novo (com serviço ligado ou marcado pela equipe), desativar; sem renomear nem apagar. (R11) mensagens de erro sempre em português; o aviso de CEP só aparece nas telas de endereço. (R12) campos de valor se esvaziam depois de gravar.
-Alternativa: (R06) exigir completar tudo antes de qualquer mudança.
-Se estiver errado: regras em web/src/lib/contatos.ts, web/src/lib/erros.ts e web/src/componentes/TiposComissao.tsx.
-Arquivos: web/src/lib/contatos.ts, web/src/paginas/ClienteEditar.tsx, web/src/componentes/TiposComissao.tsx, web/src/lib/erros.ts, web/src/componentes/CampoDinheiro.tsx
-Situação: aguardando Thábata
-
-## D-010 · B · 2026-12-03 · T10 Vans, feriados, categorias e acessos
-Dúvida: como criar logins e trocar senhas sem expor a chave de serviço, e detalhes das telas.
-Escolhi: Edge Function `acessos` (só administrador ativo da mesma empresa) cria login, troca senha e ativa/desativa. Trocar senha ou desativar encerra as sessões abertas daquele login (função `encerrar_sessoes`, que só a chave de serviço executa); desativar também bloqueia o login no Supabase. Ninguém desativa o próprio acesso. Senha mínima de 6 caracteres. Não há apagar login nem van (só desativar). O **primeiro** login de administrador tem de ser criado à mão no painel do Supabase (passo a passo vai em docs/publicacao.md, T10b). Feriados por ano, agrupados por mês; cidade só no municipal, com São Bernardo, Santo André e São Caetano prontos na lista. Categorias de gasto com subir/descer.
-Alternativa: trocar senha sem derrubar os celulares logados.
-Se estiver errado: regras em supabase/functions/acessos/index.ts; telas em web/src/paginas/Acessos.tsx e Cadastros.tsx.
-Arquivos: supabase/functions/acessos/, supabase/migrations/20261203000009_acessos.sql, web/src/paginas/Acessos.tsx, web/src/paginas/Cadastros.tsx
-Situação: aguardando Thábata
-
-## D-009 · B · 2026-12-03 · T09 Cadastro de prestadores
-Dúvida: regras da tela de prestadores que os requisitos não detalham.
-Escolhi: valor com vigência nunca apaga o passado (gravar na mesma data corrige aquele registro); a lista mostra o valor vigente hoje, ou "a partir de" quando só há valor futuro. Comissões: todos os tipos ativos podem ser liberados para banhista e tosador (o Carlos decide); valor próprio vazio = usa o padrão, 0 = sem comissão; a seção some para motorista (comissões já gravadas ficam guardadas). Disponibilidade: cada toque no dia alterna sem marcação → vem → não vem → sem marcação e grava na hora; comentário opcional por dia. Valor, comissões e disponibilidade só aparecem depois de salvar o cadastro. Liberar/retirar comissões são gravações separadas, não uma transação.
-Alternativa: restringir quais comissões cada função pode ter (tabela "Quem pode ter" dos requisitos).
-Se estiver errado: regras em web/src/lib/prestadores.ts e tela em web/src/paginas/PrestadorEditar.tsx.
-Arquivos: web/src/lib/prestadores.ts, web/src/dados/prestadores.ts, web/src/paginas/Prestadores.tsx, web/src/paginas/PrestadorEditar.tsx
-Situação: aguardando Thábata
-
-## D-008 · B · 2026-12-03 · T08 Tela de preços e reajuste
-Dúvida: como o reajuste e a tabela funcionam na prática (os requisitos dizem o quê, não como).
-Escolhi: o reajuste (função `criar_reajuste`) copia a tabela em vigor na véspera da data de início, aplicando o percentual com arredondamento em centavos, e cria preços de raça novos na mesma data com o mesmo percentual; preços próprios não mudam e aparecem listados na tela. "Valor por serviço" = criar o reajuste com 0% e editar os valores na tabela nova. A primeira tabela também nasce pelo reajuste (0%, qualquer data); depois disso a data de início tem de ser no futuro. Na grade, o valor grava ao sair do campo e campo vazio = sem preço. Serviço novo pode nascer com comissão ligada, com o mesmo nome do serviço. A comissão G (sem serviço) não aparece nesta tela.
-Alternativa: reajuste com tela própria de valor por serviço antes de criar.
-Se estiver errado: regra em supabase/migrations/20261203000008_reajuste.sql (nova migration para mudar) e tela em web/src/paginas/Precos.tsx.
-Arquivos: supabase/migrations/20261203000008_reajuste.sql, web/src/paginas/Precos.tsx, web/src/componentes/PrecosCliente.tsx
-Situação: aguardando Thábata
-
-## D-007 · B · 2026-12-03 · T07 Pets na ficha do cliente
-Dúvida: detalhes da tela de pets que os requisitos não fixam.
-Escolhi: pets só podem ser cadastrados depois de salvar o cliente; o porte é sugerido pela raça (aviso "Sugerido pela raça") e de novo ao trocar a raça; raça sem porte-padrão (SRD) mantém o porte atual; pet novo começa sem porte, que é obrigatório; nascimento no futuro é recusado; a raça só aparece depois da espécie e é limpa se a espécie mudar; comissões marcadas por padrão aparecem só com o nome (sem valor). Espécie e raça novas não são criadas nesta tela (ficam para a tela de preços e raças, T08). Salvar o pet e as comissões padrão são duas gravações separadas: se a segunda falhar, o pet fica salvo e a tela mostra o erro.
-Alternativa: função do banco única para pet + comissões (atômica), como a do cliente.
-Se estiver errado: textos e regras em web/src/lib/pets.ts e web/src/componentes/PetForm.tsx.
-Arquivos: web/src/lib/pets.ts, web/src/dados/pets.ts, web/src/componentes/PetForm.tsx, web/src/paginas/ClienteEditar.tsx
-Situação: aguardando Thábata
-
-## D-006 · B · 2026-12-03 · T06 Cadastro de cliente e condomínio
-Dúvida: (1) o cadastro deve exigir alguém em cada papel (paga, agenda, leva e busca)? (2) como chamar as formas de cobrança na tela? (3) a tarefa pedia conferir contra o banco local, mas o Supabase local não sobe nas sessões na nuvem.
-Escolhi: (1) sim, o cliente só salva com pelo menos um contato em cada papel (um contato pode ter os três). Ao marcar o papel, o primeiro vira principal sozinho; a escolha de outro principal aparece só quando há mais de um no papel. (2) "Mensal (fatura)" para `plano` e "No dia" para `na_hora`. (3) Cliente e contatos são salvos por uma função do banco (`salvar_cliente`, uma transação só), testada no pgTAP; as telas foram testadas com o banco simulado. Vale você abrir a tela de Clientes depois da publicação e cadastrar um cliente de teste.
-Alternativa: (1) só avisar, sem impedir, quando faltar papel.
-Se estiver errado: (1) é uma linha em web/src/lib/contatos.ts; (2) textos na tela.
-Arquivos: web/src/lib/contatos.ts, web/src/paginas/ClienteEditar.tsx, supabase/migrations/20261203000007_salvar_cliente.sql
-Situação: aguardando Thábata
-
-## D-005 · B · 2026-12-02 · T04 Login por nome
-Dúvida: qual e-mail interno fica por trás de cada nome de acesso, e quão tolerante é a digitação.
-Escolhi: `<nome>@acesso.studiopetmovel.com.br` (nunca recebe mensagem). O nome digitado perde espaços, acentos, símbolos e maiúsculas; "VAN 1", "van01" e "VAN 01" viram `van01`. Os logins precisam ser criados no Supabase com esses e-mails (admin@…, dev@…, van01@…, van02@…, van03@…), pela tela de Acessos (T10) ou pelo painel.
-Alternativa: outro domínio interno, ou exigir o nome exatamente como cadastrado.
-Se estiver errado: trocar a constante `DOMINIO_LOGIN` em web/src/lib/login.ts e recriar os e-mails dos logins.
-Arquivos: web/src/lib/login.ts, web/src/auth/sessao.tsx
-Situação: aguardando Thábata
+## D-034 · B · 2026-12-03 · T24 Cancelar, reativar e mover
+Dúvida: o que o planejamento deixa fazer com atendimento que já começou.
+Escolhi: cancelar só enquanto agendado; reativar só cancelado (volta a agendado); cancelado e finalizado não mudam de lugar; depois do "No local"/"Iniciado" dá para reordenar na mesma van, mas não trocar de van. Tudo por funções do banco, com a recusa em português na tela. Mensagens de regra que o banco manda com código de duplicado (ex.: "Esta van já tem motorista neste dia") aparecem como vieram.
+Alternativa: travar também a reordenação depois de iniciado.
+Se estiver errado: trocar uma condição na função.
+Arquivos: supabase/migrations/20261203000028_cancelar_mover.sql, web/src/dados/planejamento.ts, web/src/lib/erros.ts
+Situação: aprovada (Thábata, 2026-12-04), exceto o limite de trocar de van depois do "No local": a Thábata pediu para tirar ("vai que algo acontece") → R68
 
 ## D-002 · B · 2026-12-02 · T01 Estrutura do projeto
 Dúvida: a fila pedia `supabase/config.toml`, mas o Supabase CLI atual (3.x) cria `supabase/config.jsonc`. Além disso, nas sessões na nuvem o Supabase local não sobe (as imagens Docker são bloqueadas), então os testes do banco não rodariam aqui.
@@ -450,9 +276,184 @@ Escolhi: manter o `config.jsonc` padrão do CLI 3.x. Criei `scripts/banco_local/
 Alternativa: fixar o CLI 2.x para ter `config.toml`; ou depender só do Actions para testar o banco.
 Se estiver errado: trocar o arquivo de configuração é rápido; o imitador pode ser apagado sem afetar nada em produção.
 Arquivos: supabase/config.jsonc, scripts/banco_local/, .github/workflows/testes.yml, CLAUDE.md (Comandos)
-Situação: aguardando Thábata
+Situação: aprovada (Thábata, 2026-12-04, em bloco)
 
-## Resolvidas
+## D-005 · B · 2026-12-02 · T04 Login por nome
+Dúvida: qual e-mail interno fica por trás de cada nome de acesso, e quão tolerante é a digitação.
+Escolhi: `<nome>@acesso.studiopetmovel.com.br` (nunca recebe mensagem). O nome digitado perde espaços, acentos, símbolos e maiúsculas; "VAN 1", "van01" e "VAN 01" viram `van01`. Os logins precisam ser criados no Supabase com esses e-mails (admin@…, dev@…, van01@…, van02@…, van03@…), pela tela de Acessos (T10) ou pelo painel.
+Alternativa: outro domínio interno, ou exigir o nome exatamente como cadastrado.
+Se estiver errado: trocar a constante `DOMINIO_LOGIN` em web/src/lib/login.ts e recriar os e-mails dos logins.
+Arquivos: web/src/lib/login.ts, web/src/auth/sessao.tsx
+Situação: aprovada (Thábata, 2026-12-04, em bloco)
+
+## D-006 · B · 2026-12-03 · T06 Cadastro de cliente e condomínio
+Dúvida: (1) o cadastro deve exigir alguém em cada papel (paga, agenda, leva e busca)? (2) como chamar as formas de cobrança na tela? (3) a tarefa pedia conferir contra o banco local, mas o Supabase local não sobe nas sessões na nuvem.
+Escolhi: (1) sim, o cliente só salva com pelo menos um contato em cada papel (um contato pode ter os três). Ao marcar o papel, o primeiro vira principal sozinho; a escolha de outro principal aparece só quando há mais de um no papel. (2) "Mensal (fatura)" para `plano` e "No dia" para `na_hora`. (3) Cliente e contatos são salvos por uma função do banco (`salvar_cliente`, uma transação só), testada no pgTAP; as telas foram testadas com o banco simulado. Vale você abrir a tela de Clientes depois da publicação e cadastrar um cliente de teste.
+Alternativa: (1) só avisar, sem impedir, quando faltar papel.
+Se estiver errado: (1) é uma linha em web/src/lib/contatos.ts; (2) textos na tela.
+Arquivos: web/src/lib/contatos.ts, web/src/paginas/ClienteEditar.tsx, supabase/migrations/20261203000007_salvar_cliente.sql
+Situação: aprovada (Thábata, 2026-12-04, em bloco)
+
+## D-007 · B · 2026-12-03 · T07 Pets na ficha do cliente
+Dúvida: detalhes da tela de pets que os requisitos não fixam.
+Escolhi: pets só podem ser cadastrados depois de salvar o cliente; o porte é sugerido pela raça (aviso "Sugerido pela raça") e de novo ao trocar a raça; raça sem porte-padrão (SRD) mantém o porte atual; pet novo começa sem porte, que é obrigatório; nascimento no futuro é recusado; a raça só aparece depois da espécie e é limpa se a espécie mudar; comissões marcadas por padrão aparecem só com o nome (sem valor). Espécie e raça novas não são criadas nesta tela (ficam para a tela de preços e raças, T08). Salvar o pet e as comissões padrão são duas gravações separadas: se a segunda falhar, o pet fica salvo e a tela mostra o erro.
+Alternativa: função do banco única para pet + comissões (atômica), como a do cliente.
+Se estiver errado: textos e regras em web/src/lib/pets.ts e web/src/componentes/PetForm.tsx.
+Arquivos: web/src/lib/pets.ts, web/src/dados/pets.ts, web/src/componentes/PetForm.tsx, web/src/paginas/ClienteEditar.tsx
+Situação: aprovada (Thábata, 2026-12-04, em bloco)
+
+## D-008 · B · 2026-12-03 · T08 Tela de preços e reajuste
+Dúvida: como o reajuste e a tabela funcionam na prática (os requisitos dizem o quê, não como).
+Escolhi: o reajuste (função `criar_reajuste`) copia a tabela em vigor na véspera da data de início, aplicando o percentual com arredondamento em centavos, e cria preços de raça novos na mesma data com o mesmo percentual; preços próprios não mudam e aparecem listados na tela. "Valor por serviço" = criar o reajuste com 0% e editar os valores na tabela nova. A primeira tabela também nasce pelo reajuste (0%, qualquer data); depois disso a data de início tem de ser no futuro. Na grade, o valor grava ao sair do campo e campo vazio = sem preço. Serviço novo pode nascer com comissão ligada, com o mesmo nome do serviço. A comissão G (sem serviço) não aparece nesta tela.
+Alternativa: reajuste com tela própria de valor por serviço antes de criar.
+Se estiver errado: regra em supabase/migrations/20261203000008_reajuste.sql (nova migration para mudar) e tela em web/src/paginas/Precos.tsx.
+Arquivos: supabase/migrations/20261203000008_reajuste.sql, web/src/paginas/Precos.tsx, web/src/componentes/PrecosCliente.tsx
+Situação: aprovada (Thábata, 2026-12-04, em bloco)
+
+## D-009 · B · 2026-12-03 · T09 Cadastro de prestadores
+Dúvida: regras da tela de prestadores que os requisitos não detalham.
+Escolhi: valor com vigência nunca apaga o passado (gravar na mesma data corrige aquele registro); a lista mostra o valor vigente hoje, ou "a partir de" quando só há valor futuro. Comissões: todos os tipos ativos podem ser liberados para banhista e tosador (o Carlos decide); valor próprio vazio = usa o padrão, 0 = sem comissão; a seção some para motorista (comissões já gravadas ficam guardadas). Disponibilidade: cada toque no dia alterna sem marcação → vem → não vem → sem marcação e grava na hora; comentário opcional por dia. Valor, comissões e disponibilidade só aparecem depois de salvar o cadastro. Liberar/retirar comissões são gravações separadas, não uma transação.
+Alternativa: restringir quais comissões cada função pode ter (tabela "Quem pode ter" dos requisitos).
+Se estiver errado: regras em web/src/lib/prestadores.ts e tela em web/src/paginas/PrestadorEditar.tsx.
+Arquivos: web/src/lib/prestadores.ts, web/src/dados/prestadores.ts, web/src/paginas/Prestadores.tsx, web/src/paginas/PrestadorEditar.tsx
+Situação: aprovada (Thábata, 2026-12-04, em bloco)
+
+## D-010 · B · 2026-12-03 · T10 Vans, feriados, categorias e acessos
+Dúvida: como criar logins e trocar senhas sem expor a chave de serviço, e detalhes das telas.
+Escolhi: Edge Function `acessos` (só administrador ativo da mesma empresa) cria login, troca senha e ativa/desativa. Trocar senha ou desativar encerra as sessões abertas daquele login (função `encerrar_sessoes`, que só a chave de serviço executa); desativar também bloqueia o login no Supabase. Ninguém desativa o próprio acesso. Senha mínima de 6 caracteres. Não há apagar login nem van (só desativar). O **primeiro** login de administrador tem de ser criado à mão no painel do Supabase (passo a passo vai em docs/publicacao.md, T10b). Feriados por ano, agrupados por mês; cidade só no municipal, com São Bernardo, Santo André e São Caetano prontos na lista. Categorias de gasto com subir/descer.
+Alternativa: trocar senha sem derrubar os celulares logados.
+Se estiver errado: regras em supabase/functions/acessos/index.ts; telas em web/src/paginas/Acessos.tsx e Cadastros.tsx.
+Arquivos: supabase/functions/acessos/, supabase/migrations/20261203000009_acessos.sql, web/src/paginas/Acessos.tsx, web/src/paginas/Cadastros.tsx
+Situação: aprovada (Thábata, 2026-12-04, em bloco)
+
+## D-012 · B · 2026-12-03 · R05, R06, R11, R12 Correções de tela da revisão
+Dúvida: detalhes das correções.
+Escolhi: (R06) cliente que chega da migração com pendência (endereço a completar ou sem contatos) pode ser salvo mesmo incompleto, com aviso "Falta completar: …"; o que for preenchido precisa estar certo; cliente novo segue a regra completa. Lista de clientes com filtro "Só com pendência". (R05) seção "Comissões" na tela de preços: editar valor padrão de qualquer tipo (inclusive G) com botão "Gravar valor", criar tipo novo (com serviço ligado ou marcado pela equipe), desativar; sem renomear nem apagar. (R11) mensagens de erro sempre em português; o aviso de CEP só aparece nas telas de endereço. (R12) campos de valor se esvaziam depois de gravar.
+Alternativa: (R06) exigir completar tudo antes de qualquer mudança.
+Se estiver errado: regras em web/src/lib/contatos.ts, web/src/lib/erros.ts e web/src/componentes/TiposComissao.tsx.
+Arquivos: web/src/lib/contatos.ts, web/src/paginas/ClienteEditar.tsx, web/src/componentes/TiposComissao.tsx, web/src/lib/erros.ts, web/src/componentes/CampoDinheiro.tsx
+Situação: aprovada (Thábata, 2026-12-04, em bloco)
+
+## D-014 · B · 2026-12-03 · R14 Registro de alterações na ficha
+Dúvida: como mostrar o log de alterações de forma legível.
+Escolhi: seção "Quem alterou o quê" na ficha, mais recentes primeiro, 100 por vez ("Ver mais"); frases como "Carlos alterou o Cliente: Recado para a equipe de "x" para "y""; mudanças do mesmo registro, autor e segundo aparecem juntas; alterações feitas por script aparecem como "Sistema/migração"; campos técnicos (ids, datas de criação) ficam escondidos; horário de Brasília.
+Alternativa: tela de log separada, com filtros.
+Se estiver errado: textos em web/src/lib/historico.ts.
+Arquivos: web/src/lib/historico.ts, web/src/componentes/HistoricoCliente.tsx
+Situação: aprovada (Thábata, 2026-12-04, em bloco)
+
+## D-019 · B · 2026-12-03 · T17 Importação dos contatos do celular
+Dúvida: como casar os nomes salvos no celular com os clientes, e o que fazer na dúvida.
+Escolhi: casamento conservador — só entra quando há um único cliente cujo nome bate, ou nome/pet junto com condomínio, torre ou apto (ex.: "Priscila Swiss L622", "Thor Priscila"); empate ou casamento fraco vai para a conferência com até 5 candidatos. O contato criado leva o nome do cliente e os três papéis (paga, agenda, leva e busca), "quem é" vazio. Cliente que já tem contato nunca recebe outro (vai para a conferência se o número for diferente). Números: aceita +55, 0 antes do DDD e celular antigo de 8 dígitos (ganha o 9); descarta fixo e número sem DDD; com vários números, prefere o marcado como celular/WhatsApp. O script não grava no banco: gera um SQL (rodar de novo não duplica).
+Alternativa: casamento mais solto, com mais acertos e mais erros.
+Se estiver errado: regras no topo de scripts/importar_contatos.py; gerar de novo antes de rodar.
+Arquivos: scripts/importar_contatos.py, scripts/testes/test_importar_contatos.py, docs/publicacao.md (4c)
+Situação: aprovada (Thábata, 2026-12-04, em bloco)
+
+## D-022 · B · 2026-12-03 · R22 Primeira passada não gera SQL nem sobrescreve o mapa
+Dúvida: sem o mapa, gerar um SQL provisório ou não; e o que fazer se o mapa já existe.
+Escolhi: sem `--mapa` o script só gera o mapa e a conferência (para ninguém rodar no Supabase a versão que duplica clientes) e se recusa a sobrescrever um `mapa_agenda.csv` existente (pode ter edições). O mapa lido aceita `;` ou `,` e o arquivo salvo de novo pelo Excel. Texto da planilha que não está no mapa entra pela sugestão e vai para a conferência; "cliente" em branco tira o texto da migração.
+Alternativa: gerar também um SQL provisório com a sugestão.
+Se estiver errado: mudança pequena em `main` de scripts/migrar_agenda.py.
+Arquivos: scripts/migrar_agenda.py
+Situação: aprovada (Thábata, 2026-12-04, em bloco)
+
+## D-023 · B · 2026-12-03 · R23 Agenda fixa na ficha do cliente
+Dúvida: como criar posição nova (não havia função no banco; o "A encaixar" grava em vários passos pelo navegador) e como mostrar as posições.
+Escolhi: função `criar_recorrencia` no banco (posição + pets/serviços + dias projetados numa transação; data no passado e lista vazia recusadas em português) e um gatilho que recusa pet de outro cliente na posição-padrão (vale também para "mudar para sempre"). Na ficha: posições vigentes e futuras com "Mudar para sempre", "Trocar quinzena" (só quinzenal) e "Encerrar"; as encerradas ficam recolhidas em "Ver encerradas". "Mudar para sempre" manda ao banco só o que mudou (pets e serviços só se mudaram); sem mudança nenhuma avisa "Nada mudou". A data padrão é hoje (ou o início da posição, se ainda não começou). Encerrar pergunta "Sem visitas a partir de" (o dia escolhido já não tem visita).
+Alternativa: gravar a posição nova pelo navegador como no "A encaixar"; mostrar as encerradas sempre abertas.
+Se estiver errado: textos e layout em web/src/componentes/AgendaFixa.tsx; a função e o gatilho numa migration nova.
+Arquivos: supabase/migrations/20261203000018_criar_recorrencia.sql, supabase/tests/database/019_criar_recorrencia.test.sql, web/src/componentes/AgendaFixa.tsx, web/src/lib/agendaFixa.ts, web/src/dados/agendaFixa.ts
+Situação: aprovada (Thábata, 2026-12-04, em bloco)
+
+## D-026 · B · 2026-12-03 · R25 Gravações do planejamento numa transação
+Dúvida: regras não descritas ao passar avulso, encaixe e escala para funções do banco.
+Escolhi: `criar_atendimento` aceita dia no passado (para registrar um avulso esquecido), mas exige pets do próprio cliente e van ativa; `encaixar_pedido` recusa pedido que não está aberto ("Este pedido já foi encaixado ou cancelado"); `salvar_escala` manteve as regras de antes (a pessoa sai da outra van do dia; motorista no lugar de banho e tosa entra como banhista; trocar apaga a confirmação). A regra nova "pedido encaixado ⇔ aponta para atendimento ou posição" vale para todos os pedidos; se o banco online já tiver algum pedido antigo fora da regra, a migration não falha e a regra passa a valer para os novos e alterados.
+Alternativa: recusar avulso em dia passado.
+Se estiver errado: migration nova em cima de supabase/migrations/20261203000020_gravacoes_transacao.sql.
+Arquivos: supabase/migrations/20261203000020_gravacoes_transacao.sql, supabase/tests/database/021_gravacoes_transacao.test.sql, web/src/dados/planejamento.ts, web/src/dados/encaixe.ts
+Situação: aprovada (Thábata, 2026-12-04, em bloco)
+
+## D-027 · B · 2026-12-03 · R27 Nome do contato importado do celular
+Dúvida: o contato criado levava o nome do cliente, e o cliente migrado da AGENDA tem o texto da célula como nome ("Life T4 274"), o que faria o lembrete começar com "Boa tarde, Life!".
+Escolhi: o contato leva o nome salvo no celular sem palavras de endereço e de pet: condomínio, torre, apto, palavras com número, bairros abreviados (JD, SC, NP, PQ, Vila, Centro…), nomes dos pets e, quando o nome do cliente tem número, as palavras antes do primeiro número (o prédio). Ex.: "Mariana Life T4 274" → "Mariana"; "RAFAELA R898 BOLINHA" → "Rafaela Bolinha" (Bolinha pode ser pet não cadastrado: os pets migrados se chamam "Pet 1"). Se não sobrar nada, vai o nome do cliente. No casamento, as palavras com número do nome do cliente migrado contam como endereço: "Mariana Life 274" casa com "Life T4 274", e apto diferente não casa.
+Alternativa: continuar com o nome do cliente e corrigir à mão.
+Se estiver errado: regra em `nome_do_contato` de scripts/importar_contatos.py; o nome do contato se corrige na ficha.
+Arquivos: scripts/importar_contatos.py, scripts/amostras/gerar_contatos_amostra.py, scripts/testes/test_importar_contatos.py, docs/publicacao.md (4c)
+Situação: aprovada (Thábata, 2026-12-04, em bloco)
+
+## D-029 · B · 2026-12-03 · T26 Projeção diária às 5h
+Dúvida: o que fazer se o banco não tiver o pg_cron.
+Escolhi: a migration liga o pg_cron e agenda `projetar_agenda()` todo dia às 8h UTC (5h de Brasília); se a extensão não existir ou não puder ser ligada, ela só avisa e segue (a agenda continua sendo completada ao abrir o planejamento). Rodar de novo não duplica o agendamento. Passo de conferência em docs/publicacao.md (4d).
+Alternativa: agendar pelo GitHub Actions.
+Se estiver errado: migration nova com `cron.unschedule('projetar-agenda')`.
+Arquivos: supabase/migrations/20261203000023_agendar_projecao.sql, docs/publicacao.md
+Situação: aprovada (Thábata, 2026-12-04, em bloco)
+
+## D-035 · B · 2026-12-03 · R30 Limite de toques e funções internas
+Dúvida: quanto a van pode registrar num atendimento; quais funções internas o login pode executar.
+Escolhi: até 50 registros da van por atendimento (o 51º é recusado com "Muitos toques neste atendimento; fale com o Carlos"); o Carlos não tem limite. As funções internas usadas só nas migrations deixaram de ser executáveis pelo login; as que restam (usadas por permissões, gatilhos e telas do Carlos) ficam numa lista conferida por teste, e função nova fora da lista quebra o teste.
+Alternativa: limite maior ou por dia.
+Se estiver errado: trocar o número no gatilho.
+Arquivos: supabase/migrations/20261203000030_defesa_extra.sql, supabase/tests/database/030_defesa_extra.test.sql
+Situação: aprovada (Thábata, 2026-12-04, em bloco)
+
+## D-055 · B · 2026-12-03 · R42 Tela "Ponto" do Carlos
+Dúvida: como organizar a tela de correção do ponto (sem referência visual).
+Escolhi: menu "Ponto" (`/admin/ponto`); uma semana por vez, de domingo a sábado (domingo conta na semana seguinte), com ← →; um quadro por pessoa que recebe por hora (inativos só se tiverem ponto na semana), com cada dia: entrada, almoço, saída, horas e total da semana. Dia pendente (sem saída, sem entrada, ou na escala sem ponto) fica em vermelho com o motivo. "Corrigir" em qualquer dia até hoje (inclusive dia sem ponto, que é criado), com as 4 horas, "Não fez almoço" e motivo obrigatório; "não fez almoço" grava saída e volta do almoço iguais à hora da saída. Mostra "Corrigido por … em … · motivo".
+Alternativa: semana de segunda a sábado com o domingo à parte; lista só de pendentes.
+Se estiver errado: só a tela (`web/src/paginas/PontoAdmin.tsx`, `web/src/lib/pontoAdmin.ts`).
+Arquivos: web/src/paginas/PontoAdmin.tsx, web/src/lib/pontoAdmin.ts, web/src/dados/pontoAdmin.ts, web/src/App.tsx, web/src/layout/Layouts.tsx
+Situação: aprovada (Thábata, 2026-12-04, em bloco)
+
+## D-058 · B · 2026-12-03 · T42 Telas de valor, ajuste e correção
+Dúvida: onde e como o Carlos vê e muda os valores dos atendimentos.
+Escolhi: no planejamento, o card mostra "Previsto R$ X" antes de finalizar e "R$ X" depois, com etiquetas "ajustado" e "N sem preço"; em "Mais", cada serviço com o valor, "Ajustar valor" (novo valor + motivo obrigatório) e, no finalizado, "Corrigir serviços" (marcar/desmarcar, serviço feito a mais com listas de pet e serviço, G só para pet atendido, motivo obrigatório). Serviço sem preço tem "Preencher valor" com o motivo já escrito "Sem preço cadastrado" (pode mudar); preenchido, ele fica marcado "ajustado", porque usa o mesmo `ajustar_valor_item`. Na ficha do cliente, seção nova "Atendimentos" por mês (‹ ›), com quantidade, total (previsto enquanto houver algo não finalizado) e o mesmo bloco de valores em "Valores". O app da van não mudou (teste confere que ele não usa nada disso).
+Alternativa: tela própria de valores; "sem preço" preenchido sem a marca "ajustado" (exigiria mudar a função do banco).
+Se estiver errado: só front (`ValoresAtendimento.tsx`, `AtendimentosCliente.tsx`).
+Arquivos: web/src/componentes/ValoresAtendimento.tsx, web/src/componentes/AtendimentosCliente.tsx, web/src/paginas/Planejamento.tsx, web/src/paginas/ClienteEditar.tsx, web/src/dados/valores.ts, web/src/lib/valores.ts
+Situação: aprovada (Thábata, 2026-12-04, em bloco)
+
+## D-063 · B · 2026-12-03 · T47 "Em aberto" no "+ Recebi" da van
+Dúvida: o que a van vê ao escolher "fatura do mês".
+Escolhi: só com sinal, ao escolher cliente e "fatura do mês", aparece "Em aberto: R$ X" (negativo com "(crédito do cliente)"); o valor recebido não vem preenchido — a equipe digita o que recebeu. Sem valor para mostrar (cliente fora da lista ou mês não gerado): "Sem valor em aberto para mostrar. Pode guardar; o Carlos confere." Sem sinal: "Sem sinal: não deu para ver o valor em aberto. Pode guardar; o Carlos confere." O recebimento vai pela fila do mesmo jeito, e a resposta ("Valor diferente: esperado…") aparece no topo do app quando entregar (R37). O valor em aberto não fica guardado no celular. Se a primeira resposta se perder na rede, o reenvio só diz "repetido" e a equipe não vê a diferença (o Carlos recebe o aviso do mesmo jeito).
+Alternativa: guardar no celular o em aberto dos clientes do dia para mostrar sem sinal; preencher o valor com o em aberto.
+Se estiver errado: só `web/src/paginas/VanCaixa.tsx`.
+Arquivos: web/src/paginas/VanCaixa.tsx, web/src/paginas/VanCaixa.test.tsx, web/src/dados/caixa.ts
+Situação: aprovada (Thábata, 2026-12-04, em bloco)
+
+## D-067 · B · 2026-12-03 · T51 Pix copia e cola
+Dúvida: detalhes do BR Code não descritos.
+Escolhi: código estático sem o campo 01 (opcional; o banco trata como reutilizável). Chave conferida por tipo: CNPJ ou CPF com dígitos verificadores, telefone +55, e-mail em minúsculas sem acento, chave aleatória; outra coisa dá erro em português. Nome (até 25) e cidade (até 15) sem acento e só com letras, números e espaço (pontuação vira espaço, porque alguns bancos recusam). Identificador só letras e números até 25, "***" se vazio. Valor com ponto e 2 casas; sem valor (nulo ou zero) o campo some e quem paga digita; valor que arredonda para menos de 1 centavo é recusado. Conferido com o exemplo do manual do Banco Central. Revisão independente aplicada.
+Alternativa: aceitar pontuação no nome; código com campo 01 = 11.
+Se estiver errado: só `web/src/lib/pix.ts`.
+Arquivos: web/src/lib/pix.ts, web/src/lib/pix.test.ts
+Situação: aprovada (Thábata, 2026-12-04, em bloco)
+
+## D-069 · B · 2026-12-03 · T53 Página pública da fatura
+Dúvida: textos e comportamentos da página não descritos.
+Escolhi: `/f/:token` sem login, no visual do `Fatura.dc.html`: "Resumo de {mês} · {primeiro nome}" (sem nome quando não há pagador principal), valor em aberto em destaque, atendimentos por dia (serviço sem preço aparece "a confirmar"), saldo anterior, total, pago e em aberto; "Copiar Pix copia e cola" com o valor em aberto e identificador "Fatura{AAAAMM}"; "Enviar comprovante" abre o WhatsApp da empresa com "Olá! Segue o comprovante da fatura de {mês}."; rodapé com razão social, CNPJ, WhatsApp, e-mail e site. Paga: "Paga", sem Pix e sem comprovante. Em conferência: sem Pix, com "Aguarde a mensagem do Carlos antes de pagar". Fatura incluída na seguinte já enviada: aviso para usar o link novo. `noindex` na página e `X-Robots-Tag` + `Referrer-Policy: no-referrer` em `web/public/_headers`.
+Alternativa: mostrar Pix mesmo em conferência; outro texto para o WhatsApp.
+Se estiver errado: só `web/src/paginas/FaturaPublica.tsx`.
+Arquivos: web/src/paginas/FaturaPublica.tsx, web/src/dados/faturaPublica.ts, web/public/_headers, teste
+Situação: aprovada (Thábata, 2026-12-04, em bloco)
+
+## D-083 · B · 2026-12-03 · R51 Fatura com serviço sem preço na cobrança
+Dúvida: a fatura com serviço sem preço e "em aberto" zero (o único serviço do mês está sem preço) entra nas pendências ou some da cobrança, como as faturas pagas?
+Escolhi: entra nas pendências ("serviço sem preço: preencha o valor", com link para a fatura) sempre que ainda não foi enviada ou está para reenviar, mesmo com em aberto zero: o serviço sem preço pode ser justamente o que falta cobrar. "Enviei" recusa no banco enquanto houver serviço sem preço (migration 0054).
+Alternativa: só mostrar a pendência quando há valor em aberto.
+Se estiver errado: uma linha em `web/src/lib/cobranca.ts` (`filaDeEnvio`).
+Arquivos: `supabase/migrations/20261203000054_enviada_sem_preco.sql`, `web/src/lib/cobranca.ts`, `web/src/dados/cobranca.ts`, `web/src/paginas/EnviarCobrancas.tsx`
+Situação: aprovada (Thábata, 2026-12-04, em bloco)
+
+## D-084 · B · 2026-12-03 · R53 Vale ou extra para quem não está na semana
+Dúvida: quem aparece na lista do "+ Vale ou extra para outra pessoa"?
+Escolhi: todos os prestadores ativos (motoristas inclusive) que ainda não estão na semana; o botão fica abaixo da lista, também quando ninguém trabalhou. Depois de escolher a pessoa, "+ Vale" ou "+ Extra" abrem os mesmos formulários das linhas da semana.
+Alternativa: incluir inativos (para acertar com quem saiu) ou só banho e tosa.
+Se estiver errado: um filtro em `web/src/dados/semana.ts` (`ativos`).
+Arquivos: `web/src/paginas/PagamentoSemanal.tsx`, `web/src/dados/semana.ts`
+Situação: aprovada (Thábata, 2026-12-04, em bloco)
+
 
 ## D-070 · B · 2026-12-03 · T54 Texto da cobrança
 Dúvida: detalhes do texto não descritos no modelo do requisito.
