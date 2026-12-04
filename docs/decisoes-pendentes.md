@@ -28,7 +28,7 @@ Escolhi: não entram no histórico o `atendimento_evento` e, durante um toque, s
 Alternativa: tirar tudo o que acontece dentro de um toque, inclusive itens feitos e G.
 Se estiver errado: trocar a lista de campos em `priv.auditar` (uma migration pequena).
 Arquivos: `supabase/migrations/20261204000090_historico_um_ano.sql`, `supabase/tests/database/085_historico_um_ano.test.sql`
-Situação: aguardando Thábata
+Situação: aprovada (Thábata, 04/12)
 
 ## D-122 · B · 2026-12-04 · R87 Tela e texto da NF do mês
 Escolhi: bloco "NF do mês" no fim de Relatórios (mês escolhido no topo), uma linha por prestador com Semana, Comissões, Extra e Total da NF, "Copiar texto" por pessoa e "Baixar planilha" (com a coluna de acertos). Texto copiado: "Olá, José!" / "*Nota fiscal de novembro de 2026*" / "Semana: R$ …" / "Comissões: R$ …" / ("Extra: R$ …" quando houver) / "*Valor da nota: R$ …*" / "*Studio Pet Móvel*".
@@ -207,7 +207,7 @@ Escolhi: `/admin/faturas/:id`, aberta pelo nome do cliente no Fechamento e pela 
 Alternativa: "Dar baixa" com o valor vazio; "A conferir" só do dia escolhido.
 Se estiver errado: só `web/src/paginas/FaturaCliente.tsx` e `CaixasDoDia.tsx`.
 Arquivos: web/src/paginas/FaturaCliente.tsx, web/src/dados/fatura.ts, web/src/lib/fatura.ts, web/src/paginas/CaixasDoDia.tsx, testes
-Situação: aguardando Thábata
+Situação: aprovada ("Dar baixa" já vem com o valor em aberto) (Thábata, 04/12)
 
 ## D-065 · B · 2026-12-03 · T49 Tela "Fechamento e cobrança"
 Dúvida: detalhes da tela não descritos.
@@ -223,7 +223,7 @@ Escolhi: nova aba "Caixas": escolhe o dia e mostra, por van, emergência, recebi
 Alternativa: fechar sem pedir o dinheiro contado.
 Se estiver errado: ajuste de tela.
 Arquivos: web/src/paginas/CaixasDoDia.tsx, web/src/dados/caixa.ts
-Situação: aguardando Thábata
+Situação: trocar por: fechar o caixa **sem pedir o dinheiro contado** — "Conferir e fechar" mostra o saldo calculado e fecha (reposição da emergência e observação continuam opcionais) (Thábata, 04/12)
 
 ## Resolvidas
 
