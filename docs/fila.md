@@ -9,7 +9,7 @@ Os textos completos estão em `docs/decisoes-pendentes.md` (cada tarefa tira a s
 | ID | Status | Depende de | Modelo | Tarefa | Pronto quando |
 | --- | --- | --- | --- | --- | --- |
 | U01 | pendente | S09 | Opus + revisão | **D-123 item 2:** o ajuste à mão do Carlos na semana do prestador (campo "ajuste", com motivo) **entra na NF do mês e no resultado**, como o extra (na van escolhida para o extra ou na van da semana). Migration nova em `priv.partes_ganho` (e `congelar_ganho`) e `nf_do_mes`; tela da NF sem o ajuste "ao lado" | pgTAP: ajuste soma na NF e no ganho por van; semanas já pagas sem `vans_ganho` com ajuste refeitas certo; front verde |
-| U02 | pendente | — | Sonnet | **D-122:** "Copiar texto" da NF curto: "Olá, José! Valor da nota de novembro: R$ …" (`textoNf` em `web/src/lib/relatorios.ts`) | Teste do texto; build |
+| U02 | em andamento 2026-12-04 12:58 | — | Sonnet | **D-122:** "Copiar texto" da NF curto: "Olá, José! Valor da nota de novembro: R$ …" (`textoNf` em `web/src/lib/relatorios.ts`) | Teste do texto; build |
 | U03 | pendente | — | Sonnet | **D-110 item 1:** variação com o mês anterior em **porcentagem** ("+ 12%"; mês anterior zero = sem porcentagem) em Relatórios | Teste da formatação; build |
 | U04 | pendente | — | Sonnet | **D-108 item 2:** "Pararam" com **90 dias** sem atendimento (em vez de 60) em `public.relatorio_clientes`; só a lista do relatório, o cadastro não muda | pgTAP com 89 e 91 dias |
 | U05 | pendente | — | Opus | **D-092:** o botão "Problema" na finalização só libera depois de escrever o recado (tela da van) e o banco recusa problema sem recado (`finalizar_atendimento`/recado_problema; toque offline já gravado sem recado: guardar e avisar, não perder) | pgTAP: problema sem recado recusado; teste da tela |
