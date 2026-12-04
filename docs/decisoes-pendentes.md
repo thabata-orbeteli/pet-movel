@@ -108,14 +108,6 @@ Se estiver errado: pequeno (tela da van e um `if` na finalização).
 Arquivos: supabase/migrations/20261203000062_recado_problema.sql, web/src/paginas/VanDia.tsx, web/src/paginas/Planejamento.tsx
 Situação: aguardando Thábata
 
-## D-077 · B · 2026-12-03 · T61 Extrato da semana
-Dúvida: o texto do extrato não está descrito.
-Escolhi: "Olá, {primeiro nome}! Extrato da semana de dd/mm a dd/mm:", depois só as linhas com valor (Diárias: quantidade = valor; Horas: duração = valor; Comissões; Extra (motivo); Ajuste; Correção da semana paga de dd/mm; Vales), "Dia a dia" (dia de ponto pendente aparece como "ponto em conferência"), "Total" ("(pago)" se a semana já foi paga) e "STUDIO PET MÓVEL - Carlos". "Enviar extrato da semana a cada um" abre um por vez, com o texto editável, "Abrir no WhatsApp", "Enviei · próximo" e "Pular"; quem não tem WhatsApp no cadastro vai para "Pendências" com link para o cadastro. O envio não fica gravado no banco (dá para mandar de novo quando quiser).
-Alternativa: gravar quando o extrato foi enviado; mandar só o total, sem o dia a dia.
-Se estiver errado: `web/src/lib/extrato.ts` (texto) e `web/src/componentes/EnvioExtratos.tsx`.
-Arquivos: web/src/lib/extrato.ts, web/src/componentes/EnvioExtratos.tsx, web/src/dados/semana.ts, web/src/paginas/PagamentoSemanal.tsx
-Situação: aguardando Thábata — trocada em 2026-12-04 pelo modelo simples → R66 (diarista aprovado; o de quem recebe por hora aguarda o modelo da Thábata)
-
 ## D-076 · B · 2026-12-03 · T60 Comissões e vales na tela da semana
 Dúvida: detalhes não descritos.
 Escolhi: as comissões pendentes da semana ficam num quadro no alto da tela "Pagamento semanal" (dia, van, cliente, pet, comissão e valor), com "Quem recebe" (só banho e tosa, ativos) e o valor já preenchido com o valor gravado. Em "Dia a dia" de cada pessoa aparecem as comissões dela ("Mudar": outra pessoa ou outro valor; 0 = sem comissão; marca "definida pelo Carlos") e os vales da semana (origem caixa ou Carlos) com "Apagar" (pede motivo; o vale não some, deixa de descontar). "+ Vale" em cada pessoa: dia desta semana até hoje (começa em hoje), valor e observação. Mudar comissão ou vale numa semana já paga segue a regra da D-074 (vira ajuste na semana aberta).
@@ -165,6 +157,15 @@ Arquivos: web/src/paginas/CaixasDoDia.tsx, web/src/dados/caixa.ts
 Situação: aguardando Thábata
 
 ## Resolvidas
+
+## D-077 · B · 2026-12-03 · T61 Extrato da semana
+Dúvida: o texto do extrato não está descrito.
+Escolhi: "Olá, {primeiro nome}! Extrato da semana de dd/mm a dd/mm:", depois só as linhas com valor (Diárias: quantidade = valor; Horas: duração = valor; Comissões; Extra (motivo); Ajuste; Correção da semana paga de dd/mm; Vales), "Dia a dia" (dia de ponto pendente aparece como "ponto em conferência"), "Total" ("(pago)" se a semana já foi paga) e "STUDIO PET MÓVEL - Carlos". "Enviar extrato da semana a cada um" abre um por vez, com o texto editável, "Abrir no WhatsApp", "Enviei · próximo" e "Pular"; quem não tem WhatsApp no cadastro vai para "Pendências" com link para o cadastro. O envio não fica gravado no banco (dá para mandar de novo quando quiser).
+Alternativa: gravar quando o extrato foi enviado; mandar só o total, sem o dia a dia.
+Se estiver errado: `web/src/lib/extrato.ts` (texto) e `web/src/componentes/EnvioExtratos.tsx`.
+Arquivos: web/src/lib/extrato.ts, web/src/componentes/EnvioExtratos.tsx, web/src/dados/semana.ts, web/src/paginas/PagamentoSemanal.tsx
+Situação: trocada pela Thábata em 2026-12-04 pelo modelo simples → R66 (o de quem recebe por hora aguarda a planilha do Bispo)
+
 
 ## D-037 · B · 2026-12-03 · T28 Lista do dia no celular da van
 Dúvida: detalhes de tela da lista do dia.
