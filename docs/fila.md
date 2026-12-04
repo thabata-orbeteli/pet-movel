@@ -8,7 +8,7 @@ Os textos completos estão em `docs/decisoes-pendentes.md` (cada tarefa tira a s
 
 | ID | Status | Depende de | Modelo | Tarefa | Pronto quando |
 | --- | --- | --- | --- | --- | --- |
-| U07 | pendente | U01, U02, U03, U04, U05, U06 | Sonnet | Levar para `docs/requisitos.md` a regra das decisões **aprovadas** (D-124, D-120, D-118, D-117, D-116, D-113, D-111, D-109, D-107, D-105, D-104 e as demais com "aprovada") e tirá-las de `docs/decisoes-pendentes.md` | Arquivo de decisões só com o que ainda espera resposta |
+| U07 | em andamento 2026-12-04 13:25 | U01, U02, U03, U04, U05, U06 | Sonnet | Levar para `docs/requisitos.md` a regra das decisões **aprovadas** (D-124, D-120, D-118, D-117, D-116, D-113, D-111, D-109, D-107, D-105, D-104 e as demais com "aprovada") e tirá-las de `docs/decisoes-pendentes.md` | Arquivo de decisões só com o que ainda espera resposta |
 | U08 | pendente | — | Sonnet | **Texto (da revisão da U01):** o aviso e o extrato da semana negativa dizem "vales maiores que o ganho", mas a semana também fica negativa por ajuste à mão negativo ou desconto de saldo; trocar por "descontos maiores que o ganho" (pagar_semana na 0063, `web/src/lib/extrato.ts`, `extratoImagem.ts` e testes) | Testes do banco e do front verdes |
 
 ## Achados da revisão final (T83, ver docs/revisao-final.md) — fazer primeiro
