@@ -4,7 +4,7 @@ Cada decisão tomada sem você vem para cá. Nível **A** (estrutural ou bloquea
 
 Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. A próxima sessão aplica.
 
-Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-131.
+Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-132.
 
 ## Nível A
 
@@ -44,3 +44,10 @@ Situação: aguardando Thábata
 
 ## Resolvidas
 
+## D-132 · B · 2026-12-04 · U15 Exclusão em mês fechado não refaz o resumo do mês
+Dúvida: excluir pet ou serviço com atendimento em mês já fechado recalcula a fatura, mas o resumo guardado em mes_financeiro (e por van) não é refeito.
+Escolhi: deixar assim na fase de testes (limitação baixa: só dados de teste, e reabrir/fechar o mês refaz o resumo). Ajuste, fatura e vale do caixa excluídos já refazem fatura, saldos e situação (migration 0101).
+Alternativa: refazer o resumo do mês fechado dentro da exclusão.
+Se estiver errado: uma migration em priv.mt_apagar chamando o recálculo do fechamento para os meses fechados afetados (barato).
+Arquivos: supabase/migrations/20261204000101_modo_teste_excluir_correcoes.sql
+Situação: aguardando Thábata

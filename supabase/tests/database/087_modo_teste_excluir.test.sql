@@ -5,7 +5,7 @@ set client_min_messages = warning;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(34);
+select plan(44);
 
 insert into auth.users (id, email) values
   ('a0000000-0000-0000-0000-000000000001', 'admin@teste.local'),
@@ -127,6 +127,45 @@ select is(current_setting('pet.modo_teste_excluindo', true), 'off', 'a exceção
 -- caixa com vale vai junto com o vale
 select lives_ok($$select * from excluir_registro('caixa_van', 'ca000000-0000-0000-0000-000000000001')$$, 'caixa com vale sai');
 select is((select count(*)::int from vale where movimento_caixa_id = 'cb000000-0000-0000-0000-000000000001'), 0, 'vale do caixa foi junto');
+
+-- ajuste de fatura excluído: a fatura e o saldo anterior do mês seguinte voltam (Cliente 2: novembro R$ 80)
+reset role;
+insert into fatura (id, empresa_id, cliente_id, mes, total)
+select 'fa000000-0000-0000-0000-000000000002', emp, 'c1000000-0000-0000-0000-000000000002', '2026-11-01', 80 from _v;
+insert into fatura (id, empresa_id, cliente_id, mes, total, saldo_anterior)
+select 'fa000000-0000-0000-0000-000000000003', emp, 'c1000000-0000-0000-0000-000000000002', '2026-12-01', 0, 80 from _v;
+-- vale do caixa para o caso 3
+insert into caixa_van (id, empresa_id, van_id, data, saldo_inicial)
+select 'ca000000-0000-0000-0000-000000000002', emp, v2, '2026-11-06', 100 from _v;
+insert into movimento_caixa (id, empresa_id, caixa_van_id, tipo, valor, prestador_id, hora_celular)
+select 'cb000000-0000-0000-0000-000000000002', emp, 'ca000000-0000-0000-0000-000000000002', 'vale', 15,
+       'f1000000-0000-0000-0000-000000000001', now() from _v;
+set local role authenticated;
+select lives_ok($$select ajustar_fatura('c1000000-0000-0000-0000-000000000002', '2026-11-01', 50, 'Ajuste de teste')$$,
+  'ajuste lançado');
+select is((select saldo_anterior from fatura where id = 'fa000000-0000-0000-0000-000000000003'), 130.00::numeric,
+  'com o ajuste, dezembro traz 130');
+select lives_ok($$select * from excluir_registro('fatura_ajuste', (select id from fatura_ajuste where motivo = 'Ajuste de teste'))$$,
+  'exclui o ajuste');
+select is((select (ajustes, total)::text from fatura where id = 'fa000000-0000-0000-0000-000000000002'), '(0.00,80.00)',
+  'sem o ajuste, novembro volta a ajustes 0 e total 80');
+select is((select saldo_anterior from fatura where id = 'fa000000-0000-0000-0000-000000000003'), 80.00::numeric,
+  'sem o ajuste, dezembro volta a trazer 80');
+
+-- fatura excluída: o saldo anterior do mês seguinte zera
+select lives_ok($$select * from excluir_registro('fatura', 'fa000000-0000-0000-0000-000000000002')$$, 'exclui a fatura de novembro');
+select is((select saldo_anterior from fatura where id = 'fa000000-0000-0000-0000-000000000003'), 0.00::numeric,
+  'sem a fatura de novembro, dezembro não traz saldo');
+
+-- vale do caixa: sai pelo movimento (o movimento não fica órfão); a prévia mostra os dois
+select set_eq(
+  $$select tabela, quantidade from previa_exclusao('vale', (select id from vale where movimento_caixa_id = 'cb000000-0000-0000-0000-000000000002'))$$,
+  $$values ('movimento_caixa', 1), ('vale', 1)$$,
+  'prévia do vale do caixa inclui o movimento');
+select lives_ok($$select * from excluir_registro('vale', (select id from vale where movimento_caixa_id = 'cb000000-0000-0000-0000-000000000002'))$$,
+  'exclui o vale do caixa');
+select is((select count(*)::int from movimento_caixa where id = 'cb000000-0000-0000-0000-000000000002'), 0,
+  'movimento de vale foi junto');
 
 -- apagar todos os lançamentos: mantém os cadastros
 select throws_ok($$select apagar_lancamentos('apaga')$$, '22023', null, 'pede APAGAR');
