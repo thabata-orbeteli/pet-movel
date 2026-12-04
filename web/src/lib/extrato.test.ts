@@ -8,32 +8,56 @@ const dia = (data: string, p: Partial<LinhaSemana['dias'][number]>) => ({
   van_avisou_diferenca: false, ...p,
 })
 
-describe('texto do extrato (T61)', () => {
-  it('diarista com comissão, extra, correção de semana paga e vale', () => {
+describe('texto do extrato (R66)', () => {
+  it('exemplo da Angélica: diárias com os dias, comissões, acerto, extra e vales um por dia', () => {
     const l = linhaExtrato({
-      nome: 'Angélica Souza', diarias: 2, valor_diarias: 300, comissoes: 40, extra: 20, motivo_extra: 'ficou até mais tarde',
-      vales: 50, ajuste_auto: 10, ajuste_semanas: [{ semana: '2026-11-23', valor: 10 }], total: 320,
-      dias: [dia('2026-11-30', { diaria: 150, comissoes: 40 }), dia('2026-12-01', { diaria: 150, vales: 50 })],
+      nome: 'Angélica Souza', diarias: 3, valor_diarias: 450, comissoes: 40, extra: 20, motivo_extra: 'ficou até mais tarde',
+      vales: 80, ajuste_auto: 10, ajuste_semanas: [{ semana: '2026-11-23', valor: 10 }], total: 440,
+      dias: [dia('2026-11-30', { diaria: 150, comissoes: 40 }), dia('2026-12-01', { diaria: 150, vales: 50 }),
+        dia('2026-12-02', { vales: 30 }), dia('2026-12-03', { diaria: 150 })],
     })
     expect(textoExtrato(l, '2026-11-29', '2026-12-05')).toBe([
-      'Olá, Angélica! Extrato da semana de 29/11 a 05/12:',
-      'Diárias: 2 = R$ 300,00\nComissões: R$ 40,00\nExtra: R$ 20,00 (ficou até mais tarde)\nCorreção da semana de 22/11: + R$ 10,00\nVales: − R$ 50,00',
-      'Dia a dia:\nseg 30/11: diária R$ 150,00 · comissões R$ 40,00\nter 01/12: diária R$ 150,00 · vale − R$ 50,00',
-      'Total: R$ 320,00',
-      'STUDIO PET MÓVEL - Carlos',
+      'Olá, Angélica!\n*Pagamento da prestação de serviço* · semana de 29/11 a 05/12',
+      [
+        'Diárias: 30/11, 01/12, 03/12 = 3 × R$ 150,00 = R$ 450,00',
+        'Comissões: R$ 40,00',
+        'Acerto da semana de 22/11: + R$ 10,00',
+        'Extra: R$ 20,00 (ficou até mais tarde)',
+        'Vales:',
+        '01/12: − R$ 50,00',
+        '02/12: − R$ 30,00',
+      ].join('\n'),
+      'Total: R$ 440,00',
+      '*Studio Pet Móvel*',
     ].join('\n\n'))
   })
 
-  it('por hora, com dia em conferência, pago e ajuste negativo', () => {
-    const l = linhaExtrato({
+  it('G do mês na semana do último sábado (R65), sem o bloco dia a dia', () => {
+    const t = textoExtrato(linhaExtrato({
+      nome: 'Angélica', comissoes: 5, comissoes_g: 20, g: { mes: '2026-12-01', quantidade: 2, valor: 20 }, total: 25,
+      dias: [dia('2026-12-21', { comissoes: 5 }), dia('2026-12-26', { comissoes_g: 20, qtd_g: 2 })],
+    }), '2026-12-20', '2026-12-26')
+    expect(t).toContain('Comissões: R$ 5,00\nG de dezembro: 2 × R$ 10,00 = R$ 20,00')
+    expect(t).not.toContain('Dia a dia')
+    expect(t).not.toContain('sáb')
+  })
+
+  it('diárias de valores diferentes: só os dias e o total', () => {
+    const t = textoExtrato(linhaExtrato({
+      nome: 'Larissa', diarias: 2, valor_diarias: 290, total: 290,
+      dias: [dia('2026-11-30', { diaria: 140 }), dia('2026-12-01', { diaria: 150 })],
+    }), '2026-11-29', '2026-12-05')
+    expect(t).toContain('Diárias: 30/11, 01/12 = R$ 290,00')
+  })
+
+  it('por hora (provisório até a planilha do José Bispo): horas e ajuste manual', () => {
+    const t = textoExtrato(linhaExtrato({
       nome: 'José Bispo', funcao: 'tosador', forma_pagamento: 'hora', minutos: 480, valor_horas: 155.04,
       ajuste: -5, motivo_ajuste: 'acerto', total: 150.04, congelado: true, pago_em: '2026-12-05T18:00:00Z',
       dias: [dia('2026-11-30', { minutos: 480, valor_horas: 155.04 }), dia('2026-12-01', { ponto_pendente: true })],
-    })
-    const t = textoExtrato(l, '2026-11-29', '2026-12-05')
+    }), '2026-11-29', '2026-12-05')
     expect(t).toContain('Horas: 8h 00min = R$ 155,04\nAjuste: − R$ 5,00 (acerto)')
-    expect(t).toContain('seg 30/11: 8h 00min R$ 155,04\nter 01/12: ponto em conferência')
-    expect(t).toContain('Total: R$ 150,04 (pago)')
+    expect(t).toContain('Total: R$ 150,04')
     expect(t).not.toContain('Diárias')
     expect(t).not.toContain('Vales')
   })
@@ -42,26 +66,17 @@ describe('texto do extrato (T61)', () => {
     const neg = textoExtrato(linhaExtrato({
       nome: 'Angélica', total: 0, saldo_seguinte: -100, congelado: true, pago_em: '2026-12-05T18:00:00Z',
     }), '2026-11-29', '2026-12-05')
-    expect(neg).toContain('Total: R$ 0,00 (pago)\n\nFicou − R$ 100,00 (vales maiores que o ganho): desconto na próxima semana.')
+    expect(neg).toContain('Total: R$ 0,00\n\nFicou − R$ 100,00 (vales maiores que o ganho): desconto na próxima semana.')
     const seg = textoExtrato(linhaExtrato({
       nome: 'Angélica', total: 50, ajuste_auto: -100,
       ajuste_semanas: [{ semana: '2026-11-30', valor: -100, saldo: -100 }, { semana: '2026-11-23', valor: 5 }],
     }), '2026-12-06', '2026-12-12')
-    expect(seg).toContain('Saldo da semana de 29/11: − R$ 100,00\nCorreção da semana de 22/11: + R$ 5,00')
-  })
-
-  it('G do mês na semana do último sábado (R65)', () => {
-    const t = textoExtrato(linhaExtrato({
-      nome: 'Angélica', comissoes: 5, comissoes_g: 20, g: { mes: '2026-12-01', quantidade: 2, valor: 20 }, total: 25,
-      dias: [dia('2026-12-21', { comissoes: 5 }), dia('2026-12-26', { comissoes_g: 20, qtd_g: 2 })],
-    }), '2026-12-20', '2026-12-26')
-    expect(t).toContain('Comissões: R$ 5,00\nG de dezembro: 2 × R$ 10,00 = R$ 20,00')
-    expect(t).toContain('sáb 26/12: G do mês R$ 20,00')
+    expect(seg).toContain('Saldo da semana de 29/11: − R$ 100,00\nAcerto da semana de 22/11: + R$ 5,00')
   })
 
   it('sem nada na semana: sem linhas vazias', () => {
     const t = textoExtrato(linhaExtrato({ nome: 'Rubens' }), '2026-11-29', '2026-12-05')
-    expect(t).toBe('Olá, Rubens! Extrato da semana de 29/11 a 05/12:\n\nTotal: R$ 0,00\n\nSTUDIO PET MÓVEL - Carlos')
+    expect(t).toBe('Olá, Rubens!\n*Pagamento da prestação de serviço* · semana de 29/11 a 05/12\n\nTotal: R$ 0,00\n\n*Studio Pet Móvel*')
   })
 })
 

@@ -28,7 +28,7 @@ describe('Enviar extrato da semana a cada um (T61)', () => {
     expect(await s.findByText('1 de 2')).toBeInTheDocument()
     expect(s.getByText('Angélica')).toBeInTheDocument()
     const texto = s.getByLabelText(/Texto/) as HTMLTextAreaElement
-    expect(texto.value).toContain('Olá, Angélica! Extrato da semana de 29/11 a 05/12:')
+    expect(texto.value).toContain('Olá, Angélica!\n*Pagamento da prestação de serviço* · semana de 29/11 a 05/12')
     expect(s.getByRole('link', { name: 'Abrir no WhatsApp' }).getAttribute('href')).toMatch(/^https:\/\/wa\.me\/5511911112222\?text=Ol%C3%A1%2C%20Ang%C3%A9lica/)
 
     // o texto editado vai no link

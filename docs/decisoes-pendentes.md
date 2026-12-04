@@ -102,6 +102,18 @@ Situação: aguardando Thábata
 
 ## Nível B
 
+## D-104 · B · 2026-12-03 · R66 Extrato simples
+Dúvida: casos que o modelo do extrato não mostra.
+Escolhi:
+1. Diárias de valores diferentes na mesma semana (mudança de valor): "Diárias: 30/11, 01/12 = R$ 290,00", sem o "N × R$ X".
+2. Dois vales no mesmo dia saem numa linha só, somados ("01/12: − R$ 80,00").
+3. Ajuste manual do Carlos: "Ajuste: − R$ 5,00 (motivo)"; saldo negativo trazido: "Saldo da semana de dd/mm: − R$ Z"; correção de semana paga: "Acerto da semana de dd/mm: ± R$ Z".
+4. O total não leva mais "(pago)"; a semana negativa continua com a linha "Ficou − R$ … desconto na próxima semana".
+5. Quem recebe por hora sai, por enquanto, com "Horas: 8h 00min = R$ …" no mesmo modelo, até a planilha do José Bispo (tarefa R69, bloqueada).
+Se estiver errado: só `web/src/lib/extrato.ts`.
+Arquivos: web/src/lib/extrato.ts, web/src/lib/extrato.test.ts
+Situação: aguardando Thábata
+
 ## D-102 · B · 2026-12-03 · T73 Tela "Reservas de férias"
 Escolhi: tela própria em `/admin/prestadores/reservas`, com o botão "Reservas de férias" no topo de Prestadores. Ao abrir, guarda o mês de hoje (`garantir_reservas`). Um cartão por pessoa: total guardado, valor mensal, mês de início, divisão em percentuais, linha "Saldo de antes" e movimentos; "Usar a reserva" (valor, data de hoje por padrão, observação) mostra o erro do banco quando passa do saldo. "+ Nova reserva" lista só quem ainda não tem reserva; vans em lista suspensa, cada uma uma vez, e a soma tem de dar 100 antes de salvar. Não há "apagar reserva": desmarcar "ativa" pausa. Na divisão só aparecem vans ativas.
 Se estiver errado: só a tela (`web/src/paginas/Reservas.tsx`).
