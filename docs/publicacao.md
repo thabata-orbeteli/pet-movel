@@ -22,7 +22,7 @@ Quem faz: **T** = Thábata, **C** = Carlos. Detalhes e motivos em `docs/revisao-
 | 10 | C | Cadastros: feriados municipais, categorias de gasto, alerta de espera | Feriados de 2027 na lista |
 | 11 | T + C | Treinar uma van por vez com o `docs/guia-equipe.md` (papel como plano B na primeira semana); o Carlos usa o `docs/guia-carlos.md` | Equipe faz um dia inteiro sozinha |
 | 12 | C | Primeira semana: conferir a escala todo dia, fechar o caixa de cada van e pagar o primeiro sábado pelo sistema **e** pela planilha, comparando | Os dois dão o mesmo valor |
-| 12b | C | Quem fica devendo dezembro: na fatura de janeiro de cada um, lançar o saldo de dezembro como ajuste à mão ("Ajustar valor", com o motivo "saldo de dezembro"); o sistema não tem saldo de abertura (Thábata 04/12, D-115.4) | Fatura de janeiro de cada devedor com o saldo de dezembro |
+| 12b | C | Quem fica devendo dezembro: na fatura de janeiro de cada um, lançar o saldo de dezembro como ajuste à mão na fatura (botão da S09, com o motivo "saldo de dezembro"); o sistema não tem saldo de abertura (Thábata 04/12, D-115.4) | Fatura de janeiro de cada devedor com o saldo de dezembro |
 | 13 | C + T | A partir de 01/02: fechar janeiro, enviar as cobranças, lançar despesas e DAS (com o faturamento de referência, porque dezembro não está no sistema), conferir o resultado por van | Cobranças enviadas; se bater, cancelar o Pet Control |
 
 ## 1. Supabase
