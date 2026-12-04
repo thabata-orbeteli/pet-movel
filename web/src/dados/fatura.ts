@@ -80,6 +80,20 @@ export async function carregarFatura(id: string): Promise<DadosFatura> {
   }
 }
 
+/** Fatura do cliente no mês (id ou nulo) e os ajustes já lançados nela (saldo de meses anteriores, U09). */
+export async function carregarAjustesDoMes(clienteId: string, mes: string): Promise<{ faturaId: string | null; ajustes: AjusteFatura[] }> {
+  const b = banco()
+  const f = ok(await b.from('fatura').select('id').eq('cliente_id', clienteId).eq('mes', mes).maybeSingle()) as { id: string } | null
+  if (!f) return { faturaId: null, ajustes: [] }
+  type LinhaAjuste = Omit<AjusteFatura, 'criado_por'> & { autor: { nome: string } | null }
+  const aj = ok(await b.from('fatura_ajuste').select('id, valor, motivo, created_at, autor:usuario!fatura_ajuste_criado_por_fkey(nome)')
+    .eq('fatura_id', f.id).order('created_at').order('id')) as unknown as LinhaAjuste[]
+  return {
+    faturaId: f.id,
+    ajustes: aj.map((a) => ({ id: a.id, valor: Number(a.valor), motivo: a.motivo, created_at: a.created_at, criado_por: a.autor?.nome ?? null })),
+  }
+}
+
 /** Ajuste à mão na fatura do cliente no mês (cria a fatura se faltar); valor negativo = desconto. */
 export async function ajustarFatura(clienteId: string, mes: string, valor: number, motivo: string): Promise<void> {
   ok(await banco().rpc('ajustar_fatura', { p_cliente: clienteId, p_mes: mes, p_valor: valor, p_motivo: motivo }))

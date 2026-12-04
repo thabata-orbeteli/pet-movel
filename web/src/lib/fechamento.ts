@@ -133,3 +133,15 @@ export function filtrar(linhas: LinhaFatura[], f: Filtro): LinhaFatura[] {
     case 'bloqueadas': return linhas.filter((l) => l.bloqueada)
   }
 }
+
+/**
+ * Períodos para o saldo de antes (U09): os 24 meses anteriores ao mês atual ("dezembro de 2026") e os 5 anos
+ * anteriores inteiros ("ano de 2025"). O rótulo vira o motivo do ajuste: "Saldo de dezembro de 2026".
+ */
+export function periodosSaldo(mesAtual: string): { valor: string; rotulo: string }[] {
+  const meses = Array.from({ length: 24 }, (_, i) => somarMeses(mesAtual, -(i + 1)))
+    .map((m) => ({ valor: m.slice(0, 7), rotulo: rotuloMes(m) }))
+  const ano = Number(mesAtual.slice(0, 4))
+  const anos = Array.from({ length: 5 }, (_, i) => ano - 1 - i).map((a) => ({ valor: String(a), rotulo: `ano de ${a}` }))
+  return [...meses, ...anos]
+}
