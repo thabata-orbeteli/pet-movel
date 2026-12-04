@@ -1,6 +1,6 @@
 /** Contas da tela Relatórios (T77). */
 import { formatarReais } from './formatos'
-import type { LinhaPrestador, Relatorios } from '../dados/relatorios'
+import type { FluxoCaixa, LinhaPrestador, Relatorios } from '../dados/relatorios'
 import type { Aba } from './planilha'
 
 export type Variacao = { texto: string; sinal: 1 | 0 | -1 }
@@ -104,5 +104,25 @@ export function abasPrestadores(l: Relatorios['prestadores']): Aba[] {
       'Recados', 'Recados de problema'],
     linhas: l.map((p) => [p.nome, p.funcao, p.dias, p.atendimentos, p.pets, p.pets_por_dia, p.intervalo_min,
       p.espera_entregar_min, p.espera_buscar_min, p.tempo_servico_min, p.tempo_servico_n, p.tosas, p.recados, p.problemas]),
+  }]
+}
+
+/** Linhas do fluxo de caixa: [rótulo, valor com sinal] na ordem da tela e da planilha. */
+export function linhasFluxo(f: FluxoCaixa): [string, number][] {
+  return [
+    ['Recebido dos clientes (pela data do pagamento)', f.recebido],
+    ['Receitas avulsas', f.receitas_avulsas],
+    ['Despesas do mês', -f.despesas],
+    ['Gastos do caixa das vans', -f.gastos_caixa],
+    ['Prestadores pagos (pelo dia do "Pago")', -f.prestadores],
+    ['Vales', -f.vales],
+  ]
+}
+
+export function abasFluxo(f: FluxoCaixa): Aba[] {
+  return [{
+    nome: 'Fluxo de caixa', colunas: ['Item', 'Valor'],
+    linhas: [...linhasFluxo(f).map(([rot, v]) => [rot, { reais: v }]), ['Entradas', { reais: f.entradas }],
+      ['Saídas', { reais: -f.saidas }], ['Saldo do mês', { reais: f.saldo }]],
   }]
 }

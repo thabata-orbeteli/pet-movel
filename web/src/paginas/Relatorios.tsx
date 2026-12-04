@@ -7,7 +7,7 @@ import { inicioMes, rotuloMes, somarMeses } from '../lib/fechamento'
 import { formatarReais } from '../lib/formatos'
 import type { Aba } from '../lib/planilha'
 import {
-  abasClientes, abasNumeros, abasPrestadores, abasProcedimentos, abasResultado, minutos, ordenarPrestadores, variacao,
+  abasClientes, abasFluxo, abasNumeros, linhasFluxo, abasPrestadores, abasProcedimentos, abasResultado, minutos, ordenarPrestadores, variacao,
   type ColunaPrestador,
 } from '../lib/relatorios'
 import { hojeSP } from '../lib/van'
@@ -175,6 +175,32 @@ function Resultado({ r }: { r: Dados['resultado'] }) {
   )
 }
 
+function Fluxo({ f }: { f: Dados['fluxo'] }) {
+  const sinal = (v: number) => (v < 0 ? `− ${formatarReais(-v)}` : formatarReais(v))
+  return (
+    <>
+      <table className="w-full max-w-xl text-sm" aria-label="Fluxo de caixa">
+        <tbody>
+          {linhasFluxo(f).map(([rot, v]) => (
+            <tr key={rot} className="border-b border-borda">
+              <th scope="row" className="py-2 pr-3 text-left font-normal">{rot}</th>
+              <td className="py-2 text-right whitespace-nowrap">{v === 0 ? '—' : sinal(v)}</td>
+            </tr>
+          ))}
+          <tr className="font-bold">
+            <th scope="row" className="py-2 pr-3 text-left">Saldo do mês</th>
+            <td className={`py-2 text-right whitespace-nowrap ${f.saldo < 0 ? 'text-erro' : ''}`}>{sinal(f.saldo)}</td>
+          </tr>
+        </tbody>
+      </table>
+      <p className="text-sm text-suave">
+        Dinheiro que entrou e saiu no mês, pela data em que aconteceu. É diferente do resultado por van, que conta o que
+        foi faturado no mês (uma fatura de novembro paga em dezembro entra aqui em dezembro).
+      </p>
+    </>
+  )
+}
+
 const COLUNAS_PRESTADOR: [ColunaPrestador, string][] = [
   ['nome', 'Prestador'], ['dias', 'Dias'], ['pets', 'Pets'], ['pets_por_dia', 'Pets por dia'],
   ['intervalo_min', 'Intervalo entre finalizações'], ['espera_entregar_min', 'Espera para entregar'],
@@ -269,6 +295,9 @@ export default function Relatorios() {
           </Secao>
           <Secao titulo="Resultado por van" planilha={{ mes: rotuloMes(mes), abas: () => abasResultado(atual.resultado) }}>
             <Resultado r={atual.resultado} />
+          </Secao>
+          <Secao titulo="Fluxo de caixa" planilha={{ mes: rotuloMes(mes), abas: () => abasFluxo(atual.fluxo) }}>
+            <Fluxo f={atual.fluxo} />
           </Secao>
           <Secao titulo="Prestadores" planilha={{ mes: rotuloMes(mes), abas: () => abasPrestadores(atual.prestadores) }}>
             <Prestadores linhas={atual.prestadores} />

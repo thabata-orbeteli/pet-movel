@@ -49,6 +49,8 @@ function cheio(mes = '2026-12-01'): dados.Relatorios {
       vans: [{ ...linhaVan('Van 1', { atendimentos: 2, faturamento: 165, margem: 100, resultado: 80, rateio: 20 }), van_id: 'v1', ativa: true }],
       total: { ...linhaVan('', { atendimentos: 2, faturamento: 165, margem: 100, resultado: 80, rateio: 20 }) },
     },
+    fluxo: { mes, recebido: 1000, receitas_avulsas: 50, despesas: 300, gastos_caixa: 25, prestadores: 600, vales: 40,
+      entradas: 1050, saidas: 965, saldo: 85 },
     prestadores: [
       prest({ nome: 'Angela', dias: 2, atendimentos: 3, pets: 4, pets_por_dia: 2, tempo_servico_min: 55, tempo_servico_n: 2, tosas: 1, problemas: 1 }),
       prest({ nome: 'Rui', funcao: 'motorista', dias: 3, atendimentos: 3, pets: 6, pets_por_dia: 2 }),
@@ -117,6 +119,7 @@ describe('tela Relatórios (T77)', () => {
         condominios: [], maiores_faturas: [], esperam_entregar: [], esperam_buscar: [] },
       resultado: { mes: '2027-01-01', fechado: false, vales_sem_pagamento: 0, vans: [], total: linhaVan('', {}) },
       prestadores: [],
+      fluxo: { mes: '2027-01-01', recebido: 0, receitas_avulsas: 0, despesas: 0, gastos_caixa: 0, prestadores: 0, vales: 0, entradas: 0, saidas: 0, saldo: 0 },
     }
     d.carregarRelatorios.mockResolvedValue(vazio)
     abrir('/admin/relatorios?mes=2027-01')
@@ -131,7 +134,7 @@ describe('tela Relatórios (T77)', () => {
     const u = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
     abrir()
     await screen.findByRole('table', { name: 'Prestadores' })
-    expect(screen.getAllByRole('button', { name: /^Baixar planilha/ })).toHaveLength(5)
+    expect(screen.getAllByRole('button', { name: /^Baixar planilha/ })).toHaveLength(6)
     await u.click(screen.getByRole('button', { name: 'Baixar planilha: Relatório Prestadores' }))
     const [arquivo, abas] = vi.mocked(planilha.baixarPlanilha).mock.calls[0]
     expect(arquivo).toBe('Relatório Prestadores dezembro de 2026.xlsx')
@@ -141,6 +144,19 @@ describe('tela Relatórios (T77)', () => {
     expect(arq2).toBe('Relatório Números do mês dezembro de 2026.xlsx')
     expect(abas2[0].colunas).toEqual(['Número', 'dezembro', 'novembro', 'Diferença'])
     expect(abas2[0].linhas[0]).toEqual(['Faturamento', { reais: 235 }, { reais: 300 }, { reais: -65 }])
+  })
+
+  it('fluxo de caixa do mês com os números do banco e a planilha (R74)', async () => {
+    const u = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+    abrir()
+    const t = within(await screen.findByRole('table', { name: 'Fluxo de caixa' }))
+    expect(t.getByRole('row', { name: /Recebido dos clientes/ })).toHaveTextContent('R$ 1.000,00')
+    expect(t.getByRole('row', { name: /Prestadores pagos/ })).toHaveTextContent('− R$ 600,00')
+    expect(t.getByRole('row', { name: /Saldo do mês/ })).toHaveTextContent('R$ 85,00')
+    await u.click(screen.getByRole('button', { name: 'Baixar planilha: Relatório Fluxo de caixa' }))
+    const [arquivo, abas] = vi.mocked(planilha.baixarPlanilha).mock.calls[0]
+    expect(arquivo).toBe('Relatório Fluxo de caixa dezembro de 2026.xlsx')
+    expect(abas[0].linhas.at(-1)).toEqual(['Saldo do mês', { reais: 85 }])
   })
 
   it('erro do banco aparece em português', async () => {

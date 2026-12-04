@@ -84,23 +84,39 @@ export type LinhaPrestador = {
   problemas: number
 }
 
+/** Fluxo de caixa do mês (R56): dinheiro que entrou e saiu, separado do resultado (que segue pelo faturado). */
+export type FluxoCaixa = {
+  mes: string
+  recebido: number
+  receitas_avulsas: number
+  despesas: number
+  gastos_caixa: number
+  prestadores: number
+  vales: number
+  entradas: number
+  saidas: number
+  saldo: number
+}
+
 export type Relatorios = {
   geral: RelatorioGeral
   procedimentos: Procedimento[]
   clientes: RelatorioClientes
   resultado: ResultadoMes
   prestadores: LinhaPrestador[]
+  fluxo: FluxoCaixa
 }
 
 /** Todos os relatórios de um mês (`mes` = 'AAAA-MM-01'). Só o admin (o banco recusa a van). */
 export async function carregarRelatorios(mes: string): Promise<Relatorios> {
   const b = banco()
-  const [g, p, c, r, pr] = await Promise.all([
+  const [g, p, c, r, pr, fx] = await Promise.all([
     b.rpc('relatorio_geral', { p_mes: mes }),
     b.rpc('relatorio_procedimentos', { p_mes: mes }),
     b.rpc('relatorio_clientes', { p_mes: mes }),
     b.rpc('resultado_mes', { p_mes: mes }),
     b.rpc('relatorio_prestadores', { p_mes: mes }),
+    b.rpc('fluxo_caixa', { p_mes: mes }),
   ])
   return {
     geral: ok(g) as RelatorioGeral,
@@ -108,5 +124,6 @@ export async function carregarRelatorios(mes: string): Promise<Relatorios> {
     clientes: ok(c) as RelatorioClientes,
     resultado: ok(r) as ResultadoMes,
     prestadores: ok(pr) as LinhaPrestador[],
+    fluxo: ok(fx) as FluxoCaixa,
   }
 }
