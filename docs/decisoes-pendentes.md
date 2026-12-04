@@ -260,7 +260,7 @@ Escolhi:
 2. Dois vales no mesmo dia saem numa linha só, somados ("01/12: − R$ 80,00").
 3. Ajuste manual do Carlos: "Ajuste: − R$ 5,00 (motivo)"; saldo negativo trazido: "Saldo da semana de dd/mm: − R$ Z"; correção de semana paga: "Acerto da semana de dd/mm: ± R$ Z".
 4. O total não leva mais "(pago)"; a semana negativa continua com a linha "Ficou − R$ … desconto na próxima semana".
-5. Quem recebe por hora sai, por enquanto, com "Horas: 8h 00min = R$ …" no mesmo modelo, até a planilha do José Bispo (tarefa R69, bloqueada).
+5. Quem recebe por hora sai, por enquanto, com "Horas: 8h 00min = R$ …" no mesmo modelo. Thábata (04/12): o José Bispo recebe a imagem semanal da R69 (agora pendente).
 Se estiver errado: só `web/src/lib/extrato.ts`.
 Arquivos: web/src/lib/extrato.ts, web/src/lib/extrato.test.ts
 Situação: aguardando Thábata
