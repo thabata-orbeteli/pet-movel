@@ -116,7 +116,7 @@ export function ProvedorSessao({ children }: { children: ReactNode }) {
     const email = loginParaEmail(nome)
     if (!email) return 'Digite o nome de acesso.'
     const { data, error } = await supabase.auth.signInWithPassword({ email, password: senha })
-    if (error) return 'Nome ou senha não conferem.'
+    if (error) return mensagemLogin(error)
     const u = await buscarUsuario(data.user.id)
     if (!u) {
       await supabase.auth.signOut()
@@ -146,4 +146,17 @@ export function useSessao(): Estado {
   const c = useContext(Contexto)
   if (!c) throw new Error('useSessao fora do ProvedorSessao')
   return c
+}
+
+/**
+ * Mensagem do login: senha errada é uma coisa; não conseguir falar com o banco (sem internet, endereço ou chave do
+ * Supabase errados no site) é outra, e diz o motivo para quem for consertar.
+ */
+export function mensagemLogin(error: { code?: string; status?: number; message?: string }): string {
+  if (error.code === 'invalid_credentials' || /invalid login credentials/i.test(error.message ?? '')) {
+    return 'Nome ou senha não conferem.'
+  }
+  if (error.code === 'user_banned') return 'Este acesso está desativado.'
+  if (!error.status) return 'Sem conexão com o sistema. Confira a internet e tente de novo.'
+  return `Não foi possível entrar (erro ${error.status}${error.message ? `: ${error.message}` : ''}). Avise a Thábata.`
 }
