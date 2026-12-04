@@ -4,7 +4,7 @@ Cada decisão tomada sem você vem para cá. Nível **A** (estrutural ou bloquea
 
 Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. A próxima sessão aplica.
 
-Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-132.
+Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-133.
 
 ## Nível A
 
@@ -17,6 +17,14 @@ Arquivos: supabase/migrations/20261204000099_modo_teste_excluir.sql, supabase/te
 Situação: aguardando Thábata
 
 ## Nível B
+
+## D-133 · B · 2026-12-04 · U11 Relatório "Multas × motorista"
+Dúvida: o pedido não diz quando a multa conta como vencida, o que mostrar com dois motoristas no dia ou só parte da escala, nem a ordem.
+Escolhi: vencida = não paga e vencimento antes de hoje (no dia do vencimento ainda é "em aberto", embora o sino já avise). Dois motoristas na escala da van no dia: "Rui e Zeca"; profissional = todos os não motoristas ("Angela e José"). Cada coluna sem ninguém daquela função mostra "ninguém na escala" (escala só com motorista: profissional = "ninguém na escala"). Ordem pela data e hora da infração. A tela mostra "Paga em DD/MM/AAAA"; a planilha tem a coluna "Pago em". O arquivo sai como "Relatório Multas motorista <mês>.xlsx" (o "×" cai no nome do arquivo).
+Alternativa: contar o dia do vencimento como vencida; ordenar por van.
+Se estiver errado: troca de uma linha na função relatorio_multas (barato).
+Arquivos: supabase/migrations/20261204000102_relatorio_multas.sql, web/src/paginas/Relatorios.tsx, web/src/lib/relatorios.ts
+Situação: aguardando Thábata
 
 ## D-129 · B · 2026-12-04 · U15 Tela "Fase de testes"
 Dúvida: onde fica a tela e o que conta como "lançamento" no "Apagar todos os lançamentos".

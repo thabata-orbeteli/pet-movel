@@ -7,7 +7,7 @@ import { inicioMes, rotuloMes, somarMeses } from '../lib/fechamento'
 import { formatarReais } from '../lib/formatos'
 import type { Aba } from '../lib/planilha'
 import {
-  abasClientes, abasFluxo, abasNf, abasNumeros, linhasFluxo, abasPrestadores, abasProcedimentos, abasDuplas, nomeDupla, abasResultado, minutos, ordenarPrestadores, textoNf, variacao,
+  abasClientes, abasFluxo, abasNf, abasNumeros, linhasFluxo, abasPrestadores, abasProcedimentos, abasDuplas, nomeDupla, abasMultas, dataBr, dataHoraMulta, SITUACAO_MULTA, abasResultado, minutos, ordenarPrestadores, textoNf, variacao,
   type ColunaPrestador,
 } from '../lib/relatorios'
 import { somarDiasData as somarDias } from '../lib/pontoAdmin'
@@ -371,6 +371,44 @@ function NfDoMes({ n, mes }: { n: Dados['nf']; mes: string }) {
   )
 }
 
+function Multas({ linhas }: { linhas: Dados['multas'] }) {
+  if (linhas.length === 0) return <p className="text-suave">Nenhuma multa neste mês.</p>
+  return (
+    <>
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm" aria-label="Multas">
+          <thead>
+            <tr className="text-left border-b border-borda">
+              {['Data e hora', 'Van', 'Local', 'Descrição', 'Valor', 'Vencimento', 'Situação', 'Motorista', 'Profissional']
+                .map((t) => <th key={t} className="py-2 pr-2">{t}</th>)}
+            </tr>
+          </thead>
+          <tbody>
+            {linhas.map((m) => (
+              <tr key={m.id} className="border-b border-borda">
+                <th scope="row" className="py-2 pr-2 text-left whitespace-nowrap">{dataHoraMulta(m.data_hora)}</th>
+                <td className="py-2 pr-2">{m.van}</td>
+                <td className="py-2 pr-2">{m.local || '—'}</td>
+                <td className="py-2 pr-2">{m.descricao || '—'}</td>
+                <td className="py-2 pr-2 text-right whitespace-nowrap">{formatarReais(m.valor)}</td>
+                <td className="py-2 pr-2">{dataBr(m.vencimento)}</td>
+                <td className={`py-2 pr-2 ${m.situacao === 'vencida' ? 'text-erro font-semibold' : ''}`}>
+                  {SITUACAO_MULTA[m.situacao]}{m.pago_em ? ` em ${dataBr(m.pago_em)}` : ''}
+                </td>
+                <td className="py-2 pr-2 font-semibold">{m.motorista}</td>
+                <td className="py-2 pr-2">{m.profissional}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="text-sm text-suave">
+        Pela data da infração. Motorista e profissional = quem estava na escala daquela van naquele dia.
+      </p>
+    </>
+  )
+}
+
 export default function Relatorios() {
   const [params, setParams] = useSearchParams()
   const pedido = params.get('mes') ?? ''
@@ -415,6 +453,9 @@ export default function Relatorios() {
           </Secao>
           <Secao titulo="Duplas" planilha={{ mes: rotuloMes(mes), abas: () => abasDuplas(atual.duplas) }}>
             <Duplas linhas={atual.duplas} />
+          </Secao>
+          <Secao titulo="Multas × motorista" planilha={{ mes: rotuloMes(mes), abas: () => abasMultas(atual.multas) }}>
+            <Multas linhas={atual.multas} />
           </Secao>
           <Secao titulo="NF do mês" planilha={{ mes: rotuloMes(mes), abas: () => abasNf(atual.nf) }}>
             <NfDoMes n={atual.nf} mes={mes} />

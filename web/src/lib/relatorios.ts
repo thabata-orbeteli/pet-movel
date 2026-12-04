@@ -128,6 +128,31 @@ export function abasDuplas(l: Relatorios['duplas']): Aba[] {
   }]
 }
 
+export const SITUACAO_MULTA: Record<Relatorios['multas'][number]['situacao'], string> = {
+  paga: 'Paga', em_aberto: 'Em aberto', vencida: 'Vencida',
+}
+
+/** "10/11/2026 09:15" no horário de Brasília. */
+export function dataHoraMulta(iso: string): string {
+  return new Date(iso).toLocaleString('pt-BR', {
+    timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit',
+  }).replace(',', '')
+}
+
+/** "2026-12-20" → "20/12/2026". */
+export function dataBr(d: string | null): string {
+  return d ? d.split('-').reverse().join('/') : ''
+}
+
+export function abasMultas(l: Relatorios['multas']): Aba[] {
+  return [{
+    nome: 'Multas',
+    colunas: ['Data e hora', 'Van', 'Local', 'Descrição', 'Valor', 'Vencimento', 'Situação', 'Pago em', 'Motorista', 'Profissional'],
+    linhas: l.map((m) => [dataHoraMulta(m.data_hora), m.van, m.local ?? '', m.descricao ?? '', r$(m.valor), dataBr(m.vencimento),
+      SITUACAO_MULTA[m.situacao], dataBr(m.pago_em), m.motorista, m.profissional]),
+  }]
+}
+
 /** Linhas do fluxo de caixa: [rótulo, valor com sinal] na ordem da tela e da planilha. */
 export function linhasFluxo(f: FluxoCaixa): [string, number][] {
   return [

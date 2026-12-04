@@ -69,6 +69,13 @@ function cheio(mes = '2026-12-01'): dados.Relatorios {
       pets_por_dia: 2, intervalo_min: 60, espera_entregar_min: 10, espera_buscar_min: 30, tempo_servico_min: 55, tempo_servico_n: 2,
       tosas: 1, recados: 1, problemas: 1, avisos: 1, faturamento: 250, faturamento_por_dia: 125,
     }],
+    multas: [
+      { id: 'm1', data_hora: '2026-11-10T12:15:00Z', van_id: 'v1', van: 'Van 1', local: 'Av. Kennedy', descricao: 'Auto 1',
+        valor: 130.16, vencimento: '2026-11-25', pago_em: null, situacao: 'vencida', motorista: 'Rui', profissional: 'Angela' },
+      { id: 'm2', data_hora: '2026-11-12T11:00:00Z', van_id: 'v2', van: 'Van 2', local: null, descricao: null,
+        valor: 88.38, vencimento: '2026-11-20', pago_em: '2026-11-19', situacao: 'paga', motorista: 'ninguém na escala',
+        profissional: 'ninguém na escala' },
+    ],
   }
 }
 
@@ -109,7 +116,7 @@ describe('tela Relatórios (T77)', () => {
     expect(screen.getByLabelText('Frequências')).toHaveTextContent('2 · 0 · 0 · 1')
     expect(screen.getByText(/Por van: Van 1 2 · Van 2 1/)).toBeInTheDocument()
     expect(screen.getByText(/Margem da van = faturamento − despesas da van − prestadores\. Resultado = margem/)).toBeInTheDocument()
-    const van1 = within(screen.getByRole('row', { name: /Van 1/ }))
+    const van1 = within(within(screen.getByRole('table', { name: 'Resultado por van' })).getByRole('row', { name: /Van 1/ }))
     expect(van1.getByText('R$ 165,00')).toBeInTheDocument()
     expect(van1.getByText('R$ 80,00')).toBeInTheDocument()
   })
@@ -136,6 +143,26 @@ describe('tela Relatórios (T77)', () => {
     expect(linha).toHaveTextContent('R$ 125,00')
   })
 
+  it('multas × motorista: data em Brasília, situação e quem estava na escala (U11)', async () => {
+    const u = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+    abrir()
+    const t = within(await screen.findByRole('table', { name: 'Multas' }))
+    const m1 = t.getByRole('row', { name: /10\/11\/2026 09:15/ })
+    expect(m1).toHaveTextContent('Van 1')
+    expect(m1).toHaveTextContent('R$ 130,16')
+    expect(m1).toHaveTextContent('Vencida')
+    expect(m1).toHaveTextContent('Rui')
+    expect(m1).toHaveTextContent('Angela')
+    const m2 = t.getByRole('row', { name: /12\/11\/2026 08:00/ })
+    expect(m2).toHaveTextContent('Paga em 19/11/2026')
+    expect(m2).toHaveTextContent('ninguém na escala')
+    await u.click(screen.getByRole('button', { name: 'Baixar planilha: Relatório Multas × motorista' }))
+    const [arquivo, abas] = vi.mocked(planilha.baixarPlanilha).mock.calls[0]
+    expect(arquivo).toBe('Relatório Multas motorista dezembro de 2026.xlsx')
+    expect(abas[0].linhas[0]).toEqual(['10/11/2026 09:15', 'Van 1', 'Av. Kennedy', 'Auto 1', { reais: 130.16 }, '25/11/2026',
+      'Vencida', '', 'Rui', 'Angela'])
+  })
+
   it('mês sem dado mostra vazio, sem erro', async () => {
     const vazio: dados.Relatorios = {
       geral: { mes: '2027-01-01', atual: num('2027-01-01', {}), anterior: num('2026-12-01', {}) },
@@ -145,6 +172,7 @@ describe('tela Relatórios (T77)', () => {
       resultado: { mes: '2027-01-01', fechado: false, vans: [], total: linhaVan('', {}) },
       prestadores: [],
       duplas: [],
+      multas: [],
       nf: { mes: '2027-01-01', semanas: [], pessoas: [] },
       fluxo: { mes: '2027-01-01', recebido: 0, receitas_avulsas: 0, despesas: 0, gastos_caixa: 0, prestadores: 0, vales: 0, entradas: 0, saidas: 0, saldo: 0 },
     }
@@ -153,6 +181,7 @@ describe('tela Relatórios (T77)', () => {
     expect(await screen.findByText('Nenhum atendimento finalizado no mês.')).toBeInTheDocument()
     expect(d.carregarRelatorios).toHaveBeenCalledWith('2027-01-01')
     expect(screen.getAllByText('Ninguém na escala neste mês.')).toHaveLength(2)
+    expect(screen.getByText('Nenhuma multa neste mês.')).toBeInTheDocument()
     expect(screen.getByText('Nenhuma semana paga com sábado neste mês.')).toBeInTheDocument()
     expect(within(screen.getByRole('listitem', { name: 'Em aberto' })).getByText('—')).toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
@@ -162,7 +191,7 @@ describe('tela Relatórios (T77)', () => {
     const u = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
     abrir()
     await screen.findByRole('table', { name: 'Prestadores' })
-    expect(screen.getAllByRole('button', { name: /^Baixar planilha/ })).toHaveLength(8)
+    expect(screen.getAllByRole('button', { name: /^Baixar planilha/ })).toHaveLength(9)
     await u.click(screen.getByRole('button', { name: 'Baixar planilha: Relatório Prestadores' }))
     const [arquivo, abas] = vi.mocked(planilha.baixarPlanilha).mock.calls[0]
     expect(arquivo).toBe('Relatório Prestadores dezembro de 2026.xlsx')

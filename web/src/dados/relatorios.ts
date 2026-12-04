@@ -141,6 +141,25 @@ export type LinhaNf = {
 }
 export type NfMes = { mes: string; semanas: { semana: string; pagas: number }[]; pessoas: LinhaNf[] }
 
+/** Uma multa do mês (U11), pela data da infração, com quem estava na escala da van naquele dia. */
+export type LinhaMulta = {
+  id: string
+  /** data e hora da infração (ISO) */
+  data_hora: string
+  van_id: string
+  van: string
+  local: string | null
+  descricao: string | null
+  valor: number
+  vencimento: string
+  pago_em: string | null
+  situacao: 'paga' | 'em_aberto' | 'vencida'
+  /** nome(s) do motorista na escala, ou "ninguém na escala" */
+  motorista: string
+  /** os outros da escala (banhista/tosador), ou "ninguém na escala" */
+  profissional: string
+}
+
 export type Relatorios = {
   geral: RelatorioGeral
   procedimentos: Procedimento[]
@@ -148,6 +167,7 @@ export type Relatorios = {
   resultado: ResultadoMes
   prestadores: LinhaPrestador[]
   duplas: LinhaDupla[]
+  multas: LinhaMulta[]
   fluxo: FluxoCaixa
   nf: NfMes
 }
@@ -155,13 +175,14 @@ export type Relatorios = {
 /** Todos os relatórios de um mês (`mes` = 'AAAA-MM-01'). Só o admin (o banco recusa a van). */
 export async function carregarRelatorios(mes: string): Promise<Relatorios> {
   const b = banco()
-  const [g, p, c, r, pr, du, fx, nf] = await Promise.all([
+  const [g, p, c, r, pr, du, mu, fx, nf] = await Promise.all([
     b.rpc('relatorio_geral', { p_mes: mes }),
     b.rpc('relatorio_procedimentos', { p_mes: mes }),
     b.rpc('relatorio_clientes', { p_mes: mes }),
     b.rpc('resultado_mes', { p_mes: mes }),
     b.rpc('relatorio_prestadores', { p_mes: mes }),
     b.rpc('relatorio_duplas', { p_mes: mes }),
+    b.rpc('relatorio_multas', { p_mes: mes }),
     b.rpc('fluxo_caixa', { p_mes: mes }),
     b.rpc('nf_do_mes', { p_mes: mes }),
   ])
@@ -172,6 +193,7 @@ export async function carregarRelatorios(mes: string): Promise<Relatorios> {
     resultado: ok(r) as ResultadoMes,
     prestadores: ok(pr) as LinhaPrestador[],
     duplas: ok(du) as LinhaDupla[],
+    multas: ok(mu) as LinhaMulta[],
     fluxo: ok(fx) as FluxoCaixa,
     nf: ok(nf) as NfMes,
   }
