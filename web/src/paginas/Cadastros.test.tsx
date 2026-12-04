@@ -18,6 +18,8 @@ beforeEach(() => {
   m.criarFeriado.mockResolvedValue(undefined)
   m.lerMinutosAlerta.mockResolvedValue(10)
   m.salvarMinutosAlerta.mockResolvedValue(undefined)
+  m.lerEmpresa.mockResolvedValue({ chave_pix: '19780608000104', whatsapp: null, email: null, site: null, texto_lembrete: null })
+  m.salvarEmpresa.mockResolvedValue(undefined)
 })
 
 describe('Cadastros', () => {
@@ -109,5 +111,18 @@ describe('Cadastros · categorias de gasto (T67)', () => {
     expect(screen.queryByRole('button', { name: 'Desativar DAS' })).not.toBeInTheDocument()
     expect(screen.queryByRole('group', { name: 'Onde DAS aparece' })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Desativar Gasolina' })).toBeInTheDocument()
+  })
+
+  it('dados da empresa: muda o texto do lembrete e salva; vazio volta ao padrão (R80)', async () => {
+    const u = userEvent.setup()
+    render(<Cadastros />)
+    const sec = within(await screen.findByRole('region', { name: 'Empresa' }))
+    expect(await sec.findByDisplayValue('19780608000104')).toBeInTheDocument()
+    await u.type(sec.getByLabelText(/Texto do lembrete de amanhã/), 'Oi {{nome}, amanhã tem banho!')
+    await u.type(sec.getByLabelText('E-mail'), 'contato@petmovel.com.br')
+    await u.click(sec.getByRole('button', { name: 'Salvar dados da empresa' }))
+    expect(m.salvarEmpresa).toHaveBeenCalledWith({ chave_pix: '19780608000104', whatsapp: null, email: 'contato@petmovel.com.br',
+      site: null, texto_lembrete: 'Oi {nome}, amanhã tem banho!' })
+    expect(await sec.findByRole('status')).toHaveTextContent('Salvo.')
   })
 })

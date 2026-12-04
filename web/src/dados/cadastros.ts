@@ -101,3 +101,29 @@ export async function lerMinutosAlerta(): Promise<number> {
   const r = ok<{ minutos_espera_alerta: number } | null>(await banco().from('empresa').select('minutos_espera_alerta').limit(1).maybeSingle())
   return r?.minutos_espera_alerta ?? 10
 }
+
+// ---------------------------------------------------------------- dados da empresa (R80)
+export type DadosEmpresa = {
+  chave_pix: string | null
+  whatsapp: string | null
+  email: string | null
+  site: string | null
+  texto_lembrete: string | null
+}
+const CAMPOS_EMPRESA = 'chave_pix, whatsapp, email, site, texto_lembrete'
+
+export async function lerEmpresa(): Promise<DadosEmpresa | null> {
+  return ok<DadosEmpresa | null>(await banco().from('empresa').select(CAMPOS_EMPRESA).limit(1).maybeSingle())
+}
+
+/** Só o admin (a política do banco recusa a van). Vazio vira nulo (o lembrete volta ao texto padrão). */
+export async function salvarEmpresa(d: DadosEmpresa): Promise<void> {
+  const b = banco()
+  const atual = ok<{ id: string } | null>(await b.from('empresa').select('id').limit(1).maybeSingle())
+  if (!atual) throw new Error('Empresa não encontrada.')
+  const limpo = (v: string | null) => (v && v.trim() ? v.trim() : null)
+  ok(await b.from('empresa').update({
+    chave_pix: limpo(d.chave_pix), whatsapp: limpo(d.whatsapp), email: limpo(d.email), site: limpo(d.site),
+    texto_lembrete: limpo(d.texto_lembrete),
+  }).eq('id', atual.id))
+}

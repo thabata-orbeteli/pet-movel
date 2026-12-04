@@ -1,3 +1,4 @@
+import { TEXTO_PADRAO } from '../lib/lembretes'
 import { useState, type FormEvent } from 'react'
 import Botao from '../componentes/Botao'
 import { useCarregar } from '../componentes/Carregavel'
@@ -349,6 +350,60 @@ function SecaoAlerta() {
   )
 }
 
+// ---------------------------------------------------------------- dados da empresa (R80)
+function SecaoEmpresa() {
+  const { dados: atual, erro: erroCarga, recarregar } = useCarregar(dados.lerEmpresa)
+  const { erro, rodar } = useAcao(recarregar)
+  const [f, setF] = useState<dados.DadosEmpresa | null>(null)
+  const [salvo, setSalvo] = useState(false)
+  const v = f ?? atual ?? { chave_pix: null, whatsapp: null, email: null, site: null, texto_lembrete: null }
+  const muda = (k: keyof dados.DadosEmpresa) => (e: { target: { value: string } }) => {
+    setF({ ...v, [k]: e.target.value })
+    setSalvo(false)
+  }
+
+  async function salvar(e: FormEvent) {
+    e.preventDefault()
+    if (await rodar(() => dados.salvarEmpresa(v))) {
+      setF(null)
+      setSalvo(true)
+    }
+  }
+
+  const campo = (k: keyof dados.DadosEmpresa, rotulo: string, extra: { inputMode?: 'tel' | 'email' | 'url' } = {}) => (
+    <label className="flex flex-col gap-1">
+      <span className="font-semibold">{rotulo}</span>
+      <input className="campo" value={v[k] ?? ''} onChange={muda(k)} inputMode={extra.inputMode} />
+    </label>
+  )
+
+  return (
+    <section className={caixa} aria-labelledby="sec-empresa">
+      <h2 id="sec-empresa" className="text-2xl font-bold">Empresa</h2>
+      <form onSubmit={salvar} className="flex flex-col gap-3">
+        {campo('chave_pix', 'Chave Pix (vai na cobrança e na página da fatura)')}
+        {campo('whatsapp', 'WhatsApp da empresa', { inputMode: 'tel' })}
+        {campo('email', 'E-mail', { inputMode: 'email' })}
+        {campo('site', 'Site', { inputMode: 'url' })}
+        <label className="flex flex-col gap-1">
+          <span className="font-semibold">Texto do lembrete de amanhã</span>
+          <textarea className="campo min-h-32" value={v.texto_lembrete ?? ''} onChange={muda('texto_lembrete')}
+            placeholder={TEXTO_PADRAO} />
+          <span className="text-sm text-suave">
+            Vazio usa o texto padrão. Partes trocadas sozinhas: {'{nome}'}, {'{dia}'}, {'{data}'}, {'{serviço}'}, {'{do/da}'},
+            {' '}{'{pet(s)}'}, {'{início}'} e {'{fim}'}.
+          </span>
+        </label>
+        <div className="flex items-center gap-2">
+          <Botao type="submit">Salvar dados da empresa</Botao>
+          {salvo && <span role="status" className="text-sm font-semibold">Salvo.</span>}
+        </div>
+      </form>
+      {(erro || erroCarga) && <p role="alert" className="text-erro">{erro ?? erroCarga}</p>}
+    </section>
+  )
+}
+
 export default function Cadastros() {
   return (
     <main className="p-4 sm:p-6 flex flex-col gap-4 max-w-3xl w-full mx-auto">
@@ -357,6 +412,7 @@ export default function Cadastros() {
       <SecaoFeriados />
       <SecaoCategorias />
       <SecaoAlerta />
+      <SecaoEmpresa />
     </main>
   )
 }
