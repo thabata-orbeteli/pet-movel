@@ -186,7 +186,7 @@ Substituir a planilha de agenda, o papel do caixa, o Pet Control e as planilhas 
 - **Mudança de valor:** a diária nova vale a partir de uma data; semanas já pagas não mudam.
 - **Diárias:** saem da escala do dia, confirmada pela van. Se a van não confirmar, vale a escala do Carlos.
 - **Ponto de quem recebe por hora (José Bispo):** o ponto é do prestador e da data. O botão aparece no celular da van em que ele está na escala; se não estiver, dá para escolher o nome e o Carlos é avisado. Quatro toques: entrada, saí para o almoço, voltei, saída. Esqueceu o almoço: desconta 1 hora. Esqueceu a saída: dia pendente para o Carlos. O Carlos pode corrigir qualquer marcação, com registro.
-- **Semana de pagamento:** de segunda a sábado, paga no sábado. Trabalho num domingo conta na semana seguinte. "Semana em andamento" se atualiza sozinha: diárias + horas + comissões + extra − vales, com detalhe dia a dia.
+- **Semana de pagamento:** de segunda a sábado, paga no sábado. Trabalho num domingo conta na semana seguinte. "Semana em andamento" se atualiza sozinha: diárias + horas + comissões + extra − vales, com detalhe dia a dia; na semana do último sábado do mês entra também o G do mês (ver Comissões).
 - **Extra:** campo livre por pessoa na semana, com valor e motivo.
 - **Pago:** um tique por pessoa grava data, hora e quem pagou; também "Marcar todos como pagos". Semana paga fica congelada: correção posterior entra como ajuste na semana em aberto. Semana com total negativo (vales maiores que o ganho) é paga com R$ 0 e o negativo entra como desconto na semana seguinte da pessoa, com aviso ao Carlos.
 - **Extrato:** "Enviar extrato da semana a cada um" abre o WhatsApp de cada prestador com o resumo.
@@ -206,6 +206,7 @@ Substituir a planilha de agenda, o papel do caixa, o Pet Control e as planilhas 
 - **Valor gravado:** a comissão fica gravada no atendimento; o Carlos pode mudar a de um atendimento específico, com registro.
 - **Quem recebe:** como cada van tem uma só pessoa de banho e tosa, a comissão vai para ela, se tiver aquela comissão liberada. Se por exceção houver duas pessoas com a mesma comissão liberada, fica pendente para o Carlos decidir na tela da semana.
 - **G:** a equipe só marca ao finalizar que o cão era muito grande; não tem relação com o porte G da tabela de preços.
+- **G pago uma vez por mês:** o G não entra na semana em que foi feito. Acumula pelo "mês do G" (o mês do sábado da semana do atendimento: semana de 29/11 a 05/12 → dezembro; 27/12 a 02/01 → janeiro) e é pago na semana do **último sábado** desse mês, numa linha própria "G de {mês}: N × R$ X". As outras comissões continuam semanais. No regime de caixa, o G entra no mês em que é pago. Correção de G depois do pago vira acerto na semana em aberto, como as outras correções.
 - **Tosa higiênica:** não gera comissão (faz parte do banho).
 - **Motorista** não tem comissão.
 

@@ -50,6 +50,15 @@ describe('texto do extrato (T61)', () => {
     expect(seg).toContain('Saldo da semana de 29/11: − R$ 100,00\nCorreção da semana de 22/11: + R$ 5,00')
   })
 
+  it('G do mês na semana do último sábado (R65)', () => {
+    const t = textoExtrato(linhaExtrato({
+      nome: 'Angélica', comissoes: 5, comissoes_g: 20, g: { mes: '2026-12-01', quantidade: 2, valor: 20 }, total: 25,
+      dias: [dia('2026-12-21', { comissoes: 5 }), dia('2026-12-26', { comissoes_g: 20, qtd_g: 2 })],
+    }), '2026-12-20', '2026-12-26')
+    expect(t).toContain('Comissões: R$ 5,00\nG de dezembro: 2 × R$ 10,00 = R$ 20,00')
+    expect(t).toContain('sáb 26/12: G do mês R$ 20,00')
+  })
+
   it('sem nada na semana: sem linhas vazias', () => {
     const t = textoExtrato(linhaExtrato({ nome: 'Rubens' }), '2026-11-29', '2026-12-05')
     expect(t).toBe('Olá, Rubens! Extrato da semana de 29/11 a 05/12:\n\nTotal: R$ 0,00\n\nSTUDIO PET MÓVEL - Carlos')

@@ -13,7 +13,7 @@ import { formatarReais } from '../lib/formatos'
 import { formatarDuracao } from '../lib/ponto'
 import { somarDiasData } from '../lib/pontoAdmin'
 import { rotuloFuncao } from '../lib/prestadores'
-import { motivoNaoPagar, rotuloAjusteSemana, segundaDe, totalSemana, type LinhaSemana } from '../lib/semana'
+import { motivoNaoPagar, rotuloAjusteSemana, rotuloG, segundaDe, totalSemana, type LinhaSemana } from '../lib/semana'
 import { hojeSP } from '../lib/van'
 
 const DIAS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb']
@@ -284,6 +284,7 @@ function Linha({ l, semana, de, ate, pagoPor, comissoes, vales, banhoTosa, edita
   if (l.diarias || l.valor_diarias) partes.push(`${l.diarias} ${l.diarias === 1 ? 'diária' : 'diárias'} ${formatarReais(l.valor_diarias)}`)
   if (l.minutos || l.valor_horas) partes.push(`${formatarDuracao(l.minutos)} ${formatarReais(l.valor_horas)}`)
   if (l.comissoes) partes.push(`comissões ${formatarReais(l.comissoes)}`)
+  if (l.g) partes.push(rotuloG(l.g, formatarReais))
   if (l.extra) partes.push(`extra ${formatarReais(l.extra)}`)
   if (l.vales) partes.push(`vales − ${formatarReais(l.vales)}`)
 
@@ -378,6 +379,7 @@ function Linha({ l, semana, de, ate, pagoPor, comissoes, vales, banhoTosa, edita
             if (d.ponto_pendente) itens.push('ponto pendente (fora do total)')
             else if (d.minutos || d.valor_horas) itens.push(`${formatarDuracao(d.minutos)} ${formatarReais(d.valor_horas)}`)
             if (d.comissoes) itens.push(`comissões ${formatarReais(d.comissoes)}`)
+            if (d.comissoes_g) itens.push(`G do mês ${formatarReais(d.comissoes_g)}`)
             if (d.vales) itens.push(`vale − ${formatarReais(d.vales)}`)
             if (d.sem_valor) itens.push('sem valor cadastrado')
             if (d.van_avisou_diferenca) itens.push('van avisou diferença')
@@ -400,6 +402,7 @@ function Linha({ l, semana, de, ate, pagoPor, comissoes, vales, banhoTosa, edita
                   <span>
                     {descreverComissao(c)} · {c.valor === 0 ? 'sem comissão' : formatarReais(c.valor)}
                     {c.definida_pelo_carlos && <span className="text-suave"> (definida pelo Carlos)</span>}
+                    {c.g && <span className="text-suave"> (G: pago na semana do último sábado do mês)</span>}
                   </span>
                   {editando !== `comissao|${c.id}` && (
                     <Botao variante="secundario" className="text-sm" aria-label={`Mudar comissão ${c.tipo} de ${c.pet}`}

@@ -7,11 +7,18 @@ export type DiaSemana = {
   minutos: number
   valor_horas: number
   ponto_pendente: boolean
+  /** comissões semanais do dia (sem o G) */
   comissoes: number
+  /** G pago neste dia (o último sábado do mês do G; R65) */
+  comissoes_g?: number
+  qtd_g?: number
   vales: number
   sem_valor: boolean
   van_avisou_diferenca: boolean
 }
+
+/** G do mês pago na semana do último sábado (R65): mês (dia 1), quantos G com valor e o total */
+export type GMes = { mes: string; quantidade: number; valor: number }
 
 /** saldo: semana negativa paga com R$ 0 cujo negativo vem descontado aqui (R58) */
 export type AjusteSemana = { semana: string; valor: number; saldo?: number }
@@ -25,7 +32,11 @@ export type LinhaSemana = {
   valor_diarias: number
   minutos: number
   valor_horas: number
+  /** comissões semanais (sem o G) */
   comissoes: number
+  /** G do mês (só na semana do último sábado do mês; R65) */
+  comissoes_g?: number
+  g?: GMes | null
   vales: number
   base: number
   extra: number
@@ -60,13 +71,33 @@ export function segundaDe(data: string): string {
   return somarDiasData(data, dow === 0 ? 1 : 1 - dow)
 }
 
+/** Sábado em que o G de um atendimento é pago: o último sábado do mês do sábado da semana (R65), igual a `priv.pagamento_g`. */
+export function pagamentoG(data: string): string {
+  const sabado = somarDiasData(segundaDe(data), 5)
+  const [a, m] = sabado.split('-').map(Number)
+  const ultimo = new Date(Date.UTC(a, m, 0)) // último dia do mês
+  const volta = (ultimo.getUTCDay() + 1) % 7 // sábado = 6 → 0
+  return somarDiasData(ultimo.toISOString().slice(0, 10), -volta)
+}
+
 const centavos = (n: number) => Math.round(n * 100)
 
 /** Total da linha somado pelas partes (diárias + horas + comissões − vales + extra + ajustes), em reais. */
 export function somarLinha(l: LinhaSemana): number {
   if (l.saldo_seguinte) return 0 // semana negativa paga com R$ 0
-  return (centavos(l.valor_diarias) + centavos(l.valor_horas) + centavos(l.comissoes) - centavos(l.vales)
+  return (centavos(l.valor_diarias) + centavos(l.valor_horas) + centavos(l.comissoes) + centavos(l.comissoes_g ?? 0) - centavos(l.vales)
     + centavos(l.extra) + centavos(l.ajuste) + centavos(l.ajuste_auto)) / 100
+}
+
+const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro',
+  'novembro', 'dezembro']
+
+/** "G de dezembro: 2 × R$ 10,00 = R$ 20,00" (valores diferentes: "G de dezembro: 3 = R$ 25,00"). */
+export function rotuloG(g: GMes, reais: (v: number) => string): string {
+  const mes = MESES[Number(g.mes.slice(5, 7)) - 1]
+  const unit = g.quantidade > 0 ? Math.round((g.valor * 100) / g.quantidade) / 100 : 0
+  const igual = g.quantidade > 0 && Math.round(unit * 100) * g.quantidade === Math.round(g.valor * 100)
+  return igual ? `G de ${mes}: ${g.quantidade} × ${reais(unit)} = ${reais(g.valor)}` : `G de ${mes}: ${g.quantidade} = ${reais(g.valor)}`
 }
 
 /** Soma dos totais da semana (quanto sai no sábado). */

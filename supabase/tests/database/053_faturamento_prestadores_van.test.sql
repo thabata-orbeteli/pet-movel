@@ -105,7 +105,7 @@ select emp, '2026-12-03', van3, 'f1000000-0000-0000-0000-000000000002', 'tosador
 insert into atendimento (id, empresa_id, data, van_id, cliente_id, situacao, hora_finalizado)
 select 'a1000000-0000-0000-0000-000000000008', emp, '2026-12-02', van2, 'c1000000-0000-0000-0000-000000000001', 'finalizado', now() from _v;
 insert into comissao (empresa_id, atendimento_id, pet_id, tipo_comissao_id, prestador_id, valor)
-select emp, a, 'be000000-0000-0000-0000-000000000001', (select id from tipo_comissao order by nome limit 1),
+select emp, a, 'be000000-0000-0000-0000-000000000001', (select id from tipo_comissao where not marcada_pela_equipe order by nome limit 1),
        'f1000000-0000-0000-0000-000000000002', v
 from _v, (values ('a1000000-0000-0000-0000-000000000001'::uuid, 10::numeric), ('a1000000-0000-0000-0000-000000000008', 20)) x(a, v);
 insert into vale (empresa_id, prestador_id, data, valor, origem, van_id)
@@ -126,7 +126,7 @@ select pg_temp.pagar(3, '2026-12-07', jsonb_build_object('total', 210.50,
 select pg_temp.pagar(1, '2026-11-30', jsonb_build_object('total', 0, 'dias', '[]'::jsonb));
 insert into comissao (empresa_id, atendimento_id, pet_id, tipo_comissao_id, prestador_id, valor)
 select emp, 'a1000000-0000-0000-0000-000000000001', 'be000000-0000-0000-0000-000000000001',
-       (select id from tipo_comissao order by nome offset 1 limit 1), 'f1000000-0000-0000-0000-000000000001', 25 from _v;
+       (select id from tipo_comissao where not marcada_pela_equipe order by nome offset 1 limit 1), 'f1000000-0000-0000-0000-000000000001', 25 from _v;
 select pg_temp.pagar(1, '2026-12-07', jsonb_build_object('total', 25, 'ajuste_auto', 25,
   'ajuste_semanas', jsonb_build_array(jsonb_build_object('semana', '2026-11-30', 'valor', 25)), 'dias', '[]'::jsonb));
 -- Tosador: semana de 13/12 a 19/12 com extra, mas não paga → fora

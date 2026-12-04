@@ -48,11 +48,11 @@ const resumo = (pessoas: LinhaSemana[]): ResumoSemana => ({
 
 const pendente: dados.ComissaoSemana = {
   id: 'c1', valor: 25, pendente: true, definida_pelo_carlos: false, prestador_id: null, data: '2026-12-02',
-  cliente: 'Ana Souza', van: 'Van 2', pet: 'Thor', tipo: 'Tosa da raça',
+  cliente: 'Ana Souza', van: 'Van 2', pet: 'Thor', tipo: 'Tosa da raça', g: false,
 }
 const daAngelica: dados.ComissaoSemana = {
   id: 'c2', valor: 40, pendente: false, definida_pelo_carlos: false, prestador_id: 'a', data: '2026-11-30',
-  cliente: 'Bia Lima', van: 'Van 1', pet: 'Mel', tipo: 'Hidratação',
+  cliente: 'Bia Lima', van: 'Van 1', pet: 'Mel', tipo: 'Hidratação', g: false,
 }
 const banhoTosa: dados.PessoaBanhoTosa[] = [
   { id: 'a', nome: 'Angélica', funcao: 'banhista', ativo: true },
@@ -126,6 +126,19 @@ describe('tela Pagamento semanal (T59)', () => {
     expect(a.getByText('Extra: ficou até mais tarde')).toBeInTheDocument()
     expect(a.getByText('Correção da semana paga de 22/11: + R$ 10,00')).toBeInTheDocument()
     expect(a.getByText('Van avisou diferença na escala')).toBeInTheDocument()
+  })
+
+  it('G do mês numa linha própria na semana do último sábado (R65)', async () => {
+    d.carregarSemana.mockResolvedValue(dadosSemana([linha({
+      prestador_id: 'a', nome: 'Angélica', comissoes: 5, comissoes_g: 20, g: { mes: '2026-12-01', quantidade: 2, valor: 20 },
+      total: 25, base: 25,
+    })], [{ ...daAngelica, tipo: 'G', g: true }]))
+    const u = userEvent.setup()
+    abrir()
+    const a = within(await screen.findByRole('listitem', { name: 'Angélica' }))
+    expect(a.getByText('comissões R$ 5,00 · G de dezembro: 2 × R$ 10,00 = R$ 20,00')).toBeInTheDocument()
+    await u.click(a.getByRole('button', { name: 'Dia a dia' }))
+    expect(a.getByText('(G: pago na semana do último sábado do mês)')).toBeInTheDocument()
   })
 
   it('detalhe dia a dia', async () => {

@@ -6,6 +6,18 @@ Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. 
 
 ## Nível A
 
+## D-103 · A · 2026-12-03 · R65 Comissão G paga uma vez por mês
+Dúvida: detalhes que a regra do G mensal não diz.
+Escolhi:
+1. **Quem é "G":** toda comissão de tipo "marcada pela equipe ao finalizar" (hoje só o G). Se o Carlos criar outro tipo marcado pela equipe, ele também passa a ser pago no último sábado do mês.
+2. **Dia a dia:** o G do mês aparece no sábado de pagamento ("G do mês R$ 20,00"), não no dia do atendimento. A linha da pessoa mostra "G de dezembro: 2 × R$ 10,00 = R$ 20,00"; com valores diferentes, "G de dezembro: 3 = R$ 25,00". N conta só os G com valor (G "sem comissão" fica fora da contagem).
+3. **G pendente** (duas pessoas ou ninguém na escala) aparece nos pendentes da semana do atendimento e também na semana do último sábado, para o Carlos decidir antes de pagar o G. Resolvido depois do pago, vira acerto na semana em aberto.
+4. **Transição:** a regra vale para todo G, inclusive de semanas antigas. Se alguma semana já tivesse sido paga pela regra antiga (com G dentro), ela ganharia um acerto de − G e o G voltaria no último sábado (líquido zero, mas a pessoa veria um desconto). Como o sistema ainda não foi publicado, não fiz corte por data. Publicar a migration 0072 antes do primeiro "Pago" real.
+Alternativa: identificar o G pelo nome "G"; mostrar o G no dia do atendimento com aviso "pago no fim do mês"; cortar a regra a partir da semana de 29/11.
+Se estiver errado: migration nova em `priv.dias_semana` / `priv.partes_dias`; o front lê `comissoes_g` e `g`.
+Arquivos: supabase/migrations/20261203000072_g_mensal.sql, supabase/tests/database/069_g_mensal.test.sql, web/src/lib/semana.ts, web/src/lib/extrato.ts, web/src/dados/semana.ts, web/src/paginas/PagamentoSemanal.tsx, docs/requisitos.md
+Situação: aguardando Thábata
+
 ## D-100 · A · 2026-12-03 · R63 Vales do resultado congelados no "Pago"
 Dúvida: como contar o vale no custo de prestadores quando ele é apagado ou lançado depois da semana paga (D-099.7).
 Escolhi: no "Pago", a semana guarda os vales dela por van e, para cada semana paga anterior da pessoa (últimos 6 meses), a mudança de vales desde o pago (vales de agora − congelados − o que outras semanas já levaram), por van. O resultado soma só esses números guardados: apagar o vale depois do pago conta uma vez só; vale atrasado entra uma vez, no mês da semana que descontou; trocar a escala ou apagar o vale não muda a van de um mês já apurado. Se o total de vales da semana antiga não mudou, não se leva só troca de van. O resultado devolve à parte "vales de semanas encerradas e ainda não pagas" (pelo mês do sábado) para a tela avisar; eles só entram no resultado quando a semana é paga.

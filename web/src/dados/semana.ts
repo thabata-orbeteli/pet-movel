@@ -1,6 +1,6 @@
 import { mensagemErro } from '../lib/erros'
 import { somarDiasData } from '../lib/pontoAdmin'
-import type { ResumoSemana } from '../lib/semana'
+import { pagamentoG, type ResumoSemana } from '../lib/semana'
 import { supabase } from '../lib/supabase'
 
 function banco() {
@@ -23,6 +23,8 @@ export type ComissaoSemana = {
   van: string
   pet: string
   tipo: string
+  /** G: pago uma vez por mês, na semana do último sábado (R65) */
+  g: boolean
 }
 export type ValeSemana = { id: string; prestador_id: string; data: string; valor: number; origem: 'caixa' | 'carlos'; obs: string | null }
 export type PessoaBanhoTosa = { id: string; nome: string; funcao: 'banhista' | 'tosador'; ativo: boolean }
@@ -31,7 +33,7 @@ export type DadosSemana = {
   resumo: ResumoSemana
   /** prestador → nome de quem marcou o pago */
   pagoPor: Record<string, string>
-  /** comissões dos atendimentos finalizados da semana (pendentes e de cada pessoa) */
+  /** comissões dos atendimentos finalizados da semana (pendentes e de cada pessoa) e, na semana do último sábado, os G do mês */
   comissoes: ComissaoSemana[]
   /** vales que valem (não apagados) da semana */
   vales: ValeSemana[]
@@ -41,9 +43,9 @@ export type DadosSemana = {
   ativos: { id: string; nome: string }[]
 }
 
-type LinhaComissao = Omit<ComissaoSemana, 'data' | 'cliente' | 'van' | 'pet' | 'tipo'> & {
+type LinhaComissao = Omit<ComissaoSemana, 'data' | 'cliente' | 'van' | 'pet' | 'tipo' | 'g'> & {
   pet: { nome: string } | null
-  tipo: { nome: string } | null
+  tipo: { nome: string; marcada_pela_equipe: boolean } | null
   atendimento: { data: string; cliente: { nome: string } | null; van: { nome: string } | null }
 }
 
@@ -62,8 +64,9 @@ export async function carregarSemana(semana: string): Promise<DadosSemana> {
     b.from('semana_pagamento').select('prestador_id, pagador:usuario!semana_pagamento_pago_por_fkey(nome)')
       .eq('semana', semana).not('pago_em', 'is', null),
     b.from('comissao')
-      .select('id, valor, pendente, definida_pelo_carlos, prestador_id, pet!comissao_pet_id_fkey(nome), tipo:tipo_comissao!comissao_tipo_comissao_id_fkey(nome), atendimento!comissao_atendimento_id_fkey!inner(data, situacao, cliente!atendimento_cliente_id_fkey(nome), van!atendimento_van_id_fkey(nome))')
-      .eq('atendimento.situacao', 'finalizado').gte('atendimento.data', de).lte('atendimento.data', ate),
+      .select('id, valor, pendente, definida_pelo_carlos, prestador_id, pet!comissao_pet_id_fkey(nome), tipo:tipo_comissao!comissao_tipo_comissao_id_fkey(nome, marcada_pela_equipe), atendimento!comissao_atendimento_id_fkey!inner(data, situacao, cliente!atendimento_cliente_id_fkey(nome), van!atendimento_van_id_fkey(nome))')
+      // desde 6 semanas antes: os G do mês (pagos no último sábado; R65)
+      .eq('atendimento.situacao', 'finalizado').gte('atendimento.data', somarDiasData(de, -42)).lte('atendimento.data', ate),
     b.from('vale').select('id, prestador_id, data, valor, origem, obs').is('apagado_em', null)
       .gte('data', de).lte('data', ate).order('data'),
     b.from('prestador').select('id, nome, funcao, ativo').order('nome').order('id'),
@@ -74,7 +77,9 @@ export async function carregarSemana(semana: string): Promise<DadosSemana> {
     id: c.id, valor: Number(c.valor), pendente: c.pendente, definida_pelo_carlos: c.definida_pelo_carlos,
     prestador_id: c.prestador_id, data: c.atendimento.data, cliente: c.atendimento.cliente?.nome ?? '—',
     van: c.atendimento.van?.nome ?? '—', pet: c.pet?.nome ?? '—', tipo: c.tipo?.nome ?? '—',
-  })).sort((a, b2) => a.data.localeCompare(b2.data) || a.cliente.localeCompare(b2.cliente))
+    g: c.tipo?.marcada_pela_equipe ?? false,
+  })).filter((c) => (c.data >= de && c.data <= ate) || (c.g && pagamentoG(c.data) >= de && pagamentoG(c.data) <= ate))
+    .sort((a, b2) => a.data.localeCompare(b2.data) || a.cliente.localeCompare(b2.cliente))
   const vales = (ok(vl) as ValeSemana[]).map((v) => ({ ...v, valor: Number(v.valor) }))
   const prestadores = ok(pr) as (Omit<PessoaBanhoTosa, 'funcao'> & { funcao: PessoaBanhoTosa['funcao'] | 'motorista' })[]
   return {

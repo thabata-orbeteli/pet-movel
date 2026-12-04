@@ -3,7 +3,7 @@ import { primeiroNome } from './cobranca'
 import { formatarReais } from './formatos'
 import { formatarDuracao } from './ponto'
 import { somarDiasData } from './pontoAdmin'
-import { rotuloAjusteSemana, type LinhaSemana } from './semana'
+import { rotuloAjusteSemana, rotuloG, type LinhaSemana } from './semana'
 
 const DIAS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb']
 const ddmm = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`
@@ -20,6 +20,7 @@ export function textoExtrato(l: LinhaSemana, de: string, ate: string): string {
   if (l.diarias || l.valor_diarias) resumo.push(`Diárias: ${l.diarias} = ${reais(l.valor_diarias)}`)
   if (l.minutos || l.valor_horas) resumo.push(`Horas: ${formatarDuracao(l.minutos)} = ${reais(l.valor_horas)}`)
   if (l.comissoes) resumo.push(`Comissões: ${reais(l.comissoes)}`)
+  if (l.g) resumo.push(rotuloG(l.g, reais))
   if (l.extra) resumo.push(`Extra: ${reais(l.extra)}${l.motivo_extra ? ` (${l.motivo_extra})` : ''}`)
   if (l.ajuste) resumo.push(`Ajuste: ${sinal(l.ajuste)}${l.motivo_ajuste ? ` (${l.motivo_ajuste})` : ''}`)
   for (const a of l.ajuste_semanas) {
@@ -34,6 +35,7 @@ export function textoExtrato(l: LinhaSemana, de: string, ate: string): string {
     if (d.ponto_pendente) itens.push('ponto em conferência')
     else if (d.minutos || d.valor_horas) itens.push(`${formatarDuracao(d.minutos)} ${reais(d.valor_horas)}`)
     if (d.comissoes) itens.push(`comissões ${reais(d.comissoes)}`)
+    if (d.comissoes_g) itens.push(`G do mês ${reais(d.comissoes_g)}`)
     if (d.vales) itens.push(`vale − ${reais(d.vales)}`)
     return itens.length ? `${dia(d.data)}: ${itens.join(' · ')}` : ''
   }).filter(Boolean)
