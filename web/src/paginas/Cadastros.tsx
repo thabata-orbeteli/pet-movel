@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react'
 import Botao from '../componentes/Botao'
 import { useCarregar } from '../componentes/Carregavel'
 import ListaBusca from '../componentes/ListaBusca'
+import MultasVan from '../componentes/MultasVan'
 import { AtalhoFaseTestes } from './FaseTestes'
 import * as dados from '../dados/cadastros'
 import type { CategoriaGasto, UsoCategoria, Van } from '../dados/cadastros'
@@ -38,17 +39,21 @@ function SecaoVans() {
   const [editando, setEditando] = useState<Partial<Van> | null>(null)
   const [nome, setNome] = useState('')
   const [placa, setPlaca] = useState('')
+  const [licenciamento, setLicenciamento] = useState('')
+  const [multasDe, setMultasDe] = useState<string | null>(null)
 
   function abrir(v: Partial<Van>) {
     setEditando(v)
     setNome(v.nome ?? '')
     setPlaca(v.placa ?? '')
+    setLicenciamento(v.vencimento_licenciamento ?? '')
   }
   async function salvar(e: FormEvent) {
     e.preventDefault()
     if (!nome.trim()) return
     const p = placa.trim() || null
-    const feito = await rodar(() => (editando?.id ? dados.editarVan(editando.id, nome.trim(), p) : dados.criarVan(nome.trim(), p)))
+    const l = licenciamento || null
+    const feito = await rodar(() => (editando?.id ? dados.editarVan(editando.id, nome.trim(), p, l) : dados.criarVan(nome.trim(), p, l)))
     if (feito) setEditando(null)
   }
 
@@ -59,7 +64,7 @@ function SecaoVans() {
         <Botao variante="secundario" onClick={() => abrir({})}>+ Van</Botao>
       </div>
       {editando && (
-        <form onSubmit={salvar} aria-label="Van" className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] items-end bg-fundo rounded-xl p-3">
+        <form onSubmit={salvar} aria-label="Van" className="grid gap-3 sm:grid-cols-[1fr_1fr_1fr_auto] items-end bg-fundo rounded-xl p-3">
           <label className="flex flex-col gap-1 font-semibold">
             Nome da van
             <input className="campo" value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Van 1" required />
@@ -67,6 +72,10 @@ function SecaoVans() {
           <label className="flex flex-col gap-1 font-semibold">
             Placa
             <input className="campo" value={placa} onChange={(e) => setPlaca(e.target.value.toUpperCase())} />
+          </label>
+          <label className="flex flex-col gap-1 font-semibold">
+            Vencimento do licenciamento
+            <input type="date" className="campo" value={licenciamento} onChange={(e) => setLicenciamento(e.target.value)} />
           </label>
           <div className="flex gap-2">
             <Botao type="submit">Salvar</Botao>
@@ -77,20 +86,26 @@ function SecaoVans() {
       {(erro || erroCarga) && <p role="alert" className="text-erro">{erro ?? erroCarga}</p>}
       <ul className="divide-y divide-borda">
         {(vans ?? []).map((v) => (
-          <li key={v.id} className="py-2 flex flex-wrap items-center justify-between gap-2">
-            <span className={v.ativa ? '' : 'text-suave'}>
-              <span className="font-semibold">{v.nome}</span>
-              <span className="block text-sm text-suave">
-                {v.placa ?? 'sem placa'}{!v.ativa && ' · desativada'}
+          <li key={v.id} className="py-2 flex flex-col gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className={v.ativa ? '' : 'text-suave'}>
+                <span className="font-semibold">{v.nome}</span>
+                <span className="block text-sm text-suave">
+                  {v.placa ?? 'sem placa'}{!v.ativa && ' · desativada'}
+                  {' · '}{v.vencimento_licenciamento ? `licenciamento vence ${formatarData(v.vencimento_licenciamento)}` : 'sem vencimento do licenciamento'}
+                </span>
               </span>
-            </span>
-            <span className="flex gap-2">
-              <Botao variante="secundario" onClick={() => abrir(v)} aria-label={`Editar ${v.nome}`}>Editar</Botao>
-              <Botao variante="secundario" onClick={() => rodar(() => dados.ativarVan(v.id, !v.ativa))}
-                aria-label={`${v.ativa ? 'Desativar' : 'Reativar'} ${v.nome}`}>
-                {v.ativa ? 'Desativar' : 'Reativar'}
-              </Botao>
-            </span>
+              <span className="flex flex-wrap gap-2">
+                <Botao variante="secundario" aria-expanded={multasDe === v.id}
+                  onClick={() => setMultasDe(multasDe === v.id ? null : v.id)} aria-label={`Multas da ${v.nome}`}>Multas</Botao>
+                <Botao variante="secundario" onClick={() => abrir(v)} aria-label={`Editar ${v.nome}`}>Editar</Botao>
+                <Botao variante="secundario" onClick={() => rodar(() => dados.ativarVan(v.id, !v.ativa))}
+                  aria-label={`${v.ativa ? 'Desativar' : 'Reativar'} ${v.nome}`}>
+                  {v.ativa ? 'Desativar' : 'Reativar'}
+                </Botao>
+              </span>
+            </div>
+            {multasDe === v.id && <MultasVan vanId={v.id} vanNome={v.nome} />}
           </li>
         ))}
         {vans && vans.length === 0 && <li className="py-2 text-suave">Nenhuma van cadastrada.</li>}

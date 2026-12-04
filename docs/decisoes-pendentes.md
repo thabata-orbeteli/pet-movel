@@ -4,7 +4,7 @@ Cada decisão tomada sem você vem para cá. Nível **A** (estrutural ou bloquea
 
 Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. A próxima sessão aplica.
 
-Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-129.
+Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-131.
 
 ## Nível A
 
@@ -24,6 +24,22 @@ Escolhi: tela própria (/admin/fase-de-testes) com atalho no fim de Cadastros (n
 Alternativa: item no menu; agenda fixa também como lançamento.
 Se estiver errado: mudar a coluna lancamento em priv.modo_teste_tipo (uma linha de migration).
 Arquivos: web/src/paginas/FaseTestes.tsx, web/src/dados/faseTestes.ts, web/src/paginas/Cadastros.tsx
+Situação: aguardando Thábata
+
+## D-130 · B · 2026-12-04 · U10 Avisos de licenciamento e multas
+Dúvida: como gerar os avisos sem duplicar e o que fazer com marco que já passou quando o vencimento é cadastrado tarde.
+Escolhi: função gerar_avisos_vans(), chamada pelo sino do Planejamento ao abrir e todo dia às 8h05 pelo pg_cron (se houver). Um aviso por marco (licenciamento: 30 e 7 dias antes; multa não paga: 7 dias antes e no dia), guardado no banco com índice único. Marco atrasado não gera os anteriores: cadastrou a 5 dias do vencimento, nasce só o de 7 dias; vencido também avisa ("venceu em …"). Renovou o licenciamento (data nova): os marcos voltam a valer para a nova data. Multa marcada como paga tira os avisos dela do sino; "Desmarcar paga" não traz de volta os avisos que já nasceram. Van desativada não recebe aviso de licenciamento.
+Alternativa: gerar os marcos atrasados também; ou um aviso por dia até pagar.
+Se estiver errado: mudar a função priv.gerar_avisos_vans numa migration nova (barato).
+Arquivos: supabase/migrations/20261204000100_multas_licenciamento.sql, supabase/tests/database/088_multas_licenciamento.test.sql, web/src/paginas/Planejamento.tsx
+Situação: aguardando Thábata
+
+## D-131 · B · 2026-12-04 · U10 Tela das multas
+Dúvida: onde ficam as multas e o que dá para fazer com elas.
+Escolhi: em Cadastros → Vans, botão "Multas" em cada van abre a lista (mais recentes primeiro) com "+ Multa", "Marcar como paga" (paga hoje), "Desmarcar paga" e "Ver foto". O vencimento do licenciamento fica no formulário da van e aparece na linha dela. Foto do auto opcional, reduzida como a do cupom, no bucket privado "multas" (só o administrador grava e lê). Sem editar nem apagar multa por enquanto (na fase de testes, a tela "Fase de testes" apaga; a multa é lançamento).
+Alternativa: tela própria "Multas" no menu; editar multa.
+Se estiver errado: componente web/src/componentes/MultasVan.tsx (barato).
+Arquivos: web/src/componentes/MultasVan.tsx, web/src/paginas/Cadastros.tsx, web/src/dados/cadastros.ts
 Situação: aguardando Thábata
 
 ## Resolvidas

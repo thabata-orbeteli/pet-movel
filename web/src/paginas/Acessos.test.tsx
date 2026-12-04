@@ -15,7 +15,7 @@ beforeEach(() => {
     { id: 'a2', login: 'dev', nome: 'Thábata', perfil: 'admin', van_id: null, ativo: true },
     { id: 'u1', login: 'VAN 01', nome: 'Van 1', perfil: 'van', van_id: 'v1', ativo: true },
   ])
-  m.listarVans.mockResolvedValue([{ id: 'v1', nome: 'Van 1', placa: null, ativa: true }])
+  m.listarVans.mockResolvedValue([{ id: 'v1', nome: 'Van 1', placa: null, ativa: true, vencimento_licenciamento: null }])
 })
 
 describe('Acessos', () => {

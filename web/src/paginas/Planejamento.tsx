@@ -12,7 +12,7 @@ import EditarDia from '../componentes/EditarDia'
 import ListaBusca from '../componentes/ListaBusca'
 import ValoresAtendimento, { EtiquetasValor } from '../componentes/ValoresAtendimento'
 import {
-  assinarDia, carregarDia, conferirAtendimento, finalizarPeloCarlos, listarAvisos, marcarAvisoVisto, marcarNaoAtendido, moverAtendimento, mudarSituacao,
+  assinarDia, carregarDia, conferirAtendimento, finalizarPeloCarlos, gerarAvisosVans, listarAvisos, marcarAvisoVisto, marcarNaoAtendido, moverAtendimento, mudarSituacao,
   projetarAgenda, salvarEscala, type AvisoBanco, type Dia,
 } from '../dados/planejamento'
 import { carregarValores } from '../dados/valores'
@@ -270,6 +270,13 @@ function Sino({ versao }: { versao: unknown }) {
     listarAvisos().then((l) => { setAvisos(l ?? []); setErro(null) }, (e: Error) => setErro(e.message))
   }, [])
   useEffect(() => { carregar() }, [carregar, versao])
+  // Ao abrir: avisos de licenciamento e multas das vans (U10); nascendo algum, recarrega
+  useEffect(() => {
+    Promise.resolve(gerarAvisosVans()).then(
+      (n) => { if (n) carregar() },
+      (e: unknown) => console.error('gerar_avisos_vans falhou', e),
+    )
+  }, [carregar])
   async function visto(id: string) {
     try {
       await marcarAvisoVisto(id)

@@ -190,6 +190,11 @@ export function assinarDia(data: string, aoMudar: () => void, atrasoMs = 400): (
 
 export type AvisoBanco = { id: string; tipo: string; texto: string; data: string | null; created_at: string }
 
+/** Licenciamento e multas das vans: cria os avisos dos marcos já alcançados (não duplica). */
+export async function gerarAvisosVans(): Promise<number> {
+  return ok<number>(await banco().rpc('gerar_avisos_vans'))
+}
+
 /** Avisos ainda não vistos (conflitos, escala diferente, sem preço…), mais novos primeiro. */
 export async function listarAvisos(): Promise<AvisoBanco[]> {
   return ok<AvisoBanco[]>(await banco().from('aviso').select('id, tipo, texto, data, created_at')

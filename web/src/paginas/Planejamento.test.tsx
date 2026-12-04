@@ -66,6 +66,7 @@ beforeEach(() => {
   m.mudarSituacao.mockResolvedValue()
   m.salvarEscala.mockResolvedValue()
   m.listarAvisos.mockResolvedValue([])
+  m.gerarAvisosVans.mockResolvedValue(0)
   mv.carregarValores.mockResolvedValue(new Map())
 })
 

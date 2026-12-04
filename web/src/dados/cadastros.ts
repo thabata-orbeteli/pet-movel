@@ -12,16 +12,56 @@ function ok<T>(r: { data: T | null; error: { code?: string; message?: string } |
 }
 
 // ---------------------------------------------------------------- vans
-export type Van = { id: string; nome: string; placa: string | null; ativa: boolean }
+export type Van = { id: string; nome: string; placa: string | null; ativa: boolean; vencimento_licenciamento: string | null }
 
 export const listarVans = async () =>
-  ok<Van[]>(await banco().from('van').select('id, nome, placa, ativa').order('nome'))
-export const criarVan = async (nome: string, placa: string | null) =>
-  void ok(await banco().from('van').insert({ nome, placa }))
-export const editarVan = async (id: string, nome: string, placa: string | null) =>
-  void ok(await banco().from('van').update({ nome, placa }).eq('id', id))
+  ok<Van[]>(await banco().from('van').select('id, nome, placa, ativa, vencimento_licenciamento').order('nome'))
+export const criarVan = async (nome: string, placa: string | null, vencimentoLicenciamento: string | null = null) =>
+  void ok(await banco().from('van').insert({ nome, placa, vencimento_licenciamento: vencimentoLicenciamento }))
+export const editarVan = async (id: string, nome: string, placa: string | null, vencimentoLicenciamento: string | null = null) =>
+  void ok(await banco().from('van').update({ nome, placa, vencimento_licenciamento: vencimentoLicenciamento }).eq('id', id))
 export const ativarVan = async (id: string, ativa: boolean) =>
   void ok(await banco().from('van').update({ ativa }).eq('id', id))
+
+// ---------------------------------------------------------------- multas das vans (só o administrador)
+export type Multa = {
+  id: string; van_id: string; data_hora: string; local: string | null; descricao: string | null; valor: number
+  vencimento: string; pago_em: string | null; observacao: string | null; foto: string | null
+}
+export type MultaForm = Omit<Multa, 'id' | 'pago_em' | 'foto'>
+
+export const listarMultas = async (vanId: string) =>
+  ok<Multa[]>(await banco().from('multa_van')
+    .select('id, van_id, data_hora, local, descricao, valor, vencimento, pago_em, observacao, foto')
+    .eq('van_id', vanId).order('data_hora', { ascending: false }))
+
+/** Grava a multa; com foto, sobe antes para o bucket "multas" (pasta da empresa). */
+export async function criarMulta(f: MultaForm, foto: Blob | null, empresaId: string | null): Promise<void> {
+  const id = crypto.randomUUID()
+  let caminho: string | null = null
+  if (foto && empresaId) {
+    caminho = `${empresaId}/${id}.jpg`
+    const r = await banco().storage.from('multas').upload(caminho, foto, { contentType: 'image/jpeg' })
+    if (r.error) throw new Error('Não foi possível enviar a foto do auto.')
+  }
+  ok(await banco().from('multa_van').insert({ ...f, id, foto: caminho }))
+}
+export const marcarMultaPaga = async (id: string, pagoEm: string) =>
+  void ok(await banco().from('multa_van').update({ pago_em: pagoEm }).eq('id', id))
+export const desmarcarMultaPaga = async (id: string) =>
+  void ok(await banco().from('multa_van').update({ pago_em: null }).eq('id', id))
+
+/** Empresa do administrador logado (pasta das fotos). */
+export async function lerEmpresaId(): Promise<string | null> {
+  return (ok<{ id: string } | null>(await banco().from('empresa').select('id').maybeSingle()))?.id ?? null
+}
+
+/** Link temporário (1 hora) para ver a foto do auto. */
+export async function linkFotoMulta(caminho: string): Promise<string> {
+  const r = await banco().storage.from('multas').createSignedUrl(caminho, 3600)
+  if (r.error || !r.data) throw new Error('Não foi possível abrir a foto.')
+  return r.data.signedUrl
+}
 
 // ---------------------------------------------------------------- feriados
 export const listarFeriados = async (ano: number) =>

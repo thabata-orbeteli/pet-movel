@@ -89,6 +89,7 @@ Substituir a planilha de agenda, o papel do caixa, o Pet Control e as planilhas 
 - **Confirmação da escala:** ao abrir o dia, a van confirma quem está nela com um toque. Se for diferente, o Carlos é avisado e ajusta.
 - **Atendimento avulso:** pode ser incluído no planejamento.
 - **Acompanhamento ao vivo:** no planejamento, cada atendimento mostra o andamento (a caminho, no local, iniciado, finalizado, entregue). O card fica vermelho e piscando quando a equipe toca "Avisar o Carlos" ou quando uma espera passa do tempo definido pelo Carlos (padrão: 10 minutos): "No local" sem "Iniciado" (cliente não trouxe o pet) ou "Finalizado" sem "Entregue" (cliente não veio buscar). O alerta some quando a van toca qualquer botão do próximo atendimento.
+- **Licenciamento e multas das vans** (U10, D-130/D-131): cada van tem o vencimento do licenciamento; as multas (data e hora da infração, local, descrição ou auto, valor, vencimento, pago em, observação, foto opcional do auto) ficam em Cadastros → Vans → "Multas", com "Marcar como paga". Avisos no sino, um por marco, sem duplicar: licenciamento 30 e 7 dias antes; multa não paga 7 dias antes e no dia do vencimento (marco atrasado não gera os anteriores; paga sai do sino). Só o administrador vê multas; a van não.
 - **Lembretes de amanhã:** abre o WhatsApp do contato principal de agenda de cada cliente, um por vez, com o texto pronto. Envio manual.
 
 > Boa tarde, {nome}! Amanhã, {dia} ({data}), o Studio Pet Móvel vai até você para o {serviço} {do/da} {pet(s)}, entre {início} e {fim}. Se precisar remarcar, é só responder aqui.
@@ -325,7 +326,8 @@ Todas as tabelas levam `empresa_id`, preenchido sozinho a partir do usuário log
 | Entidade | Principais campos |
 | --- | --- |
 | empresa | dados da empresa, chave Pix, textos padrão, minutos de espera para o alerta (padrão 10) |
-| van | nome, placa, ativa |
+| van | nome, placa, ativa, vencimento do licenciamento |
+| multa_van | van, data e hora da infração, local, descrição/auto, valor, vencimento, pago em, observação, foto |
 | usuario | login, perfil (administrador ou van), van |
 | feriado | data, nome, abrangência (nacional, estadual, municipal), cidade |
 | condominio | nome, CEP, rua, número, bairro, cidade |

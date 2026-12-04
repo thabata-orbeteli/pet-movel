@@ -10,7 +10,7 @@ const m = vi.mocked(dados)
 
 beforeEach(() => {
   vi.resetAllMocks()
-  m.listarVans.mockResolvedValue([{ id: 'v1', nome: 'Van 1', placa: 'ABC1D23', ativa: true }])
+  m.listarVans.mockResolvedValue([{ id: 'v1', nome: 'Van 1', placa: 'ABC1D23', ativa: true, vencimento_licenciamento: '2027-03-15' }])
   m.listarFeriados.mockResolvedValue([
     { id: 'f1', data: '2026-12-25', nome: 'Natal', abrangencia: 'nacional', cidade: null },
     { id: 'f0', data: '2026-01-26', nome: 'Aniversário de Santo André', abrangencia: 'municipal', cidade: 'Santo André' },
@@ -125,5 +125,55 @@ describe('Cadastros · categorias de gasto (T67)', () => {
     expect(m.salvarEmpresa).toHaveBeenCalledWith({ chave_pix: '19780608000104', whatsapp: null, email: 'contato@petmovel.com.br',
       site: null, texto_lembrete: 'Oi {nome}, amanhã tem banho!' })
     expect(await sec.findByRole('status')).toHaveTextContent('Salvo.')
+  })
+})
+
+describe('Cadastros · licenciamento e multas das vans (U10)', () => {
+  it('mostra o vencimento do licenciamento e grava ao editar', async () => {
+    const u = userEvent.setup()
+    m.editarVan.mockResolvedValue(undefined)
+    render(<Cadastros />)
+    expect(await screen.findByText(/licenciamento vence 15\/03\/2027/)).toBeInTheDocument()
+    await u.click(screen.getByRole('button', { name: 'Editar Van 1' }))
+    const form = screen.getByRole('form', { name: 'Van' })
+    const campo = within(form).getByLabelText('Vencimento do licenciamento')
+    expect(campo).toHaveValue('2027-03-15')
+    await u.clear(campo)
+    await u.type(campo, '2027-04-10')
+    await u.click(within(form).getByRole('button', { name: 'Salvar' }))
+    await waitFor(() => expect(m.editarVan).toHaveBeenCalledWith('v1', 'Van 1', 'ABC1D23', '2027-04-10'))
+  })
+
+  it('lista as multas da van, cadastra uma nova e marca como paga', async () => {
+    const u = userEvent.setup()
+    m.listarMultas.mockResolvedValue([
+      { id: 'm1', van_id: 'v1', data_hora: '2026-11-20T13:30:00Z', local: 'Av. Goiás', descricao: 'Auto 123', valor: 130.16,
+        vencimento: '2099-01-10', pago_em: null, observacao: null, foto: null },
+      { id: 'm2', van_id: 'v1', data_hora: '2026-10-02T12:00:00Z', local: 'Rua B', descricao: null, valor: 88.38,
+        vencimento: '2026-10-30', pago_em: '2026-10-25', observacao: null, foto: null },
+    ])
+    m.criarMulta.mockResolvedValue(undefined)
+    m.marcarMultaPaga.mockResolvedValue(undefined)
+    render(<Cadastros />)
+    await u.click(await screen.findByRole('button', { name: 'Multas da Van 1' }))
+    const regiao = screen.getByRole('region', { name: 'Multas da Van 1' })
+    expect(await within(regiao).findByText('20/11/2026 10:30 · R$ 130,16')).toBeInTheDocument()
+    expect(within(regiao).getByText('Vence em 10/01/2099')).toBeInTheDocument()
+    expect(within(regiao).getByText('Paga em 25/10/2026')).toBeInTheDocument()
+
+    await u.click(within(regiao).getByRole('button', { name: 'Marcar como paga' }))
+    await waitFor(() => expect(m.marcarMultaPaga).toHaveBeenCalledWith('m1', expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/)))
+
+    await u.click(within(regiao).getByRole('button', { name: '+ Multa' }))
+    const form = within(regiao).getByRole('form', { name: 'Multa' })
+    await u.type(within(form).getByLabelText('Data e hora da infração'), '2026-12-01T09:15')
+    await u.type(within(form).getByLabelText('Local'), 'Rua das Flores')
+    await u.type(within(form).getByLabelText('Valor'), '195,23')
+    await u.type(within(form).getByLabelText('Vencimento'), '2027-01-05')
+    await u.click(within(form).getByRole('button', { name: 'Salvar multa' }))
+    await waitFor(() => expect(m.criarMulta).toHaveBeenCalledWith({
+      van_id: 'v1', data_hora: '2026-12-01T09:15:00-03:00', local: 'Rua das Flores', descricao: null, valor: 195.23,
+      vencimento: '2027-01-05', observacao: null,
+    }, null, null))
   })
 })
