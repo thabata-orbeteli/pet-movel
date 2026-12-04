@@ -5,7 +5,7 @@ O app abre no celular da van, já logado. Não mostra preço, comissão nem tele
 ## Começo do dia
 
 1. Confira **quem está na van** no alto. Se estiver diferente, toque **Está diferente** e escolha quem veio: o Carlos é avisado.
-2. José Bispo: na aba **Ponto**, toque **Entrada** ao chegar, **Saí para o almoço**, **Voltei** e **Saída**.
+2. José Bispo: na aba **Ponto**, toque **Entrada** ao chegar, **Saí para o almoço**, **Voltei** e **Saída**. A aba só aparece na van em que ele está na escala do dia; se ele veio e a aba não aparece, avise o Carlos para pôr ele na escala.
 
 ## Em cada cliente
 

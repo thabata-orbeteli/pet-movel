@@ -1,6 +1,9 @@
-import { NavLink, Navigate, Outlet } from 'react-router'
+import { useEffect, useState } from 'react'
+import { NavLink, Navigate, Outlet, useLocation } from 'react-router'
 import { useSessao } from '../auth/sessao'
 import RespostasVan from '../componentes/RespostasVan'
+import { carregarPonto, mostrarAbaPonto } from '../dados/ponto'
+import { useHoje } from '../lib/useHoje'
 import type { Perfil } from '../lib/login'
 import { rotaInicial } from '../lib/login'
 
@@ -73,14 +76,32 @@ const MENU_ADMIN: [string, string][] = [
   ['/admin/acessos', 'Acessos'],
 ]
 
+/** Se a aba Ponto aparece: confere a escala de hoje ao abrir, ao trocar de aba e quando o dia vira. */
+function useAbaPonto(): boolean {
+  const hoje = useHoje()
+  const { pathname } = useLocation()
+  const [mostrar, setMostrar] = useState(false)
+  useEffect(() => {
+    let vivo = true
+    carregarPonto(hoje).then(
+      (d) => { if (vivo) setMostrar(mostrarAbaPonto(d, false)) },
+      () => { if (vivo) setMostrar(mostrarAbaPonto(null, true)) },
+    )
+    return () => { vivo = false }
+  }, [hoje, pathname])
+  return mostrar
+}
+
 export function LayoutVan() {
   const { usuario } = useSessao()
+  const abaPonto = useAbaPonto()
+  const abas = [['/van', 'Hoje'], ['/van/caixa', 'Caixa'], ...(abaPonto ? [['/van/ponto', 'Ponto']] : [])]
   return (
     <div className="min-h-dvh bg-fundo text-escuro flex flex-col">
       <header className="bg-escuro text-white px-4 py-2 flex items-center justify-between gap-2">
         <p className="font-titulo font-bold text-xl uppercase tracking-wide text-amarelo">{usuario?.nome}</p>
         <nav aria-label="App da van" className="flex gap-1">
-          {[['/van', 'Hoje'], ['/van/caixa', 'Caixa'], ['/van/ponto', 'Ponto']].map(([para, rotulo]) => (
+          {abas.map(([para, rotulo]) => (
             <NavLink key={para} to={para} end
               className={({ isActive }) => `min-h-11 px-3 inline-flex items-center rounded-lg font-bold no-underline ${isActive ? 'bg-amarelo text-escuro' : 'text-white'}`}>
               {rotulo}

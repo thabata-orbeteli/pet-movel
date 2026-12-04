@@ -41,7 +41,7 @@ describe('caixa e ponto sem sinal (R34)', () => {
   it('ponto: sem sinal usa as pessoas guardadas', async () => {
     await carregarPonto('2026-12-03')
     falhar = true
-    expect(await carregarPonto('2026-12-04')).toEqual({ pessoas: [{ id: 'b', nome: 'José Bispo', na_escala: true }], hoje: {}, semSinal: true })
+    expect(await carregarPonto('2026-12-04')).toEqual({ pessoas: [{ id: 'b', nome: 'José Bispo', na_escala: true }], hoje: {}, semSinal: true, antigo: true })
   })
 
   it('nada guardado e sem sinal: erro', async () => {

@@ -4,7 +4,22 @@ import type { PontoDia } from '../lib/ponto'
 import { supabase } from '../lib/supabase'
 
 export type PessoaPonto = { id: string; nome: string; na_escala: boolean }
-export type DadosPonto = { pessoas: PessoaPonto[]; hoje: Record<string, PontoDia>; semSinal?: boolean }
+export type DadosPonto = {
+  pessoas: PessoaPonto[]; hoje: Record<string, PontoDia>; semSinal?: boolean
+  /** Sem sinal e sem nada guardado de hoje: as pessoas vêm de outro dia e "na_escala" pode estar velho. */
+  antigo?: boolean
+}
+
+/**
+ * A aba Ponto só aparece quando alguém que recebe por hora está na escala desta van hoje (Thábata 04/12).
+ * Sem saber a escala de hoje (sem sinal e nada guardado do dia), mostra, para não impedir a marcação.
+ */
+export function mostrarAbaPonto(d: DadosPonto | null, falhou: boolean): boolean {
+  if (falhou) return true
+  if (!d) return false
+  if (d.antigo) return d.pessoas.length > 0
+  return d.pessoas.some((p) => p.na_escala)
+}
 
 /**
  * Quem marca ponto nesta van e as marcações de hoje (só horas, nenhum valor).
@@ -23,7 +38,7 @@ export async function carregarPonto(data: string): Promise<DadosPonto> {
       const doDia = await lerLista<DadosPonto>(`ponto:${data}`)
       if (doDia) return { ...doDia.dados, semSinal: true }
       const pessoas = await lerLista<PessoaPonto[]>('ponto:pessoas')
-      if (pessoas) return { pessoas: pessoas.dados, hoje: {}, semSinal: true }
+      if (pessoas) return { pessoas: pessoas.dados, hoje: {}, semSinal: true, antigo: true }
     } catch { /* sem IndexedDB */ }
     throw e
   }
