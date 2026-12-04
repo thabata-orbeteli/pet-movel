@@ -369,6 +369,7 @@ export function corteListas(agora: Date): string {
  * Na mesma hora apaga as listas de dias antigos (nomes, endereços e recados não ficam no celular).
  */
 export async function guardarLista(chave: string, dados: unknown, fabrica: IDBFactory = indexedDB, agora = new Date()): Promise<void> {
+  if (listasBloqueadas) return // saiu: carga que estava em voo não devolve a lista ao celular (R81)
   const corte = corteListas(agora)
   const db = await abrir(fabrica)
   try {
@@ -397,6 +398,27 @@ export async function lerLista<T>(chave: string, fabrica: IDBFactory = indexedDB
   const db = await abrir(fabrica)
   try {
     return (await pedido<{ dados: T; guardadaEm: string } | undefined>(db, LOJA_LISTAS, 'readonly', (s) => s.get(chave))) ?? null
+  } finally {
+    db.close()
+  }
+}
+
+/**
+ * Apaga do celular as listas guardadas (nomes, endereços, recados) ao sair ou quando o acesso é recusado (LGPD, R81).
+ * As ações ainda não enviadas ficam: nada da equipe é apagado sem ela descartar (D-036).
+ */
+let listasBloqueadas = false
+/** Acesso confirmado de novo (login): as listas voltam a ser guardadas. */
+export function liberarListas(): void {
+  listasBloqueadas = false
+}
+
+export async function apagarListas(fabrica: IDBFactory | undefined = typeof indexedDB === 'undefined' ? undefined : indexedDB): Promise<void> {
+  listasBloqueadas = true
+  if (!fabrica) return
+  const db = await abrir(fabrica)
+  try {
+    await pedido(db, LOJA_LISTAS, 'readwrite', (s) => s.clear())
   } finally {
     db.close()
   }

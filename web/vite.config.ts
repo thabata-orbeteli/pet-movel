@@ -26,6 +26,8 @@ export default defineConfig({
           { src: 'pwa-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
+      // as fontes também ficam guardadas: o app abre com a letra certa sem sinal (R81)
+      workbox: { globPatterns: ['**/*.{js,css,html,woff2,svg,png}'] },
     }),
   ],
   test: {

@@ -151,6 +151,14 @@ Situação: aguardando Thábata
 
 ## Nível B
 
+## D-116 · B · 2026-12-04 · R81 Dados no celular ao sair e fontes
+Escolhi:
+1. Ao **sair**, ou quando o banco responde que o acesso não existe (van desativada, senha trocada), o celular apaga as listas guardadas (nomes, endereços, recados, caixa, ponto e os avisos que a equipe ainda não confirmou com "Ok" — o Carlos já recebeu esses avisos pelo banco). As ações ainda não enviadas ficam (D-036). Sem sinal nada é apagado.
+2. "Sair" tira a sessão do celular na hora, mesmo sem sinal.
+3. As fontes (Barlow Condensed e Source Sans 3) vêm do próprio site, não do Google, e ficam guardadas no celular.
+Se estiver errado: só `web/src/auth/sessao.tsx` e `web/src/lib/fila.ts`.
+Situação: aguardando Thábata
+
 ## D-113 · B · 2026-12-04 · T80 Restauração do backup
 Dúvida: como restaurar num projeto Supabase novo sem abrir permissões.
 Escolhi:

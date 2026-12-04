@@ -1,6 +1,6 @@
 import { IDBFactory } from 'fake-indexeddb'
 import { describe, expect, it, vi } from 'vitest'
-import { Fila, armazemIndexedDB, armazemMemoria, chaveContato, enviarComCupom, erroDefinitivo, espera, guardarLista, lerLista,
+import { Fila, apagarListas, liberarListas, armazemIndexedDB, armazemMemoria, chaveContato, enviarComCupom, erroDefinitivo, espera, guardarLista, lerLista,
   type Armazem, type RespostaBanco } from './fila'
 
 /** Banco falso idempotente pelo p_id; `falhas` simula sem sinal nas próximas N chamadas. */
@@ -375,5 +375,23 @@ describe('listas antigas saem do celular (R43)', () => {
     expect(await lerLista('lista:v1:2026-12-02', f)).not.toBeNull()
     expect(await lerLista('lista:v1:2026-12-03', f)).not.toBeNull()
     expect(await lerLista('ponto:pessoas', f)).not.toBeNull()
+  })
+})
+
+describe('sair apaga as listas do celular (R81)', () => {
+  it('apaga as listas guardadas e mantém as ações ainda não enviadas', async () => {
+    const f = new IDBFactory()
+    await guardarLista('lista:v1:2026-12-03', { nome: 'Ana', rua: 'Rua A' }, f, new Date('2026-12-03T15:00:00Z'))
+    const arm = armazemIndexedDB(f)
+    await arm.gravar({ id: 'x1', funcao: 'registrar_evento', args: {}, hora: '2026-12-03T15:00:00Z', seq: 1, tentativas: 0, proximaEm: 0, situacao: 'pendente' } as never)
+    await apagarListas(f)
+    expect(await lerLista('lista:v1:2026-12-03', f)).toBeNull()
+    expect((await arm.todas()).map((a) => a.id)).toEqual(['x1'])
+    // carga que chega depois de sair não volta para o celular; depois de entrar de novo, volta a guardar
+    await guardarLista('lista:v1:2026-12-03', { nome: 'Ana' }, f, new Date('2026-12-03T15:00:00Z'))
+    expect(await lerLista('lista:v1:2026-12-03', f)).toBeNull()
+    liberarListas()
+    await guardarLista('lista:v1:2026-12-03', { nome: 'Ana' }, f, new Date('2026-12-03T15:00:00Z'))
+    expect(await lerLista('lista:v1:2026-12-03', f)).not.toBeNull()
   })
 })

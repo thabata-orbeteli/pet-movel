@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import type { Session } from '@supabase/supabase-js'
+import { apagarListas, liberarListas } from '../lib/fila'
 import { supabase } from '../lib/supabase'
 import { loginParaEmail, type Perfil } from '../lib/login'
 
@@ -14,6 +15,18 @@ type Estado = {
 }
 
 const Contexto = createContext<Estado | null>(null)
+
+/** `recusado`: o banco respondeu e não há acesso ativo (diferente de falha de rede, quando nada é apagado) */
+async function buscarAcesso(id: string): Promise<{ usuario: Usuario | null; recusado: boolean }> {
+  if (!supabase) return { usuario: null, recusado: false }
+  const { data, error } = await supabase
+    .from('usuario')
+    .select('id, nome, login, perfil, van_id, empresa_id')
+    .eq('id', id)
+    .eq('ativo', true)
+    .maybeSingle()
+  return { usuario: (data as Usuario | null) ?? null, recusado: !error && !data }
+}
 
 async function buscarUsuario(id: string): Promise<Usuario | null> {
   if (!supabase) return null
@@ -33,11 +46,17 @@ export function ProvedorSessao({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!supabase) return
-    const { data } = supabase.auth.onAuthStateChange((_evento, nova) => {
+    const { data } = supabase.auth.onAuthStateChange((evento, nova) => {
       setSessao(nova)
       // Fora do callback, para não travar o cliente do Supabase
       setTimeout(async () => {
-        setUsuario(nova ? await buscarUsuario(nova.user.id) : null)
+        // Saiu de fato (SIGNED_OUT: sair, senha trocada, renovação recusada) ou o banco respondeu que o acesso não
+        // existe: as listas guardadas saem do celular (R81). Sem sinal com o token vencido, o supabase-js manda
+        // INITIAL_SESSION sem sessão mas a mantém guardada: nada é apagado (a lista do dia é para isso).
+        const a = nova ? await buscarAcesso(nova.user.id) : { usuario: null, recusado: evento === 'SIGNED_OUT' }
+        if (a.recusado) await apagarListas().catch(() => undefined)
+        else if (a.usuario) liberarListas()
+        setUsuario(a.usuario)
         setCarregando(false)
       }, 0)
     })
@@ -60,7 +79,9 @@ export function ProvedorSessao({ children }: { children: ReactNode }) {
   }
 
   async function sair() {
-    await supabase?.auth.signOut()
+    // 'local' tira a sessão do celular antes de qualquer rede: sem sinal também desloga
+    await supabase?.auth.signOut({ scope: 'local' })
+    await apagarListas().catch(() => undefined)
     setUsuario(null)
   }
 
