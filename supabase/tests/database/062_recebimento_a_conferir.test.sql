@@ -79,7 +79,11 @@ select is(saldo_em_aberto('c1000000-0000-0000-0000-000000000004'), null, 'com re
 reset role;
 update pagamento set conferido_em = now(), conferido_por = 'a0000000-0000-0000-0000-000000000001'
 where movimento_caixa_id = 'ee000000-0000-0000-0000-000000000002';
+-- R86: no dia 1º, "ontem" é do mês anterior; a van só vê o em aberto depois que o Carlos gera aquelas faturas (D-088)
 set local role authenticated;
+set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000001","session_id":"e0000000-0000-0000-0000-000000000001"}';
+select gerar_faturas(date_trunc('month', priv.hoje() - 1)::date) where extract(day from priv.hoje()) = 1;
+set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000002","session_id":"e0000000-0000-0000-0000-000000000002"}';
 select isnt(saldo_em_aberto('c1000000-0000-0000-0000-000000000004'), null, 'depois de conferido, volta a ver');
 
 reset role;
