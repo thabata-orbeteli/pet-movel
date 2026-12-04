@@ -118,6 +118,19 @@ Situação: aguardando Thábata
 
 ## Nível B
 
+## D-109 · B · 2026-12-03 · T76 Relatório de prestadores
+Dúvida: como contar os números de cada prestador.
+Escolhi:
+1. Pela escala do dia: cada pessoa (inclusive motorista) fica com os atendimentos finalizados da van e dia em que estava na escala, até a referência (fim do mês ou hoje).
+2. **Pets** um por pet e atendimento; **pets por dia** = pets ÷ dias na escala (uma casa decimal).
+3. **Intervalo entre finalizações:** média dos minutos entre um "Finalizado" e o anterior da mesma van e dia.
+4. **Esperas** (entregar e buscar) e **tempo de serviço** em minutos, só nos atendimentos com os dois toques; o tempo de serviço mostra "em N de M" (N com "Iniciado", M atendimentos). Motorista sem tempo de serviço.
+5. **Tosas** = serviços feitos chamados "Tosa da raça", "Trimming" ou "Stripping" (pelo nome do cadastro). **Recados** = atendimentos com recado da equipe; **problemas** = recados marcados como problema (os dois aparecem).
+6. Sem valores de diária, hora ou comissão na resposta.
+Se estiver errado: só `public.relatorio_prestadores`.
+Arquivos: supabase/migrations/20261203000076_relatorio_prestadores.sql, supabase/tests/database/073_relatorio_prestadores.test.sql
+Situação: aguardando Thábata
+
 ## D-108 · B · 2026-12-03 · T75 Relatório de clientes
 Dúvida: como contar cada lista do relatório de clientes.
 Escolhi:
