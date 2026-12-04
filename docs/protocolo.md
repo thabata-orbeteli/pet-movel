@@ -13,6 +13,14 @@ Sessões agendadas trabalham sozinhas. A Thábata revisa depois, uma vez por dia
 
 Se a tarefa não puder ser concluída: deixe o que funciona commitado, volte a tarefa para `pendente` com uma nota do que falta, ou marque `bloqueada: <motivo>` e siga para a próxima.
 
+### Enquanto o GitHub Actions estiver sem minutos (desde 04/12/2026; volta por volta de 01/01/2027)
+
+O limite do plano estourou: o Actions não roda nada (testes, "Publicar banco" e backup). Até voltar:
+- A verificação é a **local**, antes de cada push: `scripts/banco_local/testar.sh` (pgTAP inteiro), `cd web && npm test && npm run build` e, se mexeu em `scripts/`, `python3 -m unittest discover scripts/testes`. Tudo verde ou não faz push.
+- **Não** confira o Actions depois do push (passo 5) e não tente rodar de novo: vai falhar por falta de minutos, não por erro.
+- A fumaça do PostgREST (`scripts/fumaca_postgrest.mjs`) só roda no Actions. Ao mudar uma consulta do front com `!nome_da_ligacao` ou embed novo, confira o nome da chave estrangeira na migration (o erro `PGRST201` da R72 só aparece no banco de verdade).
+- Junte as marcações da fila: um commit para "em andamento" e um para "feita" por tarefa (commit só em `docs/` não roda o Actions).
+
 ## 2. Modelo
 
 - **Padrão:** o modelo da sessão (Opus), esforço médio.

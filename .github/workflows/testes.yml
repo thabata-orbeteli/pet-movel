@@ -3,7 +3,16 @@ name: Testes
 on:
   push:
     branches: [main]
+    # commit só de documentação (fila, decisões, "em andamento") não gasta minutos do Actions
+    paths-ignore: ['docs/**', '**/*.md']
   pull_request:
+    paths-ignore: ['docs/**', '**/*.md']
+  workflow_dispatch:
+
+# push novo cancela a verificação anterior que ainda está rodando (só a mais recente importa)
+concurrency:
+  group: testes-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   banco:
