@@ -13,7 +13,10 @@ Escolhi:
 2. **Finalizado não se arrasta:** troca em "Mais › Trocar de van", escolhendo a van e escrevendo o motivo; vai para o fim da lista da van nova. Arrastar um finalizado para outra van mostra o recado para usar o "Mais". Finalizado continua sem reordenar na mesma van.
 3. O motivo vai para o registro de correções do atendimento (só o Carlos vê), como "Trocou de van (Van 1 → Van 2): van quebrou".
 4. Comissões automáticas refeitas pela escala da van nova (cadastro de hoje, como na R35); as definidas à mão ficam. Se a semana já foi paga, a diferença vira acerto na semana em aberto.
-5. A função `mover_atendimento` passou a rodar com as permissões do banco (security definer), só para o admin e sempre filtrando a empresa, para travar as duas vans na mesma ordem da finalização e refazer as comissões.
+5. A função `mover_atendimento` passou a rodar com as permissões do banco (security definer), só para o admin e sempre filtrando a empresa, para travar as duas vans na mesma ordem da finalização e refazer as comissões. Se outra pessoa mexeu no mesmo atendimento no mesmo instante, recusa com "recarregue e tente de novo".
+6. Comissão definida à mão fica com quem estava e o Carlos recebe aviso para conferir.
+7. **Limite (revisão independente):** se o finalizado já foi pago no caixa da van antiga, a van nova ainda pode mostrar "a receber" e aceitar outro recebimento. Por ora só entra um aviso para o Carlos ("já tem recebimento no caixa da Van 1"). Corrigir de vez exige contar os recebimentos de qualquer caixa no "a receber" da van — mexe no que a van vê de valor, por isso não fiz sozinha.
+8. **Limite:** ao tirar um atendimento de uma parada da van antiga, o "a caminho" da parada seguinte não acende sozinho (já era assim ao tirar um agendado).
 Alternativa: pedir motivo também para "No local"/"Iniciado"; deixar arrastar o finalizado e pedir o motivo numa janela.
 Se estiver errado: migration nova em `public.mover_atendimento` e ajuste no card do planejamento.
 Arquivos: supabase/migrations/20261203000073_trocar_van_sem_limite.sql, supabase/tests/database/070_trocar_van.test.sql, supabase/tests/database/028_cancelar_mover.test.sql, web/src/paginas/Planejamento.tsx, web/src/dados/planejamento.ts, docs/requisitos.md

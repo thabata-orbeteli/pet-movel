@@ -20,6 +20,8 @@ declare
   v_at      public.atendimento;
   v_ids     uuid[];
   v_trava   uuid;
+  v_antes   public.atendimento;
+  v_manual  text;
 begin
   if not priv.is_admin() then
     raise exception 'Sem permissão' using errcode = '42501';
@@ -32,16 +34,22 @@ begin
     raise exception 'Van inválida' using errcode = '22023';
   end if;
 
+  -- mesma ordem de travas da finalização e da correção (toque, escala, linha), as vans em ordem fixa.
+  -- A trava "toque" vale também para reordenar na mesma van (o toque da van renumera a parada).
+  for v_trava in select distinct x from unnest(array[v_at.van_id, p_van]) x order by 1 loop
+    perform pg_advisory_xact_lock(hashtextextended('toque:' || v_trava::text || ':' || v_at.data::text, 0));
+  end loop;
   if v_at.van_id <> p_van then
-    -- mesma ordem de travas da finalização e da correção (toque, escala, linha), as duas vans em ordem fixa
-    for v_trava in select x from unnest(array[v_at.van_id, p_van]) x order by x::text loop
-      perform pg_advisory_xact_lock(hashtextextended('toque:' || v_trava::text || ':' || v_at.data::text, 0));
-    end loop;
     for v_trava in select x from unnest(array[v_at.van_id, p_van]) x order by x::text loop
       perform priv.travar_escala(v_trava, v_at.data);
     end loop;
   end if;
+  v_antes := v_at;
   select * into v_at from public.atendimento where id = p_atendimento and empresa_id = v_empresa for update;
+  -- outra sessão mexeu entre a leitura e a trava: as travas podem ser das vans erradas
+  if (v_at.van_id, v_at.data) is distinct from (v_antes.van_id, v_antes.data) then
+    raise exception 'O atendimento acabou de mudar: recarregue e tente de novo' using errcode = '40001';
+  end if;
 
   if v_at.situacao = 'cancelado' then
     raise exception 'Atendimento cancelado não muda de lugar' using errcode = '22023';
@@ -74,6 +82,27 @@ begin
         and exists (select 1 from public.tipo_comissao t where t.id = c.tipo_comissao_id and t.ativo);
       update public.atendimento set comissoes_gravadas_em = null where id = v_at.id;
       perform priv.gravar_comissoes(v_at.id);
+
+      -- comissão definida à mão fica com quem estava: o Carlos confere
+      select string_agg(distinct t.nome, ', ') into v_manual
+      from public.comissao c join public.tipo_comissao t on t.id = c.tipo_comissao_id
+      where c.atendimento_id = v_at.id and c.definida_pelo_carlos;
+      if v_manual is not null then
+        insert into public.aviso (empresa_id, tipo, atendimento_id, van_id, data, texto)
+        values (v_empresa, 'comissao_conferir', v_at.id, p_van, v_at.data,
+                format('Atendimento de %s em %s trocou de van: as comissões foram refeitas pela escala da van nova, mas a definida à mão (%s) ficou como estava. Confira.',
+                       (select nome from public.cliente where id = v_at.cliente_id), to_char(v_at.data, 'DD/MM'), v_manual));
+      end if;
+      -- já recebido no caixa da van antiga: a van nova ainda pode mostrar o valor a receber
+      if exists (select 1 from public.movimento_caixa m join public.caixa_van cx on cx.id = m.caixa_van_id
+                 where m.empresa_id = v_empresa and m.tipo = 'recebimento' and cx.van_id = v_antes.van_id
+                   and (m.atendimento_id = v_at.id or (m.cliente_id = v_at.cliente_id and cx.data = v_at.data))) then
+        insert into public.aviso (empresa_id, tipo, atendimento_id, van_id, data, texto)
+        values (v_empresa, 'recebimento_outra_van', v_at.id, p_van, v_at.data,
+                format('Atendimento de %s em %s trocou de van, mas já tem recebimento no caixa da %s. Confira para a van nova não cobrar de novo.',
+                       (select nome from public.cliente where id = v_at.cliente_id), to_char(v_at.data, 'DD/MM'),
+                       (select nome from public.van where id = v_antes.van_id)));
+      end if;
     end if;
   end if;
 

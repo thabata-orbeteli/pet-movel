@@ -6,7 +6,7 @@ set client_min_messages = warning;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(12);
+select plan(14);
 
 insert into auth.users (id, email) values
   ('a0000000-0000-0000-0000-000000000001', 'admin@teste.local'),
@@ -96,6 +96,22 @@ select definir_comissao((select id from comissao where atendimento_id = 'a100000
 select mover_atendimento('a1000000-0000-0000-0000-000000000002', (select v1 from _v), 1, 'era na Van 1 mesmo');
 select ok((select prestador_id = 'f1000000-0000-0000-0000-000000000002' and valor = 7
            from comissao where atendimento_id = 'a1000000-0000-0000-0000-000000000002'), 'a definida à mão fica');
+reset role;
+select is((select count(*)::int from aviso where tipo = 'comissao_conferir' and atendimento_id = 'a1000000-0000-0000-0000-000000000002'
+           and texto like '%trocou de van%definida à mão (Hidratação)%'), 1, 'e o Carlos é avisado para conferir');
+-- recebido no caixa da Van 1 e trocado para a Van 2: aviso para não cobrar de novo
+insert into caixa_van (id, empresa_id, van_id, data) select 'cc000000-0000-0000-0000-000000000001', emp, v1, priv.hoje() from _v;
+insert into movimento_caixa (id, empresa_id, caixa_van_id, tipo, valor, cliente_id, recebimento_de, hora_celular)
+select gen_random_uuid(), emp, 'cc000000-0000-0000-0000-000000000001', 'recebimento', 50,
+       'c1000000-0000-0000-0000-000000000001', 'avulso', now() from _v;
+set local role authenticated;
+select mover_atendimento('a1000000-0000-0000-0000-000000000002', (select v2 from _v), 1, 'de novo');
+reset role;
+select is((select count(*)::int from aviso where tipo = 'recebimento_outra_van' and atendimento_id = 'a1000000-0000-0000-0000-000000000002'
+           and texto like '%já tem recebimento no caixa da Van 1%'), 1, 'recebido na van antiga: aviso ao Carlos');
+set local role authenticated;
+select pg_temp.como('1');
+select mover_atendimento('a1000000-0000-0000-0000-000000000002', (select v1 from _v), 1, 'volta');
 reset role;
 select results_eq($$select f.valor from _v, priv.faturamento_van(emp, priv.hoje()) f where f.van_id in (v1, v2) order by f.van_id = v2$$,
                   $$values (50::numeric), (0)$$, 'o faturamento por van acompanha (voltou para a Van 1)');
