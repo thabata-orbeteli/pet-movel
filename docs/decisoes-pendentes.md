@@ -42,7 +42,7 @@ Escolhi:
 3. Teste novo `074_ataques_etapa5`: van, anon, admin B, admin desativado e celular perdido contra todas as funções e tabelas da etapa 5; relatórios sem WhatsApp, endereço, Pix, observação ou recado. Ajustei também o teste 037 (falhava perto da meia-noite, sem relação com o sistema).
 Se estiver errado: O1 vira tarefa; as correções 1 só mudam mensagens.
 Arquivos: supabase/migrations/20261203000077_brechas_t81.sql, supabase/tests/database/074_ataques_etapa5.test.sql, supabase/tests/database/037_corrigir_ponto.test.sql
-Situação: aguardando Thábata
+Situação: aprovada; O1 fica como está, sem tarefa (Thábata, 04/12)
 
 ## D-112 · A · 2026-12-04 · T79 Backup diário cifrado
 Dúvida: como copiar e cifrar o banco (D-080: artefato do GitHub por 30 dias, chave privada só com você, sem as fotos).
@@ -56,7 +56,7 @@ Alternativa: guardar no Google Drive; incluir as fotos; usar uma senha em vez de
 Se estiver errado: só `scripts/backup.py` e `.github/workflows/backup.yml`; nada no banco.
 Limite: a restauração ainda não foi testada num Supabase de verdade (T80 faz o passo a passo e o teste local).
 Arquivos: scripts/backup.py, scripts/testes/test_backup.py, .github/workflows/backup.yml, scripts/requirements.txt, docs/publicacao.md (seção 9)
-Situação: aguardando Thábata
+Situação: trocar por: guardar cada cópia por **90 dias** (retention-days: 90; o resto aprovado) — Thábata, 04/12. Cuidado: conferir o limite de armazenamento de artefatos do plano do GitHub (no Free, 500 MB somados); 90 cópias diárias podem passar disso quando o banco crescer. Se passar, o workflow avisa (nível B) e propor à Thábata guardar diárias por 30 dias e uma por semana até 90.
 
 ## D-106 · A · 2026-12-03 · R68 Trocar de van sem limite
 Dúvida: detalhes da troca de van de atendimento já começado ou finalizado que a resposta da D-034 não diz.
@@ -72,7 +72,7 @@ Escolhi:
 Alternativa: pedir motivo também para "No local"/"Iniciado"; deixar arrastar o finalizado e pedir o motivo numa janela.
 Se estiver errado: migration nova em `public.mover_atendimento` e ajuste no card do planejamento.
 Arquivos: supabase/migrations/20261203000073_trocar_van_sem_limite.sql, supabase/tests/database/070_trocar_van.test.sql, supabase/tests/database/028_cancelar_mover.test.sql, web/src/paginas/Planejamento.tsx, web/src/dados/planejamento.ts, docs/requisitos.md
-Situação: aguardando Thábata
+Situação: aprovada (Thábata, 04/12)
 
 ## D-103 · A · 2026-12-03 · R65 Comissão G paga uma vez por mês
 Dúvida: detalhes que a regra do G mensal não diz.
@@ -84,7 +84,7 @@ Escolhi:
 Alternativa: identificar o G pelo nome "G"; mostrar o G no dia do atendimento com aviso "pago no fim do mês"; cortar a regra a partir da semana de 29/11.
 Se estiver errado: migration nova em `priv.dias_semana` / `priv.partes_dias`; o front lê `comissoes_g` e `g`.
 Arquivos: supabase/migrations/20261203000072_g_mensal.sql, supabase/tests/database/069_g_mensal.test.sql, web/src/lib/semana.ts, web/src/lib/extrato.ts, web/src/dados/semana.ts, web/src/paginas/PagamentoSemanal.tsx, docs/requisitos.md
-Situação: aguardando Thábata
+Situação: aprovada (Thábata, 04/12)
 
 ## D-100 · A · 2026-12-03 · R63 Vales do resultado congelados no "Pago"
 Dúvida: como contar o vale no custo de prestadores quando ele é apagado ou lançado depois da semana paga (D-099.7).
