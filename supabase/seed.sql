@@ -80,6 +80,13 @@ select p.empresa_id, p.id, t.id
 from public.prestador p join public.tipo_comissao t on t.empresa_id = p.empresa_id
 where p.funcao = 'tosador';
 
+-- G liberado para as banhistas que recebem G na planilha de pagamentos de novembro (Thábata 04/12, D-115.2);
+-- hidratação só para o tosador. O Carlos muda em Prestadores › comissões.
+insert into public.prestador_comissao (empresa_id, prestador_id, tipo_comissao_id)
+select p.empresa_id, p.id, t.id
+from public.prestador p join public.tipo_comissao t on t.empresa_id = p.empresa_id and t.nome = 'G'
+where p.nome in ('Angélica', 'Larissa', 'Tamires');
+
 -- Feriados nacionais e estadual (SP) até o fim de 2027. Municipais: o Carlos cadastra.
 insert into public.feriado (empresa_id, data, nome, abrangencia)
 select _e.id, f.data::date, f.nome, f.abr::public.abrangencia from _e, (values
