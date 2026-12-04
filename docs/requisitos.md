@@ -101,7 +101,7 @@ Substituir a planilha de agenda, o papel do caixa, o Pet Control e as planilhas 
 - **Avisar o Carlos:** botão separado, que aparece nas duas esperas: depois do "No local" (cliente não trouxe o pet) e depois do "Finalizado" (cliente não veio buscar). Acende o alerta no painel do Carlos com o motivo; a equipe continua podendo ligar para ele.
 - **Finalizar é obrigatório:** o toque "Finalizado" fecha o atendimento, manda para a cobrança e grava a hora.
 - **Parada:** atendimentos seguidos na lista, da mesma van e dia, com o mesmo condomínio cadastrado, formam uma parada. "No local" é tocado uma vez e vale para todos; "Iniciado", "Finalizado" e "Entregue" são por cliente. Se a van sair e voltar ao condomínio mais tarde, é outra parada. Casas sem condomínio não são agrupadas.
-- **Ao finalizar:** a equipe confirma os serviços feitos; pode adicionar um serviço feito a mais (entra na fatura); marca G quando o cão for muito grande; pode deixar um recado para o Carlos e marcá-lo como problema com o botão "Problema" (um toque), que só libera depois de escrever o que aconteceu (Thábata 04/12, D-092).
+- **Ao finalizar:** a equipe confirma os serviços feitos; pode adicionar um serviço feito a mais (entra na fatura); marca G quando o cão for muito grande; pode deixar um recado para o Carlos e marcá-lo como problema com o botão "Problema" (um toque), que só libera depois de escrever o que aconteceu. A exigência é da tela: o banco aceita um "problema" sem recado que já estava guardado no celular, para não travar a finalização (Thábata 04/12, D-092, D-126).
 - **Atendimento finalizado** sempre gera cobrança e entra na fatura do mês do cliente.
 - **Avulso que paga no dia:** ao finalizar, a van vê o total a cobrar, sem o preço de cada serviço, e registra no caixa o que recebeu.
 - **Sem sinal:** a lista do dia fica guardada no celular. As ações ficam guardadas com a hora do celular e são enviadas quando a conexão volta.
@@ -126,7 +126,7 @@ Substituir a planilha de agenda, o papel do caixa, o Pet Control e as planilhas 
 - **Período da fatura: mês do calendário** (dia 1 ao último dia), pelos atendimentos finalizados no mês. O Carlos cobra a partir do dia 1 do mês seguinte.
 - **Plano:** a maioria paga ao Carlos (Pix com comprovante). Poucos pagam em dinheiro na van; a equipe pode registrar, ou o Carlos dá baixa depois.
 - **Quem paga no dia** fica com a fatura zerada.
-- **Ajuste à mão na fatura:** o Carlos lança um acréscimo ou desconto na fatura, com motivo (ex.: o saldo de quem ficou devendo dezembro, na fatura de janeiro). Entra no total, no em aberto e no texto da cobrança; não é faturamento do mês (Thábata 04/12, D-115.4).
+- **Ajuste à mão na fatura:** o Carlos lança um acréscimo ou desconto na fatura, com motivo (ex.: o saldo de quem ficou devendo dezembro, na fatura de janeiro). Entra no total, no em aberto, no saldo do mês seguinte e no texto da cobrança, e o motivo aparece para o cliente (na cobrança e na página da fatura). Ajuste errado não se apaga: lança-se outro com o valor contrário. Não é faturamento do mês (fechamento, resultado por van e relatórios só com os serviços; em "maiores faturas" a fatura aparece com o ajuste). Desconto maior que os serviços deixa a fatura em R$ 0. Mês fechado não aceita ajuste (Thábata 04/12, D-115.4, D-125).
 - **Fechamento do mês:** total a cobrar, faturas por situação e pendências. Um atendimento agendado ou em andamento bloqueia a fatura daquele cliente até ser conferido. A tela abre no mês anterior; em mês aberto gera e atualiza as faturas ao abrir. Cartões: a cobrar (o que está em aberto das faturas do mês, com o saldo antigo), enviadas e prontas, pagas e o saldo do mês anterior que ainda está em aberto. "Quem paga" é o contato pagador principal (sem ele: "paga no dia" ou "sem pagador"). "Fechar o mês" fica desligado com a lista do porquê (Thábata 04/12, D-065).
 - **Situações da fatura:** pronta, enviada, paga parcial, paga a conferir, paga.
 - **Pagamentos:** cada fatura pode ter vários. Pagamento parcial deixa saldo, que passa para a fatura do mês seguinte e aparece na mensagem e na página.
@@ -165,7 +165,7 @@ Substituir a planilha de agenda, o papel do caixa, o Pet Control e as planilhas 
 - **"Gastei":** valor, categoria (lista editável pelo Carlos; iniciais: água, gasolina, material de construção, material de limpeza, GLP, diversos, almoço Carlos) e foto do cupom.
 - **"Recebi":** pagamento de avulso ou de fatura, com cliente e valor.
 - **Vales:** registrados no caixa e descontados no sábado. Pela van: só no dia, só para quem está na escala daquela van e até R$ 100 por pessoa no dia (somados). O Carlos lança sem limite.
-- **"Fechar o caixa do dia":** o Carlos confere e repõe a emergência. "Conferir e fechar" mostra o saldo calculado e fecha, sem pedir o dinheiro contado; reposição e observação são opcionais (Thábata 04/12, D-044).
+- **"Fechar o caixa do dia":** o Carlos confere e repõe a emergência. "Conferir e fechar" mostra o saldo calculado e fecha, sem pedir o dinheiro contado; reposição e observação são opcionais. Fica como saldo do fechamento (o que passa para o dia seguinte) o calculado pelo banco na hora; negativo fica R$ 0 (Thábata 04/12, D-044, D-127).
 - **Destino das despesas:** viram despesa daquela van.
 - **Fotos:** no armazenamento do Supabase, reduzidas no celular para cerca de 150 KB.
 
