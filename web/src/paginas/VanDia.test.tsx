@@ -208,6 +208,47 @@ describe('App da van · toques', () => {
   })
 })
 
+describe('App da van · pedir zona azul (U13)', () => {
+  beforeEach(() => localStorage.clear())
+
+  it('um toque guarda o pedido na fila sem sinal e mostra "a enviar"; não dá para pedir de novo', async () => {
+    const u = userEvent.setup()
+    d.carregarDiaVan.mockResolvedValue(lista())
+    render(<MemoryRouter><VanDia /></MemoryRouter>)
+    const b = () => within(screen.getByRole('article', { name: 'Atendimento de Bruno' }))
+    await screen.findByRole('article', { name: 'Atendimento de Bruno' })
+    // finalizado e cancelado não têm o botão
+    expect(within(screen.getByRole('article', { name: 'Atendimento de Márcia' })).queryByRole('button', { name: 'Pedir zona azul' })).not.toBeInTheDocument()
+    await u.click(b().getByRole('button', { name: 'Pedir zona azul' }))
+    await waitFor(() => expect(b().getByText('Zona azul: pedido a enviar')).toBeInTheDocument())
+    expect(b().queryByRole('button', { name: 'Pedir zona azul' })).not.toBeInTheDocument()
+    const acoes = await fila.listar()
+    expect(acoes).toHaveLength(1)
+    expect(acoes[0].funcao).toBe('pedir_zona_azul')
+    expect(acoes[0].args).toEqual({ p_id: acoes[0].id, p_atendimento: '1', p_hora_celular: acoes[0].hora })
+  })
+
+  it('entregue ao banco: "Pedido enviado"; passada meia hora, o botão volta', async () => {
+    const u = userEvent.setup()
+    const enviar = vi.fn(async () => ({ data: 'aplicado', error: null }))
+    fila = new Fila({ armazem: armazemMemoria(), enviar, renovarSessao: async () => true, usuarioAtual: async () => 'u1' })
+    d.carregarDiaVan.mockResolvedValue(lista())
+    const r = render(<MemoryRouter><VanDia /></MemoryRouter>)
+    const b = () => within(screen.getByRole('article', { name: 'Atendimento de Bruno' }))
+    await screen.findByRole('article', { name: 'Atendimento de Bruno' })
+    await u.click(b().getByRole('button', { name: 'Pedir zona azul' }))
+    await waitFor(() => expect(b().getByText(/^✓ Zona azul: pedido enviado às \d{2}:\d{2}$/)).toBeInTheDocument())
+    expect(enviar).toHaveBeenCalledWith('pedir_zona_azul', expect.objectContaining({ p_atendimento: '1' }))
+    r.unmount()
+
+    // pedido de 31 minutos atrás (guardado no celular): pode pedir de novo
+    localStorage.setItem('zona-azul-pedidos', JSON.stringify({ 1: Date.now() - 31 * 60_000 }))
+    render(<MemoryRouter><VanDia /></MemoryRouter>)
+    expect(await within(await screen.findByRole('article', { name: 'Atendimento de Bruno' }))
+      .findByRole('button', { name: 'Pedir zona azul' })).toBeInTheDocument()
+  })
+})
+
 describe('App da van · finalização (T30)', () => {
   const comExtras = (l: ListaDia): ListaDia => ({
     ...l,

@@ -26,6 +26,30 @@ type Acoes = {
   tocar: (a: AtendimentoVan, t: Exclude<Toque, 'finalizado'>) => void
   avisar: (a: AtendimentoVan, motivo: string) => void
   abrirFinalizar: (a: AtendimentoVan) => void
+  pedirZonaAzul: (a: AtendimentoVan) => void
+}
+
+/** U13: não repetir o pedido de zona azul do mesmo atendimento por 30 min (o banco também recusa). */
+export const ZONA_AZUL_MS = 30 * 60_000
+const CHAVE_ZONA = 'zona-azul-pedidos'
+function lerPedidosZona(): Record<string, number> {
+  try { return JSON.parse(localStorage.getItem(CHAVE_ZONA) ?? '{}') as Record<string, number> } catch { return {} }
+}
+function guardarPedidosZona(p: Record<string, number>) {
+  try { localStorage.setItem(CHAVE_ZONA, JSON.stringify(p)) } catch { /* sem armazenamento: vale até recarregar */ }
+}
+
+/** Botão "Pedir zona azul": um toque manda aviso ao sino do Carlos (pela fila, funciona sem sinal). */
+function ZonaAzul({ a, aEnviar, pedidoEm, acoes }: { a: AtendimentoVan; aEnviar: boolean; pedidoEm: number | undefined; acoes: Acoes }) {
+  if (aEnviar) return <p role="status" className="text-sm font-bold text-amarelo-escuro">Zona azul: pedido a enviar</p>
+  if (pedidoEm !== undefined && Date.now() - pedidoEm < ZONA_AZUL_MS) {
+    return <p role="status" className="text-sm font-bold">✓ Zona azul: pedido enviado às {horaCurta(new Date(pedidoEm).toISOString())}</p>
+  }
+  return (
+    <button type="button" className={`${BOTAO} self-start border-2 border-escuro`} onClick={() => acoes.pedirZonaAzul(a)}>
+      Pedir zona azul
+    </button>
+  )
 }
 
 function Toques({ a, acoes }: { a: AtendimentoVan; acoes: Acoes }) {
@@ -63,8 +87,9 @@ function Toques({ a, acoes }: { a: AtendimentoVan; acoes: Acoes }) {
   )
 }
 
-function Cartao({ a, parada, contatos, aEnviar, naoAceito, acoes }: {
-  a: AtendimentoVan; parada: number | undefined; contatos: ContatoVan[]; aEnviar: boolean; naoAceito: boolean; acoes: Acoes
+function Cartao({ a, parada, contatos, aEnviar, naoAceito, zonaAEnviar, zonaPedidaEm, acoes }: {
+  a: AtendimentoVan; parada: number | undefined; contatos: ContatoVan[]; aEnviar: boolean; naoAceito: boolean
+  zonaAEnviar: boolean; zonaPedidaEm: number | undefined; acoes: Acoes
 }) {
   const cancelado = a.situacao === 'cancelado'
   const c = a.cliente
@@ -98,6 +123,7 @@ function Cartao({ a, parada, contatos, aEnviar, naoAceito, acoes }: {
             <a className={`${BOTAO} border border-escuro`} href={linkWaze(c)} target="_blank" rel="noopener">Waze</a>
             <a className={`${BOTAO} border border-escuro`} href={linkMaps(c)} target="_blank" rel="noopener">Maps</a>
           </div>
+          {a.situacao !== 'finalizado' && <ZonaAzul a={a} aEnviar={zonaAEnviar} pedidoEm={zonaPedidaEm} acoes={acoes} />}
           {(jan || c.restricao_horario) && (
             <p className="text-sm"><strong>Horário:</strong> {[jan, c.restricao_horario].filter(Boolean).join(' · ')}</p>
           )}
@@ -329,6 +355,7 @@ export default function VanDia() {
   const [finalizando, setFinalizando] = useState<string | null>(null)
   const [aviso, setAviso] = useState<string | null>(null)
   const [respostaEscala, setRespostaEscala] = useState<string | null>(null)
+  const [pedidosZona, setPedidosZona] = useState<Record<string, number>>(lerPedidosZona)
 
   const carregar = useCallback(async () => {
     if (!vanId) return
@@ -382,6 +409,16 @@ export default function VanDia() {
     avisar: (a, motivo) => void enfileirar('registrar_evento', (id, hora) =>
       ({ p_id: id, p_atendimento: a.id, p_tipo: 'avisar_carlos', p_hora_celular: hora, p_dados: { motivo } })),
     abrirFinalizar: (a) => setFinalizando(a.id),
+    pedirZonaAzul: (a) => {
+      setPedidosZona((p) => {
+        // guarda só os da última meia hora
+        const n = Object.fromEntries(Object.entries(p).filter(([, t]) => Date.now() - t < ZONA_AZUL_MS))
+        n[a.id] = Date.now()
+        guardarPedidosZona(n)
+        return n
+      })
+      void enfileirar('pedir_zona_azul', (id, hora) => ({ p_id: id, p_atendimento: a.id, p_hora_celular: hora }))
+    },
   }), [enfileirar])
 
   const { atendimentos: at, aEnviar } = useMemo(
@@ -397,6 +434,7 @@ export default function VanDia() {
   const aEnviarTotal = pendentes.filter((p) => p.situacao === 'a_enviar')
   const naoAceitos = new Set(pendentes.filter((p) => p.situacao === 'erro').map((p) => String(p.args.p_atendimento ?? '')))
   const aFinalizar = at.find((a) => a.id === finalizando)
+  const zonaAEnviar = new Set(aEnviarTotal.filter((p) => p.funcao === 'pedir_zona_azul').map((p) => String(p.args.p_atendimento)))
 
   return (
     <main className="p-4 flex flex-col gap-3 max-w-xl w-full mx-auto">
@@ -451,7 +489,8 @@ export default function VanDia() {
       )}
 
       {at.map((a) => (
-        <Cartao key={a.id} a={a} parada={nParada.get(a.id)} contatos={lista?.contatos ?? []} aEnviar={aEnviar.has(a.id)} naoAceito={naoAceitos.has(a.id)} acoes={acoes} />
+        <Cartao key={a.id} a={a} parada={nParada.get(a.id)} contatos={lista?.contatos ?? []} aEnviar={aEnviar.has(a.id)} naoAceito={naoAceitos.has(a.id)}
+          zonaAEnviar={zonaAEnviar.has(a.id)} zonaPedidaEm={pedidosZona[a.id]} acoes={acoes} />
       ))}
     </main>
   )

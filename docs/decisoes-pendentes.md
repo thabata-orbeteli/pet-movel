@@ -4,7 +4,7 @@ Cada decisão tomada sem você vem para cá. Nível **A** (estrutural ou bloquea
 
 Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. A próxima sessão aplica.
 
-Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-135.
+Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-136.
 
 ## Nível A
 
@@ -17,6 +17,14 @@ Arquivos: supabase/migrations/20261204000099_modo_teste_excluir.sql, supabase/te
 Situação: aguardando Thábata
 
 ## Nível B
+
+## D-136 · B · 2026-12-04 · U13 Pedir zona azul
+Dúvida: forma de guardar o pedido e casos não descritos (atendimento de outro dia, cancelado, finalizado).
+Escolhi: função nova pedir_zona_azul(id, atendimento, hora); o pedido é o próprio aviso do sino (tipo "zona_azul", id gerado no celular), sem tabela nem tipo novo. Só atendimento de hoje, da própria van, não cancelado (pedido guardado sem sinal que chegar depois da meia-noite fica "não aceito"). Os 30 min contam pela hora de chegada no banco. O botão some depois do Finalizado. O texto usa a hora do toque (ou a do servidor, se a do celular estiver no futuro). O Carlos não pede pelo administrador.
+Alternativa: guardar como evento do atendimento (novo valor no tipo_evento) para entrar nos relatórios.
+Se estiver errado: barato (uma migration trocando a função; os avisos antigos ficam).
+Arquivos: supabase/migrations/20261204000105_pedir_zona_azul.sql, supabase/tests/database/091_pedir_zona_azul.test.sql, web/src/paginas/VanDia.tsx
+Situação: aguardando Thábata
 
 ## D-134 · B · 2026-12-04 · U12 Caixa da van: teto do "Carlos deixou" pela van
 Dúvida: o pedido não diz se a van pode registrar qualquer valor como dinheiro deixado pelo Carlos (um erro de digitação, R$ 5.000 em vez de R$ 50, aumenta o saldo e passa para o dia seguinte).

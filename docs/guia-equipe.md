@@ -13,8 +13,9 @@ O app abre no celular da van, já logado. Não mostra preço, comissão nem tele
 2. Um **botão grande** muda de nome a cada toque: **No local** → **Iniciado** → **Finalizado** → **Entregue**. Só o **Finalizado** é obrigatório.
 3. No condomínio com vários clientes seguidos, o **No local** vale para todos de uma vez.
 4. Cliente não trouxe o pet ou não veio buscar: **Avisar o Carlos**, com o motivo.
-5. **Finalizado**: confirme os serviços feitos, acrescente o que foi feito a mais, marque **G** se o cão era muito grande e deixe um recado se precisar. Algo errado com o pet ou o cliente? Toque **Problema** no recado.
-6. Cliente que paga na hora: a tela mostra o total a cobrar. Registre em **Caixa → Recebi**.
+5. Lugar com zona azul: toque **Pedir zona azul** no cliente; o Carlos recebe o pedido e ativa (um toque basta, mesmo sem sinal).
+6. **Finalizado**: confirme os serviços feitos, acrescente o que foi feito a mais, marque **G** se o cão era muito grande e deixe um recado se precisar. Algo errado com o pet ou o cliente? Toque **Problema** no recado.
+7. Cliente que paga na hora: a tela mostra o total a cobrar. Registre em **Caixa → Recebi**.
 
 ## Caixa
 
