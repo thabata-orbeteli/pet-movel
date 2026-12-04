@@ -151,6 +151,15 @@ Situação: aguardando Thábata
 
 ## Nível B
 
+## D-118 · B · 2026-12-04 · R85 Testes que falhavam de madrugada
+Escolhi (só testes; nenhuma função mudou):
+1. Nos testes de toque e finalização (`025`, `027`, `058`), antes das 4h de Brasília o cenário inteiro vai para ontem às 23:59 (atendimentos de ontem, toques de ontem); no resto do dia, como antes. O teste de "hora no futuro vira a do servidor" usa um atendimento de hoje de verdade (cliente H), porque a hora do servidor já é de hoje.
+2. No teste do ponto da van (`032`), o cenário cabe em 25 minutos (antes, 3 horas); **entre 0h e 0h30** de Brasília os 14 testes do ponto da van são pulados (o dia ainda não tem esse tempo e a van só marca hora de hoje, nunca no futuro). Fora dessa meia hora, rodam sempre.
+3. `056` e `037`: horas do ponto de ontem fixas (8h e 16h) e entrada da correção nunca antes da meia-noite de hoje.
+4. `scripts/banco_local/testar.sh` aceita `RELOGIO='2026-12-04 00:30:00 -03'` (precisa de `faketime`) para rodar a suíte em qualquer horário. Conferido verde às 00:00:05, 00:00:40, 00:10, 00:30, 03:59, 04:00, 12:00, 23:50 e 31/12 23:59.
+Se estiver errado: só os arquivos de teste citados.
+Situação: aguardando Thábata
+
 ## D-117 · B · 2026-12-04 · R84 App da van abre sem sinal
 Escolhi: o celular guarda o último acesso confirmado pelo banco (nome, perfil e van; nada de cliente) e, sem sinal, abre direto com ele, mostrando a lista do dia guardada. Assim que o banco responde, vale a resposta dele: acesso recusado (van desativada ou senha trocada) ou "Sair" esquecem o acesso e apagam as listas. Limite: um celular perdido **sem sinal** continua vendo a lista do dia guardada até pegar sinal (a lista é só de hoje e ontem).
 Se estiver errado: só `web/src/auth/sessao.tsx`.

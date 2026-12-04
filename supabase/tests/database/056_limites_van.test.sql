@@ -84,8 +84,8 @@ select is(registrar_recebimento('ee000000-0000-0000-0000-000000000018', 'c100000
 
 -- ================================================================ Carlos: sem esses limites
 set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000001","session_id":"e0000000-0000-0000-0000-000000000001"}';
-select ok(corrigir_ponto((select bispo from _v), priv.hoje() - 1, now() - interval '1 day 8 hours', null, null,
-                         now() - interval '1 day', 'esqueceu') is not null, 'o Carlos lança o ponto de ontem');
+select ok(corrigir_ponto((select bispo from _v), priv.hoje() - 1, (priv.hoje() - 1 + time '08:00') at time zone 'America/Sao_Paulo',
+                         null, null, (priv.hoje() - 1 + time '16:00') at time zone 'America/Sao_Paulo', 'esqueceu') is not null, 'o Carlos lança o ponto de ontem');
 select ok(lancar_vale((select bispo from _v), priv.hoje(), 500, 'adiantamento') is not null, 'o Carlos lança vale de R$ 500 para quem não está na escala');
 
 select * from finish();

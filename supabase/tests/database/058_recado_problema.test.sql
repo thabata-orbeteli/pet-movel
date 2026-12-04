@@ -6,6 +6,15 @@ set search_path = public, extensions;
 
 select plan(10);
 
+-- R85: base de tempo do teste. De madrugada (antes das 4h de Brasília) os toques "há 30 minutos" cairiam no dia
+-- anterior ao do atendimento; então o cenário inteiro vai para ontem às 23:59 (dia() = ontem). No resto do dia, now().
+create function pg_temp.base() returns timestamptz language sql stable as $$
+  select case when (now() at time zone 'America/Sao_Paulo')::time < time '04:00'
+              then (date_trunc('day', now() at time zone 'America/Sao_Paulo') - interval '1 minute') at time zone 'America/Sao_Paulo'
+              else now() end $$;
+create function pg_temp.dia() returns date language sql stable as
+  $$ select (pg_temp.base() at time zone 'America/Sao_Paulo')::date $$;
+
 insert into auth.users (id, email) values
   ('a0000000-0000-0000-0000-000000000001', 'admin@teste.local'),
   ('a0000000-0000-0000-0000-000000000002', 'van01@teste.local'),
@@ -43,8 +52,8 @@ select ('be000000-0000-0000-0000-00000000000' || n)::uuid, emp, ('c1000000-0000-
 from _v, (values (1, 1, 'Rex'), (2, 1, 'Bob'), (3, 2, 'Tom'), (4, 3, 'Zed')) x(n, c, nome);
 
 insert into atendimento (id, empresa_id, data, van_id, cliente_id, ordem, created_at)
-select ('a1000000-0000-0000-0000-00000000000' || n)::uuid, emp, priv.hoje() + d, van1,
-       ('c1000000-0000-0000-0000-00000000000' || c)::uuid, n, now() - interval '2 days'
+select ('a1000000-0000-0000-0000-00000000000' || n)::uuid, emp, pg_temp.dia() + d, van1,
+       ('c1000000-0000-0000-0000-00000000000' || c)::uuid, n, pg_temp.base() - interval '2 days'
 from _v, (values (1, 1, 0), (2, 2, 0), (3, 1, 0), (4, 2, -1)) x(n, c, d);
 insert into atendimento_item (id, empresa_id, atendimento_id, pet_id, servico_id)
 select ('17000000-0000-0000-0000-0000000000' || i)::uuid, emp, ('a1000000-0000-0000-0000-00000000000' || a)::uuid,
@@ -53,8 +62,8 @@ from _v, (values ('11', 1, 1, (select banho from _v)), ('12', 1, 2, (select banh
                  ('13', 1, 2, (select hidra from _v)), ('21', 2, 3, (select banho from _v)),
                  ('31', 3, 1, (select banho from _v)), ('41', 4, 3, (select banho from _v))) x(i, a, p, s);
 insert into escala (empresa_id, data, van_id, prestador_id, funcao)
-select emp, priv.hoje(), van1, leo, 'motorista'::funcao_prestador from _v union all
-select emp, priv.hoje(), van1, bispo, 'tosador' from _v;
+select emp, pg_temp.dia(), van1, leo, 'motorista'::funcao_prestador from _v union all
+select emp, pg_temp.dia(), van1, bispo, 'tosador' from _v;
 
 create function pg_temp.ev(n int) returns uuid language sql as
   $$ select ('ee000000-0000-0000-0000-' || lpad(n::text, 12, '0'))::uuid $$;
@@ -63,22 +72,22 @@ create function pg_temp.ev(n int) returns uuid language sql as
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000002","session_id":"e0000000-0000-0000-0000-000000000002"}';
 
-select is(finalizar_atendimento(pg_temp.ev(1), 'a1000000-0000-0000-0000-000000000001', now() - interval '5 minutes',
+select is(finalizar_atendimento(pg_temp.ev(1), 'a1000000-0000-0000-0000-000000000001', pg_temp.base() - interval '5 minutes',
             array['17000000-0000-0000-0000-000000000011']::uuid[], '[]', '{}', 'Cão mordeu o banhista', true),
           'aplicado', 'van finaliza com recado marcado como problema');
 -- chamada antiga (fila offline de antes da R57): sem p_recado_problema
-select is(finalizar_atendimento(pg_temp.ev(2), 'a1000000-0000-0000-0000-000000000002', now() - interval '5 minutes',
+select is(finalizar_atendimento(pg_temp.ev(2), 'a1000000-0000-0000-0000-000000000002', pg_temp.base() - interval '5 minutes',
             array['17000000-0000-0000-0000-000000000021']::uuid[], '[]', '{}', 'Tudo certo'),
           'aplicado', 'chamada sem o parâmetro novo continua valendo');
 -- só o botão, sem texto
-select is(finalizar_atendimento(pg_temp.ev(3), 'a1000000-0000-0000-0000-000000000003', now() - interval '5 minutes',
+select is(finalizar_atendimento(pg_temp.ev(3), 'a1000000-0000-0000-0000-000000000003', pg_temp.base() - interval '5 minutes',
             array['17000000-0000-0000-0000-000000000031']::uuid[], '[]', '{}', '  ', true),
           'aplicado', 'problema sem texto de recado é aceito');
 -- outro celular repete a finalização: acrescenta o problema, nunca tira
-select is(finalizar_atendimento(pg_temp.ev(4), 'a1000000-0000-0000-0000-000000000002', now(),
+select is(finalizar_atendimento(pg_temp.ev(4), 'a1000000-0000-0000-0000-000000000002', pg_temp.base(),
             array['17000000-0000-0000-0000-000000000021']::uuid[], '[]', '{}', null, true),
           'repetido', 'repetição de outro celular');
-select is(finalizar_atendimento(pg_temp.ev(5), 'a1000000-0000-0000-0000-000000000001', now(),
+select is(finalizar_atendimento(pg_temp.ev(5), 'a1000000-0000-0000-0000-000000000001', pg_temp.base(),
             array['17000000-0000-0000-0000-000000000011']::uuid[], '[]', '{}', null, false),
           'repetido', 'repetição sem problema');
 
