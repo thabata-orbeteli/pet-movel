@@ -3,12 +3,63 @@ import Botao from '../componentes/Botao'
 import CampoDinheiro from '../componentes/CampoDinheiro'
 import { Link } from 'react-router'
 import { confirmarPagamento, listarAConferir, type PagamentoAConferir } from '../dados/fatura'
-import { carregarCaixasDoDia, fecharCaixa, linkFoto, reabrirCaixa, type CaixaAdmin, type MovimentoAdmin } from '../dados/caixa'
-import { saldo } from '../lib/caixa'
+import {
+  carregarCaixasDoDia, fecharCaixa, lancarDinheiroCarlos, linkFoto, reabrirCaixa, type CaixaAdmin, type MovimentoAdmin,
+} from '../dados/caixa'
+import { ehEntrada, saldo } from '../lib/caixa'
 import { formatarReais } from '../lib/formatos'
 import { hojeSP, horaCurta } from '../lib/van'
 
-function CaixaDaVan({ c, aoMudar }: { c: CaixaAdmin; aoMudar: () => void }) {
+/** "Carlos deixou" (U12): dinheiro que o Carlos deixou na van; soma no caixa, fora do resultado e do fluxo de caixa. */
+function CarlosDeixou({ vanId, vanNome, data, aoMudar }: { vanId: string; vanNome: string; data: string; aoMudar: () => void }) {
+  // id gerado ao abrir o formulário: clique repetido em "Lançar" não duplica
+  const [id, setId] = useState<string | null>(null)
+  const [valor, setValor] = useState<number | null>(null)
+  const [obs, setObs] = useState('')
+  const [erro, setErro] = useState<string | null>(null)
+  const [salvando, setSalvando] = useState(false)
+
+  if (!id) {
+    return (
+      <Botao variante="secundario" className="self-start" aria-label={`Carlos deixou dinheiro na ${vanNome}`}
+        onClick={() => { setId(crypto.randomUUID()); setValor(null); setObs(''); setErro(null) }}>
+        + Carlos deixou
+      </Botao>
+    )
+  }
+  async function lancar() {
+    if (!id) return
+    if (!valor || valor <= 0) { setErro('Digite o valor.'); return }
+    setErro(null)
+    setSalvando(true)
+    try {
+      await lancarDinheiroCarlos(id, vanId, data, valor, obs.trim() || null)
+      setId(null)
+      aoMudar()
+    } catch (e) {
+      setErro((e as Error).message)
+    } finally {
+      setSalvando(false)
+    }
+  }
+  return (
+    <div role="group" aria-label="Carlos deixou" className="flex flex-col gap-2 border-t border-borda pt-3">
+      <p className="font-semibold">Dinheiro que você deixou na van (soma no caixa; não é recebimento de cliente)</p>
+      <CampoDinheiro rotulo="Valor" valor={valor} onChange={setValor} />
+      <label className="flex flex-col gap-1">
+        <span className="font-semibold">Observação (opcional)</span>
+        <input className="campo" maxLength={300} value={obs} onChange={(e) => setObs(e.target.value)} />
+      </label>
+      <div className="flex gap-2">
+        <Botao disabled={salvando} onClick={() => void lancar()}>Lançar</Botao>
+        <Botao variante="secundario" onClick={() => setId(null)}>Voltar</Botao>
+      </div>
+      {erro && <p role="alert" className="text-erro">{erro}</p>}
+    </div>
+  )
+}
+
+function CaixaDaVan({ c, data, aoMudar }: { c: CaixaAdmin; data: string; aoMudar: () => void }) {
   const [reposicao, setReposicao] = useState<number | null>(null)
   const [obs, setObs] = useState('')
   const [erro, setErro] = useState<string | null>(null)
@@ -21,6 +72,7 @@ function CaixaDaVan({ c, aoMudar }: { c: CaixaAdmin; aoMudar: () => void }) {
       <section aria-label={c.vanNome} className="rounded-2xl border border-borda bg-white p-4">
         <h2 className="text-xl font-bold">{c.vanNome}</h2>
         <p className="text-suave">Caixa não aberto neste dia.</p>
+        <CarlosDeixou vanId={c.vanId} vanNome={c.vanNome} data={data} aoMudar={aoMudar} />
       </section>
     )
   }
@@ -71,8 +123,8 @@ function CaixaDaVan({ c, aoMudar }: { c: CaixaAdmin; aoMudar: () => void }) {
       </div>
       <div className="flex items-center gap-2">
         {m.foto && <Botao variante="secundario" className="text-sm" onClick={() => void verFoto(m.foto!)}>Ver cupom</Botao>}
-        <span className={`font-bold whitespace-nowrap ${m.tipo === 'recebimento' ? '' : 'text-erro'}`}>
-          {m.tipo === 'recebimento' ? '+' : '−'} {formatarReais(m.valor)}
+        <span className={`font-bold whitespace-nowrap ${ehEntrada(m.tipo) ? '' : 'text-erro'}`}>
+          {ehEntrada(m.tipo) ? '+' : '−'} {formatarReais(m.valor)}
         </span>
       </div>
     </li>
@@ -85,7 +137,8 @@ function CaixaDaVan({ c, aoMudar }: { c: CaixaAdmin; aoMudar: () => void }) {
         <p className="font-bold">Saldo calculado: {formatarReais(calculado)}</p>
       </div>
       <p className="text-sm text-suave">
-        Começou com {formatarReais(cx.saldo_inicial)} · recebido {formatarReais(soma('recebimento'))} · gasto {formatarReais(soma('gasto'))} · vales {formatarReais(soma('vale'))}
+        Começou com {formatarReais(cx.saldo_inicial)} · recebido {formatarReais(soma('recebimento'))}
+        {soma('dinheiro_carlos') > 0 ? ` · Carlos deixou ${formatarReais(soma('dinheiro_carlos'))}` : ''} · gasto {formatarReais(soma('gasto'))} · vales {formatarReais(soma('vale'))}
       </p>
       <ul className="flex flex-col divide-y divide-borda">
         {noCaixa.map(linha)}
@@ -138,7 +191,10 @@ function CaixaDaVan({ c, aoMudar }: { c: CaixaAdmin; aoMudar: () => void }) {
           </div>
         </div>
       ) : (
-        <Botao className="self-start" onClick={() => { setReposicao(cx.reposicao); setObs(cx.observacao ?? ''); setFechando(true) }}>Conferir e fechar</Botao>
+        <>
+          <Botao className="self-start" onClick={() => { setReposicao(cx.reposicao); setObs(cx.observacao ?? ''); setFechando(true) }}>Conferir e fechar</Botao>
+          <CarlosDeixou vanId={c.vanId} vanNome={c.vanNome} data={data} aoMudar={aoMudar} />
+        </>
       )}
       {erro && <p role="alert" className="text-erro">{erro}</p>}
     </section>
@@ -201,7 +257,7 @@ export default function CaixasDoDia() {
       </div>
       {erro && <p role="alert" className="text-erro font-semibold">{erro}</p>}
       <AConferir />
-      {caixas?.map((c) => <CaixaDaVan key={c.vanId} c={c} aoMudar={() => void carregar()} />)}
+      {caixas?.map((c) => <CaixaDaVan key={c.vanId} c={c} data={data} aoMudar={() => void carregar()} />)}
     </main>
   )
 }

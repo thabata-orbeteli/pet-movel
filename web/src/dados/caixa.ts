@@ -1,7 +1,7 @@
 import { mensagemErro } from '../lib/erros'
 import { guardarLista, lerLista } from '../lib/fila'
 import { supabase } from '../lib/supabase'
-import type { CaixaVan, Movimento } from '../lib/caixa'
+import type { CaixaVan, Movimento, TipoMovimento } from '../lib/caixa'
 
 function banco() {
   if (!supabase) throw new Error('O sistema ainda não está ligado ao banco.')
@@ -85,7 +85,9 @@ async function buscarCaixa(vanId: string, data: string): Promise<DadosCaixa> {
         ? [m.categoria?.nome ?? 'Gasto', m.descricao, m.foto ? 'foto do cupom' : null].filter(Boolean).join(' · ')
         : m.tipo === 'recebimento'
           ? `Recebi · ${m.recebimento_de === 'fatura' ? 'fatura' : 'pagamento do dia'} · ${m.cliente?.nome ?? ''}`
-          : `Vale · ${equipe.find((e) => e.id === m.prestador_id)?.nome ?? ''} · desconta no sábado`,
+          : m.tipo === 'dinheiro_carlos'
+            ? ['Carlos deixou', m.descricao].filter(Boolean).join(' · ')
+            : `Vale · ${equipe.find((e) => e.id === m.prestador_id)?.nome ?? ''} · desconta no sábado`,
     }))
   }
   const clientes = new Map<string, string>()
@@ -119,7 +121,7 @@ export function assinarCaixa(vanId: string, aoMudar: () => void): () => void {
 // ---------------------------------------------------------------- admin: caixas do dia
 
 export type MovimentoAdmin = {
-  id: string; tipo: 'gasto' | 'recebimento' | 'vale'; valor: number; hora: string; descricao: string; foto: string | null
+  id: string; tipo: TipoMovimento; valor: number; hora: string; descricao: string; foto: string | null
   /** chegou com o caixa já fechado: fora do saldo conferido até reabrir */
   aposFechamento: boolean
 }
@@ -167,7 +169,9 @@ export async function carregarCaixasDoDia(data: string): Promise<CaixaAdmin[]> {
           ? [m.categoria?.nome ?? 'Gasto', m.descricao].filter(Boolean).join(' · ')
           : m.tipo === 'recebimento'
             ? `Recebi · ${m.recebimento_de === 'fatura' ? 'fatura' : 'pagamento do dia'} · ${m.cliente?.nome ?? ''}`
-            : `Vale · ${m.prestador?.nome ?? ''}`,
+            : m.tipo === 'dinheiro_carlos'
+              ? ['Carlos deixou', m.descricao].filter(Boolean).join(' · ')
+              : `Vale · ${m.prestador?.nome ?? ''}`,
       })),
     }
   })
@@ -183,6 +187,16 @@ export async function linkFoto(caminho: string): Promise<string> {
 export async function fecharCaixa(caixaId: string, saldoConferido: number | null, reposicao: number, observacao: string | null): Promise<void> {
   ok(await banco().rpc('fechar_caixa', {
     p_caixa: caixaId, p_saldo_conferido: saldoConferido, p_reposicao: reposicao, p_observacao: observacao,
+  }))
+}
+
+/**
+ * O Carlos lança o dinheiro que deixou numa van (U12). O id é gerado aqui: clique repetido com o mesmo id não
+ * duplica. Caixa não aberto abre com o que sobrou no anterior; caixa fechado recusa (reabra antes).
+ */
+export async function lancarDinheiroCarlos(id: string, vanId: string, data: string, valor: number, observacao: string | null): Promise<void> {
+  ok(await banco().rpc('lancar_dinheiro_carlos', {
+    p_id: id, p_van: vanId, p_data: data, p_valor: valor, p_descricao: observacao,
   }))
 }
 

@@ -30,7 +30,7 @@ function textoPrincipal(acao: Pick<Acao, 'funcao' | 'args'>, resposta: unknown):
     if (r?.resultado === 'apos_fechamento' || r?.resultado === 'recusado') return CAIXA_FECHADO
     return null
   }
-  if ((acao.funcao === 'registrar_gasto' || acao.funcao === 'registrar_vale')
+  if ((acao.funcao === 'registrar_gasto' || acao.funcao === 'registrar_vale' || acao.funcao === 'registrar_dinheiro_carlos')
       && (resposta === 'apos_fechamento' || resposta === 'recusado')) {
     return CAIXA_FECHADO
   }

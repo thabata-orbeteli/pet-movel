@@ -7,16 +7,18 @@ import ListaBusca from '../componentes/ListaBusca'
 import NaoAceitas from '../componentes/NaoAceitas'
 import { assinarCaixa, carregarCaixa, saldoEmAberto, type DadosCaixa } from '../dados/caixa'
 import {
-  FUNCOES_CAIXA, aberturaPendente, movimentosPendentes, reduzirFoto, saldo, type PendenteCaixa,
+  FUNCOES_CAIXA, aberturaPendente, ehEntrada, movimentosPendentes, reduzirFoto, saldo, type PendenteCaixa,
 } from '../lib/caixa'
 import { filaDaVan, type Acao } from '../lib/fila'
 import { formatarReais } from '../lib/formatos'
 import { horaCurta } from '../lib/van'
 
 const BOTAO = 'min-h-11 px-4 inline-flex items-center justify-center rounded-lg font-bold'
-type Form = 'gasto' | 'recebi' | 'vale' | null
+type Form = 'gasto' | 'recebi' | 'vale' | 'carlos' | null
 /** R54: a van lança vale de até R$ 100 (o banco também recusa acima disso) */
 const VALE_MAXIMO_VAN = 100
+/** U12 (D-134): a van registra até R$ 1.000 deixados pelo Carlos no dia (o banco soma e recusa acima disso) */
+const CARLOS_MAXIMO_VAN = 1000
 
 export default function VanCaixa() {
   const { usuario } = useSessao()
@@ -36,6 +38,7 @@ export default function VanCaixa() {
   const [cliente, setCliente] = useState<string | null>(null)
   const [de, setDe] = useState<'avulso' | 'fatura'>('avulso')
   const [pessoa, setPessoa] = useState<string | null>(null)
+  const [observacao, setObservacao] = useState('')
   const atendimentoRecebi = busca.get('recebi')
 
   const carregar = useCallback(async () => {
@@ -95,7 +98,8 @@ export default function VanCaixa() {
     ...movimentosPendentes(pendCaixa, (p) =>
       p.funcao === 'registrar_gasto' ? [nome(dados?.categorias, p.args.p_categoria) || 'Gasto', p.args.p_foto ? 'foto do cupom' : null].filter(Boolean).join(' · ')
         : p.funcao === 'registrar_recebimento' ? `Recebi · ${p.args.p_de === 'fatura' ? 'fatura' : 'pagamento do dia'} · ${nome(dados?.clientes, p.args.p_cliente)}`
-          : `Vale · ${nome(dados?.equipe, p.args.p_prestador)} · desconta no sábado`),
+          : p.funcao === 'registrar_dinheiro_carlos' ? ['Carlos deixou', p.args.p_descricao].filter(Boolean).join(' · ')
+            : `Vale · ${nome(dados?.equipe, p.args.p_prestador)} · desconta no sábado`),
   ].sort((a, b) => a.hora.localeCompare(b.hora)), [dados, pendCaixa, nome])
 
   if (!vanId) return <main className="p-4"><p>Este login não está ligado a uma van. Fale com o Carlos.</p></main>
@@ -119,7 +123,7 @@ export default function VanCaixa() {
   }
 
   function limpar() {
-    setForm(null); setValor(null); setCategoria(null); setFoto(null); setCliente(null); setPessoa(null); setDe('avulso')
+    setForm(null); setValor(null); setCategoria(null); setFoto(null); setCliente(null); setPessoa(null); setDe('avulso'); setObservacao('')
   }
 
   async function salvar() {
@@ -150,6 +154,12 @@ export default function VanCaixa() {
       if (!pessoa) { setErro('Escolha a pessoa.'); return }
       if (valor > VALE_MAXIMO_VAN) { setErro('A van lança até R$ 100 de vale por pessoa no dia; acima disso, peça ao Carlos.'); return }
       certo = await enfileirar('registrar_vale', (id, hora) => ({ p_id: id, p_prestador: pessoa, p_valor: valor, p_hora_celular: hora }))
+    } else if (form === 'carlos') {
+      if (valor > CARLOS_MAXIMO_VAN) { setErro('A van registra até R$ 1.000 deixados pelo Carlos no dia; acima disso, o Carlos lança.'); return }
+      const obs = observacao.trim()
+      certo = await enfileirar('registrar_dinheiro_carlos', (id, hora) => ({
+        p_id: id, p_valor: valor, p_hora_celular: hora, ...(obs ? { p_descricao: obs } : {}),
+      }))
     }
     if (certo) limpar()
   }
@@ -189,11 +199,12 @@ export default function VanCaixa() {
               <button type="button" className={`${BOTAO} min-h-14 bg-white border-2 border-escuro`} onClick={() => setForm('gasto')}>− Gastei</button>
               <button type="button" className={`${BOTAO} min-h-14 bg-amarelo`} onClick={() => setForm('recebi')}>+ Recebi</button>
               <button type="button" className={`${BOTAO} min-h-14 bg-white border-2 border-escuro`} onClick={() => setForm('vale')}>Vale</button>
+              <button type="button" className={`${BOTAO} min-h-14 col-span-3 bg-white border-2 border-amarelo`} onClick={() => setForm('carlos')}>+ Carlos deixou</button>
             </div>
           )}
 
           {form && (
-            <section aria-label={form === 'gasto' ? 'Gastei' : form === 'recebi' ? 'Recebi' : 'Vale'}
+            <section aria-label={form === 'gasto' ? 'Gastei' : form === 'recebi' ? 'Recebi' : form === 'vale' ? 'Vale' : 'Carlos deixou'}
               className="rounded-xl border-2 border-amarelo bg-white p-4 flex flex-col gap-3">
               {form === 'gasto' && (
                 <>
@@ -232,7 +243,16 @@ export default function VanCaixa() {
                   <p className="text-suave">Só quem está na escala da van hoje, até R$ 100. Acima disso, o Carlos lança.</p>
                 </>
               )}
+              {form === 'carlos' && (
+                <p className="text-suave">Dinheiro que o Carlos deixou na van (troco, emergência). Soma no caixa; não é pagamento de cliente.</p>
+              )}
               <CampoDinheiro rotulo={form === 'recebi' ? 'Valor recebido' : 'Valor'} valor={valor} onChange={setValor} />
+              {form === 'carlos' && (
+                <label className="flex flex-col gap-1">
+                  <span className="font-semibold">Observação (opcional)</span>
+                  <input className="campo min-h-11" maxLength={300} value={observacao} onChange={(e) => setObservacao(e.target.value)} />
+                </label>
+              )}
               <div className="flex gap-2">
                 <button type="button" className={`${BOTAO} flex-1 bg-amarelo`} onClick={() => void salvar()}>Guardar</button>
                 <button type="button" className={`${BOTAO} border border-escuro`} onClick={limpar}>Voltar</button>
@@ -247,8 +267,8 @@ export default function VanCaixa() {
                   <p className="font-semibold">{m.descricao}</p>
                   <p className="text-sm text-suave">{horaCurta(m.hora)}{m.aEnviar ? ' · a enviar' : ''}{m.aposFechamento ? ' · depois do fechamento' : ''}</p>
                 </div>
-                <span className={`font-bold whitespace-nowrap ${m.tipo === 'recebimento' ? '' : 'text-erro'}`}>
-                  {m.tipo === 'recebimento' ? '+' : '−'} {formatarReais(m.valor)}
+                <span className={`font-bold whitespace-nowrap ${ehEntrada(m.tipo) ? '' : 'text-erro'}`}>
+                  {ehEntrada(m.tipo) ? '+' : '−'} {formatarReais(m.valor)}
                 </span>
               </li>
             ))}

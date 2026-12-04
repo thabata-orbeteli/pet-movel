@@ -192,6 +192,28 @@ describe('Caixa da van', () => {
     expect(await fila.listar()).toHaveLength(0)
   })
 
+  it('"+ Carlos deixou" sem sinal: valor e observação, entra a enviar e soma no saldo (U12)', async () => {
+    const u = userEvent.setup()
+    d.carregarCaixa.mockResolvedValue(base())
+    abrir()
+    await u.click(await screen.findByRole('button', { name: '+ Carlos deixou' }))
+    const f = within(screen.getByRole('region', { name: 'Carlos deixou' }))
+    await u.type(f.getByLabelText('Valor'), '1000,01')
+    await u.click(f.getByRole('button', { name: 'Guardar' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('até R$ 1.000')
+    await u.clear(f.getByLabelText('Valor'))
+    await u.type(f.getByLabelText('Valor'), '50')
+    await u.type(f.getByLabelText('Observação (opcional)'), 'troco')
+    await u.click(f.getByRole('button', { name: 'Guardar' }))
+    const lista = within(screen.getByRole('list', { name: 'Movimentos de hoje' }))
+    expect(await lista.findByText('Carlos deixou · troco')).toBeInTheDocument()
+    expect(lista.getByText('+ R$ 50,00')).toBeInTheDocument()
+    expect(within(screen.getByRole('region', { name: 'Saldo' })).getByText('R$ 380,00')).toBeInTheDocument()
+    const [a] = await fila.listar()
+    expect(a.funcao).toBe('registrar_dinheiro_carlos')
+    expect(a.args).toMatchObject({ p_id: a.id, p_valor: 50, p_descricao: 'troco' })
+  })
+
   it('caixa fechado: sem botões de movimento', async () => {
     d.carregarCaixa.mockResolvedValue(base({ caixa: { id: 'cx1', data: '2026-12-03', saldo_inicial: 200, fechado_em: '2026-12-03T22:00:00Z' } }))
     abrir()

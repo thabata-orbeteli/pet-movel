@@ -4,7 +4,7 @@ Cada decisão tomada sem você vem para cá. Nível **A** (estrutural ou bloquea
 
 Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. A próxima sessão aplica.
 
-Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-133.
+Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-135.
 
 ## Nível A
 
@@ -17,6 +17,22 @@ Arquivos: supabase/migrations/20261204000099_modo_teste_excluir.sql, supabase/te
 Situação: aguardando Thábata
 
 ## Nível B
+
+## D-134 · B · 2026-12-04 · U12 Caixa da van: teto do "Carlos deixou" pela van
+Dúvida: o pedido não diz se a van pode registrar qualquer valor como dinheiro deixado pelo Carlos (um erro de digitação, R$ 5.000 em vez de R$ 50, aumenta o saldo e passa para o dia seguinte).
+Escolhi: a van registra até R$ 1.000 por dia, somando o que ela mesma registrou no caixa do dia (o que o Carlos lança não conta nesse teto); acima disso, o banco recusa ("acima disso, o Carlos lança") e a ação vai para "Não aceitas". O Carlos lança sem teto em Caixas do dia. Pela van, mesmas regras do gasto: até 7 dias atrás e, com o caixa já fechado, fica guardado fora do saldo com aviso ao Carlos. Quando a van registra com o caixa aberto, o Carlos não recebe aviso no sino (vê na lista de Caixas do dia).
+Alternativa: sem teto; ou teto por lançamento; ou aviso ao Carlos a cada registro da van.
+Se estiver errado: troca de um número (ou de uma condição) na função registrar_dinheiro_carlos e na constante CARLOS_MAXIMO_VAN da tela (barato).
+Arquivos: supabase/migrations/20261204000104_dinheiro_do_carlos.sql, web/src/paginas/VanCaixa.tsx
+Situação: aguardando Thábata
+
+## D-135 · B · 2026-12-04 · U12 "Carlos deixou" em Caixas do dia
+Dúvida: como o Carlos lança o dinheiro que deixou, e o que fazer com caixa fechado ou ainda não aberto.
+Escolhi: botão "+ Carlos deixou" em cada van de Caixas do dia (valor e observação opcional), no dia escolhido na tela (até hoje). Van sem caixa no dia: o caixa abre com o que sobrou no anterior e recebe o lançamento. Caixa fechado: o botão some e o banco recusa ("reabra o caixa antes de lançar"). Na lista e no resumo aparece como "Carlos deixou", com sinal de +. Não entra no resultado, nas faturas nem no fluxo de caixa.
+Alternativa: lançar também em caixa fechado (guardado à parte, como o da van).
+Se estiver errado: ajuste pequeno em lancar_dinheiro_carlos e na tela (barato).
+Arquivos: supabase/migrations/20261204000104_dinheiro_do_carlos.sql, web/src/paginas/CaixasDoDia.tsx
+Situação: aguardando Thábata
 
 ## D-133 · B · 2026-12-04 · U11 Relatório "Multas × motorista"
 Dúvida: o pedido não diz quando a multa conta como vencida, o que mostrar com dois motoristas no dia ou só parte da escala, nem a ordem.

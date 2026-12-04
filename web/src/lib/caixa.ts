@@ -2,9 +2,15 @@
 
 export type CaixaVan = { id: string; data: string; saldo_inicial: number; fechado_em: string | null }
 
+/** 'dinheiro_carlos': dinheiro que o Carlos deixou na van (U12); entra no saldo, não é recebimento de cliente. */
+export type TipoMovimento = 'gasto' | 'recebimento' | 'vale' | 'dinheiro_carlos'
+
+/** Entradas somam no saldo; gastos e vales tiram. */
+export const ehEntrada = (tipo: TipoMovimento) => tipo === 'recebimento' || tipo === 'dinheiro_carlos'
+
 export type Movimento = {
   id: string
-  tipo: 'gasto' | 'recebimento' | 'vale'
+  tipo: TipoMovimento
   valor: number
   hora: string
   descricao: string
@@ -17,22 +23,23 @@ export type Movimento = {
 /** Ação do caixa ainda guardada no celular. */
 export type PendenteCaixa = { id: string; funcao: string; args: Record<string, unknown>; hora: string }
 
-export const FUNCOES_CAIXA = ['abrir_caixa', 'registrar_gasto', 'registrar_recebimento', 'registrar_vale']
+export const FUNCOES_CAIXA = ['abrir_caixa', 'registrar_gasto', 'registrar_recebimento', 'registrar_vale', 'registrar_dinheiro_carlos']
 
 /** Movimentos ainda na fila, para aparecerem na lista e no saldo (rótulos montados pela tela). */
 export function movimentosPendentes(pendentes: PendenteCaixa[], rotulo: (p: PendenteCaixa) => string): Movimento[] {
   const tipo: Record<string, Movimento['tipo']> = {
     registrar_gasto: 'gasto', registrar_recebimento: 'recebimento', registrar_vale: 'vale',
+    registrar_dinheiro_carlos: 'dinheiro_carlos',
   }
   return pendentes
     .filter((p) => tipo[p.funcao])
     .map((p) => ({ id: p.id, tipo: tipo[p.funcao], valor: Number(p.args.p_valor), hora: p.hora, descricao: rotulo(p), aEnviar: true }))
 }
 
-/** Saldo em dinheiro: emergência + recebimentos − gastos − vales (centavos inteiros, sem erro de arredondamento). */
+/** Saldo em dinheiro: emergência + recebimentos + dinheiro do Carlos − gastos − vales (centavos inteiros). */
 export function saldo(saldoInicial: number, movimentos: Pick<Movimento, 'tipo' | 'valor'>[]): number {
   const centavos = movimentos.reduce(
-    (t, m) => t + (m.tipo === 'recebimento' ? 1 : -1) * Math.round(m.valor * 100),
+    (t, m) => t + (ehEntrada(m.tipo) ? 1 : -1) * Math.round(m.valor * 100),
     Math.round(saldoInicial * 100),
   )
   return centavos / 100
