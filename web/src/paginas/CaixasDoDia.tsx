@@ -18,6 +18,9 @@ function CarlosDeixou({ vanId, vanNome, data, aoMudar }: { vanId: string; vanNom
   const [obs, setObs] = useState('')
   const [erro, setErro] = useState<string | null>(null)
   const [salvando, setSalvando] = useState(false)
+  // lançamento diferente (outro valor, observação ou dia) = id novo; senão o banco responde "repetido" e o novo some
+  const novoId = () => setId((atual) => (atual ? crypto.randomUUID() : atual))
+  useEffect(() => { novoId() }, [data])
 
   if (!id) {
     return (
@@ -45,10 +48,10 @@ function CarlosDeixou({ vanId, vanNome, data, aoMudar }: { vanId: string; vanNom
   return (
     <div role="group" aria-label="Carlos deixou" className="flex flex-col gap-2 border-t border-borda pt-3">
       <p className="font-semibold">Dinheiro que você deixou na van (soma no caixa; não é recebimento de cliente)</p>
-      <CampoDinheiro rotulo="Valor" valor={valor} onChange={setValor} />
+      <CampoDinheiro rotulo="Valor" valor={valor} onChange={(v) => { setValor(v); novoId() }} />
       <label className="flex flex-col gap-1">
         <span className="font-semibold">Observação (opcional)</span>
-        <input className="campo" maxLength={300} value={obs} onChange={(e) => setObs(e.target.value)} />
+        <input className="campo" maxLength={300} value={obs} onChange={(e) => { setObs(e.target.value); novoId() }} />
       </label>
       <div className="flex gap-2">
         <Botao disabled={salvando} onClick={() => void lancar()}>Lançar</Botao>
