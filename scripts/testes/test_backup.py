@@ -107,7 +107,7 @@ class Workflow(unittest.TestCase):
         self.assertIn("workflow_dispatch", gatilhos)
         passos = w["jobs"]["backup"]["steps"]
         envio = [p for p in passos if p.get("uses", "").startswith("actions/upload-artifact")][0]
-        self.assertEqual(envio["with"]["retention-days"], 30)
+        self.assertEqual(envio["with"]["retention-days"], 90)  # D-112
         self.assertEqual(envio["with"]["path"], "backup-*.pmb")
         self.assertEqual(w["jobs"]["backup"]["env"]["SUPABASE_DB_URL"], "${{ secrets.SUPABASE_DB_URL }}")
 
