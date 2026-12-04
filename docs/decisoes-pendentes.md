@@ -33,7 +33,7 @@ Situação: aguardando Thábata
 ## D-122 · B · 2026-12-04 · R87 Tela e texto da NF do mês
 Escolhi: bloco "NF do mês" no fim de Relatórios (mês escolhido no topo), uma linha por prestador com Semana, Comissões, Extra e Total da NF, "Copiar texto" por pessoa e "Baixar planilha" (com a coluna de acertos). Texto copiado: "Olá, José!" / "*Nota fiscal de novembro de 2026*" / "Semana: R$ …" / "Comissões: R$ …" / ("Extra: R$ …" quando houver) / "*Valor da nota: R$ …*" / "*Studio Pet Móvel*".
 Se estiver errado: só `web/src/paginas/Relatorios.tsx` e `textoNf` em `web/src/lib/relatorios.ts`.
-Situação: aguardando Thábata
+Situação: trocar por: o "Copiar texto" é curto, só o valor — "Olá, José! Valor da nota de novembro: R$ …" (Thábata, 04/12)
 
 ## D-120 · B · 2026-12-04 · R69 Extrato em imagem do José Bispo
 Escolhi:
@@ -43,7 +43,7 @@ Escolhi:
 4. G do mês, acertos de semana paga, ajuste e extra aparecem numa linha cada antes dos vales; no resumo, o G soma em "Comissões" e os outros entram como linha própria. "A receber" = total do banco.
 5. Dia de ponto pendente aparece com "pendente" em vermelho e a nota de que fica fora até a correção.
 Se estiver errado: só `web/src/lib/extratoImagem.ts` e `web/src/componentes/ExtratoImagem.tsx`.
-Situação: aguardando Thábata
+Situação: aprovada (Thábata, 04/12)
 
 ## D-118 · B · 2026-12-04 · R85 Testes que falhavam de madrugada
 Escolhi (só testes; nenhuma função mudou):
@@ -52,12 +52,12 @@ Escolhi (só testes; nenhuma função mudou):
 3. `056` e `037`: horas do ponto de ontem fixas (8h e 16h) e entrada da correção nunca antes da meia-noite de hoje.
 4. `scripts/banco_local/testar.sh` aceita `RELOGIO='2026-12-04 00:30:00 -03'` (precisa de `faketime`) para rodar a suíte em qualquer horário. Conferido verde às 00:00:05, 00:00:40, 00:10, 00:30, 03:59, 04:00, 12:00, 23:50 e 31/12 23:59.
 Se estiver errado: só os arquivos de teste citados.
-Situação: aguardando Thábata
+Situação: aprovada (Thábata, 04/12)
 
 ## D-117 · B · 2026-12-04 · R84 App da van abre sem sinal
 Escolhi: o celular guarda o último acesso confirmado pelo banco (nome, perfil e van; nada de cliente) e, sem sinal, abre direto com ele, mostrando a lista do dia guardada. Assim que o banco responde, vale a resposta dele: acesso recusado (van desativada ou senha trocada) ou "Sair" esquecem o acesso e apagam as listas. Limite: um celular perdido **sem sinal** continua vendo a lista do dia guardada até pegar sinal (a lista é só de hoje e ontem).
 Se estiver errado: só `web/src/auth/sessao.tsx`.
-Situação: aguardando Thábata
+Situação: aprovada (Thábata, 04/12)
 
 ## D-116 · B · 2026-12-04 · R81 Dados no celular ao sair e fontes
 Escolhi:
@@ -65,7 +65,7 @@ Escolhi:
 2. "Sair" tira a sessão do celular na hora, mesmo sem sinal.
 3. As fontes (Barlow Condensed e Source Sans 3) vêm do próprio site, não do Google, e ficam guardadas no celular.
 Se estiver errado: só `web/src/auth/sessao.tsx` e `web/src/lib/fila.ts`.
-Situação: aguardando Thábata
+Situação: aprovada (Thábata, 04/12)
 
 ## D-113 · B · 2026-12-04 · T80 Restauração do backup
 Dúvida: como restaurar num projeto Supabase novo sem abrir permissões.
@@ -75,7 +75,7 @@ Escolhi:
 Limite: não foi testado contra um Supabase de verdade; vale fazer um ensaio uma vez num projeto de teste antes de precisar.
 Se estiver errado: só os scripts e o passo 10 do `docs/publicacao.md`.
 Arquivos: docs/publicacao.md (seção 10), scripts/preparar_restauracao.sql, scripts/restaurar_extras.sql, scripts/banco_local/testar_restauracao.sh, CLAUDE.md
-Situação: aguardando Thábata
+Situação: aprovada (Thábata, 04/12)
 
 ## D-111 · B · 2026-12-04 · T78 Baixar planilha
 Dúvida: a fila falava em "ponto e vírgula" (arquivo .csv), mas o requisito diz ".xlsx, um arquivo por relatório". Vale o requisito.
@@ -86,7 +86,7 @@ Escolhi:
 4. Em Despesas do mês, um arquivo com duas abas: lançamentos (com o valor de cada van) e gastos do caixa das vans.
 Se estiver errado: só `web/src/lib/planilha.ts` e as funções `abas…`.
 Arquivos: web/src/lib/planilha.ts, web/src/componentes/BotaoPlanilha.tsx, web/src/lib/relatorios.ts, web/src/lib/despesas.ts, web/src/paginas/Relatorios.tsx, web/src/paginas/Despesas.tsx, web/package.json
-Situação: aguardando Thábata
+Situação: aprovada (Thábata, 04/12)
 
 ## D-110 · B · 2026-12-04 · T77 Tela Relatórios
 Dúvida: onde a tela de referência e os dados do banco não batem.
@@ -98,7 +98,7 @@ Escolhi:
 5. "Baixar planilha" fica para a T78.
 Se estiver errado: só `web/src/paginas/Relatorios.tsx`.
 Arquivos: web/src/paginas/Relatorios.tsx, web/src/lib/relatorios.ts, web/src/dados/relatorios.ts, web/src/App.tsx, web/src/layout/Layouts.tsx
-Situação: aguardando Thábata
+Situação: item 1: trocar por — variação com o mês anterior em **porcentagem** ("+ 12%"); o resto aprovado (Thábata, 04/12)
 
 ## D-109 · B · 2026-12-03 · T76 Relatório de prestadores
 Dúvida: como contar os números de cada prestador.
@@ -111,7 +111,7 @@ Escolhi:
 6. Sem valores de diária, hora ou comissão na resposta.
 Se estiver errado: só `public.relatorio_prestadores`.
 Arquivos: supabase/migrations/20261203000076_relatorio_prestadores.sql, supabase/tests/database/073_relatorio_prestadores.test.sql
-Situação: aguardando Thábata
+Situação: aprovada (Thábata, 04/12)
 
 ## D-108 · B · 2026-12-03 · T75 Relatório de clientes
 Dúvida: como contar cada lista do relatório de clientes.
@@ -123,7 +123,7 @@ Escolhi:
 5. Só id e nome do cliente na resposta (sem telefone nem endereço).
 Se estiver errado: só `public.relatorio_clientes`.
 Arquivos: supabase/migrations/20261203000075_relatorio_clientes.sql, supabase/tests/database/072_relatorio_clientes.test.sql
-Situação: aguardando Thábata
+Situação: item 2: trocar por — **90 dias** sem atendimento (em vez de 60); é só uma lista do relatório: o cliente continua ativo no cadastro e não some de lugar nenhum (Thábata, 04/12)
 
 ## D-107 · B · 2026-12-03 · T74 Relatórios: números do mês e procedimentos
 Dúvida: como contar cada número que o requisito só nomeia.
@@ -135,7 +135,7 @@ Escolhi:
 Alternativa: pets distintos no mês; em aberto só do que foi faturado no próprio mês; guardar o em aberto ao fechar o mês.
 Se estiver errado: só `priv.numeros_mes` / `public.relatorio_procedimentos`.
 Arquivos: supabase/migrations/20261203000074_relatorio_geral.sql, supabase/tests/database/071_relatorio_geral.test.sql
-Situação: aguardando Thábata
+Situação: aprovada (Thábata, 04/12)
 
 ## D-105 · B · 2026-12-03 · R67 Texto da cobrança
 Dúvida: casos que o modelo da cobrança não mostra.
@@ -145,7 +145,7 @@ Escolhi:
 3. Dois atendimentos do mesmo pet no mesmo dia saem em duas linhas.
 Se estiver errado: só `web/src/lib/cobranca.ts` (e o carregamento em `web/src/dados/cobranca.ts`).
 Arquivos: web/src/lib/cobranca.ts, web/src/dados/cobranca.ts, docs/requisitos.md
-Situação: aguardando Thábata
+Situação: aprovada (Thábata, 04/12)
 
 ## D-104 · B · 2026-12-03 · R66 Extrato simples
 Dúvida: casos que o modelo do extrato não mostra.
@@ -157,17 +157,17 @@ Escolhi:
 5. Quem recebe por hora sai, por enquanto, com "Horas: 8h 00min = R$ …" no mesmo modelo. Thábata (04/12): o José Bispo recebe a imagem semanal da R69 (agora pendente).
 Se estiver errado: só `web/src/lib/extrato.ts`.
 Arquivos: web/src/lib/extrato.ts, web/src/lib/extrato.test.ts
-Situação: aguardando Thábata
+Situação: aprovada (Thábata, 04/12)
 
 ## D-102 · B · 2026-12-03 · T73 Tela "Reservas de férias"
 Escolhi: tela própria em `/admin/prestadores/reservas`, com o botão "Reservas de férias" no topo de Prestadores. Ao abrir, guarda o mês de hoje (`garantir_reservas`). Um cartão por pessoa: total guardado, valor mensal, mês de início, divisão em percentuais, linha "Saldo de antes" e movimentos; "Usar a reserva" (valor, data de hoje por padrão, observação) mostra o erro do banco quando passa do saldo. "+ Nova reserva" lista só quem ainda não tem reserva; vans em lista suspensa, cada uma uma vez, e a soma tem de dar 100 antes de salvar. Não há "apagar reserva": desmarcar "ativa" pausa. Na divisão só aparecem vans ativas.
 Se estiver errado: só a tela (`web/src/paginas/Reservas.tsx`).
-Situação: aguardando Thábata
+Situação: aprovada (Thábata, 04/12)
 
 ## D-101 · B · 2026-12-03 · T72 Tela "Despesas do mês"
 Escolhi: "Despesas" no menu logo depois de Fechamento; abre no mês de hoje. O mesmo formulário lança despesa ou receita avulsa (receita com categoria opcional e sem parcelas). Escolher a categoria DAS esconde a divisão e as parcelas (o banco divide pelo faturamento do mês anterior); se o banco pedir, aparece o quadro com o faturamento de referência de cada van ativa e o botão "Salvar referência e lançar". Categoria só do caixa da van não aparece na lista. A soma do "valor por van" é conferida na tela antes de mandar. Apagar pede motivo; em parcela, caixa "Apagar esta e as seguintes". Totais por van: despesas lançadas, do caixa, total e receitas. Mês fechado: só leitura, com aviso para reabrir no Fechamento.
 Se estiver errado: só a tela (`web/src/paginas/Despesas.tsx`).
-Situação: aguardando Thábata
+Situação: aprovada (Thábata, 04/12)
 
 ## D-092 · B · 2026-12-03 · R57 Botão "Problema" na finalização
 Dúvida: o "Problema" pode ir sem recado escrito? E quem desmarca?
@@ -175,7 +175,7 @@ Escolhi: pode ir sem texto (a equipe só aperta o botão; no planejamento aparec
 Alternativa: exigir texto para liberar o botão; deixar o Carlos desmarcar pelo card.
 Se estiver errado: pequeno (tela da van e um `if` na finalização).
 Arquivos: supabase/migrations/20261203000062_recado_problema.sql, web/src/paginas/VanDia.tsx, web/src/paginas/Planejamento.tsx
-Situação: aguardando Thábata
+Situação: trocar por: exigir recado — o botão "Problema" só libera depois de a equipe escrever o que aconteceu (Thábata, 04/12)
 
 ## D-076 · B · 2026-12-03 · T60 Comissões e vales na tela da semana
 Dúvida: detalhes não descritos.
@@ -183,7 +183,7 @@ Escolhi: as comissões pendentes da semana ficam num quadro no alto da tela "Pag
 Alternativa: tela separada de vales; valor da pendente pelo valor próprio da pessoa escolhida.
 Se estiver errado: só a tela (`web/src/paginas/PagamentoSemanal.tsx`).
 Arquivos: web/src/paginas/PagamentoSemanal.tsx, web/src/dados/semana.ts
-Situação: aguardando Thábata
+Situação: aprovada (Thábata, 04/12)
 
 ## D-075 · B · 2026-12-03 · T59 Tela "Pagamento semanal"
 Dúvida: detalhes da tela não descritos.
@@ -191,7 +191,7 @@ Escolhi: tela em Prestadores → "Pagamento semanal" (`/admin/prestadores/pagame
 Alternativa: atualizar pelo Realtime do Supabase; item próprio no menu.
 Se estiver errado: só a tela (`web/src/paginas/PagamentoSemanal.tsx`).
 Arquivos: web/src/paginas/PagamentoSemanal.tsx, web/src/lib/semana.ts, web/src/dados/semana.ts, web/src/paginas/Prestadores.tsx, web/src/paginas/PontoAdmin.tsx (abre a semana de `?dia=`), web/src/App.tsx
-Situação: aguardando Thábata
+Situação: aprovada (Thábata, 04/12)
 
 ## D-071 · B · 2026-12-03 · T55 Tela "Enviar cobranças"
 Dúvida: detalhes da tela não descritos.
@@ -199,7 +199,7 @@ Escolhi: `/admin/cobrancas?mes=AAAA-MM`, aberta pelo botão "Enviar cobranças" 
 Alternativa: guardar os pulados; marcar enviada ao tocar "Abrir no WhatsApp".
 Se estiver errado: só `web/src/paginas/EnviarCobrancas.tsx`.
 Arquivos: web/src/paginas/EnviarCobrancas.tsx, web/src/dados/cobranca.ts, web/src/paginas/Fechamento.tsx, teste
-Situação: aguardando Thábata
+Situação: aprovada (Thábata, 04/12)
 
 ## D-066 · B · 2026-12-03 · T50 Tela da fatura do cliente
 Dúvida: detalhes da tela não descritos.
@@ -215,7 +215,7 @@ Escolhi: abre no mês anterior (o que se cobra a partir do dia 1); em mês abert
 Alternativa: abrir no mês corrente; botões de ação por linha já nesta tela.
 Se estiver errado: só `web/src/paginas/Fechamento.tsx` e `web/src/lib/fechamento.ts`.
 Arquivos: web/src/paginas/Fechamento.tsx, web/src/lib/fechamento.ts, web/src/dados/fechamento.ts, testes
-Situação: aguardando Thábata
+Situação: aprovada (Thábata, 04/12)
 
 ## D-044 · B · 2026-12-03 · T35 Caixas do dia (Carlos)
 Dúvida: o que a tela "Caixas do dia" faz agora.
