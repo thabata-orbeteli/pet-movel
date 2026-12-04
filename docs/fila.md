@@ -18,7 +18,7 @@ Os textos completos estão em `docs/decisoes-pendentes.md` (cada tarefa tira a s
 
 | ID | Status | Depende de | Modelo | Tarefa | Pronto quando |
 | --- | --- | --- | --- | --- | --- |
-| R83 | bloqueada: datas confirmadas pelo Carlos | — | Sonnet | **A6:** feriados municipais de São Bernardo do Campo, Santo André e São Caetano do Sul de 2027 (não inventar datas) | Feriados cadastrados e aviso no planejamento |
+| R83 | pendente | — | Sonnet | **A6:** feriados municipais de 2027 (pesquisados em 04/12 a pedido da Thábata; fonte: calendário de feriados do TJSP de 2024 publicado pela OAB SP, com as datas fixas por lei e Corpus Christi móvel). Cadastrar como `municipal` com a cidade: **Santo André** 08/04/2027 (qui) Aniversário da cidade e 27/05/2027 (qui) Corpus Christi; **São Caetano do Sul** 27/05/2027 (qui) Corpus Christi e 28/07/2027 (qua) Aniversário/Fundação da cidade; **São Bernardo do Campo** 27/05/2027 (qui) Corpus Christi e 20/08/2027 (sex) Aniversário da cidade. A Sexta-feira Santa (26/03) e a Consciência Negra (20/11) já estão no seed como nacionais. Migration nova (o seed das datas fica igual) ou seed, como for o padrão do projeto; aviso no planejamento já existe para feriado. | Feriados cadastrados (pgTAP conferindo as 7 linhas) e aviso no planejamento |
 
 ## Etapa 3 — app da van, caixa e ponto (até 18/12)
 
