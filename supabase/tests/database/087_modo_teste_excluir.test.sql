@@ -1,0 +1,155 @@
+-- Fase de testes (U15): o administrador exclui cadastros e lançamentos, com tudo que depende deles, só com
+-- empresa.modo_teste ligado; van e anon não executam; outra empresa intocada; encerrar desliga para sempre
+begin;
+set client_min_messages = warning;
+create extension if not exists pgtap with schema extensions;
+set search_path = public, extensions;
+
+select plan(34);
+
+insert into auth.users (id, email) values
+  ('a0000000-0000-0000-0000-000000000001', 'admin@teste.local'),
+  ('a0000000-0000-0000-0000-000000000002', 'van01@teste.local');
+insert into auth.sessions (id, user_id)
+select ('e' || substr(id::text, 2))::uuid, id from auth.users where email like '%@teste.local';
+insert into usuario (id, empresa_id, login, nome, perfil, van_id)
+select 'a0000000-0000-0000-0000-000000000001'::uuid, '00000000-0000-0000-0000-000000000001'::uuid, 'admin', 'Carlos', 'admin'::perfil, null::uuid
+union all
+select 'a0000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-000000000001', 'VAN 01', 'Van 1', 'van',
+       (select id from van where empresa_id = '00000000-0000-0000-0000-000000000001' and nome = 'Van 1');
+
+create temporary table _v as select
+  '00000000-0000-0000-0000-000000000001'::uuid as emp,
+  (select id from van where nome = 'Van 1' and empresa_id = '00000000-0000-0000-0000-000000000001') as v1,
+  (select id from van where nome = 'Van 2' and empresa_id = '00000000-0000-0000-0000-000000000001') as v2,
+  (select id from especie where nome = 'Cão' and empresa_id = '00000000-0000-0000-0000-000000000001') as cao,
+  (select id from servico where nome = 'Banho' and empresa_id = '00000000-0000-0000-0000-000000000001') as banho;
+grant select on _v to authenticated;
+
+-- lista branca: toda tabela do schema public entra, menos empresa, usuario e log_alteracao
+select set_eq(
+  $$select table_name::text from information_schema.tables where table_schema = 'public' and table_type = 'BASE TABLE'
+    and table_name not in ('empresa', 'usuario', 'log_alteracao')$$,
+  $$select tabela from priv.modo_teste_tipo$$,
+  'toda tabela nova entra na lista branca da fase de testes (ou fica de fora de propósito)');
+select is((select modo_teste from empresa where id = '00000000-0000-0000-0000-000000000001'), true, 'empresa começa em fase de testes');
+
+-- Cliente 1 com pet, contato, 2 atendimentos (um em mês fechado), fatura com pagamento, pedido e agenda fixa
+insert into cliente (id, empresa_id, nome, cep)
+select ('c1000000-0000-0000-0000-00000000000' || n)::uuid, emp, 'Cliente ' || n, '09010000' from _v, generate_series(1, 2) n;
+insert into pet (id, empresa_id, cliente_id, nome, especie_id, porte)
+select ('be000000-0000-0000-0000-00000000000' || n)::uuid, emp, ('c1000000-0000-0000-0000-00000000000' || n)::uuid, 'Pet ' || n, cao, 'P'
+from _v, generate_series(1, 2) n;
+insert into contato (empresa_id, cliente_id, nome, whatsapp, paga, agenda)
+select emp, 'c1000000-0000-0000-0000-000000000001', 'Mãe', '+5511999990001', true, true from _v;
+insert into atendimento (id, empresa_id, data, van_id, cliente_id, ordem, situacao, hora_finalizado)
+select ('a1000000-0000-0000-0000-00000000000' || n)::uuid, emp, d, v1, ('c1000000-0000-0000-0000-00000000000' || c)::uuid, n, 'finalizado',
+       (d + time '10:00') at time zone 'America/Sao_Paulo'
+from _v, (values (1, 1, '2026-10-05'::date), (2, 1, '2026-11-05'), (3, 2, '2026-11-05')) x(n, c, d);
+insert into atendimento_item (id, empresa_id, atendimento_id, pet_id, servico_id, feito)
+select ('11000000-0000-0000-0000-00000000000' || n)::uuid, emp, ('a1000000-0000-0000-0000-00000000000' || n)::uuid,
+       ('be000000-0000-0000-0000-00000000000' || case when n = 3 then 2 else 1 end)::uuid, banho, true
+from _v, generate_series(1, 3) n;
+insert into atendimento_item_valor (empresa_id, atendimento_item_id, valor, valor_original)
+select emp, ('11000000-0000-0000-0000-00000000000' || n)::uuid, 80, 80 from _v, generate_series(1, 3) n
+on conflict (atendimento_item_id) do update set valor = excluded.valor;
+insert into fatura (id, empresa_id, cliente_id, mes, total)
+select 'fa000000-0000-0000-0000-000000000001', emp, 'c1000000-0000-0000-0000-000000000001', '2026-11-01', 80 from _v;
+insert into pagamento (empresa_id, fatura_id, valor, data, origem)
+select emp, 'fa000000-0000-0000-0000-000000000001', 30, '2026-11-20', 'carlos' from _v;
+insert into pedido_encaixe (empresa_id, cliente_id, pedido) select emp, 'c1000000-0000-0000-0000-000000000001', 'sexta' from _v;
+insert into aviso (empresa_id, tipo, atendimento_id, texto)
+select emp, 'conflito', 'a1000000-0000-0000-0000-000000000002', 'Conferir' from _v;
+-- outubro fechado
+insert into mes_financeiro (empresa_id, mes, situacao, fechado_em) select emp, '2026-10-01', 'fechado', now() from _v;
+-- caixa da Van 2 com um vale (o vale do caixa só sai pela fase de testes)
+insert into prestador (id, empresa_id, nome, funcao, forma_pagamento)
+select 'f1000000-0000-0000-0000-000000000001', emp, 'Angela', 'banhista', 'diaria' from _v;
+insert into escala (empresa_id, data, van_id, prestador_id, funcao)
+select emp, '2026-11-05', v1, 'f1000000-0000-0000-0000-000000000001', 'banhista' from _v;
+insert into caixa_van (id, empresa_id, van_id, data, saldo_inicial)
+select 'ca000000-0000-0000-0000-000000000001', emp, v2, '2026-11-05', 100 from _v;
+insert into movimento_caixa (id, empresa_id, caixa_van_id, tipo, valor, prestador_id, hora_celular)
+select 'cb000000-0000-0000-0000-000000000001', emp, 'ca000000-0000-0000-0000-000000000001', 'vale', 20,
+       'f1000000-0000-0000-0000-000000000001', now() from _v;
+-- (o vale nasce junto com o movimento)
+
+-- outra empresa, com um cliente
+insert into empresa (id, nome) values ('00000000-0000-0000-0000-000000000002', 'Outra empresa');
+insert into cliente (id, empresa_id, nome, cep)
+values ('20000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-000000000002', 'Cliente da outra', '01001000');
+
+-- anon e van não executam
+select ok(not has_function_privilege('anon', 'public.excluir_registro(text, uuid)', 'execute'), 'anon não executa excluir_registro');
+select ok(not has_function_privilege('anon', 'public.apagar_lancamentos(text)', 'execute'), 'anon não executa apagar_lancamentos');
+select ok(not has_function_privilege('anon', 'public.previa_exclusao(text, uuid)', 'execute'), 'anon não executa previa_exclusao');
+
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000002","session_id":"e0000000-0000-0000-0000-000000000002"}';
+select throws_ok($$select * from excluir_registro('cliente', 'c1000000-0000-0000-0000-000000000001')$$, '42501', null, 'van não exclui');
+select throws_ok($$select * from previa_exclusao('cliente', 'c1000000-0000-0000-0000-000000000001')$$, '42501', null, 'van não vê a prévia');
+select throws_ok($$select apagar_lancamentos('APAGAR')$$, '42501', null, 'van não apaga lançamentos');
+select throws_ok($$select encerrar_modo_teste('ENCERRAR')$$, '42501', null, 'van não encerra a fase de testes');
+
+-- administrador
+set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000001","session_id":"e0000000-0000-0000-0000-000000000001"}';
+select ok((select count(*) from modo_teste_tipos() where tabela = 'prestador') = 1, 'tipos da lista suspensa');
+select ok((select count(*) from modo_teste_registros('cliente') where descricao = 'Cliente 1') = 1, 'registros com descrição');
+
+select set_eq(
+  $$select tabela, quantidade from previa_exclusao('cliente', 'c1000000-0000-0000-0000-000000000001')$$,
+  $$values ('cliente', 1), ('pet', 1), ('contato', 1), ('atendimento', 2), ('atendimento_item', 2),
+           ('atendimento_item_valor', 2), ('fatura', 1), ('pagamento', 1), ('pedido_encaixe', 1)$$,
+  'prévia conta o que vai junto (o aviso fica, sem o atendimento)');
+select ok(exists (select 1 from cliente where id = 'c1000000-0000-0000-0000-000000000001'), 'prévia não apaga nada');
+
+select throws_ok($$select * from excluir_registro('cliente', '20000000-0000-0000-0000-000000000002')$$, 'P0002', null,
+  'cliente de outra empresa: não encontrado');
+select throws_ok($$select * from excluir_registro('usuario', 'a0000000-0000-0000-0000-000000000002')$$, '22023', null,
+  'usuário fora da lista branca');
+select throws_like($$select * from excluir_registro('van', (select v1 from _v))$$, '%acesso(s) de login%',
+  'van com acesso de login não sai');
+select throws_like($$select * from excluir_registro('categoria_gasto', (select id from categoria_gasto where codigo = 'das'
+                                                                        and empresa_id = '00000000-0000-0000-0000-000000000001'))$$,
+  '%fixa%', 'categoria fixa continua protegida');
+
+-- exclusão em cascata do cliente (com atendimento em mês fechado, fatura e pagamento)
+select lives_ok($$select * from excluir_registro('cliente', 'c1000000-0000-0000-0000-000000000001')$$, 'exclui o cliente com tudo');
+select is((select count(*)::int from cliente where id = 'c1000000-0000-0000-0000-000000000001'), 0, 'cliente apagado');
+select is((select count(*)::int from atendimento where cliente_id = 'c1000000-0000-0000-0000-000000000001'), 0,
+  'atendimentos apagados (inclusive do mês fechado)');
+select is((select count(*)::int from fatura where id = 'fa000000-0000-0000-0000-000000000001'), 0, 'fatura e pagamento apagados');
+select is((select atendimento_id from aviso where texto = 'Conferir'), null, 'aviso fica, sem o atendimento');
+select ok(exists (select 1 from log_alteracao where tabela = 'cliente' and operacao = 'DELETE'
+                  and registro_id = 'c1000000-0000-0000-0000-000000000001'), 'auditoria registra a exclusão');
+select is(current_setting('pet.modo_teste_excluindo', true), 'off', 'a exceção das travas fecha no fim');
+
+-- caixa com vale vai junto com o vale
+select lives_ok($$select * from excluir_registro('caixa_van', 'ca000000-0000-0000-0000-000000000001')$$, 'caixa com vale sai');
+select is((select count(*)::int from vale where movimento_caixa_id = 'cb000000-0000-0000-0000-000000000001'), 0, 'vale do caixa foi junto');
+
+-- apagar todos os lançamentos: mantém os cadastros
+select throws_ok($$select apagar_lancamentos('apaga')$$, '22023', null, 'pede APAGAR');
+select lives_ok($$select apagar_lancamentos('APAGAR')$$, 'apaga os lançamentos');
+select ok(not exists (select 1 from atendimento where empresa_id = '00000000-0000-0000-0000-000000000001')
+          and not exists (select 1 from escala where empresa_id = '00000000-0000-0000-0000-000000000001')
+          and not exists (select 1 from aviso where empresa_id = '00000000-0000-0000-0000-000000000001')
+          and exists (select 1 from cliente where id = 'c1000000-0000-0000-0000-000000000002')
+          and exists (select 1 from prestador where id = 'f1000000-0000-0000-0000-000000000001'),
+  'sem atendimentos, escala e avisos; cliente e prestador ficam');
+
+-- encerrar: não exclui mais nada e não volta
+select lives_ok($$select encerrar_modo_teste('ENCERRAR')$$, 'encerra a fase de testes');
+select throws_ok($$select * from excluir_registro('cliente', 'c1000000-0000-0000-0000-000000000002')$$, '22023', null,
+  'fase encerrada: nada se exclui');
+
+reset role;
+select throws_ok($$update empresa set modo_teste = true where id = '00000000-0000-0000-0000-000000000001'$$, '22023', null,
+  'a fase de testes não volta');
+-- fora da fase de testes, ligar o GUC não abre as travas
+do $$ begin perform set_config('pet.modo_teste_excluindo', 'on', true); end $$;
+select is(priv.mt_excluindo('00000000-0000-0000-0000-000000000001'), false, 'trava não abre sem modo_teste');
+select is((select count(*)::int from cliente where empresa_id = '00000000-0000-0000-0000-000000000002'), 1, 'outra empresa intocada');
+
+select * from finish();
+rollback;

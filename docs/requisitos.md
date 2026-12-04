@@ -24,6 +24,7 @@ Substituir a planilha de agenda, o papel do caixa, o Pet Control e as planilhas 
 - **Custo zero de infraestrutura.**
 - **A equipe não vê tabela de preços, preço por serviço, comissões nem faturas de outros clientes,** e isso é garantido no banco, não só na tela. Ela vê só o valor a receber do cliente que está pagando na hora.
 - **Toda alteração fica registrada:** quem fez, quando, valor antigo e novo.
+- **Fase de testes (exceção ao "nunca apagar"):** enquanto `empresa.modo_teste` estiver ligado (começa ligado), o administrador exclui qualquer cadastro ou lançamento na tela **"Fase de testes"** (atalho no fim de Cadastros, só administrador, só nessa fase): escolhe o tipo e o registro em listas com busca, "Excluir" mostra quantos registros de cada tipo vão junto (tudo que depende dele, pelas chaves estrangeiras) e pede confirmação; tudo sai numa transação, inclusive de mês fechado e vale do caixa, e o histórico de alterações registra cada linha apagada. Fica de fora: empresa, acessos de login e o histórico; van com acesso de login não sai (trocar a van do acesso antes); a categoria fixa DAS não sai. "Apagar todos os lançamentos" (atendimentos, pedidos a encaixar, disponibilidade, escala, caixas e movimentos, ponto, faturas, ajustes, pagamentos, despesas e receitas, vales, semanas de pagamento, movimentos da reserva, fechamentos de mês e avisos; os cadastros ficam) pede digitar APAGAR. "Encerrar a fase de testes" pede digitar ENCERRAR, desliga para sempre (o banco recusa religar) e a tela some (Thábata 04/12, U15, D-128, D-129).
 
 ## Dados da empresa
 
@@ -386,7 +387,7 @@ Referência visual em `docs/telas/`.
 | --- | --- |
 | Dia a dia | Planejamento do dia, Ficha do cliente, Cadastro de cliente, A encaixar, Caixa da van, App da van, Ponto, Acessos |
 | Fim do mês | Fechamento e cobrança, Enviar a cobrança, Página da fatura |
-| Gestão | Relatórios, Prestadores e pagamento semanal, Cadastro de prestadores, Tabela de preços e raças, Despesas do mês, Feriados |
+| Gestão | Relatórios, Prestadores e pagamento semanal, Cadastro de prestadores, Tabela de preços e raças, Despesas do mês, Feriados, Fase de testes (só até encerrar) |
 
 ## Cronograma
 

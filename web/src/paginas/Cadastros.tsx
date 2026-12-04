@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react'
 import Botao from '../componentes/Botao'
 import { useCarregar } from '../componentes/Carregavel'
 import ListaBusca from '../componentes/ListaBusca'
+import { AtalhoFaseTestes } from './FaseTestes'
 import * as dados from '../dados/cadastros'
 import type { CategoriaGasto, UsoCategoria, Van } from '../dados/cadastros'
 import {
@@ -413,6 +414,7 @@ export default function Cadastros() {
       <SecaoCategorias />
       <SecaoAlerta />
       <SecaoEmpresa />
+      <AtalhoFaseTestes />
     </main>
   )
 }

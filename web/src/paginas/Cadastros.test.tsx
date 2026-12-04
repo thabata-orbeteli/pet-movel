@@ -5,6 +5,7 @@ import * as dados from '../dados/cadastros'
 import Cadastros from './Cadastros'
 
 vi.mock('../dados/cadastros')
+vi.mock('../dados/faseTestes', () => ({ lerModoTeste: () => Promise.resolve(false) }))
 const m = vi.mocked(dados)
 
 beforeEach(() => {

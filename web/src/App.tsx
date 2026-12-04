@@ -5,6 +5,7 @@ import AEncaixar from './paginas/AEncaixar'
 import ClienteEditar from './paginas/ClienteEditar'
 import Acessos from './paginas/Acessos'
 import Cadastros from './paginas/Cadastros'
+import FaseTestes from './paginas/FaseTestes'
 import PontoAdmin from './paginas/PontoAdmin'
 import Despesas from './paginas/Despesas'
 import Relatorios from './paginas/Relatorios'
@@ -53,6 +54,7 @@ export function Rotas() {
           <Route path="/admin/condominios" element={<Condominios />} />
           <Route path="/admin/precos" element={<Precos />} />
           <Route path="/admin/cadastros" element={<Cadastros />} />
+          <Route path="/admin/fase-de-testes" element={<FaseTestes />} />
           <Route path="/admin/acessos" element={<Acessos />} />
           <Route path="/admin/prestadores" element={<Prestadores />} />
           <Route path="/admin/prestadores/novo" element={<PrestadorEditar />} />
