@@ -18,7 +18,7 @@ Escolhi:
 Alternativa: (2) somar o ajuste à mão no resultado (é dinheiro que saiu ou deixou de sair); (3) repartir a correção pela van de cada dia corrigido.
 Se estiver errado: `trocar por: …`; migration nova em `priv.partes_ganho` e `nf_do_mes`.
 Arquivos: supabase/migrations/20261204000082_ganho_sem_vales.sql, supabase/tests/database/068_ganho_congelado.test.sql, 075_nf_do_mes.test.sql, web/src/paginas/Relatorios.tsx
-Situação: aguardando Thábata
+Situação: item 2: trocar por — o **ajuste à mão do Carlos entra na NF** (e no resultado), como o extra; o resto aprovado (Thábata, 04/12)
 
 ## Nível B
 
