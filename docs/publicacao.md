@@ -4,6 +4,26 @@ Duas partes: o **banco** (Supabase, plano grátis) e o **site** (Cloudflare Page
 
 > Depois da primeira publicação, nenhuma migration já aplicada pode ser editada: toda mudança no banco vira uma migration nova.
 
+## 0. Entrada em uso real (janeiro), em ordem
+
+Quem faz: **T** = Thábata, **C** = Carlos. Detalhes e motivos em `docs/revisao-final.md` (seção 4).
+
+| # | Quem | O que fazer | Pronto quando |
+|---|---|---|---|
+| 1 | T | Responder as decisões nível A em `docs/decisoes-pendentes.md` (pelo menos D-112, D-094, D-095, D-106, D-103, D-093 e a D-115) | Cada uma com "aprovada" ou "trocar por: …" |
+| 2 | T | Publicar: passos 1 a 5 e 9 deste documento (Supabase, segredos, dados iniciais, logins, site, backup) | Site abre no endereço do Cloudflare; Actions "Testes", "Publicar banco" e "Backup" verdes; o primeiro backup abre com a sua chave |
+| 3 | T | Roteiros 7, 8 e 8b com um celular de verdade (e o 8b.13: restaurar num projeto de teste) | Tudo como na coluna "Resultado esperado"; o que falhar vira tarefa |
+| 4 | C | **Preços** reais (tabela por porte e raças com preço próprio), antes do primeiro "Finalizado" de verdade | Nenhum serviço da agenda sem preço (sem preço, a fatura fica "em conferência" e o mês não fecha) |
+| 5 | C | Mandar a exportação do Pet Control (destrava a T39: clientes, pets e preços próprios) | Arquivo entregue à Thábata |
+| 6 | T + C | Migrar a AGENDA (passo 4b), começando numa segunda-feira (ex.: 04/01/2027, semana A); mensais e avulsos à mão | Planejamento das próximas semanas igual à planilha |
+| 7 | C | Contatos do celular (passo 4c); completar CEP, endereço e pets dos clientes migrados (lista "com pendência" em Clientes) | Todo cliente com pagador principal com WhatsApp |
+| 8 | C | Prestadores: WhatsApp, chave Pix, comissões liberadas (ver D-115.2), disponibilidade | Pagamento semanal sem "sem valor" |
+| 9 | C | Acessos: `VAN 01`, `VAN 02`, `VAN 03`; instalar o app em cada celular (passo 6), com bloqueio de tela no celular | Cada celular abre o dia da sua van |
+| 10 | C | Cadastros: feriados municipais, categorias de gasto, alerta de espera | Feriados de 2027 na lista |
+| 11 | T + C | Treinar uma van por vez com o `docs/guia-equipe.md` (papel como plano B na primeira semana); o Carlos usa o `docs/guia-carlos.md` | Equipe faz um dia inteiro sozinha |
+| 12 | C | Primeira semana: conferir a escala todo dia, fechar o caixa de cada van e pagar o primeiro sábado pelo sistema **e** pela planilha, comparando | Os dois dão o mesmo valor |
+| 13 | C + T | A partir de 01/02: fechar janeiro, enviar as cobranças, lançar despesas e DAS (com o faturamento de referência, porque dezembro não está no sistema), conferir o resultado por van | Cobranças enviadas; se bater, cancelar o Pet Control |
+
 ## 1. Supabase
 
 1. Em [supabase.com](https://supabase.com), crie o projeto **pet-movel** no plano Free, região **South America (São Paulo)**. Guarde a **senha do banco** que você escolher.

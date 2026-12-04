@@ -1,0 +1,32 @@
+# Guia do Carlos (uma página)
+
+Entre pelo computador ou celular com o login `admin`. O menu fica no alto.
+
+## Todo dia
+
+1. **Planejamento** (abre sozinho): as 3 vans lado a lado. Arraste o card para mudar a ordem ou a van; ↑ ↓ também mudam a ordem. "Mais" no card: editar este dia, cancelar, trocar de van (o finalizado pede motivo), "Não atendido", finalizar por você.
+2. **Escala** de cada van no alto da coluna: confira todo dia. É dela que saem as diárias e as comissões.
+3. **Sino 🔔**: avisos da equipe (cliente não trouxe o pet, não veio buscar, valor diferente no caixa, recado marcado como **Problema**, toque que chegou depois de você mudar algo). "Marcar como visto" quando resolver.
+4. **A encaixar**: pedidos de cliente que ainda não têm dia. Escolha o dia e a van.
+5. **Caixas**: o caixa de cada van no dia (saldo, gastos com foto do cupom, recebimentos e vales). Confira e feche.
+
+## Todo sábado
+
+1. **Prestadores → Pagamento semanal**: confira cada pessoa (diárias, horas do José Bispo, comissões, extra, vales). Resolva as **comissões pendentes** no alto.
+2. **Pago** em cada pessoa (ou **Marcar todos como pagos**). Ponto sem saída ou valor não cadastrado impede o pago e mostra o motivo.
+3. **Enviar extrato da semana a cada um**: abre o WhatsApp de cada pessoa com o texto pronto.
+4. No **último sábado do mês** entra também o G do mês ("G de dezembro: N × R$ 10,00").
+
+## Todo começo de mês
+
+1. **Despesas**: lance as despesas do mês (Contador, Produtos, parcelas do cartão, DAS). O DAS se divide sozinho pelo faturamento de cada van.
+2. **Fechamento** → mês que terminou: resolva as pendências (atendimento ainda agendado, serviço sem preço) e **Fechar o mês**.
+3. **Enviar cobranças**: uma por vez, abre o WhatsApp do pagador com o texto e o link da fatura. Toque **Enviei · próxima**.
+4. Quando chegar o comprovante: na fatura do cliente, **Dar baixa**. Recebimento feito pela van chega "a conferir": confirme ou estorne.
+5. **Relatórios**: números do mês, resultado por van, fluxo de caixa, clientes e prestadores. **Baixar planilha** em cada bloco.
+
+## Cadastros
+
+Clientes (com contatos e pets), Condomínios, Preços (tabela por porte e raça), Prestadores (valor, comissões liberadas, Pix), Cadastros (categorias, feriados, alerta de espera) e Acessos (senhas das vans; trocar a senha corta um celular perdido na hora).
+
+Se algo parecer errado, tire um print e mande para a Thábata com o dia e a van.

@@ -1,0 +1,30 @@
+# Guia da equipe da van (uma página)
+
+O app abre no celular da van, já logado. Não mostra preço, comissão nem telefone de cliente.
+
+## Começo do dia
+
+1. Confira **quem está na van** no alto. Se estiver diferente, toque **Está diferente** e escolha quem veio: o Carlos é avisado.
+2. José Bispo: na aba **Ponto**, toque **Entrada** ao chegar, **Saí para o almoço**, **Voltei** e **Saída**.
+
+## Em cada cliente
+
+1. A lista está na ordem do dia. O endereço abre no Waze ou no Maps.
+2. Um **botão grande** muda de nome a cada toque: **No local** → **Iniciado** → **Finalizado** → **Entregue**. Só o **Finalizado** é obrigatório.
+3. No condomínio com vários clientes seguidos, o **No local** vale para todos de uma vez.
+4. Cliente não trouxe o pet ou não veio buscar: **Avisar o Carlos**, com o motivo.
+5. **Finalizado**: confirme os serviços feitos, acrescente o que foi feito a mais, marque **G** se o cão era muito grande e deixe um recado se precisar. Algo errado com o pet ou o cliente? Toque **Problema** no recado.
+6. Cliente que paga na hora: a tela mostra o total a cobrar. Registre em **Caixa → Recebi**.
+
+## Caixa
+
+- **Gastei**: valor, categoria e foto do cupom (gasolina, água, material…).
+- **Recebi**: cliente e valor (do dia ou da fatura do mês).
+- **Vale**: só no dia, só para quem está na van, até R$ 100 por pessoa. Desconta no sábado.
+- No fim do dia, **Fechar caixa** com o valor contado.
+
+## Sem sinal
+
+Pode continuar usando: os toques ficam guardados no celular com a hora certa e vão sozinhos quando o sinal voltar. Não apague o app nem saia da conta.
+
+Dúvida ou problema: ligue para o Carlos.
