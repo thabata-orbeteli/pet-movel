@@ -1,11 +1,11 @@
 -- R87 · NF do mês por prestador: semanas pagas com sábado no mês (valores congelados), semana + todas as comissões
--- (com o G) + extra + parte de ganho das correções (S03, D-121), sem vales; ajuste à mão à parte; só o admin
+-- (com o G) + extra + parte de ganho das correções (S03, D-121) + ajuste à mão (U01, D-123), sem vales; só o admin
 begin;
 set client_min_messages = warning;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(11);
+select plan(16);
 
 insert into auth.users (id, email) values
   ('a0000000-0000-0000-0000-000000000001', 'admin@teste.local'),
@@ -51,9 +51,9 @@ create function pg_temp.p(p_r jsonb, p_nome text) returns jsonb language sql as
 
 select is((select (pg_temp.p(r, 'José Bispo') ->> 'semana')::numeric from _n), 3687.05, 'Bispo: horas das 4 semanas pagas de novembro');
 select is((select (pg_temp.p(r, 'José Bispo') ->> 'comissoes')::numeric from _n), 2550.00, 'Bispo: todas as comissões, com o G');
-select is((select (pg_temp.p(r, 'José Bispo') ->> 'total')::numeric from _n), 6237.05,
-  'Bispo: NF de novembro = R$ 3.687,05 + R$ 2.460,00 + G R$ 90,00, sem descontar vales');
-select is((select pg_temp.p(r, 'José Bispo') -> 'ajuste' from _n), '-10'::jsonb, 'ajuste à mão do Carlos à parte, fora do total; correção sem parte de ganho não entra');
+select is((select (pg_temp.p(r, 'José Bispo') ->> 'total')::numeric from _n), 6227.05,
+  'Bispo: NF de novembro = R$ 3.687,05 + R$ 2.460,00 + G R$ 90,00 − ajuste R$ 10,00, sem descontar vales');
+select is((select pg_temp.p(r, 'José Bispo') -> 'ajuste' from _n), '-10'::jsonb, 'ajuste à mão do Carlos entra no total (D-123); correção sem parte de ganho não entra');
 select is((select pg_temp.p(r, 'Angela') - 'prestador_id' from _n),
   '{"nome":"Angela","funcao":"banhista","forma_pagamento":"diaria","semana":450,"comissoes":40,"extra":20,"correcoes":10,"ajuste":0,"total":520,"semanas_pagas":["2026-11-02"]}'::jsonb,
   'Angela: diárias + comissões + extra + R$ 10 de ganho da correção (o vale da correção e o saldo negativo levado ficam fora); outubro e dezembro fora');
@@ -64,6 +64,31 @@ select is((select jsonb_path_query_array(d, '$.pessoas[*].nome') from _n), '["An
   'dezembro: a semana de 30/11 a 05/12 paga entra; a não paga não');
 select is((select (pg_temp.p(d, 'Angela') ->> 'total')::numeric from _n), 315.00, 'dezembro: Angela R$ 300,00 + R$ 15,00');
 select is((select (pg_temp.p(o, 'Angela') ->> 'semana')::numeric from _n), 999.00, 'qualquer dia do mês serve: outubro pelo sábado 31/10');
+
+-- resultado: o ajuste à mão entra no ganho por van, com o extra (van da semana: sem escala, a primeira van)
+reset role;
+create temporary table _van as select id from van where empresa_id = '00000000-0000-0000-0000-000000000001' and nome = 'Van 1';
+select is((select congelado -> 'vans_ganho' from semana_pagamento, _van
+           where prestador_id = 'f1000000-0000-0000-0000-000000000001' and semana = '2026-11-23'),
+          (select jsonb_build_object(id, -10) from _van), 'Bispo 23/11: o ajuste − R$ 10 congelado no ganho por van');
+select is((select congelado -> 'ganho_com_ajuste' from semana_pagamento
+           where prestador_id = 'f1000000-0000-0000-0000-000000000001' and semana = '2026-11-23'), 'true'::jsonb,
+          'semana paga agora marca que o ganho já leva o ajuste');
+-- semana congelada antes da 0092 (vans_ganho sem o ajuste): o ajuste soma na leitura
+select pg_temp.paga(2, '2026-12-07', '{"valor_diarias":0,"valor_horas":0,"comissoes":0,"vales":0,"extra":0,"ajuste":7,"vans_ganho":{}}');
+select is((select sum(valor) from priv.ganho_van('00000000-0000-0000-0000-000000000001', '2026-12-01') g, _van where g.van_id = _van.id),
+          7::numeric, 'semana antiga sem a marca: ajuste de R$ 7 somado na van da semana');
+select is((select sum(valor) from priv.ganho_van('00000000-0000-0000-0000-000000000001', '2026-11-01')), 20::numeric,
+          'novembro: extra 20 + correção de ganho 10 − ajuste 10, o ajuste contado uma vez só');
+-- semana paga sem vans_ganho (anterior à 0082): refeita na leitura, já com o ajuste, sem somar duas vezes
+alter table semana_pagamento disable trigger congelar_ganho;
+update semana_pagamento set congelado = congelado - 'vans_ganho'
+where prestador_id = 'f1000000-0000-0000-0000-000000000002' and semana = '2026-12-07';
+alter table semana_pagamento enable trigger congelar_ganho;
+select is((select sum(valor) from priv.ganho_van('00000000-0000-0000-0000-000000000001', '2026-12-01') g, _van where g.van_id = _van.id),
+          7::numeric, 'semana sem vans_ganho: o ajuste entra uma vez, refeito pelo partes_ganho');
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000001","session_id":"e0000000-0000-0000-0000-000000000001"}';
 
 -- a van não lê
 set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000002","session_id":"e0000000-0000-0000-0000-000000000002"}';

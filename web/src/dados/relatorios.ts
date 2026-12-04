@@ -110,7 +110,7 @@ export type LinhaNf = {
   extra: number
   /** parte de ganho das correções de semanas pagas (D-121): dentro do total */
   correcoes: number
-  /** ajuste à mão do Carlos: só informativo, fora do total */
+  /** ajuste à mão do Carlos (com sinal): entra no total, como o extra (D-123) */
   ajuste: number
   total: number
   semanas_pagas: string[]

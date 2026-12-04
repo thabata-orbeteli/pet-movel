@@ -55,7 +55,7 @@ function cheio(mes = '2026-12-01'): dados.Relatorios {
       mes, semanas: [{ semana: '2026-11-23', pagas: 0 }, { semana: '2026-11-30', pagas: 2 }],
       pessoas: [
         { prestador_id: 'j', nome: 'José Bispo', funcao: 'tosador', forma_pagamento: 'hora', semana: 3687.05, comissoes: 2550,
-          extra: 0, correcoes: 0, ajuste: -15, total: 6237.05, semanas_pagas: ['2026-11-02', '2026-11-09', '2026-11-16', '2026-11-23'] },
+          extra: 0, correcoes: 0, ajuste: -15, total: 6222.05, semanas_pagas: ['2026-11-02', '2026-11-09', '2026-11-16', '2026-11-23'] },
         { prestador_id: 'a', nome: 'Angela Souza', funcao: 'banhista', forma_pagamento: 'diaria', semana: 450, comissoes: 40,
           extra: 20, correcoes: 10, ajuste: 0, total: 520, semanas_pagas: ['2026-11-30'] },
       ],
@@ -181,12 +181,12 @@ describe('tela Relatórios (T77)', () => {
     const bispo = t.getByRole('row', { name: /José Bispo/ })
     expect(bispo).toHaveTextContent('R$ 3.687,05')
     expect(bispo).toHaveTextContent('R$ 2.550,00')
-    expect(bispo).toHaveTextContent('R$ 6.237,05')
-    expect(bispo).toHaveTextContent('4 semanas pagas · ajuste − R$ 15,00 fora do total')
+    expect(bispo).toHaveTextContent('R$ 6.222,05')
+    expect(bispo).toHaveTextContent('4 semanas pagas · ajuste − R$ 15,00')
     expect(t.getByRole('row', { name: /Angela Souza/ })).toHaveTextContent('R$ 520,00')
 
     await u.click(t.getByRole('button', { name: 'Copiar texto de José Bispo' }))
-    expect(copiado).toBe('Olá, José! Valor da nota de dezembro: R$ 6.237,05')
+    expect(copiado).toBe('Olá, José! Valor da nota de dezembro: R$ 6.222,05')
     expect(t.getByRole('button', { name: 'Copiar texto de José Bispo' })).toHaveTextContent('Copiado')
     await u.click(t.getByRole('button', { name: 'Copiar texto de Angela Souza' }))
     expect(copiado).toBe('Olá, Angela! Valor da nota de dezembro: R$ 520,00')
@@ -197,7 +197,7 @@ describe('tela Relatórios (T77)', () => {
     await u.click(screen.getByRole('button', { name: 'Baixar planilha: Relatório NF do mês' }))
     const [arquivo, abas] = vi.mocked(planilha.baixarPlanilha).mock.calls[0]
     expect(arquivo).toBe('Relatório NF do mês dezembro de 2026.xlsx')
-    expect(abas[0].linhas[0]).toEqual(['José Bispo', { reais: 3687.05 }, { reais: 2550 }, { reais: 0 }, { reais: 0 }, { reais: 6237.05 }, { reais: -15 }, 4])
+    expect(abas[0].linhas[0]).toEqual(['José Bispo', { reais: 3687.05 }, { reais: 2550 }, { reais: 0 }, { reais: 0 }, { reais: -15 }, { reais: 6222.05 }, 4])
   })
 
   it('erro do banco aparece em português', async () => {

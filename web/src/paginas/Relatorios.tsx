@@ -295,7 +295,7 @@ function NfDoMes({ n, mes }: { n: Dados['nf']; mes: string }) {
                     <span className="block text-xs font-normal text-suave">
                       {l.semanas_pagas.length} {l.semanas_pagas.length === 1 ? 'semana paga' : 'semanas pagas'}
                       {l.correcoes ? ` · correções ${l.correcoes < 0 ? '− ' : '+ '}${formatarReais(Math.abs(l.correcoes))}` : ''}
-                      {l.ajuste ? ` · ajuste ${l.ajuste < 0 ? '− ' : '+ '}${formatarReais(Math.abs(l.ajuste))} fora do total` : ''}
+                      {l.ajuste ? ` · ajuste ${l.ajuste < 0 ? '− ' : '+ '}${formatarReais(Math.abs(l.ajuste))}` : ''}
                     </span>
                   </th>
                   <td className="py-2 pr-2 text-right whitespace-nowrap">{formatarReais(l.semana)}</td>
@@ -322,7 +322,7 @@ function NfDoMes({ n, mes }: { n: Dados['nf']; mes: string }) {
       <p className="text-sm text-suave">
         Valor da nota fiscal de cada prestador: semanas pagas com sábado no mês (a semana de 30/11 a 05/12 entra em
         dezembro), diárias ou horas + todas as comissões (com o G) + extra + correções de ganho de semanas já pagas (no mês
-        em que a semana que as recebeu foi paga). Vales não descontam. O ajuste à mão aparece ao lado, fora do total.
+        em que a semana que as recebeu foi paga) + ajuste à mão. Vales não descontam.
       </p>
     </>
   )
