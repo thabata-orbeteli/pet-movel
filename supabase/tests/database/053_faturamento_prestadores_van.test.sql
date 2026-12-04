@@ -1,4 +1,5 @@
 -- T65 · Faturamento e prestadores por van (regime de caixa pelo sábado da semana)
+-- S08: prestadores pelo ganho congelado (priv.ganho_van, congelado.vans_ganho; D-099.1, D-100): vales fora
 begin;
 set client_min_messages = warning;
 create extension if not exists pgtap with schema extensions;
@@ -61,8 +62,13 @@ create function pg_temp.fat(p_mes date) returns table (van text, valor numeric) 
   select vn.nome, f.valor from priv.faturamento_van('00000000-0000-0000-0000-000000000001', p_mes) f
   join van vn on vn.id = f.van_id order by vn.nome $$;
 create function pg_temp.prest(p_mes date) returns table (van text, valor numeric) language sql as $$
-  select vn.nome, f.valor from priv.prestadores_van('00000000-0000-0000-0000-000000000001', p_mes) f
-  join van vn on vn.id = f.van_id order by vn.nome $$;
+  select vn.nome, coalesce(sum(f.valor), 0) from van vn
+  left join priv.ganho_van('00000000-0000-0000-0000-000000000001', p_mes) f on f.van_id = vn.id
+  where vn.empresa_id = '00000000-0000-0000-0000-000000000001' group by vn.nome order by vn.nome $$;
+create function pg_temp.ganho(p_n int, p_semana date) returns table (van text, valor numeric) language sql as $$
+  select vn.nome, (v.value #>> '{}')::numeric from semana_pagamento s, jsonb_each(s.congelado -> 'vans_ganho') v
+  join van vn on vn.id = (v.key)::uuid
+  where s.prestador_id = ('f1000000-0000-0000-0000-00000000000' || p_n)::uuid and s.semana = p_semana order by vn.nome $$;
 
 -- ================================================================ faturamento
 select results_eq($$select * from pg_temp.fat('2026-12-01')$$,
@@ -122,13 +128,13 @@ select emp, 'f1000000-0000-0000-0000-000000000003', '2026-12-10', van1 from _v;
 select pg_temp.pagar(3, '2026-12-07', jsonb_build_object('total', 210.50,
   'dias', jsonb_build_array(pg_temp.dia('2026-12-08', 105.25), pg_temp.dia('2026-12-09', 105.25), pg_temp.dia('2026-12-10', 0))));
 -- Banhista: semana de 29/11 paga com 0; depois sai uma comissão de R$ 25 no atendimento da Van 1 de 02/12, que vira
--- ajuste na semana de 06/12 → o ajuste vai para a Van 1 (van do dia corrigido)
+-- ajuste na semana de 06/12 → a parte de ganho vai para a van da semana de origem (sem escala: a primeira van, Van 1; D-123)
 select pg_temp.pagar(1, '2026-11-30', jsonb_build_object('total', 0, 'dias', '[]'::jsonb));
 insert into comissao (empresa_id, atendimento_id, pet_id, tipo_comissao_id, prestador_id, valor)
 select emp, 'a1000000-0000-0000-0000-000000000001', 'be000000-0000-0000-0000-000000000001',
        (select id from tipo_comissao where not marcada_pela_equipe order by nome offset 1 limit 1), 'f1000000-0000-0000-0000-000000000001', 25 from _v;
 select pg_temp.pagar(1, '2026-12-07', jsonb_build_object('total', 25, 'ajuste_auto', 25,
-  'ajuste_semanas', jsonb_build_array(jsonb_build_object('semana', '2026-11-30', 'valor', 25)), 'dias', '[]'::jsonb));
+  'ajuste_semanas', jsonb_build_array(jsonb_build_object('semana', '2026-11-30', 'valor', 25, 'ganho', 25)), 'dias', '[]'::jsonb));
 -- Tosador: semana de 13/12 a 19/12 com extra, mas não paga → fora
 insert into semana_pagamento (empresa_id, prestador_id, semana, extra, motivo_extra)
 select emp, 'f1000000-0000-0000-0000-000000000002', '2026-12-14', 50, 'cobriu folga' from _v;
@@ -140,12 +146,12 @@ select pg_temp.pagar(1, '2026-12-28', jsonb_build_object('total', 300, 'dias', j
 select pg_temp.pagar(1, '2027-01-04', jsonb_build_object('total', 100, 'extra', 100, 'dias', '[]'::jsonb));
 
 select results_eq($$select * from pg_temp.prest('2026-12-01')$$,
-                  $$values ('Van 1'::text, 128.33::numeric), ('Van 2', 86.67), ('Van 3', 325.50)$$,
-                  'dezembro: diária pela escala (ou ponto), comissão pela van do atendimento, vale e extra pela van escolhida, ajuste pela van do dia corrigido');
-select is((select sum(valor) from pg_temp.prest('2026-12-01')), 540.50::numeric,
-          'soma das vans = total pago das semanas com sábado em dezembro');
-select is((select sum(valor) from priv.partes_pago('00000000-0000-0000-0000-000000000001', 'f1000000-0000-0000-0000-000000000002', '2026-11-30')),
-          305::numeric, 'a semana da pessoa repartida soma o total pago (centavos acertados)');
+                  $$values ('Van 1'::text, 128.33::numeric), ('Van 2', 106.67), ('Van 3', 325.50)$$,
+                  'dezembro: diária pela escala (ou ponto), comissão pela van do atendimento, extra pela van escolhida, correção na van da semana de origem; vale fora');
+select is((select sum(valor) from pg_temp.prest('2026-12-01')), 560.50::numeric,
+          'soma das vans = ganho das semanas pagas com sábado em dezembro (total pago + vales)');
+select is((select sum(valor) from pg_temp.ganho(2, '2026-11-30')),
+          325::numeric, 'o ganho da semana repartido soma o total pago + o vale (centavos acertados)');
 select results_eq($$select * from pg_temp.prest('2027-01-01')$$,
                   $$values ('Van 1'::text, 100::numeric), ('Van 2', 300), ('Van 3', 0)$$,
                   'janeiro: a semana paga em 02/01 na Van 2; extra sem van nem dia na primeira van');
@@ -160,28 +166,27 @@ where prestador_id = 'f1000000-0000-0000-0000-000000000002';
 insert into vale (empresa_id, prestador_id, data, valor, origem, van_id)
 select emp, 'f1000000-0000-0000-0000-000000000001', '2026-12-03', 24.99, 'carlos', van2 from _v;
 select results_eq($$select * from pg_temp.prest('2026-12-01')$$,
-                  $$values ('Van 1'::text, 128.33::numeric), ('Van 2', 86.67), ('Van 3', 325.50)$$,
+                  $$values ('Van 1'::text, 128.33::numeric), ('Van 2', 106.67), ('Van 3', 325.50)$$,
                   'escala trocada, vale apagado e vale novo depois do pago não mudam dezembro');
--- ajuste de sinal contrário levado depois: só para a van onde a diferença tem o mesmo sinal (sem multiplicar)
+-- correção só de vale levada depois: fica fora do ganho
 select pg_temp.pagar(1, '2026-12-14', jsonb_build_object('total', 25.01, 'extra', 50,
   'ajuste_semanas', jsonb_build_array(jsonb_build_object('semana', '2026-11-30', 'valor', -24.99)), 'dias', '[]'::jsonb),
   (select van3 from _v));
-select results_eq($$select vn.nome, p.valor from priv.partes_pago('00000000-0000-0000-0000-000000000001',
-                      'f1000000-0000-0000-0000-000000000001', '2026-12-14') p join van vn on vn.id = p.van_id order by vn.nome$$,
-                  $$values ('Van 2'::text, -24.99::numeric), ('Van 3', 50.00)$$,
-                  'ajuste de −24,99 vai inteiro para a Van 2 (van do vale), extra na Van 3');
-select is((select count(*)::int from semana_pagamento where pago_em is not null and not (congelado ? 'vans')), 0,
-          'toda semana paga guarda a repartição por van');
+select results_eq($$select * from pg_temp.ganho(1, '2026-12-14')$$,
+                  $$values ('Van 3'::text, 50.00::numeric)$$,
+                  'correção de −24,99 só de vale fica fora; extra na Van 3');
+select is((select count(*)::int from semana_pagamento where pago_em is not null and not (congelado ? 'vans_ganho')), 0,
+          'toda semana paga guarda o ganho por van');
 
 -- ================================================================ ninguém pela API
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000002","session_id":"e0000000-0000-0000-0000-000000000002"}';
 select throws_ok($$select * from priv.faturamento_van('00000000-0000-0000-0000-000000000001', '2026-12-01')$$,
                  '42501', null, 'van não executa faturamento_van');
-select throws_ok($$select * from priv.prestadores_van('00000000-0000-0000-0000-000000000001', '2026-12-01')$$,
-                 '42501', null, 'van não executa prestadores_van');
+select throws_ok($$select * from priv.ganho_van('00000000-0000-0000-0000-000000000001', '2026-12-01')$$,
+                 '42501', null, 'van não executa ganho_van');
 set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000001","session_id":"e0000000-0000-0000-0000-000000000001"}';
-select throws_ok($$select * from priv.prestadores_van('00000000-0000-0000-0000-000000000001', '2026-12-01')$$,
+select throws_ok($$select * from priv.ganho_van('00000000-0000-0000-0000-000000000001', '2026-12-01')$$,
                  '42501', null, 'nem o admin chama direto (só pelas funções do resultado)');
 select throws_ok($$select * from priv.faturamento_van('00000000-0000-0000-0000-000000000001', '2026-12-01')$$,
                  '42501', null, 'admin também não chama faturamento_van direto');

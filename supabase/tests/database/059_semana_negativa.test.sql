@@ -49,8 +49,8 @@ select lives_ok($$select marcar_pago('f1000000-0000-0000-0000-000000000001', (se
                 'semana negativa pode ser marcada paga (conferindo o total que a tela mostrou)');
 select ok((select (pg_temp.cong(w) ->> 'total')::numeric = 0 and (pg_temp.cong(w) ->> 'saldo_seguinte')::numeric = -100 from _v),
           'pago R$ 0 e − 100 guardado para a semana seguinte');
-select is((select coalesce(sum(value::numeric), 0) from _v, jsonb_each_text(pg_temp.cong(w) -> 'vans')), 0::numeric,
-          'repartição por van da semana negativa soma o que foi pago (R$ 0)');
+select is((select pg_temp.cong(w) -> 'vans_ganho' from _v), (select jsonb_build_object(van1, 300) from _v),
+          'ganho por van da semana negativa: as diárias na Van 1, sem o vale (S08)');
 select is((select (pg_temp.p(resumo_semana(s)) ->> 'ajuste_auto')::numeric from _v), -100::numeric,
           'o negativo entra como desconto na semana seguinte');
 select is((select pg_temp.p(resumo_semana(s)) -> 'ajuste_semanas' -> 0 from _v),
@@ -89,9 +89,8 @@ select is((select (pg_temp.p(resumo_semana(s)) ->> 'total')::numeric from _v), 2
 select lives_ok($$select marcar_pago('f1000000-0000-0000-0000-000000000001', (select s from _v), 20)$$, 'paga 20');
 select is((select coalesce((pg_temp.p(resumo_semana(s + 7)) ->> 'ajuste_auto')::numeric, 0) from _v), 0::numeric,
           'o saldo foi descontado uma vez só');
-select is((select pg_temp.cong(s) -> 'vans' from _v),
-          (select jsonb_build_object(van1, 50, (select id from van where nome = 'Van 2'), -30) from _v),
-          'por van: o saldo sai da Van 1 (onde ficou) e o vale corrigido da Van 2');
+select is((select pg_temp.cong(s) -> 'vans_ganho' from _v), (select jsonb_build_object(van1, 150) from _v),
+          'ganho por van: a diária na Van 1; saldo negativo e vale corrigido fora do ganho (S08)');
 select throws_like($$select desmarcar_pago('f1000000-0000-0000-0000-000000000001', (select w from _v), 'x')$$,
                    '%desmarque primeiro a mais recente%', 'com a seguinte paga, a negativa não se desmarca');
 

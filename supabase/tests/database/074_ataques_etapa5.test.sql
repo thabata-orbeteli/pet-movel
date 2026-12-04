@@ -165,11 +165,9 @@ select is((select array_agg(p.proname::text order by p.proname) from pg_proc p j
           array['apagar_lancamento', 'definir_extra', 'lancar_vale', 'mover_atendimento', 'salvar_lancamento'],
   'uma só versão de cada função (versão antiga sobrando pularia DAS e parcelas)');
 select is((select count(*)::int from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-           where n.nspname = 'priv' and p.proname in ('faturamento_van', 'prestadores_van', 'visitas_van', 'vales_pagos_van',
-             'vales_sem_pagamento', 'numeros_mes', 'dividir_igual', 'pesos_das', 'dividir_por_peso', 'salvar_lancamento_um',
+           where n.nspname = 'priv' and p.proname in ('faturamento_van', 'ganho_van', 'partes_ganho', 'visitas_van', 'numeros_mes', 'dividir_igual', 'pesos_das', 'dividir_por_peso', 'salvar_lancamento_um',
              'salvar_lancamento_parcelas', 'saldo_reserva', 'garantir_reservas_mes', 'van_do_dia', 'van_da_semana',
-             'partes_dias', 'partes_pago', 'partes_vales', 'repartir_semana', 'dias_semana', 'pessoa_semana',
-             'vales_congelados', 'ultimo_sabado', 'pagamento_g')
+             'partes_dias', 'dias_semana', 'pessoa_semana', 'ultimo_sabado', 'pagamento_g')
              and (has_function_privilege('anon', p.oid, 'execute') or has_function_privilege('authenticated', p.oid, 'execute'))), 0,
   'nenhuma função interna da etapa 5 executável por anon ou authenticated');
 select is((select count(*)::int from unnest(array['lancamento_financeiro', 'lancamento_rateio', 'reserva', 'reserva_van',

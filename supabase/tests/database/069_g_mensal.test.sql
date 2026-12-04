@@ -75,14 +75,14 @@ select is((select pg_temp.p('2026-12-28')), null, 'G de 31/12 não entra na sema
 select is((select pg_temp.p('2027-01-25') -> 'g'),
           '{"mes": "2027-01-01", "quantidade": 1, "valor": 10}'::jsonb, 'G de 31/12 vai para a última semana de janeiro');
 
--- ================================================================ pagar, repartir por van e regime de caixa
+-- ================================================================ pagar, ganho por van e regime de caixa
 reset role;
 -- a semana ainda não começou (marcar_pago recusa): paga direto pela função interna, como no sábado 26/12
 select is(priv.pagar(emp, 'f1000000-0000-0000-0000-000000000001', '2026-12-21'), null, 'paga a semana do G') from _v;
-select is((select congelado -> 'vans' from semana_pagamento
+select is((select congelado -> 'vans_ganho' from semana_pagamento
            where prestador_id = 'f1000000-0000-0000-0000-000000000001' and semana = '2026-12-21'),
           (select jsonb_build_object(van1, 10, van2, 10) from _v), 'cada G na van do atendimento');
-select is((select sum(f.valor) filter (where f.van_id = van1) from _v, priv.prestadores_van(emp, '2026-12-01') f),
+select is((select sum(f.valor) filter (where f.van_id = van1) from _v, priv.ganho_van(emp, '2026-12-01') f),
           10::numeric, 'regime de caixa: o G entra em dezembro (mês do último sábado)');
 
 -- G pendente (sem prestador) de 10/12: aparece nos pendentes da semana do atendimento e da do último sábado
@@ -103,9 +103,15 @@ set local role authenticated;
 select is((select pg_temp.p(s) -> 'ajuste_semanas' from _alvo),
           '[{"semana": "2026-12-21", "valor": 5, "ganho": 5}]'::jsonb, 'G corrigido depois do pago: + R$ 5 de acerto, todo de ganho');
 reset role;
-select is((select r.valor from _alvo, _v, priv.repartir_semana(emp, 'f1000000-0000-0000-0000-000000000001', _alvo.s,
-             jsonb_build_object('total', 5, 'dias', '[]'::jsonb, 'ajuste_semanas', '[{"semana": "2026-12-21", "valor": 5}]'::jsonb), null) r
-           where r.van_id = van2), 5::numeric, 'o acerto do G vai para a van do atendimento corrigido (Van 2)');
+
+-- D-123 (PROVISÓRIA): a parte de ganho de uma correção vai para a van da semana de origem, não a da semana paga
+insert into escala (empresa_id, data, van_id, prestador_id, funcao)
+select emp, '2027-03-02', (select id from van where empresa_id = emp and nome = 'Van 3'), 'f1000000-0000-0000-0000-000000000001', 'banhista' from _v;
+select is((select jsonb_object_agg(p.van_id, p.valor) filter (where p.valor <> 0) from _v,
+             priv.partes_ganho(emp, 'f1000000-0000-0000-0000-000000000001', '2027-03-08',
+               '{"dias": [], "ajuste_semanas": [{"semana": "2027-03-01", "valor": 5, "ganho": 5}]}'::jsonb, null) p),
+          (select jsonb_build_object(id, 5) from van where empresa_id = '00000000-0000-0000-0000-000000000001' and nome = 'Van 3'),
+          'correção de ganho na van da semana de origem (Van 3), não na da semana paga (primeira van)');
 
 select * from finish();
 rollback;
