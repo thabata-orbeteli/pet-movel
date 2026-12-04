@@ -153,7 +153,7 @@ export function montarModeloExtrato(l: LinhaSemana, comissoes: ComissaoExtrato[]
   return {
     nome: l.nome, periodo, horas, comissoes: blocoComissoes, outros, vales, resumo, aReceber: l.total,
     aviso: l.saldo_seguinte
-      ? `Ficou ${l.saldo_seguinte < 0 ? '− ' : ''}${reais(Math.abs(l.saldo_seguinte))} (vales maiores que o ganho): desconto na próxima semana.`
+      ? `Ficou ${l.saldo_seguinte < 0 ? '− ' : ''}${reais(Math.abs(l.saldo_seguinte))} (descontos maiores que o ganho): desconto na próxima semana.`
       : null,
   }
 }

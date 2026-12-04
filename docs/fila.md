@@ -8,7 +8,6 @@ Os textos completos estão em `docs/decisoes-pendentes.md` (cada tarefa tira a s
 
 | ID | Status | Depende de | Modelo | Tarefa | Pronto quando |
 | --- | --- | --- | --- | --- | --- |
-| U08 | em andamento 2026-12-04 13:32 | — | Sonnet | **Texto (da revisão da U01):** o aviso e o extrato da semana negativa dizem "vales maiores que o ganho", mas a semana também fica negativa por ajuste à mão negativo ou desconto de saldo; trocar por "descontos maiores que o ganho" (pagar_semana na 0063, `web/src/lib/extrato.ts`, `extratoImagem.ts` e testes) | Testes do banco e do front verdes |
 
 ## Achados da revisão final (T83, ver docs/revisao-final.md) — fazer primeiro
 

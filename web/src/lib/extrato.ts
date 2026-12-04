@@ -42,7 +42,7 @@ export function textoExtrato(l: LinhaSemana, de: string, ate: string): string {
     `Olá, ${primeiroNome(l.nome)}!\n*Pagamento da prestação de serviço* · semana de ${ddmm(de)} a ${ddmm(ate)}`,
     linhas.join('\n'),
     `Total: ${reais(l.total)}`,
-    l.saldo_seguinte ? `Ficou ${sinal(l.saldo_seguinte)} (vales maiores que o ganho): desconto na próxima semana.` : '',
+    l.saldo_seguinte ? `Ficou ${sinal(l.saldo_seguinte)} (descontos maiores que o ganho): desconto na próxima semana.` : '',
     '*Studio Pet Móvel*',
   ]
   return partes.filter((p) => p !== '').join('\n\n')

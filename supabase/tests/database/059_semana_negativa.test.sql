@@ -58,7 +58,7 @@ select is((select pg_temp.p(resumo_semana(s)) -> 'ajuste_semanas' -> 0 from _v),
 
 reset role;
 select is((select count(*)::int from aviso where tipo = 'semana_negativa' and van_id is null and resolvido_em is null
-           and texto like '%Neg Diarista fechou negativa%− R$ 100,00 entra como desconto%'), 1, 'aviso para o Carlos');
+           and texto like '%Neg Diarista fechou negativa (descontos maiores que o ganho)%− R$ 100,00 entra como desconto%'), 1, 'aviso para o Carlos');
 set local role authenticated;
 
 -- desmarcar o pago desfaz o desconto

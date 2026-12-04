@@ -66,7 +66,7 @@ describe('texto do extrato (R66)', () => {
     const neg = textoExtrato(linhaExtrato({
       nome: 'Angélica', total: 0, saldo_seguinte: -100, congelado: true, pago_em: '2026-12-05T18:00:00Z',
     }), '2026-11-29', '2026-12-05')
-    expect(neg).toContain('Total: R$ 0,00\n\nFicou − R$ 100,00 (vales maiores que o ganho): desconto na próxima semana.')
+    expect(neg).toContain('Total: R$ 0,00\n\nFicou − R$ 100,00 (descontos maiores que o ganho): desconto na próxima semana.')
     const seg = textoExtrato(linhaExtrato({
       nome: 'Angélica', total: 50, ajuste_auto: -100,
       ajuste_semanas: [{ semana: '2026-11-30', valor: -100, saldo: -100 }, { semana: '2026-11-23', valor: 5 }],

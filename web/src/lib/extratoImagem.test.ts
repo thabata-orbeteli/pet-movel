@@ -127,7 +127,7 @@ describe('extrato em imagem de quem recebe por hora (R69)', () => {
     })
     const m = montarModeloExtrato(l, [], [], '2026-11-29', '2026-12-05')
     expect(m.periodo).toBe('Semana de 29/11 a 05/12/2026')
-    expect(m.aviso).toBe('Ficou − R$ 80,62 (vales maiores que o ganho): desconto na próxima semana.')
+    expect(m.aviso).toBe('Ficou − R$ 80,62 (descontos maiores que o ganho): desconto na próxima semana.')
     expect(m.aReceber).toBe(0)
   })
 
