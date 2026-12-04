@@ -140,7 +140,7 @@ Escolhi: quando a van não tem o valor (fatura do mês anterior não gerada, cli
 Alternativa: deixar o em aberto visível e aceitar esse vazamento; ou continuar recusando (como na R54).
 Se estiver errado: migration nova em `registrar_recebimento` / `priv.saldo_conhecido`; a marca fica em `pagamento.sem_teto`.
 Arquivos: supabase/migrations/20261203000066_recebimento_a_conferir.sql, supabase/tests/database/062_recebimento_a_conferir.test.sql (e 031, 043, 056)
-Situação: aguardando Thábata
+Situação: aprovada (Thábata, 04/12)
 
 ## D-094 · A · 2026-12-03 · R60 Caixa nasce com o que sobrou no anterior (sua resposta na D-042)
 Dúvida: detalhes que a resposta não fixou.
@@ -152,7 +152,7 @@ Escolhi:
 Alternativa: (2) recalcular os caixas seguintes quando o anterior muda (mudaria saldos que a van já viu e que o Carlos pode ter conferido).
 Se estiver errado: migration nova em `priv.abrir_caixa_dia`; caixas já criados não mudam sozinhos.
 Arquivos: supabase/migrations/20261203000065_caixa_saldo_anterior.sql, supabase/tests/database/061_caixa_saldo_anterior.test.sql, web/src/paginas/VanCaixa.tsx, web/src/lib/caixa.ts, web/src/paginas/CaixasDoDia.tsx
-Situação: aguardando Thábata
+Situação: aprovada: as vans trabalham de segunda a sábado e o saldo continua de um caixa para o outro; avisar o Carlos quando o caixa anterior não foi fechado (Thábata, 04/12)
 
 ## D-093 · A · 2026-12-03 · R58 Semana negativa levada para a semana seguinte (sua resposta na D-074)
 Dúvida: detalhes que a resposta não fixou.
@@ -166,7 +166,7 @@ Escolhi:
 Alternativa: (1) sempre a semana logo depois da negativa; (2) pagar R$ 0 toda semana mesmo sem dias; (6) sem limite de tempo para dívida.
 Se estiver errado: migration nova em `priv.pagar`/`priv.ajustes_empresa`; os dados pagos não precisam mudar.
 Arquivos: supabase/migrations/20261203000063_semana_negativa.sql, supabase/tests/database/059_semana_negativa.test.sql, web/src/lib/semana.ts, web/src/lib/extrato.ts, web/src/paginas/PagamentoSemanal.tsx
-Situação: aguardando Thábata
+Situação: item 6: trocar por — **sem prazo**: a dívida da semana negativa nunca some, mesmo depois de 6 meses (procurar em todas as semanas pagas, não só nos últimos 6 meses); o resto aprovado (Thábata, 04/12)
 
 ## Nível B
 
