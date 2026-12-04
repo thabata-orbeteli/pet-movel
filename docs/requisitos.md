@@ -239,7 +239,7 @@ Substituir a planilha de agenda, o papel do caixa, o Pet Control e as planilhas 
 
 ## Regras detalhadas aprovadas
 
-Regras que as sessões decidiram sozinhas e a Thábata aprovou. O número entre parênteses é a decisão em `docs/decisoes-pendentes.md`.
+Regras que as sessões decidiram sozinhas e a Thábata aprovou. O número entre parênteses é a decisão (detalhes no histórico do git de `docs/decisoes-pendentes.md`).
 
 ### Agenda e planejamento
 

@@ -5,10 +5,10 @@ Sessões agendadas trabalham sozinhas. A Thábata revisa depois, uma vez por dia
 ## 1. Ciclo de cada sessão
 
 1. `git pull --rebase`.
-2. Em `docs/fila.md`, pegue a **primeira tarefa `pendente`** cujas dependências estejam `feita`. Ignore `em andamento` com menos de 3 horas (outra sessão está nela); se tiver mais de 3 horas, considere abandonada e assuma.
+2. Em `docs/fila.md`, pegue a **primeira tarefa `pendente`** cujas dependências já não estejam na fila (tarefa feita sai do arquivo). Ignore `em andamento` com menos de 3 horas (outra sessão está nela); se tiver mais de 3 horas, considere abandonada e assuma.
 3. Marque `em andamento AAAA-MM-DD HH:MM` (horário de Brasília), faça commit e `git push` **antes** de começar. Se o push falhar por conflito, `git pull --rebase` e escolha de novo.
 4. Faça a tarefa. Rode os testes e o build.
-5. Marque `feita`, registre as decisões (seção 4), commit e push na `main`. Depois do push, confira o workflow "Testes" no GitHub (`gh api repos/{dono}/{repo}/actions/workflows/testes.yml/runs?branch=main&per_page=1`); vermelho é a primeira tarefa da sessão (com ele vermelho o "Publicar banco" não roda sozinho).
+5. **Apague a linha da tarefa** da fila (o histórico fica no git; seção sem tarefas sai junto), registre as decisões (seção 4), commit e push na `main`. Depois do push, confira o workflow "Testes" no GitHub (`gh api repos/{dono}/{repo}/actions/workflows/testes.yml/runs?branch=main&per_page=1`); vermelho é a primeira tarefa da sessão (com ele vermelho o "Publicar banco" não roda sozinho).
 6. Se ainda houver limite, volte ao passo 2. Pare ao chegar perto do limite, sempre com tudo commitado.
 
 Se a tarefa não puder ser concluída: deixe o que funciona commitado, volte a tarefa para `pendente` com uma nota do que falta, ou marque `bloqueada: <motivo>` e siga para a próxima.
@@ -16,7 +16,7 @@ Se a tarefa não puder ser concluída: deixe o que funciona commitado, volte a t
 ## 2. Modelo
 
 - **Padrão:** o modelo da sessão (Opus), esforço médio.
-- **Fable** (via Agent com `model: fable`): só para revisar ou desenhar o que é caro de errar — permissões (RLS) e funções que escondem valores, fila offline da van, preço/fatura/saldo/comissão, revisão de fim de etapa. Usar para pensar e revisar, não para escrever volume de código.
+- **Revisão** (via Agent com `model: opus`, sem ver o raciocínio de quem escreveu): só no que é caro de errar — permissões (RLS) e funções que escondem valores, fila offline da van, preço/fatura/saldo/comissão. **Nunca usar Fable.** Onde a fila disser "Fable", leia "Opus".
 - **Sonnet** (via Agent com `model: sonnet`): trabalho repetitivo e bem especificado (seeds, telas de cadastro simples, amostras de teste, documentação).
 
 ## 3. Economia de tokens
@@ -39,7 +39,7 @@ Nunca parar para perguntar. Classificar:
 
 **Nunca decidir sozinha:** apagar dados, mudar quem vê valores, contrariar algo escrito em `requisitos.md`. Registrar como nível A e pular.
 
-Registro em `docs/decisoes-pendentes.md`, nível A no topo, com número sequencial:
+Registro em `docs/decisoes-pendentes.md`, nível A no topo, com número sequencial (o próximo depois do "Último número usado" do cabeçalho, que você atualiza):
 
 ```
 ## D-012 · A · 2026-12-08 · T11 Agenda projetada
@@ -51,7 +51,7 @@ Arquivos: …
 Situação: aguardando Thábata
 ```
 
-Quando a Thábata marcar `aprovada`, mova para "Resolvidas". Quando marcar `trocar por: …`, crie uma tarefa no topo da fila para aplicar.
+Quando a Thábata responder, a decisão **sai do arquivo** (fica no histórico do git). Se for `trocar por: …`, crie antes uma tarefa no topo da fila para aplicar.
 
 ## 5. Qualidade mínima
 
