@@ -1,3 +1,4 @@
+import CampoCidade from './CampoCidade'
 import { useState, type FormEvent } from 'react'
 import { salvarCondominio, type Condominio } from '../dados/clientes'
 import Botao from './Botao'
@@ -77,10 +78,7 @@ export default function CondominioForm({ inicial, onSalvo, onCancelar }: Props) 
           Bairro
           <input className="campo" value={c.bairro} onChange={muda('bairro')} />
         </label>
-        <label className="flex flex-col gap-1 font-semibold">
-          Cidade
-          <input className="campo" value={c.cidade} onChange={muda('cidade')} />
-        </label>
+        <CampoCidade valor={c.cidade || null} onChange={(x) => setC((a) => ({ ...a, cidade: x ?? '' }))} />
       </div>
       {erro && <p role="alert" className="text-erro font-semibold">{erro}</p>}
       <div className="flex gap-2 justify-end">

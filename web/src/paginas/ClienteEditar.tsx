@@ -1,3 +1,4 @@
+import CampoCidade from '../componentes/CampoCidade'
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import Botao from '../componentes/Botao'
@@ -259,7 +260,7 @@ export default function ClienteEditar() {
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <Texto rotulo="Bairro" valor={cliente.bairro} onChange={muda('bairro')} />
-                <Texto rotulo="Cidade" valor={cliente.cidade} onChange={muda('cidade')} />
+                <CampoCidade valor={cliente.cidade} onChange={(c) => setCliente((x) => ({ ...x, cidade: c }))} />
               </div>
             </>
           )}
