@@ -183,7 +183,9 @@ describe('Planejamento', () => {
 })
 
 describe('Editar este dia', () => {
-  const FUTURO = somarDias(hojeISO(), 7)
+  // não há atendimento no domingo: os dias do teste pulam o domingo (senão o teste falha em certos dias da semana)
+  const semDomingo = (d: string) => (new Date(`${d}T12:00:00Z`).getUTCDay() === 0 ? somarDias(d, 1) : d)
+  const FUTURO = semDomingo(somarDias(hojeISO(), 7))
   const daqui = (extra: Partial<AtendimentoDia> = {}) => at('a1', 'v1', 1, cli('Priscila', '622'), { data: FUTURO, ...extra })
 
   beforeEach(() => {
@@ -208,7 +210,7 @@ describe('Editar este dia', () => {
 
   it('reagenda para outro dia, chama a função e recarrega', async () => {
     const { u, form } = await abrirForm()
-    const outro = somarDias(FUTURO, 1)
+    const outro = semDomingo(somarDias(FUTURO, 1))
     fireEvent.change(within(form).getByLabelText('Dia'), { target: { value: outro } })
     const chamadas = m.carregarDia.mock.calls.length
     await u.click(within(form).getByRole('button', { name: 'Salvar este dia' }))
@@ -243,7 +245,7 @@ describe('Editar este dia', () => {
   it('mostra o erro do banco em português', async () => {
     m.editarAtendimento.mockRejectedValue(new Error('O cliente já tem atendimento nesse dia'))
     const { u, form } = await abrirForm()
-    fireEvent.change(within(form).getByLabelText('Dia'), { target: { value: somarDias(FUTURO, 1) } })
+    fireEvent.change(within(form).getByLabelText('Dia'), { target: { value: semDomingo(somarDias(FUTURO, 1)) } })
     await u.click(within(form).getByRole('button', { name: 'Salvar este dia' }))
     expect(await within(form).findByRole('alert')).toHaveTextContent('O cliente já tem atendimento nesse dia')
   })

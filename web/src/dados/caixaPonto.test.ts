@@ -1,5 +1,11 @@
 import { IDBFactory } from 'fake-indexeddb'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { somarDiasData } from '../lib/pontoAdmin'
+import { hojeSP } from '../lib/van'
+
+// relativos a hoje: o celular só guarda listas dos últimos 2 dias (com data fixa o teste quebrava dias depois)
+const HOJE = hojeSP()
+const ONTEM = somarDiasData(HOJE, -1)
 
 let falhar = false
 const respostas: Record<string, unknown> = {}
@@ -19,7 +25,7 @@ const { carregarPonto } = await import('./ponto')
 beforeEach(() => {
   ;(globalThis as { indexedDB?: IDBFactory }).indexedDB = new IDBFactory()
   falhar = false
-  respostas.caixa_van = { id: 'cx', data: '2026-12-03', saldo_inicial: 100, fechado_em: null }
+  respostas.caixa_van = { id: 'cx', data: ONTEM, saldo_inicial: 100, fechado_em: null }
   respostas.movimento_caixa = []
   respostas.categoria_gasto = [{ id: 'g1', nome: 'Gasolina' }]
   respostas.atendimento = []
@@ -30,23 +36,23 @@ beforeEach(() => {
 
 describe('caixa e ponto sem sinal (R34)', () => {
   it('caixa: sem sinal devolve o guardado; dia novo sem nada guardado abre vazio com as listas', async () => {
-    await carregarCaixa('v1', '2026-12-03')
+    await carregarCaixa('v1', ONTEM)
     falhar = true
-    const g = await carregarCaixa('v1', '2026-12-03')
+    const g = await carregarCaixa('v1', ONTEM)
     expect(g).toMatchObject({ semSinal: true, caixa: { id: 'cx' }, categorias: [{ id: 'g1', nome: 'Gasolina' }] })
-    const novo = await carregarCaixa('v1', '2026-12-04')
+    const novo = await carregarCaixa('v1', HOJE)
     expect(novo).toMatchObject({ semSinal: true, caixa: null, categorias: [{ id: 'g1', nome: 'Gasolina' }], equipe: [{ id: 'p1', nome: 'Larissa' }] })
   })
 
   it('ponto: sem sinal usa as pessoas guardadas', async () => {
-    await carregarPonto('2026-12-03')
+    await carregarPonto(ONTEM)
     falhar = true
-    expect(await carregarPonto('2026-12-04')).toEqual({ pessoas: [{ id: 'b', nome: 'José Bispo', na_escala: true }], hoje: {}, semSinal: true, antigo: true })
+    expect(await carregarPonto(HOJE)).toEqual({ pessoas: [{ id: 'b', nome: 'José Bispo', na_escala: true }], hoje: {}, semSinal: true, antigo: true })
   })
 
   it('nada guardado e sem sinal: erro', async () => {
     falhar = true
-    await expect(carregarPonto('2026-12-03')).rejects.toThrow()
-    await expect(carregarCaixa('v1', '2026-12-03')).rejects.toThrow()
+    await expect(carregarPonto(ONTEM)).rejects.toThrow()
+    await expect(carregarCaixa('v1', ONTEM)).rejects.toThrow()
   })
 })
