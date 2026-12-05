@@ -8,14 +8,6 @@ Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai pa
 
 ## Nível A
 
-## D-128 · A · 2026-12-04 · U15 Excluir na fase de testes
-Dúvida: o pedido ("tudo que pode ser criado/lançado") não diz o que fazer com o que não pode sair sem quebrar o sistema, nem como abrir as travas que impedem apagar.
-Escolhi: lista branca = toda tabela do banco menos empresa, usuario (acessos de login) e log_alteracao (o teste 087 obriga toda tabela nova, ex.: multas do U10, a entrar na lista). Se a exclusão alcança um acesso de login (ex.: excluir a Van 1, que tem o acesso "VAN 01"), recusa com a mensagem "troque a van do acesso antes"; a categoria fixa DAS também não sai. As travas de mês fechado e do vale do caixa abrem só dentro das funções de exclusão (variável local da transação + empresa em modo_teste + administrador); fora disso nada mudou. A escala apagada pela fase de testes não recalcula comissão linha a linha: a função recalcula no fim, para as vans e dias que sobraram, sem aviso no sino. Fotos de gasto no Storage não são apagadas junto (só a linha). Avisos ligados a um atendimento apagado ficam, sem o atendimento (a regra do banco já era essa). Empresas novas também começam em fase de testes.
-Alternativa: apagar também o acesso de login da van; ou apagar as fotos do Storage.
-Se estiver errado: trocar é uma migration pequena na função priv.mt_expandir (barato).
-Arquivos: supabase/migrations/20261204000099_modo_teste_excluir.sql, supabase/tests/database/087_modo_teste_excluir.test.sql
-Situação: aguardando Thábata
-
 ## Nível B
 
 ## D-136 · B · 2026-12-04 · U13 Pedir zona azul
@@ -50,22 +42,6 @@ Se estiver errado: troca de uma linha na função relatorio_multas (barato).
 Arquivos: supabase/migrations/20261204000102_relatorio_multas.sql, web/src/paginas/Relatorios.tsx, web/src/lib/relatorios.ts
 Situação: aguardando Thábata
 
-## D-129 · B · 2026-12-04 · U15 Tela "Fase de testes"
-Dúvida: onde fica a tela e o que conta como "lançamento" no "Apagar todos os lançamentos".
-Escolhi: tela própria (/admin/fase-de-testes) com atalho no fim de Cadastros (não no menu), que some quando a fase acaba. Lançamentos = atendimentos (com serviços, valores, registros da van, correções e comissões), pedidos a encaixar, disponibilidade, escala, caixas e movimentos, ponto, faturas, ajustes, pagamentos, despesas e receitas, vales, semanas de pagamento, movimentos da reserva, fechamentos de mês e avisos. Ficam: clientes, contatos, pets, condomínios, prestadores e valores, vans, serviços, tabelas e preços, tipos de comissão, categorias, espécies, raças, feriados, agenda fixa e reservas. A confirmação aceita APAGAR/ENCERRAR em maiúsculas ou minúsculas.
-Alternativa: item no menu; agenda fixa também como lançamento.
-Se estiver errado: mudar a coluna lancamento em priv.modo_teste_tipo (uma linha de migration).
-Arquivos: web/src/paginas/FaseTestes.tsx, web/src/dados/faseTestes.ts, web/src/paginas/Cadastros.tsx
-Situação: aguardando Thábata
-
-## D-130 · B · 2026-12-04 · U10 Avisos de licenciamento e multas
-Dúvida: como gerar os avisos sem duplicar e o que fazer com marco que já passou quando o vencimento é cadastrado tarde.
-Escolhi: função gerar_avisos_vans(), chamada pelo sino do Planejamento ao abrir e todo dia às 8h05 pelo pg_cron (se houver). Um aviso por marco (licenciamento: 30 e 7 dias antes; multa não paga: 7 dias antes e no dia), guardado no banco com índice único. Marco atrasado não gera os anteriores: cadastrou a 5 dias do vencimento, nasce só o de 7 dias; vencido também avisa ("venceu em …"). Renovou o licenciamento (data nova): os marcos voltam a valer para a nova data. Multa marcada como paga tira os avisos dela do sino; "Desmarcar paga" não traz de volta os avisos que já nasceram. Van desativada não recebe aviso de licenciamento.
-Alternativa: gerar os marcos atrasados também; ou um aviso por dia até pagar.
-Se estiver errado: mudar a função priv.gerar_avisos_vans numa migration nova (barato).
-Arquivos: supabase/migrations/20261204000100_multas_licenciamento.sql, supabase/tests/database/088_multas_licenciamento.test.sql, web/src/paginas/Planejamento.tsx
-Situação: aguardando Thábata
-
 ## D-131 · B · 2026-12-04 · U10 Tela das multas
 Dúvida: onde ficam as multas e o que dá para fazer com elas.
 Escolhi: em Cadastros → Vans, botão "Multas" em cada van abre a lista (mais recentes primeiro) com "+ Multa", "Marcar como paga" (paga hoje), "Desmarcar paga" e "Ver foto". O vencimento do licenciamento fica no formulário da van e aparece na linha dela. Foto do auto opcional, reduzida como a do cupom, no bucket privado "multas" (só o administrador grava e lê). Sem editar nem apagar multa por enquanto (na fase de testes, a tela "Fase de testes" apaga; a multa é lançamento).
@@ -76,10 +52,3 @@ Situação: aguardando Thábata
 
 ## Resolvidas
 
-## D-132 · B · 2026-12-04 · U15 Exclusão em mês fechado não refaz o resumo do mês
-Dúvida: excluir pet ou serviço com atendimento em mês já fechado recalcula a fatura, mas o resumo guardado em mes_financeiro (e por van) não é refeito.
-Escolhi: deixar assim na fase de testes (limitação baixa: só dados de teste, e reabrir/fechar o mês refaz o resumo). Ajuste, fatura e vale do caixa excluídos já refazem fatura, saldos e situação (migration 0101).
-Alternativa: refazer o resumo do mês fechado dentro da exclusão.
-Se estiver errado: uma migration em priv.mt_apagar chamando o recálculo do fechamento para os meses fechados afetados (barato).
-Arquivos: supabase/migrations/20261204000101_modo_teste_excluir_correcoes.sql
-Situação: aguardando Thábata
