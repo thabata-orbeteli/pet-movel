@@ -5,6 +5,7 @@ import { useCarregar } from '../componentes/Carregavel'
 import ListaBusca from '../componentes/ListaBusca'
 import * as dados from '../dados/faseTestes'
 import type { ItemPrevia } from '../dados/faseTestes'
+import { avisoFotos, contarFotos, textoFotos } from '../lib/fotosFaseTestes'
 
 const caixa = 'bg-white rounded-2xl border border-borda p-4 flex flex-col gap-3'
 
@@ -61,6 +62,7 @@ function ExcluirUm({ aoExcluir }: { aoExcluir: () => void }) {
   const [previa, setPrevia] = useState<ItemPrevia[] | null>(null)
   const [erro, setErro] = useState<string | null>(null)
   const [feito, setFeito] = useState<string | null>(null)
+  const [avisoFoto, setAvisoFoto] = useState<string | null>(null)
   const [rodando, setRodando] = useState(false)
 
   const rotuloTipo = tipos?.find((t) => t.tabela === tabela)?.rotulo ?? ''
@@ -70,7 +72,7 @@ function ExcluirUm({ aoExcluir }: { aoExcluir: () => void }) {
 
   async function verPrevia() {
     if (!tabela || !id) return
-    setErro(null); setFeito(null); setRodando(true)
+    setErro(null); setFeito(null); setAvisoFoto(null); setRodando(true)
     try { setPrevia(await dados.previaExclusao(tabela, id)) } catch (e) { setErro((e as Error).message) } finally { setRodando(false) }
   }
   async function excluir() {
@@ -78,7 +80,9 @@ function ExcluirUm({ aoExcluir }: { aoExcluir: () => void }) {
     setErro(null); setRodando(true)
     try {
       const r = await dados.excluirRegistro(tabela, id)
-      setFeito(`Excluído: ${textoPrevia(r)}.`)
+      const f = contarFotos(r) > 0 ? await dados.removerFotos(r) : { removidas: 0, falharam: 0 }
+      setFeito(`Excluído: ${[textoPrevia(r), textoFotos(f.removidas)].filter(Boolean).join(' ')}.`)
+      setAvisoFoto(avisoFotos(f.falharam) || null)
       setPrevia(null); setId(null); setVersao((v) => v + 1)
       aoExcluir()
     } catch (e) {
@@ -109,6 +113,7 @@ function ExcluirUm({ aoExcluir }: { aoExcluir: () => void }) {
           <ul className="list-disc pl-6">
             {previa.map((p) => <li key={p.tabela}>{p.quantidade} × {p.rotulo}</li>)}
           </ul>
+          {contarFotos(previa) > 0 && <p>{textoFotos(contarFotos(previa))}</p>}
           <div className="flex flex-wrap gap-2">
             <Botao disabled={rodando} onClick={excluir}>Sim, excluir</Botao>
             <Botao variante="secundario" onClick={() => setPrevia(null)}>Cancelar</Botao>
@@ -117,6 +122,7 @@ function ExcluirUm({ aoExcluir }: { aoExcluir: () => void }) {
       )}
       {erro && <p role="alert" className="text-erro">{erro}</p>}
       {feito && <p role="status" className="font-semibold">{feito}</p>}
+      {avisoFoto && <p role="alert" className="text-erro">{avisoFoto}</p>}
     </section>
   )
 }
@@ -124,6 +130,7 @@ function ExcluirUm({ aoExcluir }: { aoExcluir: () => void }) {
 export default function FaseTestes() {
   const { dados: modoTeste, erro, recarregar } = useCarregar(dados.lerModoTeste)
   const [aviso, setAviso] = useState<string | null>(null)
+  const [avisoFoto, setAvisoFoto] = useState<string | null>(null)
 
   if (erro) return <main className="p-4 sm:p-6"><p role="alert" className="text-erro">{erro}</p></main>
   if (modoTeste === null) return <main className="p-4 sm:p-6"><p>Carregando…</p></main>
@@ -142,20 +149,24 @@ export default function FaseTestes() {
       <h1 className="text-3xl font-bold">Fase de testes</h1>
       <p className="bg-aviso rounded-xl p-3">
         Enquanto o sistema está em testes, dá para excluir qualquer cadastro ou lançamento, junto com tudo que depende
-        dele. A exclusão não tem volta (fica só no histórico de alterações).
+        dele, inclusive as fotos (cupons do caixa, autos de multa). A exclusão não tem volta (fica só no histórico de alterações).
       </p>
       {aviso && <p role="status" className="font-semibold">{aviso}</p>}
-      <ExcluirUm aoExcluir={() => setAviso(null)} />
+      {avisoFoto && <p role="alert" className="text-erro">{avisoFoto}</p>}
+      <ExcluirUm aoExcluir={() => { setAviso(null); setAvisoFoto(null) }} />
 
       <section className={caixa} aria-labelledby="sec-lancamentos">
         <h2 id="sec-lancamentos" className="text-2xl font-bold">Apagar todos os lançamentos</h2>
-        <p>Atendimentos, escala, caixas, ponto, faturas, pagamentos, despesas, vales, avisos e fechamentos. Os cadastros
+        <p>Atendimentos, escala, caixas, ponto, faturas, pagamentos, despesas, vales, multas, avisos e fechamentos, com as fotos (cupons e autos de multa). Os cadastros
           (clientes, pets, prestadores, vans, serviços, preços) ficam.</p>
         <Confirmar palavra="APAGAR" botao="Apagar todos os lançamentos"
           aviso="Todos os lançamentos da empresa serão apagados, sem volta."
           onConfirmar={async (t) => {
-            const n = await dados.apagarLancamentos(t)
-            setAviso(`${n} lançamento(s) apagado(s).`)
+            const r = await dados.apagarLancamentos(t)
+            const n = r.reduce((s, i) => s + i.quantidade, 0)
+            const f = contarFotos(r) > 0 ? await dados.removerFotos(r) : { removidas: 0, falharam: 0 }
+            setAviso(`${[`${n} lançamento(s) apagado(s)`, textoFotos(f.removidas)].filter(Boolean).join(' ')}.`)
+            setAvisoFoto(avisoFotos(f.falharam) || null)
           }} />
       </section>
 

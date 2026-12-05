@@ -4,11 +4,19 @@ Cada decisão tomada sem você vem para cá. Nível **A** (estrutural ou bloquea
 
 Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. A próxima sessão aplica.
 
-Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-136.
+Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-137.
 
 ## Nível A
 
 ## Nível B
+
+## D-137 · B · 2026-12-05 · U16 Fase de testes apaga as fotos
+Dúvida: como devolver as fotos e o que fazer quando uma foto não sai do Storage.
+Escolhi: `previa_exclusao`, `excluir_registro` e `apagar_lancamentos` devolvem o mesmo formato (por tipo de registro: quantidade, bucket e caminhos das fotos); o banco apaga as linhas e o front tira as fotos logo depois, 100 por chamada. Foto que não sai (erro ou sem permissão) não desfaz a exclusão: a tela diz "Excluído: … e N fotos" e avisa "N fotos não saíram do armazenamento". Só entram caminhos dentro da pasta da empresa. Política de DELETE no Storage (`cupons` e `multas`): administrador, pasta da própria empresa, empresa em fase de testes.
+Alternativa: apagar as fotos no próprio banco (direto em storage.objects deixa o arquivo órfão no disco do Storage; o Supabase recomenda a API), ou desfazer a exclusão quando a foto não sai (exclusão e Storage não ficam numa transação só).
+Se estiver errado: só a tela e o texto mudam; as fotos que ficarem órfãs podem ser apagadas à mão no painel do Supabase.
+Arquivos: supabase/migrations/20261205000106_modo_teste_fotos.sql, web/src/lib/fotosFaseTestes.ts, web/src/dados/faseTestes.ts, web/src/paginas/FaseTestes.tsx
+Situação: aguardando Thábata
 
 ## D-136 · B · 2026-12-04 · U13 Pedir zona azul
 Dúvida: forma de guardar o pedido e casos não descritos (atendimento de outro dia, cancelado, finalizado).

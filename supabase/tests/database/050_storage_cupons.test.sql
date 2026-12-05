@@ -82,8 +82,8 @@ select case when not (select tem from _s) then skip('sem Storage neste banco', 1
   is(teste.valor($q$select string_agg(policyname || ':' || cmd || ':' || array_to_string(roles, ','), ' ' order by policyname)
                    from pg_policies where schemaname = 'storage' and tablename = 'objects'
                     and (qual like '%cupons%' or with_check like '%cupons%')$q$),
-     'cupons_le:SELECT:authenticated cupons_van_grava:INSERT:authenticated',
-     'só duas políticas no bucket: a van grava, a empresa lê') end;
+     'cupons_le:SELECT:authenticated cupons_van_grava:INSERT:authenticated fase_testes_apaga_fotos:DELETE:authenticated',
+     'só três políticas no bucket: a van grava, a empresa lê, o administrador apaga na fase de testes (U16)') end;
 
 -- ================================================================ van 1
 set local role authenticated;
