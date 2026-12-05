@@ -226,6 +226,7 @@ do $$ begin
   end if;
 end $$;
 -- apaga como o papel atual (a política decide); o Storage novo só deixa apagar direto com storage.allow_delete_query
+-- (chamado em bloco "do": o texto devolvido não pode sair na saída do teste, onde "ok" confunde o TAP)
 create function pg_temp.st_apagar(p_bucket text, p_nome text) returns text language plpgsql as $f$
 begin
   perform set_config('storage.allow_delete_query', 'true', true);
@@ -244,15 +245,14 @@ select case when not (select tem from _st) then skip('sem Storage neste banco', 
              and policyname = 'fase_testes_apaga_fotos' and cmd = 'DELETE'), 'política de exclusão das fotos na fase de testes') end;
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000002","session_id":"e0000000-0000-0000-0000-000000000002"}';
-select case when not (select tem from _st) then null else pg_temp.st_apagar('cupons', '00000000-0000-0000-0000-000000000001/v/apagar.jpg') end;
+do $$ begin if to_regclass('storage.objects') is not null then perform pg_temp.st_apagar('cupons', '00000000-0000-0000-0000-000000000001/v/apagar.jpg'); end if; end $$;
 reset role;
 select case when not (select tem from _st) then skip('sem Storage neste banco', 1) else
   ok(pg_temp.st_existe('cupons', '00000000-0000-0000-0000-000000000001/v/apagar.jpg'), 'a van não apaga foto') end;
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000001","session_id":"e0000000-0000-0000-0000-000000000001"}';
-select case when not (select tem from _st) then null else
-  pg_temp.st_apagar('cupons', '00000000-0000-0000-0000-000000000001/v/apagar.jpg') || pg_temp.st_apagar('multas', '00000000-0000-0000-0000-000000000001/apagar.jpg')
-  || pg_temp.st_apagar('multas', '00000000-0000-0000-0000-000000000002/outra.jpg') end;
+do $$ begin if to_regclass('storage.objects') is not null then perform pg_temp.st_apagar('cupons', '00000000-0000-0000-0000-000000000001/v/apagar.jpg') || pg_temp.st_apagar('multas', '00000000-0000-0000-0000-000000000001/apagar.jpg')
+  || pg_temp.st_apagar('multas', '00000000-0000-0000-0000-000000000002/outra.jpg'); end if; end $$;
 reset role;
 select case when not (select tem from _st) then skip('sem Storage neste banco', 1) else
   ok(not pg_temp.st_existe('cupons', '00000000-0000-0000-0000-000000000001/v/apagar.jpg')
@@ -267,7 +267,7 @@ select lives_ok($$select encerrar_modo_teste('ENCERRAR')$$, 'encerra a fase de t
 select throws_ok($$select * from excluir_registro('cliente', 'c1000000-0000-0000-0000-000000000002')$$, '22023', null,
   'fase encerrada: nada se exclui');
 
-select case when not (select tem from _st) then null else pg_temp.st_apagar('cupons', '00000000-0000-0000-0000-000000000001/v/depois.jpg') end;
+do $$ begin if to_regclass('storage.objects') is not null then perform pg_temp.st_apagar('cupons', '00000000-0000-0000-0000-000000000001/v/depois.jpg'); end if; end $$;
 reset role;
 select case when not (select tem from _st) then skip('sem Storage neste banco', 1) else
   ok(pg_temp.st_existe('cupons', '00000000-0000-0000-0000-000000000001/v/depois.jpg'), 'fase encerrada: foto não se apaga') end;
