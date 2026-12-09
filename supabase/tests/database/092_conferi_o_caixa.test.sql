@@ -4,7 +4,7 @@ set client_min_messages = warning;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(17);
+select plan(22);
 
 insert into auth.users (id, email) values
   ('a0000000-0000-0000-0000-000000000001', 'admin@teste.local'),
@@ -51,14 +51,24 @@ select is((select (equipe_contado, equipe_saldo_calculado)::text from caixa_van 
           '(120.00,120.00)', 'a van lê a própria conferência (contado e calculado)');
 select ok((select equipe_conferiu_por = 'a0000000-0000-0000-0000-000000000002' and equipe_conferiu_em is not null
            from caixa_van where data = priv.hoje()), 'guarda quem conferiu e quando');
+select ok((select fechado_em is not null and fechado_por = 'a0000000-0000-0000-0000-000000000002'
+                  and saldo_conferido = 120 and saldo_calculado = 120 and reposicao = 0
+           from caixa_van where data = priv.hoje()), 'bateu: a equipe fecha o caixa com o saldo calculado (U18)');
 
--- ================================================================ não bate: aviso ao Carlos
-select is(conferir_caixa_van(pg_temp.m(11), 110, now()), 'diferente', 'contou 110: diferente');
+-- ================================================================ conferir de novo com o caixa fechado: só guarda
+select is(conferir_caixa_van(pg_temp.m(11), 110, now()), 'diferente', 'contou 110 depois de fechado: diferente');
+select ok((select fechado_em is not null and saldo_conferido = 120 from caixa_van where data = priv.hoje()),
+          'conferência depois do fechamento não muda o fechamento');
 select is(conferir_caixa_van(pg_temp.m(11), 110, now()), 'repetido', 'reenvio não repete o aviso');
 
 -- ================================================================ Van 2 não mexe no caixa da Van 1
 set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000003","session_id":"e0000000-0000-0000-0000-000000000003"}';
-select is(conferir_caixa_van(pg_temp.m(20), 0, now()), 'bateu', 'Van 2 confere o próprio caixa (vazio)');
+select is(conferir_caixa_van(pg_temp.m(20), 5, now()), 'diferente', 'Van 2 contou 5 no caixa vazio: diferente');
+select ok((select fechado_em is null from caixa_van where van_id = (select van2 from _v) and data = priv.hoje()),
+          'não bateu: o caixa fica aberto para o Carlos');
+select is(conferir_caixa_van(pg_temp.m(21), 0, now()), 'bateu', 'Van 2 lançou o que faltava e bateu');
+select ok((select fechado_em is not null from caixa_van where van_id = (select van2 from _v) and data = priv.hoje()),
+          'depois de bater, fecha');
 select is((select count(*)::int from caixa_van where van_id = (select van1 from _v) and data = priv.hoje() and equipe_contado = 110),
           0, 'Van 2 não lê o caixa da Van 1');
 
@@ -66,8 +76,8 @@ select is((select count(*)::int from caixa_van where van_id = (select van1 from 
 set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000001","session_id":"e0000000-0000-0000-0000-000000000001"}';
 select is((select (equipe_contado, equipe_saldo_calculado)::text from caixa_van where van_id = (select van1 from _v) and data = priv.hoje()),
           '(110.00,120.00)', 'vale a última conferência da Van 1');
-select is((select count(*)::int from aviso where tipo = 'caixa_diferenca'), 1, 'um aviso de diferença, sem duplicar');
-select matches((select texto from aviso where tipo = 'caixa_diferenca'), 'contou R\$ 110,00, o sistema calculou R\$ 120,00 \(falta de R\$ 10,00\)',
+select is((select count(*)::int from aviso where tipo = 'caixa_diferenca'), 2, 'um aviso por conferência diferente, sem duplicar no reenvio');
+select matches((select texto from aviso where tipo = 'caixa_diferenca' and van_id = (select van1 from _v)), 'contou R\$ 110,00, o sistema calculou R\$ 120,00 \(falta de R\$ 10,00\)',
                'aviso com o contado, o calculado e a falta');
 select throws_ok($$select conferir_caixa_van(pg_temp.m(30), 10, now())$$, '42501', null, 'o Carlos não usa o botão da van');
 

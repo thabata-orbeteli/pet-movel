@@ -23,7 +23,7 @@ O app abre no celular da van, já logado. Não mostra preço, comissão nem tele
 - **Recebi**: cliente e valor (do dia ou da fatura do mês).
 - **Vale**: só no dia, só para quem está na van, até R$ 100 por pessoa. Desconta no sábado.
 - **Suprimento**: dinheiro que a empresa coloca na van (troco, emergência), até R$ 500 no dia.
-- No fim do dia, conte o dinheiro e toque em **Conferi o caixa**: **Bate** se for igual ao que a tela mostra. Se não bater, confira antes se falta lançar algo; com tudo lançado, digite quanto tem. O Carlos fecha o caixa depois.
+- No fim do dia, conte o dinheiro e toque em **Conferi o caixa**: **Bate** se for igual ao que a tela mostra: o caixa fecha sozinho. Se não bater, confira antes se falta lançar algo; com tudo lançado, digite quanto tem e o Carlos revisa.
 
 ## Sem sinal
 

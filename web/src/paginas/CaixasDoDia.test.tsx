@@ -87,6 +87,19 @@ describe('Caixas do dia (admin)', () => {
     expect(v1.getByText('Equipe conferiu às 18:05: contou R$ 320,00, calculado R$ 330,00 (falta de R$ 10,00)')).toBeInTheDocument()
   })
 
+  it('diferença da equipe: o Carlos fecha com o que ela contou (U18)', async () => {
+    const u = userEvent.setup()
+    const lista = caixas()
+    lista[0].caixa = { ...lista[0].caixa!, equipe_conferiu_em: '2026-12-03T21:05:00Z', equipe_contado: 320, equipe_saldo_calculado: 330 }
+    d.carregarCaixasDoDia.mockResolvedValue(lista)
+    render(<CaixasDoDia />)
+    const v1 = within(await screen.findByRole('region', { name: 'Van 1' }))
+    await u.click(v1.getByRole('button', { name: 'Conferir e fechar' }))
+    expect(v1.getByRole('checkbox', { name: /Fechar com o que a equipe contou: R\$ 320,00/ })).toBeChecked()
+    await u.click(v1.getByRole('button', { name: 'Fechar o caixa do dia' }))
+    await waitFor(() => expect(d.fecharCaixa).toHaveBeenCalledWith('cx1', 320, 0, null))
+  })
+
   it('conferir e fechar sem pedir o dinheiro contado, com a reposição (D-044)', async () => {
     const u = userEvent.setup()
     render(<CaixasDoDia />)

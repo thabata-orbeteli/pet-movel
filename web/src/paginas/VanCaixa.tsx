@@ -193,7 +193,7 @@ export default function VanCaixa() {
             {dados?.caixa
               ? <p className="text-sm">Sobrou do dia anterior: {formatarReais(abertura ?? 0)} · {SUPRIMENTO.toLowerCase()}: {formatarReais(reforco)}</p>
               : <p className="text-sm">Sem o que sobrou do dia anterior: aparece quando tiver sinal</p>}
-            {fechado && <p className="text-sm font-bold mt-1">Caixa fechado pelo Carlos.</p>}
+            {fechado && <p className="text-sm font-bold mt-1">Caixa fechado.</p>}
           </section>
 
           {!fechado && !form && (
@@ -276,9 +276,8 @@ export default function VanCaixa() {
             ))}
             {movimentos.length === 0 && <li className="text-suave">Nenhum movimento hoje.</li>}
           </ul>
-          <ConferiOCaixa atual={atual} caixa={dados?.caixa ?? null} pendentes={pendCaixa}
+          <ConferiOCaixa atual={atual} caixa={dados?.caixa ?? null} pendentes={pendCaixa} fechado={fechado}
             enviar={(contado) => enfileirar('conferir_caixa_van', (id, hora) => ({ p_id: id, p_contado: contado, p_hora_celular: hora }))} />
-          <p className="text-sm text-suave">"Fechar o caixa do dia": o Carlos confere e repõe a emergência.</p>
         </>
       )}
     </main>
@@ -289,8 +288,8 @@ export default function VanCaixa() {
  * U17: no fim do dia a equipe conta o dinheiro e confirma. "Bate" manda o saldo mostrado; "Não bate" pede o valor
  * contado. O banco compara com o saldo calculado e, se não bater, avisa o Carlos. Pode conferir de novo (vale a última).
  */
-function ConferiOCaixa({ atual, caixa, pendentes, enviar }: {
-  atual: number; caixa: CaixaVan | null; pendentes: PendenteCaixa[]; enviar: (contado: number) => Promise<boolean>
+function ConferiOCaixa({ atual, caixa, pendentes, fechado, enviar }: {
+  atual: number; caixa: CaixaVan | null; pendentes: PendenteCaixa[]; fechado: boolean; enviar: (contado: number) => Promise<boolean>
 }) {
   const [etapa, setEtapa] = useState<'fechado' | 'perguntar' | 'lancamentos' | 'contar'>('fechado')
   const [contado, setContado] = useState<number | null>(null)
@@ -307,14 +306,17 @@ function ConferiOCaixa({ atual, caixa, pendentes, enviar }: {
   else if (caixa?.equipe_conferiu_em && caixa.equipe_contado != null && caixa.equipe_saldo_calculado != null) {
     const dif = caixa.equipe_contado - caixa.equipe_saldo_calculado
     situacao = Math.abs(dif) < 0.005
-      ? `Equipe conferiu às ${horaCurta(caixa.equipe_conferiu_em)}: bateu`
-      : `Equipe conferiu às ${horaCurta(caixa.equipe_conferiu_em)}: contou ${formatarReais(caixa.equipe_contado)} (${dif > 0 ? 'sobra' : 'falta'} de ${formatarReais(Math.abs(dif))}). O Carlos foi avisado.`
+      ? `Equipe conferiu às ${horaCurta(caixa.equipe_conferiu_em)}: bateu${fechado ? '. Caixa fechado.' : ''}`
+      : `Equipe conferiu às ${horaCurta(caixa.equipe_conferiu_em)}: contou ${formatarReais(caixa.equipe_contado)} (${dif > 0 ? 'sobra' : 'falta'} de ${formatarReais(Math.abs(dif))}). ${fechado ? 'O Carlos foi avisado.' : 'O Carlos foi avisado e vai revisar. Se achar o lançamento que faltava, lance e confira de novo.'}`
   }
 
   return (
     <section aria-label="Conferi o caixa" className="rounded-xl border border-borda bg-white p-4 flex flex-col gap-3">
       {situacao && <p role="status" className="font-semibold">{situacao}</p>}
-      {etapa === 'fechado' && (
+      {!situacao && !fechado && etapa === 'fechado' && (
+        <p className="text-sm text-suave">No fim do dia, conte o dinheiro. Se bater, o caixa fecha sozinho.</p>
+      )}
+      {etapa === 'fechado' && !fechado && (
         <button type="button" className={`${BOTAO} min-h-14 bg-white border-2 border-escuro`} onClick={() => setEtapa('perguntar')}>
           Conferi o caixa
         </button>

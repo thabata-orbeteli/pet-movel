@@ -69,6 +69,8 @@ function CaixaDaVan({ c, data, aoMudar }: { c: CaixaAdmin; data: string; aoMudar
   const [fechando, setFechando] = useState(false)
   const [reabrindo, setReabrindo] = useState(false)
   const [motivo, setMotivo] = useState('')
+  // U18: com diferença da equipe, o Carlos fecha com o que ela contou (o dinheiro que está na van) ou com o calculado
+  const [usarContado, setUsarContado] = useState(true)
 
   if (!c.caixa) {
     return (
@@ -109,7 +111,8 @@ function CaixaDaVan({ c, data, aoMudar }: { c: CaixaAdmin; data: string; aoMudar
     setErro(null)
     try {
       // D-044: sem pedir o dinheiro contado; o banco guarda o saldo calculado por ele
-      await fecharCaixa(cx.id, null, reposicao ?? 0, obs.trim() || null)
+      const contado = conferencia.diferente && usarContado ? cx.equipe_contado : null
+      await fecharCaixa(cx.id, contado, reposicao ?? 0, obs.trim() || null)
       setFechando(false)
       aoMudar()
     } catch (e) {
@@ -195,7 +198,14 @@ function CaixaDaVan({ c, data, aoMudar }: { c: CaixaAdmin; data: string; aoMudar
         <Botao variante="secundario" className="self-start" onClick={() => setReabrindo(true)}>Reabrir</Botao>
       )) : fechando ? (
         <div className="flex flex-col gap-2 border-t border-borda pt-3">
-          <p className="font-semibold">Fecha com o saldo calculado: {formatarReais(calculado)}</p>
+          {conferencia.diferente && cx.equipe_contado !== null ? (
+            <label className="min-h-11 flex items-center gap-2">
+              <input type="checkbox" checked={usarContado} onChange={(e) => setUsarContado(e.target.checked)} />
+              <span>Fechar com o que a equipe contou: {formatarReais(cx.equipe_contado)} (desmarcado: calculado {formatarReais(calculado)})</span>
+            </label>
+          ) : (
+            <p className="font-semibold">Fecha com o saldo calculado: {formatarReais(calculado)}</p>
+          )}
           <CampoDinheiro rotulo="Reposição da emergência" valor={reposicao} onChange={setReposicao} />
           <label className="flex flex-col gap-1">
             <span className="font-semibold">Observação</span>

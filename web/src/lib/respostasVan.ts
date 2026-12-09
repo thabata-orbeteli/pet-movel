@@ -35,8 +35,9 @@ function textoPrincipal(acao: Pick<Acao, 'funcao' | 'args'>, resposta: unknown):
     return CAIXA_FECHADO
   }
   if (acao.funcao === 'conferir_caixa_van' && resposta === 'diferente') {
-    return 'O dinheiro contado não bateu com o calculado. A conferência foi guardada e o Carlos foi avisado.'
+    return 'O dinheiro contado não bateu com o calculado. O caixa ficou aberto e o Carlos foi avisado para revisar.'
   }
+  if (acao.funcao === 'conferir_caixa_van' && resposta === 'bateu') return 'Bateu. O caixa do dia foi fechado.'
   if ((acao.funcao === 'registrar_evento' || acao.funcao === 'finalizar_atendimento') && resposta === 'conflito') {
     return 'Um toque não bateu com a agenda (atendimento mudado ou cancelado). Ficou guardado e o Carlos foi avisado.'
   }

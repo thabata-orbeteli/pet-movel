@@ -256,13 +256,22 @@ describe('Caixa da van', () => {
       equipe_conferiu_em: '2026-12-03T21:05:00Z', equipe_contado: 320, equipe_saldo_calculado: 330 } }))
     abrir()
     const c = within(await screen.findByRole('region', { name: 'Conferi o caixa' }))
-    expect(c.getByRole('status')).toHaveTextContent('Equipe conferiu às 18:05: contou R$ 320,00 (falta de R$ 10,00). O Carlos foi avisado.')
+    expect(c.getByRole('status')).toHaveTextContent('Equipe conferiu às 18:05: contou R$ 320,00 (falta de R$ 10,00). O Carlos foi avisado e vai revisar.')
+  })
+
+  it('bateu e a equipe fechou: sem o botão de conferir (U18)', async () => {
+    d.carregarCaixa.mockResolvedValue(base({ caixa: { id: 'cx1', data: '2026-12-03', saldo_inicial: 200, fechado_em: '2026-12-03T21:05:01Z',
+      equipe_conferiu_em: '2026-12-03T21:05:00Z', equipe_contado: 330, equipe_saldo_calculado: 330 } }))
+    abrir()
+    const c = within(await screen.findByRole('region', { name: 'Conferi o caixa' }))
+    expect(c.getByRole('status')).toHaveTextContent('Equipe conferiu às 18:05: bateu. Caixa fechado.')
+    expect(c.queryByRole('button', { name: 'Conferi o caixa' })).not.toBeInTheDocument()
   })
 
   it('caixa fechado: sem botões de movimento', async () => {
     d.carregarCaixa.mockResolvedValue(base({ caixa: { id: 'cx1', data: '2026-12-03', saldo_inicial: 200, fechado_em: '2026-12-03T22:00:00Z' } }))
     abrir()
-    expect(await screen.findByText('Caixa fechado pelo Carlos.')).toBeInTheDocument()
+    expect(await screen.findByText('Caixa fechado.')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: '− Gastei' })).not.toBeInTheDocument()
   })
 })
