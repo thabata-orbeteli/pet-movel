@@ -24,9 +24,23 @@ Sem eles nada quebra (a agenda é completada quando o Carlos abre o Planejamento
 
 ## 3. No dia de começar (por último)
 
+O que você cadastrar de verdade durante os testes **pode ficar**: a limpeza apaga só o movimento. Então já cadastre os clientes, pets, preços e prestadores reais enquanto testa, e use nomes que deixem claro o que é inventado (ex.: "Teste Thábata") para achar depois.
+
+| Fica (cadastro e configuração) | Sai em "Apagar todos os lançamentos" |
+| --- | --- |
+| Clientes, contatos, pets, condomínios | Atendimentos (agenda), serviços e valores deles, registros da van, correções |
+| Prestadores, valores e comissões cadastrados | Comissões lançadas, escala, disponibilidade, ponto, vales, semanas de pagamento |
+| Vans, serviços, tabelas de preço, preços por raça e por cliente | Caixas das vans e seus movimentos |
+| Tipos de comissão, categorias de gasto, espécies, raças, feriados | Faturas, ajustes, pagamentos (baixas), fechamentos e reaberturas de mês |
+| Agenda fixa (os horários fixos dos clientes) | Despesas e receitas, incluindo as contas do mês geradas das contas fixas |
+| Fornecedores e contas fixas | Movimentos da reserva, meta do mês, multas, pedidos a encaixar, avisos do sino |
+| Reservas (o cadastro de cada uma) | As fotos desses lançamentos |
+
+Depois da limpeza, a agenda volta a ser montada a partir da agenda fixa (às 5h ou quando o Carlos abrir o Planejamento), e as contas do mês voltam a ser geradas a partir das contas fixas.
+
 1. Entre como administrador → **Cadastros** → **Fase de testes** (atalho no fim da página).
-2. **Apagar todos os lançamentos** → digite `APAGAR`. Saem atendimentos, caixas, faturas, vales e os outros lançamentos, com as fotos. Os cadastros ficam.
-3. Em **Excluir**, apague um por um os cadastros inventados para teste (clientes, pets, prestadores).
+2. **Apagar todos os lançamentos** → digite `APAGAR`. Sai a coluna da direita da tabela acima, com as fotos. Os cadastros ficam.
+3. Em **Excluir**, apague um por um só os cadastros inventados para teste (clientes, pets, prestadores). O que for real fica. Ao excluir um cadastro, a tela mostra antes tudo que vai junto.
 4. **Encerrar a fase de testes** → digite `ENCERRAR`. É para sempre: a tela some e ninguém mais apaga nada. Só com tudo limpo.
 
 Depois disso, siga a lista "Entrada em uso real" (passo 0 de `docs/publicacao.md`).
