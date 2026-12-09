@@ -8,6 +8,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import AtendimentoAvulso from '../componentes/AtendimentoAvulso'
 import Botao from '../componentes/Botao'
+import CartaoOntemMeta from '../componentes/CartaoOntemMeta'
 import EditarDia from '../componentes/EditarDia'
 import ListaBusca from '../componentes/ListaBusca'
 import ValoresAtendimento, { EtiquetasValor } from '../componentes/ValoresAtendimento'
@@ -566,6 +567,8 @@ export default function Planejamento() {
           )}
         </div>
       )}
+
+      <CartaoOntemMeta />
 
       {aviso && (
         <p role="status" className="mx-4 sm:mx-6 mt-3 rounded-xl bg-aviso border border-amarelo p-3 font-semibold flex flex-wrap items-center gap-2">

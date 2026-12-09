@@ -3,7 +3,7 @@
 -- - meta_mes: por mês, o que o Carlos digita: custo por dia útil, retirada prevista e meta própria. Só o administrador.
 -- - Custo por dia útil sugerido = custo dos meses fechados antes do mês (até os 12 últimos) ÷ dias úteis desses meses.
 --   Custo de um mês = faturamento − resultado + receitas avulsas do resultado_mes (despesas, prestadores, rateio, DAS
---   e reservas; a receita avulsa não abate custo — D-141).
+--   e reservas; a receita avulsa não abate custo — D-142).
 -- - Meta calculada = custo por dia útil (digitado, senão sugerido) × dias úteis + retirada prevista; meta = digitada,
 --   senão calculada. Meta por dia = meta ÷ dias úteis; meta por van = meta por dia ÷ vans ativas (de hoje).
 -- - meta_mes_acompanhamento(mes, hoje): dia × van com faturado (atendimentos finalizados), meta e diferença; dia não

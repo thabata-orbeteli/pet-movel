@@ -1,0 +1,99 @@
+/** Meta do mês e acompanhamento (U25): tipos do banco e contas da tela (cartão "Ontem", planilha). */
+import type { Aba } from './planilha'
+
+export type CelulaVan = { van_id: string; faturado: number; meta: number | null; diferenca: number }
+export type DiaMeta = {
+  data: string
+  util: boolean
+  feriado: string | null
+  faturado: number
+  meta: number | null
+  diferenca: number
+  vans: CelulaVan[]
+}
+export type MetaMes = {
+  mes: string
+  dias_uteis: number
+  vans_ativas: number
+  custo_sugerido: number | null
+  meses_base: number
+  custo_digitado: number | null
+  custo_dia_util: number | null
+  retirada_prevista: number | null
+  meta_calculada: number | null
+  meta_digitada: number | null
+  meta: number | null
+  meta_dia: number | null
+  meta_van: number | null
+  vans: { van_id: string; nome: string }[]
+  dias: DiaMeta[]
+  acumulado: {
+    faturado: number
+    dias_uteis_ate_hoje: number
+    meta_ate_hoje: number | null
+    dias_uteis_passados: number
+    projecao: number | null
+    diferenca: number | null
+  }
+}
+
+const SEMANA = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb']
+/** "07/12 seg" */
+export function rotuloDia(data: string): string {
+  const [a, m, d] = data.split('-').map(Number)
+  return `${data.slice(8, 10)}/${data.slice(5, 7)} ${SEMANA[new Date(Date.UTC(a, m - 1, d)).getUTCDay()]}`
+}
+
+export type LinhaOntem = { van: string; faturado: number; meta: number | null; diferenca: number }
+
+/** Cartão "Ontem: faturado × meta" do Planejamento: uma linha por van; dia fora do mês carregado = null. */
+export function linhasOntem(m: MetaMes, ontem: string): { util: boolean; linhas: LinhaOntem[] } | null {
+  const dia = m.dias.find((d) => d.data === ontem)
+  if (!dia) return null
+  const nomes = new Map(m.vans.map((v) => [v.van_id, v.nome]))
+  return {
+    util: dia.util,
+    linhas: dia.vans.map((c) => ({ van: nomes.get(c.van_id) ?? '—', faturado: c.faturado, meta: c.meta, diferenca: c.diferenca })),
+  }
+}
+
+/** Planilha da meta: resumo e a tabela dia × van (faturado, meta e diferença de cada van e do dia). */
+export function abasMeta(m: MetaMes): Aba[] {
+  const r = (v: number | null) => (v == null ? null : { reais: v })
+  const resumo: Aba = {
+    nome: 'Meta',
+    colunas: ['Item', 'Valor'],
+    linhas: [
+      ['Dias úteis', m.dias_uteis],
+      ['Vans ativas', m.vans_ativas],
+      ['Custo por dia útil sugerido', r(m.custo_sugerido)],
+      ['Custo por dia útil usado', r(m.custo_dia_util)],
+      ['Retirada prevista', r(m.retirada_prevista)],
+      ['Meta calculada', r(m.meta_calculada)],
+      ['Meta digitada', r(m.meta_digitada)],
+      ['Meta do mês', r(m.meta)],
+      ['Meta por dia', r(m.meta_dia)],
+      ['Meta por van', r(m.meta_van)],
+      ['Faturado até hoje', r(m.acumulado.faturado)],
+      ['Meta até hoje', r(m.acumulado.meta_ate_hoje)],
+      ['Diferença até hoje', r(m.acumulado.diferenca)],
+      ['Projeção do fim do mês', r(m.acumulado.projecao)],
+    ],
+  }
+  const colunas = ['Dia', 'Útil']
+  for (const v of m.vans) colunas.push(`${v.nome} faturado`, `${v.nome} meta`, `${v.nome} diferença`)
+  colunas.push('Total faturado', 'Meta do dia', 'Diferença')
+  const dias: Aba = {
+    nome: 'Dia a dia',
+    colunas,
+    linhas: m.dias.map((d) => [
+      rotuloDia(d.data),
+      d.util ? 'sim' : d.feriado ?? 'não',
+      ...d.vans.flatMap((c) => [r(c.faturado), r(c.meta), r(c.diferenca)]),
+      r(d.faturado),
+      r(d.meta),
+      r(d.diferenca),
+    ]),
+  }
+  return [resumo, dias]
+}

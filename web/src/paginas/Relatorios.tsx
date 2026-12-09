@@ -1,6 +1,7 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router'
 import BotaoPlanilha from '../componentes/BotaoPlanilha'
+import MetaDoMes from '../componentes/MetaDoMes'
 import { useCarregar } from '../componentes/Carregavel'
 import { carregarRelatorios, type LinhaResultado, type NumerosMes, type Relatorios as Dados } from '../dados/relatorios'
 import { inicioMes, rotuloMes, somarMeses } from '../lib/fechamento'
@@ -413,8 +414,14 @@ export default function Relatorios() {
   const [params, setParams] = useSearchParams()
   const pedido = params.get('mes') ?? ''
   const mes = /^\d{4}-\d{2}$/.test(pedido) ? `${pedido}-01` : inicioMes(hojeSP())
-  const { dados, erro } = useCarregar(() => carregarRelatorios(mes), mes)
-  const atual = dados?.geral.mes === mes ? dados : null
+  const previsao = params.get('aba') === 'previsao'
+  const { dados, erro } = useCarregar(() => (previsao ? Promise.resolve(null) : carregarRelatorios(mes)), `${mes}-${previsao}`)
+  const atual = !previsao && dados?.geral.mes === mes ? dados : null
+  const trocar = (novo: { mes?: string; previsao?: boolean }) => {
+    const p: Record<string, string> = { mes: (novo.mes ?? mes).slice(0, 7) }
+    if (novo.previsao ?? previsao) p.aba = 'previsao'
+    setParams(p)
+  }
 
   return (
     <main className="p-4 flex flex-col gap-4 max-w-6xl">
@@ -426,11 +433,21 @@ export default function Relatorios() {
         <label className="flex flex-col gap-1">
           <span className="text-sm font-semibold">Mês</span>
           <input type="month" className="campo" value={mes.slice(0, 7)}
-            onChange={(e) => { if (e.target.value) setParams({ mes: e.target.value }) }} />
+            onChange={(e) => { if (e.target.value) trocar({ mes: e.target.value }) }} />
         </label>
       </div>
-      {erro && <p role="alert" className="text-erro font-semibold">{erro}</p>}
-      {!atual && !erro && <p>Carregando…</p>}
+      <div role="tablist" aria-label="Abas dos relatórios" className="flex gap-2">
+        {([['Mês', false], ['Previsão', true]] as const).map(([rotulo, ehPrevisao]) => (
+          <button key={rotulo} type="button" role="tab" aria-selected={previsao === ehPrevisao}
+            className={`min-h-11 px-4 rounded-xl border-2 font-semibold ${previsao === ehPrevisao ? 'border-escuro bg-amarelo' : 'border-borda bg-white'}`}
+            onClick={() => trocar({ previsao: ehPrevisao })}>
+            {rotulo}
+          </button>
+        ))}
+      </div>
+      {previsao && <MetaDoMes mes={mes} />}
+      {!previsao && erro && <p role="alert" className="text-erro font-semibold">{erro}</p>}
+      {!previsao && !atual && !erro && <p>Carregando…</p>}
       {atual && (
         <>
           <Secao titulo="Números do mês" planilha={{ mes: rotuloMes(mes), abas: () => abasNumeros(atual.geral, nomeMes(mes), nomeMes(atual.geral.anterior.mes)) }}>
