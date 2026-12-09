@@ -118,8 +118,26 @@ describe('Fase de testes', () => {
     await u.type(within(sec).getByLabelText('Digite APAGAR para confirmar'), 'apagar')
     expect(botao).toBeEnabled()
     await u.click(botao)
-    await waitFor(() => expect(m.apagarLancamentos).toHaveBeenCalledWith('apagar'))
+    await waitFor(() => expect(m.apagarLancamentos).toHaveBeenCalledWith('apagar', []))
     expect(await screen.findByText('42 lançamento(s) apagado(s).')).toBeInTheDocument()
+  })
+
+  it('apagar todos mantém os tipos marcados', async () => {
+    const u = userEvent.setup()
+    m.listarTipos.mockResolvedValue([
+      { tabela: 'cliente', rotulo: 'Cliente', lancamento: false },
+      { tabela: 'atendimento', rotulo: 'Atendimento', lancamento: true },
+      { tabela: 'lancamento_financeiro', rotulo: 'Despesa ou receita', lancamento: true },
+    ])
+    abrir()
+    const sec = await screen.findByRole('region', { name: 'Apagar todos os lançamentos' })
+    expect(within(sec).queryByRole('checkbox', { name: 'Cliente' })).not.toBeInTheDocument()
+    await u.click(await within(sec).findByRole('checkbox', { name: 'Despesa ou receita' }))
+    await u.click(within(sec).getByRole('button', { name: 'Apagar todos os lançamentos' }))
+    expect(within(sec).getByText(/menos: Despesa ou receita/)).toBeInTheDocument()
+    await u.type(within(sec).getByLabelText('Digite APAGAR para confirmar'), 'APAGAR')
+    await u.click(within(sec).getByRole('button', { name: 'Apagar todos os lançamentos' }))
+    await waitFor(() => expect(m.apagarLancamentos).toHaveBeenCalledWith('APAGAR', ['lancamento_financeiro']))
   })
 
   it('encerrar pede ENCERRAR e depois a tela some', async () => {

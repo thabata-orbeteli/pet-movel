@@ -101,7 +101,7 @@ values ('20000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-0000000
 
 -- anon e van não executam
 select ok(not has_function_privilege('anon', 'public.excluir_registro(text, uuid)', 'execute'), 'anon não executa excluir_registro');
-select ok(not has_function_privilege('anon', 'public.apagar_lancamentos(text)', 'execute'), 'anon não executa apagar_lancamentos');
+select ok(not has_function_privilege('anon', 'public.apagar_lancamentos(text, text[])', 'execute'), 'anon não executa apagar_lancamentos');
 select ok(not has_function_privilege('anon', 'public.previa_exclusao(text, uuid)', 'execute'), 'anon não executa previa_exclusao');
 
 set local role authenticated;

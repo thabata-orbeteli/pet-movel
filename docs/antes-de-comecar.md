@@ -39,7 +39,8 @@ O que você cadastrar de verdade durante os testes **pode ficar**: a limpeza apa
 Depois da limpeza, a agenda volta a ser montada a partir da agenda fixa (às 5h ou quando o Carlos abrir o Planejamento), e as contas do mês voltam a ser geradas a partir das contas fixas.
 
 1. Entre como administrador → **Cadastros** → **Fase de testes** (atalho no fim da página).
-2. **Apagar todos os lançamentos** → digite `APAGAR`. Sai a coluna da direita da tabela acima, com as fotos. Os cadastros ficam.
+2. **Apagar todos os lançamentos** → em **Manter (não apagar)**, marque o que quer guardar (ex.: **Despesa ou receita**, que inclui as contas a pagar) → digite `APAGAR`. Sai a coluna da direita da tabela acima, menos o que você marcou, com as fotos. Os cadastros ficam.
+   - Quer manter só algumas contas e não outras? Marque **Despesa ou receita** aqui e, depois, em **Excluir um registro** → tipo **Despesa ou receita**, apague uma por uma as que não quer.
 3. Em **Excluir**, apague um por um só os cadastros inventados para teste (clientes, pets, prestadores). O que for real fica. Ao excluir um cadastro, a tela mostra antes tudo que vai junto.
 4. **Encerrar a fase de testes** → digite `ENCERRAR`. É para sempre: a tela some e ninguém mais apaga nada. Só com tudo limpo.
 

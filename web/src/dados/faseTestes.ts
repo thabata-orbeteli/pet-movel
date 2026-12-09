@@ -30,8 +30,9 @@ export const previaExclusao = async (tabela: string, id: string) =>
   ok<ItemPrevia[]>(await banco().rpc('previa_exclusao', { p_tabela: tabela, p_id: id }))
 export const excluirRegistro = async (tabela: string, id: string) =>
   ok<ItemPrevia[]>(await banco().rpc('excluir_registro', { p_tabela: tabela, p_id: id }))
-export const apagarLancamentos = async (confirmacao: string) =>
-  ok<ItemPrevia[]>(await banco().rpc('apagar_lancamentos', { p_confirmacao: confirmacao }))
+/** Apaga os lançamentos da empresa, menos os tipos em `manter` (tabelas de lançamento do menu). */
+export const apagarLancamentos = async (confirmacao: string, manter: string[] = []) =>
+  ok<ItemPrevia[]>(await banco().rpc('apagar_lancamentos', { p_confirmacao: confirmacao, p_manter: manter }))
 /** Tira do Storage as fotos das linhas apagadas, 100 por chamada; nunca lança (a exclusão já valeu). */
 export async function removerFotos(itens: ComFotos[]): Promise<{ removidas: number; falharam: number }> {
   return removerEmLotes(lotesDeFotos(itens), async (bucket, caminhos) => {

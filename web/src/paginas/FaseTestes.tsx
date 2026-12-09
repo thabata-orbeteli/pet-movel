@@ -127,6 +127,51 @@ function ExcluirUm({ aoExcluir }: { aoExcluir: () => void }) {
   )
 }
 
+/** Apagar todos os lançamentos, menos os tipos marcados para manter (Thábata 09/12). */
+function ApagarLancamentos({ aoApagar }: { aoApagar: (aviso: string, avisoFoto: string | null) => void }) {
+  const { dados: tipos } = useCarregar(dados.listarTipos)
+  const [manter, setManter] = useState<string[]>([])
+  const lancamentos = (tipos ?? []).filter((t) => t.lancamento)
+  const rotulosMantidos = lancamentos.filter((t) => manter.includes(t.tabela)).map((t) => t.rotulo)
+  function alternar(tabela: string) {
+    setManter((m) => (m.includes(tabela) ? m.filter((x) => x !== tabela) : [...m, tabela]))
+  }
+  return (
+    <section className={caixa} aria-labelledby="sec-lancamentos">
+      <h2 id="sec-lancamentos" className="text-2xl font-bold">Apagar todos os lançamentos</h2>
+      <p>Atendimentos, escala, caixas, ponto, faturas, pagamentos, despesas e contas a pagar, vales, multas, avisos e
+        fechamentos, com as fotos (cupons e autos de multa). Os cadastros (clientes, pets, prestadores, vans, serviços,
+        preços, fornecedores, contas fixas) ficam.</p>
+      {lancamentos.length > 0 && (
+        <fieldset className="flex flex-col gap-1">
+          <legend className="font-semibold">Manter (não apagar)</legend>
+          <p className="text-sm">Para manter só alguns de um tipo, marque o tipo aqui e exclua os outros um por um em
+            “Excluir um registro”.</p>
+          <div className="grid sm:grid-cols-2 gap-x-4">
+            {lancamentos.map((t) => (
+              <label key={t.tabela} className="min-h-11 flex items-center gap-2">
+                <input type="checkbox" className="w-5 h-5" checked={manter.includes(t.tabela)} onChange={() => alternar(t.tabela)} />
+                {t.rotulo}
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
+      <Confirmar palavra="APAGAR" botao="Apagar todos os lançamentos"
+        aviso={rotulosMantidos.length
+          ? `Os lançamentos da empresa serão apagados, sem volta, menos: ${rotulosMantidos.join(', ')}.`
+          : 'Todos os lançamentos da empresa serão apagados, sem volta.'}
+        onConfirmar={async (t) => {
+          const r = await dados.apagarLancamentos(t, manter)
+          const n = r.reduce((s, i) => s + i.quantidade, 0)
+          const f = contarFotos(r) > 0 ? await dados.removerFotos(r) : { removidas: 0, falharam: 0 }
+          aoApagar(`${[`${n} lançamento(s) apagado(s)`, textoFotos(f.removidas)].filter(Boolean).join(' ')}.`,
+            avisoFotos(f.falharam) || null)
+        }} />
+    </section>
+  )
+}
+
 export default function FaseTestes() {
   const { dados: modoTeste, erro, recarregar } = useCarregar(dados.lerModoTeste)
   const [aviso, setAviso] = useState<string | null>(null)
@@ -155,20 +200,7 @@ export default function FaseTestes() {
       {avisoFoto && <p role="alert" className="text-erro">{avisoFoto}</p>}
       <ExcluirUm aoExcluir={() => { setAviso(null); setAvisoFoto(null) }} />
 
-      <section className={caixa} aria-labelledby="sec-lancamentos">
-        <h2 id="sec-lancamentos" className="text-2xl font-bold">Apagar todos os lançamentos</h2>
-        <p>Atendimentos, escala, caixas, ponto, faturas, pagamentos, despesas, vales, multas, avisos e fechamentos, com as fotos (cupons e autos de multa). Os cadastros
-          (clientes, pets, prestadores, vans, serviços, preços) ficam.</p>
-        <Confirmar palavra="APAGAR" botao="Apagar todos os lançamentos"
-          aviso="Todos os lançamentos da empresa serão apagados, sem volta."
-          onConfirmar={async (t) => {
-            const r = await dados.apagarLancamentos(t)
-            const n = r.reduce((s, i) => s + i.quantidade, 0)
-            const f = contarFotos(r) > 0 ? await dados.removerFotos(r) : { removidas: 0, falharam: 0 }
-            setAviso(`${[`${n} lançamento(s) apagado(s)`, textoFotos(f.removidas)].filter(Boolean).join(' ')}.`)
-            setAvisoFoto(avisoFotos(f.falharam) || null)
-          }} />
-      </section>
+      <ApagarLancamentos aoApagar={(a, f) => { setAviso(a); setAvisoFoto(f) }} />
 
       <section className={caixa} aria-labelledby="sec-encerrar">
         <h2 id="sec-encerrar" className="text-2xl font-bold">Encerrar a fase de testes</h2>
