@@ -1,4 +1,4 @@
--- 0111 · Contas a pagar (U23; requisitos Financeiro → "Contas a pagar, cartão e notas fiscais")
+-- 0121 · Contas a pagar (U23; requisitos Financeiro → "Contas a pagar, cartão e notas fiscais")
 -- - fornecedor: cadastro simples (nome, CNPJ ou CPF só com números, categoria padrão, ativo). Só o admin; não se
 --   apaga (desativar).
 -- - conta_fixa: contas que se repetem (descrição, fornecedor, categoria, valor previsto, "valor varia", dia do
