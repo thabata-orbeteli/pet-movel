@@ -4,7 +4,7 @@ Cada decisão tomada sem você vem para cá. Nível **A** (estrutural ou bloquea
 
 Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. A próxima sessão aplica.
 
-Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-140.
+Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-141.
 
 ## Nível A
 
@@ -28,3 +28,11 @@ Situação: aguardando Thábata
 
 ## Resolvidas
 
+
+## D-141 · B · 2026-12-09 · U22 Categorias novas de despesa
+Dúvida: o pedido diz que o Rastreador entra em Sistemas e telefone, mas não diz o que fazer com os lançamentos já feitos em Rastreador; também não diz a ordem da lista.
+Escolhi: Rastreador é desativada e os lançamentos antigos continuam nela (nada muda em mês já fechado); os novos vão em Sistemas e telefone. "Laços, bandanas e toalhas" virou Toalhas e "Manutenção" virou Mecânica (lançamentos antigos ficam nelas). Ordem das telas = a ordem da lista nos requisitos.
+Alternativa: mover os lançamentos de Rastreador para Sistemas e telefone (muda relatórios de meses passados).
+Se estiver errado: uma migration curta que troca a categoria desses lançamentos.
+Arquivos: supabase/migrations/20261209000110_categorias_novas.sql, supabase/seed.sql
+Situação: aguardando Thábata

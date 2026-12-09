@@ -44,15 +44,16 @@ select _e.id, c.nome, c.ordem from _e, (values
   ('GLP',5),('Diversos',6),('Almoço Carlos',7)
 ) c(nome, ordem);
 
--- Categorias das despesas do mês: DAS (fixa); a lista real vem da migration 0058 só para empresas que já
+-- Categorias das despesas do mês: DAS (fixa); a lista real vem das migrations 0058 e 0110 só para empresas que já
 -- existem, então o seed repete a mesma lista para a empresa criada aqui.
 insert into public.categoria_gasto (empresa_id, nome, ordem, uso, codigo)
 select _e.id, 'DAS', 0, 'mes', 'das' from _e;
 insert into public.categoria_gasto (empresa_id, nome, ordem, uso)
 select _e.id, c.nome, c.ordem, 'mes' from _e, (values
-  ('Contador',20),('Produtos',21),('Laços, bandanas e toalhas',22),('Sistemas e telefone',23),('Impostos',24),
-  ('Combustível',25),('Estacionamento',26),('Alimentação',27),('Manutenção',28),('Rastreador',29),
-  ('Transporte',30)
+  ('Combustível',20),('Estacionamento',21),('Mecânica',22),('Manutenção e equipamentos',23),('Produtos',24),
+  ('Toalhas',25),('Laços e bandanas',26),('Alimentação',27),('Água e limpeza',28),('Sistemas e telefone',29),
+  ('Impostos',30),('Tarifas e financiamento',31),('Multas e licenciamento',32),('Contador',33),
+  ('Transporte',34)
 ) c(nome, ordem);
 
 -- Prestadores e valores (vigência a partir de 01/01/2026)
