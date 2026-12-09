@@ -14,7 +14,7 @@ Escolhi: (1) todas as despesas que já existiam ficam "pagas na data do lançame
 Alternativa: (1) as antigas pagas no mês de referência (o fluxo passado fica igual); (2) qualquer despesa muda o valor ao pagar.
 Se estiver errado: (1) um UPDATE nas antigas; (2) e (3) uma linha cada em `marcar_conta_paga`.
 Arquivos: supabase/migrations/20261209000121_contas_a_pagar.sql
-Situação: aguardando Thábata
+Situação: aprovada (Thábata 09/12: ainda não há despesa real lançada, então não muda nada)
 
 ## Nível B
 
