@@ -1,7 +1,7 @@
 import { mensagemErro } from '../lib/erros'
 import { guardarLista, lerLista } from '../lib/fila'
 import { supabase } from '../lib/supabase'
-import type { CaixaVan, Movimento, TipoMovimento } from '../lib/caixa'
+import { REFORCO, type CaixaVan, type Movimento, type TipoMovimento } from '../lib/caixa'
 
 function banco() {
   if (!supabase) throw new Error('O sistema ainda não está ligado ao banco.')
@@ -11,6 +11,9 @@ function ok<T>(r: { data: T | null; error: { code?: string; message?: string } |
   if (r.error) throw new Error(mensagemErro(r.error))
   return r.data as T
 }
+
+/** número do banco (numeric chega como texto) ou null */
+const num = (x: number | string | null | undefined) => (x === null || x === undefined ? null : Number(x))
 
 export type Opcao = { id: string; nome: string }
 export type DadosCaixa = {
@@ -66,7 +69,7 @@ export async function carregarCaixa(vanId: string, data: string): Promise<DadosC
 async function buscarCaixa(vanId: string, data: string): Promise<DadosCaixa> {
   const b = banco()
   const [cx, cat, at, eq, es] = await Promise.all([
-    b.from('caixa_van').select('id, data, saldo_inicial, fechado_em').eq('van_id', vanId).eq('data', data).maybeSingle(),
+    b.from('caixa_van').select('id, data, saldo_inicial, fechado_em, equipe_conferiu_em, equipe_contado, equipe_saldo_calculado').eq('van_id', vanId).eq('data', data).maybeSingle(),
     b.from('categoria_gasto').select('id, nome').eq('ativa', true).neq('uso', 'mes').order('ordem').order('nome'),
     b.from('atendimento').select('id, cliente!atendimento_cliente_id_fkey(id, nome)').eq('van_id', vanId).eq('data', data),
     b.from('v_prestador_equipe').select('id, nome').order('nome'),
@@ -86,7 +89,7 @@ async function buscarCaixa(vanId: string, data: string): Promise<DadosCaixa> {
         : m.tipo === 'recebimento'
           ? `Recebi · ${m.recebimento_de === 'fatura' ? 'fatura' : 'pagamento do dia'} · ${m.cliente?.nome ?? ''}`
           : m.tipo === 'dinheiro_carlos'
-            ? ['Carlos deixou', m.descricao].filter(Boolean).join(' · ')
+            ? [REFORCO, m.descricao].filter(Boolean).join(' · ')
             : `Vale · ${equipe.find((e) => e.id === m.prestador_id)?.nome ?? ''} · desconta no sábado`,
     }))
   }
@@ -98,7 +101,8 @@ async function buscarCaixa(vanId: string, data: string): Promise<DadosCaixa> {
     clienteDoAtendimento[a.id] = a.cliente.id
   }
   return {
-    caixa: caixa ? { ...caixa, saldo_inicial: Number(caixa.saldo_inicial) } : null,
+    caixa: caixa ? { ...caixa, saldo_inicial: Number(caixa.saldo_inicial), equipe_contado: num(caixa.equipe_contado),
+      equipe_saldo_calculado: num(caixa.equipe_saldo_calculado) } : null,
     movimentos,
     categorias: ok<Opcao[]>(cat),
     clientes: [...clientes].map(([id, nome]) => ({ id, nome })).sort((x, y) => x.nome.localeCompare(y.nome, 'pt-BR')),
@@ -129,7 +133,9 @@ export type CaixaAdmin = {
   vanId: string; vanNome: string
   caixa: { id: string; saldo_inicial: number; fechado_em: string | null; saldo_conferido: number | null;
            saldo_calculado: number | null; reposicao: number | null; observacao: string | null
-           reaberto_em: string | null; motivo_reabertura: string | null } | null
+           reaberto_em: string | null; motivo_reabertura: string | null
+           /** U17: última conferência da equipe */
+           equipe_conferiu_em: string | null; equipe_contado: number | null; equipe_saldo_calculado: number | null } | null
   movimentos: MovimentoAdmin[]
 }
 
@@ -144,25 +150,26 @@ export async function carregarCaixasDoDia(data: string): Promise<CaixaAdmin[]> {
   const b = banco()
   const [vans, caixas] = await Promise.all([
     b.from('van').select('id, nome').eq('ativa', true).order('nome'),
-    b.from('caixa_van').select('id, van_id, saldo_inicial, fechado_em, saldo_conferido, saldo_calculado, reposicao, observacao, reaberto_em, motivo_reabertura').eq('data', data),
+    b.from('caixa_van').select('id, van_id, saldo_inicial, fechado_em, saldo_conferido, saldo_calculado, reposicao, observacao, reaberto_em, motivo_reabertura, equipe_conferiu_em, equipe_contado, equipe_saldo_calculado').eq('data', data),
   ])
   const lista = ok<{ id: string; van_id: string; saldo_inicial: number; fechado_em: string | null; saldo_conferido: number | null;
     saldo_calculado: number | null; reposicao: number | null; observacao: string | null
-    reaberto_em: string | null; motivo_reabertura: string | null }[]>(caixas)
+    reaberto_em: string | null; motivo_reabertura: string | null
+    equipe_conferiu_em: string | null; equipe_contado: number | null; equipe_saldo_calculado: number | null }[]>(caixas)
   const ids = lista.map((c) => c.id)
   const movs = ids.length
     ? ok(await b.from('movimento_caixa')
       .select('id, tipo, valor, hora_celular, descricao, foto, apos_fechamento, recebimento_de, caixa_van_id, categoria:categoria_gasto!movimento_caixa_categoria_gasto_id_fkey(nome), cliente!movimento_caixa_cliente_id_fkey(nome), prestador!movimento_caixa_prestador_id_fkey(nome)')
       .in('caixa_van_id', ids).order('hora_celular')) as unknown as MovAdminBanco[]
     : []
-  const num = (x: number | null) => (x === null ? null : Number(x))
   return ok<{ id: string; nome: string }[]>(vans).map((v) => {
     const c = lista.find((x) => x.van_id === v.id) ?? null
     return {
       vanId: v.id, vanNome: v.nome,
       caixa: c && { id: c.id, saldo_inicial: Number(c.saldo_inicial), fechado_em: c.fechado_em, saldo_conferido: num(c.saldo_conferido),
         saldo_calculado: num(c.saldo_calculado), reposicao: num(c.reposicao), observacao: c.observacao,
-        reaberto_em: c.reaberto_em, motivo_reabertura: c.motivo_reabertura },
+        reaberto_em: c.reaberto_em, motivo_reabertura: c.motivo_reabertura,
+        equipe_conferiu_em: c.equipe_conferiu_em, equipe_contado: num(c.equipe_contado), equipe_saldo_calculado: num(c.equipe_saldo_calculado) },
       movimentos: movs.filter((m) => c && m.caixa_van_id === c.id).map((m) => ({
         id: m.id, tipo: m.tipo, valor: Number(m.valor), hora: m.hora_celular, foto: m.foto, aposFechamento: m.apos_fechamento,
         descricao: m.tipo === 'gasto'
@@ -170,7 +177,7 @@ export async function carregarCaixasDoDia(data: string): Promise<CaixaAdmin[]> {
           : m.tipo === 'recebimento'
             ? `Recebi · ${m.recebimento_de === 'fatura' ? 'fatura' : 'pagamento do dia'} · ${m.cliente?.nome ?? ''}`
             : m.tipo === 'dinheiro_carlos'
-              ? ['Carlos deixou', m.descricao].filter(Boolean).join(' · ')
+              ? [REFORCO, m.descricao].filter(Boolean).join(' · ')
               : `Vale · ${m.prestador?.nome ?? ''}`,
       })),
     }

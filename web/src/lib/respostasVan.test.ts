@@ -14,6 +14,8 @@ describe('respostas que a equipe precisa ver', () => {
     expect(textoDaResposta({ funcao: 'registrar_gasto', args: {} }, 'recusado')).toMatch(/caixa do dia já tinha sido fechado/)
     expect(textoDaResposta({ funcao: 'finalizar_atendimento', args: {} }, 'conflito')).toMatch(/não bateu com a agenda/)
     expect(textoDaResposta({ funcao: 'registrar_evento', args: {} }, 'conflito')).toMatch(/não bateu com a agenda/)
+    expect(textoDaResposta({ funcao: 'conferir_caixa_van', args: {} }, 'diferente')).toMatch(/não bateu com o calculado.*Carlos foi avisado/)
+    expect(textoDaResposta({ funcao: 'conferir_caixa_van', args: {} }, 'bateu')).toBeNull()
     expect(textoDaResposta(rec, { resultado: 'aplicado' })).toBeNull()
     expect(textoDaResposta(rec, { resultado: 'repetido' })).toBeNull()
     expect(textoDaResposta({ funcao: 'registrar_evento', args: {} }, 'aplicado')).toBeNull()

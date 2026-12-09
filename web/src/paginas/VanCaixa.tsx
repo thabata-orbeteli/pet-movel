@@ -7,17 +7,18 @@ import ListaBusca from '../componentes/ListaBusca'
 import NaoAceitas from '../componentes/NaoAceitas'
 import { assinarCaixa, carregarCaixa, saldoEmAberto, type DadosCaixa } from '../dados/caixa'
 import {
-  FUNCOES_CAIXA, aberturaPendente, ehEntrada, movimentosPendentes, reduzirFoto, saldo, type PendenteCaixa,
+  FUNCOES_CAIXA, REFORCO, aberturaPendente, ehEntrada, movimentosPendentes, reduzirFoto, saldo, type PendenteCaixa,
 } from '../lib/caixa'
 import { filaDaVan, type Acao } from '../lib/fila'
 import { formatarReais } from '../lib/formatos'
+import type { CaixaVan } from '../lib/caixa'
 import { horaCurta } from '../lib/van'
 
 const BOTAO = 'min-h-11 px-4 inline-flex items-center justify-center rounded-lg font-bold'
 type Form = 'gasto' | 'recebi' | 'vale' | 'carlos' | null
 /** R54: a van lança vale de até R$ 100 (o banco também recusa acima disso) */
 const VALE_MAXIMO_VAN = 100
-/** U12 (D-134): a van registra até R$ 1.000 deixados pelo Carlos no dia (o banco soma e recusa acima disso) */
+/** U12 (D-134, aprovada 09/12): a van registra até R$ 1.000 de reforço de caixa no dia (o banco soma e recusa acima disso) */
 const CARLOS_MAXIMO_VAN = 1000
 
 export default function VanCaixa() {
@@ -98,7 +99,7 @@ export default function VanCaixa() {
     ...movimentosPendentes(pendCaixa, (p) =>
       p.funcao === 'registrar_gasto' ? [nome(dados?.categorias, p.args.p_categoria) || 'Gasto', p.args.p_foto ? 'foto do cupom' : null].filter(Boolean).join(' · ')
         : p.funcao === 'registrar_recebimento' ? `Recebi · ${p.args.p_de === 'fatura' ? 'fatura' : 'pagamento do dia'} · ${nome(dados?.clientes, p.args.p_cliente)}`
-          : p.funcao === 'registrar_dinheiro_carlos' ? ['Carlos deixou', p.args.p_descricao].filter(Boolean).join(' · ')
+          : p.funcao === 'registrar_dinheiro_carlos' ? [REFORCO, p.args.p_descricao].filter(Boolean).join(' · ')
             : `Vale · ${nome(dados?.equipe, p.args.p_prestador)} · desconta no sábado`),
   ].sort((a, b) => a.hora.localeCompare(b.hora)), [dados, pendCaixa, nome])
 
@@ -108,6 +109,7 @@ export default function VanCaixa() {
   const aberto = abertura !== null
   const fechado = !!dados?.caixa?.fechado_em
   const atual = saldo(abertura ?? 0, movimentos)
+  const reforco = movimentos.filter((m) => m.tipo === 'dinheiro_carlos' && !m.aposFechamento).reduce((s, m) => s + m.valor, 0)
 
   async function enfileirar(funcao: string, montar: (id: string, hora: string) => Record<string, unknown>) {
     const fila = filaDaVan()
@@ -155,7 +157,7 @@ export default function VanCaixa() {
       if (valor > VALE_MAXIMO_VAN) { setErro('A van lança até R$ 100 de vale por pessoa no dia; acima disso, peça ao Carlos.'); return }
       certo = await enfileirar('registrar_vale', (id, hora) => ({ p_id: id, p_prestador: pessoa, p_valor: valor, p_hora_celular: hora }))
     } else if (form === 'carlos') {
-      if (valor > CARLOS_MAXIMO_VAN) { setErro('A van registra até R$ 1.000 deixados pelo Carlos no dia; acima disso, o Carlos lança.'); return }
+      if (valor > CARLOS_MAXIMO_VAN) { setErro('A van registra até R$ 1.000 de reforço de caixa no dia; acima disso, o Carlos lança.'); return }
       const obs = observacao.trim()
       certo = await enfileirar('registrar_dinheiro_carlos', (id, hora) => ({
         p_id: id, p_valor: valor, p_hora_celular: hora, ...(obs ? { p_descricao: obs } : {}),
@@ -189,8 +191,8 @@ export default function VanCaixa() {
             <p className="text-sm">Dinheiro na van agora</p>
             <p className="font-titulo font-bold text-4xl text-amarelo">{formatarReais(atual)}</p>
             {dados?.caixa
-              ? <p className="text-sm">Começou o dia com {formatarReais(abertura ?? 0)} (o que sobrou no caixa anterior)</p>
-              : <p className="text-sm">Sem o que sobrou no caixa anterior: aparece quando tiver sinal</p>}
+              ? <p className="text-sm">Sobrou do dia anterior: {formatarReais(abertura ?? 0)} · {REFORCO.toLowerCase()}: {formatarReais(reforco)}</p>
+              : <p className="text-sm">Sem o que sobrou do dia anterior: aparece quando tiver sinal</p>}
             {fechado && <p className="text-sm font-bold mt-1">Caixa fechado pelo Carlos.</p>}
           </section>
 
@@ -199,12 +201,12 @@ export default function VanCaixa() {
               <button type="button" className={`${BOTAO} min-h-14 bg-white border-2 border-escuro`} onClick={() => setForm('gasto')}>− Gastei</button>
               <button type="button" className={`${BOTAO} min-h-14 bg-amarelo`} onClick={() => setForm('recebi')}>+ Recebi</button>
               <button type="button" className={`${BOTAO} min-h-14 bg-white border-2 border-escuro`} onClick={() => setForm('vale')}>Vale</button>
-              <button type="button" className={`${BOTAO} min-h-14 col-span-3 bg-white border-2 border-amarelo`} onClick={() => setForm('carlos')}>+ Carlos deixou</button>
+              <button type="button" className={`${BOTAO} min-h-14 col-span-3 bg-white border-2 border-amarelo`} onClick={() => setForm('carlos')}>+ {REFORCO}</button>
             </div>
           )}
 
           {form && (
-            <section aria-label={form === 'gasto' ? 'Gastei' : form === 'recebi' ? 'Recebi' : form === 'vale' ? 'Vale' : 'Carlos deixou'}
+            <section aria-label={form === 'gasto' ? 'Gastei' : form === 'recebi' ? 'Recebi' : form === 'vale' ? 'Vale' : REFORCO}
               className="rounded-xl border-2 border-amarelo bg-white p-4 flex flex-col gap-3">
               {form === 'gasto' && (
                 <>
@@ -244,7 +246,7 @@ export default function VanCaixa() {
                 </>
               )}
               {form === 'carlos' && (
-                <p className="text-suave">Dinheiro que o Carlos deixou na van (troco, emergência). Soma no caixa; não é pagamento de cliente.</p>
+                <p className="text-suave">Dinheiro que a empresa coloca no caixa da van (troco, emergência). Soma no caixa; não é pagamento de cliente.</p>
               )}
               <CampoDinheiro rotulo={form === 'recebi' ? 'Valor recebido' : 'Valor'} valor={valor} onChange={setValor} />
               {form === 'carlos' && (
@@ -274,9 +276,73 @@ export default function VanCaixa() {
             ))}
             {movimentos.length === 0 && <li className="text-suave">Nenhum movimento hoje.</li>}
           </ul>
+          <ConferiOCaixa atual={atual} caixa={dados?.caixa ?? null} pendentes={pendCaixa}
+            enviar={(contado) => enfileirar('conferir_caixa_van', (id, hora) => ({ p_id: id, p_contado: contado, p_hora_celular: hora }))} />
           <p className="text-sm text-suave">"Fechar o caixa do dia": o Carlos confere e repõe a emergência.</p>
         </>
       )}
     </main>
+  )
+}
+
+/**
+ * U17: no fim do dia a equipe conta o dinheiro e confirma. "Bate" manda o saldo mostrado; "Não bate" pede o valor
+ * contado. O banco compara com o saldo calculado e, se não bater, avisa o Carlos. Pode conferir de novo (vale a última).
+ */
+function ConferiOCaixa({ atual, caixa, pendentes, enviar }: {
+  atual: number; caixa: CaixaVan | null; pendentes: PendenteCaixa[]; enviar: (contado: number) => Promise<boolean>
+}) {
+  const [etapa, setEtapa] = useState<'fechado' | 'perguntar' | 'contar'>('fechado')
+  const [contado, setContado] = useState<number | null>(null)
+  const [erro, setErro] = useState<string | null>(null)
+  const aEnviar = pendentes.some((p) => p.funcao === 'conferir_caixa_van')
+
+  async function mandar(valor: number) {
+    setErro(null)
+    if (await enviar(valor)) { setEtapa('fechado'); setContado(null) }
+  }
+
+  let situacao: string | null = null
+  if (aEnviar) situacao = 'Conferência a enviar'
+  else if (caixa?.equipe_conferiu_em && caixa.equipe_contado != null && caixa.equipe_saldo_calculado != null) {
+    const dif = caixa.equipe_contado - caixa.equipe_saldo_calculado
+    situacao = Math.abs(dif) < 0.005
+      ? `Equipe conferiu às ${horaCurta(caixa.equipe_conferiu_em)}: bateu`
+      : `Equipe conferiu às ${horaCurta(caixa.equipe_conferiu_em)}: contou ${formatarReais(caixa.equipe_contado)} (${dif > 0 ? 'sobra' : 'falta'} de ${formatarReais(Math.abs(dif))}). O Carlos foi avisado.`
+  }
+
+  return (
+    <section aria-label="Conferi o caixa" className="rounded-xl border border-borda bg-white p-4 flex flex-col gap-3">
+      {situacao && <p role="status" className="font-semibold">{situacao}</p>}
+      {etapa === 'fechado' && (
+        <button type="button" className={`${BOTAO} min-h-14 bg-white border-2 border-escuro`} onClick={() => setEtapa('perguntar')}>
+          Conferi o caixa
+        </button>
+      )}
+      {etapa === 'perguntar' && (
+        <>
+          <p>Conte o dinheiro da van. O sistema calculou <strong>{formatarReais(atual)}</strong>. Bate?</p>
+          <div className="grid grid-cols-2 gap-2">
+            <button type="button" className={`${BOTAO} min-h-14 bg-amarelo`} onClick={() => void mandar(Math.max(0, atual))}>Bate</button>
+            <button type="button" className={`${BOTAO} min-h-14 bg-white border-2 border-escuro`} onClick={() => setEtapa('contar')}>Não bate</button>
+          </div>
+          <button type="button" className={`${BOTAO} border border-escuro`} onClick={() => setEtapa('fechado')}>Voltar</button>
+        </>
+      )}
+      {etapa === 'contar' && (
+        <>
+          <CampoDinheiro rotulo="Quanto tem na van" valor={contado} onChange={setContado} />
+          <p className="text-suave">A diferença vai para o Carlos conferir.</p>
+          <div className="flex gap-2">
+            <button type="button" className={`${BOTAO} flex-1 bg-amarelo`}
+              onClick={() => { if (contado === null || contado < 0) { setErro('Digite quanto tem na van.'); return } void mandar(contado) }}>
+              Guardar
+            </button>
+            <button type="button" className={`${BOTAO} border border-escuro`} onClick={() => setEtapa('perguntar')}>Voltar</button>
+          </div>
+        </>
+      )}
+      {erro && <p role="alert" className="text-erro font-bold">{erro}</p>}
+    </section>
   )
 }

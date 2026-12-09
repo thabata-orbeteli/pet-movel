@@ -10,10 +10,10 @@ describe('saldo do caixa', () => {
     expect(saldo(0.1, [{ tipo: 'recebimento', valor: 0.2 }])).toBe(0.3)
   })
 
-  it('dinheiro deixado pelo Carlos soma como entrada, também quando ainda está na fila (U12)', () => {
+  it('reforço de caixa soma como entrada, também quando ainda está na fila (U12)', () => {
     const pend = [{ id: 'x', funcao: 'registrar_dinheiro_carlos', args: { p_valor: 50 }, hora: 'h1' }]
-    const mov = movimentosPendentes(pend, () => 'Carlos deixou')
-    expect(mov).toEqual([{ id: 'x', tipo: 'dinheiro_carlos', valor: 50, hora: 'h1', descricao: 'Carlos deixou', aEnviar: true }])
+    const mov = movimentosPendentes(pend, () => 'Reforço de caixa')
+    expect(mov).toEqual([{ id: 'x', tipo: 'dinheiro_carlos', valor: 50, hora: 'h1', descricao: 'Reforço de caixa', aEnviar: true }])
     expect(saldo(100, [...mov, { tipo: 'gasto', valor: 30 }])).toBe(120)
   })
 

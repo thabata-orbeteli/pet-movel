@@ -1,8 +1,12 @@
 /** Caixa da van: tipos, saldo (com o que ainda está na fila) e redução da foto do cupom. */
 
-export type CaixaVan = { id: string; data: string; saldo_inicial: number; fechado_em: string | null }
+export type CaixaVan = {
+  id: string; data: string; saldo_inicial: number; fechado_em: string | null
+  /** U17: última conferência da equipe ("Conferi o caixa"); ausente em dados guardados antes da U17 */
+  equipe_conferiu_em?: string | null; equipe_contado?: number | null; equipe_saldo_calculado?: number | null
+}
 
-/** 'dinheiro_carlos': dinheiro que o Carlos deixou na van (U12); entra no saldo, não é recebimento de cliente. */
+/** 'dinheiro_carlos': "Reforço de caixa", dinheiro que a empresa coloca na van (U12, nome da U17); entra no saldo, não é recebimento de cliente. */
 export type TipoMovimento = 'gasto' | 'recebimento' | 'vale' | 'dinheiro_carlos'
 
 /** Entradas somam no saldo; gastos e vales tiram. */
@@ -23,7 +27,10 @@ export type Movimento = {
 /** Ação do caixa ainda guardada no celular. */
 export type PendenteCaixa = { id: string; funcao: string; args: Record<string, unknown>; hora: string }
 
-export const FUNCOES_CAIXA = ['abrir_caixa', 'registrar_gasto', 'registrar_recebimento', 'registrar_vale', 'registrar_dinheiro_carlos']
+export const FUNCOES_CAIXA = ['abrir_caixa', 'registrar_gasto', 'registrar_recebimento', 'registrar_vale', 'registrar_dinheiro_carlos', 'conferir_caixa_van']
+
+/** Nome que o usuário vê para o tipo 'dinheiro_carlos' (Thábata 09/12, U17). */
+export const REFORCO = 'Reforço de caixa'
 
 /** Movimentos ainda na fila, para aparecerem na lista e no saldo (rótulos montados pela tela). */
 export function movimentosPendentes(pendentes: PendenteCaixa[], rotulo: (p: PendenteCaixa) => string): Movimento[] {
@@ -36,7 +43,7 @@ export function movimentosPendentes(pendentes: PendenteCaixa[], rotulo: (p: Pend
     .map((p) => ({ id: p.id, tipo: tipo[p.funcao], valor: Number(p.args.p_valor), hora: p.hora, descricao: rotulo(p), aEnviar: true }))
 }
 
-/** Saldo em dinheiro: emergência + recebimentos + dinheiro do Carlos − gastos − vales (centavos inteiros). */
+/** Saldo em dinheiro: sobrou do dia anterior + recebimentos + reforço de caixa − gastos − vales (centavos inteiros). */
 export function saldo(saldoInicial: number, movimentos: Pick<Movimento, 'tipo' | 'valor'>[]): number {
   const centavos = movimentos.reduce(
     (t, m) => t + (ehEntrada(m.tipo) ? 1 : -1) * Math.round(m.valor * 100),

@@ -8,7 +8,6 @@ Regras que valem já (levar para `docs/requisitos.md` ao fazer). Detalhes não d
 
 | ID | Status | Depende de | Modelo | Tarefa | Pronto quando |
 | --- | --- | --- | --- | --- | --- |
-| U17 | em andamento 2026-12-09 15:30 | — | Opus | **Caixa da van: "Reforço de caixa" e "Conferi o caixa"** (Thábata 09/12, respostas às D-131 a D-137: aprovadas D-131, D-133, D-136, D-137; D-135 aprovada com estas trocas; D-134 aprovada (teto de R$ 1.000 pela van)). (1) Trocar o nome "Carlos deixou" por **"Reforço de caixa"** em tudo que o usuário vê (botão da van, Caixas do dia, lista de movimentos, resumo, "Não aceitas", avisos e relatórios); nomes no banco podem ficar. (2) O começo do caixa aparece como "sobrou do dia anterior" + "reforço de caixa". (3) **"Conferi o caixa"** na van, no fim do dia: mostra o saldo calculado; "Bate" grava a confirmação; "Não bate" pede o valor contado e manda ao sino do Carlos a diferença. Funciona sem sinal (fila). Em Caixas do dia, cada caixa mostra "equipe conferiu às HH:MM" ou a diferença; o "Conferir e fechar" do Carlos continua igual (D-127) e mostra a confirmação da equipe. Detalhes não ditos = decisão nível B. Regras já em `docs/requisitos.md` (Caixa da van). | pgTAP: van grava a confirmação só no caixa da própria van; diferença gera aviso; vitest das telas; build passa |
 | U14 | bloqueada: Thábata vai analisar com o Carlos | — | Opus | **Aba Manutenção para os motoristas:** itens de manutenção com dias programados (ex.: calibrar pneu toda segunda, óleo a cada X), o motorista dá check no celular da van; item não feito vai para as pendências do Carlos (sino). Definir com o Carlos: lista de itens, frequência de cada um, quem dá o check, o que acontece se não fizer. | — |
 
 ## Respostas da Thábata nas decisões (04/12, tarde) — fazer primeiro
@@ -22,6 +21,7 @@ Os textos completos estão em `docs/decisoes-pendentes.md` (cada tarefa tira a s
 
 | ID | Status | Depende de | Modelo | Tarefa | Pronto quando |
 | --- | --- | --- | --- | --- | --- |
+| R88 | pendente | — | Opus | **Teste 017 falha conforme o dia da semana** (achado na U17, 09/12): `017_agenda` teste 23 ("nenhum dia duplicado nem perdido depois do 'para sempre'") dá 4 × 3 rodando numa quarta-feira (09/12/2026) e passa em 04, 08 e 10/12 (`RELOGIO=...`). Com o Actions vermelho, o "Publicar banco" não roda. Achar se é o teste (dia movido/alterado caindo na janela) ou a função, corrigir sem mudar regra. | `RELOGIO` em 7 dias seguidos passa |
 
 ## Etapa 3 — app da van, caixa e ponto (até 18/12)
 

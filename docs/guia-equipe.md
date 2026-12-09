@@ -22,7 +22,8 @@ O app abre no celular da van, já logado. Não mostra preço, comissão nem tele
 - **Gastei**: valor, categoria e foto do cupom (gasolina, água, material…).
 - **Recebi**: cliente e valor (do dia ou da fatura do mês).
 - **Vale**: só no dia, só para quem está na van, até R$ 100 por pessoa. Desconta no sábado.
-- No fim do dia, **Fechar caixa** com o valor contado.
+- **Reforço de caixa**: dinheiro que a empresa coloca na van (troco, emergência), até R$ 1.000 no dia.
+- No fim do dia, conte o dinheiro e toque em **Conferi o caixa**: **Bate** se for igual ao que a tela mostra; **Não bate** e digite quanto tem. O Carlos fecha o caixa depois.
 
 ## Sem sinal
 

@@ -6,11 +6,11 @@ import { confirmarPagamento, listarAConferir, type PagamentoAConferir } from '..
 import {
   carregarCaixasDoDia, fecharCaixa, lancarDinheiroCarlos, linkFoto, reabrirCaixa, type CaixaAdmin, type MovimentoAdmin,
 } from '../dados/caixa'
-import { ehEntrada, saldo } from '../lib/caixa'
+import { REFORCO, ehEntrada, saldo } from '../lib/caixa'
 import { formatarReais } from '../lib/formatos'
 import { hojeSP, horaCurta } from '../lib/van'
 
-/** "Carlos deixou" (U12): dinheiro que o Carlos deixou na van; soma no caixa, fora do resultado e do fluxo de caixa. */
+/** "Reforço de caixa" (U12; nome da U17): dinheiro que a empresa coloca na van; soma no caixa, fora do resultado e do fluxo de caixa. */
 function CarlosDeixou({ vanId, vanNome, data, aoMudar }: { vanId: string; vanNome: string; data: string; aoMudar: () => void }) {
   // id gerado ao abrir o formulário: clique repetido em "Lançar" não duplica
   const [id, setId] = useState<string | null>(null)
@@ -24,9 +24,9 @@ function CarlosDeixou({ vanId, vanNome, data, aoMudar }: { vanId: string; vanNom
 
   if (!id) {
     return (
-      <Botao variante="secundario" className="self-start" aria-label={`Carlos deixou dinheiro na ${vanNome}`}
+      <Botao variante="secundario" className="self-start" aria-label={`Reforço de caixa na ${vanNome}`}
         onClick={() => { setId(crypto.randomUUID()); setValor(null); setObs(''); setErro(null) }}>
-        + Carlos deixou
+        + {REFORCO}
       </Botao>
     )
   }
@@ -46,8 +46,8 @@ function CarlosDeixou({ vanId, vanNome, data, aoMudar }: { vanId: string; vanNom
     }
   }
   return (
-    <div role="group" aria-label="Carlos deixou" className="flex flex-col gap-2 border-t border-borda pt-3">
-      <p className="font-semibold">Dinheiro que você deixou na van (soma no caixa; não é recebimento de cliente)</p>
+    <div role="group" aria-label={REFORCO} className="flex flex-col gap-2 border-t border-borda pt-3">
+      <p className="font-semibold">Dinheiro que a empresa coloca no caixa da van (soma no caixa; não é recebimento de cliente)</p>
       <CampoDinheiro rotulo="Valor" valor={valor} onChange={(v) => { setValor(v); novoId() }} />
       <label className="flex flex-col gap-1">
         <span className="font-semibold">Observação (opcional)</span>
@@ -84,6 +84,18 @@ function CaixaDaVan({ c, data, aoMudar }: { c: CaixaAdmin; data: string; aoMudar
   const depois = c.movimentos.filter((m) => m.aposFechamento)
   const calculado = saldo(cx.saldo_inicial, noCaixa)
   const soma = (t: string) => noCaixa.filter((m) => m.tipo === t).reduce((s, m) => s + m.valor, 0)
+  // U17: a equipe confirma no fim do dia que o dinheiro bate; o Carlos revisa aqui
+  const conferencia = (() => {
+    if (!cx.equipe_conferiu_em || cx.equipe_contado === null || cx.equipe_saldo_calculado === null) {
+      return { texto: 'Equipe ainda não conferiu o caixa', diferente: false }
+    }
+    const dif = cx.equipe_contado - cx.equipe_saldo_calculado
+    if (Math.abs(dif) < 0.005) return { texto: `Equipe conferiu às ${horaCurta(cx.equipe_conferiu_em)}: bateu (${formatarReais(cx.equipe_contado)})`, diferente: false }
+    return {
+      texto: `Equipe conferiu às ${horaCurta(cx.equipe_conferiu_em)}: contou ${formatarReais(cx.equipe_contado)}, calculado ${formatarReais(cx.equipe_saldo_calculado)} (${dif > 0 ? 'sobra' : 'falta'} de ${formatarReais(Math.abs(dif))})`,
+      diferente: true,
+    }
+  })()
 
   async function verFoto(caminho: string) {
     try {
@@ -140,8 +152,8 @@ function CaixaDaVan({ c, data, aoMudar }: { c: CaixaAdmin; data: string; aoMudar
         <p className="font-bold">Saldo calculado: {formatarReais(calculado)}</p>
       </div>
       <p className="text-sm text-suave">
-        Começou com {formatarReais(cx.saldo_inicial)} · recebido {formatarReais(soma('recebimento'))}
-        {soma('dinheiro_carlos') > 0 ? ` · Carlos deixou ${formatarReais(soma('dinheiro_carlos'))}` : ''} · gasto {formatarReais(soma('gasto'))} · vales {formatarReais(soma('vale'))}
+        Sobrou do dia anterior {formatarReais(cx.saldo_inicial)}
+        {soma('dinheiro_carlos') > 0 ? ` · reforço de caixa ${formatarReais(soma('dinheiro_carlos'))}` : ''} · recebido {formatarReais(soma('recebimento'))} · gasto {formatarReais(soma('gasto'))} · vales {formatarReais(soma('vale'))}
       </p>
       <ul className="flex flex-col divide-y divide-borda">
         {noCaixa.map(linha)}
@@ -154,6 +166,7 @@ function CaixaDaVan({ c, data, aoMudar }: { c: CaixaAdmin; data: string; aoMudar
           <ul className="flex flex-col divide-y divide-borda">{depois.map(linha)}</ul>
         </div>
       )}
+      <p className={`text-sm font-semibold ${conferencia.diferente ? 'text-erro' : ''}`}>{conferencia.texto}</p>
       {cx.reaberto_em && (
         <p className="text-sm text-suave">Reaberto às {horaCurta(cx.reaberto_em)}{cx.motivo_reabertura ? ` · ${cx.motivo_reabertura}` : ''}</p>
       )}

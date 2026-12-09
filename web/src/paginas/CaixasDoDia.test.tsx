@@ -18,6 +18,7 @@ const caixas = (fechado = false): dados.CaixaAdmin[] => [
       id: 'cx1', saldo_inicial: 200, fechado_em: fechado ? '2026-12-03T22:00:00Z' : null,
       saldo_conferido: fechado ? 320 : null, saldo_calculado: fechado ? 330 : null, reposicao: fechado ? 50 : null, observacao: null,
       reaberto_em: null, motivo_reabertura: null,
+      equipe_conferiu_em: null, equipe_contado: null, equipe_saldo_calculado: null,
     },
     movimentos: [
       { id: 'm1', tipo: 'gasto', valor: 120, hora: '2026-12-03T11:10:00Z', descricao: 'Gasolina', foto: 'e1/v1/m1.jpg', aposFechamento: false },
@@ -50,25 +51,40 @@ describe('Caixas do dia (admin)', () => {
     expect(within(screen.getByRole('region', { name: 'Van 2' })).getByText('Caixa não aberto neste dia.')).toBeInTheDocument()
   })
 
-  it('"+ Carlos deixou": lança com o mesmo id e soma no saldo; também em van sem caixa aberto (U12)', async () => {
+  it('"+ Reforço de caixa": lança com o mesmo id e soma no saldo; também em van sem caixa aberto (U12, U17)', async () => {
     const u = userEvent.setup()
     d.lancarDinheiroCarlos.mockResolvedValue()
     const lista = caixas()
-    lista[0].movimentos.push({ id: 'm4', tipo: 'dinheiro_carlos', valor: 40, hora: '2026-12-03T17:00:00Z', descricao: 'Carlos deixou · troco', foto: null, aposFechamento: false })
+    lista[0].movimentos.push({ id: 'm4', tipo: 'dinheiro_carlos', valor: 40, hora: '2026-12-03T17:00:00Z', descricao: 'Reforço de caixa · troco', foto: null, aposFechamento: false })
     d.carregarCaixasDoDia.mockResolvedValue(lista)
     render(<CaixasDoDia />)
     const v1 = within(await screen.findByRole('region', { name: 'Van 1' }))
     expect(v1.getByText('Saldo calculado: R$ 370,00')).toBeInTheDocument()
-    expect(v1.getByText(/Carlos deixou R\$ 40,00/)).toBeInTheDocument()
+    expect(v1.getByText(/Sobrou do dia anterior R\$ 200,00 · reforço de caixa R\$ 40,00/)).toBeInTheDocument()
     expect(v1.getByText('+ R$ 40,00')).toBeInTheDocument()
-    await u.click(v1.getByRole('button', { name: 'Carlos deixou dinheiro na Van 1' }))
-    const f = within(v1.getByRole('group', { name: 'Carlos deixou' }))
+    await u.click(v1.getByRole('button', { name: 'Reforço de caixa na Van 1' }))
+    const f = within(v1.getByRole('group', { name: 'Reforço de caixa' }))
     await u.type(f.getByLabelText('Valor'), '200')
     await u.type(f.getByLabelText('Observação (opcional)'), 'emergência')
     await u.click(f.getByRole('button', { name: 'Lançar' }))
     await waitFor(() => expect(d.lancarDinheiroCarlos).toHaveBeenCalledWith(expect.any(String), 'v1', expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/), 200, 'emergência'))
     const v2 = within(screen.getByRole('region', { name: 'Van 2' }))
-    expect(v2.getByRole('button', { name: 'Carlos deixou dinheiro na Van 2' })).toBeInTheDocument()
+    expect(v2.getByRole('button', { name: 'Reforço de caixa na Van 2' })).toBeInTheDocument()
+  })
+
+  it('conferência da equipe: ainda não conferiu (U17)', async () => {
+    render(<CaixasDoDia />)
+    const v1 = within(await screen.findByRole('region', { name: 'Van 1' }))
+    expect(v1.getByText('Equipe ainda não conferiu o caixa')).toBeInTheDocument()
+  })
+
+  it('conferência da equipe: diferença entre o contado e o calculado (U17)', async () => {
+    const lista = caixas()
+    lista[0].caixa = { ...lista[0].caixa!, equipe_conferiu_em: '2026-12-03T21:05:00Z', equipe_contado: 320, equipe_saldo_calculado: 330 }
+    d.carregarCaixasDoDia.mockResolvedValue(lista)
+    render(<CaixasDoDia />)
+    const v1 = within(await screen.findByRole('region', { name: 'Van 1' }))
+    expect(v1.getByText('Equipe conferiu às 18:05: contou R$ 320,00, calculado R$ 330,00 (falta de R$ 10,00)')).toBeInTheDocument()
   })
 
   it('conferir e fechar sem pedir o dinheiro contado, com a reposição (D-044)', async () => {
