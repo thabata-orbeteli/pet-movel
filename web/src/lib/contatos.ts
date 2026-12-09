@@ -65,10 +65,12 @@ export function tornarPrincipal(contatos: Contato[], chave: string, p: Papel): C
 
 export type DadosCliente = {
   nome: string
-  tipo: 'condominio' | 'casa'
+  /** U20: comercial = endereço como o da casa + nome da empresa */
+  tipo: 'condominio' | 'casa' | 'comercial'
   condominio_id: string | null
   cep: string
   rua: string
+  empresa_nome?: string
 }
 
 /** Pendências de um cliente que veio da migração: o que já faltava quando a tela abriu. */
@@ -81,7 +83,7 @@ export const contatoEmBranco = (c: Contato) =>
 /** O que ainda falta completar num cliente migrado, para o aviso amarelo. Vazio = nada pendente. */
 export function faltaCompletar(cliente: DadosCliente, contatos: Contato[], pend?: Pendencias): string[] {
   const falta: string[] = []
-  if (pend?.endereco && cliente.tipo === 'casa' && cliente.cep.length !== 8) falta.push('CEP do endereço')
+  if (pend?.endereco && cliente.tipo !== 'condominio' && cliente.cep.length !== 8) falta.push('CEP do endereço')
   if (pend?.contatos && contatos.every(contatoEmBranco)) falta.push('contato (nome, WhatsApp e papel)')
   return falta
 }
@@ -95,7 +97,8 @@ export function validarCliente(cliente: DadosCliente, contatos: Contato[], pend?
   const erros: string[] = []
   if (!cliente.nome.trim()) erros.push('Informe o nome do cliente.')
   if (cliente.tipo === 'condominio' && !cliente.condominio_id) erros.push('Escolha o condomínio.')
-  if (cliente.tipo === 'casa' && cliente.cep.length !== 8) {
+  if (cliente.tipo === 'comercial' && !cliente.empresa_nome?.trim()) erros.push('Informe o nome da empresa.')
+  if (cliente.tipo !== 'condominio' && cliente.cep.length !== 8) {
     if (!pend?.endereco || cliente.cep.length > 0) {
       erros.push(cliente.cep.length > 0 && pend?.endereco ? 'CEP incompleto (8 números).' : 'Informe o CEP (8 números).')
     }

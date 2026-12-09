@@ -16,7 +16,7 @@ Substituir a planilha de agenda, o papel do caixa, o Pet Control e as planilhas 
 - **Tudo num lugar só:** agenda, van, cobrança, equipe e financeiro no mesmo sistema.
 - **O Carlos controla agenda e cadastros:** só ele cadastra, agenda, reagenda e cancela. A equipe registra o que fez.
 - **O Carlos preenche o mínimo:** tudo que puder vir de outra fonte (planilhas, Pet Control, agenda do celular, CEP) é importado ou sugerido.
-- **Lista suspensa com busca** em toda opção que vem de cadastro ou lista fixa (condomínio, raça, espécie, porte, serviço, van, prestador, categoria de gasto, papel e "quem é" do contato, frequência, dia, cidade). Digitar só nomes novos, valores e comentários.
+- **Lista suspensa com busca** em toda opção que vem de cadastro ou lista fixa (condomínio, raça, espécie, porte, serviço, van, prestador, categoria de gasto, papel e "quem é" do contato, frequência, dia, cidade, tipo de endereço). Digitar só nomes novos, valores e comentários. **Regra geral (Thábata 09/12): lista suspensa sempre que possível** (as escolhas do Carlos e do financeiro que ainda são botões passam para lista suspensa, U21; no app da van ficam os botões grandes de um toque).
 - **Ninguém digita hora:** "No local", "Iniciado", "Finalizado", "Entregue" e o ponto gravam a hora no toque. Só o "Finalizado" é obrigatório.
 - **Horário combinado e horário real ficam separados;** um nunca sobrescreve o outro.
 - **Margem da van e resultado com rateio são números diferentes.**
@@ -56,7 +56,8 @@ Substituir a planilha de agenda, o papel do caixa, o Pet Control e as planilhas 
 - **CEP obrigatório** em todo cliente novo. Ao digitar o CEP, rua, bairro e cidade se preenchem sozinhos (ViaCEP, gratuito); o Carlos completa só o número. Clientes migrados sem CEP ficam marcados para completar.
 - **Condomínio:** entidade própria com endereço completo (CEP, rua, número, bairro, cidade). No cadastro do cliente, o Carlos escolhe o condomínio na lista (aparece com nome e bairro, para evitar duplicado) e o endereço vem junto; ele digita só torre e apto.
 - **Bairros atendidos** (Thábata 09/12, U19): nem todo bairro é atendido. A lista nasce sozinha dos endereços dos clientes ativos (bairro e cidade do condomínio ou da casa, com os CEPs), em Cadastros → "Bairros atendidos", com busca. **Por enquanto não trava nada:** cliente em bairro sem nenhum outro cliente ativo só mostra o aviso "Bairro novo" no cadastro e salva normalmente (D-139).
-- **Cliente:** condomínio ou endereço de casa, torre e apto, restrições de horário ("a partir das 13h", "pronto até 11h"), recado para a equipe (portaria, interfone, vaga) e forma de cobrança (mensal ou no dia).
+- **Tipo de endereço** (Thábata 09/12, U20): lista suspensa com Condomínio, Casa ou **Comercial** (pet que fica numa empresa). Comercial tem o endereço como o da casa (CEP, rua, número) e o **nome da empresa**, obrigatório, que aparece junto do endereço para o Carlos e para a van (D-140).
+- **Cliente:** condomínio, endereço de casa ou comercial, torre e apto, restrições de horário ("a partir das 13h", "pronto até 11h"), recado para a equipe (portaria, interfone, vaga) e forma de cobrança (mensal ou no dia).
 - **Contatos:** cada cliente tem um ou mais contatos, com WhatsApp no formato +55 DDD número, papéis e o campo **"quem é"** (dono, familiar, funcionária, portaria, outro):
   - **paga:** recebe a cobrança;
   - **agenda:** marca e remarca;

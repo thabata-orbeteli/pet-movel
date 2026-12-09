@@ -23,7 +23,7 @@ import {
 
 const clienteVazio: Cliente = {
   nome: '', condominio_id: null, torre: null, apto: null, cep: null, rua: null, numero: null,
-  bairro: null, cidade: null, restricao_horario: null, recado_equipe: null, forma_cobranca: 'plano',
+  bairro: null, cidade: null, empresa_nome: null, restricao_horario: null, recado_equipe: null, forma_cobranca: 'plano',
   cliente_desde: null, ativo: true,
 }
 
@@ -95,6 +95,14 @@ function SecaoPets({ clienteId }: { clienteId: string }) {
   )
 }
 
+/** Tipo do endereço (U20): lista suspensa, como toda escolha (Thábata 09/12). */
+type TipoEndereco = 'condominio' | 'casa' | 'comercial'
+const TIPOS_ENDERECO = [
+  { valor: 'condominio', rotulo: 'Condomínio', detalhe: 'prédio, torre e apto' },
+  { valor: 'casa', rotulo: 'Casa' },
+  { valor: 'comercial', rotulo: 'Comercial', detalhe: 'pet que fica numa empresa' },
+]
+
 export default function ClienteEditar() {
   const { id } = useParams()
   const navegar = useNavigate()
@@ -102,7 +110,7 @@ export default function ClienteEditar() {
   // U19: bairros onde já há cliente; bairro novo só gera aviso (sem trava)
   const enderecos = useCarregar(listarEnderecosClientes)
   const [cliente, setCliente] = useState<Cliente>(clienteVazio)
-  const [tipo, setTipo] = useState<'condominio' | 'casa'>('condominio')
+  const [tipo, setTipo] = useState<TipoEndereco>('condominio')
   const [contatos, setContatos] = useState<Contato[]>(() => [contatoVazio(novaChave())])
   const [carregando, setCarregando] = useState(!!id)
   const [novoCondominio, setNovoCondominio] = useState<string | null>(null)
@@ -113,7 +121,7 @@ export default function ClienteEditar() {
 
   const aplicar = (c: Cliente, lista: Contato[]) => {
     setCliente(c)
-    setTipo(c.condominio_id ? 'condominio' : 'casa')
+    setTipo(c.condominio_id ? 'condominio' : c.empresa_nome ? 'comercial' : 'casa')
     setContatos(lista.length ? lista : [contatoVazio(novaChave())])
     setPendencias({ endereco: !!c.completar_endereco, contatos: lista.length === 0 })
   }
@@ -133,7 +141,7 @@ export default function ClienteEditar() {
   }, [id])
 
   const muda = <K extends keyof Cliente>(campo: K) => (v: Cliente[K]) => setCliente((c) => ({ ...c, [campo]: v }))
-  const dadosTela = { nome: cliente.nome, tipo, condominio_id: cliente.condominio_id, cep: cliente.cep ?? '', rua: cliente.rua ?? '' }
+  const dadosTela = { nome: cliente.nome, tipo, condominio_id: cliente.condominio_id, cep: cliente.cep ?? '', rua: cliente.rua ?? '', empresa_nome: cliente.empresa_nome ?? '' }
   const falta = id ? faltaCompletar(dadosTela, contatos, pendencias) : []
   const condominio = condominios.dados?.find((c) => c.id === cliente.condominio_id)
   const [bairroAtual, cidadeAtual] = tipo === 'condominio' ? [condominio?.bairro, condominio?.cidade] : [cliente.bairro, cliente.cidade]
@@ -152,8 +160,9 @@ export default function ClienteEditar() {
     try {
       const dados: Cliente =
         tipo === 'condominio'
-          ? { ...cliente, cep: null, rua: null, numero: null, bairro: null, cidade: null }
-          : { ...cliente, condominio_id: null, torre: null, apto: null }
+          ? { ...cliente, cep: null, rua: null, numero: null, bairro: null, cidade: null, empresa_nome: null }
+          : { ...cliente, condominio_id: null, torre: null, apto: null,
+              empresa_nome: tipo === 'comercial' ? cliente.empresa_nome?.trim() || null : null }
       // Cliente com pendência: contato em branco não vai; CEP vazio vai como nulo (já estava sem CEP)
       const contatosEnviados = pendencias?.contatos ? contatos.filter((c) => !contatoEmBranco(c)) : contatos
       const novoId = await salvarCliente({ ...dados, nome: dados.nome.trim(), cep: dados.cep || null }, contatosEnviados)
@@ -207,14 +216,15 @@ export default function ClienteEditar() {
 
         <section className="bg-white rounded-2xl border border-borda p-4 flex flex-col gap-3">
           <h2 className="text-xl font-bold">Endereço</h2>
-          <div className="flex gap-2" role="radiogroup" aria-label="Tipo de endereço">
-            {([['condominio', 'Condomínio'], ['casa', 'Casa']] as const).map(([valor, rotulo]) => (
-              <label key={valor} className={`botao-secundario inline-flex items-center gap-2 ${tipo === valor ? 'bg-aviso' : ''}`}>
-                <input type="radio" name="tipo" className="size-5" checked={tipo === valor} onChange={() => setTipo(valor)} />
-                {rotulo}
-              </label>
-            ))}
-          </div>
+          <ListaBusca
+            rotulo="Tipo de endereço"
+            opcoes={TIPOS_ENDERECO}
+            valor={tipo}
+            onChange={(v) => v && setTipo(v as TipoEndereco)}
+          />
+          {tipo === 'comercial' && (
+            <Texto rotulo="Nome da empresa" valor={cliente.empresa_nome ?? null} onChange={muda('empresa_nome')} />
+          )}
 
           {tipo === 'condominio' ? (
             <>

@@ -76,11 +76,23 @@ describe('ClienteEditar', () => {
   it('não salva e mostra o que falta', async () => {
     const u = userEvent.setup()
     abrir()
-    await u.click(screen.getByRole('radio', { name: 'Casa' }))
+    await u.click(screen.getByRole('combobox', { name: 'Tipo de endereço' }))
+    await u.click(await screen.findByRole('option', { name: /^Casa/ }))
     await u.click(screen.getByRole('button', { name: 'Salvar cliente' }))
     const alerta = await screen.findByRole('alert')
     expect(alerta).toHaveTextContent('Informe o nome do cliente.')
     expect(alerta).toHaveTextContent('Informe o CEP (8 números).')
+    expect(m.salvarCliente).not.toHaveBeenCalled()
+  })
+
+  it('endereço comercial pede o nome da empresa', async () => {
+    const u = userEvent.setup()
+    abrir()
+    await u.click(screen.getByRole('combobox', { name: 'Tipo de endereço' }))
+    await u.click(await screen.findByRole('option', { name: /Comercial/ }))
+    expect(screen.getByLabelText('Nome da empresa')).toBeInTheDocument()
+    await u.click(screen.getByRole('button', { name: 'Salvar cliente' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Informe o nome da empresa.')
     expect(m.salvarCliente).not.toHaveBeenCalled()
   })
 

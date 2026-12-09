@@ -30,7 +30,7 @@ export type Dia = {
 const CAMPOS_ATENDIMENTO = `id, data, van_id, ordem, situacao, janela_inicio, janela_fim, origem, alterado_manualmente,
   hora_no_local, hora_iniciado, hora_finalizado, hora_entregue, hora_a_caminho, alerta_motivo, alerta_em, recado_equipe, recado_problema, conflito_conferir,
   recorrencia!atendimento_recorrencia_id_fkey(frequencia),
-  cliente!atendimento_cliente_id_fkey(id, nome, torre, apto, rua, numero, bairro, cidade, restricao_horario, condominio!cliente_condominio_id_fkey(id, nome, bairro, cidade)),
+  cliente!atendimento_cliente_id_fkey(id, nome, torre, apto, rua, numero, bairro, cidade, empresa_nome, restricao_horario, condominio!cliente_condominio_id_fkey(id, nome, bairro, cidade)),
   itens:atendimento_item!atendimento_item_atendimento_id_fkey(id, origem, feito, g, pet!atendimento_item_pet_id_fkey(id, nome, porte), servico!atendimento_item_servico_id_fkey(id, nome))`
 
 type AtendimentoBanco = Omit<AtendimentoDia, 'frequencia'> & { recorrencia: { frequencia: Frequencia } | null }

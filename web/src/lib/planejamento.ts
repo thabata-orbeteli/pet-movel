@@ -18,6 +18,8 @@ export type ClienteDia = {
   bairro: string | null
   cidade: string | null
   restricao_horario: string | null
+  /** U20: endereço comercial */
+  empresa_nome?: string | null
   condominio: CondominioDia | null
 }
 export type ItemDia = {
@@ -141,7 +143,7 @@ export function descreverCliente(c: ClienteDia): string {
     return `${lugar} · ${c.nome}`
   }
   const rua = c.rua ? [c.rua, c.numero].filter(Boolean).join(', ') : null
-  const lugar = c.bairro ?? rua
+  const lugar = c.empresa_nome || c.bairro || rua
   return lugar ? `${lugar} · ${c.nome}` : c.nome
 }
 

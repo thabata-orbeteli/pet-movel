@@ -8,6 +8,7 @@ Regras que valem já (levar para `docs/requisitos.md` ao fazer). Detalhes não d
 
 | ID | Status | Depende de | Modelo | Tarefa | Pronto quando |
 | --- | --- | --- | --- | --- | --- |
+| U21 | pendente | — | Sonnet | **Lista suspensa sempre que possível** (Thábata 09/12): trocar por `ListaBusca` as escolhas em botões das telas do Carlos e do financeiro (porte e espécie no pet e em Preços, sexo, forma de cobrança, forma de pagamento em Despesas/Pagamento semanal, perfil em Acessos, etc.). Fica em botão: app da van (um toque), sim/não e ações. | Nenhuma escolha de cadastro/lista fixa em botões fora da van; testes passam |
 | U14 | bloqueada: Thábata vai analisar com o Carlos | — | Opus | **Aba Manutenção para os motoristas:** itens de manutenção com dias programados (ex.: calibrar pneu toda segunda, óleo a cada X), o motorista dá check no celular da van; item não feito vai para as pendências do Carlos (sino). Definir com o Carlos: lista de itens, frequência de cada um, quem dá o check, o que acontece se não fizer. | — |
 
 ## Respostas da Thábata nas decisões (04/12, tarde) — fazer primeiro

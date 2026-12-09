@@ -17,6 +17,8 @@ export type ClienteVan = {
   recado_equipe: string | null
   /** 'na_hora' = paga no dia (a van vê só o total a receber) */
   forma_cobranca?: 'plano' | 'na_hora'
+  /** U20: endereço comercial (nome da empresa); ausente em dados guardados antes */
+  empresa_nome?: string | null
   condominio: CondominioVan | null
 }
 
@@ -95,9 +97,9 @@ export function endereco(c: ClienteVan): string {
   return [ruaNumero, base.bairro, base.cidade].filter(Boolean).join(' · ')
 }
 
-/** Onde é dentro do condomínio (torre e apartamento). */
+/** Onde é dentro do condomínio (torre e apartamento), ou a empresa do endereço comercial. */
 export function unidade(c: ClienteVan): string | null {
-  if (!c.condominio) return null
+  if (!c.condominio) return c.empresa_nome ? `Empresa ${c.empresa_nome}` : null
   const partes = [c.torre && `Torre ${c.torre}`, c.apto && `Apto ${c.apto}`].filter(Boolean)
   return partes.length ? partes.join(' · ') : null
 }

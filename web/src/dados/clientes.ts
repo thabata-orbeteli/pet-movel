@@ -88,6 +88,8 @@ export type Cliente = {
   numero: string | null
   bairro: string | null
   cidade: string | null
+  /** U20: endereço comercial (pet que fica numa empresa); nulo em casa e condomínio */
+  empresa_nome?: string | null
   restricao_horario: string | null
   recado_equipe: string | null
   forma_cobranca: FormaCobranca
@@ -103,7 +105,7 @@ export async function buscarCliente(id: string): Promise<{ cliente: Cliente; con
   const { data, error } = await banco()
     .from('cliente')
     .select(
-      `id, nome, condominio_id, torre, apto, cep, rua, numero, bairro, cidade, restricao_horario,
+      `id, nome, condominio_id, torre, apto, cep, rua, numero, bairro, cidade, empresa_nome, restricao_horario,
        recado_equipe, forma_cobranca, cliente_desde, ativo, completar_endereco,
        contato!contato_cliente_id_fkey(id, nome, whatsapp, quem_e, paga, agenda, leva_busca, principal_paga, principal_agenda, principal_leva_busca, created_at)`,
     )

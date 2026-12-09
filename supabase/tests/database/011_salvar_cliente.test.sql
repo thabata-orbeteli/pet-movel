@@ -4,7 +4,7 @@ set client_min_messages = warning;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(13);
+select plan(16);
 
 insert into auth.users (id, email) values
   ('a0000000-0000-0000-0000-000000000001', 'admin@teste.local'),
@@ -99,6 +99,19 @@ select throws_ok(
   $$select salvar_cliente('{"nome":"Pela van","cep":"09010000"}', '[]')$$,
   '42501', null, 'a van não cadastra cliente'
 );
+
+-- U20: endereço comercial grava o nome da empresa; editar como casa apaga
+reset role;
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000001","session_id":"e0000000-0000-0000-0000-000000000001"}';
+insert into _r values ('comercial', salvar_cliente(
+  '{"nome":"Loja Z","empresa_nome":"Padaria Bela","cep":"09010000","rua":"Rua Y","numero":"5","forma_cobranca":"na_hora"}', '[]'));
+select is((select empresa_nome from cliente where id = (select id from _r where chave = 'comercial')), 'Padaria Bela',
+          'comercial grava o nome da empresa');
+select lives_ok(format($$select salvar_cliente('{"id":"%s","nome":"Loja Z","cep":"09010000","rua":"Rua Y","numero":"5"}', '[]')$$,
+  (select id from _r where chave = 'comercial')), 'muda para casa');
+select is((select empresa_nome from cliente where id = (select id from _r where chave = 'comercial')), null,
+          'casa fica sem nome da empresa');
 
 reset role;
 select * from finish();
