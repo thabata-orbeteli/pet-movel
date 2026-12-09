@@ -8,6 +8,8 @@ Duas partes: o **banco** (Supabase, plano grátis) e o **site** (Cloudflare Page
 
 Quem faz: **T** = Thábata, **C** = Carlos. Detalhes e motivos em `docs/revisao-final.md` (seção 4).
 
+Resumo prático do backup, das tarefas diárias (pg_cron) e da fase de testes: `docs/antes-de-comecar.md`.
+
 | # | Quem | O que fazer | Pronto quando |
 |---|---|---|---|
 | 1 | T | Responder as decisões nível A que ainda estiverem em `docs/decisoes-pendentes.md` | Cada uma com "aprovada" ou "trocar por: …" |
@@ -104,7 +106,7 @@ Rodar a primeira passada de novo não apaga o mapa editado: o script recusa. Par
 
 ## 4d. Agenda das próximas 8 semanas todo dia (automático)
 
-A cada madrugada (5h de Brasília) o banco completa a agenda das próximas 8 semanas com as posições fixas. Isso usa a extensão **pg_cron** do Supabase, ligada pela própria migration. Para conferir: Supabase → **Integrations → Cron** (ou **Database → Extensions → pg_cron**) deve mostrar o job `projetar-agenda`. Se não aparecer, ligue a extensão pg_cron em **Database → Extensions** e faça um novo push (ou peça para rodar a migration de novo). Sem ela nada quebra: a agenda também é completada sempre que o planejamento é aberto.
+A cada madrugada (5h de Brasília) o banco completa a agenda das próximas 8 semanas com as posições fixas. Isso usa a extensão **pg_cron** do Supabase, ligada pela própria migration. Para conferir: Supabase → **Integrations → Cron** deve mostrar os jobs `projetar-agenda`, `limpar-historico` e `avisos-vans`. Se não aparecerem, ligue a extensão pg_cron em **Database → Extensions** e rode `supabase/agendar_tarefas.sql` no SQL Editor. Sem ela nada quebra: a agenda também é completada sempre que o planejamento é aberto.
 
 ## 5. Site no Cloudflare Pages
 
