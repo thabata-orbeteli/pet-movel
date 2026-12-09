@@ -67,6 +67,7 @@ beforeEach(() => {
   m.salvarEscala.mockResolvedValue()
   m.listarAvisos.mockResolvedValue([])
   m.gerarAvisosVans.mockResolvedValue(0)
+  m.atualizarContasAPagar.mockResolvedValue(0)
   mv.carregarValores.mockResolvedValue(new Map())
 })
 

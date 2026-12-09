@@ -2,6 +2,7 @@ import type { Divisao, EnvioLancamento, LinhaVan, TipoLancamento } from '../lib/
 import { mensagemErro } from '../lib/erros'
 import { somarMeses } from '../lib/fechamento'
 import { supabase } from '../lib/supabase'
+import { listarFornecedores, type Fornecedor } from './contasPagar'
 
 function banco() {
   if (!supabase) throw new Error('O sistema ainda não está ligado ao banco.')
@@ -24,6 +25,8 @@ export type Lancamento = {
   divisao: Divisao
   parcela_numero: number | null
   parcela_total: number | null
+  vencimento: string | null
+  pago_em: string | null
   rateio: LinhaVan[]
 }
 export type GastoCaixa = { id: string; data: string; van_id: string; categoria_id: string | null; descricao: string | null; valor: number }
@@ -32,6 +35,7 @@ export type DespesasDoMes = {
   categorias: CategoriaDespesa[]
   lancamentos: Lancamento[]
   gastosCaixa: GastoCaixa[]
+  fornecedores: Fornecedor[]
   fechado: boolean
 }
 
@@ -39,14 +43,15 @@ export type DespesasDoMes = {
 export async function carregarDespesas(mes: string): Promise<DespesasDoMes> {
   const b = banco()
   const fim = somarMeses(mes, 1)
-  const [vn, ct, lc, mf, cx] = await Promise.all([
+  const [vn, ct, lc, mf, cx, fornecedores] = await Promise.all([
     b.from('van').select('id, nome, ativa').order('nome'),
     b.from('categoria_gasto').select('id, nome, codigo, uso, ativa').order('nome'),
     b.from('lancamento_financeiro')
-      .select('id, data, tipo, categoria_id, descricao, valor, divisao, parcela_numero, parcela_total')
+      .select('id, data, tipo, categoria_id, descricao, valor, divisao, parcela_numero, parcela_total, vencimento, pago_em')
       .eq('mes', mes).is('apagado_em', null).order('data').order('created_at'),
     b.from('mes_financeiro').select('situacao').eq('mes', mes).maybeSingle(),
     b.from('caixa_van').select('id, van_id, data').gte('data', mes).lt('data', fim),
+    listarFornecedores(),
   ])
   const lancs = ok(lc) as Omit<Lancamento, 'rateio'>[]
   const caixas = ok(cx) as { id: string; van_id: string; data: string }[]
@@ -75,6 +80,7 @@ export async function carregarDespesas(mes: string): Promise<DespesasDoMes> {
       rateio: rateios.filter((r) => r.lancamento_id === l.id).map((r) => ({ van_id: r.van_id, valor: Number(r.valor) })),
     })),
     gastosCaixa,
+    fornecedores,
     fechado: (ok(mf) as { situacao: string } | null)?.situacao === 'fechado',
   }
 }

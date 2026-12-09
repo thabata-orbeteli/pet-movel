@@ -13,7 +13,7 @@ import EditarDia from '../componentes/EditarDia'
 import ListaBusca from '../componentes/ListaBusca'
 import ValoresAtendimento, { EtiquetasValor } from '../componentes/ValoresAtendimento'
 import {
-  assinarDia, carregarDia, conferirAtendimento, finalizarPeloCarlos, gerarAvisosVans, listarAvisos, marcarAvisoVisto, marcarNaoAtendido, moverAtendimento, mudarSituacao,
+  assinarDia, carregarDia, conferirAtendimento, finalizarPeloCarlos, atualizarContasAPagar, gerarAvisosVans, listarAvisos, marcarAvisoVisto, marcarNaoAtendido, moverAtendimento, mudarSituacao,
   projetarAgenda, salvarEscala, type AvisoBanco, type Dia,
 } from '../dados/planejamento'
 import { carregarValores } from '../dados/valores'
@@ -276,6 +276,11 @@ function Sino({ versao }: { versao: unknown }) {
     Promise.resolve(gerarAvisosVans()).then(
       (n) => { if (n) carregar() },
       (e: unknown) => console.error('gerar_avisos_vans falhou', e),
+    )
+    // contas fixas do mês e avisos de contas a pagar (U23)
+    Promise.resolve(atualizarContasAPagar()).then(
+      (n) => { if (n) carregar() },
+      (e: unknown) => console.error('atualizar_contas_a_pagar falhou', e),
     )
   }, [carregar])
   async function visto(id: string) {

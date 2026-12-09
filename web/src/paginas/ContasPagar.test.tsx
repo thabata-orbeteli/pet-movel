@@ -1,0 +1,55 @@
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import * as contas from '../dados/contasPagar'
+import ContasPagar from './ContasPagar'
+
+vi.mock('../dados/contasPagar')
+vi.mock('../dados/cadastros', () => ({
+  listarCategoriasGasto: () => Promise.resolve([{ id: 'c1', nome: 'Contador', ordem: 1, ativa: true, uso: 'mes', codigo: null }]),
+}))
+const m = vi.mocked(contas)
+const conta = (id: string, vencimento: string, extra: Partial<contas.ContaPagar> = {}): contas.ContaPagar => ({
+  id, vencimento, valor: 100, descricao: id, categoria_id: 'c1', fornecedor_id: null, conta_fixa_id: null, nf: null,
+  mes: '2026-12-01', ...extra,
+})
+
+beforeEach(() => {
+  vi.resetAllMocks()
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-09T15:00:00Z') })
+  m.atualizarContasAPagar.mockResolvedValue(0)
+  m.listarFornecedores.mockResolvedValue([])
+  m.idsValorVaria.mockResolvedValue(new Set(['cf1']))
+  m.listarContasAPagar.mockResolvedValue([
+    conta('Luz', '2026-12-05'), conta('Água', '2026-12-11'), conta('Aluguel', '2027-01-10', { conta_fixa_id: 'cf1' }),
+  ])
+  m.marcarContaPaga.mockResolvedValue()
+})
+afterEach(() => vi.useRealTimers())
+
+describe('Contas a pagar (U23)', () => {
+  it('separa vencidas, desta semana e próximas, com o total do mês', async () => {
+    render(<MemoryRouter><ContasPagar /></MemoryRouter>)
+    expect(await screen.findByText('A pagar neste mês: R$ 200,00')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Vencidas (1)' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Desta semana (1)' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Próximas (1)' })).toBeInTheDocument()
+    expect(m.atualizarContasAPagar).toHaveBeenCalled()
+  })
+
+  it('marcar como paga pede a forma; conta de valor variável manda o valor', async () => {
+    const u = userEvent.setup()
+    render(<MemoryRouter><ContasPagar /></MemoryRouter>)
+    await screen.findByText('Aluguel')
+    const botoes = screen.getAllByRole('button', { name: 'Marcar como paga' })
+    await u.click(botoes[2])
+    await u.click(screen.getByRole('button', { name: 'Confirmar pagamento' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Escolha a forma de pagamento')
+    await u.click(screen.getByLabelText(/Forma de pagamento/))
+    await u.click(screen.getByRole('option', { name: 'Pix' }))
+    expect(screen.getByLabelText('Valor pago')).toBeInTheDocument()
+    await u.click(screen.getByRole('button', { name: 'Confirmar pagamento' }))
+    expect(m.marcarContaPaga).toHaveBeenCalledWith('Aluguel', '2026-12-09', 'pix', null, 100)
+  })
+})

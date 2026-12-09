@@ -19,7 +19,7 @@
 --   só na conta fixa de valor variável, refaz a divisão entre as mesmas vans e é recusado em mês fechado.
 -- - definir_pagamento_lancamento: vencimento, paga em, forma, fornecedor e NF de uma despesa (mês fechado recusa).
 -- - fluxo_caixa: despesas pela data do pagamento (não pagas ficam fora); receitas avulsas como antes.
--- PROVISÓRIA (D-142): ver docs/decisoes-pendentes.md.
+-- PROVISÓRIA (D-143, D-144): ver docs/decisoes-pendentes.md.
 
 -- ---------------------------------------------------------------- fornecedor
 create table public.fornecedor (

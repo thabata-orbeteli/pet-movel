@@ -4,6 +4,7 @@ import Botao from '../componentes/Botao'
 import { useCarregar } from '../componentes/Carregavel'
 import ListaBusca from '../componentes/ListaBusca'
 import MultasVan from '../componentes/MultasVan'
+import { SecaoContasFixas, SecaoFornecedores } from '../componentes/CadastrosContas'
 import { AtalhoFaseTestes } from './FaseTestes'
 import * as dados from '../dados/cadastros'
 import type { CategoriaGasto, UsoCategoria, Van } from '../dados/cadastros'
@@ -459,6 +460,8 @@ export default function Cadastros() {
       <SecaoVans />
       <SecaoFeriados />
       <SecaoCategorias />
+      <SecaoFornecedores />
+      <SecaoContasFixas />
       <SecaoAlerta />
       <SecaoEmpresa />
       <SecaoBairros />

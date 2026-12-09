@@ -1,15 +1,18 @@
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as dados from '../dados/despesas'
+import * as contas from '../dados/contasPagar'
 import * as planilha from '../lib/planilha'
 import { montarEnvio, type FormLancamento } from '../lib/despesas'
 import Despesas from './Despesas'
 
 vi.mock('../dados/despesas')
+vi.mock('../dados/contasPagar')
 vi.mock('../lib/planilha', async (orig) => ({ ...(await orig<typeof planilha>()), baixarPlanilha: vi.fn() }))
 const d = vi.mocked(dados)
+const cp = vi.mocked(contas)
 
 const VANS = [
   { id: 'v1', nome: 'Van 1', ativa: true },
@@ -26,11 +29,12 @@ function mes(fechado = false): dados.DespesasDoMes {
     vans: VANS, categorias: CATEGORIAS, fechado,
     lancamentos: [
       { id: 'l1', data: '2026-12-05', tipo: 'despesa', categoria_id: 'c1', descricao: 'Escritório X', valor: 100, divisao: 'todas',
-        parcela_numero: null, parcela_total: null,
+        parcela_numero: null, parcela_total: null, vencimento: '2026-12-20', pago_em: null,
         rateio: [{ van_id: 'v1', valor: 33.34 }, { van_id: 'v2', valor: 33.33 }, { van_id: 'v3', valor: 33.33 }] },
       { id: 'l2', data: '2026-12-10', tipo: 'despesa', categoria_id: 'c1', descricao: 'Notebook', valor: 25, divisao: 'uma',
-        parcela_numero: 2, parcela_total: 4, rateio: [{ van_id: 'v2', valor: 25 }] },
+        parcela_numero: 2, parcela_total: 4, vencimento: null, pago_em: '2026-12-10', rateio: [{ van_id: 'v2', valor: 25 }] },
     ],
+    fornecedores: [{ id: 'f1', nome: 'Escritório Contábil', cnpj: null, categoria_id: 'c1', ativo: true }],
     gastosCaixa: [{ id: 'g1', data: '2026-12-02', van_id: 'v1', categoria_id: 'c2', descricao: 'Posto', valor: 50 }],
   }
 }
@@ -103,6 +107,28 @@ describe('Despesas do mês (T72)', () => {
       p_tipo: 'despesa', p_parcelas: 1,
     }))
     expect(d.carregarDespesas).toHaveBeenCalledTimes(2)
+  })
+
+  it('com vencimento e sem "paga em": grava o pagamento depois do lançamento (U23)', async () => {
+    const u = userEvent.setup()
+    abrir()
+    expect(await screen.findByText('a pagar · vence 20/12')).toBeInTheDocument()
+    const f = await preencher(u, 'Contador', '90')
+    fireEvent.change(f.getByLabelText('Vencimento (opcional)'), { target: { value: '2026-12-15' } })
+    await u.type(f.getByLabelText('Número da NF (opcional)'), '77')
+    await u.click(f.getByRole('button', { name: 'Salvar' }))
+    expect(cp.definirPagamento).toHaveBeenCalledWith('novo', {
+      vencimento: '2026-12-15', pagoEm: null, forma: null, fornecedor: null, nf: '77',
+    })
+  })
+
+  it('sem nada de pagamento não chama definirPagamento', async () => {
+    const u = userEvent.setup()
+    abrir()
+    const f = await preencher(u, 'Contador', '90')
+    await u.click(f.getByRole('button', { name: 'Salvar' }))
+    expect(d.salvarLancamento).toHaveBeenCalled()
+    expect(cp.definirPagamento).not.toHaveBeenCalled()
   })
 
   it('uma van e duas vans: manda as vans escolhidas', async () => {

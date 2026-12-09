@@ -195,6 +195,11 @@ export async function gerarAvisosVans(): Promise<number> {
   return ok<number>(await banco().rpc('gerar_avisos_vans'))
 }
 
+/** Contas fixas do mês e avisos de contas a pagar (U23): não duplica. */
+export async function atualizarContasAPagar(): Promise<number> {
+  return ok<number>(await banco().rpc('atualizar_contas_a_pagar'))
+}
+
 /** Avisos ainda não vistos (conflitos, escala diferente, sem preço…), mais novos primeiro. */
 export async function listarAvisos(): Promise<AvisoBanco[]> {
   return ok<AvisoBanco[]>(await banco().from('aviso').select('id, tipo, texto, data, created_at')

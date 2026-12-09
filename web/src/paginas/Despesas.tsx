@@ -13,6 +13,11 @@ import {
 import { inicioMes, rotuloMes, somarMeses } from '../lib/fechamento'
 import { formatarReais } from '../lib/formatos'
 import { hojeSP } from '../lib/van'
+import { definirPagamento } from '../dados/contasPagar'
+import { FORMAS, type FormaPagamento } from '../lib/contasPagar'
+
+type Pagamento = { vencimento: string; pagoEm: string; forma: FormaPagamento | null; fornecedor: string | null; nf: string }
+const pagamentoVazio: Pagamento = { vencimento: '', pagoEm: '', forma: null, fornecedor: null, nf: '' }
 
 const diaMes = (data: string) => `${data.slice(8, 10)}/${data.slice(5, 7)}`
 
@@ -31,6 +36,7 @@ function NovoLancamento({ mes, d, aoSalvar, aoVoltar }: {
   const [erro, setErro] = useState<string | null>(null)
   const [salvando, setSalvando] = useState(false)
   const [referencia, setReferencia] = useState<Record<string, number | null> | null>(null)
+  const [pg, setPg] = useState<Pagamento>(pagamentoVazio)
   const ativas = d.vans.filter((v) => v.ativa)
   const opcoesVan = ativas.map((v) => ({ valor: v.id, rotulo: v.nome }))
   const opcoesCategoria = d.categorias.filter((c) => c.ativa && c.uso !== 'van').map((c) => ({ valor: c.id, rotulo: c.nome }))
@@ -50,7 +56,14 @@ function NovoLancamento({ mes, d, aoSalvar, aoVoltar }: {
           await definirFaturamentoReferencia(mes, v.id, valor)
         }
       }
-      await salvarLancamento(envio)
+      const id = await salvarLancamento(envio)
+      // vencimento, paga em, forma, fornecedor e NF (U23); sem nada disso, a despesa fica paga na data
+      if (f.tipo === 'despesa' && (pg.vencimento || pg.pagoEm || pg.forma || pg.fornecedor || pg.nf.trim())) {
+        await definirPagamento(id, {
+          vencimento: pg.vencimento || null, pagoEm: pg.pagoEm || (pg.vencimento ? null : f.data), forma: pg.forma,
+          fornecedor: pg.fornecedor, nf: pg.nf.trim() || null,
+        })
+      }
       aoSalvar()
     } catch (e) {
       const msg = (e as Error).message
@@ -77,6 +90,15 @@ function NovoLancamento({ mes, d, aoSalvar, aoVoltar }: {
         <span className="font-semibold">Data</span>
         <input type="date" className="campo" value={f.data} onChange={(e) => setF({ ...f, data: e.target.value })} />
       </label>
+      {f.tipo === 'despesa' && (
+        <ListaBusca rotulo="Fornecedor (opcional)" valor={pg.fornecedor}
+          opcoes={d.fornecedores.filter((x) => x.ativo).map((x) => ({ valor: x.id, rotulo: x.nome }))}
+          onChange={(v) => {
+            setPg({ ...pg, fornecedor: v })
+            const padrao = d.fornecedores.find((x) => x.id === v)?.categoria_id
+            if (padrao && opcoesCategoria.some((c) => c.valor === padrao)) { setF({ ...f, categoria: padrao }); setReferencia(null) }
+          }} />
+      )}
       <ListaBusca rotulo={f.tipo === 'despesa' ? 'Categoria' : 'Categoria (opcional)'} opcoes={opcoesCategoria} valor={f.categoria}
         onChange={(v) => { setF({ ...f, categoria: v }); setReferencia(null) }} obrigatorio={f.tipo === 'despesa'} />
       <label className="flex flex-col gap-1">
@@ -124,6 +146,26 @@ function NovoLancamento({ mes, d, aoSalvar, aoVoltar }: {
             </label>
           )}
         </>
+      )}
+
+      {f.tipo === 'despesa' && (
+        <div className="grid gap-3 sm:grid-cols-2" role="group" aria-label="Pagamento">
+          <label className="flex flex-col gap-1">
+            <span className="font-semibold">Vencimento (opcional)</span>
+            <input type="date" className="campo" value={pg.vencimento} onChange={(e) => setPg({ ...pg, vencimento: e.target.value })} />
+          </label>
+          <label className="flex flex-col gap-1">
+            <span className="font-semibold">Paga em</span>
+            <input type="date" className="campo" value={pg.pagoEm} onChange={(e) => setPg({ ...pg, pagoEm: e.target.value })} />
+            <span className="text-sm text-suave">{pg.vencimento && !pg.pagoEm ? 'Vazio: fica em Contas a pagar' : 'Vazio: paga na data'}</span>
+          </label>
+          <ListaBusca rotulo="Forma de pagamento (opcional)" valor={pg.forma} opcoes={FORMAS}
+            onChange={(v) => setPg({ ...pg, forma: v as FormaPagamento | null })} />
+          <label className="flex flex-col gap-1">
+            <span className="font-semibold">Número da NF (opcional)</span>
+            <input className="campo" value={pg.nf} maxLength={60} onChange={(e) => setPg({ ...pg, nf: e.target.value })} />
+          </label>
+        </div>
       )}
 
       {referencia && (
@@ -261,7 +303,8 @@ export default function Despesas() {
                       <tr className="border-t">
                         <td>{diaMes(l.data)}</td>
                         <td>{l.tipo === 'receita' ? 'Receita avulsa' : nomeCategoria.get(l.categoria_id ?? '') ?? '—'}</td>
-                        <td>{l.descricao ?? ''}</td>
+                        <td>{l.descricao ?? ''}{l.tipo === 'despesa' && !l.pago_em && l.vencimento && (
+                          <span className="ml-1 text-sm font-semibold text-red-700">a pagar · vence {diaMes(l.vencimento)}</span>)}</td>
                         <td>{rotuloParcela(l.parcela_numero, l.parcela_total)}</td>
                         <td className="text-right">{l.tipo === 'receita' ? '+ ' : ''}{formatarReais(l.valor)}</td>
                         {vansColunas.map((v) => {

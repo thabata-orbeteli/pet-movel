@@ -12,6 +12,10 @@ vi.mock('../dados/clientes', () => ({
     { id: 'c3', bairro: 'Rudge Ramos', cidade: 'São Bernardo do Campo', cep: null },
   ]),
 }))
+vi.mock('../dados/contasPagar', () => ({
+  listarFornecedores: () => Promise.resolve([]), listarContasFixas: () => Promise.resolve([]),
+  criarFornecedor: vi.fn(), editarFornecedor: vi.fn(), criarContaFixa: vi.fn(), editarContaFixa: vi.fn(),
+}))
 vi.mock('../dados/faseTestes', () => ({ lerModoTeste: () => Promise.resolve(false) }))
 const m = vi.mocked(dados)
 

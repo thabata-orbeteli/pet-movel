@@ -1,0 +1,126 @@
+// Contas a pagar (U23): vencidas, desta semana e próximas; "Marcar como paga" pede data, forma e NF.
+import { useEffect, useState } from 'react'
+import { Link } from 'react-router'
+import Botao from '../componentes/Botao'
+import CampoDinheiro from '../componentes/CampoDinheiro'
+import { useCarregar } from '../componentes/Carregavel'
+import ListaBusca from '../componentes/ListaBusca'
+import { listarCategoriasGasto } from '../dados/cadastros'
+import {
+  atualizarContasAPagar, idsValorVaria, listarContasAPagar, listarFornecedores, marcarContaPaga, type ContaPagar,
+} from '../dados/contasPagar'
+import { agruparContas, FORMAS, totalDoMes, type FormaPagamento } from '../lib/contasPagar'
+import { formatarReais } from '../lib/formatos'
+import { hojeSP } from '../lib/van'
+
+const ddmm = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`
+
+async function carregar() {
+  // cria as contas fixas do mês e os avisos antes de listar (não duplica)
+  await atualizarContasAPagar().catch((e: unknown) => console.error('atualizar_contas_a_pagar falhou', e))
+  const [contas, fornecedores, categorias, variaveis] = await Promise.all([
+    listarContasAPagar(), listarFornecedores(), listarCategoriasGasto(), idsValorVaria(),
+  ])
+  return {
+    contas, variaveis,
+    fornecedor: new Map(fornecedores.map((f) => [f.id, f.nome])),
+    categoria: new Map(categorias.map((c) => [c.id, c.nome])),
+  }
+}
+
+function Pagar({ c, varia, aoPagar, aoVoltar }: { c: ContaPagar; varia: boolean; aoPagar: () => void; aoVoltar: () => void }) {
+  const [data, setData] = useState(hojeSP())
+  const [forma, setForma] = useState<FormaPagamento | null>(null)
+  const [nf, setNf] = useState(c.nf ?? '')
+  const [valor, setValor] = useState<number | null>(c.valor)
+  const [erro, setErro] = useState<string | null>(null)
+  const [salvando, setSalvando] = useState(false)
+  async function pagar() {
+    if (!data) { setErro('Diga a data do pagamento'); return }
+    if (!forma) { setErro('Escolha a forma de pagamento'); return }
+    if (varia && (valor == null || valor <= 0)) { setErro('Diga o valor pago'); return }
+    setSalvando(true)
+    try {
+      await marcarContaPaga(c.id, data, forma, nf.trim() || null, varia ? valor : null)
+      aoPagar()
+    } catch (e) {
+      setErro((e as Error).message)
+    } finally {
+      setSalvando(false)
+    }
+  }
+  return (
+    <div className="flex flex-col gap-3 p-3 bg-gray-50 rounded" role="group" aria-label={`Pagar ${c.descricao ?? 'conta'}`}>
+      <label className="flex flex-col gap-1">
+        <span className="font-semibold">Paga em</span>
+        <input type="date" className="campo" value={data} onChange={(e) => setData(e.target.value)} />
+      </label>
+      <ListaBusca rotulo="Forma de pagamento" obrigatorio valor={forma} opcoes={FORMAS}
+        onChange={(v) => setForma(v as FormaPagamento | null)} />
+      {varia && <CampoDinheiro rotulo="Valor pago" valor={valor} onChange={setValor} />}
+      <label className="flex flex-col gap-1">
+        <span className="font-semibold">Número da NF (opcional)</span>
+        <input className="campo" value={nf} maxLength={60} onChange={(e) => setNf(e.target.value)} />
+      </label>
+      {erro && <p role="alert" className="text-red-700 font-semibold">{erro}</p>}
+      <div className="flex gap-2">
+        <Botao onClick={pagar} disabled={salvando}>Confirmar pagamento</Botao>
+        <Botao variante="secundario" onClick={aoVoltar}>Voltar</Botao>
+      </div>
+    </div>
+  )
+}
+
+export default function ContasPagar() {
+  const hoje = hojeSP()
+  const { dados, erro, recarregar } = useCarregar(carregar)
+  const [pagando, setPagando] = useState<string | null>(null)
+  useEffect(() => { setPagando(null) }, [dados])
+  const grupos = dados ? agruparContas(dados.contas, hoje) : null
+
+  function lista(titulo: string, contas: ContaPagar[], vermelho = false) {
+    if (!dados) return null
+    return (
+      <section aria-label={titulo} className="flex flex-col gap-2">
+        <h2 className={`font-titulo font-bold text-xl uppercase ${vermelho ? 'text-red-700' : ''}`}>{titulo} ({contas.length})</h2>
+        {contas.length === 0 ? <p className="text-sm text-suave">Nenhuma.</p> : (
+          <ul className="flex flex-col divide-y">
+            {contas.map((c) => (
+              <li key={c.id} className="py-2 flex flex-col gap-2">
+                <div className={`flex flex-wrap items-center gap-3 ${vermelho ? 'text-red-700' : ''}`}>
+                  <span className="font-semibold w-14">{ddmm(c.vencimento)}</span>
+                  <span className="font-semibold">{c.descricao ?? dados.categoria.get(c.categoria_id ?? '') ?? 'Conta'}</span>
+                  <span className="text-sm">{dados.fornecedor.get(c.fornecedor_id ?? '') ?? ''}</span>
+                  <span className="ml-auto font-semibold">{formatarReais(c.valor)}</span>
+                  {pagando !== c.id && <Botao onClick={() => setPagando(c.id)}>Marcar como paga</Botao>}
+                </div>
+                {pagando === c.id && (
+                  <Pagar c={c} varia={!!c.conta_fixa_id && dados.variaveis.has(c.conta_fixa_id)}
+                    aoVoltar={() => setPagando(null)} aoPagar={recarregar} />
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    )
+  }
+
+  return (
+    <main className="p-4 flex flex-col gap-4 max-w-4xl">
+      <h1 className="font-titulo font-bold text-3xl uppercase">Contas a pagar</h1>
+      <p className="text-sm text-suave">Para lançar uma conta, use <Link className="underline" to="/admin/despesas">Despesas</Link> com
+        vencimento. Fornecedores e contas fixas ficam em <Link className="underline" to="/admin/cadastros">Cadastros</Link>.</p>
+      {erro && <p role="alert" className="text-red-700 font-semibold">{erro}</p>}
+      {!dados && !erro && <p>Carregando…</p>}
+      {dados && grupos && (
+        <>
+          <p className="text-xl font-bold">A pagar neste mês: {formatarReais(totalDoMes(dados.contas, hoje))}</p>
+          {lista('Vencidas', grupos.vencidas, true)}
+          {lista('Desta semana', grupos.semana)}
+          {lista('Próximas', grupos.proximas)}
+        </>
+      )}
+    </main>
+  )
+}
