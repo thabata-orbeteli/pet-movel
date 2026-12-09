@@ -47,7 +47,7 @@ describe('virada do dia com o celular aberto (R32)', () => {
 
   it('caixa do dia novo pede para abrir', async () => {
     render(<MemoryRouter><VanCaixa /></MemoryRouter>)
-    expect(await screen.findByText('Sobrou do dia anterior: R$ 100,00 · reforço de caixa: R$ 0,00')).toBeInTheDocument()
+    expect(await screen.findByText('Sobrou do dia anterior: R$ 100,00 · suprimento: R$ 0,00')).toBeInTheDocument()
     await virar()
     expect(await screen.findByRole('region', { name: 'Abrir o caixa' })).toBeInTheDocument()
     expect(caixa.carregarCaixa).toHaveBeenLastCalledWith('v1', '2026-12-04')

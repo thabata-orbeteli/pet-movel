@@ -55,9 +55,9 @@ select is(registrar_dinheiro_carlos(pg_temp.m(2), 50, now(), 'troco'), 'repetido
 select is((select count(*)::int from movimento_caixa where tipo = 'dinheiro_carlos'), 1, 'reenvio não duplicou');
 select is((select descricao from movimento_caixa where id = pg_temp.m(2)), 'troco', 'observação guardada sem espaços');
 select is(saldo_caixa((select id from caixa_van where data = priv.hoje())), 120.00::numeric, 'saldo do dia: 100 − 30 + 50');
-select throws_ok($$select registrar_dinheiro_carlos(pg_temp.m(3), 950.01, now())$$, '22023', null,
-                 'a van registra até R$ 1.000 deixados pelo Carlos no dia (somados)');
-select is(registrar_dinheiro_carlos(pg_temp.m(3), 950, now()), 'aplicado', 'até completar R$ 1.000 entra');
+select throws_ok($$select registrar_dinheiro_carlos(pg_temp.m(3), 450.01, now())$$, '22023', null,
+                 'a van registra até R$ 500 de suprimento no dia (somados; D-134, 09/12)');
+select is(registrar_dinheiro_carlos(pg_temp.m(3), 450, now()), 'aplicado', 'até completar R$ 500 entra');
 select throws_ok($$select registrar_dinheiro_carlos(pg_temp.m(4), 0.004, now())$$, '22023', 'Valor inválido', 'valor zero é recusado');
 select throws_ok($$select lancar_dinheiro_carlos(pg_temp.m(4), (select van1 from _v), priv.hoje(), 10)$$, '42501', null,
                  'a van não usa a função do Carlos');
@@ -78,8 +78,8 @@ select is(lancar_dinheiro_carlos(pg_temp.m(6), (select van1 from _v), priv.hoje(
           'clique repetido do Carlos não duplica');
 select throws_ok($$select lancar_dinheiro_carlos(pg_temp.m(7), (select van1 from _v), priv.hoje() + 1, 10)$$, '22023', null,
                  'dia que ainda não chegou é recusado');
-select is(saldo_caixa((select id from caixa_van where data = priv.hoje() and van_id = (select van1 from _v))), 2570.00::numeric,
-          'saldo: 100 − 30 + 50 + 950 + 1500');
+select is(saldo_caixa((select id from caixa_van where data = priv.hoje() and van_id = (select van1 from _v))), 2070.00::numeric,
+          'saldo: 100 − 30 + 50 + 450 + 1500');
 select is(fluxo_caixa((select mes from _v)), (select fluxo from _antes), 'fluxo de caixa não muda');
 select is(resultado_mes((select mes from _v)), (select resultado from _antes), 'resultado do mês não muda');
 select is((select count(*)::int from pagamento p join movimento_caixa m on m.id = p.movimento_caixa_id where m.tipo = 'dinheiro_carlos'), 0,

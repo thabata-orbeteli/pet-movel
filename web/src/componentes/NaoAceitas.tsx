@@ -4,7 +4,7 @@ import { filaDaVan, type Acao } from '../lib/fila'
 const NOME: Record<string, string> = {
   registrar_evento: 'Toque', finalizar_atendimento: 'Finalizado', confirmar_escala: 'Confirmação da escala',
   abrir_caixa: 'Abertura do caixa', registrar_gasto: 'Gasto', registrar_recebimento: 'Recebimento',
-  registrar_vale: 'Vale', registrar_dinheiro_carlos: 'Reforço de caixa', conferir_caixa_van: 'Conferi o caixa', bater_ponto: 'Ponto', pedir_zona_azul: 'Zona azul',
+  registrar_vale: 'Vale', registrar_dinheiro_carlos: 'Suprimento', conferir_caixa_van: 'Conferi o caixa', bater_ponto: 'Ponto', pedir_zona_azul: 'Zona azul',
 }
 
 /**

@@ -133,7 +133,8 @@ select ok(
 );
 select is(
   (select count(*)::int from atendimento where data >= priv.hoje() + 14 and data <= priv.hoje() + 55
-     and cliente_id = 'c1000000-0000-0000-0000-000000000002'),
+     and cliente_id = 'c1000000-0000-0000-0000-000000000002'
+     and id <> (select id from _movido)),   -- o dia que o Carlos moveu para a quarta fica onde ele deixou (cai na janela em algumas datas)
   (select count(*)::int from generate_series(priv.hoje() + 14, priv.hoje() + 55, '1 day') d
     where extract(isodow from d) = 2 and semana_ciclo(d::date) in ('A', 'C')),
   'nenhum dia duplicado nem perdido depois do "para sempre"'

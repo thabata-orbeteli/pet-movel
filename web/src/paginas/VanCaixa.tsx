@@ -7,7 +7,7 @@ import ListaBusca from '../componentes/ListaBusca'
 import NaoAceitas from '../componentes/NaoAceitas'
 import { assinarCaixa, carregarCaixa, saldoEmAberto, type DadosCaixa } from '../dados/caixa'
 import {
-  FUNCOES_CAIXA, REFORCO, aberturaPendente, ehEntrada, movimentosPendentes, reduzirFoto, saldo, type PendenteCaixa,
+  FUNCOES_CAIXA, SUPRIMENTO, aberturaPendente, ehEntrada, movimentosPendentes, reduzirFoto, saldo, type PendenteCaixa,
 } from '../lib/caixa'
 import { filaDaVan, type Acao } from '../lib/fila'
 import { formatarReais } from '../lib/formatos'
@@ -18,8 +18,8 @@ const BOTAO = 'min-h-11 px-4 inline-flex items-center justify-center rounded-lg 
 type Form = 'gasto' | 'recebi' | 'vale' | 'carlos' | null
 /** R54: a van lança vale de até R$ 100 (o banco também recusa acima disso) */
 const VALE_MAXIMO_VAN = 100
-/** U12 (D-134, aprovada 09/12): a van registra até R$ 1.000 de reforço de caixa no dia (o banco soma e recusa acima disso) */
-const CARLOS_MAXIMO_VAN = 1000
+/** U12 (D-134, aprovada 09/12): a van registra até R$ 500 de suprimento no dia (o banco soma e recusa acima disso) */
+const CARLOS_MAXIMO_VAN = 500
 
 export default function VanCaixa() {
   const { usuario } = useSessao()
@@ -99,7 +99,7 @@ export default function VanCaixa() {
     ...movimentosPendentes(pendCaixa, (p) =>
       p.funcao === 'registrar_gasto' ? [nome(dados?.categorias, p.args.p_categoria) || 'Gasto', p.args.p_foto ? 'foto do cupom' : null].filter(Boolean).join(' · ')
         : p.funcao === 'registrar_recebimento' ? `Recebi · ${p.args.p_de === 'fatura' ? 'fatura' : 'pagamento do dia'} · ${nome(dados?.clientes, p.args.p_cliente)}`
-          : p.funcao === 'registrar_dinheiro_carlos' ? [REFORCO, p.args.p_descricao].filter(Boolean).join(' · ')
+          : p.funcao === 'registrar_dinheiro_carlos' ? [SUPRIMENTO, p.args.p_descricao].filter(Boolean).join(' · ')
             : `Vale · ${nome(dados?.equipe, p.args.p_prestador)} · desconta no sábado`),
   ].sort((a, b) => a.hora.localeCompare(b.hora)), [dados, pendCaixa, nome])
 
@@ -157,7 +157,7 @@ export default function VanCaixa() {
       if (valor > VALE_MAXIMO_VAN) { setErro('A van lança até R$ 100 de vale por pessoa no dia; acima disso, peça ao Carlos.'); return }
       certo = await enfileirar('registrar_vale', (id, hora) => ({ p_id: id, p_prestador: pessoa, p_valor: valor, p_hora_celular: hora }))
     } else if (form === 'carlos') {
-      if (valor > CARLOS_MAXIMO_VAN) { setErro('A van registra até R$ 1.000 de reforço de caixa no dia; acima disso, o Carlos lança.'); return }
+      if (valor > CARLOS_MAXIMO_VAN) { setErro('A van registra até R$ 500 de suprimento no dia; acima disso, o Carlos lança.'); return }
       const obs = observacao.trim()
       certo = await enfileirar('registrar_dinheiro_carlos', (id, hora) => ({
         p_id: id, p_valor: valor, p_hora_celular: hora, ...(obs ? { p_descricao: obs } : {}),
@@ -191,7 +191,7 @@ export default function VanCaixa() {
             <p className="text-sm">Dinheiro na van agora</p>
             <p className="font-titulo font-bold text-4xl text-amarelo">{formatarReais(atual)}</p>
             {dados?.caixa
-              ? <p className="text-sm">Sobrou do dia anterior: {formatarReais(abertura ?? 0)} · {REFORCO.toLowerCase()}: {formatarReais(reforco)}</p>
+              ? <p className="text-sm">Sobrou do dia anterior: {formatarReais(abertura ?? 0)} · {SUPRIMENTO.toLowerCase()}: {formatarReais(reforco)}</p>
               : <p className="text-sm">Sem o que sobrou do dia anterior: aparece quando tiver sinal</p>}
             {fechado && <p className="text-sm font-bold mt-1">Caixa fechado pelo Carlos.</p>}
           </section>
@@ -201,12 +201,12 @@ export default function VanCaixa() {
               <button type="button" className={`${BOTAO} min-h-14 bg-white border-2 border-escuro`} onClick={() => setForm('gasto')}>− Gastei</button>
               <button type="button" className={`${BOTAO} min-h-14 bg-amarelo`} onClick={() => setForm('recebi')}>+ Recebi</button>
               <button type="button" className={`${BOTAO} min-h-14 bg-white border-2 border-escuro`} onClick={() => setForm('vale')}>Vale</button>
-              <button type="button" className={`${BOTAO} min-h-14 col-span-3 bg-white border-2 border-amarelo`} onClick={() => setForm('carlos')}>+ {REFORCO}</button>
+              <button type="button" className={`${BOTAO} min-h-14 col-span-3 bg-white border-2 border-amarelo`} onClick={() => setForm('carlos')}>+ {SUPRIMENTO}</button>
             </div>
           )}
 
           {form && (
-            <section aria-label={form === 'gasto' ? 'Gastei' : form === 'recebi' ? 'Recebi' : form === 'vale' ? 'Vale' : REFORCO}
+            <section aria-label={form === 'gasto' ? 'Gastei' : form === 'recebi' ? 'Recebi' : form === 'vale' ? 'Vale' : SUPRIMENTO}
               className="rounded-xl border-2 border-amarelo bg-white p-4 flex flex-col gap-3">
               {form === 'gasto' && (
                 <>
@@ -292,7 +292,7 @@ export default function VanCaixa() {
 function ConferiOCaixa({ atual, caixa, pendentes, enviar }: {
   atual: number; caixa: CaixaVan | null; pendentes: PendenteCaixa[]; enviar: (contado: number) => Promise<boolean>
 }) {
-  const [etapa, setEtapa] = useState<'fechado' | 'perguntar' | 'contar'>('fechado')
+  const [etapa, setEtapa] = useState<'fechado' | 'perguntar' | 'lancamentos' | 'contar'>('fechado')
   const [contado, setContado] = useState<number | null>(null)
   const [erro, setErro] = useState<string | null>(null)
   const aEnviar = pendentes.some((p) => p.funcao === 'conferir_caixa_van')
@@ -324,9 +324,19 @@ function ConferiOCaixa({ atual, caixa, pendentes, enviar }: {
           <p>Conte o dinheiro da van. O sistema calculou <strong>{formatarReais(atual)}</strong>. Bate?</p>
           <div className="grid grid-cols-2 gap-2">
             <button type="button" className={`${BOTAO} min-h-14 bg-amarelo`} onClick={() => void mandar(Math.max(0, atual))}>Bate</button>
-            <button type="button" className={`${BOTAO} min-h-14 bg-white border-2 border-escuro`} onClick={() => setEtapa('contar')}>Não bate</button>
+            <button type="button" className={`${BOTAO} min-h-14 bg-white border-2 border-escuro`} onClick={() => setEtapa('lancamentos')}>Não bate</button>
           </div>
           <button type="button" className={`${BOTAO} border border-escuro`} onClick={() => setEtapa('fechado')}>Voltar</button>
+        </>
+      )}
+      {etapa === 'lancamentos' && (
+        <>
+          {/* Thábata 09/12: quando não bate, quase sempre falta um lançamento */}
+          <p className="font-semibold">Antes, confira se falta lançar algum gasto, vale, recebimento ou suprimento de hoje. A lista do dia está aqui embaixo.</p>
+          <div className="grid grid-cols-2 gap-2">
+            <button type="button" className={`${BOTAO} min-h-14 bg-amarelo`} onClick={() => setEtapa('fechado')}>Falta lançamento</button>
+            <button type="button" className={`${BOTAO} min-h-14 bg-white border-2 border-escuro`} onClick={() => setEtapa('contar')}>Está tudo lançado</button>
+          </div>
         </>
       )}
       {etapa === 'contar' && (

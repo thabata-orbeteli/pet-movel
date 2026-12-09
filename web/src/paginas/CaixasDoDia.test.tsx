@@ -51,25 +51,25 @@ describe('Caixas do dia (admin)', () => {
     expect(within(screen.getByRole('region', { name: 'Van 2' })).getByText('Caixa não aberto neste dia.')).toBeInTheDocument()
   })
 
-  it('"+ Reforço de caixa": lança com o mesmo id e soma no saldo; também em van sem caixa aberto (U12, U17)', async () => {
+  it('"+ Suprimento": lança com o mesmo id e soma no saldo; também em van sem caixa aberto (U12, U17)', async () => {
     const u = userEvent.setup()
     d.lancarDinheiroCarlos.mockResolvedValue()
     const lista = caixas()
-    lista[0].movimentos.push({ id: 'm4', tipo: 'dinheiro_carlos', valor: 40, hora: '2026-12-03T17:00:00Z', descricao: 'Reforço de caixa · troco', foto: null, aposFechamento: false })
+    lista[0].movimentos.push({ id: 'm4', tipo: 'dinheiro_carlos', valor: 40, hora: '2026-12-03T17:00:00Z', descricao: 'Suprimento · troco', foto: null, aposFechamento: false })
     d.carregarCaixasDoDia.mockResolvedValue(lista)
     render(<CaixasDoDia />)
     const v1 = within(await screen.findByRole('region', { name: 'Van 1' }))
     expect(v1.getByText('Saldo calculado: R$ 370,00')).toBeInTheDocument()
-    expect(v1.getByText(/Sobrou do dia anterior R\$ 200,00 · reforço de caixa R\$ 40,00/)).toBeInTheDocument()
+    expect(v1.getByText(/Sobrou do dia anterior R\$ 200,00 · suprimento R\$ 40,00/)).toBeInTheDocument()
     expect(v1.getByText('+ R$ 40,00')).toBeInTheDocument()
-    await u.click(v1.getByRole('button', { name: 'Reforço de caixa na Van 1' }))
-    const f = within(v1.getByRole('group', { name: 'Reforço de caixa' }))
+    await u.click(v1.getByRole('button', { name: 'Suprimento na Van 1' }))
+    const f = within(v1.getByRole('group', { name: 'Suprimento' }))
     await u.type(f.getByLabelText('Valor'), '200')
     await u.type(f.getByLabelText('Observação (opcional)'), 'emergência')
     await u.click(f.getByRole('button', { name: 'Lançar' }))
     await waitFor(() => expect(d.lancarDinheiroCarlos).toHaveBeenCalledWith(expect.any(String), 'v1', expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/), 200, 'emergência'))
     const v2 = within(screen.getByRole('region', { name: 'Van 2' }))
-    expect(v2.getByRole('button', { name: 'Reforço de caixa na Van 2' })).toBeInTheDocument()
+    expect(v2.getByRole('button', { name: 'Suprimento na Van 2' })).toBeInTheDocument()
   })
 
   it('conferência da equipe: ainda não conferiu (U17)', async () => {

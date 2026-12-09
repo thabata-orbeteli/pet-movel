@@ -21,7 +21,6 @@ Os textos completos estão em `docs/decisoes-pendentes.md` (cada tarefa tira a s
 
 | ID | Status | Depende de | Modelo | Tarefa | Pronto quando |
 | --- | --- | --- | --- | --- | --- |
-| R88 | pendente | — | Opus | **Teste 017 falha conforme o dia da semana** (achado na U17, 09/12): `017_agenda` teste 23 ("nenhum dia duplicado nem perdido depois do 'para sempre'") dá 4 × 3 rodando numa quarta-feira (09/12/2026) e passa em 04, 08 e 10/12 (`RELOGIO=...`). Com o Actions vermelho, o "Publicar banco" não roda. Achar se é o teste (dia movido/alterado caindo na janela) ou a função, corrigir sem mudar regra. | `RELOGIO` em 7 dias seguidos passa |
 
 ## Etapa 3 — app da van, caixa e ponto (até 18/12)
 

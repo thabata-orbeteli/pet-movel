@@ -6,11 +6,11 @@ import { confirmarPagamento, listarAConferir, type PagamentoAConferir } from '..
 import {
   carregarCaixasDoDia, fecharCaixa, lancarDinheiroCarlos, linkFoto, reabrirCaixa, type CaixaAdmin, type MovimentoAdmin,
 } from '../dados/caixa'
-import { REFORCO, ehEntrada, saldo } from '../lib/caixa'
+import { SUPRIMENTO, ehEntrada, saldo } from '../lib/caixa'
 import { formatarReais } from '../lib/formatos'
 import { hojeSP, horaCurta } from '../lib/van'
 
-/** "Reforço de caixa" (U12; nome da U17): dinheiro que a empresa coloca na van; soma no caixa, fora do resultado e do fluxo de caixa. */
+/** "Suprimento" (U12; nome da U17): dinheiro que a empresa coloca na van; soma no caixa, fora do resultado e do fluxo de caixa. */
 function CarlosDeixou({ vanId, vanNome, data, aoMudar }: { vanId: string; vanNome: string; data: string; aoMudar: () => void }) {
   // id gerado ao abrir o formulário: clique repetido em "Lançar" não duplica
   const [id, setId] = useState<string | null>(null)
@@ -24,9 +24,9 @@ function CarlosDeixou({ vanId, vanNome, data, aoMudar }: { vanId: string; vanNom
 
   if (!id) {
     return (
-      <Botao variante="secundario" className="self-start" aria-label={`Reforço de caixa na ${vanNome}`}
+      <Botao variante="secundario" className="self-start" aria-label={`Suprimento na ${vanNome}`}
         onClick={() => { setId(crypto.randomUUID()); setValor(null); setObs(''); setErro(null) }}>
-        + {REFORCO}
+        + {SUPRIMENTO}
       </Botao>
     )
   }
@@ -46,7 +46,7 @@ function CarlosDeixou({ vanId, vanNome, data, aoMudar }: { vanId: string; vanNom
     }
   }
   return (
-    <div role="group" aria-label={REFORCO} className="flex flex-col gap-2 border-t border-borda pt-3">
+    <div role="group" aria-label={SUPRIMENTO} className="flex flex-col gap-2 border-t border-borda pt-3">
       <p className="font-semibold">Dinheiro que a empresa coloca no caixa da van (soma no caixa; não é recebimento de cliente)</p>
       <CampoDinheiro rotulo="Valor" valor={valor} onChange={(v) => { setValor(v); novoId() }} />
       <label className="flex flex-col gap-1">
@@ -153,7 +153,7 @@ function CaixaDaVan({ c, data, aoMudar }: { c: CaixaAdmin; data: string; aoMudar
       </div>
       <p className="text-sm text-suave">
         Sobrou do dia anterior {formatarReais(cx.saldo_inicial)}
-        {soma('dinheiro_carlos') > 0 ? ` · reforço de caixa ${formatarReais(soma('dinheiro_carlos'))}` : ''} · recebido {formatarReais(soma('recebimento'))} · gasto {formatarReais(soma('gasto'))} · vales {formatarReais(soma('vale'))}
+        {soma('dinheiro_carlos') > 0 ? ` · suprimento ${formatarReais(soma('dinheiro_carlos'))}` : ''} · recebido {formatarReais(soma('recebimento'))} · gasto {formatarReais(soma('gasto'))} · vales {formatarReais(soma('vale'))}
       </p>
       <ul className="flex flex-col divide-y divide-borda">
         {noCaixa.map(linha)}

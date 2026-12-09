@@ -6,7 +6,7 @@ export type CaixaVan = {
   equipe_conferiu_em?: string | null; equipe_contado?: number | null; equipe_saldo_calculado?: number | null
 }
 
-/** 'dinheiro_carlos': "Reforço de caixa", dinheiro que a empresa coloca na van (U12, nome da U17); entra no saldo, não é recebimento de cliente. */
+/** 'dinheiro_carlos': "Suprimento", dinheiro que a empresa coloca na van (U12, nome da U17); entra no saldo, não é recebimento de cliente. */
 export type TipoMovimento = 'gasto' | 'recebimento' | 'vale' | 'dinheiro_carlos'
 
 /** Entradas somam no saldo; gastos e vales tiram. */
@@ -29,8 +29,8 @@ export type PendenteCaixa = { id: string; funcao: string; args: Record<string, u
 
 export const FUNCOES_CAIXA = ['abrir_caixa', 'registrar_gasto', 'registrar_recebimento', 'registrar_vale', 'registrar_dinheiro_carlos', 'conferir_caixa_van']
 
-/** Nome que o usuário vê para o tipo 'dinheiro_carlos' (Thábata 09/12, U17). */
-export const REFORCO = 'Reforço de caixa'
+/** Nome que o usuário vê para o tipo 'dinheiro_carlos' (Thábata 09/12, U17: "Suprimento"). */
+export const SUPRIMENTO = 'Suprimento'
 
 /** Movimentos ainda na fila, para aparecerem na lista e no saldo (rótulos montados pela tela). */
 export function movimentosPendentes(pendentes: PendenteCaixa[], rotulo: (p: PendenteCaixa) => string): Movimento[] {
@@ -43,7 +43,7 @@ export function movimentosPendentes(pendentes: PendenteCaixa[], rotulo: (p: Pend
     .map((p) => ({ id: p.id, tipo: tipo[p.funcao], valor: Number(p.args.p_valor), hora: p.hora, descricao: rotulo(p), aEnviar: true }))
 }
 
-/** Saldo em dinheiro: sobrou do dia anterior + recebimentos + reforço de caixa − gastos − vales (centavos inteiros). */
+/** Saldo em dinheiro: sobrou do dia anterior + recebimentos + suprimento − gastos − vales (centavos inteiros). */
 export function saldo(saldoInicial: number, movimentos: Pick<Movimento, 'tipo' | 'valor'>[]): number {
   const centavos = movimentos.reduce(
     (t, m) => t + (ehEntrada(m.tipo) ? 1 : -1) * Math.round(m.valor * 100),

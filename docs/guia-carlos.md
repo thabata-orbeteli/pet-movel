@@ -8,7 +8,7 @@ Entre pelo computador ou celular com o login `admin`. O menu fica no alto.
 2. **Escala** de cada van no alto da coluna: confira todo dia. É dela que saem as diárias e as comissões.
 3. **Sino 🔔**: avisos da equipe (cliente não trouxe o pet, não veio buscar, valor diferente no caixa, recado marcado como **Problema**, toque que chegou depois de você mudar algo). "Marcar como visto" quando resolver.
 4. **A encaixar**: pedidos de cliente que ainda não têm dia. Escolha o dia e a van.
-5. **Caixas**: o caixa de cada van no dia (sobrou do dia anterior, reforço de caixa, gastos com foto do cupom, recebimentos e vales) e se a equipe conferiu o dinheiro (diferença também cai no sino). Confira e feche.
+5. **Caixas**: o caixa de cada van no dia (sobrou do dia anterior, suprimento, gastos com foto do cupom, recebimentos e vales) e se a equipe conferiu o dinheiro (diferença também cai no sino). Confira e feche.
 
 ## Todo sábado
 

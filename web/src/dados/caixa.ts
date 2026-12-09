@@ -1,7 +1,7 @@
 import { mensagemErro } from '../lib/erros'
 import { guardarLista, lerLista } from '../lib/fila'
 import { supabase } from '../lib/supabase'
-import { REFORCO, type CaixaVan, type Movimento, type TipoMovimento } from '../lib/caixa'
+import { SUPRIMENTO, type CaixaVan, type Movimento, type TipoMovimento } from '../lib/caixa'
 
 function banco() {
   if (!supabase) throw new Error('O sistema ainda não está ligado ao banco.')
@@ -89,7 +89,7 @@ async function buscarCaixa(vanId: string, data: string): Promise<DadosCaixa> {
         : m.tipo === 'recebimento'
           ? `Recebi · ${m.recebimento_de === 'fatura' ? 'fatura' : 'pagamento do dia'} · ${m.cliente?.nome ?? ''}`
           : m.tipo === 'dinheiro_carlos'
-            ? [REFORCO, m.descricao].filter(Boolean).join(' · ')
+            ? [SUPRIMENTO, m.descricao].filter(Boolean).join(' · ')
             : `Vale · ${equipe.find((e) => e.id === m.prestador_id)?.nome ?? ''} · desconta no sábado`,
     }))
   }
@@ -177,7 +177,7 @@ export async function carregarCaixasDoDia(data: string): Promise<CaixaAdmin[]> {
           : m.tipo === 'recebimento'
             ? `Recebi · ${m.recebimento_de === 'fatura' ? 'fatura' : 'pagamento do dia'} · ${m.cliente?.nome ?? ''}`
             : m.tipo === 'dinheiro_carlos'
-              ? [REFORCO, m.descricao].filter(Boolean).join(' · ')
+              ? [SUPRIMENTO, m.descricao].filter(Boolean).join(' · ')
               : `Vale · ${m.prestador?.nome ?? ''}`,
       })),
     }
