@@ -238,7 +238,28 @@ Substituir a planilha de agenda, o papel do caixa, o Pet Control e as planilhas 
 - **Margem da van:** faturamento − despesas da van − prestadores.
 - **Resultado da van:** margem − rateio das despesas divididas − DAS − reservas de férias.
 - **Reserva de férias:** por prestador, opcional: saldo já guardado, valor mensal e divisão entre as vans em percentuais. O valor mensal é guardado sozinho todo mês e conta no resultado quando é guardado, não quando é usado; o saldo de antes entra só como saldo inicial. A tela mostra o total guardado, as saídas e o botão para usar. Tela própria "Reservas de férias" (botão no topo de Prestadores): um cartão por pessoa, "Usar a reserva" recusa valor acima do saldo, a divisão entre vans soma 100% e só mostra vans ativas; não há "apagar reserva" (desmarcar "ativa" pausa) (Thábata 04/12, D-102).
-- **Fluxo de caixa do mês** (separado do resultado da van): recebido no mês (pagamentos pela data do recebimento) + receitas avulsas − despesas − gastos do caixa das vans − prestadores pagos − vales.
+- **Fluxo de caixa do mês** (separado do resultado da van): recebido no mês (pagamentos pela data do recebimento) + receitas avulsas − despesas pagas no mês (pela data do pagamento; conta a pagar ainda não paga fica fora) − gastos do caixa das vans − prestadores pagos − vales − retirada do sócio (Thábata 09/12, U23).
+
+### Contas a pagar, cartão e notas fiscais (Thábata 09/12)
+
+- **Despesa com vencimento:** toda despesa de "Despesas do mês" ganha vencimento (opcional), "paga em", forma de pagamento (Pix, boleto, cartão, débito, dinheiro), fornecedor (opcional, lista suspensa) e número da NF (opcional). Sem vencimento, vale o de hoje: paga na data do lançamento. O mês de referência continua sendo o mês em que a despesa conta no resultado (ex.: produtos consumidos em novembro e pagos em dezembro contam em novembro). Marcar como paga é livre mesmo em mês fechado, como os pagamentos de clientes (U23).
+- **Fornecedores:** cadastro simples (nome, CNPJ, categoria padrão, ativo). Ao escolher o fornecedor, a categoria vem preenchida (U23).
+- **Contas fixas:** cadastro de contas que se repetem (descrição, fornecedor, categoria, valor previsto ou "valor varia", dia do vencimento, divisão pelas vans, ativa). No dia 1 de cada mês o sistema cria a conta do mês "a pagar", com o mês de referência do vencimento; conta de valor variável entra com o valor previsto e o Carlos corrige ao pagar. Desativar não apaga as já criadas (U23).
+- **Aviso no sino:** conta não paga gera aviso 3 dias antes e no dia do vencimento ("Pagar: {descrição} · R$ {valor} · vence {dd/mm}"), um por marco, sem duplicar; paga sai do sino (U23).
+- **Tela "Contas a pagar"** (Gestão, só administrador): vencidas (em vermelho), desta semana e próximas, com total a pagar no mês; "Marcar como paga" pede data, forma e NF (U23).
+- **Fatura do cartão (importar):** o Carlos escolhe o mês da fatura e o vencimento e sobe o .xlsx no formato já usado (Data, Descrição, Valor, C/D). O sistema mostra uma tela de conferência com uma linha por compra: categoria sugerida (pela última categoria usada para descrição ou fornecedor parecido, e por palavras-chave, ex.: "AUTO PEÇAS" → Mecânica), parcela lida da descrição ("2/4", "02 DE 04"), van (padrão: dividir pelas vans ativas). Ele confere e salva tudo de uma vez. Cada linha D vira despesa (forma cartão, mês de referência = mês da fatura); linha C (estorno) vira despesa negativa na mesma categoria. Parcela importada lança só aquela parcela (a próxima vem na próxima fatura; não usa o "parcelas mês a mês"). O total (D − C) vira uma conta a pagar "Fatura do cartão {mês}" no vencimento; pagar a fatura não lança despesa de novo. Fatura do mesmo mês já importada pede confirmação (U24).
+- **Pagamentos do mês para o contador:** relatório e .xlsx com tudo que foi pago no mês, pela data do pagamento: data, fornecedor, CNPJ, descrição, categoria, forma, valor e NF (despesas, fatura do cartão, prestadores pagos com o valor da NF de cada um). Linha sem NF fica destacada. Importar o extrato do banco fica para depois (U28).
+
+### Meta, retirada e capital de giro (Thábata 09/12)
+
+- **Dias úteis do mês:** segunda a sábado, menos os feriados nacionais e estaduais cadastrados (feriado só municipal não tira o dia, porque as vans trabalham nas outras cidades).
+- **Custo por dia útil:** sugestão do sistema = custo total dos meses fechados (até os 12 últimos: despesas, prestadores, DAS e reservas, ou seja, faturamento − resultado das vans) ÷ dias úteis desses meses. **Editável:** o Carlos pode digitar outro valor; sem mês fechado, começa vazio e ele digita. Assim um mês com 5 sábados já tem meta maior, sem margem fixa (U25).
+- **Meta do mês** = custo por dia útil × dias úteis do mês + retirada prevista do sócio. **Editável:** o Carlos pode trocar a meta calculada por um valor próprio (a tela mostra as duas). Guardada por mês (U25).
+- **Meta por dia** = meta do mês ÷ dias úteis. **Meta por van** = meta por dia ÷ vans ativas.
+- **Acompanhamento:** faturado por dia e por van (atendimentos finalizados) × meta da van × diferença. Dia que não é útil (feriado, domingo) não tem meta: o que entrar é "a mais". Acumulado do mês × meta até hoje e projeção do fim do mês (faturado ÷ dias úteis já passados × dias úteis do mês). No Planejamento do dia, o administrador vê um cartão "Ontem: faturado × meta" por van (U25).
+- **Retirada do sócio:** valor padrão mensal e pró-labore ficam nos dados da empresa (só administrador; preenchidos pelo Carlos). No fim do mês o sistema sugere a retirada = o padrão, ou o resultado do mês se for menor (zero se negativo). O Carlos confirma: "Peguei isso", ou digita quanto pegou (mais ou menos). A retirada se divide em pró-labore (valor fixo) e distribuição de lucros (o resto). Não é despesa da van: aparece depois do resultado (U27).
+- **Capital Pet:** resultado do mês (vans somadas) − retirada confirmada = o que ficou de capital de giro; mês a mês e acumulado. No resultado por van, a retirada aparece dividida igualmente pelas vans ativas, com a sobra de cada van; o total é a soma (U27).
+- **Giro da empresa (janeiro):** foto do fim do mês: saldo da conta (o Carlos digita no fechamento) + a receber dos clientes (faturas em aberto, inclusive atrasadas) − a pagar (contas e fatura do cartão não pagas, semanas de prestadores em aberto, multas em aberto) = giro. Mostra a variação contra o mês anterior ("a empresa cresceu / diminuiu R$ X") (U30).
 
 ## Relatórios
 
@@ -253,6 +274,11 @@ Substituir a planilha de agenda, o papel do caixa, o Pet Control e as planilhas 
 - **Multas × motorista:** multas das vans do mês pela data da infração (Brasília), em ordem de data e hora: data e hora, van, local, descrição, valor, vencimento, situação (paga, em aberto, vencida = não paga com vencimento antes de hoje) e quem estava na escala daquela van naquele dia (motorista e profissional; sem ninguém daquela função = "ninguém na escala"). Mês sem multas: "Nenhuma multa neste mês." Baixa em .xlsx. Só o administrador (Thábata 04/12, U11; D-133).
 - **Exportação:** todos os relatórios podem ser baixados em .xlsx, um arquivo por relatório, com uma aba por tabela; dinheiro vai como número em R$ (dá para somar). "Despesas do mês" também baixa, com abas de lançamentos e de gastos do caixa das vans (Thábata 04/12, D-111).
 - **Contagem:** visita = parada; atendimento = cliente atendido; pets contados à parte.
+- **Aba "Previsão"** (Relatórios, só administrador; Thábata 09/12): reúne meta do mês e acompanhamento (U25), indicadores, histórico de 12 meses, despesas por categoria (U26), retirada e Capital Pet (U27), previsão do próximo mês (U29) e, em janeiro, o giro da empresa (U30).
+- **Indicadores do mês** (total e por van): dias trabalhados = dias de van com ao menos um atendimento finalizado ÷ vans ativas, com uma casa decimal (ex.: 23 dias úteis com uma van parada 2 dias = 67 ÷ 3 = 22,3); procedimentos = pets atendidos; faturamento por dia trabalhado; procedimentos por dia; ticket médio por procedimento; custo por procedimento e por dia; lucro por procedimento (ticket − custo por procedimento). Também: dias perdidos por van (dia útil sem atendimento finalizado) e faturamento médio por dia da semana (U26).
+- **Histórico de 12 meses:** os 12 últimos meses lado a lado, com a média: faturamento, custo, resultado, retirada, Capital Pet, dias trabalhados, procedimentos, ticket médio, lucro por procedimento e despesas por categoria (U26).
+- **Despesas por categoria:** quanto foi para cada categoria no mês, % do total, média de 12 meses e variação; fornecedores com mais gasto (U26).
+- **Previsão do próximo mês:** faturamento esperado pela agenda projetada × preço vigente, contra a meta, e as contas a pagar já conhecidas (U29).
 
 ## Regras detalhadas aprovadas
 
@@ -321,7 +347,7 @@ Regras que as sessões decidiram sozinhas e a Thábata aprovou. O número entre 
 
 - **Faturamento da van:** valores gravados dos atendimentos finalizados no mês, pela van do atendimento (D-085).
 - **Prestadores por van:** o ganho da semana (sem vales) vai para a van onde aconteceu. Diárias e horas pela van da escala do dia; comissões e G pela van do atendimento; extra e ajuste à mão pela van que o Carlos escolher (ou a van da semana); a parte de ganho de uma correção de semana paga pela van da semana de origem. A repartição do ganho fica congelada no "Pago" (D-089, D-099.1, D-100, D-123).
-- **Categorias:** uma lista só, com "onde aparece" (caixa da van, despesas do mês ou as duas). "DAS" é fixa. Lista do mês: Contador, Produtos, Laços/bandanas/toalhas, Sistemas e telefone, Impostos, Combustível, Estacionamento, Alimentação, Manutenção, Rastreador, Transporte, Diversos (D-087).
+- **Categorias:** uma lista só, com "onde aparece" (caixa da van, despesas do mês ou as duas). "DAS" é fixa. Lista do mês (Thábata 09/12, U22, a confirmar com o Carlos): Combustível, Estacionamento, Mecânica (peças e mão de obra), Manutenção e equipamentos, Produtos, Toalhas, Laços e bandanas, Alimentação, Água e limpeza, Sistemas e telefone (inclui rastreador), Impostos, Tarifas e financiamento, Multas e licenciamento, Contador, Transporte, Diversos (antes D-087).
 - **Despesa apagada** não some: guarda quem, quando e o motivo. Centavo da divisão vai para a primeira van em ordem de nome (D-086).
 - **Backup:** artefato do GitHub por 90 dias (Thábata 04/12, D-112; o workflow avisa quando passar de 400 MB dos 500 MB do plano grátis), cifrado com chave pública; a chave privada fica só com a Thábata; a restauração num projeto novo segue um roteiro que não abre permissões e tem teste de ida e volta, mas vale um ensaio num projeto de teste antes de precisar (Thábata 04/12, D-113); sem as fotos dos cupons (D-080).
 
@@ -331,7 +357,7 @@ Todas as tabelas levam `empresa_id`, preenchido sozinho a partir do usuário log
 
 | Entidade | Principais campos |
 | --- | --- |
-| empresa | dados da empresa, chave Pix, textos padrão, minutos de espera para o alerta (padrão 10) |
+| empresa | dados da empresa, chave Pix, textos padrão, minutos de espera para o alerta (padrão 10), retirada padrão e pró-labore do sócio |
 | van | nome, placa, ativa, vencimento do licenciamento |
 | multa_van | van, data e hora da infração, local, descrição/auto, valor, vencimento, pago em, observação, foto |
 | usuario | login, perfil (administrador ou van), van |
@@ -359,7 +385,13 @@ Todas as tabelas levam `empresa_id`, preenchido sozinho a partir do usuário log
 | vale | prestador, data, valor, origem |
 | semana_pagamento | prestador, semana, extra, motivo, ajuste, pago em, pago por |
 | caixa_van / movimento_caixa | data, van, saldo inicial, fechamento; gasto, recebimento, vale, foto |
-| lancamento_financeiro / lancamento_rateio | data, mês de referência, receita ou despesa, categoria, valor, parcela; valor por van |
+| lancamento_financeiro / lancamento_rateio | data, mês de referência, receita ou despesa, categoria, valor, parcela, vencimento, pago em, forma, fornecedor, NF, conta fixa, fatura do cartão; valor por van |
+| fornecedor | nome, CNPJ, categoria padrão, ativo |
+| conta_fixa | descrição, fornecedor, categoria, valor previsto, valor varia, dia do vencimento, divisão pelas vans, ativa |
+| fatura_cartao | mês, vencimento, total, pago em, arquivo importado |
+| meta_mes | mês, custo por dia útil digitado, retirada prevista, meta digitada |
+| retirada_socio | mês, sugerida, retirada, pró-labore, distribuição, confirmada por, quando |
+| saldo_conta | mês, saldo no fim do mês (giro, janeiro) |
 | reserva / reserva_movimento | prestador, saldo, valor mensal, divisão; guardado ou usado |
 | mes_financeiro | mês, situação (aberto ou fechado), faturamento de referência para o DAS (primeiro mês) |
 | fatura / pagamento | cliente, mês, total, saldo anterior, situação, token do link; pagamentos |
@@ -395,7 +427,7 @@ Referência visual em `docs/telas/`.
 | --- | --- |
 | Dia a dia | Planejamento do dia, Ficha do cliente, Cadastro de cliente, A encaixar, Caixa da van, App da van, Ponto, Acessos |
 | Fim do mês | Fechamento e cobrança, Enviar a cobrança, Página da fatura |
-| Gestão | Relatórios, Prestadores e pagamento semanal, Cadastro de prestadores, Tabela de preços e raças, Despesas do mês, Feriados, Fase de testes (só até encerrar) |
+| Gestão | Relatórios (com a aba Previsão), Prestadores e pagamento semanal, Cadastro de prestadores, Tabela de preços e raças, Despesas do mês, Contas a pagar, Contas fixas, Fornecedores, Fatura do cartão, Feriados, Fase de testes (só até encerrar) |
 
 ## Cronograma
 
@@ -405,8 +437,9 @@ Referência visual em `docs/telas/`.
 | 12/12 | Ciclo A–D, agenda projetada, "A encaixar", planejamento do dia e escala; migração da AGENDA.xlsx e dos contatos |
 | 18/12 | App da van (botão único de toques, "Avisar o Carlos", paradas, finalização, comissões, sem sinal), acompanhamento ao vivo com alertas, caixa da van e ponto; migração do Pet Control se a exportação chegar até 8/12 |
 | 23/12 | Fechamento, fatura, cobrança, comissões, vales e pagamento semanal |
-| 30/12 | Despesas com rateio, DAS, reservas, relatórios e exportação; revisão final |
+| 30/12 | Despesas com rateio, DAS, reservas, relatórios e exportação; categorias novas, contas a pagar com aviso, NF, fatura do cartão, meta e acompanhamento, indicadores, histórico de 12 meses, retirada e Capital Pet, pagamentos para o contador, previsão do próximo mês (Thábata 09/12); revisão final |
 | Janeiro | Começar a lançar no sistema em janeiro, em paralelo com o processo atual, e corrigir o que aparecer. O saldo de quem fica devendo dezembro entra como ajuste à mão na fatura de janeiro (sem campo de saldo inicial) |
+| Janeiro (giro) | Giro da empresa, depois de um mês de lançamentos reais (Thábata 09/12, U30) |
 | Começo de fevereiro | Fechar janeiro pelo sistema (o mês só fecha depois de terminar). Se der certo, o Pet Control é cancelado em fevereiro (Thábata 04/12, D-115.4 e D-115.5) |
 
 ## Depois do sistema atual
@@ -432,3 +465,6 @@ Referência visual em `docs/telas/`.
 - WhatsApp e chave Pix de cada prestador.
 - Exportar os contatos do celular.
 - Tempo de espera que acende o alerta (padrão 10 minutos).
+- Lista das contas fixas (fornecedor, CNPJ, valor aproximado, dia do vencimento) e dos fornecedores mais frequentes (Thábata vai passar, 09/12).
+- Conferir a lista nova de categorias de despesa (U22).
+- Retirada padrão e pró-labore, digitados no sistema (não vão para o repositório).
