@@ -2,6 +2,7 @@ import { buscarTudo } from '../lib/paginar'
 import { supabase } from '../lib/supabase'
 import { mensagemErro } from '../lib/erros'
 import type { Contato, QuemE } from '../lib/contatos'
+import type { EnderecoCliente } from '../lib/areas'
 
 function banco() {
   if (!supabase) throw new Error('O sistema ainda não está ligado ao banco.')
@@ -131,4 +132,22 @@ export function descreverLocal(c: Pick<ClienteResumo, 'torre' | 'apto' | 'bairro
     return [c.condominio.nome, unidade, c.condominio.bairro].filter(Boolean).join(' · ')
   }
   return c.bairro ?? 'Casa'
+}
+
+/** Endereço de cada cliente ativo (do condomínio ou da casa), para a lista de bairros atendidos (U19). */
+export async function listarEnderecosClientes(): Promise<EnderecoCliente[]> {
+  type Linha = { id: string; bairro: string | null; cidade: string | null; cep: string | null
+    condominio: { bairro: string | null; cidade: string | null; cep: string | null } | null }
+  const { data, error } = await buscarTudo((de, ate) =>
+    banco()
+      .from('cliente')
+      .select('id, bairro, cidade, cep, condominio!cliente_condominio_id_fkey(bairro, cidade, cep)')
+      .eq('ativo', true)
+      .order('id')
+      .range(de, ate),
+  )
+  if (error) throw new Error(mensagemErro(error))
+  return (data as unknown as Linha[]).map((c) => c.condominio
+    ? { id: c.id, bairro: c.condominio.bairro, cidade: c.condominio.cidade, cep: c.condominio.cep }
+    : { id: c.id, bairro: c.bairro, cidade: c.cidade, cep: c.cep })
 }

@@ -5,6 +5,13 @@ import * as dados from '../dados/cadastros'
 import Cadastros from './Cadastros'
 
 vi.mock('../dados/cadastros')
+vi.mock('../dados/clientes', () => ({
+  listarEnderecosClientes: () => Promise.resolve([
+    { id: 'c1', bairro: 'Jardim', cidade: 'Santo André', cep: '09010000' },
+    { id: 'c2', bairro: 'Jardim', cidade: 'Santo André', cep: '09010100' },
+    { id: 'c3', bairro: 'Rudge Ramos', cidade: 'São Bernardo do Campo', cep: null },
+  ]),
+}))
 vi.mock('../dados/faseTestes', () => ({ lerModoTeste: () => Promise.resolve(false) }))
 const m = vi.mocked(dados)
 
@@ -175,5 +182,14 @@ describe('Cadastros · licenciamento e multas das vans (U10)', () => {
       van_id: 'v1', data_hora: '2026-12-01T09:15:00-03:00', local: 'Rua das Flores', descricao: null, valor: 195.23,
       vencimento: '2027-01-05', observacao: null,
     }, null, null))
+  })
+  it('bairros atendidos montados pelos clientes, com busca (U19)', async () => {
+    const u = userEvent.setup()
+    render(<Cadastros />)
+    expect(await screen.findByRole('heading', { name: 'Bairros atendidos (2)' })).toBeInTheDocument()
+    expect(screen.getByText('2 clientes · CEP 09010-000, 09010-100')).toBeInTheDocument()
+    await u.type(screen.getByLabelText('Buscar bairro'), 'rudge')
+    expect(screen.queryByText('Jardim · Santo André')).not.toBeInTheDocument()
+    expect(screen.getByText('Rudge Ramos · São Bernardo do Campo')).toBeInTheDocument()
   })
 })

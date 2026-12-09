@@ -12,6 +12,8 @@ import {
   trocarAbrangencia, validarFeriado, type Feriado, type FeriadoForm,
 } from '../lib/feriados'
 import { formatarData } from '../lib/precos'
+import { listarEnderecosClientes } from '../dados/clientes'
+import { agruparAreas, chaveArea } from '../lib/areas'
 
 /** Executa uma ação e mostra o erro na seção, sem quebrar a tela. */
 function useAcao(depois: () => void) {
@@ -31,6 +33,36 @@ function useAcao(depois: () => void) {
 }
 
 const caixa = 'bg-white rounded-2xl border border-borda p-4 flex flex-col gap-3'
+
+// ---------------------------------------------------------------- bairros atendidos (U19)
+
+/** Lista que nasce dos endereços dos clientes ativos. Só consulta: não trava nada. */
+function SecaoBairros() {
+  const enderecos = useCarregar(listarEnderecosClientes)
+  const [busca, setBusca] = useState('')
+  const areas = agruparAreas(enderecos.dados ?? [])
+  const filtro = chaveArea(busca, '')?.split('|')[0] ?? ''
+  const lista = filtro ? areas.filter((a) => (chaveArea(a.bairro, a.cidade) ?? '').includes(filtro)) : areas
+  return (
+    <section className={caixa} aria-labelledby="sec-bairros">
+      <h2 id="sec-bairros" className="text-xl font-bold">Bairros atendidos ({areas.length})</h2>
+      <p className="text-sm text-suave">Montada sozinha com o endereço dos clientes ativos. Cliente em bairro que ainda não está aqui gera um aviso no cadastro (sem trava).</p>
+      <input className="campo" placeholder="Buscar bairro ou cidade" aria-label="Buscar bairro" value={busca} onChange={(e) => setBusca(e.target.value)} />
+      {enderecos.erro && <p role="alert" className="text-erro">{enderecos.erro}</p>}
+      <ul className="flex flex-col divide-y divide-borda max-h-96 overflow-auto">
+        {lista.map((a) => (
+          <li key={`${a.bairro}|${a.cidade}`} className="py-2">
+            <p className="font-semibold">{a.bairro}{a.cidade ? ` · ${a.cidade}` : ''}</p>
+            <p className="text-sm text-suave">
+              {a.clientes.length === 1 ? '1 cliente' : `${a.clientes.length} clientes`}{a.ceps.length ? ` · CEP ${a.ceps.join(', ')}` : ''}
+            </p>
+          </li>
+        ))}
+        {enderecos.dados && lista.length === 0 && <li className="py-2 text-suave">Nenhum bairro.</li>}
+      </ul>
+    </section>
+  )
+}
 
 // ---------------------------------------------------------------- vans
 function SecaoVans() {
@@ -429,6 +461,7 @@ export default function Cadastros() {
       <SecaoCategorias />
       <SecaoAlerta />
       <SecaoEmpresa />
+      <SecaoBairros />
       <AtalhoFaseTestes />
     </main>
   )

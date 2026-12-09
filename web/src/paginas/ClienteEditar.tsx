@@ -13,7 +13,8 @@ import HistoricoCliente from '../componentes/HistoricoCliente'
 import PetForm from '../componentes/PetForm'
 import PrecosCliente from '../componentes/PrecosCliente'
 import ListaBusca from '../componentes/ListaBusca'
-import { buscarCliente, listarCondominios, salvarCliente, type Cliente } from '../dados/clientes'
+import { buscarCliente, listarCondominios, listarEnderecosClientes, salvarCliente, type Cliente } from '../dados/clientes'
+import { agruparAreas, bairroNovo } from '../lib/areas'
 import { listarEspecies, listarPets, listarRacas, type PetCadastrado } from '../dados/pets'
 import {
   PAPEIS, QUEM_E, ajustarPrincipais, contatoEmBranco, contatoVazio, faltaCompletar, tornarPrincipal, validarCliente,
@@ -98,6 +99,8 @@ export default function ClienteEditar() {
   const { id } = useParams()
   const navegar = useNavigate()
   const condominios = useCarregar(listarCondominios)
+  // U19: bairros onde já há cliente; bairro novo só gera aviso (sem trava)
+  const enderecos = useCarregar(listarEnderecosClientes)
   const [cliente, setCliente] = useState<Cliente>(clienteVazio)
   const [tipo, setTipo] = useState<'condominio' | 'casa'>('condominio')
   const [contatos, setContatos] = useState<Contato[]>(() => [contatoVazio(novaChave())])
@@ -133,6 +136,8 @@ export default function ClienteEditar() {
   const dadosTela = { nome: cliente.nome, tipo, condominio_id: cliente.condominio_id, cep: cliente.cep ?? '', rua: cliente.rua ?? '' }
   const falta = id ? faltaCompletar(dadosTela, contatos, pendencias) : []
   const condominio = condominios.dados?.find((c) => c.id === cliente.condominio_id)
+  const [bairroAtual, cidadeAtual] = tipo === 'condominio' ? [condominio?.bairro, condominio?.cidade] : [cliente.bairro, cliente.cidade]
+  const avisoBairro = !!enderecos.dados && bairroNovo(agruparAreas(enderecos.dados), bairroAtual, cidadeAtual, id)
 
   function mudaContato(chave: string, mudanca: Partial<Contato>) {
     setContatos((lista) => ajustarPrincipais(lista.map((c) => (c.chave === chave ? { ...c, ...mudanca } : c))))
@@ -262,6 +267,11 @@ export default function ClienteEditar() {
                 <CampoCidade valor={cliente.cidade} onChange={(c) => setCliente((x) => ({ ...x, cidade: c }))} />
               </div>
             </>
+          )}
+          {avisoBairro && (
+            <p role="status" aria-label="Bairro novo" className="rounded-lg bg-aviso p-3 text-sm">
+              <strong>Bairro novo:</strong> ainda não há cliente em {bairroAtual}{cidadeAtual ? ` (${cidadeAtual})` : ''}. Confira se a van atende. É só um aviso: dá para salvar.
+            </p>
           )}
           <Texto rotulo="Restrição de horário" valor={cliente.restricao_horario} onChange={muda('restricao_horario')}
             placeholder="a partir das 13h, pronto até 11h…" />

@@ -10,6 +10,7 @@ vi.mock('../dados/clientes', async (original) => ({
   listarCondominios: vi.fn(),
   salvarCliente: vi.fn(),
   buscarCliente: vi.fn(),
+  listarEnderecosClientes: vi.fn(),
 }))
 
 const m = vi.mocked(dados)
@@ -31,6 +32,7 @@ beforeEach(() => {
     { id: 'c1', nome: 'Swiss Park', cep: '09010000', rua: 'Av. Dom Pedro II', numero: '1500', bairro: 'Jardim', cidade: 'Santo André', completar_endereco: false },
   ])
   m.salvarCliente.mockResolvedValue('novo-id')
+  m.listarEnderecosClientes.mockResolvedValue([{ id: 'outro', bairro: 'Jardim', cidade: 'Santo André', cep: '09010000' }])
   m.buscarCliente.mockReturnValue(new Promise(() => {})) // após salvar, a tela abre o cliente novo
 })
 
@@ -42,6 +44,7 @@ describe('ClienteEditar', () => {
     await u.type(screen.getByRole('combobox', { name: 'Condomínio' }), 'swiss')
     await u.click(await screen.findByRole('option', { name: /Swiss Park/ }))
     expect(screen.getByText(/Av\. Dom Pedro II, 1500/)).toBeInTheDocument()
+    expect(screen.queryByRole('status', { name: 'Bairro novo' })).not.toBeInTheDocument()
     await u.type(screen.getByLabelText('Torre'), 'L')
     await u.type(screen.getByLabelText('Apto'), '622')
     await u.type(screen.getAllByLabelText('Nome')[1], 'Priscila')
@@ -59,6 +62,15 @@ describe('ClienteEditar', () => {
       nome: 'Priscila', whatsapp: '+5511988881234', paga: true, agenda: true, leva_busca: true,
       principal_paga: true, principal_agenda: true, principal_leva_busca: true,
     })
+  })
+
+  it('bairro sem nenhum cliente: só avisa, sem travar (U19)', async () => {
+    const u = userEvent.setup()
+    m.listarEnderecosClientes.mockResolvedValue([])
+    abrir()
+    await u.type(screen.getByRole('combobox', { name: 'Condomínio' }), 'swiss')
+    await u.click(await screen.findByRole('option', { name: /Swiss Park/ }))
+    expect(await screen.findByRole('status', { name: 'Bairro novo' })).toHaveTextContent('ainda não há cliente em Jardim (Santo André)')
   })
 
   it('não salva e mostra o que falta', async () => {

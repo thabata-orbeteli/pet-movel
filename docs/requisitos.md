@@ -55,6 +55,7 @@ Substituir a planilha de agenda, o papel do caixa, o Pet Control e as planilhas 
 - **Cadastro:** feito só pelo Carlos. Cliente novo (inclusive avulso) é cadastrado antes de ser encaixado.
 - **CEP obrigatório** em todo cliente novo. Ao digitar o CEP, rua, bairro e cidade se preenchem sozinhos (ViaCEP, gratuito); o Carlos completa só o número. Clientes migrados sem CEP ficam marcados para completar.
 - **Condomínio:** entidade própria com endereço completo (CEP, rua, número, bairro, cidade). No cadastro do cliente, o Carlos escolhe o condomínio na lista (aparece com nome e bairro, para evitar duplicado) e o endereço vem junto; ele digita só torre e apto.
+- **Bairros atendidos** (Thábata 09/12, U19): nem todo bairro é atendido. A lista nasce sozinha dos endereços dos clientes ativos (bairro e cidade do condomínio ou da casa, com os CEPs), em Cadastros → "Bairros atendidos", com busca. **Por enquanto não trava nada:** cliente em bairro sem nenhum outro cliente ativo só mostra o aviso "Bairro novo" no cadastro e salva normalmente (D-139).
 - **Cliente:** condomínio ou endereço de casa, torre e apto, restrições de horário ("a partir das 13h", "pronto até 11h"), recado para a equipe (portaria, interfone, vaga) e forma de cobrança (mensal ou no dia).
 - **Contatos:** cada cliente tem um ou mais contatos, com WhatsApp no formato +55 DDD número, papéis e o campo **"quem é"** (dono, familiar, funcionária, portaria, outro):
   - **paga:** recebe a cobrança;
