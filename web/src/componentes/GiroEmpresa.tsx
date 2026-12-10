@@ -25,11 +25,12 @@ export default function GiroEmpresa({ mes }: { mes: string }) {
         <>
           <p className="text-sm text-suave">
             Foto do fim de {rotuloMes(mes)}: como estava no último dia do mês (o que foi pago depois ainda conta como em aberto).
+            {' '}O giro é o que é do dono: o dinheiro e o que há para receber, já tirado tudo o que a empresa deve.
             {!g.mes_terminou && ' O mês ainda não terminou: os números mudam até lá.'}
           </p>
           <dl className="grid gap-3 grid-cols-2 sm:grid-cols-4">
             {([
-              ['Saldo da conta', a.saldo_conta == null ? 'não digitado' : reais(a.saldo_conta), ''],
+              ['Conta + caixa das vans', a.saldo_conta == null ? 'saldo não digitado' : reais(a.saldo_conta + a.caixa_vans), ''],
               ['A receber dos clientes', reais(a.a_receber), ''],
               ['A pagar', reais(p.total), ''],
               ['Giro', a.giro == null ? '—' : reais(a.giro), cor(a.giro)],
@@ -72,6 +73,8 @@ export default function GiroEmpresa({ mes }: { mes: string }) {
           <p className="text-sm text-suave">
             A receber: faturas até o mês menos o que foi pago até o último dia ({a.clientes_devendo} {a.clientes_devendo === 1 ? 'cliente devendo' : 'clientes devendo'}).
             Prestadores: semanas não pagas até o último dia; a semana que vira o mês conta só os dias até o último dia.
+            Caixa das vans: o último caixa de cada van no mês (fechado: o que foi contado). Reservas: o que já foi guardado
+            para as férias dos prestadores e ainda não foi usado.
           </p>
         </>
       )}
@@ -84,11 +87,13 @@ function linhas(g: Giro) {
   const y = g.anterior
   const l: [string, number | null, number | null, string][] = [
     ['Saldo da conta', x.saldo_conta, y.saldo_conta, ''],
+    ['Dinheiro no caixa das vans', x.caixa_vans, y.caixa_vans, '+'],
     ['A receber dos clientes', x.a_receber, y.a_receber, '+'],
     ['Contas não pagas', x.a_pagar.contas, y.a_pagar.contas, '−'],
     ['Fatura do cartão não paga', x.a_pagar.cartao, y.a_pagar.cartao, '−'],
     ['Semanas de prestadores em aberto', x.a_pagar.prestadores, y.a_pagar.prestadores, '−'],
     ['Multas em aberto', x.a_pagar.multas, y.a_pagar.multas, '−'],
+    ['Reservas de férias dos prestadores', x.a_pagar.reservas, y.a_pagar.reservas, '−'],
   ]
   if (x.a_pagar.credito_clientes || y.a_pagar.credito_clientes) {
     l.push(['Crédito de clientes (pagaram a mais)', x.a_pagar.credito_clientes, y.a_pagar.credito_clientes, '−'])

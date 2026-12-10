@@ -9,8 +9,8 @@ vi.mock('../dados/giro')
 const d = vi.mocked(dados)
 
 const foto = (mes: string, saldo: number | null, giro: number | null, extra: Partial<FotoGiro> = {}): FotoGiro => ({
-  mes, saldo_conta: saldo, a_receber: 260, clientes_devendo: 2, atendimentos_sem_fatura: 0,
-  a_pagar: { contas: 150, cartao: 300, prestadores: 130, multas: 50, credito_clientes: 20, total: 650 }, giro, ...extra,
+  mes, saldo_conta: saldo, caixa_vans: 110, a_receber: 260, clientes_devendo: 2, atendimentos_sem_fatura: 0,
+  a_pagar: { contas: 150, cartao: 300, prestadores: 130, multas: 50, credito_clientes: 20, reservas: 170, total: 820 }, giro, ...extra,
 })
 const giro = (g: Partial<Giro> = {}): Giro => ({
   mes: '2026-12-01', mes_terminou: true, atual: foto('2026-12-01', 1000, 610), anterior: foto('2026-11-01', 500, 180), variacao: 430, ...g,
@@ -29,6 +29,9 @@ describe('giro da empresa (U30)', () => {
     expect(d.carregarGiro).toHaveBeenCalledWith('2026-12-01')
     expect(screen.getByText('Semanas de prestadores em aberto', { exact: false })).toBeInTheDocument()
     expect(screen.getByText(/crédito de clientes/i)).toBeInTheDocument()
+    expect(screen.getByText(/reservas de férias dos prestadores/i)).toBeInTheDocument()
+    expect(screen.getByText(/dinheiro no caixa das vans/i)).toBeInTheDocument()
+    expect(screen.getByText('R$ 1.110,00')).toBeInTheDocument()
     expect(screen.getAllByText('R$ 610,00').length).toBeGreaterThan(0)
   })
 

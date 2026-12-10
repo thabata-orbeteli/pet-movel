@@ -5,10 +5,12 @@ export interface FotoGiro {
   mes: string
   /** digitado pelo Carlos no fechamento; nulo = ainda não digitado */
   saldo_conta: number | null
+  /** dinheiro nos caixas das vans no último dia */
+  caixa_vans: number
   a_receber: number
   clientes_devendo: number
   atendimentos_sem_fatura: number
-  a_pagar: { contas: number; cartao: number; prestadores: number; multas: number; credito_clientes: number; total: number }
+  a_pagar: { contas: number; cartao: number; prestadores: number; multas: number; credito_clientes: number; reservas: number; total: number }
   /** nulo enquanto não há saldo digitado */
   giro: number | null
 }

@@ -20,6 +20,7 @@ select 'a0000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-00000000
 create temporary table _v as select
   '00000000-0000-0000-0000-000000000001'::uuid as emp,
   (select id from van where nome = 'Van 1') as van1,
+  (select id from van where nome = 'Van 2') as van2,
   (select id from categoria_gasto where empresa_id = '00000000-0000-0000-0000-000000000001' and nome = 'Contador') as contador;
 
 -- Clientes. Ana: nov 100 (pago 20/11), dez 200 (50 pago só em 05/01: em dezembro ainda devia).
@@ -65,6 +66,21 @@ from _v, (values ('2026-12-14', 0, '2026-12-19 18:00-03', '{"total": 300}'), ('2
                  ('2026-12-28', 0, '2027-01-04 18:00-03',
                   '{"total": 500, "dias": [{"data": "2026-12-29", "diaria": 100, "vales": 10}, {"data": "2027-01-02", "diaria": 100}]}')) x(s, x, p, c);
 
+-- Caixa das vans: Van 1 fechou 29/11 com 40 contados e 30/12 com 80; Van 2 aberto em 31/12 com 30
+insert into caixa_van (empresa_id, van_id, data, saldo_inicial, fechado_em, fechado_por, saldo_calculado, saldo_conferido)
+select emp, case v when 1 then van1 else van2 end, d::date, i, f::timestamptz,
+       case when f is not null then 'a0000000-0000-0000-0000-000000000001'::uuid end, c, c
+from _v, (values (1, '2026-11-29', 40, '2026-11-29 19:00-03', 40), (1, '2026-12-30', 80, '2026-12-30 19:00-03', 80),
+                 (2, '2026-12-31', 30, null, null), (2, '2027-01-02', 999, null, null)) x(v, d, i, f, c);
+
+-- Reserva de férias da Dani: 100 de antes, guarda 50 por mês desde novembro, usou 30 em 20/12
+insert into reserva (id, empresa_id, prestador_id, saldo_inicial, valor_mensal, mes_inicio)
+select 'ee000000-0000-0000-0000-000000000001', emp, 'f1000000-0000-0000-0000-000000000001', 100, 50, '2026-11-01' from _v;
+insert into reserva_movimento (empresa_id, reserva_id, tipo, valor, mes, data, vans)
+select emp, 'ee000000-0000-0000-0000-000000000001', t, v, m::date, d::date, case when t = 'guardado' then jsonb_build_object(van1, v) end
+from _v, (values ('guardado', 50, '2026-11-01', '2026-11-01'), ('guardado', 50, '2026-12-01', '2026-12-01'),
+                 ('usado', 30, '2026-12-01', '2026-12-20'), ('guardado', 50, '2027-01-01', '2027-01-01')) x(t, v, m, d);
+
 -- saldo de novembro digitado direto (dezembro vai pela função)
 insert into saldo_conta (empresa_id, mes, saldo) select emp, '2026-11-01', 500 from _v;
 
@@ -79,15 +95,16 @@ create temporary table _r as select giro_empresa('2026-12-01') as r;
 select is((select (r -> 'atual' ->> 'a_receber')::numeric || ' ' || (r -> 'atual' ->> 'clientes_devendo') from _r), '260.00 2',
           'a receber: Ana 200 (pagou só em janeiro) + Caio 60 (estornado em dezembro); Bia não abate');
 select is((select (r -> 'atual' -> 'a_pagar') from _r),
-          '{"contas": 150, "cartao": 300, "prestadores": 130, "multas": 50, "credito_clientes": 20, "total": 650}'::jsonb,
-          'a pagar em dezembro: conta, cartão, semanas (40 + 90 até 31/12), multa e crédito da Bia');
-select is((select (r -> 'atual' ->> 'giro')::numeric from _r), 610.00, 'giro de dezembro = 1000 + 260 − 650');
+          '{"contas": 150, "cartao": 300, "prestadores": 130, "multas": 50, "credito_clientes": 20, "reservas": 170, "total": 820}'::jsonb,
+          'a pagar em dezembro: conta, cartão, semanas (40 + 90 até 31/12), multa, crédito da Bia e reserva (100 + 50 + 50 − 30)');
+select is((select (r -> 'atual' ->> 'caixa_vans')::numeric || ' ' || (r -> 'atual' ->> 'giro')::numeric from _r), '110.00 550.00',
+          'caixa das vans 80 + 30 (o de janeiro fora); giro de dezembro = 1000 + 110 + 260 − 820');
 select is((select (r -> 'anterior' -> 'a_pagar') from _r),
-          '{"contas": 70, "cartao": 120, "prestadores": 0, "multas": 130, "credito_clientes": 0, "total": 320}'::jsonb,
+          '{"contas": 70, "cartao": 120, "prestadores": 0, "multas": 130, "credito_clientes": 0, "reservas": 150, "total": 470}'::jsonb,
           'novembro: o que foi pago em dezembro ainda estava aberto');
-select is((select (r -> 'anterior' ->> 'a_receber')::numeric || ' ' || (r -> 'anterior' ->> 'giro')::numeric from _r), '0 180.00',
-          'novembro: Ana pagou; giro 500 − 320');
-select is((select (r ->> 'variacao')::numeric from _r), 430.00, 'a empresa cresceu 430');
+select is((select (r -> 'anterior' ->> 'a_receber')::numeric || ' ' || (r -> 'anterior' ->> 'giro')::numeric from _r), '0 70.00',
+          'novembro: Ana pagou; giro 500 + 40 (caixa) − 470');
+select is((select (r ->> 'variacao')::numeric from _r), 480.00, 'a empresa cresceu 480');
 select is((select (r -> 'atual' ->> 'atendimentos_sem_fatura')::int from _r), 0, 'sem atendimento fora de fatura');
 
 select throws_ok($$select definir_saldo_conta((date_trunc('month', now() at time zone 'America/Sao_Paulo') + interval '1 month')::date, 1)$$,
