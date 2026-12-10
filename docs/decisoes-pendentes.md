@@ -4,9 +4,17 @@ Cada decisão tomada sem você vem para cá. Nível **A** (estrutural ou bloquea
 
 Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. A próxima sessão aplica.
 
-Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-147.
+Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-148.
 
 ## Nível A
+
+## D-148 · A · 2026-12-09 · U27 Retirada do sócio e Capital Pet (dinheiro)
+Dúvida: detalhes não ditos da retirada.
+Escolhi: (1) retirada padrão e pró-labore numa tabela só do administrador (`retirada_config`), editada em Cadastros › Retirada do sócio, e não na tabela da empresa, que a equipe da van lê. (2) Sem retirada padrão, não há sugestão: o Carlos digita o valor. (3) Pró-labore = o fixo, ou o valor retirado se for menor; distribuição = o resto; os dois ficam congelados na confirmação (mudar o pró-labore depois não muda meses já confirmados). (4) Confirmar de novo corrige o valor (vale a última); não se apaga a retirada; vale também em mês fechado, porque não muda o resultado das vans. (5) Capital Pet acumulado = soma dos meses com retirada confirmada (mês sem confirmação não entra). (6) A divisão pelas vans (parte de cada van ativa e sobra) aparece em Relatórios › Previsão, na seção da retirada, e não como colunas novas no "Resultado por van" da aba Mês; o centavo que sobra fica na última van. Sem nenhuma van ativa, nenhuma recebe parte. (7) No fluxo de caixa a retirada sai no mês de referência, não na data em que o Carlos confirmou.
+Alternativa: (6) colunas "Retirada" e "Sobra" no Resultado por van da aba Mês; (7) pela data da confirmação.
+Se estiver errado: (1) a (5) e (7) são uma migration nova pequena; (6) é só tela (`web/src/paginas/Relatorios.tsx`, chamando `retirada_mes_resumo`).
+Arquivos: supabase/migrations/20261209000125_retirada_socio.sql, web/src/componentes/RetiradaSocio.tsx, web/src/paginas/Cadastros.tsx
+Situação: aguardando Thábata
 
 ## D-145 · A · 2026-12-09 · U24 Fatura do cartão (dinheiro)
 Dúvida: como a fatura vira conta a pagar sem contar a despesa duas vezes, e o que fazer com o estorno e com correções.

@@ -1,6 +1,7 @@
 import { TEXTO_PADRAO } from '../lib/lembretes'
 import { useState, type FormEvent } from 'react'
 import Botao from '../componentes/Botao'
+import CampoDinheiro from '../componentes/CampoDinheiro'
 import { useCarregar } from '../componentes/Carregavel'
 import ListaBusca from '../componentes/ListaBusca'
 import MultasVan from '../componentes/MultasVan'
@@ -453,6 +454,46 @@ function SecaoEmpresa() {
   )
 }
 
+/** Retirada padrão do sócio e pró-labore (U27): só o administrador; a sugestão do mês fica em Relatórios › Previsão. */
+function SecaoRetirada() {
+  const { dados: atual, erro: erroCarga, recarregar } = useCarregar(dados.lerRetiradaConfig)
+  const { erro, rodar } = useAcao(recarregar)
+  const [f, setF] = useState<dados.RetiradaConfig | null>(null)
+  const [salvo, setSalvo] = useState(false)
+  const v = f ?? atual ?? { retirada_padrao: null, pro_labore: null }
+  const muda = (k: keyof dados.RetiradaConfig) => (n: number | null) => {
+    setF({ ...v, [k]: n })
+    setSalvo(false)
+  }
+  async function salvar(e: FormEvent) {
+    e.preventDefault()
+    if (await rodar(() => dados.salvarRetiradaConfig(v))) {
+      setF(null)
+      setSalvo(true)
+    }
+  }
+  return (
+    <section className={caixa} aria-labelledby="sec-retirada">
+      <h2 id="sec-retirada" className="text-2xl font-bold">Retirada do sócio</h2>
+      <form onSubmit={salvar} className="flex flex-col gap-3">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <CampoDinheiro key={`r-${atual?.retirada_padrao}`} rotulo="Retirada padrão por mês" valor={v.retirada_padrao} onChange={muda('retirada_padrao')} />
+          <CampoDinheiro key={`p-${atual?.pro_labore}`} rotulo="Pró-labore (parte fixa)" valor={v.pro_labore} onChange={muda('pro_labore')} />
+        </div>
+        <p className="text-sm text-suave">
+          No fim do mês, Relatórios › Previsão sugere a retirada padrão, ou o resultado do mês se for menor. O que passar do
+          pró-labore é distribuição de lucros. Só o administrador vê.
+        </p>
+        <div className="flex items-center gap-2">
+          <Botao type="submit">Salvar retirada</Botao>
+          {salvo && <span role="status" className="text-sm font-semibold">Salvo.</span>}
+        </div>
+      </form>
+      {(erro || erroCarga) && <p role="alert" className="text-erro">{erro ?? erroCarga}</p>}
+    </section>
+  )
+}
+
 export default function Cadastros() {
   return (
     <main className="p-4 sm:p-6 flex flex-col gap-4 max-w-3xl w-full mx-auto">
@@ -464,6 +505,7 @@ export default function Cadastros() {
       <SecaoContasFixas />
       <SecaoAlerta />
       <SecaoEmpresa />
+      <SecaoRetirada />
       <SecaoBairros />
       <AtalhoFaseTestes />
     </main>

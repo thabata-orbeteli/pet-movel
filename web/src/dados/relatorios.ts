@@ -119,6 +119,7 @@ export type FluxoCaixa = {
   entradas: number
   saidas: number
   saldo: number
+  retirada?: number
 }
 
 /** Uma pessoa na NF do mês (R87): semanas pagas com sábado no mês, valores congelados no pagamento. */

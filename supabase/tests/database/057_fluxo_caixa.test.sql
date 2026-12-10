@@ -53,7 +53,7 @@ select throws_ok($$select salvar_lancamento(null, '2026-12-05', '2026-12-01', nu
                  'Diga se é despesa ou receita', 'tipo inválido é recusado');
 
 select is(fluxo_caixa('2026-12-01') - 'mes',
-          '{"recebido": 100.00, "receitas_avulsas": 80.00, "despesas": 300.00, "gastos_caixa": 0, "prestadores": 0, "vales": 0,
+          '{"recebido": 100.00, "receitas_avulsas": 80.00, "despesas": 300.00, "gastos_caixa": 0, "prestadores": 0, "vales": 0, "retirada": 0,
             "entradas": 180.00, "saidas": 300.00, "saldo": -120.00}'::jsonb,
           'dezembro: o pagamento da fatura de novembro entra pelo dia do recebimento');
 select is((fluxo_caixa('2026-11-01') ->> 'recebido')::numeric, 0::numeric, 'novembro não recebeu nada');

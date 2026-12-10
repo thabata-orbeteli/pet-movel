@@ -167,3 +167,17 @@ export async function salvarEmpresa(d: DadosEmpresa): Promise<void> {
     texto_lembrete: limpo(d.texto_lembrete),
   }).eq('id', atual.id))
 }
+
+// ---------------------------------------------------------------- retirada do sócio (U27; só o admin)
+export type RetiradaConfig = { retirada_padrao: number | null; pro_labore: number | null }
+
+export async function lerRetiradaConfig(): Promise<RetiradaConfig> {
+  const { data, error } = await banco().from('retirada_config').select('retirada_padrao, pro_labore').limit(1).maybeSingle()
+  if (error) throw new Error(mensagemErro(error))
+  return (data as RetiradaConfig | null) ?? { retirada_padrao: null, pro_labore: null }
+}
+
+export async function salvarRetiradaConfig(c: RetiradaConfig): Promise<void> {
+  const { error } = await banco().from('retirada_config').upsert(c, { onConflict: 'empresa_id' })
+  if (error) throw new Error(mensagemErro(error))
+}

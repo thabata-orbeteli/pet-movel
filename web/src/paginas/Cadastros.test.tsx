@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as dados from '../dados/cadastros'
@@ -32,6 +32,8 @@ beforeEach(() => {
   m.salvarMinutosAlerta.mockResolvedValue(undefined)
   m.lerEmpresa.mockResolvedValue({ chave_pix: '19780608000104', whatsapp: null, email: null, site: null, texto_lembrete: null })
   m.salvarEmpresa.mockResolvedValue(undefined)
+  m.lerRetiradaConfig.mockResolvedValue({ retirada_padrao: 5000, pro_labore: 1500 })
+  m.salvarRetiradaConfig.mockResolvedValue(undefined)
 })
 
 describe('Cadastros', () => {
@@ -195,5 +197,17 @@ describe('Cadastros · licenciamento e multas das vans (U10)', () => {
     await u.type(screen.getByLabelText('Buscar bairro'), 'rudge')
     expect(screen.queryByText('Jardim · Santo André')).not.toBeInTheDocument()
     expect(screen.getByText('Rudge Ramos · São Bernardo do Campo')).toBeInTheDocument()
+  })
+})
+
+describe('Cadastros · retirada do sócio (U27)', () => {
+  it('mostra a retirada padrão e o pró-labore e salva', async () => {
+    render(<Cadastros />)
+    await waitFor(() => expect(screen.getByLabelText('Retirada padrão por mês')).toHaveDisplayValue(/5\.000,00/))
+    const campo = screen.getByLabelText('Retirada padrão por mês')
+    fireEvent.change(campo, { target: { value: '4000' } })
+    fireEvent.blur(campo)
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar retirada' }))
+    await waitFor(() => expect(m.salvarRetiradaConfig).toHaveBeenCalledWith({ retirada_padrao: 4000, pro_labore: 1500 }))
   })
 })

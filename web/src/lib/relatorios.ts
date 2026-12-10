@@ -162,6 +162,7 @@ export function linhasFluxo(f: FluxoCaixa): [string, number][] {
     ['Gastos do caixa das vans', -f.gastos_caixa],
     ['Prestadores pagos (pelo dia do "Pago")', -f.prestadores],
     ['Vales', -f.vales],
+    ['Retirada do sócio', -(f.retirada ?? 0)],
   ]
 }
 
