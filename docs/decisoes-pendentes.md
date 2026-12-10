@@ -14,7 +14,7 @@ Escolhi: (1) a conta a pagar é a própria fatura (tabela nova), não um lançam
 Alternativa: (1) lançar o total como despesa e as compras só como detalhe; (3) deixar editar a compra e recalcular o total.
 Se estiver errado: (1) estrutural (migration nova); (3) tirar o gatilho `fatura_cartao_travada` e recalcular o total ao editar.
 Arquivos: supabase/migrations/20261209000123_fatura_cartao.sql, web/src/paginas/FaturaCartao.tsx, web/src/paginas/ContasPagar.tsx
-Situação: aguardando Thábata
+Situação: aprovada (Thábata 10/12)
 
 ## D-143 · A · 2026-12-09 · U23 Contas a pagar (dinheiro)
 Dúvida: o pedido não diz o que acontece com as despesas já lançadas nem quando o valor pode mudar ao pagar.
