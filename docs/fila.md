@@ -8,7 +8,7 @@ Regras já escritas em `docs/requisitos.md` (Financeiro → "Contas a pagar, car
 
 | ID | Status | Depende de | Modelo | Tarefa | Pronto quando |
 | --- | --- | --- | --- | --- | --- |
-| U29 | pendente | U25, U23 | Opus | **Previsão do próximo mês:** faturamento esperado pela agenda projetada × preço vigente, contra a meta do próximo mês, e contas a pagar já conhecidas (fixas e fatura). | Caso de teste confere; testes passam |
+| U29 | em andamento 2026-12-10 00:27 | U25, U23 | Opus | **Previsão do próximo mês:** faturamento esperado pela agenda projetada × preço vigente, contra a meta do próximo mês, e contas a pagar já conhecidas (fixas e fatura). | Caso de teste confere; testes passam |
 | U30 | bloqueada: começar em janeiro, depois de um mês de lançamentos reais (Thábata 09/12) | U23, U27 | Opus | **Giro da empresa:** saldo da conta digitado no fechamento + a receber − a pagar (contas e fatura não pagas, semanas em aberto, multas em aberto); variação contra o mês anterior. | — |
 
 ## Pedidos da Thábata (04/12, noite) — fazer primeiro
