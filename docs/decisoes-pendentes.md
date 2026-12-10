@@ -8,14 +8,6 @@ Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai pa
 
 ## Nível A
 
-## D-150 · A · 2026-12-10 · Divisão da retirada pelas vans (dinheiro; correção da Thábata 10/12)
-Dúvida: a Thábata disse que a retirada não se divide igual, e sim de acordo com o faturamento e a despesa de cada van. Não disse o que fazer com van no prejuízo.
-Escolhi: parte da van = retirada × resultado da van ÷ soma dos resultados positivos. Van com resultado zero ou negativo não paga parte (fica com o próprio prejuízo em "Fica na empresa"). Se nenhuma van teve resultado positivo, divide igual entre as ativas. O centavo do arredondamento fica na última van que paga. Exemplo: retirada R$ 6.000; Van 1 resultado R$ 8.000, Van 2 R$ 4.000, Van 3 −R$ 1.000 → Van 1 paga R$ 4.000 (sobra R$ 4.000), Van 2 R$ 2.000 (sobra R$ 2.000), Van 3 nada (−R$ 1.000).
-Alternativa: van negativa também "paga" parte (proporcional ao faturamento), aumentando o prejuízo dela; ou proporcional só ao faturamento.
-Se estiver errado: uma CTE em `retirada_mes_resumo` (migration nova).
-Arquivos: supabase/migrations/20261210000127_retirada_proporcional.sql
-Situação: aguardando Thábata
-
 ## D-145 · A · 2026-12-09 · U24 Fatura do cartão (dinheiro)
 Dúvida: como a fatura vira conta a pagar sem contar a despesa duas vezes, e o que fazer com o estorno e com correções.
 Escolhi: (1) a conta a pagar é a própria fatura (tabela nova), não um lançamento; cada compra é despesa do mês da fatura com o vencimento da fatura, ainda não paga; pagar a fatura marca a fatura e as compras como pagas na data (o fluxo de caixa sai com o total uma vez só). (2) Estorno (C) é despesa negativa na categoria escolhida, dividida como as compras. (3) Compra importada não se edita nem se apaga sozinha (o total deixaria de bater): para corrigir, apaga a fatura inteira (não paga, mês aberto) e importa de novo. (4) Fatura não se paga com cartão; a importação recusa categoria DAS e total D − C zero ou negativo.
