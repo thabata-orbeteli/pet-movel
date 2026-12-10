@@ -272,15 +272,15 @@ export type LinhaContador = {
 
 const br = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`
 
-/** Planilha do contador: Data, Descrição, Fornecedor, CNPJ, NF, Categoria, Van, Valor, C/D e o total no fim. */
+/** Planilha do contador: Data, Descrição, Fornecedor, CNPJ, NF, Categoria, Valor, C/D e o total no fim (sem a van: o contador não usa; Thábata 10/12). */
 export function abaContador(linhas: LinhaContador[]): Aba {
   return {
     nome: 'Fatura do cartão',
-    colunas: ['Data', 'Descrição', 'Fornecedor', 'CNPJ', 'NF', 'Categoria', 'Van', 'Valor', 'C/D'],
+    colunas: ['Data', 'Descrição', 'Fornecedor', 'CNPJ', 'NF', 'Categoria', 'Valor', 'C/D'],
     linhas: [
-      ...linhas.map((l) => [br(l.data), l.descricao, l.fornecedor, l.cnpj, l.nf, l.categoria, l.van, { reais: l.valor }, l.cd]),
+      ...linhas.map((l) => [br(l.data), l.descricao, l.fornecedor, l.cnpj, l.nf, l.categoria, { reais: l.valor }, l.cd]),
       [],
-      ['', 'Total D − C', '', '', '', '', '', { reais: totalFatura(linhas) }, ''],
+      ['', 'Total D − C', '', '', '', '', { reais: totalFatura(linhas) }, ''],
     ],
   }
 }

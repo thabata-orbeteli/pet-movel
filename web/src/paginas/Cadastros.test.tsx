@@ -215,12 +215,12 @@ describe('Cadastros · retirada do sócio (U27)', () => {
     await waitFor(() => expect(m.salvarRetiradaConfig).toHaveBeenCalledWith({ retirada_padrao: 4000, pro_labore: 1500 }))
   })
 
-  it('fornecedor que não emite NF: liga o recibo (Thábata 10/12)', async () => {
+  it('fornecedor que não emite NF: liga o relatório (Thábata 10/12)', async () => {
     render(<Cadastros />)
     await userEvent.click(await screen.findByRole('button', { name: '+ Fornecedor' }))
     const form = screen.getByRole('form', { name: 'Fornecedor' })
     fireEvent.change(within(form).getByLabelText('Nome'), { target: { value: 'Zul' } })
-    await userEvent.click(within(form).getByLabelText(/manda recibo/))
+    await userEvent.click(within(form).getByLabelText(/manda relatório/))
     await userEvent.click(within(form).getByRole('button', { name: 'Salvar' }))
     await waitFor(() => expect(vi.mocked(contas).criarFornecedor).toHaveBeenCalledWith(expect.objectContaining({ nome: 'Zul', usa_recibo: true })))
   })

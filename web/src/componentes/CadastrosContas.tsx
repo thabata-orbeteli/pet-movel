@@ -90,7 +90,7 @@ export function SecaoFornecedores() {
             onChange={(v) => setForm({ ...form, categoria: v })} />
           <label className="flex items-center gap-2 min-h-11">
             <input type="checkbox" checked={form.recibo} onChange={(e) => setForm({ ...form, recibo: e.target.checked })} />
-            Não emite NF: manda recibo (ex.: Uber, Zul)
+            Não emite NF: manda relatório (ex.: Uber, Zul)
           </label>
           {erro && <p role="alert" className="text-red-700 font-semibold">{erro}</p>}
           <div className="flex gap-2">
@@ -117,7 +117,7 @@ export function SecaoFornecedores() {
             <span className="font-semibold">{f.nome}</span>
             <span className="text-sm">{formatarDocumento(f.cnpj)}</span>
             <span className="text-sm">{nomeCat.get(f.categoria_id ?? '') ?? ''}</span>
-            {f.usa_recibo && <span className="text-sm bg-gray-100 px-2 rounded">recibo</span>}
+            {f.usa_recibo && <span className="text-sm bg-gray-100 px-2 rounded">relatório</span>}
             {!f.ativo && <span className="text-sm">(inativo)</span>}
             <span className="ml-auto flex gap-2">
               <Botao variante="secundario" aria-label={`Editar ${f.nome}`}

@@ -57,7 +57,7 @@ export type FornecedorPlanilha = { nome: string; cnpj: string | null; categoria:
 type Celula = string | number | null
 
 /**
- * Planilha de fornecedores: cabeçalho com Nome (ou Fornecedor) e, opcionais, CNPJ, Categoria e Recibo ("sim").
+ * Planilha de fornecedores: cabeçalho com Nome (ou Fornecedor) e, opcionais, CNPJ, Categoria e Relatório (ou Recibo: "sim" = não emite NF, manda relatório).
  * Linha sem nome é pulada; mesmo nome repetido fica só a primeira.
  */
 export function lerFornecedores(grade: Celula[][]): FornecedorPlanilha[] {
@@ -68,7 +68,7 @@ export function lerFornecedores(grade: Celula[][]): FornecedorPlanilha[] {
     if (cNome < 0) continue
     const cCnpj = l.findIndex((x) => x.startsWith('cnpj') || x === 'cpf/cnpj')
     const cCat = l.findIndex((x) => x.startsWith('categoria'))
-    const cRec = l.findIndex((x) => x.startsWith('recibo'))
+    const cRec = l.findIndex((x) => x.startsWith('recibo') || x.startsWith('relatorio'))
     const vistos = new Set<string>()
     const out: FornecedorPlanilha[] = []
     for (const linha of grade.slice(r + 1)) {

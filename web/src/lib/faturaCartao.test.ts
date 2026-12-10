@@ -62,9 +62,9 @@ describe('fatura do cartão (U24)', () => {
       { data: '2026-11-03', descricao: 'A', fornecedor: 'F', cnpj: '1', nf: '9', categoria: 'C', van: 'Todas', valor: 100, cd: 'D' },
       { data: '2026-11-04', descricao: 'B', fornecedor: '', cnpj: '', nf: '', categoria: 'C', van: 'Van 1', valor: 30, cd: 'C' },
     ])
-    expect(aba.colunas).toEqual(['Data', 'Descrição', 'Fornecedor', 'CNPJ', 'NF', 'Categoria', 'Van', 'Valor', 'C/D'])
+    expect(aba.colunas).toEqual(['Data', 'Descrição', 'Fornecedor', 'CNPJ', 'NF', 'Categoria', 'Valor', 'C/D'])
     expect(aba.linhas[0][0]).toBe('03/11/2026')
-    expect(aba.linhas.at(-1)?.[7]).toEqual({ reais: 70 })
+    expect(aba.linhas.at(-1)?.[6]).toEqual({ reais: 70 })
   })
 })
 

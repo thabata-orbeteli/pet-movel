@@ -122,8 +122,8 @@ export default function FaturaCartao() {
           return {
             data: c.data, descricao: c.descricao, valor: c.valor, cd: c.cd, daParcela: false, fornecedor,
             categoria: cat?.id ?? s.categoria_id,
-            // "Recibo" (fornecedor sem NF, ex.: a planilha do contador subida de volta) não é número de NF
-            nf: (c.nf && normalizar(c.nf) !== 'recibo' ? c.nf : null) ?? a?.nf ?? '',
+            // "Relatório" ou "Recibo" (fornecedor sem NF, ex.: a planilha do contador subida de volta) não é número de NF
+            nf: (c.nf && !['recibo', 'relatorio'].includes(normalizar(c.nf)) ? c.nf : null) ?? a?.nf ?? '',
             ...(lerVan(c.van, d.vans, c.valor) ?? (a ? vanDaAnterior(a, c.valor, vanOk) : semVan)),
           }
         }
@@ -188,7 +188,7 @@ export default function FaturaCartao() {
       const nomeNovo = l.fornecedor?.startsWith(NOVO) ? l.fornecedor.slice(NOVO.length) : null
       return {
         data: l.data, descricao: l.descricao, fornecedor: f?.nome ?? nomeNovo ?? '',
-        cnpj: f?.cnpj ?? (nomeNovo ? (cnpjs[nomeNovo] ?? '').replace(/\D/g, '') : ''), nf: l.nf.trim() || (f?.usa_recibo ? 'Recibo' : ''),
+        cnpj: f?.cnpj ?? (nomeNovo ? (cnpjs[nomeNovo] ?? '').replace(/\D/g, '') : ''), nf: l.nf.trim() || (f?.usa_recibo ? 'Relatório' : ''),
         categoria: d.categorias.find((c) => c.id === l.categoria)?.nome ?? '',
         van: textoVan(l, d.vans), valor: l.valor, cd: l.cd,
       }
@@ -240,7 +240,7 @@ export default function FaturaCartao() {
       baixarPlanilha(arquivoContador(mesFatura), [abaContador(compras.map((c) => {
         const f = d.fornecedores.find((x) => x.id === c.fornecedor_id)
         return {
-          data: c.data, descricao: c.descricao ?? '', fornecedor: f?.nome ?? '', cnpj: f?.cnpj ?? '', nf: c.nf ?? (f?.usa_recibo ? 'Recibo' : ''),
+          data: c.data, descricao: c.descricao ?? '', fornecedor: f?.nome ?? '', cnpj: f?.cnpj ?? '', nf: c.nf ?? (f?.usa_recibo ? 'Relatório' : ''),
           categoria: d.todasCategorias.find((x) => x.id === c.categoria_id)?.nome ?? '',
           van: c.divisao === 'todas' ? 'Todas' : c.rateio.length === 1 ? d.todasVans.find((v) => v.id === c.rateio[0].van_id)?.nome ?? ''
             : textoVan({ van: VAN_POR_VALOR, porVan: Object.fromEntries(c.rateio.map((r) => [r.van_id, Math.abs(r.valor)])) }, d.todasVans),

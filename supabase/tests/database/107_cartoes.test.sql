@@ -84,7 +84,7 @@ select is(importar_historico_parcelas('[{"data": "2026-09-09", "descricao": "LOJ
 select is(importar_historico_parcelas('[{"data": "2026-09-09", "descricao": "LOJA X 01 DE 04 CIDADE", "observacao": "Mecânica"}]'::jsonb), 1, 'subir de novo atualiza');
 select is((select cnpj || ' ' || nf || ' ' || observacao from parcela_historico), '25380000000100 4521 Mecânica', 'junta sem perder o que já tinha');
 
--- Uber e Zul mandam recibo: no relatório do contador, "Recibo" no lugar da NF e sem destaque
+-- Uber e Zul mandam recibo: no relatório do contador, "Relatório" no lugar da NF e sem destaque
 select is((select string_agg(f.nome || ':' || coalesce(c.nome, '-'), ', ' order by f.nome) from fornecedor f
            left join categoria_gasto c on c.id = f.categoria_id where f.usa_recibo), 'Uber:Transporte, Zul:Estacionamento',
           'Uber e Zul já vêm com recibo');
@@ -96,7 +96,7 @@ insert into lancamento_rateio (empresa_id, lancamento_id, van_id, valor)
 select emp, '1f000000-0000-0000-0000-000000000009', (select id from van where nome = 'Van 1'), 3 from _v;
 set local role authenticated;
 select is((select x ->> 'nf' || ' ' || (x ->> 'sem_nf') from jsonb_array_elements(pagamentos_contador('2026-11-01') -> 'linhas') x
-           where x ->> 'descricao' = 'PG *PARE AZUL'), 'Recibo false', 'recibo no lugar da NF, sem destaque');
+           where x ->> 'descricao' = 'PG *PARE AZUL'), 'Relatório false', 'relatório no lugar da NF, sem destaque');
 
 set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000002","session_id":"e0000000-0000-0000-0000-000000000002"}';
 select is((select count(*)::int from cartao) + (select count(*)::int from parcela_historico), 0, 'a van não lê os cartões nem o histórico');
