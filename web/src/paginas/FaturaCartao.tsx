@@ -16,7 +16,7 @@ import { inicioMes, rotuloMes } from '../lib/fechamento'
 import {
   abaContador, acharParcelaAnterior, lerFatura, lerParcela, lerXlsx, sugerir, totalFatura, vencimentoSugerido, type LinhaContador,
 } from '../lib/faturaCartao'
-import { formatarReais } from '../lib/formatos'
+import { formatarReais, normalizar } from '../lib/formatos'
 import { baixarPlanilha } from '../lib/planilha'
 import { hojeSP } from '../lib/van'
 
@@ -57,6 +57,8 @@ export default function FaturaCartao() {
   const [cartaoEscolhido, setCartao] = useState<string | null>(null)
   const [linhas, setLinhas] = useState<Linha[] | null>(null)
   const [cnpjs, setCnpjs] = useState<Record<string, string>>({})
+  // CNPJ digitado para fornecedor já cadastrado sem CNPJ (por id)
+  const [cnpjForn, setCnpjForn] = useState<Record<string, string>>({})
   const [aviso, setAviso] = useState<string | null>(null)
   const [jaExiste, setJaExiste] = useState(false)
   const [confirmar, setConfirmar] = useState(false)
@@ -95,20 +97,38 @@ export default function FaturaCartao() {
       const fornAtivo = new Set(d.fornecedores.filter((f) => f.ativo).map((f) => f.id))
       const catOk = new Set(d.categorias.map((c) => c.id))
       const vanOk = new Set(d.vans.map((v) => v.id))
+      const novosCnpj: Record<string, string> = {}
+      const porForn: Record<string, string> = {}
       setLinhas(compras.map((c) => {
         const s = sugerir(c.descricao, d.historico, d.fornecedores, d.categorias)
+        // 1º o que veio preenchido na planilha
+        if (c.fornecedor || c.nf || c.categoria) {
+          const f = c.fornecedor ? d.fornecedores.find((x) => x.ativo && normalizar(x.nome) === normalizar(c.fornecedor!)) : undefined
+          const cat = c.categoria ? d.categorias.find((x) => normalizar(x.nome) === normalizar(c.categoria!)) : undefined
+          const a = acharParcelaAnterior(c, d.parcelas)
+          let fornecedor = f?.id ?? (c.fornecedor ? NOVO + c.fornecedor : null)
+          if (!fornecedor) fornecedor = a?.fornecedor_id && fornAtivo.has(a.fornecedor_id) ? a.fornecedor_id : s.fornecedor_id
+          if (c.cnpj && c.fornecedor && !f) novosCnpj[c.fornecedor] = c.cnpj
+          if (c.cnpj && f && !f.cnpj) porForn[f.id] = c.cnpj
+          return {
+            data: c.data, descricao: c.descricao, valor: c.valor, cd: c.cd, daParcela: false, fornecedor,
+            categoria: cat?.id ?? s.categoria_id, nf: c.nf ?? a?.nf ?? '', van: TODAS,
+          }
+        }
         // parcela seguinte da mesma compra: fornecedor (com o CNPJ dele), NF, categoria e van da parcela anterior
         const a = acharParcelaAnterior(c, d.parcelas)
         if (a) {
           return {
-            ...c, daParcela: true,
+            data: c.data, descricao: c.descricao, valor: c.valor, cd: c.cd, daParcela: true,
             fornecedor: a.fornecedor_id && fornAtivo.has(a.fornecedor_id) ? a.fornecedor_id : s.fornecedor_id,
             categoria: a.categoria_id && catOk.has(a.categoria_id) ? a.categoria_id : s.categoria_id,
             nf: a.nf ?? '', van: a.van_id && vanOk.has(a.van_id) ? a.van_id : TODAS,
           }
         }
-        return { ...c, fornecedor: s.fornecedor_id, categoria: s.categoria_id, nf: '', van: TODAS, daParcela: false }
+        return { data: c.data, descricao: c.descricao, valor: c.valor, cd: c.cd, fornecedor: s.fornecedor_id, categoria: s.categoria_id, nf: '', van: TODAS, daParcela: false }
       }))
+      setCnpjs(novosCnpj)
+      setCnpjForn(porForn)
       setJaExiste(d.faturas.some((f) => f.mes === mesIso && f.cartao_id === cartaoId))
     } catch (e) {
       setAviso((e as Error).message)
@@ -139,6 +159,8 @@ export default function FaturaCartao() {
     if (semCat >= 0) { setAviso(`Escolha a categoria de "${linhas[semCat].descricao}"`); return }
     const cnpjRuim = novos.find((n) => { const c = (cnpjs[n] ?? '').replace(/\D/g, ''); return c !== '' && c.length !== 11 && c.length !== 14 })
     if (cnpjRuim) { setAviso(`CNPJ de ${cnpjRuim}: 14 números (ou CPF com 11)`); return }
+    const fornRuim = Object.entries(cnpjForn).find(([, c]) => { const n = c.replace(/\D/g, ''); return n !== '' && n.length !== 11 && n.length !== 14 })
+    if (fornRuim) { setAviso(`CNPJ de ${d.fornecedores.find((f) => f.id === fornRuim[0])?.nome ?? 'fornecedor'}: 14 números (ou CPF com 11)`); return }
     if (totalFatura(linhas) <= 0) { setAviso('O total da fatura (D − C) precisa ser maior que zero'); return }
     if (jaExiste && !confirmar) { setAviso(`A fatura do ${nomeCartao(cartaoId)} de ${rotuloMes(mesIso)} já foi importada: marque a confirmação para importar de novo`); return }
     const envio: LinhaEnvio[] = linhas.map((l) => {
@@ -146,7 +168,8 @@ export default function FaturaCartao() {
       return {
         data: l.data, descricao: l.descricao, valor: l.valor, cd: l.cd, categoria_id: l.categoria,
         fornecedor_id: novo ? null : l.fornecedor, fornecedor_nome: novo,
-        fornecedor_cnpj: novo ? (cnpjs[novo] ?? '').replace(/\D/g, '') || null : null,
+        fornecedor_cnpj: novo ? (cnpjs[novo] ?? '').replace(/\D/g, '') || null
+          : l.fornecedor ? (cnpjForn[l.fornecedor] ?? '').replace(/\D/g, '') || null : null,
         nf: l.nf.trim() || null, van_id: l.van === TODAS ? null : l.van,
       }
     })
@@ -154,7 +177,7 @@ export default function FaturaCartao() {
     try {
       await importarFaturaCartao(mesIso, vencimento, envio, jaExiste && confirmar, cartaoId)
       setSalva({ mes: mesIso, linhas: paraContador(linhas) })
-      setLinhas(null); setCnpjs({}); setConfirmar(false)
+      setLinhas(null); setCnpjs({}); setCnpjForn({}); setConfirmar(false)
       recarregar()
     } catch (e) {
       setAviso((e as Error).message)
@@ -247,7 +270,7 @@ export default function FaturaCartao() {
                     {l.daParcela && <span className="text-sm bg-aviso px-2 rounded">dados da parcela anterior</span>}
                     <span className="ml-auto">{l.cd === 'C' ? '− ' : ''}{formatarReais(l.valor)} {l.cd}</span>
                   </div>
-                  <div className="grid gap-2 sm:grid-cols-4">
+                  <div className="grid gap-2 sm:grid-cols-5">
                     <ListaBusca rotulo="Fornecedor" opcoes={opFornecedor} valor={l.fornecedor}
                       onChange={(v) => mudar(i, { fornecedor: v })} onCriar={(t) => mudar(i, { fornecedor: NOVO + t.trim().slice(0, 120) })} />
                     <ListaBusca rotulo="Categoria" obrigatorio opcoes={opCategoria} valor={l.categoria} onChange={(v) => mudar(i, { categoria: v })} />
@@ -256,6 +279,18 @@ export default function FaturaCartao() {
                       <span className="font-semibold">NF</span>
                       <input className="campo" maxLength={60} value={l.nf} onChange={(e) => mudar(i, { nf: e.target.value })} />
                     </label>
+                    {(() => {
+                      // fornecedor já cadastrado sem CNPJ: dá para digitar aqui (vai para o cadastro dele)
+                      const f = l.fornecedor && !l.fornecedor.startsWith(NOVO) ? d.fornecedores.find((x) => x.id === l.fornecedor) : null
+                      if (!f || f.cnpj) return f?.cnpj ? <p className="text-sm self-end pb-3">CNPJ {f.cnpj}</p> : null
+                      return (
+                        <label className="flex flex-col gap-1">
+                          <span className="font-semibold">CNPJ</span>
+                          <input className="campo" inputMode="numeric" maxLength={20} value={cnpjForn[f.id] ?? ''}
+                            onChange={(e) => setCnpjForn((c) => ({ ...c, [f.id]: e.target.value }))} />
+                        </label>
+                      )
+                    })()}
                   </div>
                 </li>
               )

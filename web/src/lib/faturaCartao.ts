@@ -125,7 +125,11 @@ export function lerParcela(descricao: string): { numero: number; total: number }
   return numero >= 1 && total >= 2 && total <= 36 && numero <= total ? { numero, total } : null
 }
 
-export type CompraLida = { data: string; descricao: string; valor: number; cd: 'C' | 'D' }
+export type CompraLida = {
+  data: string; descricao: string; valor: number; cd: 'C' | 'D'
+  /** colunas opcionais da planilha (Fornecedor, CNPJ, NF, Categoria), quando existirem */
+  fornecedor?: string; cnpj?: string; nf?: string; categoria?: string
+}
 
 /**
  * Compras da planilha: acha o cabeçalho (Data, Descrição, Valor, C/D) e lê as linhas com data, descrição e valor.
@@ -135,7 +139,7 @@ export type CompraLida = { data: string; descricao: string; valor: number; cd: '
 export function lerFatura(grade: CelulaLida[][], mesFatura: string): CompraLida[] {
   const txt = (c: CelulaLida) => (typeof c === 'string' ? normalizar(c) : '')
   let cab = -1
-  let cData = -1, cDesc = -1, cValor = -1, cCd = -1
+  let cData = -1, cDesc = -1, cValor = -1, cCd = -1, cForn = -1, cCnpj = -1, cNf = -1, cCat = -1
   for (let r = 0; r < Math.min(grade.length, 30) && cab < 0; r++) {
     const l = grade[r].map(txt)
     const d = l.findIndex((x) => x === 'data')
@@ -144,6 +148,10 @@ export function lerFatura(grade: CelulaLida[][], mesFatura: string): CompraLida[
     if (d >= 0 && s >= 0 && v >= 0) {
       cab = r; cData = d; cDesc = s; cValor = v
       cCd = l.findIndex((x) => ['c/d', 'cd', 'd/c', 'credito/debito', 'debito/credito', 'tipo'].includes(x.replace(/\s/g, '')))
+      cForn = l.findIndex((x) => x.startsWith('fornecedor'))
+      cCnpj = l.findIndex((x) => x.startsWith('cnpj') || x === 'cpf/cnpj')
+      cNf = l.findIndex((x) => ['nf', 'nfe', 'nf-e', 'nota', 'nota fiscal', 'numero da nf'].includes(x))
+      cCat = l.findIndex((x) => x.startsWith('categoria'))
     }
   }
   if (cab < 0) throw new Error('Não achei o cabeçalho Data, Descrição, Valor e C/D na primeira aba')
@@ -155,7 +163,17 @@ export function lerFatura(grade: CelulaLida[][], mesFatura: string): CompraLida[
     if (!data || !descricao || bruto == null || bruto === 0) continue
     const letra = cCd >= 0 ? String(l[cCd] ?? '').trim().toUpperCase().charAt(0) : ''
     const cd: 'C' | 'D' = letra === 'C' ? 'C' : letra === 'D' ? 'D' : bruto < 0 ? 'C' : 'D'
-    compras.push({ data, descricao: descricao.slice(0, 300), valor: Math.abs(bruto), cd })
+    const extra = (c: number, max: number) => {
+      const v = c >= 0 ? String(l[c] ?? '').trim() : ''
+      return v ? v.slice(0, max) : undefined
+    }
+    const compra: CompraLida = { data, descricao: descricao.slice(0, 300), valor: Math.abs(bruto), cd }
+    const fornecedor = extra(cForn, 120), cnpj = extra(cCnpj, 30), nf = extra(cNf, 60), categoria = extra(cCat, 80)
+    if (fornecedor) compra.fornecedor = fornecedor
+    if (cnpj) compra.cnpj = cnpj
+    if (nf) compra.nf = nf
+    if (categoria) compra.categoria = categoria
+    compras.push(compra)
   }
   if (!compras.length) throw new Error('A planilha não tem compras com data, descrição e valor')
   return compras

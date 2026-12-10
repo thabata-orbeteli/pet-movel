@@ -1,6 +1,6 @@
 -- 0133 · Cartões da empresa (pedido da Thábata 10/12): mais de um cartão, cada um com o dia do vencimento, e
 -- lembretes no sino para importar a fatura (antes e depois do vencimento) e para pagar.
--- - cartao: nome, final (opcional, ex.: "7335 e 9185" quando dois cartões vêm na mesma fatura), dia do vencimento
+-- - cartao: nome, final (opcional, ex.: "1111 e 2222" quando dois cartões vêm na mesma fatura), dia do vencimento
 --   (o Carlos muda quando quiser), ativo. Só o admin (Fatura do cartão › Cartões). Cada empresa começa com um
 --   "Cartão da empresa" que vence dia 15 (o que a Thábata disse).
 -- - fatura_cartao ganha cartao_id (as que já existem ficam no cartão da empresa); "já importada" passa a ser por

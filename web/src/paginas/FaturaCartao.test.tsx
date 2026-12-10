@@ -24,7 +24,7 @@ beforeEach(() => {
   m.historicoDespesas.mockResolvedValue([])
   m.listarFaturasCartao.mockResolvedValue([])
   m.importarFaturaCartao.mockResolvedValue('fc1')
-  m.listarCartoes.mockResolvedValue([{ id: 'k1', nome: 'Cartão da empresa', final: '7335 e 9185', dia_vencimento: 15, ativo: true }])
+  m.listarCartoes.mockResolvedValue([{ id: 'k1', nome: 'Cartão da empresa', final: '1111 e 2222', dia_vencimento: 15, ativo: true }])
   m.parcelasAnteriores.mockResolvedValue([])
 })
 
@@ -88,5 +88,14 @@ describe('Fatura do cartão (U24)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Salvar fatura' }))
     const linhas = m.importarFaturaCartao.mock.calls[0][2]
     expect(linhas.find((l) => l.descricao.startsWith('AUTO PECAS'))).toMatchObject({ fornecedor_id: 'f1', nf: '777', categoria_id: 'c4', van_id: 'v1' })
+  })
+
+  it('fornecedor cadastrado sem CNPJ: o CNPJ se digita na linha e vai junto (Thábata 10/12)', async () => {
+    await subir()
+    const campos = screen.getAllByLabelText('CNPJ')
+    fireEvent.change(campos[0], { target: { value: '12.345.678/0001-99' } })
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar fatura' }))
+    const linhas = m.importarFaturaCartao.mock.calls[0][2]
+    expect(linhas[0]).toMatchObject({ fornecedor_id: 'f1', fornecedor_cnpj: '12345678000199' })
   })
 })

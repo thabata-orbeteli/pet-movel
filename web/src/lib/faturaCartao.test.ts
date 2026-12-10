@@ -70,15 +70,27 @@ describe('fatura do cartão (U24)', () => {
 describe('parcela anterior da mesma compra (Thábata 10/12)', () => {
   const a = (descricao: string, data: string, nf: string) => ({ data, descricao, fornecedor_id: 'f1', nf, categoria_id: 'c1', van_id: null })
   it('mesma data e descrição, parcela anterior; a mais recente ganha', () => {
-    const ant = [a('MERCADOCAR SANTO ANDRE 07 DE 10', '2026-02-16', 'n7'), a('MERCADOCAR SANTO ANDRE 08 DE 10', '2026-02-16', 'n8'),
-      a('MERCADOCAR SANTO ANDRE 08 DE 10', '2026-03-14', 'outra compra')]
-    expect(acharParcelaAnterior({ data: '2026-02-16', descricao: 'MERCADOCAR SANTO ANDRE 09 DE 10' }, ant)?.nf).toBe('n8')
-    expect(acharParcelaAnterior({ data: '2026-04-22', descricao: 'MERCADOCAR SANTO ANDRE 09 DE 10' }, ant)).toBeNull()
-    expect(acharParcelaAnterior({ data: '2026-02-16', descricao: 'MERCADOCAR SANTO ANDRE 01 DE 10' }, ant)).toBeNull()
-    expect(acharParcelaAnterior({ data: '2026-02-16', descricao: 'MERCADOCAR SANTO ANDRE 09 DE 12' }, ant)).toBeNull()
+    const ant = [a('LOJA EXEMPLO CENTRO 07 DE 10', '2026-02-16', 'n7'), a('LOJA EXEMPLO CENTRO 08 DE 10', '2026-02-16', 'n8'),
+      a('LOJA EXEMPLO CENTRO 08 DE 10', '2026-03-14', 'outra compra')]
+    expect(acharParcelaAnterior({ data: '2026-02-16', descricao: 'LOJA EXEMPLO CENTRO 09 DE 10' }, ant)?.nf).toBe('n8')
+    expect(acharParcelaAnterior({ data: '2026-04-22', descricao: 'LOJA EXEMPLO CENTRO 09 DE 10' }, ant)).toBeNull()
+    expect(acharParcelaAnterior({ data: '2026-02-16', descricao: 'LOJA EXEMPLO CENTRO 01 DE 10' }, ant)).toBeNull()
+    expect(acharParcelaAnterior({ data: '2026-02-16', descricao: 'LOJA EXEMPLO CENTRO 09 DE 12' }, ant)).toBeNull()
   })
   it('vencimento sugerido no mês curto', () => {
     expect(vencimentoSugerido('2027-02-01', 31)).toBe('2027-02-28')
     expect(vencimentoSugerido('2026-12-01', 15)).toBe('2026-12-15')
+  })
+})
+
+describe('colunas opcionais da planilha (Thábata 10/12)', () => {
+  it('lê Fornecedor, CNPJ, NF e Categoria quando existem; vazio fica de fora', () => {
+    const l = lerFatura([
+      ['Data', 'Descrição', 'Valor', 'C/D', 'Fornecedor', 'CNPJ', 'NF', 'Categoria'],
+      ['05/11/2026', 'LOJA X 01 DE 03', 100, 'D', 'Loja X', '12.345.678/0001-99', '4521', 'Mecânica'],
+      ['06/11/2026', 'POSTO', 50, 'D', '', null, '', null],
+    ], '2026-11-01')
+    expect(l[0]).toMatchObject({ fornecedor: 'Loja X', cnpj: '12.345.678/0001-99', nf: '4521', categoria: 'Mecânica' })
+    expect(l[1]).toEqual({ data: '2026-11-06', descricao: 'POSTO', valor: 50, cd: 'D' })
   })
 })
