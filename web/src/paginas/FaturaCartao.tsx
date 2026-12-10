@@ -9,12 +9,13 @@ import ListaBusca, { type Opcao } from '../componentes/ListaBusca'
 import { listarCategoriasGasto, listarVans } from '../dados/cadastros'
 import { listarFornecedores } from '../dados/contasPagar'
 import {
-  apagarFaturaCartao, comprasDaFatura, historicoDespesas, importarFaturaCartao, listarCartoes, listarFaturasCartao,
-  parcelasAnteriores, type LinhaEnvio,
+  apagarFaturaCartao, comprasDaFatura, historicoDespesas, importarFaturaCartao, importarHistoricoParcelas, listarCartoes,
+  listarFaturasCartao, listarHistoricoParcelas, parcelasAnteriores, type LinhaEnvio,
 } from '../dados/faturaCartao'
 import { inicioMes, rotuloMes } from '../lib/fechamento'
 import {
-  abaContador, acharParcelaAnterior, lerFatura, lerParcela, lerXlsx, sugerir, totalFatura, vencimentoSugerido, type LinhaContador,
+  abaContador, acharParcelaAnterior, lerAbas, lerFatura, lerHistorico, lerParcela, lerXlsx, sugerir, totalFatura, vencimentoSugerido,
+  type LinhaContador,
 } from '../lib/faturaCartao'
 import { formatarReais, normalizar } from '../lib/formatos'
 import { baixarPlanilha } from '../lib/planilha'
@@ -25,12 +26,12 @@ const NOVO = 'novo:'
 const ddmm = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`
 
 async function carregar() {
-  const [fornecedores, categorias, vans, historico, faturas, cartoes, parcelas] = await Promise.all([
+  const [fornecedores, categorias, vans, historico, faturas, cartoes, parcelas, antigas] = await Promise.all([
     listarFornecedores(), listarCategoriasGasto(), listarVans(), historicoDespesas(), listarFaturasCartao(), listarCartoes(),
-    parcelasAnteriores(),
+    parcelasAnteriores(), listarHistoricoParcelas(),
   ])
   return {
-    fornecedores, historico, faturas, cartoes, parcelas,
+    fornecedores, historico, faturas, cartoes, parcelas, antigas: antigas ?? [],
     categorias: categorias.filter((c) => c.ativa && c.uso !== 'van' && c.codigo !== 'das'),
     todasCategorias: categorias,
     vans: vans.filter((v) => v.ativa),
@@ -66,6 +67,7 @@ export default function FaturaCartao() {
   const [salva, setSalva] = useState<{ mes: string; linhas: LinhaContador[] } | null>(null)
   const [apagando, setApagando] = useState<string | null>(null)
   const [motivo, setMotivo] = useState('')
+  const [msgHistorico, setMsgHistorico] = useState<string | null>(null)
   const mesIso = `${mes}-01`
 
   const novos = useMemo(() => [...new Set((linhas ?? []).map((l) => l.fornecedor)
@@ -125,11 +127,44 @@ export default function FaturaCartao() {
             nf: a.nf ?? '', van: a.van_id && vanOk.has(a.van_id) ? a.van_id : TODAS,
           }
         }
+        // parcela de compra feita antes do sistema: NF, CNPJ e categoria da planilha antiga
+        const h = acharParcelaAnterior(c, d.antigas)
+        if (h) {
+          let fornecedor = s.fornecedor_id
+          if (h.cnpj) {
+            const f = d.fornecedores.find((x) => x.ativo && x.cnpj === h.cnpj)
+            if (f) fornecedor = f.id
+            else if (!fornecedor) {
+              const nome = c.descricao.replace(/(?<!\d)\d{1,2}\s*(\/|DE)\s*\d{1,2}(?!\d)/i, ' ').replace(/\s+/g, ' ').trim().slice(0, 120)
+              fornecedor = NOVO + nome
+              novosCnpj[nome] = h.cnpj
+            } else if (!d.fornecedores.find((x) => x.id === fornecedor)?.cnpj) porForn[fornecedor] = h.cnpj
+          }
+          const cat = h.observacao ? d.categorias.find((x) => normalizar(x.nome) === normalizar(h.observacao!)) : undefined
+          return {
+            data: c.data, descricao: c.descricao, valor: c.valor, cd: c.cd, daParcela: true, fornecedor,
+            categoria: cat?.id ?? s.categoria_id, nf: h.nf ?? '', van: TODAS,
+          }
+        }
         return { data: c.data, descricao: c.descricao, valor: c.valor, cd: c.cd, fornecedor: s.fornecedor_id, categoria: s.categoria_id, nf: '', van: TODAS, daParcela: false }
       }))
       setCnpjs(novosCnpj)
       setCnpjForn(porForn)
       setJaExiste(d.faturas.some((f) => f.mes === mesIso && f.cartao_id === cartaoId))
+    } catch (e) {
+      setAviso((e as Error).message)
+    }
+  }
+
+  async function subirHistorico(arquivo: File | undefined) {
+    setAviso(null); setMsgHistorico(null)
+    if (!arquivo) return
+    try {
+      const linhas = lerHistorico(lerAbas(new Uint8Array(await arquivo.arrayBuffer())))
+      if (!linhas.length) { setAviso('Não achei parcelas com CNPJ, NF ou observação nessa planilha'); return }
+      const n = await importarHistoricoParcelas(linhas)
+      setMsgHistorico(`${n} ${n === 1 ? 'parcela guardada' : 'parcelas guardadas'} para sugerir NF, CNPJ e categoria nas próximas parcelas.`)
+      recarregar()
     } catch (e) {
       setAviso((e as Error).message)
     }
@@ -143,7 +178,7 @@ export default function FaturaCartao() {
       const nomeNovo = l.fornecedor?.startsWith(NOVO) ? l.fornecedor.slice(NOVO.length) : null
       return {
         data: l.data, descricao: l.descricao, fornecedor: f?.nome ?? nomeNovo ?? '',
-        cnpj: f?.cnpj ?? (nomeNovo ? (cnpjs[nomeNovo] ?? '').replace(/\D/g, '') : ''), nf: l.nf.trim(),
+        cnpj: f?.cnpj ?? (nomeNovo ? (cnpjs[nomeNovo] ?? '').replace(/\D/g, '') : ''), nf: l.nf.trim() || (f?.usa_recibo ? 'Recibo' : ''),
         categoria: d.categorias.find((c) => c.id === l.categoria)?.nome ?? '',
         van: l.van === TODAS ? 'Todas' : d.vans.find((v) => v.id === l.van)?.nome ?? '', valor: l.valor, cd: l.cd,
       }
@@ -193,7 +228,7 @@ export default function FaturaCartao() {
       baixarPlanilha(arquivoContador(mesFatura), [abaContador(compras.map((c) => {
         const f = d.fornecedores.find((x) => x.id === c.fornecedor_id)
         return {
-          data: c.data, descricao: c.descricao ?? '', fornecedor: f?.nome ?? '', cnpj: f?.cnpj ?? '', nf: c.nf ?? '',
+          data: c.data, descricao: c.descricao ?? '', fornecedor: f?.nome ?? '', cnpj: f?.cnpj ?? '', nf: c.nf ?? (f?.usa_recibo ? 'Recibo' : ''),
           categoria: d.todasCategorias.find((x) => x.id === c.categoria_id)?.nome ?? '',
           van: c.divisao === 'todas' ? 'Todas' : c.rateio.map((r) => d.todasVans.find((v) => v.id === r.van_id)?.nome ?? '').join(', '),
           valor: Math.abs(c.valor), cd: c.valor < 0 ? 'C' : 'D',
@@ -320,6 +355,19 @@ export default function FaturaCartao() {
           </div>
         </section>
       )}
+
+      <section aria-label="Histórico de parcelas" className="flex flex-col gap-2 rounded-xl border border-borda bg-white p-3">
+        <h2 className="font-titulo font-bold text-xl uppercase">Parcelas de antes do sistema</h2>
+        <p className="text-sm text-suave">
+          Suba a planilha antiga do cartão (uma aba por mês, com CNPJ, NF ou observação). As próximas parcelas da mesma compra
+          já vêm com esses dados. Não vira despesa. Subir de novo só atualiza ({d.antigas.length} guardadas).
+        </p>
+        <label className="flex flex-col gap-1 w-fit">
+          <span className="font-semibold">Planilha antiga (.xlsx)</span>
+          <input type="file" accept=".xlsx" className="campo" onChange={(e) => { void subirHistorico(e.target.files?.[0]); e.target.value = '' }} />
+        </label>
+        {msgHistorico && <p role="status" className="font-semibold">{msgHistorico}</p>}
+      </section>
 
       <section aria-label="Faturas importadas" className="flex flex-col gap-2">
         <h2 className="font-titulo font-bold text-xl uppercase">Faturas importadas</h2>

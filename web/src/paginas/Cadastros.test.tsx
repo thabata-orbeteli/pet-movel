@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as dados from '../dados/cadastros'
+import * as contas from '../dados/contasPagar'
 import Cadastros from './Cadastros'
 
 vi.mock('../dados/cadastros')
@@ -212,5 +213,15 @@ describe('Cadastros · retirada do sócio (U27)', () => {
     fireEvent.blur(campo)
     fireEvent.click(screen.getByRole('button', { name: 'Salvar retirada' }))
     await waitFor(() => expect(m.salvarRetiradaConfig).toHaveBeenCalledWith({ retirada_padrao: 4000, pro_labore: 1500 }))
+  })
+
+  it('fornecedor que não emite NF: liga o recibo (Thábata 10/12)', async () => {
+    render(<Cadastros />)
+    await userEvent.click(await screen.findByRole('button', { name: '+ Fornecedor' }))
+    const form = screen.getByRole('form', { name: 'Fornecedor' })
+    fireEvent.change(within(form).getByLabelText('Nome'), { target: { value: 'Zul' } })
+    await userEvent.click(within(form).getByLabelText(/manda recibo/))
+    await userEvent.click(within(form).getByRole('button', { name: 'Salvar' }))
+    await waitFor(() => expect(vi.mocked(contas).criarFornecedor).toHaveBeenCalledWith(expect.objectContaining({ nome: 'Zul', usa_recibo: true })))
   })
 })

@@ -26,6 +26,7 @@ beforeEach(() => {
   m.importarFaturaCartao.mockResolvedValue('fc1')
   m.listarCartoes.mockResolvedValue([{ id: 'k1', nome: 'Cartão da empresa', final: '1111 e 2222', dia_vencimento: 15, ativo: true }])
   m.parcelasAnteriores.mockResolvedValue([])
+  m.listarHistoricoParcelas.mockResolvedValue([])
 })
 
 async function subir() {

@@ -4,7 +4,7 @@ set client_min_messages = warning;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(14);
+select plan(19);
 
 insert into auth.users (id, email) values
   ('a0000000-0000-0000-0000-000000000001', 'admin@teste.local'),
@@ -77,8 +77,29 @@ select importar_fatura_cartao((select mes - interval '1 month' from _v)::date, (
 select is((select cnpj from fornecedor where nome = 'Sem CNPJ'), '22222222000122', 'fornecedor sem CNPJ ganha o digitado');
 select is((select cnpj from fornecedor where nome = 'Com CNPJ'), '11111111000111', 'quem já tem CNPJ não muda por aqui');
 
+-- histórico de parcelas da planilha antiga: só sugestão; subir de novo atualiza, não duplica
+select is(importar_historico_parcelas('[{"data": "2026-09-09", "descricao": "LOJA X 01 DE 04 CIDADE", "cnpj": "25.380.000/0001-00", "nf": " 4521 "},
+  {"data": "2026-09-09", "descricao": "LOJA Y 01 DE 02", "cnpj": "123"}, {"data": "09/09", "descricao": "Z", "nf": "1"}]'::jsonb), 1,
+  'grava só o que tem dado (CNPJ inválido fica de fora; data inválida fica de fora)');
+select is(importar_historico_parcelas('[{"data": "2026-09-09", "descricao": "LOJA X 01 DE 04 CIDADE", "observacao": "Mecânica"}]'::jsonb), 1, 'subir de novo atualiza');
+select is((select cnpj || ' ' || nf || ' ' || observacao from parcela_historico), '25380000000100 4521 Mecânica', 'junta sem perder o que já tinha');
+
+-- Uber e Zul mandam recibo: no relatório do contador, "Recibo" no lugar da NF e sem destaque
+select is((select string_agg(f.nome || ':' || coalesce(c.nome, '-'), ', ' order by f.nome) from fornecedor f
+           left join categoria_gasto c on c.id = f.categoria_id where f.usa_recibo), 'Uber:Transporte, Zul:Estacionamento',
+          'Uber e Zul já vêm com recibo');
+reset role;
+insert into lancamento_financeiro (id, empresa_id, data, mes, categoria_id, descricao, valor, divisao, tipo, pago_em, forma_pagamento, fornecedor_id)
+select '1f000000-0000-0000-0000-000000000009', emp, '2026-11-20', '2026-11-01', cat, 'PG *PARE AZUL', 3, 'todas', 'despesa', '2026-11-20', 'pix',
+       (select id from fornecedor where nome = 'Zul') from _v;
+insert into lancamento_rateio (empresa_id, lancamento_id, van_id, valor)
+select emp, '1f000000-0000-0000-0000-000000000009', (select id from van where nome = 'Van 1'), 3 from _v;
+set local role authenticated;
+select is((select x ->> 'nf' || ' ' || (x ->> 'sem_nf') from jsonb_array_elements(pagamentos_contador('2026-11-01') -> 'linhas') x
+           where x ->> 'descricao' = 'PG *PARE AZUL'), 'Recibo false', 'recibo no lugar da NF, sem destaque');
+
 set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000002","session_id":"e0000000-0000-0000-0000-000000000002"}';
-select is((select count(*)::int from cartao), 0, 'a van não lê os cartões');
+select is((select count(*)::int from cartao) + (select count(*)::int from parcela_historico), 0, 'a van não lê os cartões nem o histórico');
 
 select * from finish();
 rollback;

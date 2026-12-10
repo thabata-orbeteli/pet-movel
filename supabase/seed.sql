@@ -199,6 +199,14 @@ cross join (values
 join public.especie es on es.nome = r.especie and es.empresa_id = e.id;
 
 drop table _e;
+-- Fornecedores que não emitem NF: mandam recibo (Thábata 10/12)
+insert into public.fornecedor (empresa_id, nome, categoria_id, usa_recibo)
+select '00000000-0000-0000-0000-000000000001', x.nome,
+       (select c.id from public.categoria_gasto c where c.empresa_id = '00000000-0000-0000-0000-000000000001' and c.nome = x.cat limit 1), true
+from (values ('Uber', 'Transporte'), ('Zul', 'Estacionamento')) x(nome, cat)
+where not exists (select 1 from public.fornecedor f where f.empresa_id = '00000000-0000-0000-0000-000000000001'
+                  and lower(btrim(f.nome)) = lower(x.nome));
+
 -- Cartão da empresa (pedido da Thábata 10/12: a fatura vence dia 15; o Carlos muda e cadastra outros)
 insert into public.cartao (empresa_id, nome, dia_vencimento, created_at)
 select '00000000-0000-0000-0000-000000000001', 'Cartão da empresa', 15, '2026-11-01'

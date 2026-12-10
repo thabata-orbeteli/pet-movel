@@ -1,7 +1,7 @@
 import { amostraFatura } from '../test/amostraFatura'
 import { describe, expect, it } from 'vitest'
 import { abaContador, baseDescricao, lerData, lerFatura, lerParcela, lerValor, lerXlsx, sugerir, totalFatura,
-  acharParcelaAnterior, vencimentoSugerido } from './faturaCartao'
+  acharParcelaAnterior, lerHistorico, vencimentoSugerido } from './faturaCartao'
 
 const amostra = amostraFatura
 
@@ -92,5 +92,24 @@ describe('colunas opcionais da planilha (Thábata 10/12)', () => {
     ], '2026-11-01')
     expect(l[0]).toMatchObject({ fornecedor: 'Loja X', cnpj: '12.345.678/0001-99', nf: '4521', categoria: 'Mecânica' })
     expect(l[1]).toEqual({ data: '2026-11-06', descricao: 'POSTO', valor: 50, cd: 'D' })
+  })
+})
+
+describe('planilha antiga do cartão (Thábata 10/12)', () => {
+  it('lê as abas por mês e acha a parcela anterior mesmo com a cidade no fim e a forma colada', () => {
+    const h = lerHistorico([
+      { nome: '09.2026', grade: [['Fatura vct 15/09/2026'], [], ['DATA ', 'DESCRIÇÃO', 'VALOR ', 'TIPO', 'CNPJ', 'NF', 'OBSERVAÇÃO '],
+        ['09/08', 'LOJA EXEMPLO PECAS 01 DE 04 CIDADE', 10, 'D', '12.345.678/0001-99', '4521', 'Mecânica'],
+        ['10/08', 'POSTO SEM PARCELA', 10, 'D', null, '1', null],
+        ['11/08', 'OUTRA 01 DE 02', 10, 'D', ' ', ' ', ' ']] },
+      { nome: '04.2026', grade: [['DATA', 'DESCRIÇÃO', 'VALOR', 'TIPO', 'NF'], ['19/03', 'PTDAUTOPECAS1DE5GUARULHOS', 5, 'D', '24064']] },
+    ])
+    expect(h).toEqual([
+      { data: '2026-08-09', descricao: 'LOJA EXEMPLO PECAS 01 DE 04 CIDADE', cnpj: '12345678000199', nf: '4521', observacao: 'Mecânica' },
+      { data: '2026-03-19', descricao: 'PTDAUTOPECAS1DE5GUARULHOS', cnpj: null, nf: '24064', observacao: null },
+    ])
+    expect(acharParcelaAnterior({ data: '2026-08-09', descricao: 'LOJA EXEMPLO PECAS 03 DE 04' }, h)?.nf).toBe('4521')
+    expect(acharParcelaAnterior({ data: '2026-03-19', descricao: 'PTD AUTO PECAS 02 DE 05 GUARULHOS' }, h)?.nf).toBe('24064')
+    expect(acharParcelaAnterior({ data: '2026-08-09', descricao: 'LOJA 03 DE 04' }, h)).toBeNull()
   })
 })

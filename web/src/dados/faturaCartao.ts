@@ -1,5 +1,5 @@
 import { mensagemErro } from '../lib/erros'
-import type { Historico, ParcelaAnterior } from '../lib/faturaCartao'
+import type { Historico, LinhaHistorico, ParcelaAnterior } from '../lib/faturaCartao'
 import { supabase } from '../lib/supabase'
 
 function banco() {
@@ -103,4 +103,15 @@ export async function comprasDaFatura(id: string): Promise<CompraSalva[]> {
         .select('lancamento_id, van_id').in('lancamento_id', l.map((x) => x.id)))
     : []
   return l.map((x) => ({ ...x, valor: Number(x.valor), rateio: rt.filter((r) => r.lancamento_id === x.id) }))
+}
+
+/** Histórico de parcelas da planilha antiga (só para sugerir NF, CNPJ e categoria). */
+export async function listarHistoricoParcelas(): Promise<LinhaHistorico[]> {
+  return ok<LinhaHistorico[]>(await banco().from('parcela_historico').select('data, descricao, cnpj, nf, observacao')
+    .order('data', { ascending: false }).limit(5000))
+}
+
+/** Grava o histórico (mesma data e descrição atualiza); devolve quantas linhas ficaram gravadas. */
+export async function importarHistoricoParcelas(linhas: LinhaHistorico[]): Promise<number> {
+  return ok<number>(await banco().rpc('importar_historico_parcelas', { p_linhas: linhas }))
 }

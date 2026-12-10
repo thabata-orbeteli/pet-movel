@@ -26,6 +26,13 @@ function colunaDe(ref: string): number {
 
 /** Primeira aba do .xlsx como grade de células (texto, número ou vazia). */
 export function lerXlsx(bytes: Uint8Array): CelulaLida[][] {
+  const abas = lerAbas(bytes)
+  if (!abas.length) throw new Error('A planilha não tem nenhuma aba')
+  return abas[0].grade
+}
+
+/** Todas as abas do .xlsx, na ordem do workbook, com o nome de cada uma. */
+export function lerAbas(bytes: Uint8Array): { nome: string; grade: CelulaLida[][] }[] {
   let arquivos: Record<string, Uint8Array>
   try {
     arquivos = unzipSync(bytes)
@@ -39,19 +46,24 @@ export function lerXlsx(bytes: Uint8Array): CelulaLida[][] {
       compartilhados.push(Array.from(si.getElementsByTagNameNS(NS, 't')).map((t) => t.textContent ?? '').join(''))
     }
   }
-  // primeira aba pela ordem do workbook (o nome do arquivo nem sempre é sheet1)
-  let caminho = 'xl/worksheets/sheet1.xml'
+  // abas pela ordem do workbook (o nome do arquivo nem sempre é sheetN)
   const wb = xml(arquivos, 'xl/workbook.xml')
   const rels = xml(arquivos, 'xl/_rels/workbook.xml.rels')
-  const primeira = wb?.getElementsByTagNameNS(NS, 'sheet')[0]
-  const rid = primeira?.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id')
-  if (rid && rels) {
-    const rel = Array.from(rels.getElementsByTagName('Relationship')).find((r) => r.getAttribute('Id') === rid)
-    const alvo = rel?.getAttribute('Target')
-    if (alvo) caminho = alvo.startsWith('/') ? alvo.slice(1) : `xl/${alvo}`
-  }
-  const folha = xml(arquivos, caminho)
-  if (!folha) throw new Error('A planilha não tem nenhuma aba')
+  const folhas = Array.from(wb?.getElementsByTagNameNS(NS, 'sheet') ?? [])
+  const lista = folhas.length
+    ? folhas.map((f, i) => {
+        const rid = f.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id')
+        const rel = rid && rels ? Array.from(rels.getElementsByTagName('Relationship')).find((x) => x.getAttribute('Id') === rid) : null
+        const alvo = rel?.getAttribute('Target')
+        return { nome: f.getAttribute('name') ?? `Aba ${i + 1}`, caminho: alvo ? (alvo.startsWith('/') ? alvo.slice(1) : `xl/${alvo}`) : `xl/worksheets/sheet${i + 1}.xml` }
+      })
+    : [{ nome: 'Aba 1', caminho: 'xl/worksheets/sheet1.xml' }]
+  return lista.map((a) => ({ nome: a.nome, grade: lerFolha(xml(arquivos, a.caminho), compartilhados) }))
+    .filter((a): a is { nome: string; grade: CelulaLida[][] } => a.grade != null)
+}
+
+function lerFolha(folha: Document | null, compartilhados: string[]): CelulaLida[][] | null {
+  if (!folha) return null
   const grade: CelulaLida[][] = []
   for (const row of Array.from(folha.getElementsByTagNameNS(NS, 'row'))) {
     const r = Number(row.getAttribute('r') ?? grade.length + 1) - 1
@@ -118,7 +130,8 @@ export function lerValor(c: CelulaLida): number | null {
 
 /** Parcela na descrição: "2/4", "02 DE 04", "PARC 02/04". */
 export function lerParcela(descricao: string): { numero: number; total: number } | null {
-  const m = descricao.match(/(\d{1,2})\s*(?:\/|\bDE\b)\s*(\d{1,2})(?!\d)(?!\s*\/)/i)
+  // também a forma colada da planilha antiga ("PTDAUTOPECAS2DE6GUARULHOS")
+  const m = descricao.match(/(?<!\d)(\d{1,2})\s*(?:\/|DE)\s*(\d{1,2})(?!\d)(?!\s*\/)/i)
   if (!m) return null
   const numero = Number(m[1])
   const total = Number(m[2])
@@ -203,7 +216,7 @@ export type CategoriaSug = { id: string; nome: string }
 export const PALAVRAS_CHAVE: [RegExp, string][] = [
   [/auto ?pecas|mecanic|oficina|pneu|borrachar|retifica|funilar/, 'Mecânica'],
   [/posto|combust|gasolina|diesel|etanol|ipiranga|shell|petrobras/, 'Combustível'],
-  [/estacion|parking|zona azul|estapar/, 'Estacionamento'],
+  [/estacion|parking|zona azul|estapar|\bzul\b|pare ?azul/, 'Estacionamento'],
   [/detran|multa|licenciamento|ipva/, 'Multas e licenciamento'],
   [/petz|cobasi|petshop|pet shop|tosador|shampoo|veterin/, 'Produtos'],
   [/restaurante|lanchonete|padaria|ifood|lanche|almoco/, 'Alimentação'],
@@ -278,18 +291,75 @@ export type ParcelaAnterior = {
  * descrição sem a parcela e o mesmo número de parcelas, parcela anterior a esta. A mais recente ganha. O valor não
  * entra na comparação (os centavos ficam na primeira parcela).
  */
-export function acharParcelaAnterior(compra: { data: string; descricao: string }, anteriores: ParcelaAnterior[]): ParcelaAnterior | null {
+export function acharParcelaAnterior<T extends { data: string; descricao: string }>(compra: { data: string; descricao: string }, anteriores: T[]): T | null {
   const p = lerParcela(compra.descricao)
   if (!p || p.numero < 2) return null
-  const base = baseDescricao(compra.descricao)
-  let melhor: { a: ParcelaAnterior; n: number } | null = null
+  const k = chaveCompra(compra.descricao)
+  let melhor: { a: T; n: number } | null = null
   for (const a of anteriores) {
     if (a.data !== compra.data) continue
     const q = lerParcela(a.descricao)
-    if (!q || q.total !== p.total || q.numero >= p.numero || baseDescricao(a.descricao) !== base) continue
+    if (!q || q.total !== p.total || q.numero >= p.numero || !mesmaLoja(k, chaveCompra(a.descricao))) continue
     if (!melhor || q.numero > melhor.n) melhor = { a, n: q.numero }
   }
   return melhor?.a ?? null
+}
+
+/** Descrição só com letras, sem a parcela e sem espaços ("PTD AUTO PECAS 02 DE 05 GUARULHOS" → "ptdautopecasguarulhos"). */
+export function chaveCompra(descricao: string): string {
+  return normalizar(descricao).replace(/(?<!\d)\d{1,2}\s*(\/|de)\s*\d{1,2}(?!\d)/g, ' ').replace(/[^a-z]/g, '')
+}
+
+/** Mesma loja: igual, ou uma começa com a outra (o banco às vezes corta a cidade do fim). */
+function mesmaLoja(a: string, b: string): boolean {
+  if (a === b) return a.length > 0
+  const [c, l] = a.length < b.length ? [a, b] : [b, a]
+  return c.length >= 6 && l.startsWith(c)
+}
+
+export type LinhaHistorico = { data: string; descricao: string; cnpj: string | null; nf: string | null; observacao: string | null }
+
+/**
+ * Planilha antiga do cartão, uma aba por fatura (nome "MM.AAAA"): em cada aba, o cabeçalho com DATA e DESCRIÇÃO e as
+ * colunas opcionais CNPJ, NF e OBSERVAÇÃO. Fica só a linha de parcela que tem algum desses dados.
+ */
+export function lerHistorico(abas: { nome: string; grade: CelulaLida[][] }[]): LinhaHistorico[] {
+  const txt = (c: CelulaLida) => (typeof c === 'string' ? normalizar(c).trim() : '')
+  const val = (c: CelulaLida | undefined) => {
+    const v = c == null ? '' : String(c).trim()
+    return v ? v : null
+  }
+  const out: LinhaHistorico[] = []
+  for (const aba of abas) {
+    const m = aba.nome.match(/(\d{1,2})\D+(\d{4})/)
+    const mesFatura = m ? `${m[2]}-${m[1].padStart(2, '0')}-01` : null
+    if (!mesFatura) continue
+    let cab = -1, cData = -1, cDesc = -1, cCnpj = -1, cNf = -1, cObs = -1
+    for (let i = 0; i < Math.min(aba.grade.length, 30) && cab < 0; i++) {
+      const l = aba.grade[i].map(txt)
+      const d = l.findIndex((x) => x === 'data')
+      const s = l.findIndex((x) => x.startsWith('descri'))
+      if (d >= 0 && s >= 0) {
+        cab = i; cData = d; cDesc = s
+        cCnpj = l.findIndex((x) => x.startsWith('cnpj'))
+        cNf = l.findIndex((x) => x === 'nf' || x === 'nota fiscal')
+        cObs = l.findIndex((x) => x.startsWith('observa'))
+      }
+    }
+    if (cab < 0) continue
+    for (const l of aba.grade.slice(cab + 1)) {
+      const descricao = val(l[cDesc])
+      const data = lerData(l[cData] ?? null, mesFatura)
+      if (!descricao || !data || !lerParcela(descricao)) continue
+      const cnpj = cCnpj >= 0 ? (val(l[cCnpj]) ?? '').replace(/\D/g, '') : ''
+      const linha = {
+        data, descricao: descricao.slice(0, 300), cnpj: cnpj.length === 11 || cnpj.length === 14 ? cnpj : null,
+        nf: cNf >= 0 ? val(l[cNf])?.slice(0, 60) ?? null : null, observacao: cObs >= 0 ? val(l[cObs])?.slice(0, 200) ?? null : null,
+      }
+      if (linha.cnpj || linha.nf || linha.observacao) out.push(linha)
+    }
+  }
+  return out
 }
 
 /** Vencimento sugerido: o dia do cartão no mês da fatura (mês curto: o último dia). */
