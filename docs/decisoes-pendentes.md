@@ -4,9 +4,17 @@ Cada decisão tomada sem você vem para cá. Nível **A** (estrutural ou bloquea
 
 Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. A próxima sessão aplica.
 
-Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-154.
+Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-155.
 
 ## Nível A
+
+## D-155 · A · 2026-12-10 · U30 Giro num dia escolhido (venda da empresa)
+Dúvida: para a venda, a Thábata quer o giro no dia exato (pedido de 10/12). No meio do mês a fatura do mês ainda não existe e o saldo da conta não está gravado.
+Escolhi: (1) o saldo da conta do dia é digitado na hora e não fica gravado (é uma conta de consulta). (2) A receber = faturas dos meses anteriores + serviços finalizados no mês até o dia (pelo valor de cada serviço, com ou sem fatura) + ajustes lançados até o dia − pagamentos até o dia; serviço sem preço entra como 0 e é avisado. (3) Contas pela data da despesa até o dia (não pelo mês de referência), não pagas até o dia. (4) Cartão: só as faturas já importadas até o mês do dia; compra ainda não importada não entra (avisado). (5) Prestadores, multas, reservas e caixa das vans como no fim do mês, cortados no dia. (6) Só hoje ou dias que já passaram.
+Alternativa: (1) gravar o saldo de cada dia consultado; (3) contar todas as despesas do mês do dia, mesmo as lançadas depois.
+Se estiver errado: só leitura; trocar = mudar `public.giro_no_dia` numa migration nova.
+Arquivos: supabase/migrations/20261210000132_giro_no_dia.sql, web/src/componentes/GiroNoDia.tsx
+Situação: aguardando Thábata
 
 ## D-154 · A · 2026-12-10 · U30 Giro da empresa (dinheiro)
 Dúvida: o pedido diz "foto do fim do mês", mas não diz como tratar o que foi pago depois do último dia, o cliente que pagou a mais, a semana de prestador que vira o mês, nem quais semanas olhar.

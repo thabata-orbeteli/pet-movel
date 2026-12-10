@@ -42,3 +42,16 @@ export async function definirSaldoConta(mes: string, saldo: number | null): Prom
   if (error) throw new Error(mensagemErro(error))
   return data as GiroEmpresa
 }
+
+export interface GiroNoDia extends Omit<FotoGiro, 'mes' | 'atendimentos_sem_fatura'> {
+  data: string
+  /** serviços finalizados no mês do dia sem preço (entram como 0) */
+  servicos_sem_preco: number
+}
+
+/** Giro num dia escolhido (ex.: dia da venda); o saldo da conta é digitado na hora e não fica gravado. */
+export async function carregarGiroNoDia(data: string, saldo: number | null): Promise<GiroNoDia> {
+  const { data: r, error } = await banco().rpc('giro_no_dia', { p_data: data, p_saldo: saldo })
+  if (error) throw new Error(mensagemErro(error))
+  return r as GiroNoDia
+}

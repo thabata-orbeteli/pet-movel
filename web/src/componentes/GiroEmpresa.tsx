@@ -1,5 +1,6 @@
 import { Link } from 'react-router'
 import { useCarregar } from './Carregavel'
+import GiroNoDia from './GiroNoDia'
 import SaldoConta from './SaldoConta'
 import { carregarGiro, type GiroEmpresa as Giro } from '../dados/giro'
 import { rotuloMes } from '../lib/fechamento'
@@ -78,6 +79,7 @@ export default function GiroEmpresa({ mes }: { mes: string }) {
           </p>
         </>
       )}
+      <GiroNoDia />
     </section>
   )
 }

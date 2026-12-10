@@ -4,7 +4,7 @@ set client_min_messages = warning;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(13);
+select plan(17);
 
 insert into auth.users (id, email) values
   ('a0000000-0000-0000-0000-000000000001', 'admin@teste.local'),
@@ -81,6 +81,17 @@ select emp, 'ee000000-0000-0000-0000-000000000001', t, v, m::date, d::date, case
 from _v, (values ('guardado', 50, '2026-11-01', '2026-11-01'), ('guardado', 50, '2026-12-01', '2026-12-01'),
                  ('usado', 30, '2026-12-01', '2026-12-20'), ('guardado', 50, '2027-01-01', '2027-01-01')) x(t, v, m, d);
 
+-- Giro num dia: Ana teve um banho finalizado em 10/12 (70), ainda sem fatura
+insert into pet (id, empresa_id, cliente_id, nome, especie_id, porte)
+select 'be000000-0000-0000-0000-000000000001', emp, 'c1000000-0000-0000-0000-000000000001', 'Rex', (select id from especie where nome = 'Cão' and empresa_id = emp), 'P' from _v;
+insert into atendimento (id, empresa_id, data, van_id, cliente_id, ordem, situacao, origem, hora_finalizado)
+select 'a1000000-0000-0000-0000-000000000001', emp, '2026-12-10', van1, 'c1000000-0000-0000-0000-000000000001', 1, 'finalizado', 'manual',
+       '2026-12-10 11:00-03' from _v;
+insert into atendimento_item (id, empresa_id, atendimento_id, pet_id, servico_id)
+select 'a2000000-0000-0000-0000-000000000001', emp, 'a1000000-0000-0000-0000-000000000001', 'be000000-0000-0000-0000-000000000001',
+       (select id from servico where nome = 'Banho' and empresa_id = emp) from _v;
+insert into atendimento_item_valor (empresa_id, atendimento_item_id, valor) select emp, 'a2000000-0000-0000-0000-000000000001', 70 from _v;
+
 -- saldo de novembro digitado direto (dezembro vai pela função)
 insert into saldo_conta (empresa_id, mes, saldo) select emp, '2026-11-01', 500 from _v;
 
@@ -107,6 +118,16 @@ select is((select (r -> 'anterior' ->> 'a_receber')::numeric || ' ' || (r -> 'an
 select is((select (r ->> 'variacao')::numeric from _r), 480.00, 'a empresa cresceu 480');
 select is((select (r -> 'atual' ->> 'atendimentos_sem_fatura')::int from _r), 0, 'sem atendimento fora de fatura');
 
+-- giro no dia 20/12 (dia da venda), saldo 1000 digitado na hora
+create temporary table _d as select giro_no_dia('2026-12-20', 1000, '2026-12-31') as r;
+select is((select (r ->> 'a_receber')::numeric || ' ' || (r ->> 'caixa_vans')::numeric from _d), '70.00 40.00',
+          'no dia 20/12: Ana deve o banho de 10/12 (sem fatura); caixa = o da Van 1 de 29/11');
+select is((select r -> 'a_pagar' from _d),
+          '{"contas": 150, "cartao": 300, "prestadores": 0, "multas": 50, "credito_clientes": 160, "reservas": 170, "total": 830}'::jsonb,
+          'no dia 20/12: Bia e Caio com crédito (o estorno foi depois), multa de 30/11 já paga, reserva já usada');
+select is((select (r ->> 'giro')::numeric from _d), 280.00, 'giro no dia = 1000 + 40 + 70 − 830');
+
+select throws_ok($$select giro_no_dia('2026-12-21', 1, '2026-12-20')$$, '22023', 'Escolha hoje ou um dia que já passou', 'dia futuro: recusa');
 select throws_ok($$select definir_saldo_conta((date_trunc('month', now() at time zone 'America/Sao_Paulo') + interval '1 month')::date, 1)$$,
                  '22023', 'Esse mês ainda não começou', 'mês que não começou: recusa');
 
