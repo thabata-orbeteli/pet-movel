@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { agruparContas, formatarDocumento, lerDocumento, somarDias, totalDoMes } from './contasPagar'
+import { agruparContas, formatarDocumento, lerDocumento, somarDias, lerFornecedores, totalDoMes } from './contasPagar'
 
 describe('contas a pagar', () => {
   const c = (id: string, vencimento: string, valor = 10) => ({ id, vencimento, valor })
@@ -25,5 +25,25 @@ describe('contas a pagar', () => {
     expect(lerDocumento('123')).toHaveProperty('erro')
     expect(formatarDocumento('12345678000199')).toBe('12.345.678/0001-99')
     expect(formatarDocumento('12345678901')).toBe('123.456.789-01')
+  })
+})
+
+describe('fornecedores por planilha (D-159)', () => {
+  it('lê Nome, CNPJ, Categoria e Recibo; pula vazio e repetido', () => {
+    const grade = [
+      ['Fornecedores para revisar', null, null],
+      ['Nome', 'CNPJ', 'Categoria', 'Recibo', 'Conferir'],
+      ['Oficina  Exemplo', '12.345.678/0001-99', 'Mecânica', null, 'ok'],
+      [null, '1', null],
+      ['Zul Exemplo', null, 'Estacionamento', 'sim'],
+      ['oficina exemplo', '1', null],
+    ]
+    expect(lerFornecedores(grade)).toEqual([
+      { nome: 'Oficina Exemplo', cnpj: '12.345.678/0001-99', categoria: 'Mecânica', recibo: false },
+      { nome: 'Zul Exemplo', cnpj: null, categoria: 'Estacionamento', recibo: true },
+    ])
+  })
+  it('sem cabeçalho Nome avisa', () => {
+    expect(() => lerFornecedores([['Data', 'Valor']])).toThrow('Não achei o cabeçalho Nome')
   })
 })

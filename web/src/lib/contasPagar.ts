@@ -51,3 +51,35 @@ export function formatarDocumento(n: string | null): string {
   if (n.length === 11) return `${n.slice(0, 3)}.${n.slice(3, 6)}.${n.slice(6, 9)}-${n.slice(9)}`
   return n
 }
+
+// ---------------------------------------------------------------- fornecedores por planilha (D-159)
+export type FornecedorPlanilha = { nome: string; cnpj: string | null; categoria: string | null; recibo: boolean }
+type Celula = string | number | null
+
+/**
+ * Planilha de fornecedores: cabeçalho com Nome (ou Fornecedor) e, opcionais, CNPJ, Categoria e Recibo ("sim").
+ * Linha sem nome é pulada; mesmo nome repetido fica só a primeira.
+ */
+export function lerFornecedores(grade: Celula[][]): FornecedorPlanilha[] {
+  const txt = (c: Celula) => (typeof c === 'string' ? c.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim() : '')
+  for (let r = 0; r < Math.min(grade.length, 30); r++) {
+    const l = grade[r].map(txt)
+    const cNome = l.findIndex((x) => x === 'nome' || x === 'fornecedor' || x === 'razao social')
+    if (cNome < 0) continue
+    const cCnpj = l.findIndex((x) => x.startsWith('cnpj') || x === 'cpf/cnpj')
+    const cCat = l.findIndex((x) => x.startsWith('categoria'))
+    const cRec = l.findIndex((x) => x.startsWith('recibo'))
+    const vistos = new Set<string>()
+    const out: FornecedorPlanilha[] = []
+    for (const linha of grade.slice(r + 1)) {
+      const cel = (c: number) => (c >= 0 && linha[c] != null ? String(linha[c]).trim() : '')
+      const nome = cel(cNome).replace(/\s+/g, ' ').slice(0, 120)
+      if (!nome || vistos.has(nome.toLowerCase())) continue
+      vistos.add(nome.toLowerCase())
+      out.push({ nome, cnpj: cel(cCnpj) || null, categoria: cel(cCat) || null, recibo: /^(s|sim|x|recibo)$/i.test(cel(cRec)) })
+    }
+    if (!out.length) throw new Error('A planilha não tem fornecedores')
+    return out
+  }
+  throw new Error('Não achei o cabeçalho Nome (ou Fornecedor) na primeira aba')
+}

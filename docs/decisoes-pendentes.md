@@ -4,7 +4,7 @@ Cada decisão tomada sem você vem para cá. Nível **A** (estrutural ou bloquea
 
 Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. A próxima sessão aplica.
 
-Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-158.
+Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-159.
 
 ## Nível A
 
@@ -49,6 +49,14 @@ Arquivos: supabase/migrations/20261209000121_contas_a_pagar.sql
 Situação: aprovada (Thábata 09/12: ainda não há despesa real lançada, então não muda nada)
 
 ## Nível B
+
+## D-159 · B · 2026-12-10 · Fornecedores por planilha
+Dúvida: a Thábata pediu (10/12) que os fornecedores com CNPJ achados na planilha do cartão entrem na lista de Fornecedores, com CNPJ e categoria, para ela revisar. Os dados reais não podem ir para o repositório (seed), então precisam entrar pelo app.
+Escolhi: em Cadastros › Fornecedores, "Subir planilha (Nome, CNPJ, Categoria)", com a coluna opcional Recibo. Fornecedor novo é cadastrado. Se já existe um com o mesmo nome (sem diferença de maiúsculas) ou o mesmo CNPJ, só completa CNPJ e categoria que estejam vazios e liga o recibo. O que já está preenchido não muda (correção é no cadastro). Categoria que não existe recusa a planilha inteira, dizendo qual. A lista para revisar foi entregue fora do repositório (Fornecedores_para_revisar.xlsx).
+Alternativa: cadastrar um por um na tela.
+Se estiver errado: editar ou desativar o fornecedor no cadastro.
+Arquivos: supabase/migrations/20261210000138_importar_fornecedores.sql, web/src/componentes/CadastrosContas.tsx, web/src/lib/contasPagar.ts
+Situação: aguardando Thábata
 
 ## D-158 · B · 2026-12-10 · Van de cada compra do cartão (valor por van)
 Dúvida: a Thábata disse (10/12) que nem toda compra do cartão é para todas as vans: a parcela seguinte deve vir com a van da anterior e a compra nova deve ficar em aberto para ela dizer (para o contador não importa, para o sistema sim). Na planilha dela há compras divididas em valores diferentes entre duas vans (ex.: R$ 338,00 na Van 2 e R$ 127,50 na Van 3).

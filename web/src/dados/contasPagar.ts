@@ -1,4 +1,4 @@
-import type { FormaPagamento } from '../lib/contasPagar'
+import type { FormaPagamento, FornecedorPlanilha } from '../lib/contasPagar'
 import { mensagemErro } from '../lib/erros'
 import { supabase } from '../lib/supabase'
 
@@ -25,6 +25,11 @@ export async function criarFornecedor(f: FornecedorForm): Promise<string> {
 }
 export const editarFornecedor = async (id: string, f: Partial<FornecedorForm> & { ativo?: boolean }) =>
   void ok(await banco().from('fornecedor').update(f).eq('id', id))
+
+/** Cria os fornecedores novos e completa CNPJ e categoria vazios dos que já existem (D-159). */
+export async function importarFornecedores(linhas: FornecedorPlanilha[]): Promise<{ novos: number; atualizados: number; iguais: number }> {
+  return ok(await banco().rpc('importar_fornecedores', { p_linhas: linhas }))
+}
 
 export type DivisaoFixa = 'todas' | 'uma' | 'duas'
 export type ContaFixa = {

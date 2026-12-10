@@ -6,10 +6,11 @@ import { useCarregar } from './Carregavel'
 import ListaBusca from './ListaBusca'
 import * as cad from '../dados/cadastros'
 import {
-  criarContaFixa, criarFornecedor, editarContaFixa, editarFornecedor, listarContasFixas, listarFornecedores,
+  criarContaFixa, criarFornecedor, editarContaFixa, editarFornecedor, importarFornecedores, listarContasFixas, listarFornecedores,
   type ContaFixa, type ContaFixaForm, type DivisaoFixa, type Fornecedor,
 } from '../dados/contasPagar'
-import { formatarDocumento, lerDocumento } from '../lib/contasPagar'
+import { formatarDocumento, lerDocumento, lerFornecedores } from '../lib/contasPagar'
+import { lerXlsx } from '../lib/faturaCartao'
 import { formatarReais } from '../lib/formatos'
 
 const caixa = 'bg-white rounded-2xl border border-borda p-4 flex flex-col gap-3'
@@ -42,6 +43,23 @@ export function SecaoFornecedores() {
   const { erro, setErro, rodar } = useAcao(recarregar)
   const [form, setForm] = useState<{ id: string | null; nome: string; cnpj: string; categoria: string | null; recibo: boolean } | null>(null)
   const nomeCat = new Map((dados?.categorias ?? []).map((c) => [c.id, c.nome]))
+  const [msgPlanilha, setMsgPlanilha] = useState<string | null>(null)
+
+  async function subirPlanilha(arquivo: File | undefined) {
+    setMsgPlanilha(null)
+    if (!arquivo) return
+    let linhas
+    try {
+      linhas = lerFornecedores(lerXlsx(new Uint8Array(await arquivo.arrayBuffer())))
+    } catch (e) {
+      setErro((e as Error).message)
+      return
+    }
+    await rodar(async () => {
+      const r = await importarFornecedores(linhas)
+      setMsgPlanilha(`${r.novos} novos, ${r.atualizados} completados, ${r.iguais} já estavam iguais.`)
+    })
+  }
 
   async function salvar(e: FormEvent) {
     e.preventDefault()
@@ -81,8 +99,17 @@ export function SecaoFornecedores() {
           </div>
         </form>
       ) : (
-        <div><Botao onClick={() => setForm({ id: null, nome: '', cnpj: '', categoria: null, recibo: false })}>+ Fornecedor</Botao></div>
+        <div className="flex flex-wrap items-end gap-3">
+          <Botao onClick={() => setForm({ id: null, nome: '', cnpj: '', categoria: null, recibo: false })}>+ Fornecedor</Botao>
+          <label className="flex flex-col gap-1">
+            <span className="font-semibold">Subir planilha (Nome, CNPJ, Categoria)</span>
+            <input type="file" accept=".xlsx" className="campo" onChange={(e) => { void subirPlanilha(e.target.files?.[0]); e.target.value = '' }} />
+          </label>
+        </div>
       )}
+      {msgPlanilha && <p role="status" className="font-semibold">{msgPlanilha}</p>}
+      {!form && <p className="text-sm text-suave">Na planilha, fornecedor com o mesmo nome ou CNPJ de um cadastrado só completa CNPJ e
+        categoria que estejam vazios; o que já está preenchido não muda.</p>}
       {!form && erro && <p role="alert" className="text-red-700 font-semibold">{erro}</p>}
       <ul className="flex flex-col divide-y">
         {(dados?.fornecedores ?? []).map((f: Fornecedor) => (
