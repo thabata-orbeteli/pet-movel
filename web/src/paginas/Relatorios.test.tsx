@@ -83,6 +83,15 @@ beforeEach(() => {
   vi.resetAllMocks()
   vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-03T15:00:00Z') })
   d.carregarRelatorios.mockResolvedValue(cheio())
+  d.carregarPagamentosContador.mockResolvedValue({
+    mes: '2026-12-01', total: 150,
+    linhas: [
+      { data: '2026-12-05', origem: 'despesa', fornecedor: 'Posto Bom', cnpj: '12345678000190', descricao: 'Combustível', categoria: 'Combustível',
+        forma: 'pix', valor: 100, nf: '123', valor_nf: null, sem_nf: false },
+      { data: '2026-12-10', origem: 'despesa', fornecedor: null, cnpj: null, descricao: 'Contador', categoria: 'Contador',
+        forma: 'boleto', valor: 50, nf: null, valor_nf: null, sem_nf: true },
+    ],
+  })
 })
 afterEach(() => { vi.useRealTimers() })
 
@@ -218,6 +227,20 @@ describe('tela Relatórios (T77)', () => {
     const t = within(await screen.findByRole('table', { name: 'Resultado por van' }))
     expect(t.getByRole('columnheader', { name: 'Fica na empresa' })).toBeInTheDocument()
     expect(t.getByRole('row', { name: /^Van 1/ })).toHaveTextContent(/R\$\s50,00.*R\$\s30,00$/)
+  })
+
+  it('pagamentos para o contador: CNPJ formatado, linha sem NF destacada e planilha (U28)', async () => {
+    const u = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+    abrir()
+    const t = within(await screen.findByRole('table', { name: 'Pagamentos para o contador' }))
+    expect(t.getByRole('row', { name: /Posto Bom/ })).toHaveTextContent('12.345.678/0001-90')
+    expect(t.getByRole('row', { name: /Contador/ })).toHaveTextContent('sem NF')
+    expect(screen.getByText('1 pagamento sem NF (destacados em amarelo).')).toBeInTheDocument()
+    await u.click(screen.getByRole('button', { name: 'Baixar planilha: Relatório Pagamentos para o contador' }))
+    const [arquivo, abas] = vi.mocked(planilha.baixarPlanilha).mock.calls[0]
+    expect(arquivo).toBe('Relatório Pagamentos para o contador dezembro de 2026.xlsx')
+    expect(abas[0].linhas[1]).toEqual(['10/12/2026', '', '', 'Contador', 'Contador', 'Boleto', { reais: 50 }, '', null, 'SEM NF'])
+    expect(abas[0].linhas.at(-1)?.[6]).toEqual({ reais: 150 })
   })
 
   it('fluxo de caixa do mês com os números do banco e a planilha (R74)', async () => {

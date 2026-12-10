@@ -8,7 +8,6 @@ Regras já escritas em `docs/requisitos.md` (Financeiro → "Contas a pagar, car
 
 | ID | Status | Depende de | Modelo | Tarefa | Pronto quando |
 | --- | --- | --- | --- | --- | --- |
-| U28 | em andamento 2026-12-09 22:37 | U23 | Sonnet | **Pagamentos do mês para o contador:** relatório e .xlsx por data de pagamento (data, fornecedor, CNPJ, descrição, categoria, forma, valor, NF), com fatura do cartão e prestadores pagos; linha sem NF destacada. | Exportação abre e soma; testes passam |
 | U29 | pendente | U25, U23 | Opus | **Previsão do próximo mês:** faturamento esperado pela agenda projetada × preço vigente, contra a meta do próximo mês, e contas a pagar já conhecidas (fixas e fatura). | Caso de teste confere; testes passam |
 | U30 | bloqueada: começar em janeiro, depois de um mês de lançamentos reais (Thábata 09/12) | U23, U27 | Opus | **Giro da empresa:** saldo da conta digitado no fechamento + a receber − a pagar (contas e fatura não pagas, semanas em aberto, multas em aberto); variação contra o mês anterior. | — |
 

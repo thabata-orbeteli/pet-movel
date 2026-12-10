@@ -4,7 +4,7 @@ Cada decisão tomada sem você vem para cá. Nível **A** (estrutural ou bloquea
 
 Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. A próxima sessão aplica.
 
-Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-150.
+Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-151.
 
 ## Nível A
 
@@ -25,6 +25,14 @@ Arquivos: supabase/migrations/20261209000121_contas_a_pagar.sql
 Situação: aprovada (Thábata 09/12: ainda não há despesa real lançada, então não muda nada)
 
 ## Nível B
+
+## D-151 · B · 2026-12-10 · U28 Pagamentos do mês para o contador
+Dúvida: detalhes não ditos do relatório.
+Escolhi: (1) a fatura do cartão entra compra por compra (com fornecedor, CNPJ e NF de cada uma), na data em que a fatura foi paga, com a forma "cartão (fatura MM/AAAA)"; a soma = o valor pago. (2) Entram também os gastos do caixa das vans (forma dinheiro, sem NF) e os vales dos prestadores, porque também são dinheiro que saiu. (3) Prestador: uma linha por semana paga (pela data do "Pago"); a coluna NF mostra o valor da NF do mês da pessoa (o mesmo do relatório "NF do mês"), na primeira linha dela. (4) Destaque "sem NF" só em despesa, compra do cartão e gasto do caixa; prestador e vale não. (5) A retirada do sócio não entra. (6) Fica na aba Mês de Relatórios, depois do Fluxo de caixa.
+Alternativa: (1) uma linha só com o total da fatura; (2) só despesas, fatura e prestadores; (5) incluir a retirada (pró-labore e distribuição).
+Se estiver errado: uma parte do `pagamentos_contador` (migration nova) e a tela.
+Arquivos: supabase/migrations/20261210000128_pagamentos_contador.sql, web/src/paginas/Relatorios.tsx
+Situação: aguardando Thábata
 
 ## D-149 · B · 2026-12-10 · Histórico com período e retirada no Resultado por van (resposta da Thábata à D-148)
 Dúvida: a Thábata aprovou o Capital Pet só dos meses confirmados (10/12), quer um fechamento real por van (entrada − despesa = quanto sobra para o Carlos) e perguntou se dá para escolher os meses do histórico.

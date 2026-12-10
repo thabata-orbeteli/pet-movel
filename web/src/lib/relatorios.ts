@@ -1,7 +1,7 @@
 /** Contas da tela Relatórios (T77). */
 import { primeiroNome } from './cobranca'
 import { formatarReais } from './formatos'
-import type { FluxoCaixa, LinhaNf, LinhaPrestador, NfMes, Relatorios } from '../dados/relatorios'
+import type { FluxoCaixa, LinhaNf, LinhaPrestador, NfMes, PagamentosContador, Relatorios } from '../dados/relatorios'
 import type { Aba } from './planilha'
 
 export type Variacao = { texto: string; sinal: 1 | 0 | -1 }
@@ -196,5 +196,31 @@ export function abasNf(n: NfMes): Aba[] {
     colunas: ['Prestador', 'Semana', 'Comissões', 'Extra', 'Correções', 'Ajuste à mão', 'Total da NF', 'Semanas pagas'],
     linhas: n.pessoas.map((p) => [p.nome, { reais: p.semana }, { reais: p.comissoes }, { reais: p.extra }, { reais: p.correcoes },
       { reais: p.ajuste }, { reais: p.total }, p.semanas_pagas.length]),
+  }]
+}
+
+const FORMAS: Record<string, string> = { pix: 'Pix', boleto: 'Boleto', cartao: 'Cartão', debito: 'Débito', dinheiro: 'Dinheiro' }
+/** "pix" → "Pix"; textos montados no banco (ex.: "cartão (fatura 11/2026)") ficam como estão. */
+export function rotuloForma(f: string | null): string {
+  return f ? FORMAS[f] ?? f : ''
+}
+
+/** "12345678000190" → "12.345.678/0001-90"; CPF (11 dígitos) → "123.456.789-01". */
+export function formatarCnpj(c: string | null): string {
+  if (!c) return ''
+  if (c.length === 14) return c.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5')
+  if (c.length === 11) return c.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, '$1.$2.$3-$4')
+  return c
+}
+
+export function abasPagamentos(p: PagamentosContador): Aba[] {
+  return [{
+    nome: 'Pagamentos do mês',
+    colunas: ['Data', 'Fornecedor', 'CNPJ', 'Descrição', 'Categoria', 'Forma', 'Valor', 'NF', 'Valor da NF do prestador', 'Sem NF'],
+    linhas: [
+      ...p.linhas.map((l) => [dataBr(l.data), l.fornecedor ?? '', formatarCnpj(l.cnpj), l.descricao ?? '', l.categoria ?? '',
+        rotuloForma(l.forma), r$(l.valor), l.nf ?? '', r$(l.valor_nf), l.sem_nf ? 'SEM NF' : '']),
+      ['Total', '', '', '', '', '', r$(p.total), '', '', ''],
+    ],
   }]
 }

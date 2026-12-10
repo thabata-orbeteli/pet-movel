@@ -5,12 +5,12 @@ import IndicadoresPrevisao from '../componentes/IndicadoresPrevisao'
 import MetaDoMes from '../componentes/MetaDoMes'
 import RetiradaSocio from '../componentes/RetiradaSocio'
 import { useCarregar } from '../componentes/Carregavel'
-import { carregarRelatorios, type LinhaResultado, type NumerosMes, type Relatorios as Dados } from '../dados/relatorios'
+import { carregarPagamentosContador, carregarRelatorios, type LinhaResultado, type NumerosMes, type Relatorios as Dados } from '../dados/relatorios'
 import { inicioMes, rotuloMes, somarMeses } from '../lib/fechamento'
 import { formatarReais } from '../lib/formatos'
 import type { Aba } from '../lib/planilha'
 import {
-  abasClientes, abasFluxo, abasNf, abasNumeros, linhasFluxo, abasPrestadores, abasProcedimentos, abasDuplas, nomeDupla, abasMultas, dataBr, dataHoraMulta, SITUACAO_MULTA, abasResultado, minutos, ordenarPrestadores, textoNf, variacao,
+  abasClientes, abasFluxo, abasPagamentos, formatarCnpj, rotuloForma, abasNf, abasNumeros, linhasFluxo, abasPrestadores, abasProcedimentos, abasDuplas, nomeDupla, abasMultas, dataBr, dataHoraMulta, SITUACAO_MULTA, abasResultado, minutos, ordenarPrestadores, textoNf, variacao,
   type ColunaPrestador,
 } from '../lib/relatorios'
 import { somarDiasData as somarDias } from '../lib/pontoAdmin'
@@ -185,6 +185,61 @@ function Resultado({ r, ret }: { r: Dados['resultado']; ret?: Dados['retirada'] 
         {c ? ' Com a retirada do mês confirmada (Previsão), ela aparece dividida pelas vans de acordo com o resultado de cada uma (van com resultado zero ou negativo não paga parte); "Fica na empresa" = resultado − retirada (Capital Pet).' : ' Quando a retirada do mês for confirmada (aba Previsão), aparecem a parte de cada van e o que fica na empresa.'}
       </p>
     </>
+  )
+}
+
+/** Pagamentos do mês para o contador (U28): carrega sozinho, para não atrasar os outros relatórios. */
+function Pagamentos({ mes }: { mes: string }) {
+  const { dados, erro } = useCarregar(() => carregarPagamentosContador(mes), mes)
+  const p = dados?.mes === mes ? dados : null
+  const semNf = p?.linhas.filter((l) => l.sem_nf).length ?? 0
+  return (
+    <Secao titulo="Pagamentos para o contador" planilha={p ? { mes: rotuloMes(mes), abas: () => abasPagamentos(p) } : undefined}>
+      {erro && <p role="alert" className="text-erro font-semibold">{erro}</p>}
+      {!p && !erro && <p>Carregando…</p>}
+      {p && p.linhas.length === 0 && <p className="text-suave">Nenhum pagamento neste mês.</p>}
+      {p && p.linhas.length > 0 && (
+        <>
+          {semNf > 0 && <p className="font-semibold">{semNf} {semNf === 1 ? 'pagamento sem NF' : 'pagamentos sem NF'} (destacados em amarelo).</p>}
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm" aria-label="Pagamentos para o contador">
+              <thead>
+                <tr className="text-left border-b border-borda">
+                  {['Data', 'Fornecedor', 'CNPJ', 'Descrição', 'Categoria', 'Forma', 'Valor', 'NF'].map((c) => (
+                    <th key={c} className={`py-2 pr-3 whitespace-nowrap ${c === 'Valor' ? 'text-right' : ''}`}>{c}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {p.linhas.map((l, i) => (
+                  <tr key={i} className={`border-b border-borda ${l.sem_nf ? 'bg-amarelo/30' : ''}`}>
+                    <td className="py-2 pr-3 whitespace-nowrap">{dataBr(l.data)}</td>
+                    <td className="py-2 pr-3">{l.fornecedor ?? '—'}</td>
+                    <td className="py-2 pr-3 whitespace-nowrap">{formatarCnpj(l.cnpj)}</td>
+                    <td className="py-2 pr-3">{l.descricao}</td>
+                    <td className="py-2 pr-3">{l.categoria}</td>
+                    <td className="py-2 pr-3">{rotuloForma(l.forma)}</td>
+                    <td className="py-2 pr-3 text-right whitespace-nowrap">{formatarReais(l.valor)}</td>
+                    <td className="py-2 pr-3 whitespace-nowrap">
+                      {l.sem_nf ? <strong>sem NF</strong> : l.nf ?? (l.valor_nf != null ? `NF do mês: ${formatarReais(l.valor_nf)}` : '')}
+                    </td>
+                  </tr>
+                ))}
+                <tr className="font-bold">
+                  <th scope="row" colSpan={6} className="py-2 pr-3 text-left">Total pago no mês</th>
+                  <td className="py-2 pr-3 text-right whitespace-nowrap">{formatarReais(p.total)}</td>
+                  <td />
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </>
+      )}
+      <p className="text-sm text-suave">
+        Tudo o que foi pago no mês, pela data do pagamento: despesas, compras da fatura do cartão (na data em que a fatura
+        foi paga), gastos do caixa das vans, semanas de prestadores pagas e vales. Prestador mostra o valor da NF do mês.
+      </p>
+    </Secao>
   )
 }
 
@@ -482,6 +537,7 @@ export default function Relatorios() {
           <Secao titulo="Fluxo de caixa" planilha={{ mes: rotuloMes(mes), abas: () => abasFluxo(atual.fluxo) }}>
             <Fluxo f={atual.fluxo} />
           </Secao>
+          <Pagamentos mes={mes} />
           <Secao titulo="Prestadores" planilha={{ mes: rotuloMes(mes), abas: () => abasPrestadores(atual.prestadores) }}>
             <Prestadores linhas={atual.prestadores} />
           </Secao>

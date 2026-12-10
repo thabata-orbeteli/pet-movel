@@ -204,3 +204,23 @@ export async function carregarRelatorios(mes: string): Promise<Relatorios> {
     retirada: ok(rt) as RetiradaResumo,
   }
 }
+
+/** Pagamentos do mês para o contador (U28): tudo que foi pago no mês, pela data do pagamento. */
+export type LinhaPagamento = {
+  data: string
+  origem: 'despesa' | 'cartao' | 'caixa' | 'prestador' | 'vale'
+  fornecedor: string | null
+  cnpj: string | null
+  descricao: string | null
+  categoria: string | null
+  forma: string | null
+  valor: number
+  nf: string | null
+  valor_nf: number | null
+  sem_nf: boolean
+}
+export type PagamentosContador = { mes: string; linhas: LinhaPagamento[]; total: number }
+
+export async function carregarPagamentosContador(mes: string): Promise<PagamentosContador> {
+  return ok(await banco().rpc('pagamentos_contador', { p_mes: mes })) as PagamentosContador
+}
