@@ -3,15 +3,19 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import Botao from '../componentes/Botao'
+import CartoesEmpresa from '../componentes/CartoesEmpresa'
 import { useCarregar } from '../componentes/Carregavel'
 import ListaBusca, { type Opcao } from '../componentes/ListaBusca'
 import { listarCategoriasGasto, listarVans } from '../dados/cadastros'
 import { listarFornecedores } from '../dados/contasPagar'
 import {
-  apagarFaturaCartao, comprasDaFatura, historicoDespesas, importarFaturaCartao, listarFaturasCartao, type LinhaEnvio,
+  apagarFaturaCartao, comprasDaFatura, historicoDespesas, importarFaturaCartao, listarCartoes, listarFaturasCartao,
+  parcelasAnteriores, type LinhaEnvio,
 } from '../dados/faturaCartao'
 import { inicioMes, rotuloMes } from '../lib/fechamento'
-import { abaContador, lerFatura, lerParcela, lerXlsx, sugerir, totalFatura, type LinhaContador } from '../lib/faturaCartao'
+import {
+  abaContador, acharParcelaAnterior, lerFatura, lerParcela, lerXlsx, sugerir, totalFatura, vencimentoSugerido, type LinhaContador,
+} from '../lib/faturaCartao'
 import { formatarReais } from '../lib/formatos'
 import { baixarPlanilha } from '../lib/planilha'
 import { hojeSP } from '../lib/van'
@@ -21,11 +25,12 @@ const NOVO = 'novo:'
 const ddmm = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`
 
 async function carregar() {
-  const [fornecedores, categorias, vans, historico, faturas] = await Promise.all([
-    listarFornecedores(), listarCategoriasGasto(), listarVans(), historicoDespesas(), listarFaturasCartao(),
+  const [fornecedores, categorias, vans, historico, faturas, cartoes, parcelas] = await Promise.all([
+    listarFornecedores(), listarCategoriasGasto(), listarVans(), historicoDespesas(), listarFaturasCartao(), listarCartoes(),
+    parcelasAnteriores(),
   ])
   return {
-    fornecedores, historico, faturas,
+    fornecedores, historico, faturas, cartoes, parcelas,
     categorias: categorias.filter((c) => c.ativa && c.uso !== 'van' && c.codigo !== 'das'),
     todasCategorias: categorias,
     vans: vans.filter((v) => v.ativa),
@@ -38,6 +43,8 @@ type Linha = {
   data: string; descricao: string; valor: number; cd: 'C' | 'D'
   fornecedor: string | null // id ou "novo:Nome"
   nf: string; categoria: string | null; van: string
+  /** dados vieram da parcela anterior da mesma compra */
+  daParcela: boolean
 }
 
 const arquivoContador = (mes: string) => `Fatura_cartao_${mes.slice(5, 7)}-${mes.slice(0, 4)}.xlsx`
@@ -46,7 +53,8 @@ export default function FaturaCartao() {
   const { dados, erro, recarregar } = useCarregar(carregar)
   const hoje = hojeSP()
   const [mes, setMes] = useState(inicioMes(hoje).slice(0, 7))
-  const [vencimento, setVencimento] = useState('')
+  const [vencDigitado, setVencimento] = useState<string | null>(null)
+  const [cartaoEscolhido, setCartao] = useState<string | null>(null)
   const [linhas, setLinhas] = useState<Linha[] | null>(null)
   const [cnpjs, setCnpjs] = useState<Record<string, string>>({})
   const [aviso, setAviso] = useState<string | null>(null)
@@ -60,6 +68,13 @@ export default function FaturaCartao() {
 
   const novos = useMemo(() => [...new Set((linhas ?? []).map((l) => l.fornecedor)
     .filter((f): f is string => !!f && f.startsWith(NOVO)).map((f) => f.slice(NOVO.length)))], [linhas])
+
+  const ativos = dados?.cartoes.filter((c) => c.ativo) ?? []
+  const cartaoId = cartaoEscolhido ?? (ativos.length === 1 ? ativos[0].id : null)
+  const cartao = ativos.find((c) => c.id === cartaoId) ?? null
+  // vencimento: o dia do cartão no mês da fatura, até o Carlos digitar outro
+  const vencimento = vencDigitado ?? (cartao ? vencimentoSugerido(mesIso, cartao.dia_vencimento) : '')
+  const nomeCartao = (id: string | null) => dados?.cartoes.find((c) => c.id === id)?.nome ?? 'Cartão'
 
   if (!dados) {
     return <main className="p-4">{erro ? <p role="alert" className="text-red-700 font-semibold">{erro}</p> : <p>Carregando…</p>}</main>
@@ -77,11 +92,24 @@ export default function FaturaCartao() {
     if (!arquivo) return
     try {
       const compras = lerFatura(lerXlsx(new Uint8Array(await arquivo.arrayBuffer())), mesIso)
+      const fornAtivo = new Set(d.fornecedores.filter((f) => f.ativo).map((f) => f.id))
+      const catOk = new Set(d.categorias.map((c) => c.id))
+      const vanOk = new Set(d.vans.map((v) => v.id))
       setLinhas(compras.map((c) => {
         const s = sugerir(c.descricao, d.historico, d.fornecedores, d.categorias)
-        return { ...c, fornecedor: s.fornecedor_id, categoria: s.categoria_id, nf: '', van: TODAS }
+        // parcela seguinte da mesma compra: fornecedor (com o CNPJ dele), NF, categoria e van da parcela anterior
+        const a = acharParcelaAnterior(c, d.parcelas)
+        if (a) {
+          return {
+            ...c, daParcela: true,
+            fornecedor: a.fornecedor_id && fornAtivo.has(a.fornecedor_id) ? a.fornecedor_id : s.fornecedor_id,
+            categoria: a.categoria_id && catOk.has(a.categoria_id) ? a.categoria_id : s.categoria_id,
+            nf: a.nf ?? '', van: a.van_id && vanOk.has(a.van_id) ? a.van_id : TODAS,
+          }
+        }
+        return { ...c, fornecedor: s.fornecedor_id, categoria: s.categoria_id, nf: '', van: TODAS, daParcela: false }
       }))
-      setJaExiste(d.faturas.some((f) => f.mes === mesIso))
+      setJaExiste(d.faturas.some((f) => f.mes === mesIso && f.cartao_id === cartaoId))
     } catch (e) {
       setAviso((e as Error).message)
     }
@@ -105,13 +133,14 @@ export default function FaturaCartao() {
   async function salvar() {
     if (!linhas) return
     setAviso(null)
+    if (!cartaoId) { setAviso('Escolha o cartão'); return }
     if (!vencimento) { setAviso('Diga o vencimento da fatura'); return }
     const semCat = linhas.findIndex((l) => !l.categoria)
     if (semCat >= 0) { setAviso(`Escolha a categoria de "${linhas[semCat].descricao}"`); return }
     const cnpjRuim = novos.find((n) => { const c = (cnpjs[n] ?? '').replace(/\D/g, ''); return c !== '' && c.length !== 11 && c.length !== 14 })
     if (cnpjRuim) { setAviso(`CNPJ de ${cnpjRuim}: 14 números (ou CPF com 11)`); return }
     if (totalFatura(linhas) <= 0) { setAviso('O total da fatura (D − C) precisa ser maior que zero'); return }
-    if (jaExiste && !confirmar) { setAviso(`A fatura de ${rotuloMes(mesIso)} já foi importada: marque a confirmação para importar de novo`); return }
+    if (jaExiste && !confirmar) { setAviso(`A fatura do ${nomeCartao(cartaoId)} de ${rotuloMes(mesIso)} já foi importada: marque a confirmação para importar de novo`); return }
     const envio: LinhaEnvio[] = linhas.map((l) => {
       const novo = l.fornecedor?.startsWith(NOVO) ? l.fornecedor.slice(NOVO.length) : null
       return {
@@ -123,7 +152,7 @@ export default function FaturaCartao() {
     })
     setSalvando(true)
     try {
-      await importarFaturaCartao(mesIso, vencimento, envio, jaExiste && confirmar)
+      await importarFaturaCartao(mesIso, vencimento, envio, jaExiste && confirmar, cartaoId)
       setSalva({ mes: mesIso, linhas: paraContador(linhas) })
       setLinhas(null); setCnpjs({}); setConfirmar(false)
       recarregar()
@@ -173,10 +202,16 @@ export default function FaturaCartao() {
         fatura; o total vira a conta a pagar em <Link className="underline" to="/admin/contas-a-pagar">Contas a pagar</Link>.</p>
       {aviso && <p role="alert" className="text-red-700 font-semibold">{aviso}</p>}
 
+      <CartoesEmpresa cartoes={d.cartoes} aoSalvar={recarregar} />
+
       <section aria-label="Importar" className="flex flex-wrap items-end gap-3">
+        <div className="w-64">
+          <ListaBusca rotulo="Cartão" obrigatorio opcoes={ativos.map((c) => ({ valor: c.id, rotulo: c.nome, detalhe: c.final ? `final ${c.final}` : undefined }))}
+            valor={cartaoId} onChange={(v) => { setCartao(v); setVencimento(null); setLinhas(null) }} />
+        </div>
         <label className="flex flex-col gap-1">
           <span className="font-semibold">Mês da fatura</span>
-          <input type="month" className="campo" value={mes} onChange={(e) => { setMes(e.target.value); setLinhas(null) }} />
+          <input type="month" className="campo" value={mes} onChange={(e) => { setMes(e.target.value); setVencimento(null); setLinhas(null) }} />
         </label>
         <label className="flex flex-col gap-1">
           <span className="font-semibold">Vencimento</span>
@@ -209,6 +244,7 @@ export default function FaturaCartao() {
                     <span className="w-14">{ddmm(l.data)}</span>
                     <span>{l.descricao}</span>
                     {p && <span className="text-sm bg-gray-100 px-2 rounded">parcela {p.numero}/{p.total}</span>}
+                    {l.daParcela && <span className="text-sm bg-aviso px-2 rounded">dados da parcela anterior</span>}
                     <span className="ml-auto">{l.cd === 'C' ? '− ' : ''}{formatarReais(l.valor)} {l.cd}</span>
                   </div>
                   <div className="grid gap-2 sm:grid-cols-4">
@@ -240,7 +276,7 @@ export default function FaturaCartao() {
           {jaExiste && (
             <label className="flex items-center gap-2 text-red-700 font-semibold">
               <input type="checkbox" checked={confirmar} onChange={(e) => setConfirmar(e.target.checked)} />
-              A fatura de {rotuloMes(mesIso)} já foi importada. Importar de novo mesmo assim
+              A fatura do {nomeCartao(cartaoId)} de {rotuloMes(mesIso)} já foi importada. Importar de novo mesmo assim
             </label>
           )}
           <div className="flex gap-2">
@@ -257,7 +293,7 @@ export default function FaturaCartao() {
             {d.faturas.map((f) => (
               <li key={f.id} className="py-2 flex flex-col gap-2">
                 <div className="flex flex-wrap items-center gap-3">
-                  <span className="font-semibold">{rotuloMes(f.mes)}</span>
+                  <span className="font-semibold">{nomeCartao(f.cartao_id)} · {rotuloMes(f.mes)}</span>
                   <span className="text-sm">vence {ddmm(f.vencimento)}</span>
                   <span className="text-sm">{f.pago_em ? `paga em ${ddmm(f.pago_em)}` : 'a pagar'}</span>
                   <span className="ml-auto font-semibold">{formatarReais(f.total)}</span>

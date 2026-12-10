@@ -199,4 +199,9 @@ cross join (values
 join public.especie es on es.nome = r.especie and es.empresa_id = e.id;
 
 drop table _e;
+-- Cartão da empresa (pedido da Thábata 10/12: a fatura vence dia 15; o Carlos muda e cadastra outros)
+insert into public.cartao (empresa_id, nome, dia_vencimento, created_at)
+select '00000000-0000-0000-0000-000000000001', 'Cartão da empresa', 15, '2026-11-01'
+where not exists (select 1 from public.cartao where empresa_id = '00000000-0000-0000-0000-000000000001');
+
 commit;

@@ -1,5 +1,5 @@
 import { mensagemErro } from '../lib/erros'
-import type { Historico } from '../lib/faturaCartao'
+import type { Historico, ParcelaAnterior } from '../lib/faturaCartao'
 import { supabase } from '../lib/supabase'
 
 function banco() {
@@ -13,12 +13,44 @@ function ok<T>(r: { data: T | null; error: { code?: string; message?: string } |
 
 export type FaturaCartao = {
   id: string; mes: string; vencimento: string; total: number; pago_em: string | null; forma_pagamento: string | null
+  cartao_id: string | null
+}
+
+export type Cartao = { id: string; nome: string; final: string | null; dia_vencimento: number; ativo: boolean }
+
+/** Cartões da empresa (vários; cada um com o dia do vencimento). */
+export async function listarCartoes(): Promise<Cartao[]> {
+  return ok<Cartao[]>(await banco().from('cartao').select('id, nome, final, dia_vencimento, ativo').order('nome'))
+}
+
+/** Cria (id nulo) ou edita um cartão. */
+export async function salvarCartao(c: { id: string | null; nome: string; final: string | null; dia_vencimento: number; ativo: boolean }): Promise<string> {
+  return ok<string>(await banco().rpc('salvar_cartao', {
+    p_id: c.id, p_nome: c.nome, p_final: c.final, p_dia: c.dia_vencimento, p_ativo: c.ativo,
+  }))
+}
+
+/** Compras parceladas já importadas (com fornecedor, NF, categoria e van), para a próxima parcela já vir preenchida. */
+export async function parcelasAnteriores(): Promise<ParcelaAnterior[]> {
+  const l = ok<{ id: string; data: string; descricao: string | null; fornecedor_id: string | null; nf: string | null; categoria_id: string; divisao: string }[]>(
+    await banco().from('lancamento_financeiro').select('id, data, descricao, fornecedor_id, nf, categoria_id, divisao')
+      .not('fatura_cartao_id', 'is', null).is('apagado_em', null)
+      .order('data', { ascending: false }).limit(3000))
+  const umaVan = l.filter((x) => x.divisao === 'uma').map((x) => x.id)
+  const rt = umaVan.length
+    ? ok<{ lancamento_id: string; van_id: string }[]>(await banco().from('lancamento_rateio')
+        .select('lancamento_id, van_id').in('lancamento_id', umaVan))
+    : []
+  return l.filter((x) => x.descricao).map((x) => ({
+    data: x.data, descricao: x.descricao as string, fornecedor_id: x.fornecedor_id, nf: x.nf, categoria_id: x.categoria_id,
+    van_id: x.divisao === 'uma' ? rt.find((r) => r.lancamento_id === x.id)?.van_id ?? null : null,
+  }))
 }
 
 /** Faturas importadas (não apagadas), mais recentes primeiro. */
 export async function listarFaturasCartao(): Promise<FaturaCartao[]> {
   const l = ok<FaturaCartao[]>(await banco().from('fatura_cartao')
-    .select('id, mes, vencimento, total, pago_em, forma_pagamento').is('apagado_em', null)
+    .select('id, mes, vencimento, total, pago_em, forma_pagamento, cartao_id').is('apagado_em', null)
     .order('mes', { ascending: false }).order('created_at', { ascending: false }))
   return l.map((f) => ({ ...f, total: Number(f.total) }))
 }
@@ -41,9 +73,10 @@ export type LinhaEnvio = {
   van_id: string | null
 }
 
-export async function importarFaturaCartao(mes: string, vencimento: string, linhas: LinhaEnvio[], confirmar: boolean): Promise<string> {
+export async function importarFaturaCartao(mes: string, vencimento: string, linhas: LinhaEnvio[], confirmar: boolean,
+  cartaoId: string | null): Promise<string> {
   return ok<string>(await banco().rpc('importar_fatura_cartao', {
-    p_mes: mes, p_vencimento: vencimento, p_linhas: linhas, p_confirmar: confirmar,
+    p_mes: mes, p_vencimento: vencimento, p_linhas: linhas, p_confirmar: confirmar, p_cartao: cartaoId,
   }))
 }
 

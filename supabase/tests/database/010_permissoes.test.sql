@@ -21,7 +21,7 @@ insert into teste.lista values
   ('van_nao_le', 'prestador_comissao'), ('van_nao_le', 'disponibilidade'), ('van_nao_le', 'tabela_preco'),
   ('van_nao_le', 'preco_servico'), ('van_nao_le', 'preco_raca'), ('van_nao_le', 'preco_cliente'),
   ('van_nao_le', 'mes_financeiro'), ('van_nao_le', 'meta_mes'), ('van_nao_le', 'fatura_ajuste'), ('van_nao_le', 'multa_van'),
-  ('van_nao_le', 'fornecedor'), ('van_nao_le', 'conta_fixa'), ('van_nao_le', 'fatura_cartao'), ('van_nao_le', 'retirada_config'), ('van_nao_le', 'retirada_mes'), ('van_nao_le', 'saldo_conta'),
+  ('van_nao_le', 'fornecedor'), ('van_nao_le', 'conta_fixa'), ('van_nao_le', 'fatura_cartao'), ('van_nao_le', 'retirada_config'), ('van_nao_le', 'retirada_mes'), ('van_nao_le', 'saldo_conta'), ('van_nao_le', 'cartao'),
   ('van_nao_le', 'mes_financeiro_van'), ('van_nao_le', 'log_alteracao'),
   ('van_le', 'atendimento'), ('van_le', 'atendimento_item'), ('van_le', 'escala'),
   ('van_nao_le', 'recorrencia'), ('van_nao_le', 'recorrencia_item'), ('van_nao_le', 'pedido_encaixe'),

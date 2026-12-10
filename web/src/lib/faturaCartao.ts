@@ -250,3 +250,33 @@ export function abaContador(linhas: LinhaContador[]): Aba {
     ],
   }
 }
+
+export type ParcelaAnterior = {
+  data: string; descricao: string; fornecedor_id: string | null; nf: string | null; categoria_id: string | null; van_id: string | null
+}
+
+/**
+ * Parcela já importada da mesma compra (Thábata 10/12): mesma data da compra (a fatura repete a data original), mesma
+ * descrição sem a parcela e o mesmo número de parcelas, parcela anterior a esta. A mais recente ganha. O valor não
+ * entra na comparação (os centavos ficam na primeira parcela).
+ */
+export function acharParcelaAnterior(compra: { data: string; descricao: string }, anteriores: ParcelaAnterior[]): ParcelaAnterior | null {
+  const p = lerParcela(compra.descricao)
+  if (!p || p.numero < 2) return null
+  const base = baseDescricao(compra.descricao)
+  let melhor: { a: ParcelaAnterior; n: number } | null = null
+  for (const a of anteriores) {
+    if (a.data !== compra.data) continue
+    const q = lerParcela(a.descricao)
+    if (!q || q.total !== p.total || q.numero >= p.numero || baseDescricao(a.descricao) !== base) continue
+    if (!melhor || q.numero > melhor.n) melhor = { a, n: q.numero }
+  }
+  return melhor?.a ?? null
+}
+
+/** Vencimento sugerido: o dia do cartão no mês da fatura (mês curto: o último dia). */
+export function vencimentoSugerido(mes: string, dia: number): string {
+  const [a, m] = mes.split('-').map(Number)
+  const ultimo = new Date(Date.UTC(a, m, 0)).getUTCDate()
+  return `${String(a)}-${String(m).padStart(2, '0')}-${String(Math.min(dia, ultimo)).padStart(2, '0')}`
+}

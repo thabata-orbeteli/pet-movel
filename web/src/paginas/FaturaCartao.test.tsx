@@ -24,6 +24,8 @@ beforeEach(() => {
   m.historicoDespesas.mockResolvedValue([])
   m.listarFaturasCartao.mockResolvedValue([])
   m.importarFaturaCartao.mockResolvedValue('fc1')
+  m.listarCartoes.mockResolvedValue([{ id: 'k1', nome: 'Cartão da empresa', final: '7335 e 9185', dia_vencimento: 15, ativo: true }])
+  m.parcelasAnteriores.mockResolvedValue([])
 })
 
 async function subir() {
@@ -42,7 +44,7 @@ describe('Fatura do cartão (U24)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Salvar fatura' }))
     expect(m.importarFaturaCartao).toHaveBeenCalledTimes(1)
     const [mes, venc, linhas, confirmar] = m.importarFaturaCartao.mock.calls[0]
-    expect([mes, venc, confirmar]).toEqual(['2026-11-01', '2026-12-10', false])
+    expect([mes, venc, confirmar, m.importarFaturaCartao.mock.calls[0][4]]).toEqual(['2026-11-01', '2026-12-10', false, 'k1'])
     expect(linhas).toHaveLength(7)
     expect(linhas[0]).toMatchObject({ descricao: 'POSTO BOA VIAGEM', fornecedor_id: 'f1', categoria_id: 'c0', van_id: null, cd: 'D' })
     expect(linhas[1]).toMatchObject({ categoria_id: 'c1' })
@@ -52,7 +54,7 @@ describe('Fatura do cartão (U24)', () => {
 
   it('fatura do mesmo mês já importada pede confirmação', async () => {
     m.listarFaturasCartao.mockResolvedValue([
-      { id: 'x', mes: '2026-11-01', vencimento: '2026-12-10', total: 10, pago_em: null, forma_pagamento: null },
+      { id: 'x', mes: '2026-11-01', vencimento: '2026-12-10', total: 10, pago_em: null, forma_pagamento: null, cartao_id: 'k1' },
     ])
     await subir()
     await userEvent.click(screen.getByRole('button', { name: 'Salvar fatura' }))
@@ -61,5 +63,30 @@ describe('Fatura do cartão (U24)', () => {
     await userEvent.click(screen.getByRole('checkbox'))
     await userEvent.click(screen.getByRole('button', { name: 'Salvar fatura' }))
     expect(m.importarFaturaCartao.mock.calls[0][3]).toBe(true)
+  })
+
+  it('vencimento sugerido pelo dia do cartão; com dois cartões, tem que escolher (Thábata 10/12)', async () => {
+    m.listarCartoes.mockResolvedValue([
+      { id: 'k1', nome: 'Cartão da empresa', final: null, dia_vencimento: 15, ativo: true },
+      { id: 'k2', nome: 'Cartão Itaú', final: null, dia_vencimento: 31, ativo: true },
+    ])
+    render(<MemoryRouter><FaturaCartao /></MemoryRouter>)
+    fireEvent.change(await screen.findByLabelText('Mês da fatura'), { target: { value: '2027-02' } })
+    expect(screen.getByLabelText('Vencimento')).toHaveValue('')
+    await userEvent.click(screen.getByLabelText('Cartão'))
+    await userEvent.click(screen.getByRole('option', { name: /Cartão Itaú/ }))
+    expect(screen.getByLabelText('Vencimento')).toHaveValue('2027-02-28')
+    expect(screen.getByText('vence dia 31')).toBeInTheDocument()
+  })
+
+  it('parcela seguinte da mesma compra vem com fornecedor, NF, categoria e van da anterior (Thábata 10/12)', async () => {
+    m.parcelasAnteriores.mockResolvedValue([
+      { data: '2026-11-05', descricao: 'AUTO PECAS CENTRAL 01 DE 04', fornecedor_id: 'f1', nf: '777', categoria_id: 'c4', van_id: 'v1' },
+    ])
+    await subir()
+    expect(screen.getByText('dados da parcela anterior')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar fatura' }))
+    const linhas = m.importarFaturaCartao.mock.calls[0][2]
+    expect(linhas.find((l) => l.descricao.startsWith('AUTO PECAS'))).toMatchObject({ fornecedor_id: 'f1', nf: '777', categoria_id: 'c4', van_id: 'v1' })
   })
 })

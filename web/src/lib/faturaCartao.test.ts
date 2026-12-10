@@ -1,6 +1,7 @@
 import { amostraFatura } from '../test/amostraFatura'
 import { describe, expect, it } from 'vitest'
-import { abaContador, baseDescricao, lerData, lerFatura, lerParcela, lerValor, lerXlsx, sugerir, totalFatura } from './faturaCartao'
+import { abaContador, baseDescricao, lerData, lerFatura, lerParcela, lerValor, lerXlsx, sugerir, totalFatura,
+  acharParcelaAnterior, vencimentoSugerido } from './faturaCartao'
 
 const amostra = amostraFatura
 
@@ -63,5 +64,21 @@ describe('fatura do cartão (U24)', () => {
     expect(aba.colunas).toEqual(['Data', 'Descrição', 'Fornecedor', 'CNPJ', 'NF', 'Categoria', 'Van', 'Valor', 'C/D'])
     expect(aba.linhas[0][0]).toBe('03/11/2026')
     expect(aba.linhas.at(-1)?.[7]).toEqual({ reais: 70 })
+  })
+})
+
+describe('parcela anterior da mesma compra (Thábata 10/12)', () => {
+  const a = (descricao: string, data: string, nf: string) => ({ data, descricao, fornecedor_id: 'f1', nf, categoria_id: 'c1', van_id: null })
+  it('mesma data e descrição, parcela anterior; a mais recente ganha', () => {
+    const ant = [a('MERCADOCAR SANTO ANDRE 07 DE 10', '2026-02-16', 'n7'), a('MERCADOCAR SANTO ANDRE 08 DE 10', '2026-02-16', 'n8'),
+      a('MERCADOCAR SANTO ANDRE 08 DE 10', '2026-03-14', 'outra compra')]
+    expect(acharParcelaAnterior({ data: '2026-02-16', descricao: 'MERCADOCAR SANTO ANDRE 09 DE 10' }, ant)?.nf).toBe('n8')
+    expect(acharParcelaAnterior({ data: '2026-04-22', descricao: 'MERCADOCAR SANTO ANDRE 09 DE 10' }, ant)).toBeNull()
+    expect(acharParcelaAnterior({ data: '2026-02-16', descricao: 'MERCADOCAR SANTO ANDRE 01 DE 10' }, ant)).toBeNull()
+    expect(acharParcelaAnterior({ data: '2026-02-16', descricao: 'MERCADOCAR SANTO ANDRE 09 DE 12' }, ant)).toBeNull()
+  })
+  it('vencimento sugerido no mês curto', () => {
+    expect(vencimentoSugerido('2027-02-01', 31)).toBe('2027-02-28')
+    expect(vencimentoSugerido('2026-12-01', 15)).toBe('2026-12-15')
   })
 })

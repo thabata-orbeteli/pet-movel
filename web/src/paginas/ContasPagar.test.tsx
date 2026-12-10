@@ -60,7 +60,7 @@ describe('Contas a pagar (U23)', () => {
 
   it('fatura do cartão entra como uma conta; pagar não oferece cartão e paga a fatura (U24)', async () => {
     mc.listarFaturasAPagar.mockResolvedValue([
-      { id: 'fc1', mes: '2026-11-01', vencimento: '2026-12-10', total: 964.8, pago_em: null, forma_pagamento: null },
+      { id: 'fc1', mes: '2026-11-01', vencimento: '2026-12-10', total: 964.8, pago_em: null, forma_pagamento: null, cartao_id: 'k1' },
     ])
     const u = userEvent.setup()
     render(<MemoryRouter><ContasPagar /></MemoryRouter>)

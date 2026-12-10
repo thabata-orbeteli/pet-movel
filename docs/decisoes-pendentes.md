@@ -4,9 +4,17 @@ Cada decisão tomada sem você vem para cá. Nível **A** (estrutural ou bloquea
 
 Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. A próxima sessão aplica.
 
-Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-155.
+Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-156.
 
 ## Nível A
+
+## D-156 · A · 2026-12-10 · Cartões da empresa, lembretes e parcelas
+Dúvida: a Thábata pediu (10/12) vários cartões com o dia do vencimento (hoje dia 15) que o Carlos muda, lembretes de importar e de pagar a fatura, e que fornecedor, CNPJ e NF de uma compra parcelada passem para as próximas parcelas. Não disse quando lembrar de importar nem como reconhecer a mesma compra.
+Escolhi: (1) cadastro de cartões na própria tela "Fatura do cartão" (nome, final opcional, dia do vencimento, ativo); cada empresa começa com "Cartão da empresa", dia 15; os dois cartões que vêm na mesma fatura (7335 e 9185) são um cartão só, com os dois finais. (2) A fatura é de um cartão; "já importada" é por cartão e mês; com um cartão ativo, ele vem escolhido. (3) Vencimento sugerido = dia do cartão no mês da fatura (mês curto: último dia), editável. (4) Lembrete de importar 7 dias antes do vencimento e outro no vencimento ou depois, se ainda não importou; importar tira os dois do sino. Pagar: os de antes (3 dias e no dia). (5) Parcela: é a mesma compra quando a data da compra é igual (a fatura repete a data original), a descrição sem a parcela é igual e o número de parcelas é igual; a parcela seguinte vem com fornecedor (e o CNPJ dele), NF, categoria e van da anterior, marcada "dados da parcela anterior", e ainda dá para mudar.
+Alternativa: (1) cadastro em Cadastros; (4) lembrar no dia do fechamento da fatura (precisaria de mais um dia por cartão); (5) comparar também o valor (os centavos ficam na primeira parcela, então não bate sempre).
+Se estiver errado: (4) e (5) são só sugestão e aviso; trocar é simples. (1)/(2) estrutural (migration nova).
+Arquivos: supabase/migrations/20261210000133_cartoes.sql, web/src/componentes/CartoesEmpresa.tsx, web/src/paginas/FaturaCartao.tsx, web/src/lib/faturaCartao.ts
+Situação: aguardando Thábata
 
 ## D-155 · A · 2026-12-10 · U30 Giro num dia escolhido (venda da empresa)
 Dúvida: para a venda, a Thábata quer o giro no dia exato (pedido de 10/12). No meio do mês a fatura do mês ainda não existe e o saldo da conta não está gravado.

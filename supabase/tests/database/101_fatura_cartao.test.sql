@@ -71,7 +71,7 @@ select is((select parcela_grupo from lancamento_financeiro where descricao like 
 
 -- mesmo mês: pede confirmação
 select throws_ok($$select importar_fatura_cartao((select mes from _v), (select hoje + 2 from _v), (select l from _linhas))$$,
-                 '23505', 'A fatura do cartão de ' || (select to_char(mes, 'MM/YYYY') from _v) || ' já foi importada',
+                 '23505', 'A fatura do Cartão da empresa de ' || (select to_char(mes, 'MM/YYYY') from _v) || ' já foi importada',
                  'fatura do mesmo mês já importada pede confirmação');
 create temporary table _f2 as select importar_fatura_cartao((select mes from _v), (select hoje + 2 from _v),
   (select l from _linhas), true) as id;
