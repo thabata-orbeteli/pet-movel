@@ -4,7 +4,7 @@ Cada decisão tomada sem você vem para cá. Nível **A** (estrutural ou bloquea
 
 Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. A próxima sessão aplica.
 
-Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-146.
+Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-147.
 
 ## Nível A
 
@@ -25,6 +25,14 @@ Arquivos: supabase/migrations/20261209000121_contas_a_pagar.sql
 Situação: aprovada (Thábata 09/12: ainda não há despesa real lançada, então não muda nada)
 
 ## Nível B
+
+## D-147 · B · 2026-12-09 · U26 Indicadores, 12 meses e despesas por categoria
+Dúvida: detalhes não ditos das contas da aba Previsão.
+Escolhi: (1) custo = faturamento − resultado + receitas avulsas (o mesmo da meta, D-142), por van e no total; faturamento e resultado são os do "Resultado por van". (2) Dias trabalhados do total = soma dos dias das vans ÷ vans ativas de hoje; por van, número inteiro. (3) Dia perdido = dia útil já passado (antes de hoje) sem atendimento finalizado, só para vans ativas. (4) Faturamento por dia da semana = faturado nos dias com atendimento ÷ quantos desses dias houve (a empresa toda). (5) A média de 12 meses conta só os meses com movimento (faturamento ou custo), para os meses antes do sistema não puxarem a média para baixo. (6) Despesas por categoria = lançamentos de despesa pelo mês de referência (o estorno do cartão abate) + gastos do caixa das vans, mais as linhas "Prestadores" e "Reservas", para o total bater com o custo; variação = mês − média. (7) Fornecedores: os 10 com mais gasto no mês. (8) Retirada e Capital Pet ficam "—" no histórico até a U27.
+Alternativa: (2) dividir pelas vans que trabalharam no mês; (5) média dos 12 meses inteiros; (6) só as categorias de despesa, sem prestadores e reservas.
+Se estiver errado: uma linha cada em `previsao_indicadores` / `priv.ind_mes` / `priv.categorias_mes` (migration nova).
+Arquivos: supabase/migrations/20261209000124_indicadores_previsao.sql, web/src/componentes/IndicadoresPrevisao.tsx, web/src/lib/indicadores.ts
+Situação: aguardando Thábata
 
 ## D-146 · B · 2026-12-09 · U24 Fatura do cartão (detalhes)
 Dúvida: detalhes não ditos da importação.

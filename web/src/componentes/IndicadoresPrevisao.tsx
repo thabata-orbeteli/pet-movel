@@ -1,0 +1,151 @@
+import BotaoPlanilha from './BotaoPlanilha'
+import { useCarregar } from './Carregavel'
+import { carregarIndicadores } from '../dados/indicadores'
+import { rotuloMes } from '../lib/fechamento'
+import { formatarReais } from '../lib/formatos'
+import { abasIndicadores, linhasHistorico, linhasIndicadores, mesCurto } from '../lib/indicadores'
+
+const reais = (v: number | null) => (v == null ? '—' : formatarReais(v))
+const numero = (v: number | null) => (v == null ? '—' : v.toLocaleString('pt-BR', { maximumFractionDigits: 1 }))
+const valor = (dinheiro: boolean, v: number | null) => (dinheiro ? reais(v) : numero(v))
+const cor = (v: number | null) => (v == null || v === 0 ? '' : v > 0 ? 'text-[#165D3A]' : 'text-erro')
+
+const th = 'py-2 pr-3 text-right whitespace-nowrap'
+const td = 'py-2 pr-3 text-right whitespace-nowrap'
+
+/** Aba "Previsão" › Indicadores, histórico de 12 meses e despesas por categoria (U26). */
+export default function IndicadoresPrevisao({ mes }: { mes: string }) {
+  const { dados, erro } = useCarregar(() => carregarIndicadores(mes), mes)
+  const p = dados?.mes === mes ? dados : null
+  if (erro) return <p role="alert" className="text-erro font-semibold">{erro}</p>
+  if (!p) return <p>Carregando…</p>
+  const vans = p.indicadores.vans
+  return (
+    <section aria-labelledby="sec-indicadores" className="bg-white rounded-2xl border border-borda p-4 flex flex-col gap-5">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 id="sec-indicadores" className="font-titulo font-bold text-2xl uppercase">Indicadores</h2>
+        <BotaoPlanilha relatorio="Relatório Indicadores" mes={rotuloMes(mes)} abas={() => abasIndicadores(p)} />
+      </div>
+
+      <div className="overflow-x-auto">
+        <table className="w-full text-sm" aria-label="Indicadores do mês">
+          <thead>
+            <tr className="text-left border-b border-borda">
+              <th className="py-2 pr-3">Indicador</th>
+              <th className={th}>Total</th>
+              {vans.map((v) => <th key={v.van_id} className={th}>{v.nome}</th>)}
+            </tr>
+          </thead>
+          <tbody>
+            {linhasIndicadores(p).map((l) => (
+              <tr key={l.rotulo} className="border-b border-borda">
+                <th scope="row" className="py-2 pr-3 text-left font-normal">{l.rotulo}</th>
+                <td className={`${td} font-semibold ${l.rotulo === 'Lucro por procedimento' ? cor(l.total) : ''}`}>{valor(l.dinheiro, l.total)}</td>
+                {l.vans.map((v, i) => (
+                  <td key={vans[i].van_id} className={`${td} ${l.rotulo === 'Lucro por procedimento' ? cor(v) : ''}`}>{valor(l.dinheiro, v)}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="text-sm text-suave">
+        Dias trabalhados do total = dias com atendimento finalizado de todas as vans ÷ vans ativas ({p.indicadores.total.dias_van} ÷{' '}
+        {p.indicadores.total.vans_ativas}). Procedimento = pet atendido. Custo = despesas, prestadores, rateio, DAS e reservas. Dia
+        perdido = dia útil já passado sem atendimento finalizado da van.
+      </p>
+
+      <div>
+        <h3 className="font-titulo font-bold text-xl uppercase mb-2">Faturamento por dia da semana</h3>
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm" aria-label="Faturamento médio por dia da semana">
+            <thead>
+              <tr className="text-left border-b border-borda">
+                <th className="py-2 pr-3">Dia</th>
+                <th className={th}>Dias com atendimento</th>
+                <th className={th}>Faturamento</th>
+                <th className={th}>Média por dia</th>
+              </tr>
+            </thead>
+            <tbody>
+              {p.dia_semana.map((d) => (
+                <tr key={d.dia_semana} className="border-b border-borda">
+                  <th scope="row" className="py-2 pr-3 text-left font-normal">{d.nome}</th>
+                  <td className={td}>{d.dias}</td>
+                  <td className={td}>{formatarReais(d.faturamento)}</td>
+                  <td className={`${td} font-semibold`}>{reais(d.media)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div>
+        <h3 className="font-titulo font-bold text-xl uppercase mb-2">Despesas por categoria</h3>
+        {p.categorias.length === 0 ? <p>Nenhuma despesa neste mês.</p> : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm" aria-label="Despesas por categoria">
+              <thead>
+                <tr className="text-left border-b border-borda">
+                  <th className="py-2 pr-3">Categoria</th>
+                  <th className={th}>Valor</th>
+                  <th className={th}>% do total</th>
+                  <th className={th}>Média 12 meses</th>
+                  <th className={th}>Variação</th>
+                </tr>
+              </thead>
+              <tbody>
+                {p.categorias.map((c) => (
+                  <tr key={c.categoria} className="border-b border-borda">
+                    <th scope="row" className="py-2 pr-3 text-left font-normal">{c.categoria}</th>
+                    <td className={`${td} font-semibold`}>{formatarReais(c.valor)}</td>
+                    <td className={td}>{c.percentual == null ? '—' : `${numero(c.percentual)}%`}</td>
+                    <td className={td}>{reais(c.media)}</td>
+                    <td className={`${td} ${cor(c.variacao == null ? null : -c.variacao)}`}>{reais(c.variacao)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+        {p.fornecedores.length > 0 && (
+          <>
+            <h4 className="font-semibold mt-3 mb-1">Fornecedores com mais gasto</h4>
+            <ol className="text-sm list-decimal pl-5">
+              {p.fornecedores.map((f) => <li key={f.fornecedor}>{f.fornecedor}: <strong>{formatarReais(f.valor)}</strong></li>)}
+            </ol>
+          </>
+        )}
+      </div>
+
+      <div>
+        <h3 className="font-titulo font-bold text-xl uppercase mb-2">Últimos 12 meses</h3>
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm" aria-label="Histórico de 12 meses">
+            <thead>
+              <tr className="text-left border-b border-borda">
+                <th className="py-2 pr-3">Item</th>
+                {p.historico.meses.map((m) => <th key={m.mes} className={th}>{mesCurto(m.mes)}</th>)}
+                <th className={th}>Média</th>
+              </tr>
+            </thead>
+            <tbody>
+              {linhasHistorico(p).map((l) => (
+                <tr key={l.rotulo} className="border-b border-borda">
+                  <th scope="row" className="py-2 pr-3 text-left font-normal whitespace-nowrap">{l.rotulo}</th>
+                  {l.valores.map((v, i) => <td key={p.historico.meses[i].mes} className={td}>{valor(l.dinheiro, v)}</td>)}
+                  <td className={`${td} font-semibold`}>{valor(l.dinheiro, l.media)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="text-sm text-suave mt-1">
+          Média dos meses com movimento{p.historico.media ? ` (${p.historico.media.meses})` : ''}. Retirada e Capital Pet entram
+          quando a retirada do sócio for registrada.
+        </p>
+      </div>
+    </section>
+  )
+}
