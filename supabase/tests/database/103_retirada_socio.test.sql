@@ -6,7 +6,7 @@ set client_min_messages = warning;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(19);
+select plan(20);
 
 insert into auth.users (id, email) values
   ('a0000000-0000-0000-0000-000000000001', 'admin@teste.local'),
@@ -69,10 +69,10 @@ select is((select (r -> 'capital_pet') || (r -> 'capital_acumulado') from _n), '
 select is((select (r -> 'capital_pet') || (r -> 'confirmada' -> 'distribuicao') from (select confirmar_retirada('2026-11-01', 600) r) s),
           '[200, 300.00]'::jsonb, 'valor digitado (600): Capital Pet 200, distribuição 300');
 select is((select jsonb_agg(x - 'van_id') from (select retirada_mes_resumo('2026-11-01') r) s, jsonb_array_elements(r -> 'vans') x),
-          '[{"nome": "Van 1", "ativa": true, "resultado": 800, "retirada": 200.00, "sobra": 600},
-            {"nome": "Van 2", "ativa": true, "resultado": 0, "retirada": 200.00, "sobra": -200.00},
-            {"nome": "Van 3", "ativa": true, "resultado": 0, "retirada": 200.00, "sobra": -200.00}]'::jsonb,
-          'por van: 600 ÷ 3 vans ativas e a sobra de cada uma');
+          '[{"nome": "Van 1", "ativa": true, "resultado": 800, "retirada": 600.00, "sobra": 200.00},
+            {"nome": "Van 2", "ativa": true, "resultado": 0, "retirada": 0.00, "sobra": 0.00},
+            {"nome": "Van 3", "ativa": true, "resultado": 0, "retirada": 0.00, "sobra": 0.00}]'::jsonb,
+          'por van: só a Van 1 teve resultado, então paga a retirada toda');
 
 -- dezembro: mês abaixo do padrão (resultado −1000), pegou 100 mesmo assim; pró-labore fica 100 (menor que o fixo)
 create temporary table _d as select confirmar_retirada('2026-12-01', 100) as r;
@@ -80,7 +80,7 @@ select is((select (r -> 'confirmada') - 'confirmado_em' from _d),
           '{"valor": 100.00, "pro_labore": 100.00, "distribuicao": 0.00, "sugerida": 0}'::jsonb, 'dezembro: pró-labore limitado ao valor');
 select is((select (r -> 'capital_pet') || (r -> 'capital_acumulado') || (r -> 'meses_confirmados') from _d),
           '[-1100, -900, 2]'::jsonb, 'Capital Pet de dezembro −1100; acumulado 200 − 1100 = −900');
-select is((select sum((x ->> 'retirada')::numeric) from _d, jsonb_array_elements(r -> 'vans') x), 100.00, 'centavos: 33,33 + 33,33 + 33,34 = 100');
+select is((select sum((x ->> 'retirada')::numeric) from _d, jsonb_array_elements(r -> 'vans') x), 100.00, 'nenhuma van com resultado positivo: divide igual (33,33 + 33,33 + 33,34 = 100)');
 select is((select fluxo_caixa('2026-12-01') -> 'retirada'), '100.00'::jsonb, 'a retirada sai no fluxo de caixa do mês');
 select is((select (h -> 'retirada') || (h -> 'capital_pet') from (select previsao_indicadores('2026-12-01', '2026-12-09') r) s,
            jsonb_array_elements(r -> 'historico' -> 'meses') h where h ->> 'mes' = '2026-11-01'),
@@ -88,6 +88,28 @@ select is((select (h -> 'retirada') || (h -> 'capital_pet') from (select previsa
 select throws_ok($$select confirmar_retirada('2026-12-01', -1)$$, '22023', 'A retirada não pode ser negativa', 'negativo recusado');
 select throws_ok($$insert into retirada_mes (mes, valor, pro_labore) values ('2027-01-01', 1, 0)$$, '42501', null,
                  'retirada só pela função');
+
+-- janeiro: Van 1 resultado 300, Van 2 100, Van 3 −50 → retirada de 200 proporcional: 150, 50 e 0
+reset role;
+insert into atendimento (id, empresa_id, data, van_id, cliente_id, ordem, situacao, hora_finalizado)
+select ('a1000000-0000-0000-0000-00000000000' || n)::uuid, emp, '2027-01-11', case n when 3 then van1 else van2 end,
+       'c1000000-0000-0000-0000-000000000001', 1, 'finalizado', now()
+from _v, generate_series(3, 4) n;
+insert into atendimento_item (id, empresa_id, atendimento_id, pet_id, servico_id, feito)
+select ('17000000-0000-0000-0000-00000000000' || n)::uuid, emp, ('a1000000-0000-0000-0000-00000000000' || n)::uuid,
+       'be000000-0000-0000-0000-000000000001', banho, true from _v, generate_series(3, 4) n;
+insert into atendimento_item_valor (empresa_id, atendimento_item_id, valor, valor_original)
+select emp, ('17000000-0000-0000-0000-00000000000' || n)::uuid, valor, valor from _v, (values (3, 300), (4, 100)) x(n, valor);
+insert into lancamento_financeiro (id, empresa_id, data, mes, categoria_id, valor, divisao, tipo)
+select '1f000000-0000-0000-0000-000000000003', emp, '2027-01-05', '2027-01-01', contador, 50, 'uma', 'despesa' from _v;
+insert into lancamento_rateio (empresa_id, lancamento_id, van_id, valor)
+select emp, '1f000000-0000-0000-0000-000000000003', (select id from van where nome = 'Van 3'), 50 from _v;
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000001","session_id":"e0000000-0000-0000-0000-000000000001"}';
+select is((select jsonb_agg(jsonb_build_array(x ->> 'nome', (x ->> 'retirada')::numeric, (x ->> 'sobra')::numeric))
+           from (select confirmar_retirada('2027-01-01', 200) r) s, jsonb_array_elements(r -> 'vans') x),
+          '[["Van 1", 150, 150], ["Van 2", 50, 50], ["Van 3", 0, -50]]'::jsonb,
+          'janeiro: proporcional ao resultado positivo; van negativa não paga parte');
 
 -- a van não lê nem grava
 set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000002","session_id":"e0000000-0000-0000-0000-000000000002"}';

@@ -4,9 +4,17 @@ Cada decisão tomada sem você vem para cá. Nível **A** (estrutural ou bloquea
 
 Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. A próxima sessão aplica.
 
-Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-149.
+Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-150.
 
 ## Nível A
+
+## D-150 · A · 2026-12-10 · Divisão da retirada pelas vans (dinheiro; correção da Thábata 10/12)
+Dúvida: a Thábata disse que a retirada não se divide igual, e sim de acordo com o faturamento e a despesa de cada van. Não disse o que fazer com van no prejuízo.
+Escolhi: parte da van = retirada × resultado da van ÷ soma dos resultados positivos. Van com resultado zero ou negativo não paga parte (fica com o próprio prejuízo em "Fica na empresa"). Se nenhuma van teve resultado positivo, divide igual entre as ativas. O centavo do arredondamento fica na última van que paga. Exemplo: retirada R$ 6.000; Van 1 resultado R$ 8.000, Van 2 R$ 4.000, Van 3 −R$ 1.000 → Van 1 paga R$ 4.000 (sobra R$ 4.000), Van 2 R$ 2.000 (sobra R$ 2.000), Van 3 nada (−R$ 1.000).
+Alternativa: van negativa também "paga" parte (proporcional ao faturamento), aumentando o prejuízo dela; ou proporcional só ao faturamento.
+Se estiver errado: uma CTE em `retirada_mes_resumo` (migration nova).
+Arquivos: supabase/migrations/20261210000127_retirada_proporcional.sql
+Situação: aguardando Thábata
 
 ## D-145 · A · 2026-12-09 · U24 Fatura do cartão (dinheiro)
 Dúvida: como a fatura vira conta a pagar sem contar a despesa duas vezes, e o que fazer com o estorno e com correções.

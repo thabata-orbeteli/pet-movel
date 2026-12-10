@@ -107,7 +107,7 @@ export default function RetiradaSocio({ mes }: { mes: string }) {
       <p className="text-sm text-suave">
         A retirada não é despesa da van: vem depois do resultado. Sugestão = a retirada padrão, ou o resultado se for menor
         (zero se negativo). Pró-labore = o valor fixo cadastrado; distribuição = o resto. Capital Pet = resultado − retirada; o
-        acumulado soma os meses com retirada confirmada. Confirmar de novo corrige o valor.
+        acumulado soma os meses com retirada confirmada. Cada van paga uma parte da retirada proporcional ao resultado dela; van com resultado zero ou negativo não paga. Confirmar de novo corrige o valor.
       </p>
     </section>
   )

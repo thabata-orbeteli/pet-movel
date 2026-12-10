@@ -182,7 +182,7 @@ function Resultado({ r, ret }: { r: Dados['resultado']; ret?: Dados['retirada'] 
         despesas da van − prestadores. Resultado = margem + receitas − rateio das despesas divididas − DAS (pelo faturamento
         do mês anterior) − reserva de férias. Prestadores = valor total das semanas pagas com sábado no mês (diárias ou horas,
         comissões, G, extra e correções de ganho), na van onde o trabalho aconteceu; os vales não entram (são adiantamento).
-        {c ? ' Com a retirada do mês confirmada (Previsão), ela aparece dividida igualmente pelas vans ativas; "Fica na empresa" = resultado − retirada (Capital Pet).' : ' Quando a retirada do mês for confirmada (aba Previsão), aparecem a parte de cada van e o que fica na empresa.'}
+        {c ? ' Com a retirada do mês confirmada (Previsão), ela aparece dividida pelas vans de acordo com o resultado de cada uma (van com resultado zero ou negativo não paga parte); "Fica na empresa" = resultado − retirada (Capital Pet).' : ' Quando a retirada do mês for confirmada (aba Previsão), aparecem a parte de cada van e o que fica na empresa.'}
       </p>
     </>
   )
