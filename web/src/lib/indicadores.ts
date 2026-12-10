@@ -115,7 +115,7 @@ export function abasIndicadores(p: PrevisaoIndicadores): Aba[] {
       linhas: p.dia_semana.map((d) => [d.nome, d.dias, r(d.faturamento), r(d.media)]),
     },
     {
-      nome: '12 meses',
+      nome: 'Histórico',
       colunas: ['Item', ...p.historico.meses.map((m) => mesCurto(m.mes)), 'Média'],
       linhas: linhasHistorico(p).map((l) => [l.rotulo, ...l.valores.map((v) => cel(l.dinheiro, v)), cel(l.dinheiro, l.media)]),
     },

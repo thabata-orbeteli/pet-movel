@@ -1,4 +1,6 @@
+import { useState } from 'react'
 import BotaoPlanilha from './BotaoPlanilha'
+import ListaBusca from './ListaBusca'
 import { useCarregar } from './Carregavel'
 import { carregarIndicadores } from '../dados/indicadores'
 import { rotuloMes } from '../lib/fechamento'
@@ -10,13 +12,16 @@ const numero = (v: number | null) => (v == null ? '—' : v.toLocaleString('pt-B
 const valor = (dinheiro: boolean, v: number | null) => (dinheiro ? reais(v) : numero(v))
 const cor = (v: number | null) => (v == null || v === 0 ? '' : v > 0 ? 'text-[#165D3A]' : 'text-erro')
 
+const PERIODOS = [3, 6, 12, 24, 36].map((n) => ({ valor: String(n), rotulo: `${n} meses` }))
+
 const th = 'py-2 pr-3 text-right whitespace-nowrap'
 const td = 'py-2 pr-3 text-right whitespace-nowrap'
 
 /** Aba "Previsão" › Indicadores, histórico de 12 meses e despesas por categoria (U26). */
 export default function IndicadoresPrevisao({ mes }: { mes: string }) {
-  const { dados, erro } = useCarregar(() => carregarIndicadores(mes), mes)
-  const p = dados?.mes === mes ? dados : null
+  const [meses, setMeses] = useState(12)
+  const { dados, erro } = useCarregar(() => carregarIndicadores(mes, meses), `${mes}-${meses}`)
+  const p = dados?.mes === mes && dados.historico.meses.length === meses ? dados : null
   if (erro) return <p role="alert" className="text-erro font-semibold">{erro}</p>
   if (!p) return <p>Carregando…</p>
   const vans = p.indicadores.vans
@@ -120,7 +125,13 @@ export default function IndicadoresPrevisao({ mes }: { mes: string }) {
       </div>
 
       <div>
-        <h3 className="font-titulo font-bold text-xl uppercase mb-2">Últimos 12 meses</h3>
+        <div className="flex flex-wrap items-end justify-between gap-2 mb-2">
+          <h3 className="font-titulo font-bold text-xl uppercase">Histórico: últimos {meses} meses</h3>
+          <div className="w-56">
+            <ListaBusca rotulo="Período do histórico" opcoes={PERIODOS} valor={String(meses)}
+              onChange={(v) => v && setMeses(Number(v))} />
+          </div>
+        </div>
         <div className="overflow-x-auto">
           <table className="w-full text-sm" aria-label="Histórico de 12 meses">
             <thead>
@@ -142,7 +153,7 @@ export default function IndicadoresPrevisao({ mes }: { mes: string }) {
           </table>
         </div>
         <p className="text-sm text-suave mt-1">
-          Média dos meses com movimento{p.historico.media ? ` (${p.historico.media.meses})` : ''}. Retirada e Capital Pet entram
+          O período termina no mês escolhido no topo (para ver outro ano, troque o mês lá). Média dos meses com movimento{p.historico.media ? ` (${p.historico.media.meses})` : ''}. Retirada e Capital Pet entram
           quando a retirada do sócio for registrada.
         </p>
       </div>

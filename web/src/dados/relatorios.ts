@@ -1,3 +1,4 @@
+import type { RetiradaResumo } from '../lib/retirada'
 import { mensagemErro } from '../lib/erros'
 import { supabase } from '../lib/supabase'
 
@@ -162,6 +163,8 @@ export type LinhaMulta = {
 }
 
 export type Relatorios = {
+  /** retirada do sócio do mês (U27); a parte de cada van entra no Resultado por van */
+  retirada?: RetiradaResumo
   geral: RelatorioGeral
   procedimentos: Procedimento[]
   clientes: RelatorioClientes
@@ -176,7 +179,7 @@ export type Relatorios = {
 /** Todos os relatórios de um mês (`mes` = 'AAAA-MM-01'). Só o admin (o banco recusa a van). */
 export async function carregarRelatorios(mes: string): Promise<Relatorios> {
   const b = banco()
-  const [g, p, c, r, pr, du, mu, fx, nf] = await Promise.all([
+  const [g, p, c, r, pr, du, mu, fx, nf, rt] = await Promise.all([
     b.rpc('relatorio_geral', { p_mes: mes }),
     b.rpc('relatorio_procedimentos', { p_mes: mes }),
     b.rpc('relatorio_clientes', { p_mes: mes }),
@@ -186,6 +189,7 @@ export async function carregarRelatorios(mes: string): Promise<Relatorios> {
     b.rpc('relatorio_multas', { p_mes: mes }),
     b.rpc('fluxo_caixa', { p_mes: mes }),
     b.rpc('nf_do_mes', { p_mes: mes }),
+    b.rpc('retirada_mes_resumo', { p_mes: mes }),
   ])
   return {
     geral: ok(g) as RelatorioGeral,
@@ -197,5 +201,6 @@ export async function carregarRelatorios(mes: string): Promise<Relatorios> {
     multas: ok(mu) as LinhaMulta[],
     fluxo: ok(fx) as FluxoCaixa,
     nf: ok(nf) as NfMes,
+    retirada: ok(rt) as RetiradaResumo,
   }
 }

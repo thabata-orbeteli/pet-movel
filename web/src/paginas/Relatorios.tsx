@@ -139,8 +139,16 @@ const COLUNAS_RESULTADO: [keyof Omit<LinhaResultado, 'nome'>, string][] = [
   ['resultado', 'Resultado'],
 ]
 
-function Resultado({ r }: { r: Dados['resultado'] }) {
+function Resultado({ r, ret }: { r: Dados['resultado']; ret?: Dados['retirada'] }) {
   const celula = (k: string, v: number) => (k === 'atendimentos' ? v.toLocaleString('pt-BR') : v === 0 ? '—' : formatarReais(v))
+  const c = ret?.confirmada
+  const parte = new Map((ret?.vans ?? []).map((v) => [v.van_id, v.retirada ?? 0]))
+  const extras = (resultado: number, retirada: number) => c && (
+    <>
+      <td className="py-2 pr-3 text-right whitespace-nowrap">{celula('retirada', retirada)}</td>
+      <td className={`py-2 pr-3 text-right whitespace-nowrap ${resultado - retirada < 0 ? 'text-erro' : ''}`}>{celula('sobra', resultado - retirada)}</td>
+    </>
+  )
   return (
     <>
       <div className="overflow-x-auto">
@@ -149,6 +157,8 @@ function Resultado({ r }: { r: Dados['resultado'] }) {
             <tr className="text-left border-b border-borda">
               <th className="py-2 pr-3">Van</th>
               {COLUNAS_RESULTADO.map(([k, rot]) => <th key={k} className="py-2 pr-3 text-right whitespace-nowrap">{rot}</th>)}
+              {c && <th className="py-2 pr-3 text-right whitespace-nowrap">Retirada do sócio</th>}
+              {c && <th className="py-2 pr-3 text-right whitespace-nowrap">Fica na empresa</th>}
             </tr>
           </thead>
           <tbody>
@@ -156,20 +166,23 @@ function Resultado({ r }: { r: Dados['resultado'] }) {
               <tr key={v.van_id} className="border-b border-borda">
                 <th scope="row" className="py-2 pr-3 text-left">{v.nome}</th>
                 {COLUNAS_RESULTADO.map(([k]) => <td key={k} className="py-2 pr-3 text-right whitespace-nowrap">{celula(k, v[k])}</td>)}
+                {extras(v.resultado, parte.get(v.van_id) ?? 0)}
               </tr>
             ))}
             <tr className="font-bold">
               <th scope="row" className="py-2 pr-3 text-left">Total</th>
               {COLUNAS_RESULTADO.map(([k]) => <td key={k} className="py-2 pr-3 text-right whitespace-nowrap">{celula(k, r.total[k])}</td>)}
+              {extras(r.total.resultado, c?.valor ?? 0)}
             </tr>
           </tbody>
         </table>
       </div>
       <p className="text-sm text-suave">
-        Margem da van = faturamento − despesas da van − prestadores. Resultado = margem + receitas − rateio das despesas
-        divididas − DAS (pelo faturamento do mês anterior) − reserva de férias. Prestadores = valor total das semanas pagas
-        com sábado no mês (diárias ou horas, comissões, G, extra e correções de ganho), na van onde o trabalho aconteceu;
-        os vales não entram (são adiantamento).
+        Resultado = o que sobra da van depois de todas as despesas (é o que fica para o Carlos). Margem da van = faturamento −
+        despesas da van − prestadores. Resultado = margem + receitas − rateio das despesas divididas − DAS (pelo faturamento
+        do mês anterior) − reserva de férias. Prestadores = valor total das semanas pagas com sábado no mês (diárias ou horas,
+        comissões, G, extra e correções de ganho), na van onde o trabalho aconteceu; os vales não entram (são adiantamento).
+        {c ? ' Com a retirada do mês confirmada (Previsão), ela aparece dividida igualmente pelas vans ativas; "Fica na empresa" = resultado − retirada (Capital Pet).' : ' Quando a retirada do mês for confirmada (aba Previsão), aparecem a parte de cada van e o que fica na empresa.'}
       </p>
     </>
   )
@@ -463,8 +476,8 @@ export default function Relatorios() {
           <Secao titulo="Clientes" planilha={{ mes: rotuloMes(mes), abas: () => abasClientes(atual.clientes) }}>
             <Clientes c={atual.clientes} />
           </Secao>
-          <Secao titulo="Resultado por van" planilha={{ mes: rotuloMes(mes), abas: () => abasResultado(atual.resultado) }}>
-            <Resultado r={atual.resultado} />
+          <Secao titulo="Resultado por van" planilha={{ mes: rotuloMes(mes), abas: () => abasResultado(atual.resultado, atual.retirada) }}>
+            <Resultado r={atual.resultado} ret={atual.retirada} />
           </Secao>
           <Secao titulo="Fluxo de caixa" planilha={{ mes: rotuloMes(mes), abas: () => abasFluxo(atual.fluxo) }}>
             <Fluxo f={atual.fluxo} />

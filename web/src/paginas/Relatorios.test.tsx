@@ -203,6 +203,23 @@ describe('tela Relatórios (T77)', () => {
     expect(abas2[0].linhas[0]).toEqual(['Faturamento', { reais: 235 }, { reais: 300 }, { reais: -65 }])
   })
 
+  it('resultado por van com a retirada confirmada: parte da van e o que fica na empresa (Thábata 10/12)', async () => {
+    const c = cheio()
+    d.carregarRelatorios.mockResolvedValue({
+      ...c,
+      retirada: {
+        mes: c.resultado.mes, fechado: false, retirada_padrao: 50, pro_labore_padrao: 0, resultado: 80, sugerida: 50,
+        confirmada: { valor: 50, pro_labore: 0, distribuicao: 50, sugerida: 50, confirmado_em: '2026-12-31T12:00:00Z' },
+        capital_pet: 30, capital_acumulado: 30, meses_confirmados: 1,
+        vans: [{ van_id: 'v1', nome: 'Van 1', ativa: true, resultado: 80, retirada: 50, sobra: 30 }],
+      },
+    })
+    abrir()
+    const t = within(await screen.findByRole('table', { name: 'Resultado por van' }))
+    expect(t.getByRole('columnheader', { name: 'Fica na empresa' })).toBeInTheDocument()
+    expect(t.getByRole('row', { name: /^Van 1/ })).toHaveTextContent(/R\$\s50,00.*R\$\s30,00$/)
+  })
+
   it('fluxo de caixa do mês com os números do banco e a planilha (R74)', async () => {
     const u = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
     abrir()

@@ -4,17 +4,9 @@ Cada decisão tomada sem você vem para cá. Nível **A** (estrutural ou bloquea
 
 Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. A próxima sessão aplica.
 
-Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-148.
+Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-149.
 
 ## Nível A
-
-## D-148 · A · 2026-12-09 · U27 Retirada do sócio e Capital Pet (dinheiro)
-Dúvida: detalhes não ditos da retirada.
-Escolhi: (1) retirada padrão e pró-labore numa tabela só do administrador (`retirada_config`), editada em Cadastros › Retirada do sócio, e não na tabela da empresa, que a equipe da van lê. (2) Sem retirada padrão, não há sugestão: o Carlos digita o valor. (3) Pró-labore = o fixo, ou o valor retirado se for menor; distribuição = o resto; os dois ficam congelados na confirmação (mudar o pró-labore depois não muda meses já confirmados). (4) Confirmar de novo corrige o valor (vale a última); não se apaga a retirada; vale também em mês fechado, porque não muda o resultado das vans. (5) Capital Pet acumulado = soma dos meses com retirada confirmada (mês sem confirmação não entra). (6) A divisão pelas vans (parte de cada van ativa e sobra) aparece em Relatórios › Previsão, na seção da retirada, e não como colunas novas no "Resultado por van" da aba Mês; o centavo que sobra fica na última van. Sem nenhuma van ativa, nenhuma recebe parte. (7) No fluxo de caixa a retirada sai no mês de referência, não na data em que o Carlos confirmou.
-Alternativa: (6) colunas "Retirada" e "Sobra" no Resultado por van da aba Mês; (7) pela data da confirmação.
-Se estiver errado: (1) a (5) e (7) são uma migration nova pequena; (6) é só tela (`web/src/paginas/Relatorios.tsx`, chamando `retirada_mes_resumo`).
-Arquivos: supabase/migrations/20261209000125_retirada_socio.sql, web/src/componentes/RetiradaSocio.tsx, web/src/paginas/Cadastros.tsx
-Situação: aguardando Thábata
 
 ## D-145 · A · 2026-12-09 · U24 Fatura do cartão (dinheiro)
 Dúvida: como a fatura vira conta a pagar sem contar a despesa duas vezes, e o que fazer com o estorno e com correções.
@@ -33,6 +25,14 @@ Arquivos: supabase/migrations/20261209000121_contas_a_pagar.sql
 Situação: aprovada (Thábata 09/12: ainda não há despesa real lançada, então não muda nada)
 
 ## Nível B
+
+## D-149 · B · 2026-12-10 · Histórico com período e retirada no Resultado por van (resposta da Thábata à D-148)
+Dúvida: a Thábata aprovou o Capital Pet só dos meses confirmados (10/12), quer um fechamento real por van (entrada − despesa = quanto sobra para o Carlos) e perguntou se dá para escolher os meses do histórico.
+Escolhi: (1) o "Resultado por van" da aba Mês já é o fechamento real (faturamento − despesas da van − prestadores + receitas − rateio − DAS − férias = Resultado); com a retirada do mês confirmada, ganha as colunas "Retirada do sócio" (parte de cada van) e "Fica na empresa" (resultado − retirada), também na planilha. (2) Histórico da Previsão com período escolhido: 3, 6, 12, 24 ou 36 meses, terminando no mês escolhido no topo de Relatórios (trocar o mês mostra outro ano).
+Alternativa: (2) escolher mês inicial e final livres.
+Se estiver errado: (1) só tela; (2) `previsao_indicadores(p_mes, p_hoje, p_meses)` já aceita 1 a 36 meses, mudar só a lista na tela.
+Arquivos: supabase/migrations/20261210000126_historico_periodo.sql, web/src/paginas/Relatorios.tsx, web/src/componentes/IndicadoresPrevisao.tsx
+Situação: aguardando Thábata
 
 ## D-147 · B · 2026-12-09 · U26 Indicadores, 12 meses e despesas por categoria
 Dúvida: detalhes não ditos das contas da aba Previsão.

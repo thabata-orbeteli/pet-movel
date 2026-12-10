@@ -5,7 +5,7 @@ set client_min_messages = warning;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(13);
+select plan(16);
 
 insert into auth.users (id, email) values
   ('a0000000-0000-0000-0000-000000000001', 'admin@teste.local'),
@@ -89,6 +89,13 @@ select is((select r -> 'categorias' from _r),
           '[{"categoria": "Contador", "valor": 1000, "percentual": 100.0, "media": 750.00, "variacao": 250.00}]'::jsonb,
           'categorias: %, média e variação');
 select is((select r -> 'fornecedores' from _r), '[{"fornecedor": "Contabilidade Silva", "valor": 1000}]'::jsonb, 'fornecedores do mês');
+
+-- período escolhido: 24 meses (do mês e 23 anteriores); 1 mês só tem dezembro na média
+select is((select jsonb_array_length(r -> 'historico' -> 'meses') || ' ' || (r -> 'historico' -> 'meses' -> 0 ->> 'mes')
+           from (select previsao_indicadores('2026-12-01', '2026-12-09', 24) r) s), '24 2025-01-01', '24 meses: de jan/25 a dez/26');
+select is((select r -> 'historico' -> 'media' ->> 'custo' from (select previsao_indicadores('2026-12-01', '2026-12-09', 1) r) s),
+          '1000.00', '1 mês: média = o próprio mês');
+select throws_ok($$select previsao_indicadores('2026-12-01', null, 37)$$, '22023', 'O histórico vai de 1 a 36 meses', 'mais de 36 meses recusado');
 
 -- a van não chama
 set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000002","session_id":"e0000000-0000-0000-0000-000000000002"}';

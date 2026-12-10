@@ -86,17 +86,24 @@ export function abasClientes(c: Relatorios['clientes']): Aba[] {
   ]
 }
 
-export function abasResultado(r: Relatorios['resultado']): Aba[] {
+export function abasResultado(r: Relatorios['resultado'], ret?: Relatorios['retirada']): Aba[] {
   const cols: [keyof Relatorios['resultado']['total'], string][] = [
     ['visitas', 'Visitas'], ['atendimentos', 'Atendimentos'], ['faturamento', 'Faturamento'], ['despesas_van', 'Despesas da van'],
     ['prestadores', 'Prestadores'], ['margem', 'Margem da van'], ['receitas', 'Receitas'], ['rateio', 'Rateio'], ['das', 'DAS'],
     ['reservas', 'Reserva de férias'], ['resultado', 'Resultado'],
   ]
-  const linha = (nome: string, v: Relatorios['resultado']['total']) =>
-    [nome, ...cols.map(([k]) => (k === 'visitas' || k === 'atendimentos' ? v[k] : r$(v[k])))]
+  const comRetirada = !!ret?.confirmada
+  const parte = new Map((ret?.vans ?? []).map((v) => [v.van_id, v]))
+  const linha = (nome: string, v: Relatorios['resultado']['total'], van?: string) => {
+    const base = [nome, ...cols.map(([k]) => (k === 'visitas' || k === 'atendimentos' ? v[k] : r$(v[k])))]
+    if (!comRetirada) return base
+    const ret_ = van ? parte.get(van)?.retirada ?? 0 : ret!.confirmada!.valor
+    return [...base, r$(ret_), r$(v.resultado - ret_)]
+  }
   return [{
-    nome: 'Resultado por van', colunas: ['Van', ...cols.map(([, rot]) => rot)],
-    linhas: [...r.vans.map((v) => linha(v.nome, v)), linha('Total', r.total)],
+    nome: 'Resultado por van',
+    colunas: ['Van', ...cols.map(([, rot]) => rot), ...(comRetirada ? ['Retirada do sócio', 'Fica na empresa'] : [])],
+    linhas: [...r.vans.map((v) => linha(v.nome, v, v.van_id)), linha('Total', r.total)],
   }]
 }
 
