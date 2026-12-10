@@ -389,18 +389,13 @@ export default function PrestadorEditar() {
             onChange={(v) => muda('funcao')((v ?? 'banhista') as Funcao)}
             placeholder="Banhista, tosador ou motorista"
           />
-          <fieldset className="flex flex-col gap-2">
-            <legend className="font-semibold">Forma de pagamento</legend>
-            <div className="flex gap-2">
-              {FORMAS_PAGAMENTO.map(({ valor, rotulo }) => (
-                <label key={valor} className={`botao-secundario inline-flex items-center gap-2 ${p.forma_pagamento === valor ? 'bg-aviso' : ''}`}>
-                  <input type="radio" name="forma" className="size-5" checked={p.forma_pagamento === valor}
-                    onChange={() => muda('forma_pagamento')(valor)} />
-                  {rotulo}
-                </label>
-              ))}
-            </div>
-          </fieldset>
+          <ListaBusca
+            rotulo="Forma de pagamento"
+            opcoes={FORMAS_PAGAMENTO}
+            valor={p.forma_pagamento}
+            onChange={(v) => { if (v) muda('forma_pagamento')(v as typeof p.forma_pagamento) }}
+            obrigatorio
+          />
           <CampoWhatsApp valor={p.whatsapp} onChange={muda('whatsapp')} />
           <label className="flex flex-col gap-1 font-semibold">
             Chave Pix

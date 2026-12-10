@@ -180,14 +180,13 @@ export default function Precos() {
             valor={tabelaAtual}
             onChange={setTabelaId}
           />
-          <div className="flex gap-2" role="radiogroup" aria-label="Espécie">
-            {(especies.dados ?? []).map((e) => (
-              <label key={e.id} className={`botao-secundario inline-flex items-center gap-2 ${e.id === especieAtual ? 'bg-aviso' : ''}`}>
-                <input type="radio" name="especie" className="size-5" checked={e.id === especieAtual} onChange={() => setEspecieId(e.id)} />
-                {e.nome}
-              </label>
-            ))}
-          </div>
+          <ListaBusca
+            rotulo="Espécie"
+            opcoes={(especies.dados ?? []).map((e) => ({ valor: e.id, rotulo: e.nome }))}
+            valor={especieAtual ?? null}
+            onChange={(v) => { if (v) setEspecieId(v) }}
+            obrigatorio
+          />
         </div>
         {tabelas.dados && tabelas.dados.length === 0 && (
           <p className="text-suave">Nenhuma tabela ainda. Crie a primeira pelo reajuste abaixo (0%), com a data de início.</p>
@@ -308,19 +307,14 @@ export default function Precos() {
                     </span>
                   ))}
                 </span>
-                <span className="flex gap-1" role="radiogroup" aria-label={`Porte-padrão de ${r.nome}`}>
-                  {([...PORTES, null] as (Porte | null)[]).map((p) => (
-                    <button
-                      key={p ?? 'nenhum'}
-                      type="button"
-                      role="radio"
-                      aria-checked={r.porte_padrao === p}
-                      className={`min-h-11 min-w-11 px-2 rounded-xl border-2 font-semibold ${r.porte_padrao === p ? 'border-escuro bg-aviso' : 'border-borda bg-white text-suave'}`}
-                      onClick={() => mudarPorteRaca(r.id, p).then(racas.recarregar, (x: Error) => setErro(x.message))}
-                    >
-                      {p ?? 'no pet'}
-                    </button>
-                  ))}
+                <span className="w-36">
+                  <ListaBusca
+                    rotulo={`Porte-padrão de ${r.nome}`}
+                    opcoes={PORTES.map((p) => ({ valor: p, rotulo: p }))}
+                    valor={r.porte_padrao}
+                    placeholder="no pet"
+                    onChange={(p) => mudarPorteRaca(r.id, p as Porte | null).then(racas.recarregar, (x: Error) => setErro(x.message))}
+                  />
                 </span>
               </li>
             )
@@ -332,14 +326,14 @@ export default function Precos() {
               Nome da raça
               <input className="campo" value={novaRaca.nome} onChange={(e) => setNovaRaca({ ...novaRaca, nome: e.target.value })} />
             </label>
-            <span className="flex gap-1" role="radiogroup" aria-label="Porte-padrão da nova raça">
-              {([...PORTES, null] as (Porte | null)[]).map((p) => (
-                <button key={p ?? 'nenhum'} type="button" role="radio" aria-checked={novaRaca.porte === p}
-                  className={`min-h-11 min-w-11 px-2 rounded-xl border-2 font-semibold ${novaRaca.porte === p ? 'border-escuro bg-aviso' : 'border-borda bg-white text-suave'}`}
-                  onClick={() => setNovaRaca({ ...novaRaca, porte: p })}>
-                  {p ?? 'no pet'}
-                </button>
-              ))}
+            <span className="w-44">
+              <ListaBusca
+                rotulo="Porte-padrão da nova raça"
+                opcoes={PORTES.map((p) => ({ valor: p, rotulo: p }))}
+                valor={novaRaca.porte}
+                placeholder="no pet"
+                onChange={(p) => setNovaRaca({ ...novaRaca, porte: p as Porte | null })}
+              />
             </span>
             <Botao variante="secundario" onClick={() => setNovaRaca(null)}>Cancelar</Botao>
             <Botao type="submit">Criar raça</Botao>

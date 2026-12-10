@@ -194,18 +194,13 @@ export default function ClienteEditar() {
         <section className="bg-white rounded-2xl border border-borda p-4 flex flex-col gap-3">
           <h2 className="text-xl font-bold">Cliente</h2>
           <Texto rotulo="Nome" valor={cliente.nome} onChange={(v) => muda('nome')(v ?? '')} />
-          <fieldset className="flex flex-col gap-2">
-            <legend className="font-semibold">Forma de cobrança</legend>
-            <div className="flex gap-2">
-              {([['plano', 'Mensal (fatura)'], ['na_hora', 'No dia']] as const).map(([valor, rotulo]) => (
-                <label key={valor} className={`botao-secundario inline-flex items-center gap-2 ${cliente.forma_cobranca === valor ? 'bg-aviso' : ''}`}>
-                  <input type="radio" name="forma" className="size-5" checked={cliente.forma_cobranca === valor}
-                    onChange={() => muda('forma_cobranca')(valor)} />
-                  {rotulo}
-                </label>
-              ))}
-            </div>
-          </fieldset>
+          <ListaBusca
+            rotulo="Forma de cobrança"
+            opcoes={[{ valor: 'plano', rotulo: 'Mensal (fatura)' }, { valor: 'na_hora', rotulo: 'No dia' }]}
+            valor={cliente.forma_cobranca}
+            onChange={(v) => { if (v) muda('forma_cobranca')(v as typeof cliente.forma_cobranca) }}
+            obrigatorio
+          />
           {id && (
             <label className="flex items-center gap-2 min-h-11">
               <input type="checkbox" className="size-5" checked={cliente.ativo} onChange={(e) => muda('ativo')(e.target.checked)} />

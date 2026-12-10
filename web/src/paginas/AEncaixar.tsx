@@ -171,18 +171,13 @@ function FormEncaixe({ pedido, onFeito, onFechar }: {
   return (
     <form onSubmit={enviar} aria-label="Encaixar pedido" className="mt-3 border-t border-borda pt-3 flex flex-col gap-3">
       {(erro || vans.erro || servicos.erro) && <p role="alert" className="text-erro font-semibold">{erro ?? vans.erro ?? servicos.erro}</p>}
-      <fieldset className="flex flex-wrap gap-2">
-        <legend className="font-semibold mb-1">Como encaixar</legend>
-        {([['unica', 'Só uma vez'], ['fixo', 'Fixo']] as const).map(([v, r]) => (
-          <label
-            key={v}
-            className={`min-h-11 px-4 rounded-xl border-2 inline-flex items-center gap-2 font-semibold cursor-pointer ${tipo === v ? 'border-amarelo bg-aviso' : 'border-borda bg-white'}`}
-          >
-            <input type="radio" name={`tipo-${pedido.id}`} checked={tipo === v} onChange={() => setTipo(v)} />
-            {r}
-          </label>
-        ))}
-      </fieldset>
+      <ListaBusca
+        rotulo="Como encaixar"
+        opcoes={[{ valor: 'unica', rotulo: 'Só uma vez' }, { valor: 'fixo', rotulo: 'Fixo' }]}
+        valor={tipo}
+        onChange={(v) => { if (v) setTipo(v as typeof tipo) }}
+        obrigatorio
+      />
 
       {tipo === 'fixo' && (
         <div className="grid sm:grid-cols-2 gap-3">

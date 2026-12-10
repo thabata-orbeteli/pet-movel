@@ -112,7 +112,7 @@ describe('ClienteEditar', () => {
     expect(await screen.findByRole('heading', { name: 'Bruno' })).toBeInTheDocument()
     expect(screen.getByLabelText('CEP')).toHaveValue('09010-000')
     expect(screen.getByLabelText('WhatsApp')).toHaveValue('(11) 95555-0188')
-    expect(screen.getByRole('radio', { name: 'No dia' })).toBeChecked()
+    expect(screen.getByRole('combobox', { name: 'Forma de cobrança' })).toHaveValue('No dia')
   })
 
   it('salva cliente migrado sem CEP e sem contatos, mostrando o aviso do que falta', async () => {

@@ -17,8 +17,7 @@ type Props = {
   onCancelar: () => void
 }
 
-const SEXOS: { valor: Sexo | null; rotulo: string }[] = [
-  { valor: null, rotulo: 'Não informado' },
+const SEXOS: { valor: Sexo; rotulo: string }[] = [
   { valor: 'macho', rotulo: 'Macho' },
   { valor: 'femea', rotulo: 'Fêmea' },
 ]
@@ -94,31 +93,25 @@ export default function PetForm({ clienteId, pet, especies, racas, onSalvo, onCa
         placeholder={especieId ? 'Digite para buscar a raça' : 'Escolha a espécie primeiro'}
       />
 
-      <fieldset className="flex flex-col gap-2">
-        <legend className="font-semibold">Porte</legend>
-        <div className="flex gap-2">
-          {PORTES.map((p) => (
-            <label key={p} className={`botao-secundario inline-flex items-center justify-center gap-2 min-w-20 ${porte === p ? 'bg-aviso' : ''}`}>
-              <input type="radio" name="porte" className="size-5" checked={porte === p}
-                onChange={() => { setPorte(p); setPorteDaRaca(false) }} />
-              {p}
-            </label>
-          ))}
-        </div>
+      <div className="flex flex-col gap-1">
+        <ListaBusca
+          rotulo="Porte"
+          opcoes={PORTES.map((p) => ({ valor: p, rotulo: p }))}
+          valor={porte}
+          onChange={(v) => { setPorte(v as Porte | null); setPorteDaRaca(false) }}
+          placeholder="P, M ou G"
+          obrigatorio
+        />
         {porteDaRaca && <p className="text-sm text-suave">Sugerido pela raça. Pode mudar se este pet for diferente.</p>}
-      </fieldset>
+      </div>
 
-      <fieldset className="flex flex-col gap-2">
-        <legend className="font-semibold">Sexo</legend>
-        <div className="flex flex-wrap gap-2">
-          {SEXOS.map((s) => (
-            <label key={s.rotulo} className={`botao-secundario inline-flex items-center gap-2 ${sexo === s.valor ? 'bg-aviso' : ''}`}>
-              <input type="radio" name="sexo" className="size-5" checked={sexo === s.valor} onChange={() => setSexo(s.valor)} />
-              {s.rotulo}
-            </label>
-          ))}
-        </div>
-      </fieldset>
+      <ListaBusca
+        rotulo="Sexo"
+        opcoes={SEXOS.map((s) => ({ valor: s.valor, rotulo: s.rotulo }))}
+        valor={sexo}
+        onChange={(v) => setSexo(v as Sexo | null)}
+        placeholder="Não informado"
+      />
 
       <div className="grid sm:grid-cols-2 gap-3">
         <label className="flex flex-col gap-1 font-semibold">

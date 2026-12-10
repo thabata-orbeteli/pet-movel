@@ -11,7 +11,7 @@ import * as dados from '../dados/cadastros'
 import type { CategoriaGasto, UsoCategoria, Van } from '../dados/cadastros'
 import {
   ABRANGENCIAS, CIDADES_FERIADO, agruparPorMes, diaDaSemana, feriadoParaGravar, rotuloAbrangencia,
-  trocarAbrangencia, validarFeriado, type Feriado, type FeriadoForm,
+  trocarAbrangencia, validarFeriado, type Abrangencia, type Feriado, type FeriadoForm,
 } from '../lib/feriados'
 import { formatarData } from '../lib/precos'
 import { listarEnderecosClientes } from '../dados/clientes'
@@ -203,19 +203,13 @@ function SecaoFeriados() {
                 onChange={(e) => setEditando({ ...editando, f: { ...f, nome: e.target.value } })} />
             </label>
           </div>
-          <fieldset className="flex flex-col gap-1">
-            <legend className="font-semibold mb-1">Abrangência</legend>
-            <div className="flex flex-wrap gap-2">
-              {ABRANGENCIAS.map((a) => (
-                <button key={a.valor} type="button" aria-pressed={f.abrangencia === a.valor}
-                  onClick={() => setEditando({ ...editando, f: trocarAbrangencia(f, a.valor) })}
-                  className={`min-h-11 rounded-xl border-2 px-4 font-semibold ${
-                    f.abrangencia === a.valor ? 'border-escuro bg-amarelo' : 'border-borda bg-white'}`}>
-                  {a.rotulo}
-                </button>
-              ))}
-            </div>
-          </fieldset>
+          <ListaBusca
+            rotulo="Abrangência"
+            opcoes={ABRANGENCIAS}
+            valor={f.abrangencia}
+            onChange={(v) => { if (v) setEditando({ ...editando, f: trocarAbrangencia(f, v as Abrangencia) }) }}
+            obrigatorio
+          />
           {f.abrangencia === 'municipal' && (
             <ListaBusca rotulo="Cidade" obrigatorio
               opcoes={cidades.map((c) => ({ valor: c, rotulo: c }))}
@@ -273,13 +267,9 @@ const rotuloUso = (u: UsoCategoria) => USOS.find((x) => x.valor === u)?.rotulo ?
 
 function EscolherUso({ valor, rotulo, mudar }: { valor: UsoCategoria; rotulo: string; mudar: (u: UsoCategoria) => void }) {
   return (
-    <span role="group" aria-label={rotulo} className="flex gap-1">
-      {USOS.map((u) => (
-        <Botao key={u.valor} variante={valor === u.valor ? 'principal' : 'secundario'} aria-pressed={valor === u.valor}
-          onClick={() => valor !== u.valor && mudar(u.valor)}>
-          {u.rotulo}
-        </Botao>
-      ))}
+    <span className="w-48">
+      <ListaBusca rotulo={rotulo} opcoes={USOS} valor={valor} obrigatorio
+        onChange={(v) => { if (v && v !== valor) mudar(v as UsoCategoria) }} />
     </span>
   )
 }

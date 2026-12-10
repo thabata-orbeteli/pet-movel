@@ -78,14 +78,9 @@ function NovoLancamento({ mes, d, aoSalvar, aoVoltar }: {
 
   return (
     <fieldset className="border rounded p-4 flex flex-col gap-3" aria-label="Novo lançamento">
-      <div className="flex gap-4" role="radiogroup" aria-label="Tipo">
-        {(['despesa', 'receita'] as const).map((t) => (
-          <label key={t} className="flex items-center gap-2 min-h-11">
-            <input type="radio" name="tipo" checked={f.tipo === t} onChange={() => setF({ ...f, tipo: t, parcelas: 1 })} />
-            {t === 'despesa' ? 'Despesa' : 'Receita avulsa'}
-          </label>
-        ))}
-      </div>
+      <ListaBusca rotulo="Tipo" valor={f.tipo} obrigatorio
+        opcoes={[{ valor: 'despesa', rotulo: 'Despesa' }, { valor: 'receita', rotulo: 'Receita avulsa' }]}
+        onChange={(v) => { if (v) setF({ ...f, tipo: v as typeof f.tipo, parcelas: 1 }) }} />
       <label className="flex flex-col gap-1">
         <span className="font-semibold">Data</span>
         <input type="date" className="campo" value={f.data} onChange={(e) => setF({ ...f, data: e.target.value })} />
@@ -112,15 +107,10 @@ function NovoLancamento({ mes, d, aoSalvar, aoVoltar }: {
         <p className="text-sm">O DAS é dividido entre as vans pelo faturamento de cada uma no mês anterior.</p>
       ) : (
         <>
-          <div className="flex flex-col gap-1" role="radiogroup" aria-label="Divisão">
-            <span className="font-semibold">Divisão</span>
-            {(Object.keys(ROTULO_DIVISAO) as Divisao[]).map((dv) => (
-              <label key={dv} className="flex items-center gap-2 min-h-11">
-                <input type="radio" name="divisao" checked={f.divisao === dv} onChange={() => setF({ ...f, divisao: dv })} />
-                {dv === 'todas' ? `${ROTULO_DIVISAO.todas} (${ativas.length})` : ROTULO_DIVISAO[dv]}
-              </label>
-            ))}
-          </div>
+          <ListaBusca rotulo="Divisão" valor={f.divisao} obrigatorio
+            opcoes={(Object.keys(ROTULO_DIVISAO) as Divisao[]).map((dv) => ({
+              valor: dv, rotulo: dv === 'todas' ? `${ROTULO_DIVISAO.todas} (${ativas.length})` : ROTULO_DIVISAO[dv] }))}
+            onChange={(v) => { if (v) setF({ ...f, divisao: v as Divisao }) }} />
           {(f.divisao === 'uma' || f.divisao === 'duas') && (
             <div className="grid gap-3 sm:grid-cols-2">
               <ListaBusca rotulo={f.divisao === 'uma' ? 'Van' : 'Primeira van'} opcoes={opcoesVan} valor={f.vans[0]}

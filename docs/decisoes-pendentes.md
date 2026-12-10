@@ -4,7 +4,7 @@ Cada decisão tomada sem você vem para cá. Nível **A** (estrutural ou bloquea
 
 Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. A próxima sessão aplica.
 
-Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-152.
+Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-153.
 
 ## Nível A
 
@@ -25,6 +25,14 @@ Arquivos: supabase/migrations/20261209000121_contas_a_pagar.sql
 Situação: aprovada (Thábata 09/12: ainda não há despesa real lançada, então não muda nada)
 
 ## Nível B
+
+## D-153 · B · 2026-12-10 · U21 Lista suspensa sempre que possível
+Dúvida: quais escolhas em botão viram lista e quais ficam.
+Escolhi: viraram lista suspensa porte e sexo do pet (sexo vazio = "não informado"), espécie e porte-padrão da raça em Preços (vazio = "no pet"), forma de cobrança do cliente, tipo (despesa/receita) e divisão em Despesas, forma de pagamento do prestador, abrangência do feriado, "onde a categoria aparece" e "Como encaixar" (A encaixar). Ficaram em botão: abas (Mês/Previsão), filtros (Fechamento), o dia no calendário do prestador, o "principal" de cada contato (marca uma linha) e tudo do app da van. Em Acessos, o perfil já vem do botão "+ Novo administrador / + Novo login de van" (ação), então não mudou.
+Alternativa: manter em botão as listas de 2 opções (cobrança, tipo, Como encaixar), que são um toque só.
+Se estiver errado: voltar o componente de cada tela (um bloco cada).
+Arquivos: web/src/componentes/PetForm.tsx, web/src/paginas/{Precos,ClienteEditar,Despesas,PrestadorEditar,Cadastros,AEncaixar}.tsx
+Situação: aguardando Thábata
 
 ## D-152 · B · 2026-12-10 · U29 Previsão do próximo mês
 Dúvida: detalhes não ditos da previsão.
