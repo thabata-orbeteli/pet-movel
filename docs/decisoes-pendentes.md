@@ -4,7 +4,7 @@ Cada decisão tomada sem você vem para cá. Nível **A** (estrutural ou bloquea
 
 Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. A próxima sessão aplica.
 
-Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-151.
+Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-152.
 
 ## Nível A
 
@@ -25,6 +25,14 @@ Arquivos: supabase/migrations/20261209000121_contas_a_pagar.sql
 Situação: aprovada (Thábata 09/12: ainda não há despesa real lançada, então não muda nada)
 
 ## Nível B
+
+## D-152 · B · 2026-12-10 · U29 Previsão do próximo mês
+Dúvida: detalhes não ditos da previsão.
+Escolhi: (1) a previsão é do mês seguinte ao escolhido na aba Previsão (escolher novembro mostra dezembro). (2) Faturamento usa os atendimentos já na agenda e, para os dias que a projeção diária (56 dias) ainda não criou, a agenda fixa calculada na hora, sem criar atendimento; preço = o vigente no dia de cada atendimento; serviço sem preço conta R$ 0 e aparece "N serviços sem preço". (3) Contas = só as com vencimento dentro do mês e não pagas (as atrasadas de meses anteriores ficam de fora); conta fixa ainda não gerada entra pelo valor cadastrado, marcada "prevista". Compras da fatura não contam sozinhas, só a fatura. (4) Sobra prevista = faturamento esperado − contas (prestadores, DAS e reservas não entram, porque não são "contas a pagar" cadastradas).
+Alternativa: (3) incluir as contas atrasadas; (4) descontar também prestadores e DAS estimados.
+Se estiver errado: (1) uma linha no front; (3) e (4) mudar a função previsao_proximo_mes (migration nova).
+Arquivos: supabase/migrations/20261210000129_previsao_proximo_mes.sql, web/src/componentes/PrevisaoProximoMes.tsx
+Situação: aguardando Thábata
 
 ## D-151 · B · 2026-12-10 · U28 Pagamentos do mês para o contador
 Dúvida: detalhes não ditos do relatório.
