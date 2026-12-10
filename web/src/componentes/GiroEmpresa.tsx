@@ -1,0 +1,104 @@
+import { Link } from 'react-router'
+import { useCarregar } from './Carregavel'
+import SaldoConta from './SaldoConta'
+import { carregarGiro, type GiroEmpresa as Giro } from '../dados/giro'
+import { rotuloMes } from '../lib/fechamento'
+import { formatarReais } from '../lib/formatos'
+
+const reais = (v: number | null) => (v == null ? '—' : formatarReais(v))
+const cor = (v: number | null) => (v == null || v === 0 ? '' : v > 0 ? 'text-[#165D3A]' : 'text-erro')
+const nomeMes = (m: string) => rotuloMes(m).split(' ')[0]
+
+/** Aba "Previsão" › Giro da empresa (U30): saldo da conta + a receber − a pagar no fim do mês. */
+export default function GiroEmpresa({ mes }: { mes: string }) {
+  const { dados, erro, recarregar } = useCarregar(() => carregarGiro(mes), mes)
+  const g = dados?.mes === mes ? dados : null
+  const a = g?.atual
+  const p = a?.a_pagar
+
+  return (
+    <section aria-labelledby="sec-giro" className="bg-white rounded-2xl border border-borda p-4 flex flex-col gap-4">
+      <h2 id="sec-giro" className="font-titulo font-bold text-2xl uppercase">Giro da empresa</h2>
+      {erro && <p role="alert" className="text-erro font-semibold">{erro}</p>}
+      {!erro && !g && <p>Carregando…</p>}
+      {g && a && p && (
+        <>
+          <p className="text-sm text-suave">
+            Foto do fim de {rotuloMes(mes)}: como estava no último dia do mês (o que foi pago depois ainda conta como em aberto).
+            {!g.mes_terminou && ' O mês ainda não terminou: os números mudam até lá.'}
+          </p>
+          <dl className="grid gap-3 grid-cols-2 sm:grid-cols-4">
+            {([
+              ['Saldo da conta', a.saldo_conta == null ? 'não digitado' : reais(a.saldo_conta), ''],
+              ['A receber dos clientes', reais(a.a_receber), ''],
+              ['A pagar', reais(p.total), ''],
+              ['Giro', a.giro == null ? '—' : reais(a.giro), cor(a.giro)],
+            ] as const).map(([t, v, k]) => (
+              <div key={t} className="rounded-xl bg-fundo p-3">
+                <dt className="text-sm text-suave">{t}</dt>
+                <dd className={`text-xl font-bold ${k}`}>{v}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="text-lg">{frase(g)}</p>
+
+          <SaldoConta mes={mes} saldo={a.saldo_conta} aoSalvar={recarregar} />
+
+          {a.atendimentos_sem_fatura > 0 && (
+            <p role="note" className="rounded-lg bg-aviso p-3 font-semibold">
+              {a.atendimentos_sem_fatura === 1 ? '1 atendimento finalizado ainda não está' : `${a.atendimentos_sem_fatura} atendimentos finalizados ainda não estão`} em
+              fatura e não entra no a receber. <Link className="underline" to={`/admin/fechamento?mes=${mes.slice(0, 7)}`}>Gerar as faturas</Link>
+            </p>
+          )}
+
+          <table className="w-full text-left">
+            <caption className="text-left font-semibold pb-1">De onde vem o giro</caption>
+            <thead><tr className="border-b border-borda"><th className="py-2 pr-3">Item</th><th className="py-2 pr-3 text-right">{nomeMes(mes)}</th><th className="py-2 pr-3 text-right">{nomeMes(g.anterior.mes)}</th></tr></thead>
+            <tbody>
+              {linhas(g).map(([t, atual, ant, sinal]) => (
+                <tr key={t} className="border-b border-borda">
+                  <td className="py-2 pr-3">{sinal} {t}</td>
+                  <td className="py-2 pr-3 text-right">{reais(atual)}</td>
+                  <td className="py-2 pr-3 text-right">{reais(ant)}</td>
+                </tr>
+              ))}
+              <tr className="font-bold">
+                <td className="py-2 pr-3">= Giro</td>
+                <td className={`py-2 pr-3 text-right ${cor(a.giro)}`}>{reais(a.giro)}</td>
+                <td className={`py-2 pr-3 text-right ${cor(g.anterior.giro)}`}>{reais(g.anterior.giro)}</td>
+              </tr>
+            </tbody>
+          </table>
+          <p className="text-sm text-suave">
+            A receber: faturas até o mês menos o que foi pago até o último dia ({a.clientes_devendo} {a.clientes_devendo === 1 ? 'cliente devendo' : 'clientes devendo'}).
+            Prestadores: semanas não pagas até o último dia; a semana que vira o mês conta só os dias até o último dia.
+          </p>
+        </>
+      )}
+    </section>
+  )
+}
+
+function linhas(g: Giro) {
+  const x = g.atual
+  const y = g.anterior
+  const l: [string, number | null, number | null, string][] = [
+    ['Saldo da conta', x.saldo_conta, y.saldo_conta, ''],
+    ['A receber dos clientes', x.a_receber, y.a_receber, '+'],
+    ['Contas não pagas', x.a_pagar.contas, y.a_pagar.contas, '−'],
+    ['Fatura do cartão não paga', x.a_pagar.cartao, y.a_pagar.cartao, '−'],
+    ['Semanas de prestadores em aberto', x.a_pagar.prestadores, y.a_pagar.prestadores, '−'],
+    ['Multas em aberto', x.a_pagar.multas, y.a_pagar.multas, '−'],
+  ]
+  if (x.a_pagar.credito_clientes || y.a_pagar.credito_clientes) {
+    l.push(['Crédito de clientes (pagaram a mais)', x.a_pagar.credito_clientes, y.a_pagar.credito_clientes, '−'])
+  }
+  return l
+}
+
+function frase(g: Giro): string {
+  if (g.atual.giro == null) return `Digite o saldo da conta no fim de ${nomeMes(g.mes)} para ver o giro.`
+  if (g.variacao == null) return `Sem o giro de ${nomeMes(g.anterior.mes)} (falta o saldo da conta daquele mês) para comparar.`
+  if (g.variacao === 0) return `A empresa ficou igual a ${nomeMes(g.anterior.mes)}.`
+  return `Contra ${nomeMes(g.anterior.mes)}, a empresa ${g.variacao > 0 ? 'cresceu' : 'diminuiu'} ${formatarReais(Math.abs(g.variacao))}.`
+}

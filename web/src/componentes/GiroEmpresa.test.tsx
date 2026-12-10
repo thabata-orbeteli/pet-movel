@@ -1,0 +1,56 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import * as dados from '../dados/giro'
+import type { FotoGiro, GiroEmpresa as Giro } from '../dados/giro'
+import GiroEmpresa from './GiroEmpresa'
+
+vi.mock('../dados/giro')
+const d = vi.mocked(dados)
+
+const foto = (mes: string, saldo: number | null, giro: number | null, extra: Partial<FotoGiro> = {}): FotoGiro => ({
+  mes, saldo_conta: saldo, a_receber: 260, clientes_devendo: 2, atendimentos_sem_fatura: 0,
+  a_pagar: { contas: 150, cartao: 300, prestadores: 130, multas: 50, credito_clientes: 20, total: 650 }, giro, ...extra,
+})
+const giro = (g: Partial<Giro> = {}): Giro => ({
+  mes: '2026-12-01', mes_terminou: true, atual: foto('2026-12-01', 1000, 610), anterior: foto('2026-11-01', 500, 180), variacao: 430, ...g,
+})
+const abrir = () => render(<MemoryRouter><GiroEmpresa mes="2026-12-01" /></MemoryRouter>)
+
+beforeEach(() => {
+  vi.resetAllMocks()
+})
+
+describe('giro da empresa (U30)', () => {
+  it('mostra saldo, a receber, a pagar, giro e quanto a empresa cresceu', async () => {
+    d.carregarGiro.mockResolvedValue(giro())
+    abrir()
+    expect(await screen.findByText(/a empresa cresceu R\$ 430,00/)).toBeInTheDocument()
+    expect(d.carregarGiro).toHaveBeenCalledWith('2026-12-01')
+    expect(screen.getByText('Semanas de prestadores em aberto', { exact: false })).toBeInTheDocument()
+    expect(screen.getByText(/crédito de clientes/i)).toBeInTheDocument()
+    expect(screen.getAllByText('R$ 610,00').length).toBeGreaterThan(0)
+  })
+
+  it('sem saldo digitado pede o saldo; diminuiu; aviso de atendimento sem fatura', async () => {
+    d.carregarGiro.mockResolvedValue(giro({ atual: foto('2026-12-01', null, null), variacao: null }))
+    const { unmount } = abrir()
+    expect(await screen.findByText(/digite o saldo da conta no fim de dezembro/i)).toBeInTheDocument()
+    unmount()
+    d.carregarGiro.mockResolvedValue(giro({ variacao: -50, atual: foto('2026-12-01', 1000, 610, { atendimentos_sem_fatura: 3 }) }))
+    abrir()
+    expect(await screen.findByText(/a empresa diminuiu R\$ 50,00/)).toBeInTheDocument()
+    expect(screen.getByText(/3 atendimentos finalizados/)).toBeInTheDocument()
+  })
+
+  it('grava o saldo (negativo também) e recarrega', async () => {
+    d.carregarGiro.mockResolvedValue(giro({ atual: foto('2026-12-01', null, null), variacao: null }))
+    d.definirSaldoConta.mockResolvedValue(giro())
+    abrir()
+    const campo = await screen.findByLabelText(/saldo da conta em 31\/12/i)
+    fireEvent.change(campo, { target: { value: '-1.234,50' } })
+    fireEvent.click(screen.getByRole('button', { name: /gravar saldo/i }))
+    await waitFor(() => expect(d.definirSaldoConta).toHaveBeenCalledWith('2026-12-01', -1234.5))
+    await waitFor(() => expect(d.carregarGiro).toHaveBeenCalledTimes(2))
+  })
+})

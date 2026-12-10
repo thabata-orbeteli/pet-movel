@@ -1,0 +1,101 @@
+-- U30 · Giro da empresa: saldo da conta + a receber − a pagar, como estava no fim do mês; variação contra o anterior
+begin;
+set client_min_messages = warning;
+create extension if not exists pgtap with schema extensions;
+set search_path = public, extensions;
+
+select plan(13);
+
+insert into auth.users (id, email) values
+  ('a0000000-0000-0000-0000-000000000001', 'admin@teste.local'),
+  ('a0000000-0000-0000-0000-000000000002', 'van01@teste.local');
+insert into auth.sessions (id, user_id)
+select ('e' || substr(id::text, 2))::uuid, id from auth.users where email like '%@teste.local';
+insert into usuario (id, empresa_id, login, nome, perfil, van_id)
+select 'a0000000-0000-0000-0000-000000000001'::uuid, '00000000-0000-0000-0000-000000000001'::uuid, 'admin', 'Carlos', 'admin'::perfil, null::uuid
+union all
+select 'a0000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-000000000001', 'VAN 01', 'Van 1', 'van',
+       (select id from van where empresa_id = '00000000-0000-0000-0000-000000000001' and nome = 'Van 1');
+
+create temporary table _v as select
+  '00000000-0000-0000-0000-000000000001'::uuid as emp,
+  (select id from van where nome = 'Van 1') as van1,
+  (select id from categoria_gasto where empresa_id = '00000000-0000-0000-0000-000000000001' and nome = 'Contador') as contador;
+
+-- Clientes. Ana: nov 100 (pago 20/11), dez 200 (50 pago só em 05/01: em dezembro ainda devia).
+-- Bia: dez 80, pagou 100 (crédito 20). Caio: dez 60, pagou 60 em 20/12 mas foi estornado em 28/12.
+insert into cliente (id, empresa_id, nome, cep) select ('c1000000-0000-0000-0000-00000000000' || n)::uuid, emp, nome, '09010000'
+from _v, (values (1, 'Ana'), (2, 'Bia'), (3, 'Caio')) x(n, nome);
+insert into fatura (id, empresa_id, cliente_id, mes, total)
+select ('fa000000-0000-0000-0000-00000000000' || n)::uuid, emp, ('c1000000-0000-0000-0000-00000000000' || c)::uuid, m::date, t
+from _v, (values (1, 1, '2026-11-01', 100), (2, 1, '2026-12-01', 200), (3, 2, '2026-12-01', 80), (4, 3, '2026-12-01', 60)) x(n, c, m, t);
+insert into pagamento (empresa_id, fatura_id, valor, data, origem, estornado_em, estornado_por, estorno_motivo)
+select emp, ('fa000000-0000-0000-0000-00000000000' || f)::uuid, v, d::date, 'carlos', e::timestamptz,
+       case when e is not null then 'a0000000-0000-0000-0000-000000000001'::uuid end, case when e is not null then 'voltou' end
+from _v, (values (1, 100, '2026-11-20', null), (2, 50, '2027-01-05', null), (3, 100, '2026-12-15', null),
+                 (4, 60, '2026-12-20', '2026-12-28 10:00-03')) x(f, v, d, e);
+
+-- Contas: novembro 70 paga em 05/12 (aberta no fim de novembro); dezembro 150 não paga; janeiro 999 (fora)
+insert into lancamento_financeiro (id, empresa_id, data, mes, categoria_id, descricao, valor, divisao, tipo, vencimento, pago_em, forma_pagamento)
+select ('1f000000-0000-0000-0000-00000000000' || n)::uuid, emp, d::date, m::date, contador, 'Conta ' || n, valor, 'todas', 'despesa',
+       vc::date, p::date, case when p is not null then 'pix' end
+from _v, (values (1, '2026-11-20', '2026-11-01', 70, '2026-12-05', '2026-12-05'), (2, '2026-12-20', '2026-12-01', 150, '2027-01-10', null),
+                 (3, '2027-01-02', '2027-01-01', 999, '2027-01-10', null)) x(n, d, m, valor, vc, p);
+insert into lancamento_rateio (empresa_id, lancamento_id, van_id, valor)
+select emp, ('1f000000-0000-0000-0000-00000000000' || n)::uuid, van1, valor from _v, (values (1, 70), (2, 150), (3, 999)) x(n, valor);
+
+-- Cartão: novembro 120 paga em 10/12; dezembro 300 não paga
+insert into fatura_cartao (empresa_id, mes, vencimento, total, pago_em, forma_pagamento)
+select emp, m::date, v::date, t, p::date, case when p is not null then 'pix' end
+from _v, (values ('2026-11-01', '2026-12-10', 120, '2026-12-10'), ('2026-12-01', '2027-01-20', 300, null)) x(m, v, t, p);
+
+-- Multas: de 30/11 (130, paga em 20/12) e de 05/12 (50, não paga)
+insert into multa_van (empresa_id, van_id, data_hora, valor, vencimento, pago_em)
+select emp, van1, dh::timestamptz, v, vc::date, p::date
+from _v, (values ('2026-11-30 10:00-03', 130, '2026-12-30', '2026-12-20'), ('2026-12-05 10:00-03', 50, '2027-01-05', null)) x(dh, v, vc, p);
+
+-- Prestador: semana de 14/12 paga em 19/12 (fora); de 21/12 em aberto com extra 40; de 28/12 (27/12 a 02/01) paga em
+-- 04/01: em dezembro conta só o dia 29 (100 − vale 10 = 90), o dia 02/01 e o resto do total ficam para janeiro
+insert into prestador (id, empresa_id, nome, funcao, forma_pagamento)
+select 'f1000000-0000-0000-0000-000000000001', emp, 'Dani', 'tosador', 'diaria' from _v;
+insert into semana_pagamento (empresa_id, prestador_id, semana, extra, motivo_extra, pago_em, pago_por, congelado)
+select emp, 'f1000000-0000-0000-0000-000000000001', s::date, x, case when x > 0 then 'ficou até tarde' end, p::timestamptz,
+       case when p is not null then 'a0000000-0000-0000-0000-000000000001'::uuid end, c::jsonb
+from _v, (values ('2026-12-14', 0, '2026-12-19 18:00-03', '{"total": 300}'), ('2026-12-21', 40, null, null),
+                 ('2026-12-28', 0, '2027-01-04 18:00-03',
+                  '{"total": 500, "dias": [{"data": "2026-12-29", "diaria": 100, "vales": 10}, {"data": "2027-01-02", "diaria": 100}]}')) x(s, x, p, c);
+
+-- saldo de novembro digitado direto (dezembro vai pela função)
+insert into saldo_conta (empresa_id, mes, saldo) select emp, '2026-11-01', 500 from _v;
+
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000001","session_id":"e0000000-0000-0000-0000-000000000001"}';
+
+select is((select giro_empresa('2026-12-01') -> 'atual' ->> 'giro'), null, 'sem saldo digitado: giro em branco');
+select lives_ok($$select definir_saldo_conta('2026-12-15', 999)$$, 'Carlos digita o saldo');
+select lives_ok($$select definir_saldo_conta('2026-12-01', 1000)$$, 'e corrige');
+create temporary table _r as select giro_empresa('2026-12-01') as r;
+
+select is((select (r -> 'atual' ->> 'a_receber')::numeric || ' ' || (r -> 'atual' ->> 'clientes_devendo') from _r), '260.00 2',
+          'a receber: Ana 200 (pagou só em janeiro) + Caio 60 (estornado em dezembro); Bia não abate');
+select is((select (r -> 'atual' -> 'a_pagar') from _r),
+          '{"contas": 150, "cartao": 300, "prestadores": 130, "multas": 50, "credito_clientes": 20, "total": 650}'::jsonb,
+          'a pagar em dezembro: conta, cartão, semanas (40 + 90 até 31/12), multa e crédito da Bia');
+select is((select (r -> 'atual' ->> 'giro')::numeric from _r), 610.00, 'giro de dezembro = 1000 + 260 − 650');
+select is((select (r -> 'anterior' -> 'a_pagar') from _r),
+          '{"contas": 70, "cartao": 120, "prestadores": 0, "multas": 130, "credito_clientes": 0, "total": 320}'::jsonb,
+          'novembro: o que foi pago em dezembro ainda estava aberto');
+select is((select (r -> 'anterior' ->> 'a_receber')::numeric || ' ' || (r -> 'anterior' ->> 'giro')::numeric from _r), '0 180.00',
+          'novembro: Ana pagou; giro 500 − 320');
+select is((select (r ->> 'variacao')::numeric from _r), 430.00, 'a empresa cresceu 430');
+select is((select (r -> 'atual' ->> 'atendimentos_sem_fatura')::int from _r), 0, 'sem atendimento fora de fatura');
+
+select throws_ok($$select definir_saldo_conta((date_trunc('month', now() at time zone 'America/Sao_Paulo') + interval '1 month')::date, 1)$$,
+                 '22023', 'Esse mês ainda não começou', 'mês que não começou: recusa');
+
+set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000002","session_id":"e0000000-0000-0000-0000-000000000002"}';
+select throws_ok($$select giro_empresa('2026-12-01')$$, '42501', null, 'a van não vê o giro');
+select is((select count(*)::int from saldo_conta), 0, 'a van não lê o saldo da conta');
+
+select * from finish();
+rollback;

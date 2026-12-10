@@ -7,6 +7,7 @@ import type { FaturaBanco } from '../lib/fechamento'
 import Fechamento from './Fechamento'
 
 vi.mock('../dados/fechamento')
+vi.mock('../dados/giro', () => ({ carregarGiro: () => new Promise(() => {}), definirSaldoConta: vi.fn() }))
 vi.mock('../lib/van', async (o) => ({ ...(await o<typeof import('../lib/van')>()), hojeSP: () => '2026-12-03' }))
 const d = vi.mocked(dados)
 

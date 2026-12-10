@@ -5,10 +5,21 @@ type Props = {
   valor: number | null
   onChange: (valor: number | null) => void
   rotulo: string
+  /** aceita valor negativo com "-" na frente (ex.: saldo da conta no vermelho) */
+  aceitaNegativo?: boolean
+}
+
+function ler(texto: string, aceitaNegativo: boolean): number | null {
+  const t = texto.trim()
+  if (aceitaNegativo && t.startsWith('-')) {
+    const n = lerReais(t.slice(1))
+    return n == null ? NaN : n === 0 ? 0 : -n
+  }
+  return lerReais(t)
 }
 
 /** Valor em reais. Aceita "80", "80,50", "1.234,56"; mostra "R$ 1.234,56" ao sair do campo. */
-export default function CampoDinheiro({ valor, onChange, rotulo }: Props) {
+export default function CampoDinheiro({ valor, onChange, rotulo, aceitaNegativo = false }: Props) {
   const id = useId()
   const [texto, setTexto] = useState(valor == null ? '' : formatarReais(valor))
   const [valorVisto, setValorVisto] = useState(valor)
@@ -16,9 +27,9 @@ export default function CampoDinheiro({ valor, onChange, rotulo }: Props) {
   // que a pessoa está digitando, o texto fica como está (sem atrapalhar a digitação).
   if (valor !== valorVisto) {
     setValorVisto(valor)
-    if (valor !== (lerReais(texto) ?? null)) setTexto(valor == null ? '' : formatarReais(valor))
+    if (valor !== (ler(texto, aceitaNegativo) ?? null)) setTexto(valor == null ? '' : formatarReais(valor))
   }
-  const lido = lerReais(texto)
+  const lido = ler(texto, aceitaNegativo)
   const invalido = Number.isNaN(lido)
 
   return (
@@ -35,7 +46,7 @@ export default function CampoDinheiro({ valor, onChange, rotulo }: Props) {
         aria-invalid={invalido}
         onChange={(e) => {
           setTexto(e.target.value)
-          const n = lerReais(e.target.value)
+          const n = ler(e.target.value, aceitaNegativo)
           if (!Number.isNaN(n)) onChange(n)
         }}
         onFocus={() => setTexto(valor == null ? '' : String(valor.toFixed(2)).replace('.', ','))}

@@ -1,0 +1,42 @@
+import { mensagemErro } from '../lib/erros'
+import { supabase } from '../lib/supabase'
+
+export interface FotoGiro {
+  mes: string
+  /** digitado pelo Carlos no fechamento; nulo = ainda não digitado */
+  saldo_conta: number | null
+  a_receber: number
+  clientes_devendo: number
+  atendimentos_sem_fatura: number
+  a_pagar: { contas: number; cartao: number; prestadores: number; multas: number; credito_clientes: number; total: number }
+  /** nulo enquanto não há saldo digitado */
+  giro: number | null
+}
+
+export interface GiroEmpresa {
+  mes: string
+  mes_terminou: boolean
+  atual: FotoGiro
+  anterior: FotoGiro
+  /** giro do mês − giro do anterior; nulo se faltar o saldo de um dos dois */
+  variacao: number | null
+}
+
+function banco() {
+  if (!supabase) throw new Error('O sistema ainda não está ligado ao banco.')
+  return supabase
+}
+
+/** Giro da empresa (U30): foto do fim do mês e do mês anterior. */
+export async function carregarGiro(mes: string): Promise<GiroEmpresa> {
+  const { data, error } = await banco().rpc('giro_empresa', { p_mes: mes })
+  if (error) throw new Error(mensagemErro(error))
+  return data as GiroEmpresa
+}
+
+/** Saldo da conta no último dia do mês; nulo apaga. */
+export async function definirSaldoConta(mes: string, saldo: number | null): Promise<GiroEmpresa> {
+  const { data, error } = await banco().rpc('definir_saldo_conta', { p_mes: mes, p_saldo: saldo })
+  if (error) throw new Error(mensagemErro(error))
+  return data as GiroEmpresa
+}

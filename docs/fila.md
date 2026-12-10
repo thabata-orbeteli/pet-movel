@@ -2,14 +2,6 @@
 
 Status: `pendente` · `em andamento AAAA-MM-DD HH:MM` · `bloqueada: motivo`. Tarefa feita sai do arquivo (histórico no git). Regras em `docs/protocolo.md`.
 
-## Pedidos da Thábata (09/12) — aba Previsão e contas a pagar
-
-Regras já escritas em `docs/requisitos.md` (Financeiro → "Contas a pagar, cartão e notas fiscais" e "Meta, retirada e capital de giro"; Relatórios → aba "Previsão" e itens seguintes). Valores reais (retirada, pró-labore) não entram no repositório: o Carlos digita no sistema. Detalhes não ditos = decisão nível B (registrar).
-
-| ID | Status | Depende de | Modelo | Tarefa | Pronto quando |
-| --- | --- | --- | --- | --- | --- |
-| U30 | bloqueada: começar em janeiro, depois de um mês de lançamentos reais (Thábata 09/12) | U23, U27 | Opus | **Giro da empresa:** saldo da conta digitado no fechamento + a receber − a pagar (contas e fatura não pagas, semanas em aberto, multas em aberto); variação contra o mês anterior. | — |
-
 ## Pedidos da Thábata (04/12, noite) — fazer primeiro
 
 Regras que valem já (levar para `docs/requisitos.md` ao fazer). Detalhes não ditos pela Thábata = decisão nível B (registrar).

@@ -5,6 +5,7 @@ import IndicadoresPrevisao from '../componentes/IndicadoresPrevisao'
 import MetaDoMes from '../componentes/MetaDoMes'
 import RetiradaSocio from '../componentes/RetiradaSocio'
 import PrevisaoProximoMes from '../componentes/PrevisaoProximoMes'
+import GiroEmpresa from '../componentes/GiroEmpresa'
 import { useCarregar } from '../componentes/Carregavel'
 import { carregarPagamentosContador, carregarRelatorios, type LinhaResultado, type NumerosMes, type Relatorios as Dados } from '../dados/relatorios'
 import { inicioMes, rotuloMes, somarMeses } from '../lib/fechamento'
@@ -520,6 +521,7 @@ export default function Relatorios() {
       {previsao && <RetiradaSocio mes={mes} />}
       {previsao && <IndicadoresPrevisao mes={mes} />}
       {previsao && <PrevisaoProximoMes mes={mes} />}
+      {previsao && <GiroEmpresa mes={mes} />}
       {!previsao && erro && <p role="alert" className="text-erro font-semibold">{erro}</p>}
       {!previsao && !atual && !erro && <p>Carregando…</p>}
       {atual && (
