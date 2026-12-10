@@ -127,6 +127,7 @@ export default function ContasPagar() {
       <p className="text-sm text-suave">Para lançar uma conta, use <Link className="underline" to="/admin/despesas">Despesas</Link> com
         vencimento. Fornecedores e contas fixas ficam em <Link className="underline" to="/admin/cadastros">Cadastros</Link>.</p>
       <Link className="botao-secundario self-start underline font-semibold" to="/admin/fatura-cartao">Importar fatura do cartão</Link>
+      <Link className="botao-secundario self-start underline font-semibold" to="/admin/extrato-banco">Extrato do banco (contador)</Link>
       {erro && <p role="alert" className="text-red-700 font-semibold">{erro}</p>}
       {!dados && !erro && <p>Carregando…</p>}
       {dados && grupos && (

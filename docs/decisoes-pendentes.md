@@ -4,9 +4,17 @@ Cada decisão tomada sem você vem para cá. Nível **A** (estrutural ou bloquea
 
 Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. A próxima sessão aplica.
 
-Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-159.
+Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-160.
 
 ## Nível A
+
+## D-160 · A · 2026-12-10 · U28 Extrato do banco
+Dúvida: a Thábata pediu (10/12) para subir o extrato da Caixa, preencher o máximo pelo que já está lançado (despesas, prestadores, cartão), ter uma conferência e uma aba por mês para o contador. Não disse como reconhecer o sócio, como ligar sozinho nem de que mês é o Pix do dia 31.
+Escolhi: (1) mês da linha = Data Movimento (o arquivo da Caixa é por data de lançamento); linha repetida reconhecida por data movimento + documento + valor + CPF/CNPJ + nome (+ n-ésima igual). (2) "Quem é quem" aprendido: o tipo que o Carlos escolhe para uma linha vale para a pessoa (CPF/CNPJ + nome) nas próximas; sócio por pessoa, pró-labore = Pix com o valor do pró-labore cadastrado, resto = retirada. (3) Ligação automática só com um candidato (cartão pelo total; despesa por CNPJ/fornecedor e valor em ±5 dias; semana/vale do prestador da regra pelo valor; sem CNPJ, despesa paga no mesmo dia e valor). (4) NF de serviços = clientes no banco + dinheiro das vans (pagamentos recebidos pela van). (5) Planilha do contador gerada pelo sistema (não guarda o arquivo original). (6) Planilha antiga do ano também pode subir (histórico e "quem é quem").
+Alternativa: (1) mês pela data de lançamento (como vem no arquivo); (2) cadastro do CPF do sócio e do CNPJ do prestador; (4) só o banco.
+Se estiver errado: (2), (3), (4) e (5) são regra de tela/função, troca simples. (1) muda a chave das linhas (migration nova).
+Arquivos: supabase/migrations/20261210000139_extrato_banco.sql, web/src/lib/extratoBanco.ts, web/src/dados/extratoBanco.ts, web/src/paginas/ExtratoBanco.tsx
+Situação: aguardando Thábata
 
 ## D-156 · A · 2026-12-10 · Cartões da empresa, lembretes e parcelas
 Dúvida: a Thábata pediu (10/12) vários cartões com o dia do vencimento (hoje dia 15) que o Carlos muda, lembretes de importar e de pagar a fatura, e que fornecedor, CNPJ e NF de uma compra parcelada passem para as próximas parcelas. Não disse quando lembrar de importar nem como reconhecer a mesma compra.

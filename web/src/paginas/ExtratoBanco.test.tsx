@@ -1,0 +1,71 @@
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import * as dados from '../dados/extratoBanco'
+import type { LinhaExtrato } from '../lib/extratoBanco'
+import ExtratoBanco from './ExtratoBanco'
+
+vi.mock('../dados/extratoBanco')
+const m = vi.mocked(dados)
+
+const linha = (x: Partial<LinhaExtrato>): LinhaExtrato => ({
+  id: 'l1', data_lancamento: '2026-11-10', data_movimento: '2026-11-10', historico: 'DEB PIX CHAVE', documento: '1',
+  valor: -300, saldo: 10, cpf_cnpj: '22222222000122', nome: 'PRESTADOR', tipo: 'outra_saida', nf: null, nf_efetiva: null,
+  justificativa: null, rotulo: null, pendente: true, vinculos: [], ...x,
+})
+
+beforeEach(() => {
+  vi.resetAllMocks()
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-10T15:00:00Z') })
+  m.extratoMeses.mockResolvedValue([{ mes: '2026-10-01', linhas: 5, pendentes: 2 }, { mes: '2026-11-01', linhas: 3, pendentes: 1 }])
+  m.extratoMes.mockResolvedValue({
+    mes: '2026-11-01',
+    linhas: [
+      linha({}),
+      linha({ id: 'l2', valor: 400, tipo: 'cliente', nome: 'CLIENTE', pendente: false }),
+      linha({ id: 'l3', valor: -1000, tipo: 'pro_labore', nome: 'SOCIO', rotulo: 'Pró-Labore', pendente: false }),
+    ],
+    sem_ligacao: [
+      { tipo: 'semana', id: 's1', data: '2026-11-10', valor: 250, descricao: 'Semana de 03/11/2026', pessoa: 'Fulano', nf: null, pago: true, no_mes: true },
+      { tipo: 'lancamento', id: 'd1', data: '2026-11-10', valor: 50, descricao: 'Pilha', pessoa: null, nf: '9', pago: true, no_mes: true },
+    ],
+    resumo: { entradas: 400, saidas: 1300, clientes: 400, dinheiro_vans: 120, pendentes: 1 },
+  })
+  m.ligarExtrato.mockResolvedValue()
+  m.nfExtrato.mockResolvedValue(1)
+  m.classificarExtrato.mockResolvedValue()
+})
+afterEach(() => vi.useRealTimers())
+
+describe('Extrato do banco (U28)', () => {
+  it('abre no mês passado com o valor da NF de serviços, a conferência e as pendências de outros meses', async () => {
+    render(<MemoryRouter><ExtratoBanco /></MemoryRouter>)
+    expect(await screen.findByText(/Valor da NF de serviços: R\$ 520,00/)).toBeInTheDocument()
+    expect(m.extratoMes).toHaveBeenCalledWith('2026-11-01')
+    expect(screen.getByText(/NF pendente em outros meses/)).toHaveTextContent('(2)')
+    expect(screen.getByRole('region', { name: 'Conferência' })).toHaveTextContent('No sistema e não no banco: 2')
+    expect(screen.getByText(/Vai para o contador como “Pró-Labore”/)).toBeInTheDocument()
+  })
+
+  it('liga o Pix do prestador à semana + pilha e mostra a diferença até fechar', async () => {
+    const u = userEvent.setup({ advanceTimers: () => undefined })
+    render(<MemoryRouter><ExtratoBanco /></MemoryRouter>)
+    const l = await screen.findByRole('listitem', { name: /PRESTADOR/ })
+    await u.click(within(l).getByRole('button', { name: 'Ligar a um lançamento' }))
+    await u.click(within(l).getByRole('checkbox', { name: /Semana de 03\/11/ }))
+    expect(within(l).getByText(/diferença R\$ 50,00/)).toBeInTheDocument()
+    await u.click(within(l).getByRole('checkbox', { name: /Pilha/ }))
+    await u.click(within(l).getByRole('button', { name: 'Salvar ligação' }))
+    expect(m.ligarExtrato).toHaveBeenCalledWith('l1', [{ tipo: 'semana', id: 's1' }, { tipo: 'lancamento', id: 'd1' }])
+  })
+
+  it('NF digitada é gravada', async () => {
+    const u = userEvent.setup({ advanceTimers: () => undefined })
+    render(<MemoryRouter><ExtratoBanco /></MemoryRouter>)
+    const l = await screen.findByRole('listitem', { name: /PRESTADOR/ })
+    await u.type(within(l).getByLabelText('NF'), '14')
+    await u.click(within(l).getByRole('button', { name: 'Salvar NF' }))
+    expect(m.nfExtrato).toHaveBeenCalledWith('l1', '14', '', false)
+  })
+})

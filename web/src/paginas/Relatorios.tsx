@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react'
-import { useSearchParams } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import BotaoPlanilha from '../componentes/BotaoPlanilha'
 import IndicadoresPrevisao from '../componentes/IndicadoresPrevisao'
 import MetaDoMes from '../componentes/MetaDoMes'
@@ -240,6 +240,8 @@ function Pagamentos({ mes }: { mes: string }) {
       <p className="text-sm text-suave">
         Tudo o que foi pago no mês, pela data do pagamento: despesas, compras da fatura do cartão (na data em que a fatura
         foi paga), gastos do caixa das vans, semanas de prestadores pagas e vales. Prestador mostra o valor da NF do mês.
+        O extrato da conta com a NF de cada linha e a conferência com o banco ficam em{' '}
+        <Link className="underline" to="/admin/extrato-banco">Extrato do banco</Link>.
       </p>
     </Secao>
   )
