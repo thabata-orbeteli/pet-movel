@@ -47,11 +47,12 @@ export type ContaPagar = {
 /** Cria as contas fixas do mês e os avisos do sino (não duplica). */
 export const atualizarContasAPagar = async () => ok<number>(await banco().rpc('atualizar_contas_a_pagar'))
 
-/** Despesas ainda não pagas, com vencimento. */
+/** Despesas ainda não pagas, com vencimento (sem as compras da fatura do cartão). */
 export async function listarContasAPagar(): Promise<ContaPagar[]> {
   const l = ok<ContaPagar[]>(await banco().from('lancamento_financeiro')
     .select('id, vencimento, valor, descricao, categoria_id, fornecedor_id, conta_fixa_id, nf, mes')
     .eq('tipo', 'despesa').is('apagado_em', null).is('pago_em', null).not('vencimento', 'is', null)
+    .is('fatura_cartao_id', null) // compras da fatura do cartão: a conta é a fatura (U24)
     .order('vencimento'))
   return l.map((c) => ({ ...c, valor: Number(c.valor) }))
 }

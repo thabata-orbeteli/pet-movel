@@ -1,4 +1,5 @@
 // Contas a pagar (U23): vencidas, desta semana e próximas; "Marcar como paga" pede data, forma e NF.
+// A fatura do cartão importada (U24) entra como uma conta só; pagar marca as compras dela (sem lançar de novo).
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import Botao from '../componentes/Botao'
@@ -9,18 +10,28 @@ import { listarCategoriasGasto } from '../dados/cadastros'
 import {
   atualizarContasAPagar, idsValorVaria, listarContasAPagar, listarFornecedores, marcarContaPaga, type ContaPagar,
 } from '../dados/contasPagar'
+import { listarFaturasAPagar, pagarFaturaCartao } from '../dados/faturaCartao'
 import { agruparContas, FORMAS, totalDoMes, type FormaPagamento } from '../lib/contasPagar'
+import { rotuloMes } from '../lib/fechamento'
 import { formatarReais } from '../lib/formatos'
 import { hojeSP } from '../lib/van'
 
 const ddmm = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`
+type Conta = ContaPagar & { fatura?: boolean }
 
 async function carregar() {
   // cria as contas fixas do mês e os avisos antes de listar (não duplica)
   await atualizarContasAPagar().catch((e: unknown) => console.error('atualizar_contas_a_pagar falhou', e))
-  const [contas, fornecedores, categorias, variaveis] = await Promise.all([
-    listarContasAPagar(), listarFornecedores(), listarCategoriasGasto(), idsValorVaria(),
+  const [lancamentos, fornecedores, categorias, variaveis, faturas] = await Promise.all([
+    listarContasAPagar(), listarFornecedores(), listarCategoriasGasto(), idsValorVaria(), listarFaturasAPagar(),
   ])
+  const contas: Conta[] = [
+    ...lancamentos,
+    ...faturas.map((f) => ({
+      id: f.id, vencimento: f.vencimento, valor: f.total, descricao: `Fatura do cartão ${rotuloMes(f.mes)}`, categoria_id: null,
+      fornecedor_id: null, conta_fixa_id: null, nf: null, mes: f.mes, fatura: true,
+    })),
+  ]
   return {
     contas, variaveis,
     fornecedor: new Map(fornecedores.map((f) => [f.id, f.nome])),
@@ -28,7 +39,7 @@ async function carregar() {
   }
 }
 
-function Pagar({ c, varia, aoPagar, aoVoltar }: { c: ContaPagar; varia: boolean; aoPagar: () => void; aoVoltar: () => void }) {
+function Pagar({ c, varia, aoPagar, aoVoltar }: { c: Conta; varia: boolean; aoPagar: () => void; aoVoltar: () => void }) {
   const [data, setData] = useState(hojeSP())
   const [forma, setForma] = useState<FormaPagamento | null>(null)
   const [nf, setNf] = useState(c.nf ?? '')
@@ -41,7 +52,8 @@ function Pagar({ c, varia, aoPagar, aoVoltar }: { c: ContaPagar; varia: boolean;
     if (varia && (valor == null || valor <= 0)) { setErro('Diga o valor pago'); return }
     setSalvando(true)
     try {
-      await marcarContaPaga(c.id, data, forma, nf.trim() || null, varia ? valor : null)
+      if (c.fatura) await pagarFaturaCartao(c.id, data, forma)
+      else await marcarContaPaga(c.id, data, forma, nf.trim() || null, varia ? valor : null)
       aoPagar()
     } catch (e) {
       setErro((e as Error).message)
@@ -55,13 +67,16 @@ function Pagar({ c, varia, aoPagar, aoVoltar }: { c: ContaPagar; varia: boolean;
         <span className="font-semibold">Paga em</span>
         <input type="date" className="campo" value={data} onChange={(e) => setData(e.target.value)} />
       </label>
-      <ListaBusca rotulo="Forma de pagamento" obrigatorio valor={forma} opcoes={FORMAS}
+      <ListaBusca rotulo="Forma de pagamento" obrigatorio valor={forma}
+        opcoes={c.fatura ? FORMAS.filter((f) => f.valor !== 'cartao') : FORMAS}
         onChange={(v) => setForma(v as FormaPagamento | null)} />
       {varia && <CampoDinheiro rotulo="Valor pago" valor={valor} onChange={setValor} />}
-      <label className="flex flex-col gap-1">
-        <span className="font-semibold">Número da NF (opcional)</span>
-        <input className="campo" value={nf} maxLength={60} onChange={(e) => setNf(e.target.value)} />
-      </label>
+      {!c.fatura && (
+        <label className="flex flex-col gap-1">
+          <span className="font-semibold">Número da NF (opcional)</span>
+          <input className="campo" value={nf} maxLength={60} onChange={(e) => setNf(e.target.value)} />
+        </label>
+      )}
       {erro && <p role="alert" className="text-red-700 font-semibold">{erro}</p>}
       <div className="flex gap-2">
         <Botao onClick={pagar} disabled={salvando}>Confirmar pagamento</Botao>
@@ -78,7 +93,7 @@ export default function ContasPagar() {
   useEffect(() => { setPagando(null) }, [dados])
   const grupos = dados ? agruparContas(dados.contas, hoje) : null
 
-  function lista(titulo: string, contas: ContaPagar[], vermelho = false) {
+  function lista(titulo: string, contas: Conta[], vermelho = false) {
     if (!dados) return null
     return (
       <section aria-label={titulo} className="flex flex-col gap-2">
@@ -111,6 +126,7 @@ export default function ContasPagar() {
       <h1 className="font-titulo font-bold text-3xl uppercase">Contas a pagar</h1>
       <p className="text-sm text-suave">Para lançar uma conta, use <Link className="underline" to="/admin/despesas">Despesas</Link> com
         vencimento. Fornecedores e contas fixas ficam em <Link className="underline" to="/admin/cadastros">Cadastros</Link>.</p>
+      <Link className="botao-secundario self-start underline font-semibold" to="/admin/fatura-cartao">Importar fatura do cartão</Link>
       {erro && <p role="alert" className="text-red-700 font-semibold">{erro}</p>}
       {!dados && !erro && <p>Carregando…</p>}
       {dados && grupos && (

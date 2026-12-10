@@ -1,0 +1,284 @@
+// Fatura do cartão (U24): sobe o .xlsx (Data, Descrição, Valor, C/D), confere linha a linha (fornecedor, CNPJ do
+// novo, NF, categoria sugerida, van) e salva tudo de uma vez. O total D − C vira a conta "Fatura do cartão {mês}".
+import { useMemo, useState } from 'react'
+import { Link } from 'react-router'
+import Botao from '../componentes/Botao'
+import { useCarregar } from '../componentes/Carregavel'
+import ListaBusca, { type Opcao } from '../componentes/ListaBusca'
+import { listarCategoriasGasto, listarVans } from '../dados/cadastros'
+import { listarFornecedores } from '../dados/contasPagar'
+import {
+  apagarFaturaCartao, comprasDaFatura, historicoDespesas, importarFaturaCartao, listarFaturasCartao, type LinhaEnvio,
+} from '../dados/faturaCartao'
+import { inicioMes, rotuloMes } from '../lib/fechamento'
+import { abaContador, lerFatura, lerParcela, lerXlsx, sugerir, totalFatura, type LinhaContador } from '../lib/faturaCartao'
+import { formatarReais } from '../lib/formatos'
+import { baixarPlanilha } from '../lib/planilha'
+import { hojeSP } from '../lib/van'
+
+const TODAS = 'todas'
+const NOVO = 'novo:'
+const ddmm = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`
+
+async function carregar() {
+  const [fornecedores, categorias, vans, historico, faturas] = await Promise.all([
+    listarFornecedores(), listarCategoriasGasto(), listarVans(), historicoDespesas(), listarFaturasCartao(),
+  ])
+  return {
+    fornecedores, historico, faturas,
+    categorias: categorias.filter((c) => c.ativa && c.uso !== 'van' && c.codigo !== 'das'),
+    todasCategorias: categorias,
+    vans: vans.filter((v) => v.ativa),
+    todasVans: vans,
+  }
+}
+type Dados = Awaited<ReturnType<typeof carregar>>
+
+type Linha = {
+  data: string; descricao: string; valor: number; cd: 'C' | 'D'
+  fornecedor: string | null // id ou "novo:Nome"
+  nf: string; categoria: string | null; van: string
+}
+
+const arquivoContador = (mes: string) => `Fatura_cartao_${mes.slice(5, 7)}-${mes.slice(0, 4)}.xlsx`
+
+export default function FaturaCartao() {
+  const { dados, erro, recarregar } = useCarregar(carregar)
+  const hoje = hojeSP()
+  const [mes, setMes] = useState(inicioMes(hoje).slice(0, 7))
+  const [vencimento, setVencimento] = useState('')
+  const [linhas, setLinhas] = useState<Linha[] | null>(null)
+  const [cnpjs, setCnpjs] = useState<Record<string, string>>({})
+  const [aviso, setAviso] = useState<string | null>(null)
+  const [jaExiste, setJaExiste] = useState(false)
+  const [confirmar, setConfirmar] = useState(false)
+  const [salvando, setSalvando] = useState(false)
+  const [salva, setSalva] = useState<{ mes: string; linhas: LinhaContador[] } | null>(null)
+  const [apagando, setApagando] = useState<string | null>(null)
+  const [motivo, setMotivo] = useState('')
+  const mesIso = `${mes}-01`
+
+  const novos = useMemo(() => [...new Set((linhas ?? []).map((l) => l.fornecedor)
+    .filter((f): f is string => !!f && f.startsWith(NOVO)).map((f) => f.slice(NOVO.length)))], [linhas])
+
+  if (!dados) {
+    return <main className="p-4">{erro ? <p role="alert" className="text-red-700 font-semibold">{erro}</p> : <p>Carregando…</p>}</main>
+  }
+  const d: Dados = dados
+  const opFornecedor: Opcao[] = [
+    ...d.fornecedores.filter((f) => f.ativo).map((f) => ({ valor: f.id, rotulo: f.nome, detalhe: f.cnpj ?? undefined })),
+    ...novos.map((n) => ({ valor: NOVO + n, rotulo: n, detalhe: 'novo' })),
+  ]
+  const opCategoria: Opcao[] = d.categorias.map((c) => ({ valor: c.id, rotulo: c.nome }))
+  const opVan: Opcao[] = [{ valor: TODAS, rotulo: 'Todas as vans (dividir)' }, ...d.vans.map((v) => ({ valor: v.id, rotulo: v.nome }))]
+
+  async function ler(arquivo: File | undefined) {
+    setAviso(null); setSalva(null); setLinhas(null); setConfirmar(false)
+    if (!arquivo) return
+    try {
+      const compras = lerFatura(lerXlsx(new Uint8Array(await arquivo.arrayBuffer())), mesIso)
+      setLinhas(compras.map((c) => {
+        const s = sugerir(c.descricao, d.historico, d.fornecedores, d.categorias)
+        return { ...c, fornecedor: s.fornecedor_id, categoria: s.categoria_id, nf: '', van: TODAS }
+      }))
+      setJaExiste(d.faturas.some((f) => f.mes === mesIso))
+    } catch (e) {
+      setAviso((e as Error).message)
+    }
+  }
+
+  const mudar = (i: number, m: Partial<Linha>) => setLinhas((ls) => ls && ls.map((l, k) => (k === i ? { ...l, ...m } : l)))
+
+  function paraContador(ls: Linha[]): LinhaContador[] {
+    return ls.map((l) => {
+      const f = l.fornecedor?.startsWith(NOVO) ? null : d.fornecedores.find((x) => x.id === l.fornecedor)
+      const nomeNovo = l.fornecedor?.startsWith(NOVO) ? l.fornecedor.slice(NOVO.length) : null
+      return {
+        data: l.data, descricao: l.descricao, fornecedor: f?.nome ?? nomeNovo ?? '',
+        cnpj: f?.cnpj ?? (nomeNovo ? (cnpjs[nomeNovo] ?? '').replace(/\D/g, '') : ''), nf: l.nf.trim(),
+        categoria: d.categorias.find((c) => c.id === l.categoria)?.nome ?? '',
+        van: l.van === TODAS ? 'Todas' : d.vans.find((v) => v.id === l.van)?.nome ?? '', valor: l.valor, cd: l.cd,
+      }
+    })
+  }
+
+  async function salvar() {
+    if (!linhas) return
+    setAviso(null)
+    if (!vencimento) { setAviso('Diga o vencimento da fatura'); return }
+    const semCat = linhas.findIndex((l) => !l.categoria)
+    if (semCat >= 0) { setAviso(`Escolha a categoria de "${linhas[semCat].descricao}"`); return }
+    const cnpjRuim = novos.find((n) => { const c = (cnpjs[n] ?? '').replace(/\D/g, ''); return c !== '' && c.length !== 11 && c.length !== 14 })
+    if (cnpjRuim) { setAviso(`CNPJ de ${cnpjRuim}: 14 números (ou CPF com 11)`); return }
+    if (totalFatura(linhas) <= 0) { setAviso('O total da fatura (D − C) precisa ser maior que zero'); return }
+    if (jaExiste && !confirmar) { setAviso(`A fatura de ${rotuloMes(mesIso)} já foi importada: marque a confirmação para importar de novo`); return }
+    const envio: LinhaEnvio[] = linhas.map((l) => {
+      const novo = l.fornecedor?.startsWith(NOVO) ? l.fornecedor.slice(NOVO.length) : null
+      return {
+        data: l.data, descricao: l.descricao, valor: l.valor, cd: l.cd, categoria_id: l.categoria,
+        fornecedor_id: novo ? null : l.fornecedor, fornecedor_nome: novo,
+        fornecedor_cnpj: novo ? (cnpjs[novo] ?? '').replace(/\D/g, '') || null : null,
+        nf: l.nf.trim() || null, van_id: l.van === TODAS ? null : l.van,
+      }
+    })
+    setSalvando(true)
+    try {
+      await importarFaturaCartao(mesIso, vencimento, envio, jaExiste && confirmar)
+      setSalva({ mes: mesIso, linhas: paraContador(linhas) })
+      setLinhas(null); setCnpjs({}); setConfirmar(false)
+      recarregar()
+    } catch (e) {
+      setAviso((e as Error).message)
+    } finally {
+      setSalvando(false)
+    }
+  }
+
+  async function baixarSalva(id: string, mesFatura: string) {
+    setAviso(null)
+    try {
+      const compras = await comprasDaFatura(id)
+      baixarPlanilha(arquivoContador(mesFatura), [abaContador(compras.map((c) => {
+        const f = d.fornecedores.find((x) => x.id === c.fornecedor_id)
+        return {
+          data: c.data, descricao: c.descricao ?? '', fornecedor: f?.nome ?? '', cnpj: f?.cnpj ?? '', nf: c.nf ?? '',
+          categoria: d.todasCategorias.find((x) => x.id === c.categoria_id)?.nome ?? '',
+          van: c.divisao === 'todas' ? 'Todas' : c.rateio.map((r) => d.todasVans.find((v) => v.id === r.van_id)?.nome ?? '').join(', '),
+          valor: Math.abs(c.valor), cd: c.valor < 0 ? 'C' : 'D',
+        }
+      }))])
+    } catch (e) {
+      setAviso((e as Error).message)
+    }
+  }
+
+  async function apagar(id: string) {
+    if (!motivo.trim()) { setAviso('Diga o motivo'); return }
+    try {
+      await apagarFaturaCartao(id, motivo.trim())
+      setApagando(null); setMotivo('')
+      recarregar()
+    } catch (e) {
+      setAviso((e as Error).message)
+    }
+  }
+
+  const totD = linhas ? totalFatura(linhas.filter((l) => l.cd === 'D')) : 0
+  const totC = linhas ? -totalFatura(linhas.filter((l) => l.cd === 'C')) : 0
+
+  return (
+    <main className="p-4 flex flex-col gap-4">
+      <h1 className="font-titulo font-bold text-3xl uppercase">Fatura do cartão</h1>
+      <p className="text-sm text-suave">Suba a planilha da fatura (Data, Descrição, Valor, C/D). Cada compra vira despesa do mês da
+        fatura; o total vira a conta a pagar em <Link className="underline" to="/admin/contas-a-pagar">Contas a pagar</Link>.</p>
+      {aviso && <p role="alert" className="text-red-700 font-semibold">{aviso}</p>}
+
+      <section aria-label="Importar" className="flex flex-wrap items-end gap-3">
+        <label className="flex flex-col gap-1">
+          <span className="font-semibold">Mês da fatura</span>
+          <input type="month" className="campo" value={mes} onChange={(e) => { setMes(e.target.value); setLinhas(null) }} />
+        </label>
+        <label className="flex flex-col gap-1">
+          <span className="font-semibold">Vencimento</span>
+          <input type="date" className="campo" value={vencimento} onChange={(e) => setVencimento(e.target.value)} />
+        </label>
+        <label className="flex flex-col gap-1">
+          <span className="font-semibold">Planilha (.xlsx)</span>
+          <input type="file" accept=".xlsx" className="campo" onChange={(e) => { void ler(e.target.files?.[0]); e.target.value = '' }} />
+        </label>
+      </section>
+
+      {salva && (
+        <section aria-label="Fatura salva" className="p-3 bg-green-50 rounded flex flex-wrap items-center gap-3">
+          <span className="font-semibold">Fatura de {rotuloMes(salva.mes)} salva: {formatarReais(totalFatura(salva.linhas))}.</span>
+          <Botao variante="secundario" onClick={() => baixarPlanilha(arquivoContador(salva.mes), [abaContador(salva.linhas)])}>
+            Baixar planilha para o contador</Botao>
+        </section>
+      )}
+
+      {linhas && (
+        <section aria-label="Conferência" className="flex flex-col gap-3">
+          <h2 className="font-titulo font-bold text-xl uppercase">Conferência · {rotuloMes(mesIso)} ({linhas.length} linhas)</h2>
+          <p className="font-semibold">Total D {formatarReais(totD)} − Total C {formatarReais(totC)} = {formatarReais(totalFatura(linhas))}</p>
+          <ul className="flex flex-col divide-y">
+            {linhas.map((l, i) => {
+              const p = lerParcela(l.descricao)
+              return (
+                <li key={i} className="py-3 flex flex-col gap-2" aria-label={`Linha ${i + 1}: ${l.descricao}`}>
+                  <div className={`flex flex-wrap gap-3 font-semibold ${l.cd === 'C' ? 'text-green-700' : ''}`}>
+                    <span className="w-14">{ddmm(l.data)}</span>
+                    <span>{l.descricao}</span>
+                    {p && <span className="text-sm bg-gray-100 px-2 rounded">parcela {p.numero}/{p.total}</span>}
+                    <span className="ml-auto">{l.cd === 'C' ? '− ' : ''}{formatarReais(l.valor)} {l.cd}</span>
+                  </div>
+                  <div className="grid gap-2 sm:grid-cols-4">
+                    <ListaBusca rotulo="Fornecedor" opcoes={opFornecedor} valor={l.fornecedor}
+                      onChange={(v) => mudar(i, { fornecedor: v })} onCriar={(t) => mudar(i, { fornecedor: NOVO + t.trim().slice(0, 120) })} />
+                    <ListaBusca rotulo="Categoria" obrigatorio opcoes={opCategoria} valor={l.categoria} onChange={(v) => mudar(i, { categoria: v })} />
+                    <ListaBusca rotulo="Van" obrigatorio opcoes={opVan} valor={l.van} onChange={(v) => mudar(i, { van: v ?? TODAS })} />
+                    <label className="flex flex-col gap-1">
+                      <span className="font-semibold">NF</span>
+                      <input className="campo" maxLength={60} value={l.nf} onChange={(e) => mudar(i, { nf: e.target.value })} />
+                    </label>
+                  </div>
+                </li>
+              )
+            })}
+          </ul>
+          {novos.length > 0 && (
+            <div className="flex flex-col gap-2" aria-label="Fornecedores novos">
+              <h3 className="font-semibold">Fornecedores novos (cadastrados ao salvar)</h3>
+              {novos.map((n) => (
+                <label key={n} className="flex flex-col gap-1">
+                  <span>CNPJ de {n}</span>
+                  <input className="campo" inputMode="numeric" value={cnpjs[n] ?? ''}
+                    onChange={(e) => setCnpjs((c) => ({ ...c, [n]: e.target.value }))} />
+                </label>
+              ))}
+            </div>
+          )}
+          {jaExiste && (
+            <label className="flex items-center gap-2 text-red-700 font-semibold">
+              <input type="checkbox" checked={confirmar} onChange={(e) => setConfirmar(e.target.checked)} />
+              A fatura de {rotuloMes(mesIso)} já foi importada. Importar de novo mesmo assim
+            </label>
+          )}
+          <div className="flex gap-2">
+            <Botao onClick={salvar} disabled={salvando}>Salvar fatura</Botao>
+            <Botao variante="secundario" onClick={() => setLinhas(null)}>Cancelar</Botao>
+          </div>
+        </section>
+      )}
+
+      <section aria-label="Faturas importadas" className="flex flex-col gap-2">
+        <h2 className="font-titulo font-bold text-xl uppercase">Faturas importadas</h2>
+        {d.faturas.length === 0 ? <p className="text-sm text-suave">Nenhuma.</p> : (
+          <ul className="flex flex-col divide-y">
+            {d.faturas.map((f) => (
+              <li key={f.id} className="py-2 flex flex-col gap-2">
+                <div className="flex flex-wrap items-center gap-3">
+                  <span className="font-semibold">{rotuloMes(f.mes)}</span>
+                  <span className="text-sm">vence {ddmm(f.vencimento)}</span>
+                  <span className="text-sm">{f.pago_em ? `paga em ${ddmm(f.pago_em)}` : 'a pagar'}</span>
+                  <span className="ml-auto font-semibold">{formatarReais(f.total)}</span>
+                  <Botao variante="secundario" onClick={() => baixarSalva(f.id, f.mes)}>Baixar .xlsx</Botao>
+                  {!f.pago_em && apagando !== f.id && <Botao variante="secundario" onClick={() => setApagando(f.id)}>Apagar</Botao>}
+                </div>
+                {apagando === f.id && (
+                  <div className="flex flex-wrap items-end gap-2">
+                    <label className="flex flex-col gap-1">
+                      <span className="font-semibold">Motivo</span>
+                      <input className="campo" maxLength={300} value={motivo} onChange={(e) => setMotivo(e.target.value)} />
+                    </label>
+                    <Botao onClick={() => apagar(f.id)}>Apagar a fatura e as compras</Botao>
+                    <Botao variante="secundario" onClick={() => setApagando(null)}>Voltar</Botao>
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </main>
+  )
+}

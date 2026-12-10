@@ -3,13 +3,16 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as contas from '../dados/contasPagar'
+import * as cartao from '../dados/faturaCartao'
 import ContasPagar from './ContasPagar'
 
 vi.mock('../dados/contasPagar')
+vi.mock('../dados/faturaCartao')
 vi.mock('../dados/cadastros', () => ({
   listarCategoriasGasto: () => Promise.resolve([{ id: 'c1', nome: 'Contador', ordem: 1, ativa: true, uso: 'mes', codigo: null }]),
 }))
 const m = vi.mocked(contas)
+const mc = vi.mocked(cartao)
 const conta = (id: string, vencimento: string, extra: Partial<contas.ContaPagar> = {}): contas.ContaPagar => ({
   id, vencimento, valor: 100, descricao: id, categoria_id: 'c1', fornecedor_id: null, conta_fixa_id: null, nf: null,
   mes: '2026-12-01', ...extra,
@@ -25,6 +28,8 @@ beforeEach(() => {
     conta('Luz', '2026-12-05'), conta('Água', '2026-12-11'), conta('Aluguel', '2027-01-10', { conta_fixa_id: 'cf1' }),
   ])
   m.marcarContaPaga.mockResolvedValue()
+  mc.listarFaturasAPagar.mockResolvedValue([])
+  mc.pagarFaturaCartao.mockResolvedValue()
 })
 afterEach(() => vi.useRealTimers())
 
@@ -51,5 +56,24 @@ describe('Contas a pagar (U23)', () => {
     expect(screen.getByLabelText('Valor pago')).toBeInTheDocument()
     await u.click(screen.getByRole('button', { name: 'Confirmar pagamento' }))
     expect(m.marcarContaPaga).toHaveBeenCalledWith('Aluguel', '2026-12-09', 'pix', null, 100)
+  })
+
+  it('fatura do cartão entra como uma conta; pagar não oferece cartão e paga a fatura (U24)', async () => {
+    mc.listarFaturasAPagar.mockResolvedValue([
+      { id: 'fc1', mes: '2026-11-01', vencimento: '2026-12-10', total: 964.8, pago_em: null, forma_pagamento: null },
+    ])
+    const u = userEvent.setup()
+    render(<MemoryRouter><ContasPagar /></MemoryRouter>)
+    expect(await screen.findByText(/Fatura do cartão/)).toBeInTheDocument()
+    expect(screen.getByText('A pagar neste mês: R$ 1.164,80')).toBeInTheDocument()
+    const botoes = screen.getAllByRole('button', { name: 'Marcar como paga' })
+    await u.click(botoes[1])
+    await u.click(screen.getByLabelText(/Forma de pagamento/))
+    expect(screen.queryByRole('option', { name: 'Cartão' })).not.toBeInTheDocument()
+    await u.click(screen.getByRole('option', { name: 'Boleto' }))
+    expect(screen.queryByLabelText(/Número da NF/)).not.toBeInTheDocument()
+    await u.click(screen.getByRole('button', { name: 'Confirmar pagamento' }))
+    expect(mc.pagarFaturaCartao).toHaveBeenCalledWith('fc1', '2026-12-09', 'boleto')
+    expect(m.marcarContaPaga).not.toHaveBeenCalled()
   })
 })

@@ -4,9 +4,17 @@ Cada decisão tomada sem você vem para cá. Nível **A** (estrutural ou bloquea
 
 Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. A próxima sessão aplica.
 
-Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-144.
+Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-146.
 
 ## Nível A
+
+## D-145 · A · 2026-12-09 · U24 Fatura do cartão (dinheiro)
+Dúvida: como a fatura vira conta a pagar sem contar a despesa duas vezes, e o que fazer com o estorno e com correções.
+Escolhi: (1) a conta a pagar é a própria fatura (tabela nova), não um lançamento; cada compra é despesa do mês da fatura com o vencimento da fatura, ainda não paga; pagar a fatura marca a fatura e as compras como pagas na data (o fluxo de caixa sai com o total uma vez só). (2) Estorno (C) é despesa negativa na categoria escolhida, dividida como as compras. (3) Compra importada não se edita nem se apaga sozinha (o total deixaria de bater): para corrigir, apaga a fatura inteira (não paga, mês aberto) e importa de novo. (4) Fatura não se paga com cartão; a importação recusa categoria DAS e total D − C zero ou negativo.
+Alternativa: (1) lançar o total como despesa e as compras só como detalhe; (3) deixar editar a compra e recalcular o total.
+Se estiver errado: (1) estrutural (migration nova); (3) tirar o gatilho `fatura_cartao_travada` e recalcular o total ao editar.
+Arquivos: supabase/migrations/20261209000123_fatura_cartao.sql, web/src/paginas/FaturaCartao.tsx, web/src/paginas/ContasPagar.tsx
+Situação: aguardando Thábata
 
 ## D-143 · A · 2026-12-09 · U23 Contas a pagar (dinheiro)
 Dúvida: o pedido não diz o que acontece com as despesas já lançadas nem quando o valor pode mudar ao pagar.
@@ -17,6 +25,13 @@ Arquivos: supabase/migrations/20261209000121_contas_a_pagar.sql
 Situação: aprovada (Thábata 09/12: ainda não há despesa real lançada, então não muda nada)
 
 ## Nível B
+
+## D-146 · B · 2026-12-09 · U24 Fatura do cartão (detalhes)
+Dúvida: detalhes não ditos da importação.
+Escolhi: a tela "Fatura do cartão" abre pelo botão "Importar fatura do cartão" em Contas a pagar (não entrou no menu); lê a primeira aba, acha o cabeçalho Data/Descrição/Valor/C-D nas 30 primeiras linhas, ignora linhas sem data (resumo do fim) e de valor zero; data só com dia/mês usa o ano da fatura (mês depois do da fatura = ano anterior); sem coluna C/D, valor negativo = C. Parcela ("2/4", "02 DE 04", "PARC 1/3") aparece na conferência e fica na descrição, sem lançar as seguintes. Sugestão: última despesa com a mesma descrição (sem parcela) → fornecedor e categoria; senão fornecedor cujo nome aparece na descrição; senão palavras-chave (posto → Combustível, auto peças → Mecânica, petz → Produtos etc.). Van padrão "todas (dividir)" ou uma van. Fornecedor novo é criado ao salvar (nome igual a um existente usa o existente), com CNPJ opcional. Fatura do mesmo mês pede para marcar "importar de novo mesmo assim". O .xlsx do contador baixa logo depois de salvar e na lista de faturas importadas, com o total D − C no fim. Aviso no sino da fatura (3 dias e no dia), não das compras.
+Alternativa: tela no menu; parcela nos campos de parcela.
+Se estiver errado: uma linha cada na tela ou em `web/src/lib/faturaCartao.ts`.
+Arquivos: web/src/lib/faturaCartao.ts, web/src/paginas/FaturaCartao.tsx, supabase/migrations/20261209000123_fatura_cartao.sql
 
 ## D-142 · B · 2026-12-09 · U25 Meta do mês e acompanhamento
 Dúvida: detalhes não ditos da meta (custo de um mês, projeção, vans, onde fica a tela).

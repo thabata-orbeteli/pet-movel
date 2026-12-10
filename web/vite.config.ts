@@ -5,6 +5,8 @@ import { VitePWA } from 'vite-plugin-pwa'
 import { defineConfig } from 'vite'
 
 export default defineConfig({
+  // amostras .xlsx embutidas nos testes (src/test/amostraFatura.ts)
+  assetsInclude: ['**/*.xlsx'],
   plugins: [
     react(),
     tailwindcss(),

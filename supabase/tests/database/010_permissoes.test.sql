@@ -21,7 +21,7 @@ insert into teste.lista values
   ('van_nao_le', 'prestador_comissao'), ('van_nao_le', 'disponibilidade'), ('van_nao_le', 'tabela_preco'),
   ('van_nao_le', 'preco_servico'), ('van_nao_le', 'preco_raca'), ('van_nao_le', 'preco_cliente'),
   ('van_nao_le', 'mes_financeiro'), ('van_nao_le', 'meta_mes'), ('van_nao_le', 'fatura_ajuste'), ('van_nao_le', 'multa_van'),
-  ('van_nao_le', 'fornecedor'), ('van_nao_le', 'conta_fixa'),
+  ('van_nao_le', 'fornecedor'), ('van_nao_le', 'conta_fixa'), ('van_nao_le', 'fatura_cartao'),
   ('van_nao_le', 'mes_financeiro_van'), ('van_nao_le', 'log_alteracao'),
   ('van_le', 'atendimento'), ('van_le', 'atendimento_item'), ('van_le', 'escala'),
   ('van_nao_le', 'recorrencia'), ('van_nao_le', 'recorrencia_item'), ('van_nao_le', 'pedido_encaixe'),
@@ -195,6 +195,8 @@ insert into fornecedor (empresa_id, nome) values ('00000000-0000-0000-0000-00000
 insert into conta_fixa (empresa_id, descricao, categoria_id, valor, dia_vencimento)
 select empresa_id, 'Conta teste', id, 10, 5 from categoria_gasto
 where empresa_id = '00000000-0000-0000-0000-000000000001' and uso <> 'van' and codigo is null limit 1;
+-- Fatura do cartão (U24): só o admin vê
+insert into fatura_cartao (empresa_id, mes, vencimento, total) values ('00000000-0000-0000-0000-000000000001', '2026-12-01', '2026-12-10', 50);
 -- Semana de pagamento: só o admin vê
 insert into semana_pagamento (empresa_id, prestador_id, semana)
 select empresa_id, id, '2026-11-30' from prestador where empresa_id = '00000000-0000-0000-0000-000000000001' limit 1;
