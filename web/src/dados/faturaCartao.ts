@@ -1,5 +1,5 @@
 import { mensagemErro } from '../lib/erros'
-import type { Historico, LinhaHistorico, ParcelaAnterior } from '../lib/faturaCartao'
+import { lerParcela, type Historico, type LinhaHistorico, type ParcelaAnterior } from '../lib/faturaCartao'
 import { supabase } from '../lib/supabase'
 
 function banco() {
@@ -36,14 +36,17 @@ export async function parcelasAnteriores(): Promise<ParcelaAnterior[]> {
     await banco().from('lancamento_financeiro').select('id, data, descricao, fornecedor_id, nf, categoria_id, divisao')
       .not('fatura_cartao_id', 'is', null).is('apagado_em', null)
       .order('data', { ascending: false }).limit(3000))
-  const umaVan = l.filter((x) => x.divisao === 'uma').map((x) => x.id)
-  const rt = umaVan.length
-    ? ok<{ lancamento_id: string; van_id: string }[]>(await banco().from('lancamento_rateio')
-        .select('lancamento_id, van_id').in('lancamento_id', umaVan))
-    : []
+  // a van de cada parcela (só de compras parceladas, as que podem ter uma próxima)
+  const parceladas = l.filter((x) => x.divisao !== 'todas' && x.descricao && lerParcela(x.descricao)).map((x) => x.id)
+  const rt: { lancamento_id: string; van_id: string; valor: number }[] = []
+  for (let i = 0; i < parceladas.length; i += 200) {
+    rt.push(...ok<{ lancamento_id: string; van_id: string; valor: number }[]>(await banco().from('lancamento_rateio')
+      .select('lancamento_id, van_id, valor').in('lancamento_id', parceladas.slice(i, i + 200))))
+  }
   return l.filter((x) => x.descricao).map((x) => ({
     data: x.data, descricao: x.descricao as string, fornecedor_id: x.fornecedor_id, nf: x.nf, categoria_id: x.categoria_id,
-    van_id: x.divisao === 'uma' ? rt.find((r) => r.lancamento_id === x.id)?.van_id ?? null : null,
+    divisao: x.divisao,
+    rateio: rt.filter((r) => r.lancamento_id === x.id).map((r) => ({ van_id: r.van_id, valor: Number(r.valor) })),
   }))
 }
 
@@ -71,6 +74,8 @@ export type LinhaEnvio = {
   data: string; descricao: string; valor: number; cd: 'C' | 'D'; categoria_id: string | null
   fornecedor_id: string | null; fornecedor_nome: string | null; fornecedor_cnpj: string | null; nf: string | null
   van_id: string | null
+  /** valor por van (divisão por_van) */
+  vans?: { van_id: string; valor: number }[]
 }
 
 export async function importarFaturaCartao(mes: string, vencimento: string, linhas: LinhaEnvio[], confirmar: boolean,
@@ -90,7 +95,7 @@ export async function apagarFaturaCartao(id: string, motivo: string) {
 
 export type CompraSalva = {
   data: string; descricao: string | null; valor: number; categoria_id: string; fornecedor_id: string | null
-  nf: string | null; divisao: string; rateio: { van_id: string }[]
+  nf: string | null; divisao: string; rateio: { van_id: string; valor: number }[]
 }
 
 /** Compras de uma fatura (para baixar a planilha do contador). */
@@ -99,10 +104,11 @@ export async function comprasDaFatura(id: string): Promise<CompraSalva[]> {
     .select('id, data, descricao, valor, categoria_id, fornecedor_id, nf, divisao')
     .eq('fatura_cartao_id', id).is('apagado_em', null).order('data').order('created_at'))
   const rt = l.length
-    ? ok<{ lancamento_id: string; van_id: string }[]>(await banco().from('lancamento_rateio')
-        .select('lancamento_id, van_id').in('lancamento_id', l.map((x) => x.id)))
+    ? ok<{ lancamento_id: string; van_id: string; valor: number }[]>(await banco().from('lancamento_rateio')
+        .select('lancamento_id, van_id, valor').in('lancamento_id', l.map((x) => x.id)))
     : []
-  return l.map((x) => ({ ...x, valor: Number(x.valor), rateio: rt.filter((r) => r.lancamento_id === x.id) }))
+  return l.map((x) => ({ ...x, valor: Number(x.valor),
+    rateio: rt.filter((r) => r.lancamento_id === x.id).map((r) => ({ van_id: r.van_id, valor: Number(r.valor) })) }))
 }
 
 /** Histórico de parcelas da planilha antiga (só para sugerir NF, CNPJ e categoria). */

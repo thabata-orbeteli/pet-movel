@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import Botao from '../componentes/Botao'
 import CartoesEmpresa from '../componentes/CartoesEmpresa'
+import CampoDinheiro from '../componentes/CampoDinheiro'
 import { useCarregar } from '../componentes/Carregavel'
 import ListaBusca, { type Opcao } from '../componentes/ListaBusca'
 import { listarCategoriasGasto, listarVans } from '../dados/cadastros'
@@ -14,14 +15,13 @@ import {
 } from '../dados/faturaCartao'
 import { inicioMes, rotuloMes } from '../lib/fechamento'
 import {
-  abaContador, acharParcelaAnterior, lerAbas, lerFatura, lerHistorico, lerParcela, lerXlsx, sugerir, totalFatura, vencimentoSugerido,
-  type LinhaContador,
+  abaContador, acharParcelaAnterior, lerAbas, lerFatura, lerHistorico, lerParcela, lerVan, lerXlsx, problemaVan, sugerir, textoVan,
+  totalFatura, VAN_POR_VALOR, VAN_TODAS, vanDaAnterior, vanParaEnvio, vencimentoSugerido, type EscolhaVan, type LinhaContador,
 } from '../lib/faturaCartao'
 import { formatarReais, normalizar } from '../lib/formatos'
 import { baixarPlanilha } from '../lib/planilha'
 import { hojeSP } from '../lib/van'
 
-const TODAS = 'todas'
 const NOVO = 'novo:'
 const ddmm = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`
 
@@ -43,7 +43,9 @@ type Dados = Awaited<ReturnType<typeof carregar>>
 type Linha = {
   data: string; descricao: string; valor: number; cd: 'C' | 'D'
   fornecedor: string | null // id ou "novo:Nome"
-  nf: string; categoria: string | null; van: string
+  nf: string; categoria: string | null
+  /** van: falta escolher (null) em compra nova; parcela seguinte vem com a van da anterior (D-158) */
+} & EscolhaVan & {
   /** dados vieram da parcela anterior da mesma compra */
   daParcela: boolean
 }
@@ -89,7 +91,12 @@ export default function FaturaCartao() {
     ...novos.map((n) => ({ valor: NOVO + n, rotulo: n, detalhe: 'novo' })),
   ]
   const opCategoria: Opcao[] = d.categorias.map((c) => ({ valor: c.id, rotulo: c.nome }))
-  const opVan: Opcao[] = [{ valor: TODAS, rotulo: 'Todas as vans (dividir)' }, ...d.vans.map((v) => ({ valor: v.id, rotulo: v.nome }))]
+  const opVan: Opcao[] = [
+    { valor: VAN_TODAS, rotulo: 'Todas as vans (dividir igual)' },
+    ...d.vans.map((v) => ({ valor: v.id, rotulo: v.nome })),
+    { valor: VAN_POR_VALOR, rotulo: 'Valor por van' },
+  ]
+  const semVan: EscolhaVan = { van: null, porVan: {} }
 
   async function ler(arquivo: File | undefined) {
     setAviso(null); setSalva(null); setLinhas(null); setConfirmar(false)
@@ -104,7 +111,7 @@ export default function FaturaCartao() {
       setLinhas(compras.map((c) => {
         const s = sugerir(c.descricao, d.historico, d.fornecedores, d.categorias)
         // 1º o que veio preenchido na planilha
-        if (c.fornecedor || c.nf || c.categoria) {
+        if (c.fornecedor || c.nf || c.categoria || c.van) {
           const f = c.fornecedor ? d.fornecedores.find((x) => x.ativo && normalizar(x.nome) === normalizar(c.fornecedor!)) : undefined
           const cat = c.categoria ? d.categorias.find((x) => normalizar(x.nome) === normalizar(c.categoria!)) : undefined
           const a = acharParcelaAnterior(c, d.parcelas)
@@ -114,7 +121,10 @@ export default function FaturaCartao() {
           if (c.cnpj && f && !f.cnpj) porForn[f.id] = c.cnpj
           return {
             data: c.data, descricao: c.descricao, valor: c.valor, cd: c.cd, daParcela: false, fornecedor,
-            categoria: cat?.id ?? s.categoria_id, nf: c.nf ?? a?.nf ?? '', van: TODAS,
+            categoria: cat?.id ?? s.categoria_id,
+            // "Recibo" (fornecedor sem NF, ex.: a planilha do contador subida de volta) não é número de NF
+            nf: (c.nf && normalizar(c.nf) !== 'recibo' ? c.nf : null) ?? a?.nf ?? '',
+            ...(lerVan(c.van, d.vans, c.valor) ?? (a ? vanDaAnterior(a, c.valor, vanOk) : semVan)),
           }
         }
         // parcela seguinte da mesma compra: fornecedor (com o CNPJ dele), NF, categoria e van da parcela anterior
@@ -124,7 +134,7 @@ export default function FaturaCartao() {
             data: c.data, descricao: c.descricao, valor: c.valor, cd: c.cd, daParcela: true,
             fornecedor: a.fornecedor_id && fornAtivo.has(a.fornecedor_id) ? a.fornecedor_id : s.fornecedor_id,
             categoria: a.categoria_id && catOk.has(a.categoria_id) ? a.categoria_id : s.categoria_id,
-            nf: a.nf ?? '', van: a.van_id && vanOk.has(a.van_id) ? a.van_id : TODAS,
+            nf: a.nf ?? '', ...vanDaAnterior(a, c.valor, vanOk),
           }
         }
         // parcela de compra feita antes do sistema: NF, CNPJ e categoria da planilha antiga
@@ -143,10 +153,10 @@ export default function FaturaCartao() {
           const cat = h.observacao ? d.categorias.find((x) => normalizar(x.nome) === normalizar(h.observacao!)) : undefined
           return {
             data: c.data, descricao: c.descricao, valor: c.valor, cd: c.cd, daParcela: true, fornecedor,
-            categoria: cat?.id ?? s.categoria_id, nf: h.nf ?? '', van: TODAS,
+            categoria: cat?.id ?? s.categoria_id, nf: h.nf ?? '', ...semVan,
           }
         }
-        return { data: c.data, descricao: c.descricao, valor: c.valor, cd: c.cd, fornecedor: s.fornecedor_id, categoria: s.categoria_id, nf: '', van: TODAS, daParcela: false }
+        return { data: c.data, descricao: c.descricao, valor: c.valor, cd: c.cd, fornecedor: s.fornecedor_id, categoria: s.categoria_id, nf: '', ...semVan, daParcela: false }
       }))
       setCnpjs(novosCnpj)
       setCnpjForn(porForn)
@@ -180,7 +190,7 @@ export default function FaturaCartao() {
         data: l.data, descricao: l.descricao, fornecedor: f?.nome ?? nomeNovo ?? '',
         cnpj: f?.cnpj ?? (nomeNovo ? (cnpjs[nomeNovo] ?? '').replace(/\D/g, '') : ''), nf: l.nf.trim() || (f?.usa_recibo ? 'Recibo' : ''),
         categoria: d.categorias.find((c) => c.id === l.categoria)?.nome ?? '',
-        van: l.van === TODAS ? 'Todas' : d.vans.find((v) => v.id === l.van)?.nome ?? '', valor: l.valor, cd: l.cd,
+        van: textoVan(l, d.vans), valor: l.valor, cd: l.cd,
       }
     })
   }
@@ -192,6 +202,8 @@ export default function FaturaCartao() {
     if (!vencimento) { setAviso('Diga o vencimento da fatura'); return }
     const semCat = linhas.findIndex((l) => !l.categoria)
     if (semCat >= 0) { setAviso(`Escolha a categoria de "${linhas[semCat].descricao}"`); return }
+    const vanRuim = linhas.find((l) => problemaVan(l, l.valor))
+    if (vanRuim) { setAviso(`${problemaVan(vanRuim, vanRuim.valor)}: "${vanRuim.descricao}"`); return }
     const cnpjRuim = novos.find((n) => { const c = (cnpjs[n] ?? '').replace(/\D/g, ''); return c !== '' && c.length !== 11 && c.length !== 14 })
     if (cnpjRuim) { setAviso(`CNPJ de ${cnpjRuim}: 14 números (ou CPF com 11)`); return }
     const fornRuim = Object.entries(cnpjForn).find(([, c]) => { const n = c.replace(/\D/g, ''); return n !== '' && n.length !== 11 && n.length !== 14 })
@@ -205,7 +217,7 @@ export default function FaturaCartao() {
         fornecedor_id: novo ? null : l.fornecedor, fornecedor_nome: novo,
         fornecedor_cnpj: novo ? (cnpjs[novo] ?? '').replace(/\D/g, '') || null
           : l.fornecedor ? (cnpjForn[l.fornecedor] ?? '').replace(/\D/g, '') || null : null,
-        nf: l.nf.trim() || null, van_id: l.van === TODAS ? null : l.van,
+        nf: l.nf.trim() || null, ...vanParaEnvio(l),
       }
     })
     setSalvando(true)
@@ -230,7 +242,8 @@ export default function FaturaCartao() {
         return {
           data: c.data, descricao: c.descricao ?? '', fornecedor: f?.nome ?? '', cnpj: f?.cnpj ?? '', nf: c.nf ?? (f?.usa_recibo ? 'Recibo' : ''),
           categoria: d.todasCategorias.find((x) => x.id === c.categoria_id)?.nome ?? '',
-          van: c.divisao === 'todas' ? 'Todas' : c.rateio.map((r) => d.todasVans.find((v) => v.id === r.van_id)?.nome ?? '').join(', '),
+          van: c.divisao === 'todas' ? 'Todas' : c.rateio.length === 1 ? d.todasVans.find((v) => v.id === c.rateio[0].van_id)?.nome ?? ''
+            : textoVan({ van: VAN_POR_VALOR, porVan: Object.fromEntries(c.rateio.map((r) => [r.van_id, Math.abs(r.valor)])) }, d.todasVans),
           valor: Math.abs(c.valor), cd: c.valor < 0 ? 'C' : 'D',
         }
       }))])
@@ -303,13 +316,15 @@ export default function FaturaCartao() {
                     <span>{l.descricao}</span>
                     {p && <span className="text-sm bg-gray-100 px-2 rounded">parcela {p.numero}/{p.total}</span>}
                     {l.daParcela && <span className="text-sm bg-aviso px-2 rounded">dados da parcela anterior</span>}
+                    {!l.van && <span className="text-sm text-red-700">escolha a van</span>}
                     <span className="ml-auto">{l.cd === 'C' ? '− ' : ''}{formatarReais(l.valor)} {l.cd}</span>
                   </div>
                   <div className="grid gap-2 sm:grid-cols-5">
                     <ListaBusca rotulo="Fornecedor" opcoes={opFornecedor} valor={l.fornecedor}
                       onChange={(v) => mudar(i, { fornecedor: v })} onCriar={(t) => mudar(i, { fornecedor: NOVO + t.trim().slice(0, 120) })} />
                     <ListaBusca rotulo="Categoria" obrigatorio opcoes={opCategoria} valor={l.categoria} onChange={(v) => mudar(i, { categoria: v })} />
-                    <ListaBusca rotulo="Van" obrigatorio opcoes={opVan} valor={l.van} onChange={(v) => mudar(i, { van: v ?? TODAS })} />
+                    <ListaBusca rotulo="Van" obrigatorio opcoes={opVan} valor={l.van}
+                      onChange={(v) => mudar(i, { van: v, porVan: v === VAN_POR_VALOR ? l.porVan : {} })} />
                     <label className="flex flex-col gap-1">
                       <span className="font-semibold">NF</span>
                       <input className="campo" maxLength={60} value={l.nf} onChange={(e) => mudar(i, { nf: e.target.value })} />
@@ -327,6 +342,15 @@ export default function FaturaCartao() {
                       )
                     })()}
                   </div>
+                  {l.van === VAN_POR_VALOR && (
+                    <div className="grid gap-2 sm:grid-cols-4" aria-label="Valor por van">
+                      {d.vans.map((v) => (
+                        <CampoDinheiro key={v.id} rotulo={`Valor da ${v.nome}`} valor={l.porVan[v.id] ?? null}
+                          onChange={(x) => mudar(i, { porVan: { ...l.porVan, [v.id]: x } })} />
+                      ))}
+                      {problemaVan(l, l.valor) && <p className="text-sm text-red-700 self-end pb-3">{problemaVan(l, l.valor)}</p>}
+                    </div>
+                  )}
                 </li>
               )
             })}

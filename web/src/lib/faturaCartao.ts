@@ -4,7 +4,7 @@
  * nova): basta a primeira aba, textos (compartilhados ou não), números e datas (número de série do Excel ou texto).
  */
 import { strFromU8, unzipSync } from 'fflate'
-import { normalizar } from './formatos'
+import { formatarReais, lerReais, normalizar } from './formatos'
 import type { Aba } from './planilha'
 
 export type CelulaLida = string | number | null
@@ -140,8 +140,8 @@ export function lerParcela(descricao: string): { numero: number; total: number }
 
 export type CompraLida = {
   data: string; descricao: string; valor: number; cd: 'C' | 'D'
-  /** colunas opcionais da planilha (Fornecedor, CNPJ, NF, Categoria), quando existirem */
-  fornecedor?: string; cnpj?: string; nf?: string; categoria?: string
+  /** colunas opcionais da planilha (Fornecedor, CNPJ, NF, Categoria, Van), quando existirem */
+  fornecedor?: string; cnpj?: string; nf?: string; categoria?: string; van?: string
 }
 
 /**
@@ -152,7 +152,7 @@ export type CompraLida = {
 export function lerFatura(grade: CelulaLida[][], mesFatura: string): CompraLida[] {
   const txt = (c: CelulaLida) => (typeof c === 'string' ? normalizar(c) : '')
   let cab = -1
-  let cData = -1, cDesc = -1, cValor = -1, cCd = -1, cForn = -1, cCnpj = -1, cNf = -1, cCat = -1
+  let cData = -1, cDesc = -1, cValor = -1, cCd = -1, cForn = -1, cCnpj = -1, cNf = -1, cCat = -1, cVan = -1
   for (let r = 0; r < Math.min(grade.length, 30) && cab < 0; r++) {
     const l = grade[r].map(txt)
     const d = l.findIndex((x) => x === 'data')
@@ -165,6 +165,7 @@ export function lerFatura(grade: CelulaLida[][], mesFatura: string): CompraLida[
       cCnpj = l.findIndex((x) => x.startsWith('cnpj') || x === 'cpf/cnpj')
       cNf = l.findIndex((x) => ['nf', 'nfe', 'nf-e', 'nota', 'nota fiscal', 'numero da nf'].includes(x))
       cCat = l.findIndex((x) => x.startsWith('categoria'))
+      cVan = l.findIndex((x) => x === 'van' || x === 'vans')
     }
   }
   if (cab < 0) throw new Error('Não achei o cabeçalho Data, Descrição, Valor e C/D na primeira aba')
@@ -186,6 +187,8 @@ export function lerFatura(grade: CelulaLida[][], mesFatura: string): CompraLida[
     if (cnpj) compra.cnpj = cnpj
     if (nf) compra.nf = nf
     if (categoria) compra.categoria = categoria
+    const van = extra(cVan, 200)
+    if (van) compra.van = van
     compras.push(compra)
   }
   if (!compras.length) throw new Error('A planilha não tem compras com data, descrição e valor')
@@ -283,7 +286,111 @@ export function abaContador(linhas: LinhaContador[]): Aba {
 }
 
 export type ParcelaAnterior = {
-  data: string; descricao: string; fornecedor_id: string | null; nf: string | null; categoria_id: string | null; van_id: string | null
+  data: string; descricao: string; fornecedor_id: string | null; nf: string | null; categoria_id: string | null
+  /** divisão da parcela anterior ("todas", "uma", "duas", "por_van") e o valor de cada van */
+  divisao: string; rateio: { van_id: string; valor: number }[]
+}
+
+// ---------------------------------------------------------------- van da linha (D-158)
+/** Linha dividida igual pelas vans ativas. */
+export const VAN_TODAS = 'todas'
+/** Linha com um valor para cada van. */
+export const VAN_POR_VALOR = 'por_van'
+/** van: VAN_TODAS, o id de uma van ou VAN_POR_VALOR (e então porVan tem o valor de cada van); null = falta escolher. */
+export type EscolhaVan = { van: string | null; porVan: Record<string, number | null> }
+type VanNome = { id: string; nome: string }
+
+/** Reparte o total pelos pesos em centavos exatos (a sobra de centavo vai para o maior peso). */
+export function repartir(total: number, pesos: Record<string, number>): Record<string, number> {
+  const ids = Object.keys(pesos).filter((k) => pesos[k] > 0)
+  const soma = ids.reduce((s, k) => s + pesos[k], 0)
+  const tc = Math.round(total * 100)
+  const out: Record<string, number> = {}
+  if (!ids.length || soma <= 0) return out
+  let usado = 0
+  for (const k of ids) { const c = Math.floor((tc * pesos[k]) / soma); out[k] = c; usado += c }
+  const maior = ids.reduce((a, b) => (pesos[b] > pesos[a] ? b : a))
+  out[maior] += tc - usado
+  for (const k of ids) out[k] = out[k] / 100
+  return out
+}
+
+/** Van da parcela anterior, no valor desta parcela. Van que não está mais ativa: fica para escolher. */
+export function vanDaAnterior(a: { divisao: string; rateio: { van_id: string; valor: number }[] }, valor: number,
+  ativas: Set<string>): EscolhaVan {
+  if (a.divisao === 'todas') return { van: VAN_TODAS, porVan: {} }
+  if (!a.rateio.length || a.rateio.some((r) => !ativas.has(r.van_id))) return { van: null, porVan: {} }
+  if (a.rateio.length === 1) return { van: a.rateio[0].van_id, porVan: {} }
+  const pesos: Record<string, number> = {}
+  for (const r of a.rateio) pesos[r.van_id] = Math.abs(r.valor)
+  return { van: VAN_POR_VALOR, porVan: repartir(valor, pesos) }
+}
+
+function acharVan(texto: string, vans: VanNome[]): VanNome | undefined {
+  const t = normalizar(texto).replace(/\s+/g, ' ')
+  const num = (x: string) => /^v(?:an)?\s*0*(\d+)$/.exec(x)?.[1]
+  const n = num(t)
+  return vans.find((v) => normalizar(v.nome) === t) ?? (n ? vans.find((v) => num(normalizar(v.nome)) === n) : undefined)
+}
+
+/**
+ * Coluna "Van" da planilha: "Todas", "Van 2", "Van 2 e Van 3" (igual entre elas) ou "Van 2 R$ 338,00 + Van 3 R$ 127,50".
+ * O que não der para entender (van que não existe, valores que não somam) fica para escolher (null).
+ */
+export function lerVan(texto: string | undefined, vans: VanNome[], valor: number): EscolhaVan | null {
+  const t = (texto ?? '').trim()
+  if (!t) return null
+  if (/^todas/i.test(normalizar(t))) return { van: VAN_TODAS, porVan: {} }
+  const partes = t.split(/\s*\+\s*|\s*;\s*|\s+e\s+|,(?!\d)/i).map((x) => x.trim()).filter(Boolean)
+  const achadas: { id: string; valor: number | null }[] = []
+  for (const parte of partes) {
+    const m = /^(.*?)\s*(?:(?:R\$|:)\s*([\d.,]+))?$/i.exec(parte)
+    const v = m ? acharVan(m[1], vans) : undefined
+    if (!v || achadas.some((a) => a.id === v.id)) return null
+    const x = m?.[2] ? lerReais(m[2]) : null
+    if (x != null && (Number.isNaN(x) || x <= 0)) return null
+    achadas.push({ id: v.id, valor: x })
+  }
+  if (achadas.length === 1) return { van: achadas[0].id, porVan: {} }
+  const comValor = achadas.filter((a) => a.valor != null)
+  if (!comValor.length) return { van: VAN_POR_VALOR, porVan: repartir(valor, Object.fromEntries(achadas.map((a) => [a.id, 1]))) }
+  if (comValor.length !== achadas.length) return null
+  const porVan = Object.fromEntries(achadas.map((a) => [a.id, a.valor]))
+  return somaPorVan(porVan) === Math.round(valor * 100) ? { van: VAN_POR_VALOR, porVan } : null
+}
+
+/** Soma dos valores por van, em centavos. */
+export function somaPorVan(porVan: Record<string, number | null>): number {
+  return Object.values(porVan).reduce<number>((s, x) => s + Math.round((x ?? 0) * 100), 0)
+}
+
+/** Texto da van para a planilha do contador (o mesmo formato que lerVan entende). */
+export function textoVan(e: EscolhaVan, vans: VanNome[]): string {
+  if (e.van === VAN_TODAS) return 'Todas'
+  const nome = (id: string) => vans.find((v) => v.id === id)?.nome ?? ''
+  if (e.van === VAN_POR_VALOR) {
+    return vans.filter((v) => (e.porVan[v.id] ?? 0) > 0).map((v) => `${nome(v.id)} ${formatarReais(e.porVan[v.id]!)}`).join(' + ')
+  }
+  return e.van ? nome(e.van) : ''
+}
+
+/** O que falta na van da linha (null = está certo). */
+export function problemaVan(e: EscolhaVan, valor: number): string | null {
+  if (!e.van) return 'Escolha a van'
+  if (e.van !== VAN_POR_VALOR) return null
+  const vals = Object.values(e.porVan).filter((x) => x != null && x !== 0)
+  if (vals.some((x) => Number.isNaN(x) || (x as number) < 0)) return 'Valor por van inválido'
+  if (vals.length === 0) return 'Diga o valor de cada van'
+  const falta = Math.round(valor * 100) - somaPorVan(e.porVan)
+  return falta === 0 ? null : `Os valores por van precisam somar ${formatarReais(valor)} (${falta > 0 ? 'faltam' : 'sobram'} ${formatarReais(Math.abs(falta) / 100)})`
+}
+
+/** Van para o banco: van_id (uma), nada (todas) ou a lista com o valor de cada van. */
+export function vanParaEnvio(e: EscolhaVan): { van_id: string | null; vans?: { van_id: string; valor: number }[] } {
+  if (e.van === VAN_POR_VALOR) {
+    return { van_id: null, vans: Object.entries(e.porVan).filter(([, x]) => x != null && x > 0).map(([van_id, x]) => ({ van_id, valor: x as number })) }
+  }
+  return { van_id: e.van === VAN_TODAS ? null : e.van }
 }
 
 /**

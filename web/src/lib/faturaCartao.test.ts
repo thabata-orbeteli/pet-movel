@@ -1,7 +1,8 @@
 import { amostraFatura } from '../test/amostraFatura'
 import { describe, expect, it } from 'vitest'
 import { abaContador, baseDescricao, lerData, lerFatura, lerParcela, lerValor, lerXlsx, sugerir, totalFatura,
-  acharParcelaAnterior, lerHistorico, vencimentoSugerido } from './faturaCartao'
+  acharParcelaAnterior, lerHistorico, vencimentoSugerido, lerVan, problemaVan, repartir, textoVan, vanDaAnterior, vanParaEnvio,
+  VAN_POR_VALOR, VAN_TODAS } from './faturaCartao'
 
 const amostra = amostraFatura
 
@@ -111,5 +112,49 @@ describe('planilha antiga do cartão (Thábata 10/12)', () => {
     expect(acharParcelaAnterior({ data: '2026-08-09', descricao: 'LOJA EXEMPLO PECAS 03 DE 04' }, h)?.nf).toBe('4521')
     expect(acharParcelaAnterior({ data: '2026-03-19', descricao: 'PTD AUTO PECAS 02 DE 05 GUARULHOS' }, h)?.nf).toBe('24064')
     expect(acharParcelaAnterior({ data: '2026-08-09', descricao: 'LOJA 03 DE 04' }, h)).toBeNull()
+  })
+})
+
+describe('van da linha (D-158)', () => {
+  const vans = [{ id: 'v1', nome: 'Van 1' }, { id: 'v2', nome: 'Van 2' }, { id: 'v3', nome: 'Van 3' }]
+  it('lê a coluna Van: todas, uma, igual entre duas, valor por van', () => {
+    expect(lerVan('Todas', vans, 10)).toEqual({ van: VAN_TODAS, porVan: {} })
+    expect(lerVan('Van 2', vans, 10)).toEqual({ van: 'v2', porVan: {} })
+    expect(lerVan('V3', vans, 10)).toEqual({ van: 'v3', porVan: {} })
+    expect(lerVan('Van 2 e Van 3', vans, 10.01)).toEqual({ van: VAN_POR_VALOR, porVan: { v2: 5.01, v3: 5 } })
+    expect(lerVan('Van 2 R$ 338,00 + Van 3 R$ 127,50', vans, 465.5)).toEqual({ van: VAN_POR_VALOR, porVan: { v2: 338, v3: 127.5 } })
+    expect(lerVan('Van 1, Van 2', vans, 2)).toEqual({ van: VAN_POR_VALOR, porVan: { v1: 1, v2: 1 } })
+  })
+  it('o que não dá para entender fica para escolher', () => {
+    expect(lerVan('', vans, 10)).toBeNull()
+    expect(lerVan('Van 9', vans, 10)).toBeNull()
+    expect(lerVan('Van 2 R$ 300,00 + Van 3 R$ 127,50', vans, 465.5)).toBeNull()
+    expect(lerVan('Van 2 + Van 2', vans, 10)).toBeNull()
+  })
+  it('texto para o contador volta igual na leitura', () => {
+    const e = { van: VAN_POR_VALOR, porVan: { v2: 338, v3: 127.5 } }
+    expect(textoVan(e, vans)).toBe('Van 2 R$ 338,00 + Van 3 R$ 127,50')
+    expect(lerVan(textoVan(e, vans), vans, 465.5)).toEqual(e)
+  })
+  it('parcela seguinte: a van da anterior, no valor desta parcela', () => {
+    const ativas = new Set(['v1', 'v2', 'v3'])
+    expect(vanDaAnterior({ divisao: 'todas', rateio: [] }, 10, ativas).van).toBe(VAN_TODAS)
+    expect(vanDaAnterior({ divisao: 'uma', rateio: [{ van_id: 'v2', valor: 10 }] }, 10, ativas).van).toBe('v2')
+    expect(vanDaAnterior({ divisao: 'por_van', rateio: [{ van_id: 'v2', valor: 338 }, { van_id: 'v3', valor: 127.5 }] }, 465.5, ativas))
+      .toEqual({ van: VAN_POR_VALOR, porVan: { v2: 338, v3: 127.5 } })
+    // última parcela com centavos diferentes: reparte na mesma proporção
+    const r = vanDaAnterior({ divisao: 'por_van', rateio: [{ van_id: 'v1', valor: -50 }, { van_id: 'v2', valor: -50 }] }, 100.01, ativas)
+    expect(r.porVan).toEqual({ v1: 50.01, v2: 50 })
+    // van desativada: fica para escolher
+    expect(vanDaAnterior({ divisao: 'uma', rateio: [{ van_id: 'v9', valor: 10 }] }, 10, ativas).van).toBeNull()
+  })
+  it('confere a soma e monta o envio', () => {
+    expect(problemaVan({ van: null, porVan: {} }, 10)).toBe('Escolha a van')
+    expect(problemaVan({ van: VAN_POR_VALOR, porVan: { v1: 4 } }, 10)).toBe('Os valores por van precisam somar R$ 10,00 (faltam R$ 6,00)')
+    expect(problemaVan({ van: VAN_POR_VALOR, porVan: { v1: 4, v2: 6 } }, 10)).toBeNull()
+    expect(vanParaEnvio({ van: VAN_POR_VALOR, porVan: { v1: 4, v2: 6, v3: null } })).toEqual({ van_id: null, vans: [{ van_id: 'v1', valor: 4 }, { van_id: 'v2', valor: 6 }] })
+    expect(vanParaEnvio({ van: VAN_TODAS, porVan: {} })).toEqual({ van_id: null })
+    expect(vanParaEnvio({ van: 'v2', porVan: {} })).toEqual({ van_id: 'v2' })
+    expect(repartir(1, { a: 1, b: 1, c: 1 })).toEqual({ a: 0.34, b: 0.33, c: 0.33 })
   })
 })

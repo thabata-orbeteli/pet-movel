@@ -4,7 +4,7 @@ Cada decisão tomada sem você vem para cá. Nível **A** (estrutural ou bloquea
 
 Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. A próxima sessão aplica.
 
-Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-157.
+Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-158.
 
 ## Nível A
 
@@ -49,6 +49,14 @@ Arquivos: supabase/migrations/20261209000121_contas_a_pagar.sql
 Situação: aprovada (Thábata 09/12: ainda não há despesa real lançada, então não muda nada)
 
 ## Nível B
+
+## D-158 · B · 2026-12-10 · Van de cada compra do cartão (valor por van)
+Dúvida: a Thábata disse (10/12) que nem toda compra do cartão é para todas as vans: a parcela seguinte deve vir com a van da anterior e a compra nova deve ficar em aberto para ela dizer (para o contador não importa, para o sistema sim). Na planilha dela há compras divididas em valores diferentes entre duas vans (ex.: R$ 338,00 na Van 2 e R$ 127,50 na Van 3).
+Escolhi: na conferência, a van de toda compra nova começa vazia e a fatura não salva sem ela. As opções são "Todas as vans (dividir igual)", uma van, ou "Valor por van" (um campo por van ativa, que precisa somar o valor da linha). A parcela seguinte vem com a divisão da anterior. Se o valor mudar (centavos da última parcela), reparte na mesma proporção. Se a van foi desativada, fica em aberto. Valor por van é despesa da van (como "valor por van" em Despesas do mês). A planilha pode trazer a coluna Van ("Todas", "Van 2", "Van 2 e Van 3" ou "Van 2 R$ 338,00 + Van 3 R$ 127,50"), e a planilha do contador sai nesse mesmo formato, então ela pode ser completada e subida de volta. "Recibo" na coluna NF não vira número de NF.
+Alternativa: manter "Todas" como padrão (mais rápido, mas erra a despesa por van sem ninguém ver).
+Se estiver errado: voltar o padrão para "Todas" na tela (uma linha).
+Arquivos: supabase/migrations/20261210000137_fatura_cartao_valor_por_van.sql, web/src/paginas/FaturaCartao.tsx, web/src/lib/faturaCartao.ts
+Situação: aguardando Thábata
 
 ## D-157 · B · 2026-12-10 · Fornecedor que manda recibo (Uber, Zul)
 Dúvida: Uber e Zul não emitem NF; a Thábata manda o recibo. Como não destacar essas linhas como "sem NF"?

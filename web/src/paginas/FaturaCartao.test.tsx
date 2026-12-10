@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { amostraFatura } from '../test/amostraFatura'
 import { MemoryRouter } from 'react-router'
@@ -13,7 +13,10 @@ vi.mock('../dados/contasPagar', () => ({
 vi.mock('../dados/cadastros', () => ({
   listarCategoriasGasto: () => Promise.resolve(['Combustível', 'Mecânica', 'Produtos', 'Água e limpeza', 'Estacionamento']
     .map((nome, i) => ({ id: `c${i}`, nome, ordem: i, ativa: true, uso: 'mes', codigo: null }))),
-  listarVans: () => Promise.resolve([{ id: 'v1', nome: 'Van 1', placa: null, ativa: true, vencimento_licenciamento: null }]),
+  listarVans: () => Promise.resolve([
+    { id: 'v1', nome: 'Van 1', placa: null, ativa: true, vencimento_licenciamento: null },
+    { id: 'v2', nome: 'Van 2', placa: null, ativa: true, vencimento_licenciamento: null },
+  ]),
 }))
 const m = vi.mocked(cartao)
 
@@ -37,11 +40,24 @@ async function subir() {
   return screen.findByRole('heading', { name: /Conferência/ })
 }
 
+/** Compra nova vem sem van (D-158): escolhe "Todas" em cada linha que ainda está sem. */
+async function vanTodasNasQueFaltam() {
+  for (const li of screen.getAllByRole('listitem').filter((x) => within(x).queryByText('escolha a van'))) {
+    await userEvent.click(within(li).getByLabelText('Van'))
+    await userEvent.click(within(li).getByRole('option', { name: /Todas as vans/ }))
+  }
+}
+
 describe('Fatura do cartão (U24)', () => {
   it('lê a amostra, sugere fornecedor e categoria, mostra D − C e salva tudo de uma vez', async () => {
     await subir()
     expect(screen.getByText('Total D R$ 1.024,70 − Total C R$ 59,90 = R$ 964,80')).toBeInTheDocument()
     expect(screen.getByText('parcela 2/4')).toBeInTheDocument()
+    // compra nova sem van não salva (Thábata 10/12: "nas novas deixar aberto pra eu dizer")
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar fatura' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Escolha a van: "POSTO BOA VIAGEM"')
+    expect(m.importarFaturaCartao).not.toHaveBeenCalled()
+    await vanTodasNasQueFaltam()
     await userEvent.click(screen.getByRole('button', { name: 'Salvar fatura' }))
     expect(m.importarFaturaCartao).toHaveBeenCalledTimes(1)
     const [mes, venc, linhas, confirmar] = m.importarFaturaCartao.mock.calls[0]
@@ -58,6 +74,7 @@ describe('Fatura do cartão (U24)', () => {
       { id: 'x', mes: '2026-11-01', vencimento: '2026-12-10', total: 10, pago_em: null, forma_pagamento: null, cartao_id: 'k1' },
     ])
     await subir()
+    await vanTodasNasQueFaltam()
     await userEvent.click(screen.getByRole('button', { name: 'Salvar fatura' }))
     expect(screen.getByRole('alert')).toHaveTextContent('já foi importada')
     expect(m.importarFaturaCartao).not.toHaveBeenCalled()
@@ -82,10 +99,12 @@ describe('Fatura do cartão (U24)', () => {
 
   it('parcela seguinte da mesma compra vem com fornecedor, NF, categoria e van da anterior (Thábata 10/12)', async () => {
     m.parcelasAnteriores.mockResolvedValue([
-      { data: '2026-11-05', descricao: 'AUTO PECAS CENTRAL 01 DE 04', fornecedor_id: 'f1', nf: '777', categoria_id: 'c4', van_id: 'v1' },
+      { data: '2026-11-05', descricao: 'AUTO PECAS CENTRAL 01 DE 04', fornecedor_id: 'f1', nf: '777', categoria_id: 'c4',
+        divisao: 'uma', rateio: [{ van_id: 'v1', valor: 89.9 }] },
     ])
     await subir()
     expect(screen.getByText('dados da parcela anterior')).toBeInTheDocument()
+    await vanTodasNasQueFaltam()
     await userEvent.click(screen.getByRole('button', { name: 'Salvar fatura' }))
     const linhas = m.importarFaturaCartao.mock.calls[0][2]
     expect(linhas.find((l) => l.descricao.startsWith('AUTO PECAS'))).toMatchObject({ fornecedor_id: 'f1', nf: '777', categoria_id: 'c4', van_id: 'v1' })
@@ -95,8 +114,29 @@ describe('Fatura do cartão (U24)', () => {
     await subir()
     const campos = screen.getAllByLabelText('CNPJ')
     fireEvent.change(campos[0], { target: { value: '12.345.678/0001-99' } })
+    await vanTodasNasQueFaltam()
     await userEvent.click(screen.getByRole('button', { name: 'Salvar fatura' }))
     const linhas = m.importarFaturaCartao.mock.calls[0][2]
     expect(linhas[0]).toMatchObject({ fornecedor_id: 'f1', fornecedor_cnpj: '12345678000199' })
+  })
+
+  it('parcela dividida em valores por van vem com os mesmos valores; dá para mudar à mão (D-158)', async () => {
+    const auto = { data: '2026-11-05', descricao: 'AUTO PECAS CENTRAL 01 DE 04', fornecedor_id: 'f1', nf: '777', categoria_id: 'c4' }
+    m.parcelasAnteriores.mockResolvedValue([{ ...auto, divisao: 'por_van', rateio: [{ van_id: 'v1', valor: 120 }, { van_id: 'v2', valor: 60.5 }] }])
+    await subir()
+    const li = screen.getAllByRole('listitem').find((x) => within(x).queryByText(/AUTO PECAS/))!
+    expect(within(li).getByLabelText('Valor da Van 1')).toHaveValue('R$ 120,00')
+    expect(within(li).getByLabelText('Valor da Van 2')).toHaveValue('R$ 60,50')
+    // valor que não soma não salva
+    fireEvent.change(within(li).getByLabelText('Valor da Van 2'), { target: { value: '20' } })
+    expect(within(li).getByText(/precisam somar R\$ 180,50 \(faltam R\$ 40,50\)/)).toBeInTheDocument()
+    await vanTodasNasQueFaltam()
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar fatura' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('precisam somar')
+    fireEvent.change(within(li).getByLabelText('Valor da Van 2'), { target: { value: '60,50' } })
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar fatura' }))
+    const linhas = m.importarFaturaCartao.mock.calls[0][2]
+    expect(linhas.find((l) => l.descricao.startsWith('AUTO PECAS'))).toMatchObject({
+      van_id: null, vans: [{ van_id: 'v1', valor: 120 }, { van_id: 'v2', valor: 60.5 }] })
   })
 })
