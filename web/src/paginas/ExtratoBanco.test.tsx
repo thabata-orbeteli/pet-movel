@@ -39,6 +39,7 @@ beforeEach(() => {
   m.ligarExtrato.mockResolvedValue()
   m.nfExtrato.mockResolvedValue(1)
   m.classificarExtrato.mockResolvedValue()
+  m.extratoClientesMes.mockResolvedValue(new Map())
 })
 afterEach(() => vi.useRealTimers())
 

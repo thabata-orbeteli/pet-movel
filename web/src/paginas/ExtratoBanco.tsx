@@ -6,9 +6,11 @@ import { Link } from 'react-router'
 import Botao from '../componentes/Botao'
 import { useCarregar } from '../componentes/Carregavel'
 import ContasBancarias from '../componentes/ContasBancarias'
+import ListaBusca from '../componentes/ListaBusca'
+import { listarClientesAtivos } from '../dados/planejamento'
 import {
-  apagarExtratoMes, classificarExtrato, destinosSaque, extratoMes, extratoMeses, importarExtrato, ligarExtrato, listarContasBancarias, nfExtrato, oQueFoiExtrato,
-  type ExtratoMes, type ItemSistema,
+  apagarExtratoMes, baixaClienteExtrato, classificarExtrato, desfazerBaixaExtrato, extratoClientesMes, destinosSaque, extratoMes, extratoMeses, importarExtrato, ligarExtrato, listarContasBancarias, nfExtrato, oQueFoiExtrato,
+  type ClientesLinha, type ExtratoMes, type ItemSistema,
 } from '../dados/extratoBanco'
 import {
   abaExtrato, diferenca, ROTULO_DESTINO, textoDestinos, textoParaOnde, lerExtratoAbas, rotuloTipo, TIPOS_ENTRADA, TIPOS_SAIDA, type DestinoSaque, type LinhaExtrato, type TipoDestino, type TipoLinha, type Vinculo,
@@ -39,7 +41,8 @@ export default function ExtratoBanco() {
   const nomeConta = contas.find((c) => c.id === conta)?.nome ?? ''
   const { dados, erro, recarregar } = useCarregar(
     () => (conta
-      ? Promise.all([extratoMes(mesIso, conta), extratoMeses(ano, conta)]).then(([m, meses]) => ({ m, meses }))
+      ? Promise.all([extratoMes(mesIso, conta), extratoMeses(ano, conta), extratoClientesMes(mesIso, conta)])
+        .then(([m, meses, clientes]) => ({ m, meses, clientes }))
       : new Promise<never>(() => {})), `${mesIso}|${conta}`)
   const [filtro, setFiltro] = useState<Filtro>('todas')
   const [aviso, setAviso] = useState<string | null>(null)
@@ -176,6 +179,7 @@ export default function ExtratoBanco() {
           <ul className="flex flex-col divide-y">
             {visiveis.map((l) => (
               <LinhaBanco key={`${l.id}|${l.nf ?? ''}|${l.justificativa ?? ''}|${l.tipo}`} l={l} aberta={ligando === l.id} itens={d.sem_ligacao}
+                clientes={dados?.clientes.get(l.id)}
                 aoAbrir={() => setLigando(ligando === l.id ? null : l.id)}
                 aoMudar={() => { setLigando(null); recarregar() }} aoErro={setAviso} />
             ))}
@@ -218,11 +222,11 @@ function Resumo({ d }: { d: ExtratoMes }) {
 }
 
 type PropsLinha = {
-  l: LinhaExtrato; aberta: boolean; itens: ItemSistema[]
+  l: LinhaExtrato; aberta: boolean; itens: ItemSistema[]; clientes?: ClientesLinha
   aoAbrir: () => void; aoMudar: () => void; aoErro: (m: string) => void
 }
 
-function LinhaBanco({ l, aberta, itens, aoAbrir, aoMudar, aoErro }: PropsLinha) {
+function LinhaBanco({ l, aberta, itens, clientes, aoAbrir, aoMudar, aoErro }: PropsLinha) {
   const [nf, setNf] = useState(l.nf ?? '')
   const [just, setJust] = useState(l.justificativa ?? '')
   const [mesma, setMesma] = useState(l.tipo === 'prestador')
@@ -290,6 +294,7 @@ function LinhaBanco({ l, aberta, itens, aoAbrir, aoMudar, aoErro }: PropsLinha) 
         </div>
       )}
       {paraOnde && <p className="text-sm">Para onde foi: {paraOnde}</p>}
+      {l.tipo === 'cliente' && clientes && <BaixaCliente l={l} c={clientes} aoMudar={aoMudar} aoErro={aoErro} />}
       {l.saque && (
         <div className="flex flex-wrap items-center gap-3">
           <p className="text-sm">
@@ -441,6 +446,81 @@ function DestinosSaque({ l, aoSalvar, aoErro }: { l: LinhaExtrato; aoSalvar: () 
       <div className="flex flex-wrap gap-2">
         <Botao variante="secundario" onClick={() => setLista([...lista, { tipo: 'caixa_van', valor: '', van_id: '', texto: '' }])}>+ Destino</Botao>
         <Botao onClick={() => void salvar()}>Salvar destinos</Botao>
+      </div>
+    </div>
+  )
+}
+
+/** Baixa do cliente pelo extrato (U38): de qual cliente é a entrada (vem sugerido pelo nome do Pix ou pela regra);
+ *  depósito em dinheiro pode ser de vários clientes. Vira pagamento da fatura dele na data do movimento. */
+function BaixaCliente({ l, c, aoMudar, aoErro }: { l: LinhaExtrato; c: ClientesLinha; aoMudar: () => void; aoErro: (m: string) => void }) {
+  const [aberta, setAberta] = useState(false)
+  const feitas = c.baixas.filter((b) => !b.estornado)
+  async function desfazer() {
+    try { await desfazerBaixaExtrato(l.id); aoMudar() } catch (e) { aoErro((e as Error).message) }
+  }
+  if (feitas.length) {
+    return (
+      <div className="flex flex-wrap items-center gap-3">
+        <p className="text-sm">Baixa na fatura: {feitas.map((b) => `${b.cliente} ${formatarReais(b.valor)}`).join(' + ')}</p>
+        <Botao variante="secundario" onClick={() => void desfazer()}>Desfazer baixa</Botao>
+      </div>
+    )
+  }
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex flex-wrap items-center gap-3">
+        <p className="text-sm text-red-700">De qual cliente é? Ainda sem baixa na fatura.</p>
+        <Botao variante="secundario" onClick={() => setAberta(!aberta)}>{aberta ? 'Fechar' : 'Dar baixa na fatura'}</Botao>
+      </div>
+      {aberta && <EditarBaixa l={l} sugerido={c.sugerido} aoSalvar={() => { setAberta(false); aoMudar() }} aoErro={aoErro} />}
+    </div>
+  )
+}
+
+function EditarBaixa({ l, sugerido, aoSalvar, aoErro }: { l: LinhaExtrato; sugerido: string | null; aoSalvar: () => void; aoErro: (m: string) => void }) {
+  const opcoes = (useCarregar(listarClientesAtivos).dados ?? []).map((c) => ({
+    valor: c.id, rotulo: c.nome, detalhe: [c.condominio?.nome, c.torre && `torre ${c.torre}`, c.apto && `apto ${c.apto}`].filter(Boolean).join(' · '),
+  }))
+  const [partes, setPartes] = useState<{ cliente: string | null; valor: string }[]>([
+    { cliente: sugerido, valor: String(l.valor).replace('.', ',') },
+  ])
+  const soma = partes.reduce((s, p) => { const v = lerReais(p.valor) ?? 0; return s + (Number.isFinite(v) ? v : 0) }, 0)
+  const falta = Math.round((l.valor - soma) * 100) / 100
+  function mudar(i: number, p: Partial<{ cliente: string | null; valor: string }>) {
+    setPartes(partes.map((x, j) => (j === i ? { ...x, ...p } : x)))
+  }
+  async function salvar() {
+    const lista: { cliente_id: string; valor: number }[] = []
+    for (const p of partes) {
+      const valor = lerReais(p.valor)
+      if (!p.cliente) { aoErro('Escolha o cliente.'); return }
+      if (!valor || !Number.isFinite(valor) || valor <= 0) { aoErro('Digite o valor de cada cliente.'); return }
+      lista.push({ cliente_id: p.cliente, valor })
+    }
+    try { await baixaClienteExtrato(l.id, lista); aoSalvar() } catch (e) { aoErro((e as Error).message) }
+  }
+  return (
+    <div className="p-3 rounded border flex flex-col gap-2">
+      {partes.map((p, i) => (
+        <div key={i} className="flex flex-wrap items-end gap-3">
+          <div className="grow min-w-60">
+            <ListaBusca rotulo={partes.length > 1 ? `Cliente ${i + 1}` : 'Cliente'} opcoes={opcoes} valor={p.cliente}
+              onChange={(v) => mudar(i, { cliente: v })} />
+          </div>
+          <label className="flex flex-col gap-1">
+            <span className="text-sm font-semibold">Valor</span>
+            <input className="campo w-32" inputMode="decimal" aria-label={`Valor do cliente ${i + 1}`} value={p.valor}
+              onChange={(e) => mudar(i, { valor: e.target.value })} />
+          </label>
+          {partes.length > 1 && <Botao variante="secundario" onClick={() => setPartes(partes.filter((_, j) => j !== i))}>Tirar</Botao>}
+        </div>
+      ))}
+      <p className="font-semibold">Banco {formatarReais(l.valor)} · clientes {formatarReais(soma)}
+        {falta !== 0 && <span className="text-red-700"> · diferença {formatarReais(falta)}</span>}</p>
+      <div className="flex flex-wrap gap-2">
+        <Botao variante="secundario" onClick={() => setPartes([...partes, { cliente: null, valor: '' }])}>+ Cliente</Botao>
+        <Botao onClick={() => void salvar()}>Dar baixa</Botao>
       </div>
     </div>
   )

@@ -4,9 +4,17 @@ Cada decisão tomada sem você vem para cá. Nível **A** (estrutural ou bloquea
 
 Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. A próxima sessão aplica.
 
-Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-168.
+Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-170.
 
 ## Nível A
+
+## D-169 · A · 2026-12-12 · U38 Baixa do cliente pelo extrato (dinheiro)
+Dúvida: em qual fatura cai o pagamento, o que fazer se o valor passa do saldo, e o que acontece com o pagamento quando a baixa é desfeita ou o extrato do mês é apagado.
+Escolhi: o pagamento vai para a fatura mais recente do cliente (o saldo das anteriores já passou para ela), com a mesma regra da baixa manual: origem carlos, data = Data Movimento, valor até o saldo em aberto (passou = recusa com o saldo na mensagem; cliente sem fatura = recusa). "Desfazer baixa" estorna os pagamentos (ficam no histórico, motivo "Baixa pelo extrato desfeita"). Apagar o extrato do mês tira só a ligação: os pagamentos ficam. Só linha do tipo "cliente" dá baixa (depósito do dinheiro das vans continua fora). O valor da NF não muda (continua = linhas de cliente do banco + dinheiro das vans).
+Alternativa: aceitar pagamento maior que o saldo como crédito; apagar o extrato estornar os pagamentos junto.
+Se estiver errado: médio (mudar baixa_cliente_extrato e apagar_extrato_mes; os pagamentos já criados ficam ligados à linha em extrato_cliente).
+Arquivos: supabase/migrations/20261212000154_baixa_pelo_extrato.sql, web/src/paginas/ExtratoBanco.tsx
+Situação: aguardando Thábata
 
 ## D-167 · A · 2026-12-12 · U37 Saque com destino
 Dúvida: o destino "dinheiro para o caixa de uma van" deve lançar uma entrada no caixa da van, e o destino "compra" deve virar despesa?
@@ -33,6 +41,14 @@ Arquivos: supabase/migrations/20261209000121_contas_a_pagar.sql
 Situação: aprovada (Thábata 09/12: ainda não há despesa real lançada, então não muda nada)
 
 ## Nível B
+
+## D-170 · B · 2026-12-12 · U38 Sugestão do cliente pelo Pix
+Dúvida: como sugerir o cliente e quando lembrar o pagador.
+Escolhi: sugere pela regra do pagador (CPF/CNPJ + nome do Pix); sem regra, pelo nome do Pix igual (sem acento e sem maiúsculas) ao nome de um contato que paga ou do próprio cliente, só quando um cliente ativo bate. Lembra o pagador quando a entrada vai para um cliente só (depósito dividido entre vários não ensina). Não dá baixa sozinho na importação: o Carlos confirma.
+Alternativa: comparar só o começo do nome (o banco às vezes corta); dar baixa sozinho quando a regra existe.
+Se estiver errado: barato (priv.extrato_cliente_sugerido).
+Arquivos: supabase/migrations/20261212000154_baixa_pelo_extrato.sql
+Situação: aguardando Thábata
 
 ## D-168 · B · 2026-12-12 · U37 Saque com destino: NF e o que é saque
 Dúvida: como reconhecer a linha de saque e se ela fica "sem NF".

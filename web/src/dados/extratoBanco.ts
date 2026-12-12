@@ -69,6 +69,25 @@ export async function destinosSaque(linha: string, destinos: DestinoSaque[]): Pr
   }))
 }
 
+/** Baixa do cliente pelo extrato (U38): por entrada de cliente, a sugestão e as baixas feitas. */
+export type BaixaCliente = { cliente_id: string; cliente: string; valor: number; estornado: boolean }
+export type ClientesLinha = { linha_id: string; sugerido: string | null; baixas: BaixaCliente[] }
+
+export async function extratoClientesMes(mes: string, conta: string | null): Promise<Map<string, ClientesLinha>> {
+  const r = ok<ClientesLinha[]>(await banco().rpc('extrato_clientes_mes', { p_mes: mes, p_conta: conta }))
+  return new Map(r.map((x) => [x.linha_id, { ...x, baixas: x.baixas.map((b) => ({ ...b, valor: Number(b.valor) })) }]))
+}
+
+/** Dá baixa nas faturas dos clientes (um ou mais, valor de cada); devolve quantos pagamentos criou. */
+export async function baixaClienteExtrato(linha: string, clientes: { cliente_id: string; valor: number }[]): Promise<number> {
+  return ok<number>(await banco().rpc('baixa_cliente_extrato', { p_linha: linha, p_clientes: clientes }))
+}
+
+/** Desfaz a baixa (estorna os pagamentos criados por ela). */
+export async function desfazerBaixaExtrato(linha: string): Promise<number> {
+  return ok<number>(await banco().rpc('desfazer_baixa_extrato', { p_linha: linha }))
+}
+
 /** Grava NF/justificativa; devolve quantas linhas mudaram (com a mesma NF para os outros Pix da pessoa). */
 export async function nfExtrato(linha: string, nf: string, justificativa: string, mesmaPessoa: boolean): Promise<number> {
   return ok<number>(await banco().rpc('nf_extrato', {
