@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import BotaoPlanilha from './BotaoPlanilha'
 import ListaBusca from './ListaBusca'
 import { useCarregar } from './Carregavel'
 import { carregarIndicadores } from '../dados/indicadores'
+import { agruparPorGrupo } from '../lib/categorias'
 import { rotuloMes } from '../lib/fechamento'
 import { formatarReais } from '../lib/formatos'
 import { abasIndicadores, linhasHistorico, linhasIndicadores, mesCurto } from '../lib/indicadores'
@@ -20,6 +21,7 @@ const td = 'py-2 pr-3 text-right whitespace-nowrap'
 /** Aba "Previsão" › Indicadores, histórico de 12 meses e despesas por categoria (U26). */
 export default function IndicadoresPrevisao({ mes }: { mes: string }) {
   const [meses, setMeses] = useState(12)
+  const [abertos, setAbertos] = useState<Set<string>>(new Set())
   const { dados, erro } = useCarregar(() => carregarIndicadores(mes, meses), `${mes}-${meses}`)
   const p = dados?.mes === mes && dados.historico.meses.length === meses ? dados : null
   if (erro) return <p role="alert" className="text-erro font-semibold">{erro}</p>
@@ -88,6 +90,7 @@ export default function IndicadoresPrevisao({ mes }: { mes: string }) {
 
       <div>
         <h3 className="font-titulo font-bold text-xl uppercase mb-2">Despesas por categoria</h3>
+        <p className="text-sm text-suave mb-2">Toque no grupo para ver as categorias dele.</p>
         {p.categorias.length === 0 ? <p>Nenhuma despesa neste mês.</p> : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm" aria-label="Despesas por categoria">
@@ -101,15 +104,33 @@ export default function IndicadoresPrevisao({ mes }: { mes: string }) {
                 </tr>
               </thead>
               <tbody>
-                {p.categorias.map((c) => (
-                  <tr key={c.categoria} className="border-b border-borda">
-                    <th scope="row" className="py-2 pr-3 text-left font-normal">{c.categoria}</th>
-                    <td className={`${td} font-semibold`}>{formatarReais(c.valor)}</td>
-                    <td className={td}>{c.percentual == null ? '—' : `${numero(c.percentual)}%`}</td>
-                    <td className={td}>{reais(c.media)}</td>
-                    <td className={`${td} ${cor(c.variacao == null ? null : -c.variacao)}`}>{reais(c.variacao)}</td>
-                  </tr>
-                ))}
+                {agruparPorGrupo(p.categorias).map((g) => {
+                  const soma = (k: 'valor' | 'percentual' | 'media' | 'variacao') => {
+                    const v = g.itens.map((c) => c[k]).filter((x): x is number => x != null)
+                    return v.length ? v.reduce((a, b) => a + b, 0) : null
+                  }
+                  const sozinha = g.itens.length === 1 && g.itens[0].nome === g.grupo
+                  const aberto = abertos.has(g.grupo)
+                  const linha = (rotulo: ReactNode, v: number, pc: number | null, md: number | null, vr: number | null, chave: string, forte: boolean) => (
+                    <tr key={chave} className="border-b border-borda">
+                      <th scope="row" className={`py-2 pr-3 text-left ${forte ? 'font-semibold' : 'font-normal pl-6'}`}>{rotulo}</th>
+                      <td className={`${td} ${forte ? 'font-semibold' : ''}`}>{formatarReais(v)}</td>
+                      <td className={td}>{pc == null ? '—' : `${numero(pc)}%`}</td>
+                      <td className={td}>{reais(md)}</td>
+                      <td className={`${td} ${cor(vr == null ? null : -vr)}`}>{reais(vr)}</td>
+                    </tr>
+                  )
+                  const rotuloGrupo = sozinha ? g.grupo : (
+                    <button type="button" className="font-semibold text-left min-h-11" aria-expanded={aberto}
+                      onClick={() => setAbertos((x) => { const n = new Set(x); if (n.has(g.grupo)) n.delete(g.grupo); else n.add(g.grupo); return n })}>
+                      {aberto ? '▾' : '▸'} {g.grupo}
+                    </button>
+                  )
+                  return [
+                    linha(rotuloGrupo, soma('valor') ?? 0, soma('percentual'), soma('media'), soma('variacao'), g.grupo, true),
+                    ...(!sozinha && aberto ? g.itens.map((c) => linha(c.nome, c.valor, c.percentual, c.media, c.variacao, c.categoria, false)) : []),
+                  ]
+                })}
               </tbody>
             </table>
           </div>

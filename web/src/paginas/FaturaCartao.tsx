@@ -7,12 +7,14 @@ import CartoesEmpresa from '../componentes/CartoesEmpresa'
 import CampoDinheiro from '../componentes/CampoDinheiro'
 import { useCarregar } from '../componentes/Carregavel'
 import ListaBusca, { type Opcao } from '../componentes/ListaBusca'
-import { listarCategoriasGasto, listarVans } from '../dados/cadastros'
+import { criarCategoriaGasto, listarCategoriasGasto, listarVans } from '../dados/cadastros'
 import { listarFornecedores } from '../dados/contasPagar'
+import { textoSemNf } from '../lib/contasPagar'
 import {
   apagarFaturaCartao, comprasDaFatura, historicoDespesas, importarFaturaCartao, importarHistoricoParcelas, listarCartoes,
   listarFaturasCartao, listarHistoricoParcelas, parcelasAnteriores, type LinhaEnvio,
 } from '../dados/faturaCartao'
+import { acharCategoria, separarGrupo, SEPARADOR } from '../lib/categorias'
 import { inicioMes, rotuloMes } from '../lib/fechamento'
 import {
   abaContador, acharParcelaAnterior, lerAbas, lerFatura, lerHistorico, lerParcela, lerVan, lerXlsx, problemaVan, sugerir, textoVan,
@@ -32,8 +34,9 @@ async function carregar() {
   ])
   return {
     fornecedores, historico, faturas, cartoes, parcelas, antigas: antigas ?? [],
-    categorias: categorias.filter((c) => c.ativa && c.uso !== 'van' && c.codigo !== 'das'),
-    todasCategorias: categorias,
+    // nas listas, "Grupo › Nome" (D-162)
+    categorias: categorias.filter((c) => c.ativa && c.uso !== 'van' && c.codigo !== 'das').map((c) => ({ ...c, nome: c.rotulo })),
+    todasCategorias: categorias.map((c) => ({ ...c, nome: c.rotulo })),
     vans: vans.filter((v) => v.ativa),
     todasVans: vans,
   }
@@ -70,6 +73,19 @@ export default function FaturaCartao() {
   const [apagando, setApagando] = useState<string | null>(null)
   const [motivo, setMotivo] = useState('')
   const [msgHistorico, setMsgHistorico] = useState<string | null>(null)
+  // categoria criada na conferência ("Grupo › Nome") entra na lista na hora (D-162)
+  const [catsCriadas, setCatsCriadas] = useState<Opcao[]>([])
+  async function criarCategoria(texto: string, i: number) {
+    const { grupo, nome } = separarGrupo(texto)
+    if (!nome) return
+    try {
+      const id = await criarCategoriaGasto(nome, 999, 'mes', grupo)
+      setCatsCriadas((x) => [...x, { valor: id, rotulo: grupo ? `${grupo}${SEPARADOR}${nome}` : nome }])
+      setLinhas((ls) => ls && ls.map((l, k) => (k === i ? { ...l, categoria: id } : l)))
+    } catch (e) {
+      setAviso((e as Error).message)
+    }
+  }
   const mesIso = `${mes}-01`
 
   const novos = useMemo(() => [...new Set((linhas ?? []).map((l) => l.fornecedor)
@@ -90,7 +106,7 @@ export default function FaturaCartao() {
     ...d.fornecedores.filter((f) => f.ativo).map((f) => ({ valor: f.id, rotulo: f.nome, detalhe: f.cnpj ?? undefined })),
     ...novos.map((n) => ({ valor: NOVO + n, rotulo: n, detalhe: 'novo' })),
   ]
-  const opCategoria: Opcao[] = d.categorias.map((c) => ({ valor: c.id, rotulo: c.nome }))
+  const opCategoria: Opcao[] = [...d.categorias.map((c) => ({ valor: c.id, rotulo: c.nome })), ...catsCriadas]
   const opVan: Opcao[] = [
     { valor: VAN_TODAS, rotulo: 'Todas as vans (dividir igual)' },
     ...d.vans.map((v) => ({ valor: v.id, rotulo: v.nome })),
@@ -113,7 +129,7 @@ export default function FaturaCartao() {
         // 1º o que veio preenchido na planilha
         if (c.fornecedor || c.nf || c.categoria || c.van) {
           const f = c.fornecedor ? d.fornecedores.find((x) => x.ativo && normalizar(x.nome) === normalizar(c.fornecedor!)) : undefined
-          const cat = c.categoria ? d.categorias.find((x) => normalizar(x.nome) === normalizar(c.categoria!)) : undefined
+          const cat = acharCategoria(c.categoria, d.categorias)
           const a = acharParcelaAnterior(c, d.parcelas)
           let fornecedor = f?.id ?? (c.fornecedor ? NOVO + c.fornecedor : null)
           if (!fornecedor) fornecedor = a?.fornecedor_id && fornAtivo.has(a.fornecedor_id) ? a.fornecedor_id : s.fornecedor_id
@@ -150,7 +166,7 @@ export default function FaturaCartao() {
               novosCnpj[nome] = h.cnpj
             } else if (!d.fornecedores.find((x) => x.id === fornecedor)?.cnpj) porForn[fornecedor] = h.cnpj
           }
-          const cat = h.observacao ? d.categorias.find((x) => normalizar(x.nome) === normalizar(h.observacao!)) : undefined
+          const cat = acharCategoria(h.observacao, d.categorias)
           return {
             data: c.data, descricao: c.descricao, valor: c.valor, cd: c.cd, daParcela: true, fornecedor,
             categoria: cat?.id ?? s.categoria_id, nf: h.nf ?? '', ...semVan,
@@ -188,8 +204,8 @@ export default function FaturaCartao() {
       const nomeNovo = l.fornecedor?.startsWith(NOVO) ? l.fornecedor.slice(NOVO.length) : null
       return {
         data: l.data, descricao: l.descricao, fornecedor: f?.nome ?? nomeNovo ?? '',
-        cnpj: f?.cnpj ?? (nomeNovo ? (cnpjs[nomeNovo] ?? '').replace(/\D/g, '') : ''), nf: l.nf.trim() || (f?.usa_recibo ? 'Relatório' : ''),
-        categoria: d.categorias.find((c) => c.id === l.categoria)?.nome ?? '',
+        cnpj: f?.cnpj ?? (nomeNovo ? (cnpjs[nomeNovo] ?? '').replace(/\D/g, '') : ''), nf: l.nf.trim() || textoSemNf(f),
+        categoria: d.categorias.find((c) => c.id === l.categoria)?.nome ?? catsCriadas.find((c) => c.valor === l.categoria)?.rotulo ?? '',
         van: textoVan(l, d.vans), valor: l.valor, cd: l.cd,
       }
     })
@@ -240,7 +256,7 @@ export default function FaturaCartao() {
       baixarPlanilha(arquivoContador(mesFatura), [abaContador(compras.map((c) => {
         const f = d.fornecedores.find((x) => x.id === c.fornecedor_id)
         return {
-          data: c.data, descricao: c.descricao ?? '', fornecedor: f?.nome ?? '', cnpj: f?.cnpj ?? '', nf: c.nf ?? (f?.usa_recibo ? 'Relatório' : ''),
+          data: c.data, descricao: c.descricao ?? '', fornecedor: f?.nome ?? '', cnpj: f?.cnpj ?? '', nf: c.nf ?? textoSemNf(f),
           categoria: d.todasCategorias.find((x) => x.id === c.categoria_id)?.nome ?? '',
           van: c.divisao === 'todas' ? 'Todas' : c.rateio.length === 1 ? d.todasVans.find((v) => v.id === c.rateio[0].van_id)?.nome ?? ''
             : textoVan({ van: VAN_POR_VALOR, porVan: Object.fromEntries(c.rateio.map((r) => [r.van_id, Math.abs(r.valor)])) }, d.todasVans),
@@ -322,7 +338,8 @@ export default function FaturaCartao() {
                   <div className="grid gap-2 sm:grid-cols-5">
                     <ListaBusca rotulo="Fornecedor" opcoes={opFornecedor} valor={l.fornecedor}
                       onChange={(v) => mudar(i, { fornecedor: v })} onCriar={(t) => mudar(i, { fornecedor: NOVO + t.trim().slice(0, 120) })} />
-                    <ListaBusca rotulo="Categoria" obrigatorio opcoes={opCategoria} valor={l.categoria} onChange={(v) => mudar(i, { categoria: v })} />
+                    <ListaBusca rotulo="Categoria" obrigatorio opcoes={opCategoria} valor={l.categoria} onChange={(v) => mudar(i, { categoria: v })}
+                      onCriar={(t) => void criarCategoria(t, i)} />
                     <ListaBusca rotulo="Van" obrigatorio opcoes={opVan} valor={l.van}
                       onChange={(v) => mudar(i, { van: v, porVan: v === VAN_POR_VALOR ? l.porVan : {} })} />
                     <label className="flex flex-col gap-1">

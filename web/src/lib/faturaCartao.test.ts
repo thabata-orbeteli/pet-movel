@@ -45,7 +45,7 @@ describe('fatura do cartão (U24)', () => {
   })
 
   it('sugere fornecedor e categoria: compra igual, nome do fornecedor, palavras-chave', () => {
-    const cats = [{ id: 'mec', nome: 'Mecânica' }, { id: 'comb', nome: 'Combustível' }, { id: 'prod', nome: 'Produtos' }]
+    const cats = [{ id: 'mec', nome: 'Vans › Peças e equipamentos' }, { id: 'comb', nome: 'Vans › Combustível' }, { id: 'prod', nome: 'Insumos › Produtos' }]
     const forn = [
       { id: 'f1', nome: 'Boa Viagem', categoria_id: 'comb', ativo: true },
       { id: 'f2', nome: 'Inativo', categoria_id: null, ativo: false },

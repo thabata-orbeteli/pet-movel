@@ -4,7 +4,7 @@ Cada decisão tomada sem você vem para cá. Nível **A** (estrutural ou bloquea
 
 Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. A próxima sessão aplica.
 
-Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-161.
+Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-162.
 
 ## Nível A
 
@@ -25,6 +25,14 @@ Arquivos: supabase/migrations/20261209000121_contas_a_pagar.sql
 Situação: aprovada (Thábata 09/12: ainda não há despesa real lançada, então não muda nada)
 
 ## Nível B
+
+## D-162 · B · 2026-12-12 · Categorias em grupos e texto no lugar da NF
+Dúvida: a Thábata aprovou (12/12) a lista em grupos, com categorias que não repetem o nome do grupo. Faltava decidir como guardar o grupo, o que fazer com as categorias antigas e como criar categoria na hora.
+Escolhi: uma coluna "grupo" na categoria. O mesmo nome pode existir em grupos diferentes, mas não repete no mesmo grupo. As antigas foram renomeadas (mesmo id) ou juntadas na nova: despesas, gastos do caixa, fornecedores e contas fixas passaram para a nova, e a antiga ficou desativada. "Manutenção e equipamentos" e "Material de construção" foram para Outros › Diversos. Gasolina, Água, Material de limpeza, GLP e Almoço Carlos, que eram do caixa da van, viraram Vans › Combustível, Insumos › Água e limpeza, Aquecedor › Gás e Equipe › Alimentação, valendo nas duas telas. Nas listas, "+ criar" aceita "Grupo › Nome". No relatório, despesas por categoria vêm por grupo e abrem ao tocar. O texto no lugar da NF passou a ser do cadastro do fornecedor (vazio = "Relatório").
+Alternativa: tabela própria de grupos (dá para ordenar e renomear o grupo de uma vez, mas é mais uma tela).
+Se estiver errado: renomear ou trocar o grupo em Cadastros › Categorias de gasto.
+Arquivos: supabase/migrations/20261212000143_categorias_em_grupos.sql, web/src/lib/categorias.ts, web/src/paginas/Cadastros.tsx
+Situação: aguardando Thábata
 
 ## D-161 · B · 2026-12-12 · Desembolo e Corte de unhas sem comissão
 Dúvida: a Thábata pediu (11/12) os serviços desembolo e corte de unhas. Não disse se geram comissão.

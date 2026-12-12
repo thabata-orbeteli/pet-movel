@@ -54,7 +54,7 @@ select is((select jsonb_agg(x ->> 'origem') from _r, jsonb_array_elements(r -> '
           '["vale", "despesa", "prestador", "cartao", "despesa"]'::jsonb, 'pela data do pagamento; conta não paga fica fora');
 select is((select (r ->> 'total')::numeric from _r), 700::numeric, 'total pago no mês');
 select is((select x - 'data' - 'origem' from _r, jsonb_array_elements(r -> 'linhas') x where x ->> 'descricao' = 'Combustível'),
-          '{"fornecedor": "Posto Bom", "cnpj": "12345678000190", "descricao": "Combustível", "categoria": "Contador",
+          '{"fornecedor": "Posto Bom", "cnpj": "12345678000190", "descricao": "Combustível", "categoria": "Administrativo › Contador",
             "forma": "pix", "valor": 100.00, "nf": "123", "valor_nf": null, "sem_nf": false}'::jsonb, 'despesa com fornecedor, CNPJ e NF');
 select is((select (x ->> 'sem_nf')::boolean from _r, jsonb_array_elements(r -> 'linhas') x where x ->> 'descricao' = 'Contador'),
           true, 'despesa sem NF fica destacada');

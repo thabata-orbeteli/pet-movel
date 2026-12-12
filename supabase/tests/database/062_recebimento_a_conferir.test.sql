@@ -27,7 +27,7 @@ select 'a0000000-0000-0000-0000-000000000003', '00000000-0000-0000-0000-00000000
 create temporary table _v as select
   '00000000-0000-0000-0000-000000000001'::uuid as emp,
   (select id from van where nome = 'Van 1') as van1,
-  (select id from categoria_gasto where nome = 'Gasolina') as gasolina,
+  (select id from categoria_gasto where rotulo = 'Vans › Combustível') as gasolina,
   (select id from prestador where nome = 'Larissa') as larissa,
   (select id from servico where nome = 'Banho') as banho,
   (select id from especie where nome = 'Cão') as cao;

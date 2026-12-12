@@ -34,7 +34,7 @@ function mes(fechado = false): dados.DespesasDoMes {
       { id: 'l2', data: '2026-12-10', tipo: 'despesa', categoria_id: 'c1', descricao: 'Notebook', valor: 25, divisao: 'uma',
         parcela_numero: 2, parcela_total: 4, vencimento: null, pago_em: '2026-12-10', rateio: [{ van_id: 'v2', valor: 25 }] },
     ],
-    fornecedores: [{ id: 'f1', nome: 'Escritório Contábil', cnpj: null, categoria_id: 'c1', ativo: true, usa_recibo: false }],
+    fornecedores: [{ id: 'f1', nome: 'Escritório Contábil', cnpj: null, categoria_id: 'c1', ativo: true, usa_recibo: false, sem_nf_texto: null }],
     gastosCaixa: [{ id: 'g1', data: '2026-12-02', van_id: 'v1', categoria_id: 'c2', descricao: 'Posto', valor: 50 }],
   }
 }

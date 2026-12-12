@@ -83,3 +83,7 @@ export function lerFornecedores(grade: Celula[][]): FornecedorPlanilha[] {
   }
   throw new Error('Não achei o cabeçalho Nome (ou Fornecedor) na primeira aba')
 }
+
+/** Texto no lugar da NF de um fornecedor que não emite NF. */
+export const textoSemNf = (f: { usa_recibo: boolean; sem_nf_texto: string | null } | null | undefined) =>
+  f?.usa_recibo ? (f.sem_nf_texto?.trim() || 'Relatório') : ''

@@ -278,71 +278,100 @@ function SecaoCategorias() {
   const { dados: cats, erro: erroCarga, recarregar } = useCarregar(dados.listarCategoriasGasto)
   const { erro, rodar } = useAcao(recarregar)
   const [novo, setNovo] = useState('')
+  const [grupoNovo, setGrupoNovo] = useState<string | null>(null)
   const [usoNovo, setUsoNovo] = useState<UsoCategoria>('ambos')
-  const [editando, setEditando] = useState<{ id: string; nome: string } | null>(null)
+  const [editando, setEditando] = useState<{ id: string; nome: string; grupo: string | null } | null>(null)
+  const [gruposCriados, setGruposCriados] = useState<string[]>([])
   const lista: CategoriaGasto[] = cats ?? []
+  // grupos na ordem em que aparecem (a lista vem pela ordem); sem grupo fica no fim
+  const grupos = [...new Set(lista.map((c) => c.grupo ?? ''))].sort((x, y) => (x === '' ? 1 : y === '' ? -1 : 0))
+  const opGrupo = [...new Set([...grupos.filter(Boolean), ...gruposCriados])].map((g) => ({ valor: g, rotulo: g }))
 
   async function criar(e: FormEvent) {
     e.preventDefault()
     if (!novo.trim()) return
     const proxima = Math.max(0, ...lista.map((c) => c.ordem)) + 1
-    if (await rodar(() => dados.criarCategoriaGasto(novo.trim(), proxima, usoNovo))) setNovo('')
+    if (await rodar(() => dados.criarCategoriaGasto(novo.trim(), proxima, usoNovo, grupoNovo))) setNovo('')
   }
-  function mover(i: number, d: -1 | 1) {
+  function mover(doGrupo: CategoriaGasto[], i: number, d: -1 | 1) {
     const ids = lista.map((c) => c.id)
-    ;[ids[i], ids[i + d]] = [ids[i + d], ids[i]]
+    const a = ids.indexOf(doGrupo[i].id), b = ids.indexOf(doGrupo[i + d].id)
+    ;[ids[a], ids[b]] = [ids[b], ids[a]]
     rodar(() => dados.reordenarCategoriasGasto(ids))
   }
-  async function renomear(e: FormEvent) {
+  async function salvarEdicao(e: FormEvent) {
     e.preventDefault()
     if (!editando?.nome.trim()) return
-    if (await rodar(() => dados.renomearCategoriaGasto(editando.id, editando.nome.trim()))) setEditando(null)
+    const c = lista.find((x) => x.id === editando.id)
+    const ok = await rodar(async () => {
+      if (c && c.nome !== editando.nome.trim()) await dados.renomearCategoriaGasto(editando.id, editando.nome.trim())
+      if (c && (c.grupo ?? null) !== editando.grupo) await dados.mudarGrupoCategoriaGasto(editando.id, editando.grupo)
+    })
+    if (ok) setEditando(null)
   }
+  const escolherGrupo = (rotulo: string, valor: string | null, mudar: (g: string | null) => void) => (
+    <span className="w-56">
+      <ListaBusca rotulo={rotulo} opcoes={opGrupo} valor={valor} onChange={mudar}
+        onCriar={(t) => { const g = t.trim().slice(0, 60); setGruposCriados((x) => [...x, g]); mudar(g) }} />
+    </span>
+  )
 
   return (
     <section className={caixa} aria-labelledby="sec-categorias">
       <h2 id="sec-categorias" className="text-2xl font-bold">Categorias de gasto</h2>
-      <p className="text-suave">Onde cada uma aparece: no "Gastei" do caixa da van, em "Despesas do mês" ou nas duas.</p>
-      <form onSubmit={criar} aria-label="Nova categoria" className="flex flex-wrap gap-2">
+      <p className="text-suave">Cada categoria fica num grupo (ex.: Vans › Manutenção); os relatórios somam por grupo e abrem por
+        categoria. Onde cada uma aparece: no "Gastei" do caixa da van, em "Despesas do mês" ou nas duas.</p>
+      <form onSubmit={criar} aria-label="Nova categoria" className="flex flex-wrap items-end gap-2">
+        {escolherGrupo('Grupo da nova categoria', grupoNovo, setGrupoNovo)}
         <input className="campo flex-1" value={novo} onChange={(e) => setNovo(e.target.value)}
-          placeholder="Nova categoria (ex.: combustível)" aria-label="Nome da nova categoria" />
+          placeholder="Nova categoria (ex.: Pneus)" aria-label="Nome da nova categoria" />
         <EscolherUso valor={usoNovo} rotulo="Onde a nova categoria aparece" mudar={setUsoNovo} />
         <Botao type="submit">Adicionar</Botao>
       </form>
       {(erro || erroCarga) && <p role="alert" className="text-erro">{erro ?? erroCarga}</p>}
-      <ul className="divide-y divide-borda">
-        {lista.map((c, i) => (
-          <li key={c.id} className="py-2 flex flex-wrap items-center justify-between gap-2">
-            {editando?.id === c.id ? (
-              <form onSubmit={renomear} className="flex gap-2 flex-1" aria-label="Renomear categoria">
-                <input className="campo flex-1" value={editando.nome} aria-label="Novo nome"
-                  onChange={(e) => setEditando({ id: c.id, nome: e.target.value })} />
-                <Botao type="submit">Salvar</Botao>
-                <Botao variante="secundario" onClick={() => setEditando(null)}>Cancelar</Botao>
-              </form>
-            ) : (
-              <>
-                <span className={c.ativa ? 'font-semibold' : 'text-suave'}>
-                  {c.nome}{!c.ativa && ' · desativada'}
-                  {c.codigo && <span className="font-normal text-suave"> · fixa · {rotuloUso(c.uso)}</span>}
-                </span>
-                {!c.codigo && <span className="flex flex-wrap gap-2">
-                  <EscolherUso valor={c.uso} rotulo={`Onde ${c.nome} aparece`}
-                    mudar={(u) => rodar(() => dados.mudarUsoCategoriaGasto(c.id, u))} />
-                  <Botao variante="secundario" disabled={i === 0} aria-label={`Subir ${c.nome}`} onClick={() => mover(i, -1)}>↑</Botao>
-                  <Botao variante="secundario" disabled={i === lista.length - 1} aria-label={`Descer ${c.nome}`} onClick={() => mover(i, 1)}>↓</Botao>
-                  <Botao variante="secundario" aria-label={`Renomear ${c.nome}`} onClick={() => setEditando({ id: c.id, nome: c.nome })}>Renomear</Botao>
-                  <Botao variante="secundario" aria-label={`${c.ativa ? 'Desativar' : 'Reativar'} ${c.nome}`}
-                    onClick={() => rodar(() => dados.ativarCategoriaGasto(c.id, !c.ativa))}>
-                    {c.ativa ? 'Desativar' : 'Reativar'}
-                  </Botao>
-                </span>}
-              </>
-            )}
-          </li>
-        ))}
-        {cats && cats.length === 0 && <li className="py-2 text-suave">Nenhuma categoria cadastrada.</li>}
-      </ul>
+      {grupos.map((g) => {
+        const doGrupo = lista.filter((c) => (c.grupo ?? '') === g)
+        return (
+          <div key={g || 'sem-grupo'}>
+            <h3 className="font-titulo font-bold text-lg uppercase mt-2">{g || 'Sem grupo'}</h3>
+            <ul className="divide-y divide-borda">
+              {doGrupo.map((c, i) => (
+                <li key={c.id} className="py-2 flex flex-wrap items-center justify-between gap-2">
+                  {editando?.id === c.id ? (
+                    <form onSubmit={salvarEdicao} className="flex flex-wrap items-end gap-2 flex-1" aria-label="Renomear categoria">
+                      {escolherGrupo('Grupo', editando.grupo, (gr) => setEditando({ ...editando, grupo: gr }))}
+                      <input className="campo flex-1" value={editando.nome} aria-label="Novo nome"
+                        onChange={(e) => setEditando({ ...editando, nome: e.target.value })} />
+                      <Botao type="submit">Salvar</Botao>
+                      <Botao variante="secundario" onClick={() => setEditando(null)}>Cancelar</Botao>
+                    </form>
+                  ) : (
+                    <>
+                      <span className={c.ativa ? 'font-semibold' : 'text-suave'}>
+                        {c.nome}{!c.ativa && ' · desativada'}
+                        {c.codigo && <span className="font-normal text-suave"> · fixa · {rotuloUso(c.uso)}</span>}
+                      </span>
+                      {!c.codigo && <span className="flex flex-wrap gap-2">
+                        <EscolherUso valor={c.uso} rotulo={`Onde ${c.rotulo} aparece`}
+                          mudar={(u) => rodar(() => dados.mudarUsoCategoriaGasto(c.id, u))} />
+                        <Botao variante="secundario" disabled={i === 0} aria-label={`Subir ${c.rotulo}`} onClick={() => mover(doGrupo, i, -1)}>↑</Botao>
+                        <Botao variante="secundario" disabled={i === doGrupo.length - 1} aria-label={`Descer ${c.rotulo}`} onClick={() => mover(doGrupo, i, 1)}>↓</Botao>
+                        <Botao variante="secundario" aria-label={`Renomear ${c.rotulo}`}
+                          onClick={() => setEditando({ id: c.id, nome: c.nome, grupo: c.grupo })}>Renomear</Botao>
+                        <Botao variante="secundario" aria-label={`${c.ativa ? 'Desativar' : 'Reativar'} ${c.rotulo}`}
+                          onClick={() => rodar(() => dados.ativarCategoriaGasto(c.id, !c.ativa))}>
+                          {c.ativa ? 'Desativar' : 'Reativar'}
+                        </Botao>
+                      </span>}
+                    </>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )
+      })}
+      {cats && cats.length === 0 && <p className="py-2 text-suave">Nenhuma categoria cadastrada.</p>}
     </section>
   )
 }

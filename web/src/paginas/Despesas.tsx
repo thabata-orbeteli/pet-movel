@@ -1,4 +1,6 @@
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
+import { separarGrupo, SEPARADOR } from '../lib/categorias'
+import { criarCategoriaGasto } from '../dados/cadastros'
 import { Link, useSearchParams } from 'react-router'
 import Botao from '../componentes/Botao'
 import BotaoPlanilha from '../componentes/BotaoPlanilha'
@@ -39,7 +41,20 @@ function NovoLancamento({ mes, d, aoSalvar, aoVoltar }: {
   const [pg, setPg] = useState<Pagamento>(pagamentoVazio)
   const ativas = d.vans.filter((v) => v.ativa)
   const opcoesVan = ativas.map((v) => ({ valor: v.id, rotulo: v.nome }))
-  const opcoesCategoria = d.categorias.filter((c) => c.ativa && c.uso !== 'van').map((c) => ({ valor: c.id, rotulo: c.nome }))
+  // categoria criada aqui mesmo ("Grupo › Nome"; sem grupo, fica sem grupo) entra na lista na hora (D-162)
+  const [criadas, setCriadas] = useState<{ valor: string; rotulo: string }[]>([])
+  const opcoesCategoria = [...d.categorias.filter((c) => c.ativa && c.uso !== 'van').map((c) => ({ valor: c.id, rotulo: c.nome })), ...criadas]
+  async function criarCategoria(texto: string) {
+    const { grupo, nome } = separarGrupo(texto)
+    if (!nome) return
+    try {
+      const id = await criarCategoriaGasto(nome, 999, 'mes', grupo)
+      setCriadas((x) => [...x, { valor: id, rotulo: grupo ? `${grupo}${SEPARADOR}${nome}` : nome }])
+      setF((x) => ({ ...x, categoria: id }))
+    } catch (e) {
+      setErro((e as Error).message)
+    }
+  }
   const ehDas = d.categorias.find((c) => c.id === f.categoria)?.codigo === 'das'
 
   async function salvar() {
@@ -95,7 +110,9 @@ function NovoLancamento({ mes, d, aoSalvar, aoVoltar }: {
           }} />
       )}
       <ListaBusca rotulo={f.tipo === 'despesa' ? 'Categoria' : 'Categoria (opcional)'} opcoes={opcoesCategoria} valor={f.categoria}
-        onChange={(v) => { setF({ ...f, categoria: v }); setReferencia(null) }} obrigatorio={f.tipo === 'despesa'} />
+        onChange={(v) => { setF({ ...f, categoria: v }); setReferencia(null) }} obrigatorio={f.tipo === 'despesa'}
+        onCriar={(t) => void criarCategoria(t)} />
+      <p className="text-sm text-suave -mt-2">Categoria nova: digite "Grupo › Nome" (ex.: Vans › Pneus) e toque em criar.</p>
       <label className="flex flex-col gap-1">
         <span className="font-semibold">Descrição</span>
         <input className="campo" value={f.descricao} maxLength={300} placeholder="Fornecedor, o que foi"

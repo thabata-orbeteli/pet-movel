@@ -24,7 +24,7 @@ select 'a0000000-0000-0000-0000-000000000003', '00000000-0000-0000-0000-00000000
 create temporary table _v as select
   (select id from van where nome = 'Van 1') as van1,
   (select id from van where nome = 'Van 2') as van2,
-  (select id from categoria_gasto where nome = 'Gasolina') as gasolina;
+  (select id from categoria_gasto where rotulo = 'Vans › Combustível') as gasolina;
 grant select on _v to authenticated;
 
 create function pg_temp.m(n int) returns uuid language sql as

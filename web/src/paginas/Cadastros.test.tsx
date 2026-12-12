@@ -92,21 +92,24 @@ describe('Cadastros · alerta de espera (T32)', () => {
 
 describe('Cadastros · categorias de gasto (T67)', () => {
   const cats = [
-    { id: 'das', nome: 'DAS', ordem: 0, ativa: true, uso: 'mes' as const, codigo: 'das' },
-    { id: 'c1', nome: 'Gasolina', ordem: 1, ativa: true, uso: 'ambos' as const, codigo: null },
+    { id: 'das', nome: 'DAS', ordem: 0, ativa: true, uso: 'mes' as const, codigo: 'das', grupo: 'Impostos', rotulo: 'Impostos › DAS' },
+    { id: 'c1', nome: 'Combustível', ordem: 1, ativa: true, uso: 'ambos' as const, codigo: null, grupo: 'Vans', rotulo: 'Vans › Combustível' },
   ]
 
-  it('cria categoria escolhendo onde aparece', async () => {
+  it('cria categoria escolhendo o grupo e onde aparece (D-162)', async () => {
     const u = userEvent.setup()
     m.listarCategoriasGasto.mockResolvedValue(cats)
-    m.criarCategoriaGasto.mockResolvedValue(undefined)
+    m.criarCategoriaGasto.mockResolvedValue('nova')
     render(<Cadastros />)
     const sec = within(await screen.findByRole('region', { name: 'Categorias de gasto' }))
-    await u.type(sec.getByLabelText('Nome da nova categoria'), 'Contador')
+    expect(sec.getByRole('heading', { name: 'Vans' })).toBeInTheDocument()
+    await u.click(sec.getByRole('combobox', { name: 'Grupo da nova categoria' }))
+    await u.click(await screen.findByRole('option', { name: 'Vans' }))
+    await u.type(sec.getByLabelText('Nome da nova categoria'), 'Pneus')
     await u.click(sec.getByRole('combobox', { name: 'Onde a nova categoria aparece' }))
     await u.click(await screen.findByRole('option', { name: 'Despesas do mês' }))
     await u.click(sec.getByRole('button', { name: 'Adicionar' }))
-    await waitFor(() => expect(m.criarCategoriaGasto).toHaveBeenCalledWith('Contador', 2, 'mes'))
+    await waitFor(() => expect(m.criarCategoriaGasto).toHaveBeenCalledWith('Pneus', 2, 'mes', 'Vans'))
   })
 
   it('muda onde a categoria aparece', async () => {
@@ -114,7 +117,7 @@ describe('Cadastros · categorias de gasto (T67)', () => {
     m.listarCategoriasGasto.mockResolvedValue(cats)
     m.mudarUsoCategoriaGasto.mockResolvedValue(undefined)
     render(<Cadastros />)
-    const lista = await screen.findByRole('combobox', { name: 'Onde Gasolina aparece' })
+    const lista = await screen.findByRole('combobox', { name: 'Onde Vans › Combustível aparece' })
     expect(lista).toHaveValue('As duas')
     await u.click(lista)
     await u.click(await screen.findByRole('option', { name: 'Caixa da van' }))
@@ -128,7 +131,7 @@ describe('Cadastros · categorias de gasto (T67)', () => {
     expect(screen.queryByRole('button', { name: 'Renomear DAS' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Desativar DAS' })).not.toBeInTheDocument()
     expect(screen.queryByRole('combobox', { name: 'Onde DAS aparece' })).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Desativar Gasolina' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Desativar Vans › Combustível' })).toBeInTheDocument()
   })
 
   it('dados da empresa: muda o texto do lembrete e salva; vazio volta ao padrão (R80)', async () => {
@@ -215,13 +218,15 @@ describe('Cadastros · retirada do sócio (U27)', () => {
     await waitFor(() => expect(m.salvarRetiradaConfig).toHaveBeenCalledWith({ retirada_padrao: 4000, pro_labore: 1500 }))
   })
 
-  it('fornecedor que não emite NF: liga o relatório (Thábata 10/12)', async () => {
+  it('fornecedor que não emite NF: diz o que sai no lugar da NF (Thábata 10 e 12/12)', async () => {
     render(<Cadastros />)
     await userEvent.click(await screen.findByRole('button', { name: '+ Fornecedor' }))
     const form = screen.getByRole('form', { name: 'Fornecedor' })
     fireEvent.change(within(form).getByLabelText('Nome'), { target: { value: 'Zul' } })
-    await userEvent.click(within(form).getByLabelText(/manda relatório/))
+    await userEvent.click(within(form).getByLabelText(/Não emite NF/))
+    fireEvent.change(within(form).getByLabelText(/No lugar da NF/), { target: { value: 'NF lançada pela contabilidade' } })
     await userEvent.click(within(form).getByRole('button', { name: 'Salvar' }))
-    await waitFor(() => expect(vi.mocked(contas).criarFornecedor).toHaveBeenCalledWith(expect.objectContaining({ nome: 'Zul', usa_recibo: true })))
+    await waitFor(() => expect(vi.mocked(contas).criarFornecedor).toHaveBeenCalledWith(
+      expect.objectContaining({ nome: 'Zul', usa_recibo: true, sem_nf_texto: 'NF lançada pela contabilidade' })))
   })
 })

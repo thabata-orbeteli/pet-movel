@@ -45,7 +45,7 @@ export async function carregarDespesas(mes: string): Promise<DespesasDoMes> {
   const fim = somarMeses(mes, 1)
   const [vn, ct, lc, mf, cx, fornecedores] = await Promise.all([
     b.from('van').select('id, nome, ativa').order('nome'),
-    b.from('categoria_gasto').select('id, nome, codigo, uso, ativa').order('nome'),
+    b.from('categoria_gasto').select('id, nome:rotulo, codigo, uso, ativa').order('rotulo'),
     b.from('lancamento_financeiro')
       .select('id, data, tipo, categoria_id, descricao, valor, divisao, parcela_numero, parcela_total, vencimento, pago_em')
       .eq('mes', mes).is('apagado_em', null).order('data').order('created_at'),

@@ -18,7 +18,7 @@ select 'a0000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-00000000
        (select id from van where empresa_id = '00000000-0000-0000-0000-000000000001' and nome = 'Van 1');
 
 create temporary table _v as select
-  (select id from categoria_gasto where nome = 'Gasolina') as gasolina,
+  (select id from categoria_gasto where rotulo = 'Vans › Combustível') as gasolina,
   (select id from prestador where nome = 'Larissa') as larissa;
 grant select on _v to authenticated;
 insert into cliente (id, empresa_id, nome, cep, forma_cobranca)

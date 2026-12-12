@@ -4,6 +4,7 @@
  * nova): basta a primeira aba, textos (compartilhados ou não), números e datas (número de série do Excel ou texto).
  */
 import { strFromU8, unzipSync } from 'fflate'
+import { acharCategoria } from './categorias'
 import { formatarReais, lerReais, normalizar } from './formatos'
 import type { Aba } from './planilha'
 
@@ -213,20 +214,28 @@ export function baseDescricao(descricao: string): string {
 
 export type Historico = { descricao: string | null; fornecedor_id: string | null; categoria_id: string | null }
 export type FornecedorSug = { id: string; nome: string; categoria_id: string | null; ativo: boolean }
-export type CategoriaSug = { id: string; nome: string }
+/** nome pode ser o rótulo "Grupo › Nome" (D-162) */
+export type CategoriaSug = { id: string; nome: string; rotulo?: string }
 
-/** Palavras-chave → nome da categoria (primeira que bater). */
+/** Palavras-chave → categoria "Grupo › Nome" (primeira que bater; D-162). */
 export const PALAVRAS_CHAVE: [RegExp, string][] = [
-  [/auto ?pecas|mecanic|oficina|pneu|borrachar|retifica|funilar/, 'Mecânica'],
-  [/posto|combust|gasolina|diesel|etanol|ipiranga|shell|petrobras/, 'Combustível'],
-  [/estacion|parking|zona azul|estapar|\bzul\b|pare ?azul/, 'Estacionamento'],
-  [/detran|multa|licenciamento|ipva/, 'Multas e licenciamento'],
-  [/petz|cobasi|petshop|pet shop|tosador|shampoo|veterin/, 'Produtos'],
-  [/restaurante|lanchonete|padaria|ifood|lanche|almoco/, 'Alimentação'],
-  [/vivo|claro|tim\b|oi\b|google|microsoft|apple|software|internet/, 'Sistemas e telefone'],
-  [/uber|99 ?app|taxi|pedagio|sem parar|conectcar/, 'Transporte'],
-  [/anuidade|tarifa|juros|iof|encargo/, 'Tarifas e financiamento'],
-  [/mercado|supermerc|limpeza|atacad/, 'Água e limpeza'],
+  [/auto ?pecas|autopecas|pecas|parafus|pneu/, 'Vans › Peças e equipamentos'],
+  [/mecanic|oficina|borrachar|retifica|funilar|auto ?eletric/, 'Vans › Manutenção'],
+  [/posto|combust|gasolina|diesel|etanol|ipiranga|shell|petrobras/, 'Vans › Combustível'],
+  [/lava ?rapido|lavagem|lava jato/, 'Vans › Lavagem'],
+  [/estacion|parking|zona azul|estapar|\bzul\b|pare ?azul|pedagio|sem parar|conectcar/, 'Vans › Estacionamento'],
+  [/detran|multa/, 'Vans › Multas'],
+  [/licenciamento|ipva/, 'Vans › IPVA e licenciamento'],
+  [/\bgas\b|glp|ultragaz|liquigas|supergasbras/, 'Aquecedor › Gás'],
+  [/afia/, 'Equipamentos de banho e tosa › Afiação de tesouras'],
+  [/petz|cobasi|petshop|pet shop|tosador|shampoo|veterin/, 'Insumos › Produtos'],
+  [/bandana|laco|gravata|adesivo/, 'Insumos › Laços, bandanas, gravatas e adesivos'],
+  [/restaurante|lanchonete|padaria|panificadora|ifood|lanche|almoco/, 'Equipe › Alimentação'],
+  [/vivo|claro|tim\b|oi\b|google|microsoft|apple|software|internet/, 'Administrativo › Sistemas e telefone'],
+  [/uber|99 ?app|taxi/, 'Transporte › Pessoas'],
+  [/juros|financ/, 'Financeiro › Financiamento e juros'],
+  [/anuidade|tarifa|iof|encargo/, 'Financeiro › Tarifas'],
+  [/mercado|supermerc|limpeza|atacad/, 'Insumos › Água e limpeza'],
 ]
 
 /**
@@ -260,7 +269,7 @@ export function sugerir(descricao: string, historico: Historico[], fornecedores:
   }
   if (!categoria) {
     const nome = PALAVRAS_CHAVE.find(([re]) => re.test(base))?.[1]
-    categoria = nome ? categorias.find((c) => normalizar(c.nome) === normalizar(nome))?.id ?? null : null
+    categoria = nome ? acharCategoria(nome, categorias)?.id ?? null : null
   }
   return { fornecedor_id: fornecedor, categoria_id: categoria }
 }

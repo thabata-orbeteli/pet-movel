@@ -19,7 +19,7 @@ select 'a0000000-0000-0000-0000-000000000002', '00000000-0000-0000-0000-00000000
 
 create temporary table _v as select
   (select id from van where nome = 'Van 1') as van1,
-  (select id from categoria_gasto where nome = 'Gasolina') as gasolina,
+  (select id from categoria_gasto where rotulo = 'Vans › Combustível') as gasolina,
   (select id from categoria_gasto where nome = 'Contador') as contador,
   (select id from categoria_gasto where codigo = 'das') as das;
 grant select on _v to authenticated;
@@ -33,7 +33,7 @@ set local role authenticated;
 set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000002","session_id":"e0000000-0000-0000-0000-000000000002"}';
 
 select is((select count(*) from categoria_gasto where uso = 'mes')::int, 0, 'a van não lê categoria só do mês');
-select ok(exists (select 1 from categoria_gasto where nome = 'Gasolina'), 'a van lê as categorias do caixa');
+select ok(exists (select 1 from categoria_gasto where rotulo = 'Vans › Combustível'), 'a van lê as categorias do caixa');
 select ok(abrir_caixa(100, now()) is not null, 'abre o caixa');
 select throws_ok($$select registrar_gasto('ee000000-0000-0000-0000-000000000001', 10, (select contador from _v), now())$$,
   '22023', 'Escolha a categoria do gasto', 'registrar_gasto recusa categoria só do mês');
@@ -42,8 +42,8 @@ select throws_ok($$select registrar_gasto('ee000000-0000-0000-0000-000000000002'
 select is(registrar_gasto('ee000000-0000-0000-0000-000000000003', 10, (select gasolina from _v), now()), 'aplicado',
   'categoria das duas vale no caixa');
 -- sem política de escrita para a van, o update não acha linha
-do $$ begin update categoria_gasto set uso = 'van' where nome = 'Gasolina'; exception when insufficient_privilege then null; end $$;
-select is((select uso from categoria_gasto where nome = 'Gasolina'), 'ambos', 'a van não muda categoria');
+do $$ begin update categoria_gasto set uso = 'van' where rotulo = 'Vans › Combustível'; exception when insufficient_privilege then null; end $$;
+select is((select uso from categoria_gasto where rotulo = 'Vans › Combustível'), 'ambos', 'a van não muda categoria');
 
 -- ================================================================ admin
 set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000001","session_id":"e0000000-0000-0000-0000-000000000001"}';

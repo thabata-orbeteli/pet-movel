@@ -4,7 +4,7 @@ set client_min_messages = warning;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(19);
+select plan(20);
 
 insert into auth.users (id, email) values
   ('a0000000-0000-0000-0000-000000000001', 'admin@teste.local'),
@@ -86,7 +86,7 @@ select is((select cnpj || ' ' || nf || ' ' || observacao from parcela_historico)
 
 -- Uber e Zul mandam recibo: no relatório do contador, "Relatório" no lugar da NF e sem destaque
 select is((select string_agg(f.nome || ':' || coalesce(c.nome, '-'), ', ' order by f.nome) from fornecedor f
-           left join categoria_gasto c on c.id = f.categoria_id where f.usa_recibo), 'Uber:Transporte, Zul:Estacionamento',
+           left join categoria_gasto c on c.id = f.categoria_id where f.usa_recibo), 'Uber:Pessoas, Zul:Estacionamento',
           'Uber e Zul já vêm com recibo');
 reset role;
 insert into lancamento_financeiro (id, empresa_id, data, mes, categoria_id, descricao, valor, divisao, tipo, pago_em, forma_pagamento, fornecedor_id)
@@ -97,6 +97,10 @@ select emp, '1f000000-0000-0000-0000-000000000009', (select id from van where no
 set local role authenticated;
 select is((select x ->> 'nf' || ' ' || (x ->> 'sem_nf') from jsonb_array_elements(pagamentos_contador('2026-11-01') -> 'linhas') x
            where x ->> 'descricao' = 'PG *PARE AZUL'), 'Relatório false', 'relatório no lugar da NF, sem destaque');
+-- o texto é do cadastro do fornecedor (ex.: o contador: "NF lançada pela contabilidade")
+update fornecedor set sem_nf_texto = 'NF lançada pela contabilidade' where nome = 'Zul';
+select is((select x ->> 'nf' from jsonb_array_elements(pagamentos_contador('2026-11-01') -> 'linhas') x
+           where x ->> 'descricao' = 'PG *PARE AZUL'), 'NF lançada pela contabilidade', 'texto do cadastro no lugar da NF');
 
 set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000002","session_id":"e0000000-0000-0000-0000-000000000002"}';
 select is((select count(*)::int from cartao) + (select count(*)::int from parcela_historico), 0, 'a van não lê os cartões nem o histórico');

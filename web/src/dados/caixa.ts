@@ -70,7 +70,7 @@ async function buscarCaixa(vanId: string, data: string): Promise<DadosCaixa> {
   const b = banco()
   const [cx, cat, at, eq, es] = await Promise.all([
     b.from('caixa_van').select('id, data, saldo_inicial, fechado_em, equipe_conferiu_em, equipe_contado, equipe_saldo_calculado').eq('van_id', vanId).eq('data', data).maybeSingle(),
-    b.from('categoria_gasto').select('id, nome').eq('ativa', true).neq('uso', 'mes').order('ordem').order('nome'),
+    b.from('categoria_gasto').select('id, nome:rotulo').eq('ativa', true).neq('uso', 'mes').order('ordem').order('rotulo'),
     b.from('atendimento').select('id, cliente!atendimento_cliente_id_fkey(id, nome)').eq('van_id', vanId).eq('data', data),
     b.from('v_prestador_equipe').select('id, nome').order('nome'),
     b.from('escala').select('prestador_id').eq('van_id', vanId).eq('data', data),
@@ -80,7 +80,7 @@ async function buscarCaixa(vanId: string, data: string): Promise<DadosCaixa> {
   let movimentos: Movimento[] = []
   if (caixa) {
     const mv = ok(await b.from('movimento_caixa')
-      .select('id, tipo, valor, hora_celular, descricao, recebimento_de, prestador_id, foto, apos_fechamento, categoria:categoria_gasto!movimento_caixa_categoria_gasto_id_fkey(nome), cliente!movimento_caixa_cliente_id_fkey(nome)')
+      .select('id, tipo, valor, hora_celular, descricao, recebimento_de, prestador_id, foto, apos_fechamento, categoria:categoria_gasto!movimento_caixa_categoria_gasto_id_fkey(nome:rotulo), cliente!movimento_caixa_cliente_id_fkey(nome)')
       .eq('caixa_van_id', caixa.id).order('hora_celular')) as unknown as MovBanco[]
     movimentos = mv.map((m) => ({
       id: m.id, tipo: m.tipo, valor: Number(m.valor), hora: m.hora_celular, aposFechamento: m.apos_fechamento,
@@ -159,7 +159,7 @@ export async function carregarCaixasDoDia(data: string): Promise<CaixaAdmin[]> {
   const ids = lista.map((c) => c.id)
   const movs = ids.length
     ? ok(await b.from('movimento_caixa')
-      .select('id, tipo, valor, hora_celular, descricao, foto, apos_fechamento, recebimento_de, caixa_van_id, categoria:categoria_gasto!movimento_caixa_categoria_gasto_id_fkey(nome), cliente!movimento_caixa_cliente_id_fkey(nome), prestador!movimento_caixa_prestador_id_fkey(nome)')
+      .select('id, tipo, valor, hora_celular, descricao, foto, apos_fechamento, recebimento_de, caixa_van_id, categoria:categoria_gasto!movimento_caixa_categoria_gasto_id_fkey(nome:rotulo), cliente!movimento_caixa_cliente_id_fkey(nome), prestador!movimento_caixa_prestador_id_fkey(nome)')
       .in('caixa_van_id', ids).order('hora_celular')) as unknown as MovAdminBanco[]
     : []
   return ok<{ id: string; nome: string }[]>(vans).map((v) => {

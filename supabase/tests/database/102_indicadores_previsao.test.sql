@@ -80,13 +80,13 @@ select is((select jsonb_array_length(r -> 'dia_semana') from _r), 6, 'domingo se
 select is((select jsonb_array_length(r -> 'historico' -> 'meses') from _r), 12, '12 meses no histórico');
 select is((select (h -> 'mes') || (h -> 'custo') || (h -> 'categorias') from _r, jsonb_array_elements(r -> 'historico' -> 'meses') h
            where h ->> 'mes' = '2026-11-01'),
-          '["2026-11-01", 500, {"Contador": 500}]'::jsonb, 'novembro no histórico');
+          '["2026-11-01", 500, {"Administrativo › Contador": 500}]'::jsonb, 'novembro no histórico');
 select is((select (r -> 'historico' -> 'media') - 'categorias' from _r),
           '{"meses": 2, "faturamento": 145.00, "custo": 750.00, "resultado": -605.00, "retirada": null, "capital_pet": null,
             "dias_trabalhados": 0.5, "procedimentos": 2.00, "ticket_medio": 72.50, "lucro_procedimento": -177.50}'::jsonb,
           'média só dos meses com movimento (novembro e dezembro)');
 select is((select r -> 'categorias' from _r),
-          '[{"categoria": "Contador", "valor": 1000, "percentual": 100.0, "media": 750.00, "variacao": 250.00}]'::jsonb,
+          '[{"categoria": "Administrativo › Contador", "valor": 1000, "percentual": 100.0, "media": 750.00, "variacao": 250.00}]'::jsonb,
           'categorias: %, média e variação');
 select is((select r -> 'fornecedores' from _r), '[{"fornecedor": "Contabilidade Silva", "valor": 1000}]'::jsonb, 'fornecedores do mês');
 

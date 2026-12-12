@@ -78,12 +78,18 @@ export const apagarFeriado = async (id: string) => void ok(await banco().from('f
 /** Onde a categoria aparece: no "Gastei" do caixa da van, em "Despesas do mês" ou nas duas. */
 export type UsoCategoria = 'van' | 'mes' | 'ambos'
 /** codigo preenchido = categoria fixa do sistema (hoje só 'das'): não muda nem desativa. */
-export type CategoriaGasto = { id: string; nome: string; ordem: number; ativa: boolean; uso: UsoCategoria; codigo: string | null }
+export type CategoriaGasto = {
+  id: string; nome: string; ordem: number; ativa: boolean; uso: UsoCategoria; codigo: string | null
+  /** grupo (ex.: "Vans") e o rótulo "Grupo › Nome" que aparece nas listas (D-162) */
+  grupo: string | null; rotulo: string
+}
 
 export const listarCategoriasGasto = async () =>
-  ok<CategoriaGasto[]>(await banco().from('categoria_gasto').select('id, nome, ordem, ativa, uso, codigo').order('ordem').order('nome'))
-export const criarCategoriaGasto = async (nome: string, ordem: number, uso: UsoCategoria = 'ambos') =>
-  void ok(await banco().from('categoria_gasto').insert({ nome, ordem, uso }))
+  ok<CategoriaGasto[]>(await banco().from('categoria_gasto').select('id, nome, ordem, ativa, uso, codigo, grupo, rotulo').order('ordem').order('rotulo'))
+export const criarCategoriaGasto = async (nome: string, ordem: number, uso: UsoCategoria = 'ambos', grupo: string | null = null) =>
+  ok<{ id: string }>(await banco().from('categoria_gasto').insert({ nome, ordem, uso, grupo }).select('id').single()).id
+export const mudarGrupoCategoriaGasto = async (id: string, grupo: string | null) =>
+  void ok(await banco().from('categoria_gasto').update({ grupo }).eq('id', id))
 export const mudarUsoCategoriaGasto = async (id: string, uso: UsoCategoria) =>
   void ok(await banco().from('categoria_gasto').update({ uso }).eq('id', id))
 export const renomearCategoriaGasto = async (id: string, nome: string) =>

@@ -35,7 +35,7 @@ async function carregar() {
   return {
     contas, variaveis,
     fornecedor: new Map(fornecedores.map((f) => [f.id, f.nome])),
-    categoria: new Map(categorias.map((c) => [c.id, c.nome])),
+    categoria: new Map(categorias.map((c) => [c.id, c.rotulo])),
   }
 }
 

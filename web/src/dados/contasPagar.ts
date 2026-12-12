@@ -13,13 +13,13 @@ function ok<T>(r: { data: T | null; error: { code?: string; message?: string } |
 
 export type Fornecedor = {
   id: string; nome: string; cnpj: string | null; categoria_id: string | null; ativo: boolean
-  /** não emite NF: manda recibo (Uber, Zul) */
-  usa_recibo: boolean
+  /** não emite NF (Uber, Zul): no lugar da NF sai sem_nf_texto (vazio = "Relatório") */
+  usa_recibo: boolean; sem_nf_texto: string | null
 }
-export type FornecedorForm = { nome: string; cnpj: string | null; categoria_id: string | null; usa_recibo?: boolean }
+export type FornecedorForm = { nome: string; cnpj: string | null; categoria_id: string | null; usa_recibo?: boolean; sem_nf_texto?: string | null }
 
 export const listarFornecedores = async () =>
-  ok<Fornecedor[]>(await banco().from('fornecedor').select('id, nome, cnpj, categoria_id, ativo, usa_recibo').order('nome'))
+  ok<Fornecedor[]>(await banco().from('fornecedor').select('id, nome, cnpj, categoria_id, ativo, usa_recibo, sem_nf_texto').order('nome'))
 export async function criarFornecedor(f: FornecedorForm): Promise<string> {
   return ok<{ id: string }>(await banco().from('fornecedor').insert(f).select('id').single()).id
 }

@@ -109,7 +109,7 @@ create temporary table _c as select
   (select id from categoria_gasto where empresa_id = '00000000-0000-0000-0000-000000000001' and nome = 'Contador') as cont_a,
   (select id from categoria_gasto where empresa_id = '00000000-0000-0000-0000-000000000001' and codigo = 'das') as das_a,
   (select id from categoria_gasto where empresa_id = '00000000-0000-0000-0000-000000000001' and nome = 'Produtos') as prod_a,
-  (select id from categoria_gasto where empresa_id = '00000000-0000-0000-0000-000000000001' and nome = 'Gasolina') as gas_a,
+  (select id from categoria_gasto where empresa_id = '00000000-0000-0000-0000-000000000001' and rotulo = 'Vans › Combustível') as gas_a,
   null::uuid as l1, null::uuid as l2, null::uuid as r1;
 grant select on _c to anon, authenticated;
 

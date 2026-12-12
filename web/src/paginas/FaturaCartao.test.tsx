@@ -11,8 +11,10 @@ vi.mock('../dados/contasPagar', () => ({
   listarFornecedores: () => Promise.resolve([{ id: 'f1', nome: 'Boa Viagem', cnpj: null, categoria_id: null, ativo: true }]),
 }))
 vi.mock('../dados/cadastros', () => ({
-  listarCategoriasGasto: () => Promise.resolve(['Combustível', 'Mecânica', 'Produtos', 'Água e limpeza', 'Estacionamento']
-    .map((nome, i) => ({ id: `c${i}`, nome, ordem: i, ativa: true, uso: 'mes', codigo: null }))),
+  listarCategoriasGasto: () => Promise.resolve(['Vans › Combustível', 'Vans › Peças e equipamentos', 'Insumos › Produtos',
+    'Insumos › Água e limpeza', 'Vans › Estacionamento']
+    .map((rotulo, i) => ({ id: `c${i}`, nome: rotulo.split(' › ')[1], grupo: rotulo.split(' › ')[0], rotulo, ordem: i, ativa: true, uso: 'mes', codigo: null }))),
+  criarCategoriaGasto: () => Promise.resolve('nova'),
   listarVans: () => Promise.resolve([
     { id: 'v1', nome: 'Van 1', placa: null, ativa: true, vencimento_licenciamento: null },
     { id: 'v2', nome: 'Van 2', placa: null, ativa: true, vencimento_licenciamento: null },

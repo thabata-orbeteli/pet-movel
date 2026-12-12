@@ -9,7 +9,7 @@ import {
   criarContaFixa, criarFornecedor, editarContaFixa, editarFornecedor, importarFornecedores, listarContasFixas, listarFornecedores,
   type ContaFixa, type ContaFixaForm, type DivisaoFixa, type Fornecedor,
 } from '../dados/contasPagar'
-import { formatarDocumento, lerDocumento, lerFornecedores } from '../lib/contasPagar'
+import { formatarDocumento, lerDocumento, lerFornecedores, textoSemNf } from '../lib/contasPagar'
 import { lerXlsx } from '../lib/faturaCartao'
 import { formatarReais } from '../lib/formatos'
 
@@ -18,7 +18,7 @@ const caixa = 'bg-white rounded-2xl border border-borda p-4 flex flex-col gap-3'
 /** Categorias que servem para despesa do mês (sem DAS, que tem divisão própria). */
 async function carregarBase() {
   const [fornecedores, categorias, vans] = await Promise.all([listarFornecedores(), cad.listarCategoriasGasto(), cad.listarVans()])
-  return { fornecedores, categorias: categorias.filter((c) => c.uso !== 'van' && c.codigo !== 'das'), vans }
+  return { fornecedores, categorias: categorias.filter((c) => c.uso !== 'van' && c.codigo !== 'das').map((c) => ({ ...c, nome: c.rotulo })), vans }
 }
 
 function useAcao(depois: () => void) {
@@ -41,7 +41,7 @@ function useAcao(depois: () => void) {
 export function SecaoFornecedores() {
   const { dados, erro: erroCarga, recarregar } = useCarregar(carregarBase)
   const { erro, setErro, rodar } = useAcao(recarregar)
-  const [form, setForm] = useState<{ id: string | null; nome: string; cnpj: string; categoria: string | null; recibo: boolean } | null>(null)
+  const [form, setForm] = useState<{ id: string | null; nome: string; cnpj: string; categoria: string | null; recibo: boolean; texto: string } | null>(null)
   const nomeCat = new Map((dados?.categorias ?? []).map((c) => [c.id, c.nome]))
   const [msgPlanilha, setMsgPlanilha] = useState<string | null>(null)
 
@@ -67,7 +67,8 @@ export function SecaoFornecedores() {
     if (!form.nome.trim()) { setErro('Diga o nome'); return }
     const doc = lerDocumento(form.cnpj)
     if ('erro' in doc) { setErro(doc.erro); return }
-    const f = { nome: form.nome.trim(), cnpj: doc.valor, categoria_id: form.categoria, usa_recibo: form.recibo }
+    const f = { nome: form.nome.trim(), cnpj: doc.valor, categoria_id: form.categoria, usa_recibo: form.recibo,
+      sem_nf_texto: form.recibo ? form.texto.trim() || 'Relatório' : null }
     if (await rodar(() => (form.id ? editarFornecedor(form.id, f) : criarFornecedor(f)))) setForm(null)
   }
 
@@ -90,8 +91,16 @@ export function SecaoFornecedores() {
             onChange={(v) => setForm({ ...form, categoria: v })} />
           <label className="flex items-center gap-2 min-h-11">
             <input type="checkbox" checked={form.recibo} onChange={(e) => setForm({ ...form, recibo: e.target.checked })} />
-            Não emite NF: manda relatório (ex.: Uber, Zul)
+            Não emite NF (exceção: Uber, Zul)
           </label>
+          {form.recibo && (
+            <label className="flex flex-col gap-1">
+              <span className="font-semibold">No lugar da NF</span>
+              <input className="campo" maxLength={60} value={form.texto} placeholder="Relatório"
+                onChange={(e) => setForm({ ...form, texto: e.target.value })} />
+              <span className="text-sm text-suave">Sai na coluna NF da planilha do contador e do extrato, e a linha não fica pendente.</span>
+            </label>
+          )}
           {erro && <p role="alert" className="text-red-700 font-semibold">{erro}</p>}
           <div className="flex gap-2">
             <Botao type="submit">Salvar</Botao>
@@ -100,7 +109,7 @@ export function SecaoFornecedores() {
         </form>
       ) : (
         <div className="flex flex-wrap items-end gap-3">
-          <Botao onClick={() => setForm({ id: null, nome: '', cnpj: '', categoria: null, recibo: false })}>+ Fornecedor</Botao>
+          <Botao onClick={() => setForm({ id: null, nome: '', cnpj: '', categoria: null, recibo: false, texto: '' })}>+ Fornecedor</Botao>
           <label className="flex flex-col gap-1">
             <span className="font-semibold">Subir planilha (Nome, CNPJ, Categoria)</span>
             <input type="file" accept=".xlsx" className="campo" onChange={(e) => { void subirPlanilha(e.target.files?.[0]); e.target.value = '' }} />
@@ -117,11 +126,11 @@ export function SecaoFornecedores() {
             <span className="font-semibold">{f.nome}</span>
             <span className="text-sm">{formatarDocumento(f.cnpj)}</span>
             <span className="text-sm">{nomeCat.get(f.categoria_id ?? '') ?? ''}</span>
-            {f.usa_recibo && <span className="text-sm bg-gray-100 px-2 rounded">relatório</span>}
+            {f.usa_recibo && <span className="text-sm bg-gray-100 px-2 rounded">sem NF: {textoSemNf(f)}</span>}
             {!f.ativo && <span className="text-sm">(inativo)</span>}
             <span className="ml-auto flex gap-2">
               <Botao variante="secundario" aria-label={`Editar ${f.nome}`}
-                onClick={() => setForm({ id: f.id, nome: f.nome, cnpj: formatarDocumento(f.cnpj), categoria: f.categoria_id, recibo: f.usa_recibo })}>Editar</Botao>
+                onClick={() => setForm({ id: f.id, nome: f.nome, cnpj: formatarDocumento(f.cnpj), categoria: f.categoria_id, recibo: f.usa_recibo, texto: f.sem_nf_texto ?? '' })}>Editar</Botao>
               <Botao variante="secundario" onClick={() => void rodar(() => editarFornecedor(f.id, { ativo: !f.ativo }))}>
                 {f.ativo ? 'Desativar' : 'Ativar'}</Botao>
             </span>
