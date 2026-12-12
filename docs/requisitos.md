@@ -116,7 +116,7 @@ Substituir a planilha de agenda, o papel do caixa, o Pet Control e as planilhas 
 ## Preços
 
 - **Preço por pet.** A fatura soma os pets do cliente.
-- **Tabela:** serviço × espécie × porte (P, M, G). Serviços: banho (já inclui a tosa higiênica), tosa da raça, hidratação, trimming, stripping.
+- **Tabela:** serviço × espécie × porte (P, M, G). Serviços: banho (já inclui a tosa higiênica), tosa da raça, hidratação, trimming, stripping. A tosa da raça é um serviço separado, cobrado somado ao banho; a tosa higiênica já está incluída no banho (Thábata 11/12).
 - **Novos serviços:** o Carlos cria serviços na tela de preços, com preço por espécie e porte e, se quiser, uma comissão ligada. Serviço que não é mais usado é desativado, sem perder o histórico.
 - **Raças:** cada raça tem espécie e porte-padrão. Uma raça pode ter preço exclusivo para um serviço.
 - **Preço próprio do cliente:** por serviço, para todos os pets dele ou para um pet específico. Sem vigência: mudar vale para o que ainda não foi finalizado.
@@ -479,6 +479,7 @@ Referência visual em `docs/telas/`.
 - WhatsApp e chave Pix de cada prestador.
 - Exportar os contatos do celular.
 - Tempo de espera que acende o alerta (padrão 10 minutos).
+- Aba Manutenção (U14): lista de itens, quem dá o check e o que acontece se não fizer. A frequência é por dia, não por quilometragem (Thábata 11/12).
 - Lista das contas fixas (fornecedor, CNPJ, valor aproximado, dia do vencimento) e dos fornecedores mais frequentes (Thábata vai passar, 09/12).
 - Conferir a lista nova de categorias de despesa (U22).
 - Retirada padrão e pró-labore, digitados no sistema (não vão para o repositório).
