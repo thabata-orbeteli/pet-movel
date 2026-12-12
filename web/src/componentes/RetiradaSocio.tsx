@@ -12,7 +12,7 @@ const cor = (v: number | null) => (v == null || v === 0 ? '' : v > 0 ? 'text-[#1
 /** Aba "Previsão" › Retirada do sócio e Capital Pet (U27). */
 export default function RetiradaSocio({ mes }: { mes: string }) {
   const { dados, erro, recarregar } = useCarregar(() => carregarRetirada(mes), mes)
-  const [outro, setOutro] = useState<number | null>(null)
+  const [outro, setOutro] = useState<Record<string, number | null>>({})
   const [msg, setMsg] = useState<string | null>(null)
   const [salvando, setSalvando] = useState(false)
   const r = dados?.mes === mes ? dados : null
@@ -20,12 +20,12 @@ export default function RetiradaSocio({ mes }: { mes: string }) {
   if (!r) return <p>Carregando…</p>
   const c = r.confirmada
 
-  const confirmar = async (valor: number | null) => {
+  const confirmar = async (socioId: string, valor: number | null) => {
     setSalvando(true)
     setMsg(null)
     try {
-      await confirmarRetirada(mes, valor)
-      setOutro(null)
+      await confirmarRetirada(mes, socioId, valor)
+      setOutro((o) => ({ ...o, [socioId]: null }))
       recarregar()
     } catch (e) {
       setMsg((e as Error).message)
@@ -36,12 +36,12 @@ export default function RetiradaSocio({ mes }: { mes: string }) {
 
   return (
     <section aria-labelledby="sec-retirada" className="bg-white rounded-2xl border border-borda p-4 flex flex-col gap-4">
-      <h2 id="sec-retirada" className="font-titulo font-bold text-2xl uppercase">Retirada do sócio e Capital Pet</h2>
+      <h2 id="sec-retirada" className="font-titulo font-bold text-2xl uppercase">Retirada dos sócios e Capital Pet</h2>
       <dl className="grid gap-3 grid-cols-2 sm:grid-cols-4">
         {([
           ['Resultado do mês (vans somadas)', reais(r.resultado), cor(r.resultado)],
-          ['Retirada sugerida', reais(r.sugerida), ''],
-          ['Retirada confirmada', c ? reais(c.valor) : 'não confirmada', ''],
+          ['Retirada sugerida (sócios somados)', reais(r.sugerida), ''],
+          ['Retirada confirmada (sócios somados)', c ? reais(c.valor) : 'não confirmada', ''],
           ['Capital Pet do mês', reais(r.capital_pet), cor(r.capital_pet)],
         ] as const).map(([t, v, k]) => (
           <div key={t} className="rounded-xl bg-fundo p-3">
@@ -52,17 +52,48 @@ export default function RetiradaSocio({ mes }: { mes: string }) {
       </dl>
       <p className="text-sm text-suave">{motivoSugestao(r)}</p>
 
-      <div className="flex flex-wrap items-end gap-3">
-        {r.sugerida != null && (
-          <Botao onClick={() => confirmar(null)} disabled={salvando}>Peguei isso ({formatarReais(r.sugerida)})</Botao>
-        )}
-        <div className="w-48">
-          <CampoDinheiro rotulo="Ou digite quanto pegou" valor={outro} onChange={setOutro} />
-        </div>
-        <Botao variante="secundario" onClick={() => outro != null && confirmar(outro)} disabled={salvando || outro == null}>
-          Confirmar este valor
-        </Botao>
-      </div>
+      {r.socios.length > 0 && (
+        <ul className="flex flex-col gap-3" aria-label="Retirada de cada sócio">
+          {r.socios.map((s) => (
+            <li key={s.socio_id} className="rounded-xl border border-borda p-3 flex flex-col gap-2">
+              <div className="flex flex-wrap justify-between gap-2">
+                <span className="font-semibold">{s.nome}{!s.ativo && <span className="text-suave font-normal"> · inativo</span>}</span>
+                <span className="text-sm text-suave">
+                  padrão {reais(s.retirada_padrao)} · pró-labore {reais(s.pro_labore_padrao)} · sugestão {reais(s.sugerida)}
+                </span>
+              </div>
+              {s.confirmada ? (
+                <p className="text-sm">
+                  Confirmada: <strong>{formatarReais(s.confirmada.valor)}</strong> (pró-labore {formatarReais(s.confirmada.pro_labore)}
+                  {' '}+ distribuição de lucros {formatarReais(s.confirmada.distribuicao)})
+                </p>
+              ) : (
+                <p className="text-sm text-suave">Ainda não confirmada.</p>
+              )}
+              {s.ativo && (
+                <div className="flex flex-wrap items-end gap-3">
+                  {s.sugerida != null && (
+                    <Botao onClick={() => confirmar(s.socio_id, null)} disabled={salvando}>
+                      Peguei isso ({formatarReais(s.sugerida)})
+                    </Botao>
+                  )}
+                  <div className="w-48">
+                    <CampoDinheiro rotulo={`Ou quanto ${s.nome} pegou`} valor={outro[s.socio_id] ?? null}
+                      onChange={(v) => setOutro((o) => ({ ...o, [s.socio_id]: v }))} />
+                  </div>
+                  <Botao variante="secundario" onClick={() => { const v = outro[s.socio_id]; if (v != null) confirmar(s.socio_id, v) }}
+                    disabled={salvando || outro[s.socio_id] == null}>
+                    Confirmar este valor
+                  </Botao>
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {r.socios_pendentes > 0 && c && (
+        <p className="text-sm font-semibold">Falta confirmar {r.socios_pendentes === 1 ? '1 sócio' : `${r.socios_pendentes} sócios`}.</p>
+      )}
       {msg && <p role="alert" className="text-erro font-semibold">{msg}</p>}
 
       {c && (
@@ -105,8 +136,9 @@ export default function RetiradaSocio({ mes }: { mes: string }) {
         </>
       )}
       <p className="text-sm text-suave">
-        A retirada não é despesa da van: vem depois do resultado. Sugestão = a retirada padrão, ou o resultado se for menor
-        (zero se negativo). Pró-labore = o valor fixo cadastrado; distribuição = o resto. Capital Pet = resultado − retirada; o
+        A retirada não é despesa da van: vem depois do resultado. Sugestão = a soma das retiradas padrão dos sócios, ou o
+        resultado se for menor (zero se negativo), dividida pela retirada padrão de cada um. Pró-labore = o de cada sócio
+        (ou o valor retirado, se menor); distribuição = o resto. Capital Pet = resultado − retirada; o
         acumulado soma os meses com retirada confirmada. Cada van paga uma parte da retirada proporcional ao resultado dela; van com resultado zero ou negativo não paga. Confirmar de novo corrige o valor.
       </p>
     </section>

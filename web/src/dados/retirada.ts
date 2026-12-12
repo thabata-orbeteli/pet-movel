@@ -13,9 +13,9 @@ export async function carregarRetirada(mes: string): Promise<RetiradaResumo> {
   return data as RetiradaResumo
 }
 
-/** `valor` nulo = "Peguei isso" (a sugestão do sistema). */
-export async function confirmarRetirada(mes: string, valor: number | null): Promise<RetiradaResumo> {
-  const { data, error } = await banco().rpc('confirmar_retirada', { p_mes: mes, p_valor: valor })
+/** Retirada de um sócio no mês (U33). `valor` nulo = "Peguei isso" (a sugestão do sistema para o sócio). */
+export async function confirmarRetirada(mes: string, socioId: string, valor: number | null): Promise<RetiradaResumo> {
+  const { data, error } = await banco().rpc('confirmar_retirada_socio', { p_mes: mes, p_socio: socioId, p_valor: valor })
   if (error) throw new Error(mensagemErro(error))
   return data as RetiradaResumo
 }

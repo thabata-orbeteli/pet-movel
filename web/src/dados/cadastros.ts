@@ -174,16 +174,17 @@ export async function salvarEmpresa(d: DadosEmpresa): Promise<void> {
   }).eq('id', atual.id))
 }
 
-// ---------------------------------------------------------------- retirada do sócio (U27; só o admin)
-export type RetiradaConfig = { retirada_padrao: number | null; pro_labore: number | null }
-
-export async function lerRetiradaConfig(): Promise<RetiradaConfig> {
-  const { data, error } = await banco().from('retirada_config').select('retirada_padrao, pro_labore').limit(1).maybeSingle()
-  if (error) throw new Error(mensagemErro(error))
-  return (data as RetiradaConfig | null) ?? { retirada_padrao: null, pro_labore: null }
+// ---------------------------------------------------------------- sócios (U33; só o admin)
+export type Socio = {
+  id: string; nome: string; cpf: string | null; pro_labore: number | null; retirada_padrao: number | null; ativo: boolean
 }
+export type SocioForm = Omit<Socio, 'id'>
 
-export async function salvarRetiradaConfig(c: RetiradaConfig): Promise<void> {
-  const { error } = await banco().from('retirada_config').upsert(c, { onConflict: 'empresa_id' })
-  if (error) throw new Error(mensagemErro(error))
+export const listarSocios = async () =>
+  ok<Socio[]>(await banco().from('socio').select('id, nome, cpf, pro_labore, retirada_padrao, ativo').order('nome'))
+
+/** Sem id cria; com id edita. */
+export async function salvarSocio(f: SocioForm, id?: string): Promise<void> {
+  const b = banco().from('socio')
+  ok(id ? await b.update(f).eq('id', id) : await b.insert(f))
 }

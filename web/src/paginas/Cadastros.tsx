@@ -14,6 +14,8 @@ import {
   trocarAbrangencia, validarFeriado, type Abrangencia, type Feriado, type FeriadoForm,
 } from '../lib/feriados'
 import { formatarData } from '../lib/precos'
+import { formatarReais } from '../lib/formatos'
+import { cpfParaGravar, formatarCpf } from '../lib/socios'
 import { listarEnderecosClientes } from '../dados/clientes'
 import { agruparAreas, chaveArea } from '../lib/areas'
 
@@ -473,41 +475,88 @@ function SecaoEmpresa() {
   )
 }
 
-/** Retirada padrão do sócio e pró-labore (U27): só o administrador; a sugestão do mês fica em Relatórios › Previsão. */
-function SecaoRetirada() {
-  const { dados: atual, erro: erroCarga, recarregar } = useCarregar(dados.lerRetiradaConfig)
-  const { erro, rodar } = useAcao(recarregar)
-  const [f, setF] = useState<dados.RetiradaConfig | null>(null)
-  const [salvo, setSalvo] = useState(false)
-  const v = f ?? atual ?? { retirada_padrao: null, pro_labore: null }
-  const muda = (k: keyof dados.RetiradaConfig) => (n: number | null) => {
-    setF({ ...v, [k]: n })
-    setSalvo(false)
+const SOCIO_VAZIO: dados.SocioForm = { nome: '', cpf: null, pro_labore: null, retirada_padrao: null, ativo: true }
+
+/** Sócios (U33): pró-labore e retirada padrão de cada um; só o administrador. A retirada do mês fica em Relatórios › Previsão. */
+function SecaoSocios() {
+  const { dados: lista, erro: erroCarga, recarregar } = useCarregar(dados.listarSocios)
+  const { erro, setErro, rodar } = useAcao(recarregar)
+  const [edit, setEdit] = useState<{ id?: string; f: dados.SocioForm; cpf: string } | null>(null)
+
+  const abrir = (s?: dados.Socio) => {
+    if (!s) return setEdit({ f: { ...SOCIO_VAZIO }, cpf: '' })
+    const { id, ...f } = s
+    setEdit({ id, f, cpf: formatarCpf(s.cpf) })
   }
-  async function salvar(e: FormEvent) {
-    e.preventDefault()
-    if (await rodar(() => dados.salvarRetiradaConfig(v))) {
-      setF(null)
-      setSalvo(true)
+  const muda = (k: 'pro_labore' | 'retirada_padrao') => (n: number | null) =>
+    setEdit((e) => (e ? { ...e, f: { ...e.f, [k]: n } } : e))
+
+  async function salvar(ev: FormEvent) {
+    ev.preventDefault()
+    if (!edit) return
+    if (!edit.f.nome.trim()) return setErro('Diga o nome do sócio')
+    let cpf: string | null
+    try {
+      cpf = cpfParaGravar(edit.cpf)
+    } catch (e) {
+      return setErro((e as Error).message)
     }
+    if (await rodar(() => dados.salvarSocio({ ...edit.f, nome: edit.f.nome.trim(), cpf }, edit.id))) setEdit(null)
   }
+
   return (
-    <section className={caixa} aria-labelledby="sec-retirada">
-      <h2 id="sec-retirada" className="text-2xl font-bold">Retirada do sócio</h2>
-      <form onSubmit={salvar} className="flex flex-col gap-3">
-        <div className="grid gap-3 sm:grid-cols-2">
-          <CampoDinheiro key={`r-${atual?.retirada_padrao}`} rotulo="Retirada padrão por mês" valor={v.retirada_padrao} onChange={muda('retirada_padrao')} />
-          <CampoDinheiro key={`p-${atual?.pro_labore}`} rotulo="Pró-labore (parte fixa)" valor={v.pro_labore} onChange={muda('pro_labore')} />
-        </div>
-        <p className="text-sm text-suave">
-          No fim do mês, Relatórios › Previsão sugere a retirada padrão, ou o resultado do mês se for menor. O que passar do
-          pró-labore é distribuição de lucros. Só o administrador vê.
-        </p>
-        <div className="flex items-center gap-2">
-          <Botao type="submit">Salvar retirada</Botao>
-          {salvo && <span role="status" className="text-sm font-semibold">Salvo.</span>}
-        </div>
-      </form>
+    <section className={caixa} aria-labelledby="sec-socios">
+      <h2 id="sec-socios" className="text-2xl font-bold">Sócios</h2>
+      <ul className="flex flex-col divide-y divide-borda">
+        {(lista ?? []).map((s) => (
+          <li key={s.id} className="py-2 flex items-center justify-between gap-2">
+            <span>
+              <span className="font-semibold">{s.nome}</span>
+              {!s.ativo && <span className="text-suave"> · inativo</span>}
+              <span className="block text-sm text-suave">
+                {s.cpf ? `CPF ${formatarCpf(s.cpf)} · ` : 'sem CPF · '}
+                pró-labore {s.pro_labore == null ? '—' : formatarReais(s.pro_labore)} · retirada padrão{' '}
+                {s.retirada_padrao == null ? '—' : formatarReais(s.retirada_padrao)}
+              </span>
+            </span>
+            <Botao variante="secundario" onClick={() => abrir(s)}>Editar</Botao>
+          </li>
+        ))}
+        {lista?.length === 0 && <li className="py-2 text-suave">Nenhum sócio cadastrado.</li>}
+      </ul>
+      {!edit && <div><Botao onClick={() => abrir()}>+ Sócio</Botao></div>}
+      {edit && (
+        <form onSubmit={salvar} aria-label="Sócio" className="flex flex-col gap-3 rounded-xl bg-fundo p-3">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label className="flex flex-col gap-1">
+              <span className="font-semibold">Nome</span>
+              <input className="campo" value={edit.f.nome} maxLength={120}
+                onChange={(e) => setEdit({ ...edit, f: { ...edit.f, nome: e.target.value } })} />
+            </label>
+            <label className="flex flex-col gap-1">
+              <span className="font-semibold">CPF</span>
+              <input className="campo" value={edit.cpf} inputMode="numeric" placeholder="000.000.000-00"
+                onChange={(e) => setEdit({ ...edit, cpf: e.target.value })} />
+            </label>
+            <CampoDinheiro rotulo="Pró-labore" valor={edit.f.pro_labore} onChange={muda('pro_labore')} />
+            <CampoDinheiro rotulo="Retirada padrão por mês" valor={edit.f.retirada_padrao} onChange={muda('retirada_padrao')} />
+          </div>
+          <label className="flex items-center gap-2 min-h-11">
+            <input type="checkbox" className="w-5 h-5" checked={edit.f.ativo}
+              onChange={(e) => setEdit({ ...edit, f: { ...edit.f, ativo: e.target.checked } })} />
+            <span>Ativo</span>
+          </label>
+          <p className="text-sm text-suave">
+            No fim do mês, Relatórios › Previsão sugere a retirada de cada sócio: a retirada padrão, ou a parte dele no
+            resultado do mês se o resultado for menor que a soma dos sócios. Até o pró-labore é pró-labore; o resto é
+            distribuição de lucros. O CPF serve para reconhecer o sócio no extrato do banco. Só o administrador vê.
+          </p>
+          <div className="flex gap-2">
+            <Botao type="submit">Salvar sócio</Botao>
+            <Botao variante="secundario" onClick={() => { setEdit(null); setErro(null) }}>Cancelar</Botao>
+          </div>
+        </form>
+      )}
       {(erro || erroCarga) && <p role="alert" className="text-erro">{erro ?? erroCarga}</p>}
     </section>
   )
@@ -524,7 +573,7 @@ export default function Cadastros() {
       <SecaoContasFixas />
       <SecaoAlerta />
       <SecaoEmpresa />
-      <SecaoRetirada />
+      <SecaoSocios />
       <SecaoBairros />
       <AtalhoFaseTestes />
     </main>

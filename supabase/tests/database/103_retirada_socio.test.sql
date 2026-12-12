@@ -52,12 +52,12 @@ set local role authenticated;
 set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000001","session_id":"e0000000-0000-0000-0000-000000000001"}';
 
 select is((select (r ->> 'sugerida') is null from (select retirada_mes_resumo('2026-11-01') r) s), true, 'sem padrão: sem sugestão');
-select throws_ok($$select confirmar_retirada('2026-11-01')$$, '22023', 'Sem retirada padrão: digite quanto pegou', 'sem padrão, "Peguei isso" pede o valor');
+select throws_ok($$select confirmar_retirada('2026-11-01')$$, '22023', 'Cadastre o sócio em Cadastros › Sócios', 'sem sócio, pede o cadastro');
 
-insert into retirada_config (retirada_padrao, pro_labore) values (500, 300);
+insert into socio (nome, retirada_padrao, pro_labore) values ('Carlos', 500, 300);
 select is((select retirada_mes_resumo('2026-11-01') ->> 'sugerida'), '500.00', 'novembro: resultado 800 > padrão 500 → sugere 500');
 select is((select retirada_mes_resumo('2026-12-01') ->> 'sugerida'), '0', 'dezembro: resultado negativo → sugere zero');
-update retirada_config set retirada_padrao = 1000;
+update socio set retirada_padrao = 1000;
 select is((select retirada_mes_resumo('2026-11-01') ->> 'sugerida'), '800.00', 'padrão 1000 > resultado 800 → sugere 800');
 
 -- "Peguei isso" em novembro (800): pró-labore 300 + distribuição 500; Capital Pet 0
@@ -113,7 +113,7 @@ select is((select jsonb_agg(jsonb_build_array(x ->> 'nome', (x ->> 'retirada')::
 
 -- a van não lê nem grava
 set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000002","session_id":"e0000000-0000-0000-0000-000000000002"}';
-select is((select count(*)::int from retirada_config) + (select count(*)::int from retirada_mes), 0, 'van não lê retirada');
+select is((select count(*)::int from socio) + (select count(*)::int from retirada_mes) + (select count(*)::int from retirada_socio_mes), 0, 'van não lê sócios nem retirada');
 select throws_ok($$select retirada_mes_resumo('2026-12-01')$$, '42501', null, 'van não chama o resumo');
 select throws_ok($$select confirmar_retirada('2026-12-01', 1)$$, '42501', null, 'van não confirma retirada');
 

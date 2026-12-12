@@ -33,8 +33,10 @@ beforeEach(() => {
   m.salvarMinutosAlerta.mockResolvedValue(undefined)
   m.lerEmpresa.mockResolvedValue({ chave_pix: '19780608000104', whatsapp: null, email: null, site: null, texto_lembrete: null })
   m.salvarEmpresa.mockResolvedValue(undefined)
-  m.lerRetiradaConfig.mockResolvedValue({ retirada_padrao: 5000, pro_labore: 1500 })
-  m.salvarRetiradaConfig.mockResolvedValue(undefined)
+  m.listarSocios.mockResolvedValue([
+    { id: 's1', nome: 'Carlos', cpf: '12345678909', pro_labore: 1500, retirada_padrao: 5000, ativo: true },
+  ])
+  m.salvarSocio.mockResolvedValue(undefined)
 })
 
 describe('Cadastros', () => {
@@ -207,15 +209,29 @@ describe('Cadastros · licenciamento e multas das vans (U10)', () => {
   })
 })
 
-describe('Cadastros · retirada do sócio (U27)', () => {
-  it('mostra a retirada padrão e o pró-labore e salva', async () => {
+describe('Cadastros · sócios (U33)', () => {
+  it('lista os sócios com CPF, pró-labore e retirada padrão e edita', async () => {
     render(<Cadastros />)
-    await waitFor(() => expect(screen.getByLabelText('Retirada padrão por mês')).toHaveDisplayValue(/5\.000,00/))
-    const campo = screen.getByLabelText('Retirada padrão por mês')
+    expect(await screen.findByText(/CPF 123\.456\.789-09/)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Editar' }))
+    const form = screen.getByRole('form', { name: 'Sócio' })
+    const campo = within(form).getByLabelText('Retirada padrão por mês')
     fireEvent.change(campo, { target: { value: '4000' } })
     fireEvent.blur(campo)
-    fireEvent.click(screen.getByRole('button', { name: 'Salvar retirada' }))
-    await waitFor(() => expect(m.salvarRetiradaConfig).toHaveBeenCalledWith({ retirada_padrao: 4000, pro_labore: 1500 }))
+    fireEvent.click(within(form).getByRole('button', { name: 'Salvar sócio' }))
+    await waitFor(() => expect(m.salvarSocio).toHaveBeenCalledWith(
+      { nome: 'Carlos', cpf: '12345678909', pro_labore: 1500, retirada_padrao: 4000, ativo: true }, 's1'))
+  })
+
+  it('novo sócio com CPF inválido não salva', async () => {
+    render(<Cadastros />)
+    await userEvent.click(await screen.findByRole('button', { name: '+ Sócio' }))
+    const form = screen.getByRole('form', { name: 'Sócio' })
+    fireEvent.change(within(form).getByLabelText('Nome'), { target: { value: 'Bia' } })
+    fireEvent.change(within(form).getByLabelText('CPF'), { target: { value: '123.456.789-00' } })
+    fireEvent.click(within(form).getByRole('button', { name: 'Salvar sócio' }))
+    expect(await screen.findByText('CPF inválido: confira os números')).toBeInTheDocument()
+    expect(m.salvarSocio).not.toHaveBeenCalled()
   })
 
   it('fornecedor que não emite NF: diz o que sai no lugar da NF (Thábata 10 e 12/12)', async () => {

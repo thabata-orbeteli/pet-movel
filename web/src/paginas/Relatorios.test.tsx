@@ -220,6 +220,7 @@ describe('tela Relatórios (T77)', () => {
       ...c,
       retirada: {
         mes: c.resultado.mes, fechado: false, retirada_padrao: 50, pro_labore_padrao: 0, resultado: 80, sugerida: 50,
+        socios: [], socios_pendentes: 0,
         confirmada: { valor: 50, pro_labore: 0, distribuicao: 50, sugerida: 50, confirmado_em: '2026-12-31T12:00:00Z' },
         capital_pet: 30, capital_acumulado: 30, meses_confirmados: 1,
         vans: [{ van_id: 'v1', nome: 'Van 1', ativa: true, resultado: 80, retirada: 50, sobra: 30 }],

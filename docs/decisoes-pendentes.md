@@ -4,7 +4,7 @@ Cada decisão tomada sem você vem para cá. Nível **A** (estrutural ou bloquea
 
 Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. A próxima sessão aplica.
 
-Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-164.
+Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-165.
 
 ## Nível A
 
@@ -128,6 +128,14 @@ Escolhi: a tela "Fatura do cartão" abre pelo botão "Importar fatura do cartão
 Alternativa: tela no menu; parcela nos campos de parcela.
 Se estiver errado: uma linha cada na tela ou em `web/src/lib/faturaCartao.ts`.
 Arquivos: web/src/lib/faturaCartao.ts, web/src/paginas/FaturaCartao.tsx, supabase/migrations/20261209000123_fatura_cartao.sql
+
+## D-165 · B · 2026-12-12 · U33 Sócios com pró-labore próprio (detalhes)
+Dúvida: detalhes que a tarefa não dizia.
+Escolhi: (1) quando o resultado do mês é menor que a soma das retiradas padrão, a sugestão de cada sócio é proporcional à retirada padrão dele (padrões 750 e 250, resultado 800 → 600 e 200); (2) o mês conta como confirmado (Capital Pet, fluxo de caixa, resultado por van) assim que o primeiro sócio é confirmado, somando só os confirmados; a tela diz quantos faltam; (3) o que estava na retirada padrão antiga virou um sócio chamado "Sócio" (sem CPF; o Carlos troca o nome e põe o CPF) e as retiradas já confirmadas passaram para ele; a tabela antiga saiu; (4) CPF do sócio é opcional (sem CPF o extrato só o reconhece pela regra aprendida); no extrato, o CPF mascarado da Caixa (***.456.789-**) é conferido pelos 6 dígitos visíveis e só vale se bater com um sócio ativo só; a regra da pessoa, quando existe e não é "sócio", vale mais que o CPF; (5) sócio inativo não recebe sugestão e só aparece nos meses em que tem retirada; (6) "Peguei isso" de uma vez só para um sócio ativo continua funcionando.
+Alternativa: (1) dividir igual entre os sócios; (2) só contar o mês quando todos confirmarem.
+Se estiver errado: troca simples em `priv.retirada_socios` e `confirmar_retirada_socio` (migration nova).
+Arquivos: supabase/migrations/20261212000146_socios.sql, web/src/paginas/Cadastros.tsx, web/src/componentes/RetiradaSocio.tsx
+Situação: aguardando Thábata
 
 ## D-142 · B · 2026-12-09 · U25 Meta do mês e acompanhamento
 Dúvida: detalhes não ditos da meta (custo de um mês, projeção, vans, onde fica a tela).

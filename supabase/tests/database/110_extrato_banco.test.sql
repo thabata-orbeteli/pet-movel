@@ -24,7 +24,7 @@ create temporary table _v as select
   (select id from categoria_gasto where empresa_id = '00000000-0000-0000-0000-000000000001' and nome = 'Contador') as cat;
 grant select on _v to authenticated;
 
-insert into retirada_config (empresa_id, pro_labore) select emp, 1000 from _v;
+insert into socio (empresa_id, nome, pro_labore) select emp, 'Sócio', 1000 from _v;
 insert into fornecedor (id, empresa_id, nome, cnpj) select 'f0000000-0000-0000-0000-000000000001', emp, 'Cosméticos X', '11111111000111' from _v;
 insert into prestador (id, empresa_id, nome, funcao, forma_pagamento)
 select 'b0000000-0000-0000-0000-000000000001', emp, 'Fulano', 'banhista', 'diaria' from _v;
