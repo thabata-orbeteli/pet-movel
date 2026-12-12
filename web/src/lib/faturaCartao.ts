@@ -248,7 +248,12 @@ export const LOJA_VARIAVEL = new RegExp(
 )
 
 export function lojaVariavel(descricao: string): boolean {
-  return LOJA_VARIAVEL.test(normalizar(descricao))
+  const n = normalizar(descricao)
+  // vendedor nomeado no Mercado Livre/Pago ("MERCADOLIVRE*DOGGLACOS") vende sempre a mesma coisa: segue a compra
+  // anterior igual (Thábata 12/12); só o genérico ("MERCADOLIVRE*MERCADOLIVRE") fica sem categoria
+  const vendedor = n.match(/mercado ?(livre|pago)\s*\*\s*([a-z0-9 ]+)/)?.[2]?.replace(/\d+\s*de\s*\d+/, '').trim()
+  if (vendedor && !/^mercado/.test(vendedor) && !/^(mercadoli|mp|ml)\b/.test(vendedor)) return false
+  return LOJA_VARIAVEL.test(n)
 }
 
 /**

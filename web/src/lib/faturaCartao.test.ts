@@ -62,9 +62,14 @@ describe('fatura do cartão (U24)', () => {
     const forn = [{ id: 'lm', nome: 'Leroy Merlin', categoria_id: 'div', ativo: true }]
     const hist = [{ descricao: 'MERCADOLIVRE*MERCADOLIVRE', fornecedor_id: null, categoria_id: 'lacos' }]
     expect(sugerir('MERCADOLIVRE*MERCADOLIVRE', hist, forn, cats)).toEqual({ fornecedor_id: null, categoria_id: null })
-    expect(sugerir('MERCADOLIVRE*LOJAEXEMPLO', hist, forn, cats)).toEqual({ fornecedor_id: null, categoria_id: null })
+    // vendedor nomeado segue a compra igual anterior (Thábata 12/12)
+    const histVend = [{ descricao: 'MERCADOLIVRE*LOJAEXEMPLO', fornecedor_id: null, categoria_id: 'lacos' }]
+    expect(sugerir('MERCADOLIVRE*LOJAEXEMPLO', histVend, forn, cats)).toEqual({ fornecedor_id: null, categoria_id: 'lacos' })
+    expect(sugerir('MERCADOLIVRE*LOJAEXEMPLO 02 DE 03', histVend, forn, cats)).toEqual({ fornecedor_id: null, categoria_id: 'lacos' })
+    expect(lojaVariavel('MERCADOLIVRE*MERCADOLI')).toBe(true)
     expect(sugerir('LEROY MERLIN', hist, forn, cats)).toEqual({ fornecedor_id: 'lm', categoria_id: null })
-    expect(lojaVariavel('Mercado Pago*John')).toBe(true)
+    expect(lojaVariavel('Mercado Pago*John')).toBe(false)
+    expect(lojaVariavel('MERCADO PAGO')).toBe(true)
     expect(lojaVariavel('MERCADOCAR SANTO ANDRE')).toBe(false)
   })
 
