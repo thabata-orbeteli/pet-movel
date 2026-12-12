@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { diasDoMes, mudarMes, proximaMarcacao, validarPrestador, valorComissao, valorVigente } from './prestadores'
+import { cnpjValido, diasDoMes, mudarMes, proximaMarcacao, validarPrestador, valorComissao, valorVigente } from './prestadores'
 
 describe('valorVigente', () => {
   const h = [
@@ -66,5 +66,18 @@ describe('validarPrestador', () => {
   it('aponta o que falta', () => {
     expect(validarPrestador({ nome: ' ', funcao: null, forma_pagamento: null, whatsapp: '' })).toHaveLength(3)
     expect(validarPrestador({ ...ok, whatsapp: '(11) 9888' })).toEqual(['O WhatsApp está incompleto ou inválido.'])
+  })
+})
+
+describe('CNPJ do prestador (U36)', () => {
+  it('confere os dígitos verificadores', () => {
+    expect(cnpjValido('11.222.333/0001-81')).toBe(true)
+    expect(cnpjValido('11222333000100')).toBe(false)
+    expect(cnpjValido('11111111111111')).toBe(false)
+  })
+  it('CNPJ errado vira erro do cadastro; vazio passa', () => {
+    const base = { nome: 'Zé', funcao: 'banhista' as const, forma_pagamento: 'diaria' as const, whatsapp: '' }
+    expect(validarPrestador({ ...base, cnpj: '11222333000100' })).toEqual(['CNPJ inválido: confira os números.'])
+    expect(validarPrestador({ ...base, cnpj: '' })).toEqual([])
   })
 })

@@ -17,6 +17,8 @@ export type Prestador = {
   forma_pagamento: FormaPagamento
   whatsapp: string | null
   chave_pix: string | null
+  /** CNPJ do MEI, só números (U36): o extrato do banco reconhece o Pix por ele */
+  cnpj: string | null
   observacoes: string | null
   ativo: boolean
 }
@@ -25,7 +27,7 @@ export type ValorPrestador = { id: string; valor: number; vigencia_inicio: strin
 export type ComissaoLiberada = { tipo_comissao_id: string; valor: number | null }
 export type Disponibilidade = { data: string; vem: boolean; comentario: string | null }
 
-const CAMPOS = 'nome, funcao, forma_pagamento, whatsapp, chave_pix, observacoes, ativo'
+const CAMPOS = 'nome, funcao, forma_pagamento, whatsapp, chave_pix, cnpj, observacoes, ativo'
 
 export async function listarPrestadores(): Promise<PrestadorResumo[]> {
   const dados = ok<(PrestadorResumo & { valores: ValorPrestador[] | null })[]>(

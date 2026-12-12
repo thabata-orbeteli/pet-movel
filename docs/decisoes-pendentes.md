@@ -4,7 +4,7 @@ Cada decisão tomada sem você vem para cá. Nível **A** (estrutural ou bloquea
 
 Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. A próxima sessão aplica.
 
-Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-165.
+Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-166.
 
 ## Nível A
 
@@ -128,6 +128,14 @@ Escolhi: a tela "Fatura do cartão" abre pelo botão "Importar fatura do cartão
 Alternativa: tela no menu; parcela nos campos de parcela.
 Se estiver errado: uma linha cada na tela ou em `web/src/lib/faturaCartao.ts`.
 Arquivos: web/src/lib/faturaCartao.ts, web/src/paginas/FaturaCartao.tsx, supabase/migrations/20261209000123_fatura_cartao.sql
+
+## D-166 · B · 2026-12-12 · U36 CNPJ do prestador (detalhes)
+Dúvida: detalhes que a tarefa não dizia.
+Escolhi: o CNPJ vale também para prestador inativo (o Pix pode ser de uma semana antiga); se o mesmo CNPJ estiver num fornecedor e num prestador, a linha entra como prestador; o CNPJ aparece no cadastro do prestador logo abaixo da chave Pix, como "CNPJ (MEI)".
+Alternativa: só prestador ativo; fornecedor antes do prestador.
+Se estiver errado: troca simples em `priv.extrato_tipo` (migration nova).
+Arquivos: supabase/migrations/20261212000147_cnpj_prestador.sql, web/src/paginas/PrestadorEditar.tsx
+Situação: aguardando Thábata
 
 ## D-165 · B · 2026-12-12 · U33 Sócios com pró-labore próprio (detalhes)
 Dúvida: detalhes que a tarefa não dizia.

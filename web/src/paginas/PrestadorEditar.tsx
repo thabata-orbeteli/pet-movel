@@ -18,7 +18,7 @@ import {
 } from '../lib/prestadores'
 
 const vazio: Prestador = {
-  nome: '', funcao: 'banhista', forma_pagamento: 'diaria', whatsapp: null, chave_pix: null, observacoes: null, ativo: true,
+  nome: '', funcao: 'banhista', forma_pagamento: 'diaria', whatsapp: null, chave_pix: null, cnpj: null, observacoes: null, ativo: true,
 }
 
 function Erro({ erros }: { erros: string[] }) {
@@ -347,13 +347,13 @@ export default function PrestadorEditar() {
   async function enviar(e: FormEvent) {
     e.preventDefault()
     const encontrados = validarPrestador({
-      nome: p.nome, funcao: p.funcao, forma_pagamento: p.forma_pagamento, whatsapp: p.whatsapp ?? '',
+      nome: p.nome, funcao: p.funcao, forma_pagamento: p.forma_pagamento, whatsapp: p.whatsapp ?? '', cnpj: p.cnpj,
     })
     setErros(encontrados)
     if (encontrados.length) return
     setSalvando(true)
     try {
-      const novoId = await salvarPrestador({ ...p, nome: p.nome.trim() }, id)
+      const novoId = await salvarPrestador({ ...p, nome: p.nome.trim(), cnpj: p.cnpj?.replace(/\D/g, '') || null }, id)
       setSalvo(true)
       if (!id) navegar(`/admin/prestadores/${novoId}`, { replace: true })
     } catch (x) {
@@ -402,11 +402,17 @@ export default function PrestadorEditar() {
             <input className="campo" value={p.chave_pix ?? ''} onChange={(e) => muda('chave_pix')(e.target.value || null)} />
           </label>
           <label className="flex flex-col gap-1 font-semibold">
+            CNPJ (MEI)
+            <input className="campo" value={p.cnpj ?? ''} inputMode="numeric" placeholder="00.000.000/0000-00"
+              onChange={(e) => muda('cnpj')(e.target.value || null)} />
+            <span className="text-sm font-normal text-suave">Opcional. O extrato do banco reconhece o Pix para esse CNPJ como pagamento do prestador.</span>
+          </label>
+          <label className="flex flex-col gap-1 font-semibold">
             Observações
             <textarea className="campo py-2" rows={2} value={p.observacoes ?? ''}
               onChange={(e) => muda('observacoes')(e.target.value || null)} />
           </label>
-          <p className="text-sm text-suave">WhatsApp, chave Pix e observações só o administrador vê.</p>
+          <p className="text-sm text-suave">WhatsApp, chave Pix, CNPJ e observações só o administrador vê.</p>
           <label className="flex items-center gap-2 min-h-11">
             <input type="checkbox" className="size-5" checked={p.ativo} onChange={(e) => muda('ativo')(e.target.checked)} />
             Prestador ativo

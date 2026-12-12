@@ -63,11 +63,25 @@ export function validarPrestador(p: {
   funcao: Funcao | null
   forma_pagamento: FormaPagamento | null
   whatsapp: string
+  cnpj?: string | null
 }): string[] {
   const erros: string[] = []
   if (!p.nome.trim()) erros.push('Informe o nome do prestador.')
   if (!p.funcao) erros.push('Escolha a função.')
   if (!p.forma_pagamento) erros.push('Escolha a forma de pagamento.')
   if (p.whatsapp.trim() && whatsappParaBanco(p.whatsapp) === null) erros.push('O WhatsApp está incompleto ou inválido.')
+  if (p.cnpj?.trim() && !cnpjValido(p.cnpj)) erros.push('CNPJ inválido: confira os números.')
   return erros
+}
+
+/** CNPJ com os dígitos verificadores conferidos (com ou sem pontuação). */
+export function cnpjValido(texto: string): boolean {
+  const n = texto.replace(/\D/g, '')
+  if (n.length !== 14 || /^(\d)\1{13}$/.test(n)) return false
+  const dv = (ate: number) => {
+    const pesos = ate === 12 ? [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2] : [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]
+    const r = pesos.reduce((s, w, i) => s + Number(n[i]) * w, 0) % 11
+    return r < 2 ? 0 : 11 - r
+  }
+  return dv(12) === Number(n[12]) && dv(13) === Number(n[13])
 }

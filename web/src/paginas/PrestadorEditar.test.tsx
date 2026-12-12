@@ -24,7 +24,7 @@ function abrir(caminho: string) {
 }
 
 const existente: dados.Prestador = {
-  nome: 'José Bispo', funcao: 'tosador', forma_pagamento: 'hora', whatsapp: null, chave_pix: null, observacoes: null, ativo: true,
+  nome: 'José Bispo', funcao: 'tosador', forma_pagamento: 'hora', whatsapp: null, chave_pix: null, cnpj: null, observacoes: null, ativo: true,
 }
 
 beforeEach(() => {
