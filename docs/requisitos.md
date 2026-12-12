@@ -486,3 +486,8 @@ Referência visual em `docs/telas/`.
 - Lista das contas fixas (fornecedor, CNPJ, valor aproximado, dia do vencimento) e dos fornecedores mais frequentes (Thábata vai passar, 09/12).
 - Conferir a lista nova de categorias de despesa (U22).
 - Retirada padrão e pró-labore, digitados no sistema (não vão para o repositório).
+
+## Pendências com o contador
+
+- **Base da nota fiscal de serviços (Thábata 12/12, trava a U35):** a empresa está no Simples por regime de caixa ou de competência? A prefeitura aceita a NF emitida no recebimento ou tem de ser no mês do serviço? Se for caixa, a nota de cada cliente = o que ele pagou no mês (como já está nos requisitos); se for competência, o total e a nota de cada cliente passam a ser pela fatura do mês.
+- Lucro isento: pela presunção de 32% ou pela contabilidade, mensal ou acumulado.
