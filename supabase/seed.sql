@@ -24,7 +24,9 @@ select _e.id, s.nome, s.descr, s.ordem from _e, (values
   ('Tosa da raça', null, 2),
   ('Hidratação',   null, 3),
   ('Trimming',     null, 4),
-  ('Stripping',    null, 5)
+  ('Stripping',    null, 5),
+  ('Desembolo',    null, 6),
+  ('Corte de unhas', null, 7)
 ) s(nome, descr, ordem);
 
 insert into public.tipo_comissao (empresa_id, nome, valor, servico_id, marcada_pela_equipe)
