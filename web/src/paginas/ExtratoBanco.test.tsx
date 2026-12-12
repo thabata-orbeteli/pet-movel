@@ -25,6 +25,9 @@ beforeEach(() => {
       linha({}),
       linha({ id: 'l2', valor: 400, tipo: 'cliente', nome: 'CLIENTE', pendente: false }),
       linha({ id: 'l3', valor: -1000, tipo: 'pro_labore', nome: 'SOCIO', rotulo: 'Pró-Labore', pendente: false }),
+      linha({ id: 'l4', valor: -180, tipo: 'cartao', nome: 'CARTOES CAIXA', pendente: false, para_onde: [
+        { categoria: 'Vans › Combustível', o_que_foi: null, valor: 100 },
+        { categoria: 'Gerador › Combustível', o_que_foi: 'Gasolina do gerador', valor: 80 }] }),
     ],
     sem_ligacao: [
       { tipo: 'semana', id: 's1', data: '2026-11-10', valor: 250, descricao: 'Semana de 03/11/2026', pessoa: 'Fulano', nf: null, pago: true, no_mes: true },
@@ -68,6 +71,17 @@ describe('Extrato do banco (U28)', () => {
     await u.type(within(l).getByLabelText('NF'), '14')
     await u.click(within(l).getByRole('button', { name: 'Salvar NF' }))
     expect(m.nfExtrato).toHaveBeenCalledWith('l1', '14', '', false)
+  })
+
+  it('mostra para onde foi o dinheiro e grava o "o que foi" digitado (Thábata 12/12)', async () => {
+    const u = userEvent.setup({ advanceTimers: () => undefined })
+    m.oQueFoiExtrato.mockResolvedValue()
+    render(<MemoryRouter><ExtratoBanco /></MemoryRouter>)
+    const l = await screen.findByRole('listitem', { name: /CARTOES CAIXA/ })
+    expect(l).toHaveTextContent('Para onde foi: Vans › Combustível R$ 100,00 + Gerador › Combustível · Gasolina do gerador R$ 80,00')
+    await u.type(within(l).getByLabelText(/O que foi/), 'Fatura de outubro')
+    await u.tab()
+    expect(m.oQueFoiExtrato).toHaveBeenCalledWith('l4', 'Fatura de outubro')
   })
 })
 

@@ -55,6 +55,11 @@ export async function ligarExtrato(linha: string, itens: { tipo: Vinculo['tipo']
   ok(await banco().rpc('ligar_extrato', { p_linha: linha, p_itens: itens }))
 }
 
+/** "O que foi" da linha do extrato (vazio apaga). */
+export async function oQueFoiExtrato(linha: string, texto: string): Promise<void> {
+  ok(await banco().rpc('o_que_foi_extrato', { p_linha: linha, p_texto: texto }))
+}
+
 /** Grava NF/justificativa; devolve quantas linhas mudaram (com a mesma NF para os outros Pix da pessoa). */
 export async function nfExtrato(linha: string, nf: string, justificativa: string, mesmaPessoa: boolean): Promise<number> {
   return ok<number>(await banco().rpc('nf_extrato', {

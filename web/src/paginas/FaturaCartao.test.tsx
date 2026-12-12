@@ -72,13 +72,16 @@ describe('Fatura do cartão (U24)', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Escolha a van: "POSTO BOA VIAGEM"')
     expect(m.importarFaturaCartao).not.toHaveBeenCalled()
     await vanTodasNasQueFaltam()
+    // "o que foi" é opcional (Thábata 12/12)
+    await userEvent.type(within(screen.getAllByRole('listitem').find((x) => within(x).queryByText('POSTO BOA VIAGEM'))!).getByLabelText(/O que foi/), 'Gasolina da van')
     await userEvent.click(screen.getByRole('button', { name: 'Salvar fatura' }))
     expect(m.importarFaturaCartao).toHaveBeenCalledTimes(1)
     const [mes, venc, linhas, confirmar] = m.importarFaturaCartao.mock.calls[0]
     expect([mes, venc, confirmar, m.importarFaturaCartao.mock.calls[0][4]]).toEqual(['2026-11-01', '2026-12-10', false, 'k1'])
     expect(linhas).toHaveLength(7)
-    expect(linhas[0]).toMatchObject({ descricao: 'POSTO BOA VIAGEM', fornecedor_id: 'f1', categoria_id: 'c0', van_id: null, cd: 'D' })
-    expect(linhas[1]).toMatchObject({ categoria_id: 'c1' })
+    expect(linhas[0]).toMatchObject({ descricao: 'POSTO BOA VIAGEM', fornecedor_id: 'f1', categoria_id: 'c0', van_id: null, cd: 'D',
+      o_que_foi: 'Gasolina da van' })
+    expect(linhas[1]).toMatchObject({ categoria_id: 'c1', o_que_foi: null })
     expect(linhas[4]).toMatchObject({ descricao: 'ESTORNO MERCADO EXEMPLO', cd: 'C', valor: 59.9 })
     expect(await screen.findByRole('button', { name: 'Baixar planilha para o contador' })).toBeInTheDocument()
   })

@@ -7,11 +7,11 @@ import Botao from '../componentes/Botao'
 import { useCarregar } from '../componentes/Carregavel'
 import ContasBancarias from '../componentes/ContasBancarias'
 import {
-  apagarExtratoMes, classificarExtrato, extratoMes, extratoMeses, importarExtrato, ligarExtrato, listarContasBancarias, nfExtrato,
+  apagarExtratoMes, classificarExtrato, extratoMes, extratoMeses, importarExtrato, ligarExtrato, listarContasBancarias, nfExtrato, oQueFoiExtrato,
   type ExtratoMes, type ItemSistema,
 } from '../dados/extratoBanco'
 import {
-  abaExtrato, diferenca, lerExtratoAbas, rotuloTipo, TIPOS_ENTRADA, TIPOS_SAIDA, type LinhaExtrato, type TipoLinha, type Vinculo,
+  abaExtrato, diferenca, textoParaOnde, lerExtratoAbas, rotuloTipo, TIPOS_ENTRADA, TIPOS_SAIDA, type LinhaExtrato, type TipoLinha, type Vinculo,
 } from '../lib/extratoBanco'
 import { lerAbas } from '../lib/faturaCartao'
 import { inicioMes, rotuloMes, somarMeses } from '../lib/fechamento'
@@ -225,12 +225,18 @@ function LinhaBanco({ l, aberta, itens, aoAbrir, aoMudar, aoErro }: PropsLinha) 
   const [nf, setNf] = useState(l.nf ?? '')
   const [just, setJust] = useState(l.justificativa ?? '')
   const [mesma, setMesma] = useState(l.tipo === 'prestador')
+  const [oQue, setOQue] = useState(l.o_que_foi ?? '')
   const saida = l.valor < 0
+  const paraOnde = textoParaOnde(l.para_onde, formatarReais)
   const dif = diferenca(l)
   const mudouNf = nf !== (l.nf ?? '') || just !== (l.justificativa ?? '')
 
   async function tipo(t: TipoLinha) {
     try { await classificarExtrato(l.id, t); aoMudar() } catch (e) { aoErro((e as Error).message) }
+  }
+  async function salvarOQue() {
+    if (oQue.trim() === (l.o_que_foi ?? '')) return
+    try { await oQueFoiExtrato(l.id, oQue); aoMudar() } catch (e) { aoErro((e as Error).message) }
   }
   async function salvarNf() {
     try { await nfExtrato(l.id, nf, just, mesma); aoMudar() } catch (e) { aoErro((e as Error).message) }
@@ -272,6 +278,16 @@ function LinhaBanco({ l, aberta, itens, aoAbrir, aoMudar, aoErro }: PropsLinha) 
         </>)}
         {l.rotulo && !l.nf_efetiva && !l.justificativa && <span className="text-sm">Vai para o contador como “{l.rotulo}”</span>}
       </div>
+      {saida && (
+        <div className="flex flex-wrap items-end gap-3">
+          <label className="flex flex-col gap-1 grow">
+            <span className="text-sm font-semibold">O que foi <span className="font-normal">(opcional, não vai para o contador)</span></span>
+            <input className="campo" maxLength={120} value={oQue} placeholder="Ex.: óleo do gerador"
+              onChange={(e) => setOQue(e.target.value)} onBlur={() => void salvarOQue()} />
+          </label>
+        </div>
+      )}
+      {paraOnde && <p className="text-sm">Para onde foi: {paraOnde}</p>}
       {l.vinculos.length > 0 && (
         <p className="text-sm">
           Ligado a: {l.vinculos.map((v) => `${v.pessoa ? v.pessoa + ' · ' : ''}${v.descricao ?? ''} (${formatarReais(v.valor)}${v.nf ? `, NF ${v.nf}` : ''})`).join(' + ')}

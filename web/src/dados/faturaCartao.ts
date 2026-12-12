@@ -73,6 +73,8 @@ export async function historicoDespesas(): Promise<Historico[]> {
 export type LinhaEnvio = {
   data: string; descricao: string; valor: number; cd: 'C' | 'D'; categoria_id: string | null
   fornecedor_id: string | null; fornecedor_nome: string | null; fornecedor_cnpj: string | null; nf: string | null
+  /** "O que foi" (opcional) */
+  o_que_foi?: string | null
   van_id: string | null
   /** valor por van (divisão por_van) */
   vans?: { van_id: string; valor: number }[]

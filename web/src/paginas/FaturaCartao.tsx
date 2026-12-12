@@ -47,6 +47,8 @@ type Linha = {
   data: string; descricao: string; valor: number; cd: 'C' | 'D'
   fornecedor: string | null // id ou "novo:Nome"
   nf: string; categoria: string | null
+  /** "O que foi" (opcional, Thábata 12/12): ex. "óleo do gerador"; não vai para o contador */
+  oQueFoi?: string
   /** van: falta escolher (null) em compra nova; parcela seguinte vem com a van da anterior (D-158) */
 } & EscolhaVan & {
   /** dados vieram da parcela anterior da mesma compra */
@@ -233,7 +235,7 @@ export default function FaturaCartao() {
         fornecedor_id: novo ? null : l.fornecedor, fornecedor_nome: novo,
         fornecedor_cnpj: novo ? (cnpjs[novo] ?? '').replace(/\D/g, '') || null
           : l.fornecedor ? (cnpjForn[l.fornecedor] ?? '').replace(/\D/g, '') || null : null,
-        nf: l.nf.trim() || null, ...vanParaEnvio(l),
+        nf: l.nf.trim() || null, o_que_foi: l.oQueFoi?.trim() || null, ...vanParaEnvio(l),
       }
     })
     setSalvando(true)
@@ -359,6 +361,11 @@ export default function FaturaCartao() {
                       )
                     })()}
                   </div>
+                  <label className="flex flex-col gap-1">
+                    <span className="font-semibold">O que foi <span className="font-normal text-sm">(opcional)</span></span>
+                    <input className="campo" maxLength={120} placeholder="Ex.: óleo do gerador" value={l.oQueFoi ?? ''}
+                      onChange={(e) => mudar(i, { oQueFoi: e.target.value })} />
+                  </label>
                   {l.van === VAN_POR_VALOR && (
                     <div className="grid gap-2 sm:grid-cols-4" aria-label="Valor por van">
                       {d.vans.map((v) => (

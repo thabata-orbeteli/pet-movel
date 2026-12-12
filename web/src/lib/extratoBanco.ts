@@ -155,6 +155,16 @@ export type LinhaExtrato = {
   valor: number; saldo: number | null; cpf_cnpj: string | null; nome: string | null; tipo: TipoLinha
   nf: string | null; nf_efetiva: string | null; justificativa: string | null; rotulo: string | null; pendente: boolean
   vinculos: Vinculo[]
+  /** "O que foi" digitado na linha (opcional, Thábata 12/12) */
+  o_que_foi?: string | null
+  /** para onde foi: categoria e "o que foi" do que está ligado (a fatura do cartão aberta nas compras) */
+  para_onde?: ParaOnde[]
+}
+export type ParaOnde = { categoria: string | null; o_que_foi: string | null; valor: number }
+
+/** "Vans › Combustível · Gasolina R$ 100,00 + ..." (o maior primeiro, como vem do banco). */
+export function textoParaOnde(lista: ParaOnde[] | undefined, reais: (v: number) => string): string {
+  return (lista ?? []).map((p) => [p.categoria, p.o_que_foi].filter(Boolean).join(' · ') + ` ${reais(Math.abs(p.valor))}`).join(' + ')
 }
 export type Vinculo = {
   tipo: 'lancamento' | 'semana' | 'vale' | 'fatura'; id: string; data: string; valor: number; descricao: string | null
