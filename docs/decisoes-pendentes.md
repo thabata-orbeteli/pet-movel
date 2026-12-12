@@ -4,7 +4,7 @@ Cada decisão tomada sem você vem para cá. Nível **A** (estrutural ou bloquea
 
 Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. A próxima sessão aplica.
 
-Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-160.
+Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-161.
 
 ## Nível A
 
@@ -25,6 +25,14 @@ Arquivos: supabase/migrations/20261209000121_contas_a_pagar.sql
 Situação: aprovada (Thábata 09/12: ainda não há despesa real lançada, então não muda nada)
 
 ## Nível B
+
+## D-161 · B · 2026-12-12 · Desembolo e Corte de unhas sem comissão
+Dúvida: a Thábata pediu (11/12) os serviços desembolo e corte de unhas. Não disse se geram comissão.
+Escolhi: os dois entram sem preço (o Carlos preenche na tela de Preços) e sem comissão ligada, como a tosa higiênica.
+Alternativa: criar comissões para eles (o Carlos também pode criar pela tela de Preços).
+Se estiver errado: o Carlos liga uma comissão ao serviço na tela de Preços.
+Arquivos: supabase/migrations/20261212000142_desembolo_unhas.sql, supabase/seed.sql
+Situação: aguardando Thábata
 
 ## D-159 · B · 2026-12-10 · Fornecedores por planilha
 Dúvida: a Thábata pediu (10/12) que os fornecedores com CNPJ achados na planilha do cartão entrem na lista de Fornecedores, com CNPJ e categoria, para ela revisar. Os dados reais não podem ir para o repositório (seed), então precisam entrar pelo app.
