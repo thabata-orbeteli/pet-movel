@@ -32,8 +32,9 @@ export async function salvarCartao(c: { id: string | null; nome: string; final: 
 
 /** Compras parceladas já importadas (com fornecedor, NF, categoria e van), para a próxima parcela já vir preenchida. */
 export async function parcelasAnteriores(): Promise<ParcelaAnterior[]> {
-  const l = ok<{ id: string; data: string; descricao: string | null; fornecedor_id: string | null; nf: string | null; categoria_id: string; divisao: string }[]>(
-    await banco().from('lancamento_financeiro').select('id, data, descricao, fornecedor_id, nf, categoria_id, divisao')
+  const l = ok<{ id: string; data: string; descricao: string | null; fornecedor_id: string | null; nf: string | null; categoria_id: string; divisao: string
+    valor: number; cnpjs: string | null }[]>(
+    await banco().from('lancamento_financeiro').select('id, data, descricao, fornecedor_id, nf, categoria_id, divisao, valor, cnpjs')
       .not('fatura_cartao_id', 'is', null).is('apagado_em', null)
       .order('data', { ascending: false }).limit(3000))
   // a van de cada parcela (só de compras parceladas, as que podem ter uma próxima)
@@ -45,7 +46,7 @@ export async function parcelasAnteriores(): Promise<ParcelaAnterior[]> {
   }
   return l.filter((x) => x.descricao).map((x) => ({
     data: x.data, descricao: x.descricao as string, fornecedor_id: x.fornecedor_id, nf: x.nf, categoria_id: x.categoria_id,
-    divisao: x.divisao,
+    divisao: x.divisao, valor: Math.abs(Number(x.valor)), cnpjs: x.cnpjs,
     rateio: rt.filter((r) => r.lancamento_id === x.id).map((r) => ({ van_id: r.van_id, valor: Number(r.valor) })),
   }))
 }
@@ -75,6 +76,8 @@ export type LinhaEnvio = {
   fornecedor_id: string | null; fornecedor_nome: string | null; fornecedor_cnpj: string | null; nf: string | null
   /** "O que foi" (opcional) */
   o_que_foi?: string | null
+  /** CNPJs da compra com vários vendedores (sem divisão de valor) */
+  cnpjs?: string | null
   van_id: string | null
   /** valor por van (divisão por_van) */
   vans?: { van_id: string; valor: number }[]
@@ -98,12 +101,14 @@ export async function apagarFaturaCartao(id: string, motivo: string) {
 export type CompraSalva = {
   data: string; descricao: string | null; valor: number; categoria_id: string; fornecedor_id: string | null
   nf: string | null; divisao: string; rateio: { van_id: string; valor: number }[]
+  /** CNPJs da compra com vários vendedores (0152) */
+  cnpjs?: string | null
 }
 
 /** Compras de uma fatura (para baixar a planilha do contador). */
 export async function comprasDaFatura(id: string): Promise<CompraSalva[]> {
   const l = ok<(Omit<CompraSalva, 'rateio'> & { id: string })[]>(await banco().from('lancamento_financeiro')
-    .select('id, data, descricao, valor, categoria_id, fornecedor_id, nf, divisao')
+    .select('id, data, descricao, valor, categoria_id, fornecedor_id, nf, divisao, cnpjs')
     .eq('fatura_cartao_id', id).is('apagado_em', null).order('data').order('created_at'))
   const rt = l.length
     ? ok<{ lancamento_id: string; van_id: string; valor: number }[]>(await banco().from('lancamento_rateio')

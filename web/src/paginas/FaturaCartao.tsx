@@ -17,7 +17,7 @@ import {
 import { acharCategoria, separarGrupo, SEPARADOR } from '../lib/categorias'
 import { inicioMes, rotuloMes } from '../lib/fechamento'
 import {
-  abaContador, acharParcelaAnterior, lerAbas, lerFatura, lerHistorico, lerParcela, lerVan, lerXlsx, problemaVan, sugerir, textoVan,
+  abaContador, acharParcelaAnterior, lerAbas, partesDaAnterior, problemaPartes, type Parte, lerFatura, lerHistorico, lerParcela, lerVan, lerXlsx, problemaVan, sugerir, textoVan,
   totalFatura, VAN_POR_VALOR, VAN_TODAS, vanDaAnterior, vanParaEnvio, vencimentoSugerido, type EscolhaVan, type LinhaContador,
 } from '../lib/faturaCartao'
 import { formatarReais, normalizar } from '../lib/formatos'
@@ -49,6 +49,10 @@ type Linha = {
   nf: string; categoria: string | null
   /** "O que foi" (opcional, Thábata 12/12): ex. "óleo do gerador"; não vai para o contador */
   oQueFoi?: string
+  /** compra dividida entre fornecedores (Mercado Livre, Thábata 12/12): cada parte vira uma linha ao salvar */
+  partes?: Parte[]
+  /** CNPJs da compra com vários vendedores, sem divisão de valor (planilha antiga ou parcela anterior) */
+  cnpjsCompra?: string | null
   /** van: falta escolher (null) em compra nova; parcela seguinte vem com a van da anterior (D-158) */
 } & EscolhaVan & {
   /** dados vieram da parcela anterior da mesma compra */
@@ -90,7 +94,7 @@ export default function FaturaCartao() {
   }
   const mesIso = `${mes}-01`
 
-  const novos = useMemo(() => [...new Set((linhas ?? []).map((l) => l.fornecedor)
+  const novos = useMemo(() => [...new Set((linhas ?? []).flatMap((l) => [l.fornecedor, ...(l.partes ?? []).map((x) => x.fornecedor)])
     .filter((f): f is string => !!f && f.startsWith(NOVO)).map((f) => f.slice(NOVO.length)))], [linhas])
 
   const ativos = dados?.cartoes.filter((c) => c.ativo) ?? []
@@ -135,31 +139,45 @@ export default function FaturaCartao() {
           const a = acharParcelaAnterior(c, d.parcelas)
           let fornecedor = f?.id ?? (c.fornecedor ? NOVO + c.fornecedor : null)
           if (!fornecedor) fornecedor = a?.fornecedor_id && fornAtivo.has(a.fornecedor_id) ? a.fornecedor_id : s.fornecedor_id
-          if (c.cnpj && c.fornecedor && !f) novosCnpj[c.fornecedor] = c.cnpj
-          if (c.cnpj && f && !f.cnpj) porForn[f.id] = c.cnpj
+          // mais de um CNPJ na célula: compra com vários vendedores (vai como CNPJs da compra)
+          const varios = c.cnpj && c.cnpj.replace(/\D/g, '').length > 14 ? c.cnpj : null
+          if (c.cnpj && !varios && c.fornecedor && !f) novosCnpj[c.fornecedor] = c.cnpj
+          if (c.cnpj && !varios && f && !f.cnpj) porForn[f.id] = c.cnpj
           return {
             data: c.data, descricao: c.descricao, valor: c.valor, cd: c.cd, daParcela: false, fornecedor,
             categoria: cat?.id ?? s.categoria_id,
             // "Relatório" ou "Recibo" (fornecedor sem NF, ex.: a planilha do contador subida de volta) não é número de NF
             nf: (c.nf && !['recibo', 'relatorio'].includes(normalizar(c.nf)) ? c.nf : null) ?? a?.nf ?? '',
+            cnpjsCompra: varios ?? a?.cnpjs ?? null,
             ...(lerVan(c.van, d.vans, c.valor) ?? (a ? vanDaAnterior(a, c.valor, vanOk) : semVan)),
           }
         }
         // parcela seguinte da mesma compra: fornecedor (com o CNPJ dele), NF, categoria e van da parcela anterior
         const a = acharParcelaAnterior(c, d.parcelas)
+        const partes = partesDaAnterior(c, d.parcelas)
+        if (a && partes) {
+          return {
+            data: c.data, descricao: c.descricao, valor: c.valor, cd: c.cd, daParcela: true, fornecedor: null,
+            categoria: a.categoria_id && catOk.has(a.categoria_id) ? a.categoria_id : s.categoria_id, nf: '',
+            partes: partes.map((x) => ({ ...x, fornecedor: x.fornecedor && fornAtivo.has(x.fornecedor) ? x.fornecedor : null,
+              categoria: x.categoria && catOk.has(x.categoria) ? x.categoria : null })),
+            ...vanDaAnterior(a, c.valor, vanOk),
+          }
+        }
         if (a) {
           return {
             data: c.data, descricao: c.descricao, valor: c.valor, cd: c.cd, daParcela: true,
             fornecedor: a.fornecedor_id && fornAtivo.has(a.fornecedor_id) ? a.fornecedor_id : s.fornecedor_id,
             categoria: a.categoria_id && catOk.has(a.categoria_id) ? a.categoria_id : s.categoria_id,
-            nf: a.nf ?? '', ...vanDaAnterior(a, c.valor, vanOk),
+            nf: a.nf ?? '', cnpjsCompra: a.cnpjs ?? null, ...vanDaAnterior(a, c.valor, vanOk),
           }
         }
         // parcela de compra feita antes do sistema: NF, CNPJ e categoria da planilha antiga
         const h = acharParcelaAnterior(c, d.antigas)
         if (h) {
           let fornecedor = s.fornecedor_id
-          if (h.cnpj) {
+          const varios = h.cnpj && h.cnpj.includes(',') ? h.cnpj : null
+          if (h.cnpj && !varios) {
             const f = d.fornecedores.find((x) => x.ativo && x.cnpj === h.cnpj)
             if (f) fornecedor = f.id
             else if (!fornecedor) {
@@ -171,7 +189,7 @@ export default function FaturaCartao() {
           const cat = acharCategoria(h.observacao, d.categorias)
           return {
             data: c.data, descricao: c.descricao, valor: c.valor, cd: c.cd, daParcela: true, fornecedor,
-            categoria: cat?.id ?? s.categoria_id, nf: h.nf ?? '', ...semVan,
+            categoria: cat?.id ?? s.categoria_id, nf: h.nf ?? '', cnpjsCompra: varios, ...semVan,
           }
         }
         return { data: c.data, descricao: c.descricao, valor: c.valor, cd: c.cd, fornecedor: s.fornecedor_id, categoria: s.categoria_id, nf: '', ...semVan, daParcela: false }
@@ -200,13 +218,20 @@ export default function FaturaCartao() {
 
   const mudar = (i: number, m: Partial<Linha>) => setLinhas((ls) => ls && ls.map((l, k) => (k === i ? { ...l, ...m } : l)))
 
+  /** Compra dividida vira uma linha por parte (fornecedor, NF, valor e categoria dela). */
+  function expandir(ls: Linha[]): Linha[] {
+    return ls.flatMap((l) => (l.partes && l.partes.length >= 2
+      ? l.partes.map((x) => ({ ...l, partes: undefined, cnpjsCompra: null, fornecedor: x.fornecedor, nf: x.nf, valor: x.valor ?? 0, categoria: x.categoria ?? l.categoria }))
+      : [l]))
+  }
+
   function paraContador(ls: Linha[]): LinhaContador[] {
-    return ls.map((l) => {
+    return expandir(ls).map((l) => {
       const f = l.fornecedor?.startsWith(NOVO) ? null : d.fornecedores.find((x) => x.id === l.fornecedor)
       const nomeNovo = l.fornecedor?.startsWith(NOVO) ? l.fornecedor.slice(NOVO.length) : null
       return {
         data: l.data, descricao: l.descricao, fornecedor: f?.nome ?? nomeNovo ?? '',
-        cnpj: f?.cnpj ?? (nomeNovo ? (cnpjs[nomeNovo] ?? '').replace(/\D/g, '') : ''), nf: l.nf.trim() || textoSemNf(f),
+        cnpj: l.cnpjsCompra ?? f?.cnpj ?? (nomeNovo ? (cnpjs[nomeNovo] ?? '').replace(/\D/g, '') : ''), nf: l.nf.trim() || textoSemNf(f),
         categoria: d.categorias.find((c) => c.id === l.categoria)?.nome ?? catsCriadas.find((c) => c.valor === l.categoria)?.rotulo ?? '',
         van: textoVan(l, d.vans), valor: l.valor, cd: l.cd,
       }
@@ -220,6 +245,8 @@ export default function FaturaCartao() {
     if (!vencimento) { setAviso('Diga o vencimento da fatura'); return }
     const semCat = linhas.findIndex((l) => !l.categoria)
     if (semCat >= 0) { setAviso(`Escolha a categoria de "${linhas[semCat].descricao}"`); return }
+    const partesRuim = linhas.find((l) => problemaPartes(l.partes, l.valor, l.van))
+    if (partesRuim) { setAviso(`${problemaPartes(partesRuim.partes, partesRuim.valor, partesRuim.van)}: "${partesRuim.descricao}"`); return }
     const vanRuim = linhas.find((l) => problemaVan(l, l.valor))
     if (vanRuim) { setAviso(`${problemaVan(vanRuim, vanRuim.valor)}: "${vanRuim.descricao}"`); return }
     const cnpjRuim = novos.find((n) => { const c = (cnpjs[n] ?? '').replace(/\D/g, ''); return c !== '' && c.length !== 11 && c.length !== 14 })
@@ -228,14 +255,14 @@ export default function FaturaCartao() {
     if (fornRuim) { setAviso(`CNPJ de ${d.fornecedores.find((f) => f.id === fornRuim[0])?.nome ?? 'fornecedor'}: 14 números (ou CPF com 11)`); return }
     if (totalFatura(linhas) <= 0) { setAviso('O total da fatura (D − C) precisa ser maior que zero'); return }
     if (jaExiste && !confirmar) { setAviso(`A fatura do ${nomeCartao(cartaoId)} de ${rotuloMes(mesIso)} já foi importada: marque a confirmação para importar de novo`); return }
-    const envio: LinhaEnvio[] = linhas.map((l) => {
+    const envio: LinhaEnvio[] = expandir(linhas).map((l) => {
       const novo = l.fornecedor?.startsWith(NOVO) ? l.fornecedor.slice(NOVO.length) : null
       return {
         data: l.data, descricao: l.descricao, valor: l.valor, cd: l.cd, categoria_id: l.categoria,
         fornecedor_id: novo ? null : l.fornecedor, fornecedor_nome: novo,
         fornecedor_cnpj: novo ? (cnpjs[novo] ?? '').replace(/\D/g, '') || null
           : l.fornecedor ? (cnpjForn[l.fornecedor] ?? '').replace(/\D/g, '') || null : null,
-        nf: l.nf.trim() || null, o_que_foi: l.oQueFoi?.trim() || null, ...vanParaEnvio(l),
+        nf: l.nf.trim() || null, o_que_foi: l.oQueFoi?.trim() || null, cnpjs: l.cnpjsCompra || null, ...vanParaEnvio(l),
       }
     })
     setSalvando(true)
@@ -258,7 +285,7 @@ export default function FaturaCartao() {
       baixarPlanilha(arquivoContador(mesFatura), [abaContador(compras.map((c) => {
         const f = d.fornecedores.find((x) => x.id === c.fornecedor_id)
         return {
-          data: c.data, descricao: c.descricao ?? '', fornecedor: f?.nome ?? '', cnpj: f?.cnpj ?? '', nf: c.nf ?? textoSemNf(f),
+          data: c.data, descricao: c.descricao ?? '', fornecedor: f?.nome ?? '', cnpj: c.cnpjs ?? f?.cnpj ?? '', nf: c.nf ?? textoSemNf(f),
           categoria: d.todasCategorias.find((x) => x.id === c.categoria_id)?.nome ?? '',
           van: c.divisao === 'todas' ? 'Todas' : c.rateio.length === 1 ? d.todasVans.find((v) => v.id === c.rateio[0].van_id)?.nome ?? ''
             : textoVan({ van: VAN_POR_VALOR, porVan: Object.fromEntries(c.rateio.map((r) => [r.van_id, Math.abs(r.valor)])) }, d.todasVans),
@@ -338,17 +365,21 @@ export default function FaturaCartao() {
                     <span className="ml-auto">{l.cd === 'C' ? '− ' : ''}{formatarReais(l.valor)} {l.cd}</span>
                   </div>
                   <div className="grid gap-2 sm:grid-cols-5">
-                    <ListaBusca rotulo="Fornecedor" opcoes={opFornecedor} valor={l.fornecedor}
-                      onChange={(v) => mudar(i, { fornecedor: v })} onCriar={(t) => mudar(i, { fornecedor: NOVO + t.trim().slice(0, 120) })} />
+                    {!l.partes && (
+                      <ListaBusca rotulo="Fornecedor" opcoes={opFornecedor} valor={l.fornecedor}
+                        onChange={(v) => mudar(i, { fornecedor: v })} onCriar={(t) => mudar(i, { fornecedor: NOVO + t.trim().slice(0, 120) })} />
+                    )}
                     <ListaBusca rotulo="Categoria" obrigatorio opcoes={opCategoria} valor={l.categoria} onChange={(v) => mudar(i, { categoria: v })}
                       onCriar={(t) => void criarCategoria(t, i)} />
                     <ListaBusca rotulo="Van" obrigatorio opcoes={opVan} valor={l.van}
                       onChange={(v) => mudar(i, { van: v, porVan: v === VAN_POR_VALOR ? l.porVan : {} })} />
-                    <label className="flex flex-col gap-1">
-                      <span className="font-semibold">NF</span>
-                      <input className="campo" maxLength={200} title="Mais de uma NF: separe por vírgula" value={l.nf} onChange={(e) => mudar(i, { nf: e.target.value })} />
-                    </label>
-                    {(() => {
+                    {!l.partes && (
+                      <label className="flex flex-col gap-1">
+                        <span className="font-semibold">NF</span>
+                        <input className="campo" maxLength={200} title="Mais de uma NF: separe por vírgula" value={l.nf} onChange={(e) => mudar(i, { nf: e.target.value })} />
+                      </label>
+                    )}
+                    {!l.partes && (() => {
                       // fornecedor já cadastrado sem CNPJ: dá para digitar aqui (vai para o cadastro dele)
                       const f = l.fornecedor && !l.fornecedor.startsWith(NOVO) ? d.fornecedores.find((x) => x.id === l.fornecedor) : null
                       if (!f || f.cnpj) return f?.cnpj ? <p className="text-sm self-end pb-3">CNPJ {f.cnpj}</p> : null
@@ -361,6 +392,45 @@ export default function FaturaCartao() {
                       )
                     })()}
                   </div>
+                  {l.partes ? (
+                    <div className="flex flex-col gap-2 p-2 bg-gray-50 rounded" role="group" aria-label="Fornecedores da compra">
+                      {l.partes.map((x, k) => {
+                        const muda = (m: Partial<Parte>) => mudar(i, { partes: l.partes!.map((y, j) => (j === k ? { ...y, ...m } : y)) })
+                        return (
+                          <div key={k} className="grid gap-2 sm:grid-cols-5 items-end" aria-label={`Parte ${k + 1}`}>
+                            <ListaBusca rotulo={`Fornecedor ${k + 1}`} obrigatorio opcoes={opFornecedor} valor={x.fornecedor}
+                              onChange={(v) => muda({ fornecedor: v })} onCriar={(t) => muda({ fornecedor: NOVO + t.trim().slice(0, 120) })} />
+                            <label className="flex flex-col gap-1">
+                              <span className="font-semibold">NF {k + 1}</span>
+                              <input className="campo" maxLength={200} value={x.nf} onChange={(e) => muda({ nf: e.target.value })} />
+                            </label>
+                            <CampoDinheiro rotulo={`Valor ${k + 1}`} valor={x.valor} onChange={(v) => muda({ valor: v })} />
+                            <ListaBusca rotulo={`Categoria ${k + 1}`} opcoes={opCategoria} valor={x.categoria ?? l.categoria}
+                              onChange={(v) => muda({ categoria: v })} onCriar={(t) => void criarCategoria(t, i)} />
+                            <Botao variante="secundario" aria-label={`Tirar parte ${k + 1}`} onClick={() => {
+                              const resto = l.partes!.filter((_, j) => j !== k)
+                              mudar(i, resto.length < 2
+                                ? { partes: undefined, fornecedor: resto[0]?.fornecedor ?? null, nf: resto[0]?.nf ?? '' }
+                                : { partes: resto })
+                            }}>Tirar</Botao>
+                          </div>
+                        )
+                      })}
+                      <div className="flex flex-wrap items-center gap-3">
+                        <Botao variante="secundario" onClick={() => mudar(i, { partes: [...l.partes!, { fornecedor: null, nf: '', valor: null, categoria: null }] })}>
+                          + outro fornecedor</Botao>
+                        {problemaPartes(l.partes, l.valor, l.van) && <span className="text-sm text-red-700">{problemaPartes(l.partes, l.valor, l.van)}</span>}
+                      </div>
+                    </div>
+                  ) : l.cd === 'D' && (
+                    <div className="flex flex-wrap items-center gap-3">
+                      {l.cnpjsCompra && <span className="text-sm">CNPJs da compra: {l.cnpjsCompra}</span>}
+                      <Botao variante="secundario" onClick={() => mudar(i, { partes: [
+                        { fornecedor: l.fornecedor, nf: l.nf, valor: l.valor, categoria: null },
+                        { fornecedor: null, nf: '', valor: null, categoria: null }] })}>
+                        Dividir entre fornecedores</Botao>
+                    </div>
+                  )}
                   <label className="flex flex-col gap-1">
                     <span className="font-semibold">O que foi <span className="font-normal text-sm">(opcional)</span></span>
                     <input className="campo" maxLength={120} placeholder="Ex.: óleo do gerador" value={l.oQueFoi ?? ''}

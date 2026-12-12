@@ -53,7 +53,7 @@ async function vanTodasNasQueFaltam() {
 /** Posto não tem categoria fixa (van ou gerador, Thábata 12/12): escolhe "Vans › Combustível" nas linhas de posto. */
 async function combustivelNosPostos() {
   for (const li of screen.getAllByRole('listitem').filter((x) => within(x).queryByText(/POSTO/))) {
-    await userEvent.click(within(li).getByLabelText(/Categoria/))
+    await userEvent.click(within(li).getByLabelText('Categoria'))
     await userEvent.click(within(li).getByRole('option', { name: 'Vans › Combustível' }))
   }
 }
@@ -159,5 +159,27 @@ describe('Fatura do cartão (U24)', () => {
     const linhas = m.importarFaturaCartao.mock.calls[0][2]
     expect(linhas.find((l) => l.descricao.startsWith('AUTO PECAS'))).toMatchObject({
       van_id: null, vans: [{ van_id: 'v1', valor: 120 }, { van_id: 'v2', valor: 60.5 }] })
+  })
+
+  it('compra dividida entre fornecedores: uma linha por fornecedor, com NF e valor, e a soma bate (Thábata 12/12)', async () => {
+    await subir()
+    const li = screen.getAllByRole('listitem').find((x) => within(x).queryByText('POSTO BOA VIAGEM'))!
+    await userEvent.click(within(li).getByRole('button', { name: 'Dividir entre fornecedores' }))
+    fireEvent.change(within(li).getByLabelText('Valor 1'), { target: { value: '150' } })
+    await userEvent.type(within(li).getByLabelText('NF 1'), '11')
+    await userEvent.click(within(li).getByRole('combobox', { name: 'Fornecedor 2' }))
+    await userEvent.type(within(li).getByRole('combobox', { name: 'Fornecedor 2' }), 'Vendedor Exemplo')
+    await userEvent.click(within(li).getByRole('option', { name: /Cadastrar/ }))
+    await userEvent.type(within(li).getByLabelText('NF 2'), '77')
+    fireEvent.change(within(li).getByLabelText('Valor 2'), { target: { value: '90' } })
+    expect(within(li).getByText(/precisam somar R\$ 250,00 \(faltam R\$ 10,00\)/)).toBeInTheDocument()
+    fireEvent.change(within(li).getByLabelText('Valor 2'), { target: { value: '100' } })
+    await vanTodasNasQueFaltam()
+    await combustivelNosPostos()
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar fatura' }))
+    const linhas = m.importarFaturaCartao.mock.calls[0][2]
+    expect(linhas).toHaveLength(8)
+    expect(linhas[0]).toMatchObject({ descricao: 'POSTO BOA VIAGEM', fornecedor_id: 'f1', nf: '11', valor: 150, categoria_id: 'c0' })
+    expect(linhas[1]).toMatchObject({ descricao: 'POSTO BOA VIAGEM', fornecedor_id: null, fornecedor_nome: 'Vendedor Exemplo', nf: '77', valor: 100, categoria_id: 'c0' })
   })
 })

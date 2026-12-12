@@ -183,7 +183,7 @@ export function lerFatura(grade: CelulaLida[][], mesFatura: string): CompraLida[
       return v ? v.slice(0, max) : undefined
     }
     const compra: CompraLida = { data, descricao: descricao.slice(0, 300), valor: Math.abs(bruto), cd }
-    const fornecedor = extra(cForn, 120), cnpj = extra(cCnpj, 30), nf = extra(cNf, 200), categoria = extra(cCat, 80)
+    const fornecedor = extra(cForn, 120), cnpj = extra(cCnpj, 300), nf = extra(cNf, 200), categoria = extra(cCat, 80)
     if (fornecedor) compra.fornecedor = fornecedor
     if (cnpj) compra.cnpj = cnpj
     if (nf) compra.nf = nf
@@ -310,6 +310,8 @@ export function abaContador(linhas: LinhaContador[]): Aba {
 
 export type ParcelaAnterior = {
   data: string; descricao: string; fornecedor_id: string | null; nf: string | null; categoria_id: string | null
+  /** valor da parcela (positivo) e CNPJs da compra com vários vendedores */
+  valor?: number; cnpjs?: string | null
   /** divisão da parcela anterior ("todas", "uma", "duas", "por_van") e o valor de cada van */
   divisao: string; rateio: { van_id: string; valor: number }[]
 }
@@ -435,6 +437,43 @@ export function acharParcelaAnterior<T extends { data: string; descricao: string
   return melhor?.a ?? null
 }
 
+// ---------------------------------------------------------------- vários fornecedores na mesma compra (Thábata 12/12)
+/** Parte de uma compra dividida entre fornecedores (Mercado Livre): cada uma com fornecedor, NF, valor e categoria. */
+export type Parte = { fornecedor: string | null; nf: string; valor: number | null; categoria: string | null }
+
+const centavos = (v: number) => Math.round(v * 100)
+
+/** O que falta para salvar as partes, ou null. */
+export function problemaPartes(partes: Parte[] | undefined, valor: number, van: string | null): string | null {
+  if (!partes || partes.length < 2) return null
+  if (van === VAN_POR_VALOR) return 'Com vários fornecedores, escolha uma van ou todas'
+  if (partes.some((x) => !x.fornecedor)) return 'Escolha o fornecedor de cada parte'
+  if (partes.some((x) => x.valor == null || x.valor <= 0)) return 'Diga o valor de cada parte'
+  const soma = partes.reduce((s, x) => s + centavos(x.valor ?? 0), 0)
+  if (soma !== centavos(valor)) {
+    const dif = (centavos(valor) - soma) / 100
+    return `As partes precisam somar ${formatarReais(valor)} (${dif > 0 ? 'faltam' : 'passou'} ${formatarReais(Math.abs(dif))})`
+  }
+  return null
+}
+
+/**
+ * Parcela seguinte de compra dividida (Thábata 12/12): as partes da parcela anterior (mesma data e descrição, várias
+ * linhas), com o mesmo fornecedor, NF e categoria; o valor segue a proporção da anterior (centavos na primeira).
+ */
+export function partesDaAnterior(compra: { data: string; descricao: string; valor: number }, anteriores: ParcelaAnterior[]): Parte[] | null {
+  const a = acharParcelaAnterior(compra, anteriores)
+  if (!a) return null
+  const irmas = anteriores.filter((x) => x.data === a.data && x.descricao === a.descricao)
+  if (irmas.length < 2 || irmas.some((x) => x.valor == null)) return null
+  const total = irmas.reduce((s, x) => s + centavos(Math.abs(x.valor!)), 0)
+  if (!total) return null
+  const alvo = centavos(compra.valor)
+  const vals = irmas.map((x) => Math.floor((centavos(Math.abs(x.valor!)) * alvo) / total))
+  vals[0] += alvo - vals.reduce((s, v) => s + v, 0)
+  return irmas.map((x, k) => ({ fornecedor: x.fornecedor_id, nf: x.nf ?? '', valor: vals[k] / 100, categoria: x.categoria_id }))
+}
+
 /** Descrição só com letras, sem a parcela e sem espaços ("PTD AUTO PECAS 02 DE 05 GUARULHOS" → "ptdautopecasguarulhos"). */
 export function chaveCompra(descricao: string): string {
   return normalizar(descricao).replace(/(?<!\d)\d{1,2}\s*(\/|de)\s*\d{1,2}(?!\d)/g, ' ').replace(/[^a-z]/g, '')
@@ -445,6 +484,20 @@ function mesmaLoja(a: string, b: string): boolean {
   if (a === b) return a.length > 0
   const [c, l] = a.length < b.length ? [a, b] : [b, a]
   return c.length >= 6 && l.startsWith(c)
+}
+
+/**
+ * "12.345.678/0001-90 - 98.765.432/0001-10, 1234567800019" → "12345678000190, 98765432000110, 01234567800019"
+ * (como o banco guarda; 13 dígitos = CNPJ sem o zero da frente, que o Excel tira). Número que não é CPF/CNPJ fica de fora.
+ */
+export function listaCnpjs(texto: string): string | null {
+  const out: string[] = []
+  for (const parte of texto.split(/\s*[,;\n]\s*|\s+e\s+|\s+-\s+|\s+\/\s+/)) {
+    let d = parte.replace(/\D/g, '')
+    if (d.length === 13) d = '0' + d
+    if ((d.length === 11 || d.length === 14) && !out.includes(d)) out.push(d)
+  }
+  return out.length ? out.join(', ') : null
 }
 
 export type LinhaHistorico = { data: string; descricao: string; cnpj: string | null; nf: string | null; observacao: string | null }
@@ -481,9 +534,9 @@ export function lerHistorico(abas: { nome: string; grade: CelulaLida[][] }[]): L
       const descricao = val(l[cDesc])
       const data = lerData(l[cData] ?? null, mesFatura)
       if (!descricao || !data || !lerParcela(descricao)) continue
-      const cnpj = cCnpj >= 0 ? (val(l[cCnpj]) ?? '').replace(/\D/g, '') : ''
+      // um ou mais CNPJs (compra com vários vendedores)
       const linha = {
-        data, descricao: descricao.slice(0, 300), cnpj: cnpj.length === 11 || cnpj.length === 14 ? cnpj : null,
+        data, descricao: descricao.slice(0, 300), cnpj: cCnpj >= 0 ? listaCnpjs(val(l[cCnpj]) ?? '') : null,
         nf: cNf >= 0 ? val(l[cNf])?.slice(0, 200) ?? null : null, observacao: cObs >= 0 ? val(l[cObs])?.slice(0, 200) ?? null : null,
       }
       if (linha.cnpj || linha.nf || linha.observacao) out.push(linha)

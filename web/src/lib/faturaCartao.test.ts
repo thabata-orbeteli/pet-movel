@@ -1,6 +1,6 @@
 import { amostraFatura } from '../test/amostraFatura'
 import { describe, expect, it } from 'vitest'
-import { abaContador, baseDescricao, lerData, lerFatura, lerParcela, lerValor, lerXlsx, sugerir, lojaVariavel, totalFatura,
+import { abaContador, baseDescricao, lerData, lerFatura, lerParcela, lerValor, lerXlsx, sugerir, lojaVariavel, partesDaAnterior, problemaPartes, totalFatura,
   acharParcelaAnterior, lerHistorico, vencimentoSugerido, lerVan, problemaVan, repartir, textoVan, vanDaAnterior, vanParaEnvio,
   VAN_POR_VALOR, VAN_TODAS } from './faturaCartao'
 
@@ -167,5 +167,23 @@ describe('van da linha (D-158)', () => {
     expect(vanParaEnvio({ van: VAN_TODAS, porVan: {} })).toEqual({ van_id: null })
     expect(vanParaEnvio({ van: 'v2', porVan: {} })).toEqual({ van_id: 'v2' })
     expect(repartir(1, { a: 1, b: 1, c: 1 })).toEqual({ a: 0.34, b: 0.33, c: 0.33 })
+  })
+
+  it('compra dividida entre fornecedores: as partes somam o total e a parcela seguinte vem dividida igual (Thábata 12/12)', () => {
+    const p = (fornecedor: string | null, valor: number | null) => ({ fornecedor, nf: '', valor, categoria: null })
+    expect(problemaPartes(undefined, 10, null)).toBeNull()
+    expect(problemaPartes([p('a', 6), p(null, 4)], 10, null)).toBe('Escolha o fornecedor de cada parte')
+    expect(problemaPartes([p('a', 6), p('b', null)], 10, null)).toBe('Diga o valor de cada parte')
+    expect(problemaPartes([p('a', 6), p('b', 3)], 10, null)).toBe('As partes precisam somar R$ 10,00 (faltam R$ 1,00)')
+    expect(problemaPartes([p('a', 6), p('b', 5)], 10, null)).toBe('As partes precisam somar R$ 10,00 (passou R$ 1,00)')
+    expect(problemaPartes([p('a', 6), p('b', 4)], 10, 'por_van')).toBe('Com vários fornecedores, escolha uma van ou todas')
+    expect(problemaPartes([p('a', 6.1), p('b', 3.9)], 10, null)).toBeNull()
+    const ant = [
+      { data: '2026-09-25', descricao: 'MERCADOLIVRE*MERCADOLIVRE 01 DE 05', fornecedor_id: 'v1', nf: '1', categoria_id: 'c1', divisao: 'todas', rateio: [], valor: 40 },
+      { data: '2026-09-25', descricao: 'MERCADOLIVRE*MERCADOLIVRE 01 DE 05', fornecedor_id: 'v2', nf: '2', categoria_id: 'c2', divisao: 'todas', rateio: [], valor: 20.93 },
+    ]
+    expect(partesDaAnterior({ data: '2026-09-25', descricao: 'MERCADOLIVRE*MERCADOLIVRE 02 DE 05', valor: 60.93 }, ant)).toEqual([
+      { fornecedor: 'v1', nf: '1', valor: 40, categoria: 'c1' }, { fornecedor: 'v2', nf: '2', valor: 20.93, categoria: 'c2' }])
+    expect(partesDaAnterior({ data: '2026-09-25', descricao: 'MERCADOLIVRE*MERCADOLIVRE 02 DE 05', valor: 60.93 }, ant.slice(0, 1))).toBeNull()
   })
 })
