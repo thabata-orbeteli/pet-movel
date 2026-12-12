@@ -221,7 +221,6 @@ export type CategoriaSug = { id: string; nome: string; rotulo?: string }
 export const PALAVRAS_CHAVE: [RegExp, string][] = [
   [/auto ?pecas|autopecas|pecas|parafus|pneu/, 'Vans › Peças e equipamentos'],
   [/mecanic|oficina|borrachar|retifica|funilar|auto ?eletric/, 'Vans › Manutenção'],
-  [/posto|combust|gasolina|diesel|etanol|ipiranga|shell|petrobras/, 'Vans › Combustível'],
   [/lava ?rapido|lavagem|lava jato/, 'Vans › Lavagem'],
   [/estacion|parking|zona azul|estapar|\bzul\b|pare ?azul|pedagio|sem parar|conectcar/, 'Vans › Estacionamento'],
   [/detran|multa/, 'Vans › Multas'],
@@ -240,9 +239,13 @@ export const PALAVRAS_CHAVE: [RegExp, string][] = [
 
 /**
  * Lojas que vendem de tudo (Thábata 12/12): a categoria nunca é sugerida, nem por compra igual, nem pelo fornecedor,
- * nem por palavra-chave; o Carlos classifica cada compra. Parcela seguinte continua herdando a da anterior.
+ * nem por palavra-chave; o Carlos classifica cada compra. Inclui postos (combustível da van ou do gerador). Parcela seguinte continua herdando a da anterior.
  */
-export const LOJA_VARIAVEL = /mercado ?livre|mercado ?pago|leroy|shopee|amazon|magalu|magazine luiza|americanas|aliexpress|shein|casas bahia|kabum|tok ?stok|carrefour|assai/
+export const LOJA_VARIAVEL = new RegExp(
+  'mercado ?livre|mercado ?pago|leroy|shopee|amazon|magalu|magazine luiza|americanas|aliexpress|shein|casas bahia|kabum|tok ?stok|carrefour|assai'
+  // posto: o combustível pode ser da van ou do gerador (Thábata 12/12)
+  + '|posto|combust|gasolina|diesel|etanol|ipiranga|shell|petrobras|br mania',
+)
 
 export function lojaVariavel(descricao: string): boolean {
   return LOJA_VARIAVEL.test(normalizar(descricao))

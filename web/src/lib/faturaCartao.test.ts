@@ -52,7 +52,7 @@ describe('fatura do cartão (U24)', () => {
     ]
     const hist = [{ descricao: 'LOJA DO TOSADOR 01 DE 03', fornecedor_id: null, categoria_id: 'prod' }]
     expect(sugerir('LOJA DO TOSADOR PARC 2/3', hist, forn, cats)).toEqual({ fornecedor_id: null, categoria_id: 'prod' })
-    expect(sugerir('POSTO BOA VIAGEM', hist, forn, cats)).toEqual({ fornecedor_id: 'f1', categoria_id: 'comb' })
+    expect(sugerir('POSTO BOA VIAGEM', hist, forn, cats)).toEqual({ fornecedor_id: 'f1', categoria_id: null })
     expect(sugerir('AUTO PECAS CENTRAL', hist, forn, cats)).toEqual({ fornecedor_id: null, categoria_id: 'mec' })
     expect(sugerir('INATIVO LTDA', hist, forn, cats)).toEqual({ fornecedor_id: null, categoria_id: null })
   })

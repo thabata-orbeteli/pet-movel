@@ -10,7 +10,7 @@ select plan(9);
 select set_eq(
   $$select rotulo from categoria_gasto where empresa_id = '00000000-0000-0000-0000-000000000001' and ativa$$,
   array['Impostos › DAS','Vans › Combustível','Vans › Manutenção','Vans › Peças e equipamentos','Vans › Lavagem',
-        'Vans › Estacionamento','Vans › Multas','Vans › IPVA e licenciamento','Gerador › Manutenção',
+        'Vans › Estacionamento','Vans › Multas','Vans › IPVA e licenciamento','Gerador › Combustível','Gerador › Manutenção',
         'Gerador › Peças e equipamentos','Aquecedor › Gás','Aquecedor › Manutenção','Aquecedor › Peças e equipamentos',
         'Equipamentos de banho e tosa › Compra','Equipamentos de banho e tosa › Manutenção de máquinas',
         'Equipamentos de banho e tosa › Manutenção de secador','Equipamentos de banho e tosa › Manutenção de soprador',

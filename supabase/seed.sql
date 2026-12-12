@@ -230,4 +230,8 @@ update public.fornecedor set sem_nf_texto = 'Relatório' where usa_recibo and se
 insert into public.categoria_gasto (empresa_id, grupo, nome, ordem, uso)
 values ('00000000-0000-0000-0000-000000000001', 'Sócios', 'Plano de saúde', 120, 'mes');
 
+-- Combustível do gerador (migration 0150 só alcança empresas que já existiam)
+insert into public.categoria_gasto (empresa_id, grupo, nome, ordem, uso)
+values ('00000000-0000-0000-0000-000000000001', 'Gerador', 'Combustível', 19, 'ambos');
+
 commit;

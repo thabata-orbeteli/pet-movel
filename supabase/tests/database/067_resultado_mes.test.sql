@@ -25,7 +25,7 @@ create temporary table _v as select
   (select id from especie where nome = 'Cão') as cao,
   (select id from servico where nome = 'Banho') as banho,
   (select id from categoria_gasto where empresa_id = '00000000-0000-0000-0000-000000000001' and nome = 'Contador') as contador,
-  (select id from categoria_gasto where empresa_id = '00000000-0000-0000-0000-000000000001' and nome = 'Combustível') as combustivel,
+  (select id from categoria_gasto where empresa_id = '00000000-0000-0000-0000-000000000001' and rotulo = 'Vans › Combustível') as combustivel,
   (select id from categoria_gasto where empresa_id = '00000000-0000-0000-0000-000000000001' and rotulo = 'Vans › Manutenção') as manutencao,
   (select id from categoria_gasto where empresa_id = '00000000-0000-0000-0000-000000000001' and codigo = 'das') as das,
   (select id from categoria_gasto where empresa_id = '00000000-0000-0000-0000-000000000001' and rotulo = 'Vans › Combustível') as gasolina;

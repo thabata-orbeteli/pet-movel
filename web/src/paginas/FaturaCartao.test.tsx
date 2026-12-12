@@ -50,12 +50,24 @@ async function vanTodasNasQueFaltam() {
   }
 }
 
+/** Posto não tem categoria fixa (van ou gerador, Thábata 12/12): escolhe "Vans › Combustível" nas linhas de posto. */
+async function combustivelNosPostos() {
+  for (const li of screen.getAllByRole('listitem').filter((x) => within(x).queryByText(/POSTO/))) {
+    await userEvent.click(within(li).getByLabelText(/Categoria/))
+    await userEvent.click(within(li).getByRole('option', { name: 'Vans › Combustível' }))
+  }
+}
+
 describe('Fatura do cartão (U24)', () => {
   it('lê a amostra, sugere fornecedor e categoria, mostra D − C e salva tudo de uma vez', async () => {
     await subir()
     expect(screen.getByText('Total D R$ 1.024,70 − Total C R$ 59,90 = R$ 964,80')).toBeInTheDocument()
     expect(screen.getByText('parcela 2/4')).toBeInTheDocument()
     // compra nova sem van não salva (Thábata 10/12: "nas novas deixar aberto pra eu dizer")
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar fatura' }))
+    // posto vem sem categoria: pode ser da van ou do gerador (Thábata 12/12)
+    expect(screen.getByRole('alert')).toHaveTextContent('Escolha a categoria de "POSTO BOA VIAGEM"')
+    await combustivelNosPostos()
     await userEvent.click(screen.getByRole('button', { name: 'Salvar fatura' }))
     expect(screen.getByRole('alert')).toHaveTextContent('Escolha a van: "POSTO BOA VIAGEM"')
     expect(m.importarFaturaCartao).not.toHaveBeenCalled()
@@ -77,6 +89,7 @@ describe('Fatura do cartão (U24)', () => {
     ])
     await subir()
     await vanTodasNasQueFaltam()
+    await combustivelNosPostos()
     await userEvent.click(screen.getByRole('button', { name: 'Salvar fatura' }))
     expect(screen.getByRole('alert')).toHaveTextContent('já foi importada')
     expect(m.importarFaturaCartao).not.toHaveBeenCalled()
@@ -107,6 +120,7 @@ describe('Fatura do cartão (U24)', () => {
     await subir()
     expect(screen.getByText('dados da parcela anterior')).toBeInTheDocument()
     await vanTodasNasQueFaltam()
+    await combustivelNosPostos()
     await userEvent.click(screen.getByRole('button', { name: 'Salvar fatura' }))
     const linhas = m.importarFaturaCartao.mock.calls[0][2]
     expect(linhas.find((l) => l.descricao.startsWith('AUTO PECAS'))).toMatchObject({ fornecedor_id: 'f1', nf: '777', categoria_id: 'c4', van_id: 'v1' })
@@ -117,6 +131,7 @@ describe('Fatura do cartão (U24)', () => {
     const campos = screen.getAllByLabelText('CNPJ')
     fireEvent.change(campos[0], { target: { value: '12.345.678/0001-99' } })
     await vanTodasNasQueFaltam()
+    await combustivelNosPostos()
     await userEvent.click(screen.getByRole('button', { name: 'Salvar fatura' }))
     const linhas = m.importarFaturaCartao.mock.calls[0][2]
     expect(linhas[0]).toMatchObject({ fornecedor_id: 'f1', fornecedor_cnpj: '12345678000199' })
@@ -133,6 +148,7 @@ describe('Fatura do cartão (U24)', () => {
     fireEvent.change(within(li).getByLabelText('Valor da Van 2'), { target: { value: '20' } })
     expect(within(li).getByText(/precisam somar R\$ 180,50 \(faltam R\$ 40,50\)/)).toBeInTheDocument()
     await vanTodasNasQueFaltam()
+    await combustivelNosPostos()
     await userEvent.click(screen.getByRole('button', { name: 'Salvar fatura' }))
     expect(screen.getByRole('alert')).toHaveTextContent('precisam somar')
     fireEvent.change(within(li).getByLabelText('Valor da Van 2'), { target: { value: '60,50' } })

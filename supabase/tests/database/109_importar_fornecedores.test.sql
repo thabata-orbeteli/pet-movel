@@ -26,7 +26,7 @@ set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000001","s
 select is(importar_fornecedores('[
   {"nome": "Oficina Exemplo", "cnpj": "12.345.678/0001-99", "categoria": "vans > manutenção"},
   {"nome": "LOJA EXEMPLO PECAS", "cnpj": "98.765.432/0001-10", "categoria": "Vans › Manutenção"},
-  {"nome": "Posto com outro nome", "cnpj": "11222333000144", "categoria": "Combustível"},
+  {"nome": "Posto com outro nome", "cnpj": "11222333000144", "categoria": "Vans › Combustível"},
   {"nome": "Posto Exemplo", "cnpj": "55666777000188"}
 ]'::jsonb), '{"novos": 1, "atualizados": 2, "iguais": 1}'::jsonb, 'um novo, dois completados, um igual');
 select is((select cnpj from fornecedor where nome = 'Oficina Exemplo'), '12345678000199', 'novo com CNPJ');
