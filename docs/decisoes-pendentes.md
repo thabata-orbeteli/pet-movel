@@ -4,7 +4,7 @@ Cada decisão tomada sem você vem para cá. Nível **A** (estrutural ou bloquea
 
 Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. A próxima sessão aplica.
 
-Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-162.
+Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-163.
 
 ## Nível A
 
@@ -25,6 +25,14 @@ Arquivos: supabase/migrations/20261209000121_contas_a_pagar.sql
 Situação: aprovada (Thábata 09/12: ainda não há despesa real lançada, então não muda nada)
 
 ## Nível B
+
+## D-163 · B · 2026-12-12 · U32 Contas bancárias da empresa
+Dúvida: detalhes não ditos do cadastro de contas.
+Escolhi: cada empresa começa com a conta "Conta da empresa" (banco Caixa, agência e conta em branco para o Carlos completar); o cadastro fica no fim da tela Extrato do banco ("Contas bancárias", abre ao tocar); a escolha da conta só aparece com mais de uma (vem a primeira ativa); a planilha do contador sai por conta ("Extratos 2026 Inter.xlsx" quando há mais de uma); o cartão escolhe a conta numa lista ao lado dele em Fatura do cartão › Cartões (o que já existia ficou na conta inicial; "Sem conta" é possível). Importar ou apagar sem dizer a conta, com mais de uma ativa, é recusado.
+Alternativa: tela própria de contas; mostrar todas as contas juntas no extrato.
+Se estiver errado: só tela e textos (baixo).
+Arquivos: supabase/migrations/20261212000144_contas_bancarias.sql, web/src/componentes/ContasBancarias.tsx, web/src/paginas/ExtratoBanco.tsx, web/src/componentes/CartoesEmpresa.tsx
+Situação: aguardando Thábata
 
 ## D-162 · B · 2026-12-12 · Categorias em grupos e texto no lugar da NF
 Dúvida: a Thábata aprovou (12/12) a lista em grupos, com categorias que não repetem o nome do grupo. Faltava decidir como guardar o grupo, o que fazer com as categorias antigas e como criar categoria na hora.

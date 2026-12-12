@@ -214,6 +214,14 @@ insert into public.cartao (empresa_id, nome, dia_vencimento, created_at)
 select '00000000-0000-0000-0000-000000000001', 'Cartão da empresa', 15, '2026-11-01'
 where not exists (select 1 from public.cartao where empresa_id = '00000000-0000-0000-0000-000000000001');
 
+-- Conta bancária da empresa (U32: cada empresa começa com uma; o Carlos completa agência e conta e cadastra outras)
+insert into public.conta_bancaria (empresa_id, nome, banco, created_at)
+select '00000000-0000-0000-0000-000000000001', 'Conta da empresa', 'Caixa', '2026-11-01'
+where not exists (select 1 from public.conta_bancaria where empresa_id = '00000000-0000-0000-0000-000000000001');
+update public.cartao set conta_id = (select id from public.conta_bancaria
+                                     where empresa_id = '00000000-0000-0000-0000-000000000001' order by created_at limit 1)
+where empresa_id = '00000000-0000-0000-0000-000000000001' and conta_id is null;
+
 -- Categorias em grupos (0143, D-162): a lista acima vira a de grupos, como nas empresas que já existiam
 select priv.categorias_grupos('00000000-0000-0000-0000-000000000001');
 update public.fornecedor set sem_nf_texto = 'Relatório' where usa_recibo and sem_nf_texto is null;

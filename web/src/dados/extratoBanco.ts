@@ -23,8 +23,8 @@ export type MesExtrato = { mes: string; linhas: number; pendentes: number }
 
 const num = (x: unknown) => (x == null ? null : Number(x))
 
-export async function extratoMes(mes: string): Promise<ExtratoMes> {
-  const r = ok<ExtratoMes>(await banco().rpc('extrato_mes', { p_mes: mes }))
+export async function extratoMes(mes: string, conta: string | null): Promise<ExtratoMes> {
+  const r = ok<ExtratoMes>(await banco().rpc('extrato_mes', { p_mes: mes, p_conta: conta }))
   return {
     ...r,
     linhas: r.linhas.map((l) => ({
@@ -39,12 +39,12 @@ export async function extratoMes(mes: string): Promise<ExtratoMes> {
   }
 }
 
-export async function extratoMeses(ano: number): Promise<MesExtrato[]> {
-  return ok<MesExtrato[]>(await banco().rpc('extrato_meses', { p_ano: ano }))
+export async function extratoMeses(ano: number, conta: string | null): Promise<MesExtrato[]> {
+  return ok<MesExtrato[]>(await banco().rpc('extrato_meses', { p_ano: ano, p_conta: conta }))
 }
 
-export async function importarExtrato(linhas: LinhaLida[]): Promise<{ novas: number; repetidas: number; ligadas: number; meses: string[] }> {
-  return ok(await banco().rpc('importar_extrato', { p_linhas: linhas }))
+export async function importarExtrato(linhas: LinhaLida[], conta: string | null): Promise<{ novas: number; repetidas: number; ligadas: number; meses: string[] }> {
+  return ok(await banco().rpc('importar_extrato', { p_linhas: linhas, p_conta: conta }))
 }
 
 export async function classificarExtrato(linha: string, tipo: TipoLinha): Promise<void> {
@@ -62,6 +62,25 @@ export async function nfExtrato(linha: string, nf: string, justificativa: string
   }))
 }
 
-export async function apagarExtratoMes(mes: string): Promise<number> {
-  return ok<number>(await banco().rpc('apagar_extrato_mes', { p_mes: mes }))
+export async function apagarExtratoMes(mes: string, conta: string | null): Promise<number> {
+  return ok<number>(await banco().rpc('apagar_extrato_mes', { p_mes: mes, p_conta: conta }))
+}
+
+/** Conta bancária da empresa (U32): o extrato sobe para uma conta; cada cartão pode ser ligado a uma. */
+export type ContaBancaria = { id: string; nome: string; banco: string | null; agencia: string | null; conta: string | null; ativa: boolean }
+
+export async function listarContasBancarias(): Promise<ContaBancaria[]> {
+  return ok<ContaBancaria[]>(await banco().from('conta_bancaria').select('id, nome, banco, agencia, conta, ativa').order('created_at'))
+}
+
+/** Cria (id nulo) ou edita uma conta. */
+export async function salvarContaBancaria(c: Omit<ContaBancaria, 'id'> & { id: string | null }): Promise<string> {
+  return ok<string>(await banco().rpc('salvar_conta_bancaria', {
+    p_id: c.id, p_nome: c.nome, p_banco: c.banco, p_agencia: c.agencia, p_conta: c.conta, p_ativa: c.ativa,
+  }))
+}
+
+/** Liga o cartão a uma conta (nula = sem conta). */
+export async function contaDoCartao(cartao: string, conta: string | null): Promise<void> {
+  ok(await banco().rpc('conta_do_cartao', { p_cartao: cartao, p_conta: conta }))
 }

@@ -5,8 +5,9 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import Botao from '../componentes/Botao'
 import { useCarregar } from '../componentes/Carregavel'
+import ContasBancarias from '../componentes/ContasBancarias'
 import {
-  apagarExtratoMes, classificarExtrato, extratoMes, extratoMeses, importarExtrato, ligarExtrato, nfExtrato,
+  apagarExtratoMes, classificarExtrato, extratoMes, extratoMeses, importarExtrato, ligarExtrato, listarContasBancarias, nfExtrato,
   type ExtratoMes, type ItemSistema,
 } from '../dados/extratoBanco'
 import {
@@ -29,8 +30,16 @@ export default function ExtratoBanco() {
   const [mes, setMes] = useState(somarMeses(inicioMes(hojeSP()), -1).slice(0, 7))
   const mesIso = `${mes}-01`
   const ano = Number(mes.slice(0, 4))
+  // conta bancária (U32): vem escolhida a primeira ativa; a escolha só aparece com mais de uma
+  const contasC = useCarregar(listarContasBancarias)
+  const contas = contasC.dados ?? []
+  const [contaEsc, setContaEsc] = useState<string | null>(null)
+  const conta = contaEsc ?? contas.find((c) => c.ativa)?.id ?? null
+  const nomeConta = contas.find((c) => c.id === conta)?.nome ?? ''
   const { dados, erro, recarregar } = useCarregar(
-    () => Promise.all([extratoMes(mesIso), extratoMeses(ano)]).then(([m, meses]) => ({ m, meses })), mesIso)
+    () => (conta
+      ? Promise.all([extratoMes(mesIso, conta), extratoMeses(ano, conta)]).then(([m, meses]) => ({ m, meses }))
+      : new Promise<never>(() => {})), `${mesIso}|${conta}`)
   const [filtro, setFiltro] = useState<Filtro>('todas')
   const [aviso, setAviso] = useState<string | null>(null)
   const [resultado, setResultado] = useState<string | null>(null)
@@ -45,7 +54,7 @@ export default function ExtratoBanco() {
     try {
       const r = lerExtratoAbas(lerAbas(new Uint8Array(await arquivo.arrayBuffer())))
       if (!r.linhas.length) throw new Error(r.ignoradas[0]?.motivo ?? 'O arquivo não tem nenhum movimento')
-      const res = await importarExtrato(r.linhas)
+      const res = await importarExtrato(r.linhas, conta)
       const meses = res.meses.map((m) => rotuloMes(m)).join(', ')
       setResultado(`${res.novas} linhas novas (${meses || 'nenhum mês'}), ${res.repetidas} já estavam no sistema, ` +
         `${res.ligadas} ligadas sozinhas ao que já estava lançado.` +
@@ -63,11 +72,11 @@ export default function ExtratoBanco() {
   async function baixarAno() {
     setAviso(null)
     try {
-      const meses = await extratoMeses(ano)
+      const meses = await extratoMeses(ano, conta)
       if (!meses.length) { setAviso(`Nenhum extrato de ${ano} no sistema`); return }
       const abas = []
-      for (const m of meses) abas.push(abaExtrato(m.mes, (await extratoMes(m.mes)).linhas))
-      baixarPlanilha(`Extratos ${ano}.xlsx`, abas)
+      for (const m of meses) abas.push(abaExtrato(m.mes, (await extratoMes(m.mes, conta)).linhas))
+      baixarPlanilha(contas.length > 1 ? `Extratos ${ano} ${nomeConta}.xlsx` : `Extratos ${ano}.xlsx`, abas)
     } catch (e) {
       setAviso((e as Error).message)
     }
@@ -75,7 +84,7 @@ export default function ExtratoBanco() {
 
   async function confirmarApagar() {
     try {
-      await apagarExtratoMes(mesIso)
+      await apagarExtratoMes(mesIso, conta)
       setApagar(false); recarregar()
     } catch (e) {
       setAviso((e as Error).message)
@@ -100,14 +109,25 @@ export default function ExtratoBanco() {
         no pagamento dos prestadores e na fatura do cartão é ligado sozinho e traz a NF.</p>
       {aviso && <p role="alert" className="text-red-700 font-semibold">{aviso}</p>}
 
+      {contasC.erro && <p role="alert" className="text-red-700 font-semibold">{contasC.erro}</p>}
+      {contasC.dados && !conta && <p role="alert" className="p-3 bg-aviso rounded">Cadastre a conta bancária da empresa (abaixo) para subir o extrato.</p>}
+
       <section aria-label="Mês e arquivo" className="flex flex-wrap items-end gap-3">
+        {contas.length > 1 && (
+          <label className="flex flex-col gap-1">
+            <span className="font-semibold">Conta</span>
+            <select className="campo" value={conta ?? ''} onChange={(e) => setContaEsc(e.target.value)}>
+              {contas.map((c) => <option key={c.id} value={c.id}>{c.nome}{c.ativa ? '' : ' (desativada)'}</option>)}
+            </select>
+          </label>
+        )}
         <label className="flex flex-col gap-1">
           <span className="font-semibold">Mês</span>
           <input type="month" className="campo" value={mes} onChange={(e) => e.target.value && setMes(e.target.value)} />
         </label>
         <label className="flex flex-col gap-1">
           <span className="font-semibold">Subir extrato (.xlsx)</span>
-          <input type="file" accept=".xlsx" className="campo" disabled={enviando}
+          <input type="file" accept=".xlsx" className="campo" disabled={enviando || !conta}
             onChange={(e) => { void subir(e.target.files?.[0]); e.target.value = '' }} />
         </label>
         <Botao variante="secundario" onClick={() => void baixarAno()}>Baixar Extratos {ano}.xlsx (contador)</Botao>
@@ -123,7 +143,7 @@ export default function ExtratoBanco() {
         </p>
       )}
 
-      {!dados && (erro ? <p role="alert" className="text-red-700 font-semibold">{erro}</p> : <p>Carregando…</p>)}
+      {!dados && conta && (erro ? <p role="alert" className="text-red-700 font-semibold">{erro}</p> : <p>Carregando…</p>)}
       {d && !linhas.length && <p>Nenhum extrato de {rotuloMes(mesIso)} no sistema.</p>}
       {d && linhas.length > 0 && (
         <>
@@ -161,7 +181,7 @@ export default function ExtratoBanco() {
           </ul>
 
           <section aria-label="Apagar extrato do mês" className="flex flex-wrap items-center gap-2 pt-4">
-            {!apagar && <Botao variante="secundario" onClick={() => setApagar(true)}>Apagar o extrato de {rotuloMes(mesIso)}</Botao>}
+            {!apagar && <Botao variante="secundario" onClick={() => setApagar(true)}>Apagar o extrato de {rotuloMes(mesIso)}{contas.length > 1 ? ` (${nomeConta})` : ''}</Botao>}
             {apagar && (<>
               <span className="font-semibold">Apagar as {linhas.length} linhas e as ligações delas? (quem é quem continua salvo)</span>
               <Botao onClick={() => void confirmarApagar()}>Apagar</Botao>
@@ -170,6 +190,8 @@ export default function ExtratoBanco() {
           </section>
         </>
       )}
+
+      {contasC.dados && <ContasBancarias contas={contas} aoSalvar={contasC.recarregar} />}
     </main>
   )
 }

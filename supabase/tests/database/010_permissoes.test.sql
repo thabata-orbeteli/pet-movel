@@ -21,7 +21,7 @@ insert into teste.lista values
   ('van_nao_le', 'prestador_comissao'), ('van_nao_le', 'disponibilidade'), ('van_nao_le', 'tabela_preco'),
   ('van_nao_le', 'preco_servico'), ('van_nao_le', 'preco_raca'), ('van_nao_le', 'preco_cliente'),
   ('van_nao_le', 'mes_financeiro'), ('van_nao_le', 'meta_mes'), ('van_nao_le', 'fatura_ajuste'), ('van_nao_le', 'multa_van'),
-  ('van_nao_le', 'fornecedor'), ('van_nao_le', 'conta_fixa'), ('van_nao_le', 'fatura_cartao'), ('van_nao_le', 'retirada_config'), ('van_nao_le', 'retirada_mes'), ('van_nao_le', 'saldo_conta'), ('van_nao_le', 'cartao'), ('van_nao_le', 'parcela_historico'), ('van_nao_le', 'extrato_linha'), ('van_nao_le', 'extrato_regra'), ('van_nao_le', 'extrato_vinculo'),
+  ('van_nao_le', 'fornecedor'), ('van_nao_le', 'conta_fixa'), ('van_nao_le', 'fatura_cartao'), ('van_nao_le', 'retirada_config'), ('van_nao_le', 'retirada_mes'), ('van_nao_le', 'saldo_conta'), ('van_nao_le', 'cartao'), ('van_nao_le', 'parcela_historico'), ('van_nao_le', 'extrato_linha'), ('van_nao_le', 'extrato_regra'), ('van_nao_le', 'extrato_vinculo'), ('van_nao_le', 'conta_bancaria'),
   ('van_nao_le', 'mes_financeiro_van'), ('van_nao_le', 'log_alteracao'),
   ('van_le', 'atendimento'), ('van_le', 'atendimento_item'), ('van_le', 'escala'),
   ('van_nao_le', 'recorrencia'), ('van_nao_le', 'recorrencia_item'), ('van_nao_le', 'pedido_encaixe'),
@@ -216,8 +216,9 @@ insert into lancamento_rateio (empresa_id, lancamento_id, van_id, valor)
 select empresa_id, 'df000000-0000-0000-0000-000000000001', id, 90 from van
 where empresa_id = '00000000-0000-0000-0000-000000000001' and nome = 'Van 1';
 -- Extrato do banco (U28): só o admin vê
-insert into extrato_linha (id, empresa_id, mes, data_lancamento, data_movimento, historico, valor, chave, tipo)
-values ('e7000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000001', '2026-12-01', '2026-12-02', '2026-12-02', 'DEB PIX CHAVE', -90, 'x', 'fornecedor');
+insert into extrato_linha (id, empresa_id, conta_id, mes, data_lancamento, data_movimento, historico, valor, chave, tipo)
+select 'e7000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000001', c.id, '2026-12-01', '2026-12-02', '2026-12-02', 'DEB PIX CHAVE', -90, 'x', 'fornecedor'
+from conta_bancaria c where c.empresa_id = '00000000-0000-0000-0000-000000000001' limit 1;
 insert into extrato_vinculo (empresa_id, linha_id, lancamento_id, valor)
 values ('00000000-0000-0000-0000-000000000001', 'e7000000-0000-0000-0000-000000000001', 'df000000-0000-0000-0000-000000000001', 90);
 insert into extrato_regra (empresa_id, pessoa, tipo) values ('00000000-0000-0000-0000-000000000001', '|X', 'cliente');

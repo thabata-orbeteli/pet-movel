@@ -16,11 +16,11 @@ export type FaturaCartao = {
   cartao_id: string | null
 }
 
-export type Cartao = { id: string; nome: string; final: string | null; dia_vencimento: number; ativo: boolean }
+export type Cartao = { id: string; nome: string; final: string | null; dia_vencimento: number; ativo: boolean; conta_id?: string | null }
 
 /** Cartões da empresa (vários; cada um com o dia do vencimento). */
 export async function listarCartoes(): Promise<Cartao[]> {
-  return ok<Cartao[]>(await banco().from('cartao').select('id, nome, final, dia_vencimento, ativo').order('nome'))
+  return ok<Cartao[]>(await banco().from('cartao').select('id, nome, final, dia_vencimento, ativo, conta_id').order('nome'))
 }
 
 /** Cria (id nulo) ou edita um cartão. */

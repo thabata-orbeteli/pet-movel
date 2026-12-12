@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import Botao from './Botao'
+import { useCarregar } from './Carregavel'
+import { contaDoCartao, listarContasBancarias } from '../dados/extratoBanco'
 import { salvarCartao, type Cartao } from '../dados/faturaCartao'
 
 type Form = { id: string | null; nome: string; final: string; dia: string; ativo: boolean }
@@ -10,6 +12,18 @@ export default function CartoesEmpresa({ cartoes, aoSalvar }: { cartoes: Cartao[
   const [form, setForm] = useState<Form | null>(null)
   const [erro, setErro] = useState<string | null>(null)
   const [salvando, setSalvando] = useState(false)
+  // cada cartão pode ser ligado a uma conta bancária da empresa (U32)
+  const contas = useCarregar(() => listarContasBancarias().catch(() => [])).dados ?? []
+
+  const ligarConta = async (cartao: string, conta: string) => {
+    setErro(null)
+    try {
+      await contaDoCartao(cartao, conta || null)
+      aoSalvar()
+    } catch (e) {
+      setErro((e as Error).message)
+    }
+  }
 
   const salvar = async () => {
     if (!form) return
@@ -42,6 +56,13 @@ export default function CartoesEmpresa({ cartoes, aoSalvar }: { cartoes: Cartao[
             {c.final && <span className="text-sm">final {c.final}</span>}
             <span className="text-sm">vence dia {c.dia_vencimento}</span>
             {!c.ativo && <span className="text-sm text-suave">desativado</span>}
+            {contas.length > 0 && (
+              <select className="campo" aria-label={`Conta do ${c.nome}`} value={c.conta_id ?? ''}
+                onChange={(e) => void ligarConta(c.id, e.target.value)}>
+                <option value="">Sem conta</option>
+                {contas.map((k) => <option key={k.id} value={k.id}>{k.nome}</option>)}
+              </select>
+            )}
             <Botao variante="secundario" onClick={() => { setErro(null); setForm({ id: c.id, nome: c.nome, final: c.final ?? '', dia: String(c.dia_vencimento), ativo: c.ativo }) }}>
               Editar
             </Botao>

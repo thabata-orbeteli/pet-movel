@@ -32,6 +32,7 @@ beforeEach(() => {
     ],
     resumo: { entradas: 400, saidas: 1300, clientes: 400, dinheiro_vans: 120, pendentes: 1 },
   })
+  m.listarContasBancarias.mockResolvedValue([{ id: 'cb1', nome: 'Conta da empresa', banco: 'Caixa', agencia: null, conta: null, ativa: true }])
   m.ligarExtrato.mockResolvedValue()
   m.nfExtrato.mockResolvedValue(1)
   m.classificarExtrato.mockResolvedValue()
@@ -42,7 +43,7 @@ describe('Extrato do banco (U28)', () => {
   it('abre no mês passado com o valor da NF de serviços, a conferência e as pendências de outros meses', async () => {
     render(<MemoryRouter><ExtratoBanco /></MemoryRouter>)
     expect(await screen.findByText(/Valor da NF de serviços: R\$ 520,00/)).toBeInTheDocument()
-    expect(m.extratoMes).toHaveBeenCalledWith('2026-11-01')
+    expect(m.extratoMes).toHaveBeenCalledWith('2026-11-01', 'cb1')
     expect(screen.getByText(/NF pendente em outros meses/)).toHaveTextContent('(2)')
     expect(screen.getByRole('region', { name: 'Conferência' })).toHaveTextContent('No sistema e não no banco: 2')
     expect(screen.getByText(/Vai para o contador como “Pró-Labore”/)).toBeInTheDocument()
@@ -67,5 +68,20 @@ describe('Extrato do banco (U28)', () => {
     await u.type(within(l).getByLabelText('NF'), '14')
     await u.click(within(l).getByRole('button', { name: 'Salvar NF' }))
     expect(m.nfExtrato).toHaveBeenCalledWith('l1', '14', '', false)
+  })
+})
+
+describe('Extrato do banco com duas contas (U32)', () => {
+  it('escolhe a conta: o extrato e a importação são da conta escolhida', async () => {
+    m.listarContasBancarias.mockResolvedValue([
+      { id: 'cb1', nome: 'Caixa', banco: 'Caixa', agencia: null, conta: null, ativa: true },
+      { id: 'cb2', nome: 'Inter', banco: 'Banco Inter', agencia: '0001', conta: '123', ativa: true },
+    ])
+    render(<MemoryRouter><ExtratoBanco /></MemoryRouter>)
+    const sel = await screen.findByLabelText('Conta')
+    expect(m.extratoMes).toHaveBeenCalledWith('2026-11-01', 'cb1')
+    await userEvent.setup({ advanceTimers: () => undefined }).selectOptions(sel, 'cb2')
+    expect(m.extratoMes).toHaveBeenLastCalledWith('2026-11-01', 'cb2')
+    expect(m.extratoMeses).toHaveBeenLastCalledWith(2026, 'cb2')
   })
 })
