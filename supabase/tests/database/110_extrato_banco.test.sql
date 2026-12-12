@@ -6,7 +6,7 @@ set client_min_messages = warning;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(24);
+select plan(25);
 
 insert into auth.users (id, email) values
   ('a0000000-0000-0000-0000-000000000001', 'admin@teste.local'),
@@ -91,6 +91,8 @@ select throws_ok($$select ligar_extrato((select id from extrato_linha where docu
 select is(nf_extrato((select id from extrato_linha where documento = '101000'), '14', null, true), 2,
           'NF do prestador vai para os outros Pix dele no mês');
 
+select is(nf_extrato((select id from extrato_linha where documento = '202611'), '055383 A, 055384 B, 055385 C, 055386 A, 055387 B, 055388 C, 055389', null), 1,
+          'várias NFs na mesma linha (mais de 60 letras)');
 create temporary table _m as select extrato_mes('2026-11-01') as r;
 select is((select x ->> 'nf_efetiva' from _m, jsonb_array_elements(r -> 'linhas') x where x ->> 'documento' = '051058'),
           '555 A', 'NF vem da despesa ligada');

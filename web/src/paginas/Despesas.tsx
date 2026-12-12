@@ -153,7 +153,7 @@ function NovoLancamento({ mes, d, aoSalvar, aoVoltar }: {
             onChange={(v) => setPg({ ...pg, forma: v as FormaPagamento | null })} />
           <label className="flex flex-col gap-1">
             <span className="font-semibold">Número da NF (opcional)</span>
-            <input className="campo" value={pg.nf} maxLength={60} onChange={(e) => setPg({ ...pg, nf: e.target.value })} />
+            <input className="campo" value={pg.nf} maxLength={200} title="Mais de uma NF: separe por vírgula" onChange={(e) => setPg({ ...pg, nf: e.target.value })} />
           </label>
         </div>
       )}

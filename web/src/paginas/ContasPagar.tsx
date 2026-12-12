@@ -74,7 +74,7 @@ function Pagar({ c, varia, aoPagar, aoVoltar }: { c: Conta; varia: boolean; aoPa
       {!c.fatura && (
         <label className="flex flex-col gap-1">
           <span className="font-semibold">Número da NF (opcional)</span>
-          <input className="campo" value={nf} maxLength={60} onChange={(e) => setNf(e.target.value)} />
+          <input className="campo" value={nf} maxLength={200} title="Mais de uma NF: separe por vírgula" onChange={(e) => setNf(e.target.value)} />
         </label>
       )}
       {erro && <p role="alert" className="text-red-700 font-semibold">{erro}</p>}

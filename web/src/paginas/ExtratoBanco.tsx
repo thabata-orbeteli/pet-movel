@@ -233,7 +233,7 @@ function LinhaBanco({ l, aberta, itens, aoAbrir, aoMudar, aoErro }: PropsLinha) 
         {saida && (<>
           <label className="flex flex-col gap-1">
             <span className="text-sm font-semibold">NF</span>
-            <input className="campo w-36" maxLength={60} value={nf} placeholder={l.nf_efetiva ?? ''} onChange={(e) => setNf(e.target.value)} />
+            <input className="campo w-36" maxLength={200} title="Mais de uma NF: separe por vírgula" value={nf} placeholder={l.nf_efetiva ?? ''} onChange={(e) => setNf(e.target.value)} />
           </label>
           <label className="flex flex-col gap-1 grow">
             <span className="text-sm font-semibold">Sem NF: justificativa</span>

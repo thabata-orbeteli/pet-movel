@@ -182,7 +182,7 @@ export function lerFatura(grade: CelulaLida[][], mesFatura: string): CompraLida[
       return v ? v.slice(0, max) : undefined
     }
     const compra: CompraLida = { data, descricao: descricao.slice(0, 300), valor: Math.abs(bruto), cd }
-    const fornecedor = extra(cForn, 120), cnpj = extra(cCnpj, 30), nf = extra(cNf, 60), categoria = extra(cCat, 80)
+    const fornecedor = extra(cForn, 120), cnpj = extra(cCnpj, 30), nf = extra(cNf, 200), categoria = extra(cCat, 80)
     if (fornecedor) compra.fornecedor = fornecedor
     if (cnpj) compra.cnpj = cnpj
     if (nf) compra.nf = nf
@@ -461,7 +461,7 @@ export function lerHistorico(abas: { nome: string; grade: CelulaLida[][] }[]): L
       const cnpj = cCnpj >= 0 ? (val(l[cCnpj]) ?? '').replace(/\D/g, '') : ''
       const linha = {
         data, descricao: descricao.slice(0, 300), cnpj: cnpj.length === 11 || cnpj.length === 14 ? cnpj : null,
-        nf: cNf >= 0 ? val(l[cNf])?.slice(0, 60) ?? null : null, observacao: cObs >= 0 ? val(l[cObs])?.slice(0, 200) ?? null : null,
+        nf: cNf >= 0 ? val(l[cNf])?.slice(0, 200) ?? null : null, observacao: cObs >= 0 ? val(l[cObs])?.slice(0, 200) ?? null : null,
       }
       if (linha.cnpj || linha.nf || linha.observacao) out.push(linha)
     }

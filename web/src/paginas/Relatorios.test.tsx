@@ -200,7 +200,9 @@ describe('tela Relatórios (T77)', () => {
     const u = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
     abrir()
     await screen.findByRole('table', { name: 'Prestadores' })
-    expect(screen.getAllByRole('button', { name: /^Baixar planilha/ })).toHaveLength(9)
+    // "Pagamentos para o contador" carrega sozinho: esperar por ele (senão a contagem depende de quem chega antes)
+    await screen.findByRole('button', { name: 'Baixar planilha: Relatório Pagamentos para o contador' })
+    expect(screen.getAllByRole('button', { name: /^Baixar planilha/ })).toHaveLength(10)
     await u.click(screen.getByRole('button', { name: 'Baixar planilha: Relatório Prestadores' }))
     const [arquivo, abas] = vi.mocked(planilha.baixarPlanilha).mock.calls[0]
     expect(arquivo).toBe('Relatório Prestadores dezembro de 2026.xlsx')

@@ -327,7 +327,7 @@ export default function FaturaCartao() {
                       onChange={(v) => mudar(i, { van: v, porVan: v === VAN_POR_VALOR ? l.porVan : {} })} />
                     <label className="flex flex-col gap-1">
                       <span className="font-semibold">NF</span>
-                      <input className="campo" maxLength={60} value={l.nf} onChange={(e) => mudar(i, { nf: e.target.value })} />
+                      <input className="campo" maxLength={200} title="Mais de uma NF: separe por vírgula" value={l.nf} onChange={(e) => mudar(i, { nf: e.target.value })} />
                     </label>
                     {(() => {
                       // fornecedor já cadastrado sem CNPJ: dá para digitar aqui (vai para o cadastro dele)

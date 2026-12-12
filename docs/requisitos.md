@@ -260,6 +260,7 @@ Substituir a planilha de agenda, o papel do caixa, o Pet Control e as planilhas 
   - **Valor da NF de serviços:** Pix e depósitos de clientes no banco + dinheiro recebido nas vans no mês (sem Pix do sócio e de prestadores, que o Carlos marca com o tipo certo).
   - **Planilha do contador:** "Extratos AAAA.xlsx", uma aba por mês (MM.AA) no formato da Caixa com a coluna NF (a NF, senão a justificativa, senão o tipo: Pró-Labore, Retirada Sócio, Empréstimo, Estorno, Planilha Cartões, Imposto, Banco).
   - Apagar o extrato do mês (arquivo errado) apaga as linhas e as ligações; as regras ficam.
+  - **Várias NFs (Thábata 11/12):** uma compra (cartão, despesa) ou uma linha do extrato pode ter mais de uma NF: o campo NF aceita várias separadas por vírgula, até 200 letras. Ligar o Pix do prestador à despesa da pilha não muda nada no fechamento: a semana do prestador continua sem a pilha e a pilha continua como despesa; só a NF da linha do banco é a do prestador.
   - D-160 aprovada pela Thábata (10/12). **Mais de uma conta bancária** (Thábata 10/12, pensando em vender o sistema para outras empresas): a conciliação é por conta bancária da empresa (banco, agência, conta); o extrato sobe para uma conta escolhida; hoje só existe uma (U32).
   - Para depois: dar baixa sozinho nas faturas dos clientes pelo Pix do extrato.
 
