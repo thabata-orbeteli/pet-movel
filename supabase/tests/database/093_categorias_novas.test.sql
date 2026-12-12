@@ -19,7 +19,7 @@ select set_eq(
         'Equipe › Alimentação','Equipe › Uniformes','Equipe › Férias','Transporte › Pessoas',
         'Transporte › Envio de equipamentos','Administrativo › Sistemas e telefone','Administrativo › Contador',
         'Administrativo › Material de escritório','Impostos › Outros impostos','Financeiro › Tarifas',
-        'Financeiro › Financiamento e juros','Outros › Diversos'],
+        'Financeiro › Financiamento e juros','Outros › Diversos','Sócios › Plano de saúde'],
   'lista nova de categorias do mês no seed');
 
 -- Empresa com a lista antiga (antes da 0143): renomeia (mesmo id), junta (o que estava na antiga passa para a nova)

@@ -226,4 +226,8 @@ where empresa_id = '00000000-0000-0000-0000-000000000001' and conta_id is null;
 select priv.categorias_grupos('00000000-0000-0000-0000-000000000001');
 update public.fornecedor set sem_nf_texto = 'Relatório' where usa_recibo and sem_nf_texto is null;
 
+-- Categoria do plano de saúde dos sócios (migration 0148 só alcança empresas que já existiam)
+insert into public.categoria_gasto (empresa_id, grupo, nome, ordem, uso)
+values ('00000000-0000-0000-0000-000000000001', 'Sócios', 'Plano de saúde', 120, 'mes');
+
 commit;
