@@ -65,6 +65,7 @@ Substituir a planilha de agenda, o papel do caixa, o Pet Control e as planilhas 
 - Uma pessoa pode ter vários papéis, e um papel pode ter várias pessoas. Em cada papel (inclusive leva e busca), um contato é o **principal**. A van vê só o **nome e o "quem é"** dos contatos de leva e busca (o principal primeiro), **sem telefone**: as vans não têm WhatsApp e o contato com o cliente é sempre pelo Carlos.
 - **Importação de contatos:** o Carlos exporta a agenda do celular (.vcf ou .csv do Google Contatos); um script casa os nomes com clientes e pets e preenche o WhatsApp. O que não casar com certeza vai para uma lista de conferência.
 - **Pet:** nome, espécie, raça, sexo, porte (P, M, G), pelagem, nascimento e observações para a equipe. O porte vem da raça e pode ser mudado; ao trocar a raça, a tela sugere o porte novo.
+- **Nota fiscal do cliente (Thábata 12/12, U35):** no cadastro, "Emitir NF: sim/não" (padrão não). Com sim, pede o tomador: CPF ou CNPJ (validado pelos dígitos; o tipo, pessoa física ou jurídica, sai do número) e o nome para a nota (vem o nome do cliente; para PJ, a razão social). O endereço é o do cadastro. Só administrador vê e edita; a equipe da van não lê. Por enquanto serve só para o cálculo das notas do mês (Financeiro → Extrato do banco); a emissão automática fica para a próxima fase (custo de integração; a empresa é do Simples e já tem certificado digital).
 - **Ficha do cliente:** mostra os preços próprios do cliente e de cada pet, o histórico e o registro de quem alterou o quê.
 
 ## Agenda e recorrência
@@ -258,6 +259,7 @@ Substituir a planilha de agenda, o papel do caixa, o Pet Control e as planilhas 
   - **NF da linha:** a digitada; senão a dos lançamentos ligados ("Recibo" para fornecedor que manda recibo). Pix do prestador (com semana ou vale ligado) não usa a NF da compra junto: a NF é a dele, inteira. A NF do prestador pode ir para os outros Pix dele no mês de uma vez. Sem NF: justificativa. Fornecedor, prestador e outra saída sem NF e sem justificativa ficam pendentes; a tela mostra os meses com pendência (dá para completar a NF meses depois).
   - **Conferência:** no banco e não no sistema (saída sem ligação), no sistema e não no banco (lançado e pago no mês sem linha do banco) e valor diferente do lançado.
   - **Valor da NF de serviços:** Pix e depósitos de clientes no banco + dinheiro recebido nas vans no mês (sem Pix do sócio e de prestadores, que o Carlos marca com o tipo certo).
+  - **Notas do mês (Thábata 12/12, U35):** logo abaixo do valor da NF, a divisão em notas: uma nota por cliente com "Emitir NF" (nome para a nota, CPF/CNPJ e valor = pagamentos desse cliente registrados no sistema com data no mês) e **uma nota sem tomador** com o restante (valor da NF − soma das notas individuais), que vai só para a prefeitura recolher o imposto. Cliente marcado sem pagamento no mês não aparece. Se as notas individuais passarem do valor da NF, aviso em vermelho (pagamento lançado no sistema sem a linha no banco). Copiar a lista e baixar .xlsx (Nota, Tomador, CPF/CNPJ, Valor). Não emite nada.
   - **Planilha do contador:** "Extratos AAAA.xlsx", uma aba por mês (MM.AA) no formato da Caixa com a coluna NF (a NF, senão a justificativa, senão o tipo: Pró-Labore, Retirada Sócio, Empréstimo, Estorno, Planilha Cartões, Imposto, Banco).
   - Apagar o extrato do mês (arquivo errado) apaga as linhas e as ligações; as regras ficam.
   - **Várias NFs (Thábata 11/12):** uma compra (cartão, despesa) ou uma linha do extrato pode ter mais de uma NF: o campo NF aceita várias separadas por vírgula, até 200 letras. Ligar o Pix do prestador à despesa da pilha não muda nada no fechamento: a semana do prestador continua sem a pilha e a pilha continua como despesa; só a NF da linha do banco é a do prestador.
@@ -377,7 +379,7 @@ Todas as tabelas levam `empresa_id`, preenchido sozinho a partir do usuário log
 | usuario | login, perfil (administrador ou van), van |
 | feriado | data, nome, abrangência (nacional, estadual, municipal), cidade |
 | condominio | nome, CEP, rua, número, bairro, cidade |
-| cliente | condomínio, torre/apto, CEP e endereço (casa), restrições, recado, forma de cobrança |
+| cliente | condomínio, torre/apto, CEP e endereço (casa), restrições, recado, forma de cobrança, emitir NF, CPF/CNPJ e nome para a nota |
 | contato | cliente, nome, WhatsApp, "quem é", papéis (paga, agenda, leva e busca), principal por papel |
 | especie / raca | nome; raça com espécie e porte-padrão |
 | pet | cliente, nome, espécie, raça, sexo, porte, pelagem, nascimento, observações (sem "G por padrão": a equipe marca o G na finalização e o Carlos inclui depois pelo "Corrigir serviços"; Thábata 04/12, D-115.1) |
@@ -459,7 +461,7 @@ Referência visual em `docs/telas/`.
 
 ## Depois do sistema atual
 
-- **Próxima fase:** nota fiscal por cliente; lembretes automáticos pela API do WhatsApp; cobrança de falta e cancelamento; Pix com confirmação automática; pacote mensal para o contador; portal do cliente; aniversariantes.
+- **Próxima fase:** emissão automática da nota fiscal por cliente e da nota sem tomador (o cadastro e o cálculo já existem, U35); lembretes automáticos pela API do WhatsApp; cobrança de falta e cancelamento; Pix com confirmação automática; pacote mensal para o contador; portal do cliente; aniversariantes.
 - **Futuro:** sugestão de encaixe por proximidade (CEP) e otimização de rota; duração estimada por serviço e porte; agendamento pelo cliente; produto para outros pet móveis.
 
 ## Riscos
