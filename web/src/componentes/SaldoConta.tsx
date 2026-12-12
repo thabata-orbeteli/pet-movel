@@ -5,8 +5,11 @@ import { definirSaldoConta } from '../dados/giro'
 import { rotuloMes } from '../lib/fechamento'
 import { formatarReais } from '../lib/formatos'
 
-/** Campo do saldo da conta no último dia do mês (U30). Usado no Fechamento e no cartão do giro. */
-export default function SaldoConta({ mes, saldo, aoSalvar }: { mes: string; saldo: number | null; aoSalvar?: () => void }) {
+/** Campo do saldo da conta no último dia do mês (U30). Usado no Fechamento e no cartão do giro. Com o extrato do banco
+ * importado até o último dia, o saldo vem dele e não se digita (U31). */
+export default function SaldoConta({ mes, saldo, extrato, aoSalvar }: {
+  mes: string; saldo: number | null; extrato?: { saldo: number; data: string } | null; aoSalvar?: () => void
+}) {
   const [valor, setValor] = useState<number | null>(saldo)
   const [visto, setVisto] = useState(saldo)
   const [msg, setMsg] = useState<string | null>(null)
@@ -28,6 +31,14 @@ export default function SaldoConta({ mes, saldo, aoSalvar }: { mes: string; sald
     } finally {
       setSalvando(false)
     }
+  }
+
+  if (extrato) {
+    return (
+      <p className="font-semibold">
+        Saldo da conta: {formatarReais(Number(extrato.saldo))} · saldo do extrato de {extrato.data.slice(8, 10)}/{extrato.data.slice(5, 7)}
+      </p>
+    )
   }
 
   return (

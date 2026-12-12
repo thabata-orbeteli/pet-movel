@@ -4,7 +4,7 @@ Cada decisão tomada sem você vem para cá. Nível **A** (estrutural ou bloquea
 
 Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. A próxima sessão aplica.
 
-Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-163.
+Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-164.
 
 ## Nível A
 
@@ -25,6 +25,14 @@ Arquivos: supabase/migrations/20261209000121_contas_a_pagar.sql
 Situação: aprovada (Thábata 09/12: ainda não há despesa real lançada, então não muda nada)
 
 ## Nível B
+
+## D-164 · B · 2026-12-12 · U31 Saldo do giro pelo extrato
+Dúvida: qual linha dá o saldo e quando o extrato "cobre" o dia.
+Escolhi: o Saldo da última linha com **data de lançamento** até o dia (o Saldo da Caixa anda na ordem do lançamento, então é o saldo real do banco naquele dia). O extrato vale quando cada conta (as ativas e as que têm linha no mês) tem ao menos uma linha lançada no mês do dia, até o dia, e essa última linha tem Saldo; senão o giro usa o saldo digitado. Com extrato, a tela mostra "saldo do extrato de DD/MM" no lugar do campo (no Fechamento e no cartão do giro); no giro do dia o campo continua e só vale sem extrato. O saldo digitado não é apagado.
+Alternativa: pela data do movimento; exigir uma linha depois do dia para ter certeza de que o extrato chegou até ele.
+Se estiver errado: só a função priv.saldo_extrato (baixo).
+Arquivos: supabase/migrations/20261212000145_saldo_pelo_extrato.sql, web/src/componentes/SaldoConta.tsx, web/src/componentes/GiroNoDia.tsx
+Situação: aguardando Thábata
 
 ## D-163 · B · 2026-12-12 · U32 Contas bancárias da empresa
 Dúvida: detalhes não ditos do cadastro de contas.

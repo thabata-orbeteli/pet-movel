@@ -13,6 +13,8 @@ export interface FotoGiro {
   a_pagar: { contas: number; cartao: number; prestadores: number; multas: number; credito_clientes: number; reservas: number; total: number }
   /** nulo enquanto não há saldo digitado */
   giro: number | null
+  /** com o extrato do banco importado até o dia, o saldo vem dele (U31): data = último lançamento usado */
+  saldo_extrato?: { saldo: number; data: string } | null
 }
 
 export interface GiroEmpresa {

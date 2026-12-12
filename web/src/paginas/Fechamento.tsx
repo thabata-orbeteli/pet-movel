@@ -32,7 +32,7 @@ function SaldoDoMes({ mes }: { mes: string }) {
     <section aria-label="Saldo da conta" className="rounded-xl border border-borda bg-white p-3 flex flex-col gap-2">
       <p className="font-bold">Saldo da conta no fim do mês (para o giro da empresa)</p>
       {erro && <p className="text-erro">{erro}</p>}
-      {g && <SaldoConta mes={mes} saldo={g.atual.saldo_conta} aoSalvar={recarregar} />}
+      {g && <SaldoConta mes={mes} saldo={g.atual.saldo_conta} extrato={g.atual.saldo_extrato} aoSalvar={recarregar} />}
       {g && (
         <Link className="underline text-sm" to={`/admin/relatorios?mes=${mes.slice(0, 7)}&aba=previsao`}>Ver o giro na aba Previsão</Link>
       )}

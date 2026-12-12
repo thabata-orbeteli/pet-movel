@@ -39,7 +39,7 @@ export default function GiroNoDia() {
           <input type="date" className="campo" value={data} max={hojeSP()} onChange={(e) => { setData(e.target.value); setG(null) }} />
         </label>
         <div className="w-56">
-          <CampoDinheiro rotulo="Saldo da conta nesse dia" valor={saldo} onChange={(v) => { setSaldo(v); setG(null) }} aceitaNegativo />
+          <CampoDinheiro rotulo="Saldo da conta nesse dia (sem extrato importado)" valor={saldo} onChange={(v) => { setSaldo(v); setG(null) }} aceitaNegativo />
         </div>
         <Botao onClick={() => void calcular()} disabled={ocupado || !data}>Calcular</Botao>
       </div>
@@ -50,7 +50,7 @@ export default function GiroNoDia() {
             <caption className="text-left font-semibold pb-1">Giro no fim do dia {dia(g.data)}</caption>
             <tbody>
               {([
-                ['', 'Saldo da conta', g.saldo_conta],
+                ['', g.saldo_extrato ? `Saldo da conta (saldo do extrato de ${dia(g.saldo_extrato.data).slice(0, 5)})` : 'Saldo da conta', g.saldo_conta],
                 ['+', 'Dinheiro no caixa das vans', g.caixa_vans],
                 ['+', 'A receber dos clientes', g.a_receber],
                 ['−', 'Contas não pagas', p.contas],

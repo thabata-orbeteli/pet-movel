@@ -4,7 +4,7 @@ set client_min_messages = warning;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(17);
+select plan(23);
 
 insert into auth.users (id, email) values
   ('a0000000-0000-0000-0000-000000000001', 'admin@teste.local'),
@@ -126,6 +126,27 @@ select is((select r -> 'a_pagar' from _d),
           '{"contas": 150, "cartao": 300, "prestadores": 0, "multas": 50, "credito_clientes": 160, "reservas": 170, "total": 830}'::jsonb,
           'no dia 20/12: Bia e Caio com crédito (o estorno foi depois), multa de 30/11 já paga, reserva já usada');
 select is((select (r ->> 'giro')::numeric from _d), 280.00, 'giro no dia = 1000 + 40 + 70 − 830');
+
+-- U31 · saldo pelo extrato do banco: com o extrato do mês importado, o saldo vem da coluna Saldo da última linha
+-- (pela data de lançamento) até o dia; com duas contas, soma; conta sem extrato ou com Saldo vazio cai no digitado
+select importar_extrato($j$[
+  {"data_lancamento":"2026-12-05","data_movimento":"2026-12-05","historico":"CRED PIX CHAVE","documento":"1","valor":10,"saldo":700,"cpf_cnpj":null,"nome":"A"},
+  {"data_lancamento":"2026-12-18","data_movimento":"2026-12-18","historico":"CRED PIX CHAVE","documento":"2","valor":20,"saldo":1200,"cpf_cnpj":null,"nome":"B"},
+  {"data_lancamento":"2026-12-22","data_movimento":"2026-12-22","historico":"CRED PIX CHAVE","documento":"3","valor":30,"saldo":1500,"cpf_cnpj":null,"nome":"C"}
+]$j$::jsonb);
+select is((select (r ->> 'giro')::numeric || ' ' || (r -> 'saldo_extrato' ->> 'data') from (select giro_no_dia('2026-12-20', null, '2026-12-31') as r) x),
+          '480.00 2026-12-18', 'giro no dia 20/12 pelo extrato: saldo de 18/12 (1200) + 40 + 70 − 830');
+select is((select (r -> 'atual' ->> 'saldo_conta')::numeric || ' ' || (r -> 'atual' ->> 'giro')::numeric from (select giro_empresa('2026-12-01') as r) x),
+          '1500.00 1050.00', 'fim do mês pelo extrato: a última linha (1500) no lugar do digitado (1000)');
+select is((select giro_empresa('2026-11-01') -> 'atual' ->> 'saldo_extrato'), null, 'mês sem extrato: vale o digitado');
+select salvar_conta_bancaria(null, 'Inter', null, null, null);
+select is((select (giro_empresa('2026-12-01') -> 'atual' ->> 'saldo_conta')::numeric), 1000.00, 'segunda conta sem extrato: cai no digitado');
+select importar_extrato('[{"data_lancamento":"2026-12-10","data_movimento":"2026-12-10","historico":"CRED PIX","documento":"9","valor":300,"saldo":300,"cpf_cnpj":null,"nome":"D"}]'::jsonb,
+                        (select id from conta_bancaria where nome = 'Inter'));
+select is((select (giro_empresa('2026-12-01') -> 'atual' ->> 'saldo_conta')::numeric), 1800.00, 'duas contas com extrato: soma 1500 + 300');
+select importar_extrato('[{"data_lancamento":"2026-12-28","data_movimento":"2026-12-28","historico":"DEB PIX","documento":"10","valor":-5,"saldo":null,"cpf_cnpj":null,"nome":"E"}]'::jsonb,
+                        (select id from conta_bancaria where nome = 'Inter'));
+select is((select (giro_empresa('2026-12-01') -> 'atual' ->> 'saldo_conta')::numeric), 1000.00, 'coluna Saldo vazia: cai no digitado');
 
 select throws_ok($$select giro_no_dia('2026-12-21', 1, '2026-12-20')$$, '22023', 'Escolha hoje ou um dia que já passou', 'dia futuro: recusa');
 select throws_ok($$select definir_saldo_conta((date_trunc('month', now() at time zone 'America/Sao_Paulo') + interval '1 month')::date, 1)$$,

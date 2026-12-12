@@ -46,6 +46,13 @@ describe('giro da empresa (U30)', () => {
     expect(screen.getByText(/3 atendimentos finalizados/)).toBeInTheDocument()
   })
 
+  it('com o extrato importado mostra o saldo do extrato e não pede para digitar (U31)', async () => {
+    d.carregarGiro.mockResolvedValue(giro({ atual: foto('2026-12-01', 1500, 1110, { saldo_extrato: { saldo: 1500, data: '2026-12-30' } }) }))
+    abrir()
+    expect(await screen.findByText(/saldo do extrato de 30\/12/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /gravar saldo|corrigir saldo/i })).toBeNull()
+  })
+
   it('grava o saldo (negativo também) e recarrega', async () => {
     d.carregarGiro.mockResolvedValue(giro({ atual: foto('2026-12-01', null, null), variacao: null }))
     d.definirSaldoConta.mockResolvedValue(giro())

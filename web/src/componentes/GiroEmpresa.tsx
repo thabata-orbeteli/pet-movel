@@ -44,7 +44,7 @@ export default function GiroEmpresa({ mes }: { mes: string }) {
           </dl>
           <p className="text-lg">{frase(g)}</p>
 
-          <SaldoConta mes={mes} saldo={a.saldo_conta} aoSalvar={recarregar} />
+          <SaldoConta mes={mes} saldo={a.saldo_conta} extrato={a.saldo_extrato} aoSalvar={recarregar} />
 
           {a.atendimentos_sem_fatura > 0 && (
             <p role="note" className="rounded-lg bg-aviso p-3 font-semibold">
