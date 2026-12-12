@@ -239,6 +239,16 @@ export const PALAVRAS_CHAVE: [RegExp, string][] = [
 ]
 
 /**
+ * Lojas que vendem de tudo (Thábata 12/12): a categoria nunca é sugerida, nem por compra igual, nem pelo fornecedor,
+ * nem por palavra-chave; o Carlos classifica cada compra. Parcela seguinte continua herdando a da anterior.
+ */
+export const LOJA_VARIAVEL = /mercado ?livre|mercado ?pago|leroy|shopee|amazon|magalu|magazine luiza|americanas|aliexpress|shein|casas bahia|kabum|tok ?stok|carrefour|assai/
+
+export function lojaVariavel(descricao: string): boolean {
+  return LOJA_VARIAVEL.test(normalizar(descricao))
+}
+
+/**
  * Sugestão de fornecedor e categoria: 1º a última compra com a mesma descrição (sem parcela); depois o fornecedor
  * cujo nome aparece na descrição; a categoria vem da compra igual, do fornecedor, da última compra do mesmo
  * fornecedor e, por fim, das palavras-chave. `historico` = mais recente primeiro.
@@ -271,6 +281,7 @@ export function sugerir(descricao: string, historico: Historico[], fornecedores:
     const nome = PALAVRAS_CHAVE.find(([re]) => re.test(base))?.[1]
     categoria = nome ? acharCategoria(nome, categorias)?.id ?? null : null
   }
+  if (lojaVariavel(descricao)) categoria = null
   return { fornecedor_id: fornecedor, categoria_id: categoria }
 }
 

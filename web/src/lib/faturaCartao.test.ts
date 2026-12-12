@@ -1,6 +1,6 @@
 import { amostraFatura } from '../test/amostraFatura'
 import { describe, expect, it } from 'vitest'
-import { abaContador, baseDescricao, lerData, lerFatura, lerParcela, lerValor, lerXlsx, sugerir, totalFatura,
+import { abaContador, baseDescricao, lerData, lerFatura, lerParcela, lerValor, lerXlsx, sugerir, lojaVariavel, totalFatura,
   acharParcelaAnterior, lerHistorico, vencimentoSugerido, lerVan, problemaVan, repartir, textoVan, vanDaAnterior, vanParaEnvio,
   VAN_POR_VALOR, VAN_TODAS } from './faturaCartao'
 
@@ -55,6 +55,17 @@ describe('fatura do cartão (U24)', () => {
     expect(sugerir('POSTO BOA VIAGEM', hist, forn, cats)).toEqual({ fornecedor_id: 'f1', categoria_id: 'comb' })
     expect(sugerir('AUTO PECAS CENTRAL', hist, forn, cats)).toEqual({ fornecedor_id: null, categoria_id: 'mec' })
     expect(sugerir('INATIVO LTDA', hist, forn, cats)).toEqual({ fornecedor_id: null, categoria_id: null })
+  })
+
+  it('loja que vende de tudo (Mercado Livre, Leroy) fica sem categoria, mesmo com compra igual ou fornecedor com categoria', () => {
+    const cats = [{ id: 'lacos', nome: 'Insumos › Laços, bandanas, gravatas e adesivos' }, { id: 'div', nome: 'Outros › Diversos' }]
+    const forn = [{ id: 'lm', nome: 'Leroy Merlin', categoria_id: 'div', ativo: true }]
+    const hist = [{ descricao: 'MERCADOLIVRE*MERCADOLIVRE', fornecedor_id: null, categoria_id: 'lacos' }]
+    expect(sugerir('MERCADOLIVRE*MERCADOLIVRE', hist, forn, cats)).toEqual({ fornecedor_id: null, categoria_id: null })
+    expect(sugerir('MERCADOLIVRE*DOGGLACOS', hist, forn, cats)).toEqual({ fornecedor_id: null, categoria_id: null })
+    expect(sugerir('LEROY MERLIN', hist, forn, cats)).toEqual({ fornecedor_id: 'lm', categoria_id: null })
+    expect(lojaVariavel('Mercado Pago*John')).toBe(true)
+    expect(lojaVariavel('MERCADOCAR SANTO ANDRE')).toBe(false)
   })
 
   it('planilha do contador: colunas pedidas e total D − C no fim', () => {
