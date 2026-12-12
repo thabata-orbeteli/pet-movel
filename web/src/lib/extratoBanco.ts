@@ -159,7 +159,14 @@ export type LinhaExtrato = {
   o_que_foi?: string | null
   /** para onde foi: categoria e "o que foi" do que está ligado (a fatura do cartão aberta nas compras) */
   para_onde?: ParaOnde[]
+  /** linha de saque ("SAQUE…"): ganha destinos (U37) */
+  saque?: boolean
+  /** destinos do saque além das ligações: caixa de uma van, compra ou outro */
+  destinos?: DestinoSaque[]
 }
+export type TipoDestino = 'caixa_van' | 'compra' | 'outro'
+export type DestinoSaque = { tipo: TipoDestino; valor: number; van_id?: string | null; van?: string | null; texto?: string | null }
+export const ROTULO_DESTINO: Record<TipoDestino, string> = { caixa_van: 'Caixa da van', compra: 'Compra', outro: 'Outro' }
 export type ParaOnde = { categoria: string | null; o_que_foi: string | null; valor: number }
 
 /** "Vans › Combustível · Gasolina R$ 100,00 + ..." (o maior primeiro, como vem do banco). */
@@ -192,8 +199,15 @@ export function abaExtrato(mes: string, linhas: LinhaExtrato[]): Aba {
 }
 
 /** Soma do que está ligado a uma linha e a diferença para o valor do banco (saída: valor negativo). */
-export function diferenca(l: Pick<LinhaExtrato, 'valor' | 'vinculos'>): number {
-  if (!l.vinculos.length) return 0
-  const soma = l.vinculos.reduce((s, v) => s + Number(v.valor), 0)
+export function diferenca(l: Pick<LinhaExtrato, 'valor' | 'vinculos' | 'saque' | 'destinos'>): number {
+  const destinos = l.destinos ?? []
+  // saque (U37): sem destino nenhum também é diferença (o valor todo), para aparecer na conferência
+  if (!l.vinculos.length && !destinos.length && !l.saque) return 0
+  const soma = l.vinculos.reduce((s, v) => s + Number(v.valor), 0) + destinos.reduce((s, d) => s + Number(d.valor), 0)
   return Math.round((-l.valor - soma) * 100) / 100
+}
+
+/** "Caixa da van · Van 1 R$ 300,00 + Outro · troco R$ 200,00" */
+export function textoDestinos(lista: DestinoSaque[] | undefined, reais: (v: number) => string): string {
+  return (lista ?? []).map((d) => [ROTULO_DESTINO[d.tipo], d.van, d.texto].filter(Boolean).join(' · ') + ` ${reais(d.valor)}`).join(' + ')
 }

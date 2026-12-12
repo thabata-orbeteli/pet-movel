@@ -4,9 +4,17 @@ Cada decisão tomada sem você vem para cá. Nível **A** (estrutural ou bloquea
 
 Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. A próxima sessão aplica.
 
-Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-166.
+Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-168.
 
 ## Nível A
+
+## D-167 · A · 2026-12-12 · U37 Saque com destino
+Dúvida: o destino "dinheiro para o caixa de uma van" deve lançar uma entrada no caixa da van, e o destino "compra" deve virar despesa?
+Escolhi: os destinos só registram para onde foi o dinheiro (tipo, van ou texto, valor) e entram na conferência do extrato; não lançam nada no caixa da van nem criam despesa. Pagamento de fornecedor ou prestador continua sendo a ligação ao lançamento de sempre e conta na soma do saque. Saque sem destino aparece na conferência com a diferença do valor todo.
+Alternativa: lançar a entrada no caixa da van (mexe na conferência do caixa da equipe) e criar a despesa da compra.
+Se estiver errado: médio (função nova que, ao salvar, cria o movimento do caixa ou a despesa; os destinos já guardados servem de base).
+Arquivos: supabase/migrations/20261212000153_saque_destino.sql, web/src/paginas/ExtratoBanco.tsx
+Situação: aguardando Thábata
 
 ## D-145 · A · 2026-12-09 · U24 Fatura do cartão (dinheiro)
 Dúvida: como a fatura vira conta a pagar sem contar a despesa duas vezes, e o que fazer com o estorno e com correções.
@@ -25,6 +33,14 @@ Arquivos: supabase/migrations/20261209000121_contas_a_pagar.sql
 Situação: aprovada (Thábata 09/12: ainda não há despesa real lançada, então não muda nada)
 
 ## Nível B
+
+## D-168 · B · 2026-12-12 · U37 Saque com destino: NF e o que é saque
+Dúvida: como reconhecer a linha de saque e se ela fica "sem NF".
+Escolhi: é saque a saída cujo histórico começa com "SAQUE". O tipo e a NF da linha não mudaram: se o tipo for "outra saída" sem NF, continua pedindo justificativa (ex.: "dinheiro para o caixa"). A soma dos destinos não precisa bater para salvar (dá para salvar aos poucos); a diferença aparece na conferência.
+Alternativa: dispensar a NF quando os destinos cobrem o saque.
+Se estiver errado: barato (regra em priv.extrato_pendente).
+Arquivos: supabase/migrations/20261212000153_saque_destino.sql
+Situação: aguardando Thábata
 
 ## D-164 · B · 2026-12-12 · U31 Saldo do giro pelo extrato
 Dúvida: qual linha dá o saldo e quando o extrato "cobre" o dia.

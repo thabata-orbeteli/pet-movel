@@ -1,5 +1,5 @@
 import { mensagemErro } from '../lib/erros'
-import type { LinhaExtrato, LinhaLida, TipoLinha, Vinculo } from '../lib/extratoBanco'
+import type { DestinoSaque, LinhaExtrato, LinhaLida, TipoLinha, Vinculo } from '../lib/extratoBanco'
 import { supabase } from '../lib/supabase'
 
 function banco() {
@@ -30,6 +30,7 @@ export async function extratoMes(mes: string, conta: string | null): Promise<Ext
     linhas: r.linhas.map((l) => ({
       ...l, valor: Number(l.valor), saldo: num(l.saldo),
       vinculos: l.vinculos.map((v) => ({ ...v, valor: Number(v.valor) })),
+      destinos: (l.destinos ?? []).map((d) => ({ ...d, valor: Number(d.valor) })),
     })),
     sem_ligacao: r.sem_ligacao.map((i) => ({ ...i, valor: Number(i.valor) })),
     resumo: {
@@ -58,6 +59,14 @@ export async function ligarExtrato(linha: string, itens: { tipo: Vinculo['tipo']
 /** "O que foi" da linha do extrato (vazio apaga). */
 export async function oQueFoiExtrato(linha: string, texto: string): Promise<void> {
   ok(await banco().rpc('o_que_foi_extrato', { p_linha: linha, p_texto: texto }))
+}
+
+/** Destinos do saque (U37): substitui os anteriores; lista vazia apaga. Pagamento é a ligação de sempre. */
+export async function destinosSaque(linha: string, destinos: DestinoSaque[]): Promise<void> {
+  ok(await banco().rpc('destinos_saque', {
+    p_linha: linha,
+    p_destinos: destinos.map((d) => ({ tipo: d.tipo, valor: d.valor, van_id: d.van_id ?? null, texto: d.texto ?? null })),
+  }))
 }
 
 /** Grava NF/justificativa; devolve quantas linhas mudaram (com a mesma NF para os outros Pix da pessoa). */

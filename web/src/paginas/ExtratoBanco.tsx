@@ -7,15 +7,16 @@ import Botao from '../componentes/Botao'
 import { useCarregar } from '../componentes/Carregavel'
 import ContasBancarias from '../componentes/ContasBancarias'
 import {
-  apagarExtratoMes, classificarExtrato, extratoMes, extratoMeses, importarExtrato, ligarExtrato, listarContasBancarias, nfExtrato, oQueFoiExtrato,
+  apagarExtratoMes, classificarExtrato, destinosSaque, extratoMes, extratoMeses, importarExtrato, ligarExtrato, listarContasBancarias, nfExtrato, oQueFoiExtrato,
   type ExtratoMes, type ItemSistema,
 } from '../dados/extratoBanco'
 import {
-  abaExtrato, diferenca, textoParaOnde, lerExtratoAbas, rotuloTipo, TIPOS_ENTRADA, TIPOS_SAIDA, type LinhaExtrato, type TipoLinha, type Vinculo,
+  abaExtrato, diferenca, ROTULO_DESTINO, textoDestinos, textoParaOnde, lerExtratoAbas, rotuloTipo, TIPOS_ENTRADA, TIPOS_SAIDA, type DestinoSaque, type LinhaExtrato, type TipoDestino, type TipoLinha, type Vinculo,
 } from '../lib/extratoBanco'
 import { lerAbas } from '../lib/faturaCartao'
 import { inicioMes, rotuloMes, somarMeses } from '../lib/fechamento'
-import { formatarReais, normalizar } from '../lib/formatos'
+import { listarVansAtivas } from '../dados/semana'
+import { formatarReais, lerReais, normalizar } from '../lib/formatos'
 import { baixarPlanilha } from '../lib/planilha'
 import { hojeSP } from '../lib/van'
 
@@ -226,6 +227,7 @@ function LinhaBanco({ l, aberta, itens, aoAbrir, aoMudar, aoErro }: PropsLinha) 
   const [just, setJust] = useState(l.justificativa ?? '')
   const [mesma, setMesma] = useState(l.tipo === 'prestador')
   const [oQue, setOQue] = useState(l.o_que_foi ?? '')
+  const [editarDestinos, setEditarDestinos] = useState(false)
   const saida = l.valor < 0
   const paraOnde = textoParaOnde(l.para_onde, formatarReais)
   const dif = diferenca(l)
@@ -288,6 +290,18 @@ function LinhaBanco({ l, aberta, itens, aoAbrir, aoMudar, aoErro }: PropsLinha) 
         </div>
       )}
       {paraOnde && <p className="text-sm">Para onde foi: {paraOnde}</p>}
+      {l.saque && (
+        <div className="flex flex-wrap items-center gap-3">
+          <p className="text-sm">
+            Destino do saque: {l.destinos?.length ? textoDestinos(l.destinos, formatarReais) : l.vinculos.length ? 'pagamento ligado' : <b className="text-red-700">diga para onde foi o dinheiro</b>}
+            {dif !== 0 && !l.vinculos.length && <b className="text-red-700"> · diferença de {formatarReais(dif)} para o banco</b>}
+          </p>
+          <Botao variante="secundario" onClick={() => setEditarDestinos(!editarDestinos)}>{editarDestinos ? 'Fechar destinos' : 'Destinos do saque'}</Botao>
+        </div>
+      )}
+      {l.saque && editarDestinos && (
+        <DestinosSaque l={l} aoSalvar={() => { setEditarDestinos(false); aoMudar() }} aoErro={aoErro} />
+      )}
       {l.vinculos.length > 0 && (
         <p className="text-sm">
           Ligado a: {l.vinculos.map((v) => `${v.pessoa ? v.pessoa + ' · ' : ''}${v.descricao ?? ''} (${formatarReais(v.valor)}${v.nf ? `, NF ${v.nf}` : ''})`).join(' + ')}
@@ -355,6 +369,78 @@ function Ligar({ l, itens, aoSalvar, aoErro }: { l: LinhaExtrato; itens: ItemSis
       <div className="flex gap-2">
         <Botao onClick={() => void salvar()}>Salvar ligação</Botao>
         <span className="text-sm self-center">{rotuloTipo(l.tipo)}</span>
+      </div>
+    </div>
+  )
+}
+
+type DestinoEditado = { tipo: TipoDestino; valor: string; van_id: string; texto: string }
+
+/** Destinos do saque (U37): caixa de uma van, compra ou outro, com o valor de cada; o pagamento de fornecedor ou
+ *  prestador é a ligação de sempre. A soma (ligações + destinos) deve dar o valor do saque. */
+function DestinosSaque({ l, aoSalvar, aoErro }: { l: LinhaExtrato; aoSalvar: () => void; aoErro: (m: string) => void }) {
+  const vans = useCarregar(listarVansAtivas).dados ?? []
+  const [lista, setLista] = useState<DestinoEditado[]>(() => (l.destinos?.length ? l.destinos : [{ tipo: 'caixa_van', valor: 0 } as DestinoSaque])
+    .map((d) => ({ tipo: d.tipo, valor: d.valor ? String(d.valor).replace('.', ',') : '', van_id: d.van_id ?? '', texto: d.texto ?? '' })))
+  const ligado = l.vinculos.reduce((s, v) => s + v.valor, 0)
+  const soma = lista.reduce((s, d) => { const v = lerReais(d.valor) ?? 0; return s + (Number.isFinite(v) ? v : 0) }, 0)
+  const falta = Math.round((-l.valor - ligado - soma) * 100) / 100
+
+  function mudar(i: number, p: Partial<DestinoEditado>) {
+    setLista(lista.map((d, j) => (j === i ? { ...d, ...p } : d)))
+  }
+  async function salvar() {
+    const destinos: DestinoSaque[] = []
+    for (const d of lista) {
+      const valor = lerReais(d.valor)
+      if (!valor && !d.texto.trim() && !d.van_id) continue
+      if (!valor || !Number.isFinite(valor) || valor <= 0) { aoErro('Digite o valor de cada destino.'); return }
+      if (d.tipo === 'caixa_van' && !d.van_id) { aoErro('Escolha a van.'); return }
+      if (d.tipo === 'outro' && !d.texto.trim()) { aoErro('Diga o que foi o destino.'); return }
+      destinos.push({ tipo: d.tipo, valor, van_id: d.tipo === 'caixa_van' ? d.van_id : null, texto: d.texto.trim() || null })
+    }
+    try { await destinosSaque(l.id, destinos); aoSalvar() } catch (e) { aoErro((e as Error).message) }
+  }
+
+  return (
+    <div className="p-3 rounded border flex flex-col gap-2">
+      <p className="text-sm">Pagamento de fornecedor ou prestador: use “Ligar a um lançamento”.</p>
+      {lista.map((d, i) => (
+        <div key={i} className="flex flex-wrap items-end gap-3">
+          <label className="flex flex-col gap-1">
+            <span className="text-sm font-semibold">Destino</span>
+            <select className="campo" value={d.tipo} onChange={(e) => mudar(i, { tipo: e.target.value as TipoDestino })}>
+              {(Object.keys(ROTULO_DESTINO) as TipoDestino[]).map((t) => <option key={t} value={t}>{ROTULO_DESTINO[t]}</option>)}
+            </select>
+          </label>
+          {d.tipo === 'caixa_van' && (
+            <label className="flex flex-col gap-1">
+              <span className="text-sm font-semibold">Van</span>
+              <select className="campo" value={d.van_id} onChange={(e) => mudar(i, { van_id: e.target.value })}>
+                <option value="">Escolha</option>
+                {vans.map((v) => <option key={v.id} value={v.id}>{v.nome}</option>)}
+              </select>
+            </label>
+          )}
+          {d.tipo !== 'caixa_van' && (
+            <label className="flex flex-col gap-1 grow">
+              <span className="text-sm font-semibold">{d.tipo === 'outro' ? 'O que foi' : 'O que foi (opcional)'}</span>
+              <input className="campo" maxLength={120} value={d.texto} onChange={(e) => mudar(i, { texto: e.target.value })} />
+            </label>
+          )}
+          <label className="flex flex-col gap-1">
+            <span className="text-sm font-semibold">Valor</span>
+            <input className="campo w-32" inputMode="decimal" aria-label={`Valor do destino ${i + 1}`} value={d.valor}
+              onChange={(e) => mudar(i, { valor: e.target.value })} />
+          </label>
+          <Botao variante="secundario" onClick={() => setLista(lista.filter((_, j) => j !== i))}>Tirar</Botao>
+        </div>
+      ))}
+      <p className="font-semibold">Saque {formatarReais(-l.valor)}{ligado ? ` · pagamentos ligados ${formatarReais(ligado)}` : ''} · destinos {formatarReais(soma)}
+        {falta !== 0 && <span className="text-red-700"> · diferença {formatarReais(falta)}</span>}</p>
+      <div className="flex flex-wrap gap-2">
+        <Botao variante="secundario" onClick={() => setLista([...lista, { tipo: 'caixa_van', valor: '', van_id: '', texto: '' }])}>+ Destino</Botao>
+        <Botao onClick={() => void salvar()}>Salvar destinos</Botao>
       </div>
     </div>
   )

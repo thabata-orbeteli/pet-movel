@@ -76,6 +76,9 @@ describe('planilha do contador', () => {
     expect(diferenca(linha({ vinculos: [v(250), v(50)] }))).toBe(0)
     expect(diferenca(linha({ vinculos: [v(250)] }))).toBe(50)
     expect(diferenca(linha({}))).toBe(0)
+    // saque (U37): destinos somam com as ligações; saque sem nada = o valor todo na conferência
+    expect(diferenca(linha({ saque: true, destinos: [{ tipo: 'caixa_van', valor: 200 }, { tipo: 'outro', valor: 50, texto: 'x' }], vinculos: [v(50)] }))).toBe(0)
+    expect(diferenca(linha({ saque: true }))).toBe(300)
     expect(textoNf(linha({}))).toBe('')
   })
 })
