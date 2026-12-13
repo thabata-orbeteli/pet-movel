@@ -80,7 +80,7 @@ async function buscarCaixa(vanId: string, data: string): Promise<DadosCaixa> {
     b.from('v_prestador_equipe').select('id, nome').order('nome'),
     b.from('escala').select('prestador_id').eq('van_id', vanId).eq('data', data),
     b.from('movimento_caixa')
-      .select('id, valor, hora_celular, descricao, categoria:categoria_gasto!movimento_caixa_categoria_gasto_id_fkey(nome:rotulo), caixa_van!inner(data, van_id)')
+      .select('id, valor, hora_celular, descricao, categoria:categoria_gasto!movimento_caixa_categoria_gasto_id_fkey(nome:rotulo), caixa_van!movimento_caixa_caixa_van_id_fkey!inner(data, van_id)')
       .eq('tipo', 'gasto').is('foto', null).eq('caixa_van.van_id', vanId).gte('caixa_van.data', somarDiasData(data, -7))
       .order('hora_celular'),
   ])
