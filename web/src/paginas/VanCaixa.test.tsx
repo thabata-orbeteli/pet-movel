@@ -8,6 +8,8 @@ import { Fila, armazemMemoria, type Enviar } from '../lib/fila'
 import RespostasVan from '../componentes/RespostasVan'
 import VanCaixa from './VanCaixa'
 
+vi.mock('../lib/caixa', async (original) => ({ ...(await original<typeof import('../lib/caixa')>()), reduzirFoto: vi.fn(async (b: Blob) => b) }))
+
 vi.mock('../dados/caixa')
 vi.mock('../auth/sessao', () => ({ useSessao: () => ({ usuario: { id: 'u1', nome: 'VAN 01', perfil: 'van', van_id: 'v1', empresa_id: 'e1' } }) }))
 const d = vi.mocked(dados)
@@ -76,6 +78,11 @@ describe('Caixa da van', () => {
     await u.click(f.getByRole('option', { name: 'Água' }))
     await u.type(f.getByLabelText('Valor'), '12,50')
     await u.click(f.getByRole('button', { name: 'Guardar' }))
+    const q = within(f.getByRole('group', { name: 'Sem foto do cupom' }))
+    expect(q.getByText('Sem foto do cupom. Guardar assim mesmo?')).toBeInTheDocument()
+    expect(await fila.listar()).toHaveLength(0)
+    expect(q.getByRole('button', { name: 'Tirar foto' })).toBeInTheDocument()
+    await u.click(q.getByRole('button', { name: 'Guardar sem foto' }))
     const lista = within(screen.getByRole('list', { name: 'Movimentos de hoje' }))
     expect(await lista.findByText('Água')).toBeInTheDocument()
     expect(lista.getByText(/a enviar/)).toBeInTheDocument()
@@ -83,6 +90,27 @@ describe('Caixa da van', () => {
     const [a] = await fila.listar()
     expect(a.args).toMatchObject({ p_id: a.id, p_valor: 12.5, p_categoria: 'g2' })
     expect(a.args).not.toHaveProperty('p_foto')
+  })
+
+  it('"− Gastei" com foto do cupom: botão grande, miniatura e grava direto (U45)', async () => {
+    const u = userEvent.setup()
+    d.carregarCaixa.mockResolvedValue(base())
+    abrir()
+    await u.click(await screen.findByRole('button', { name: '− Gastei' }))
+    const f = within(screen.getByRole('region', { name: 'Gastei' }))
+    expect(f.getByRole('button', { name: '📷 Tirar foto do cupom' })).toBeInTheDocument()
+    await u.click(f.getByRole('combobox', { name: 'Categoria' }))
+    await u.click(f.getByRole('option', { name: 'Água' }))
+    await u.upload(f.getByLabelText('Foto do cupom'), new File(['x'], 'cupom.jpg', { type: 'image/jpeg' }))
+    expect(f.getByRole('button', { name: 'Trocar foto' })).toBeInTheDocument()
+    expect(f.queryByRole('button', { name: '📷 Tirar foto do cupom' })).not.toBeInTheDocument()
+    await u.type(f.getByLabelText('Valor'), '12,50')
+    await u.click(f.getByRole('button', { name: 'Guardar' }))
+    expect(screen.queryByRole('group', { name: 'Sem foto do cupom' })).not.toBeInTheDocument()
+    await waitFor(async () => expect(await fila.listar()).toHaveLength(1))
+    const [a] = await fila.listar()
+    expect(a.args).toMatchObject({ p_valor: 12.5, p_categoria: 'g2' })
+    expect(String(a.args.p_foto)).toMatch(/\.jpg$/)
   })
 
   it('"+ Recebi" vindo da lista do dia já escolhe o cliente; valor diferente avisa a equipe', async () => {
@@ -274,6 +302,7 @@ describe('Caixa sem sinal (R34)', () => {
     await u.click(f.getByRole('option', { name: 'Gasolina' }))
     await u.type(f.getByLabelText('Valor'), '10')
     await u.click(f.getByRole('button', { name: 'Guardar' }))
+    await u.click(f.getByRole('button', { name: 'Guardar sem foto' }))
     expect(await screen.findByText(/a enviar/)).toBeInTheDocument()
     expect(within(screen.getByRole('region', { name: 'Saldo' })).getByText('-R$ 10,00')).toBeInTheDocument()
   })

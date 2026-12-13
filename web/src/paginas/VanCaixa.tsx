@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { useSessao } from '../auth/sessao'
 import { useHoje } from '../lib/useHoje'
 import CampoDinheiro from '../componentes/CampoDinheiro'
+import FotoCupom from '../componentes/FotoCupom'
 import ListaBusca from '../componentes/ListaBusca'
 import NaoAceitas from '../componentes/NaoAceitas'
 import { assinarCaixa, carregarCaixa, saldoEmAberto, type DadosCaixa } from '../dados/caixa'
@@ -34,6 +35,8 @@ export default function VanCaixa() {
   const [valor, setValor] = useState<number | null>(null)
   const [categoria, setCategoria] = useState<string | null>(null)
   const [foto, setFoto] = useState<Blob | null>(null)
+  const [semFoto, setSemFoto] = useState(false)
+  const refFoto = useRef<HTMLInputElement>(null)
   const [cliente, setCliente] = useState<string | null>(null)
   const [de, setDe] = useState<'avulso' | 'fatura'>('avulso')
   const [pessoa, setPessoa] = useState<string | null>(null)
@@ -122,16 +125,17 @@ export default function VanCaixa() {
   }
 
   function limpar() {
-    setForm(null); setValor(null); setCategoria(null); setFoto(null); setCliente(null); setPessoa(null); setDe('avulso')
+    setForm(null); setValor(null); setCategoria(null); setFoto(null); setSemFoto(false); setCliente(null); setPessoa(null); setDe('avulso')
   }
 
-  async function salvar() {
+  async function salvar(guardarSemFoto = false) {
     if (!valor || valor <= 0) { setErro('Digite o valor.'); return }
     setErro(null)
     setMensagem(null)
     let certo = false
     if (form === 'gasto') {
       if (!categoria) { setErro('Escolha a categoria.'); return }
+      if (!foto && !guardarSemFoto) { setSemFoto(true); return }   // U45: foto opcional, mas perguntada
       let reduzida: Blob | null = null
       if (foto) {
         try { reduzida = await reduzirFoto(foto) } catch { setErro('Não foi possível ler a foto. Tire outra.'); return }
@@ -202,10 +206,7 @@ export default function VanCaixa() {
                 <>
                   <ListaBusca rotulo="Categoria" opcoes={(dados?.categorias ?? []).map((c) => ({ valor: c.id, rotulo: c.nome }))}
                     valor={categoria} onChange={setCategoria} />
-                  <label className="flex flex-col gap-1">
-                    <span className="font-semibold">Foto do cupom</span>
-                    <input type="file" accept="image/*" capture="environment" onChange={(e) => setFoto(e.target.files?.[0] ?? null)} />
-                  </label>
+                  <FotoCupom foto={foto} refInput={refFoto} onChange={(f) => { setFoto(f); setSemFoto(false) }} />
                 </>
               )}
               {form === 'recebi' && (
@@ -236,10 +237,20 @@ export default function VanCaixa() {
                 </>
               )}
               <CampoDinheiro rotulo={form === 'recebi' ? 'Valor recebido' : 'Valor'} valor={valor} onChange={setValor} />
+              {form === 'gasto' && semFoto && !foto ? (
+                <div role="group" aria-label="Sem foto do cupom" className="rounded-lg bg-aviso p-3 flex flex-col gap-2">
+                  <p className="font-bold">Sem foto do cupom. Guardar assim mesmo?</p>
+                  <div className="flex gap-2">
+                    <button type="button" className={`${BOTAO} flex-1 bg-amarelo`} onClick={() => refFoto.current?.click()}>Tirar foto</button>
+                    <button type="button" className={`${BOTAO} flex-1 border border-escuro bg-white`} onClick={() => void salvar(true)}>Guardar sem foto</button>
+                  </div>
+                </div>
+              ) : (
               <div className="flex gap-2">
                 <button type="button" className={`${BOTAO} flex-1 bg-amarelo`} onClick={() => void salvar()}>Guardar</button>
                 <button type="button" className={`${BOTAO} border border-escuro`} onClick={limpar}>Voltar</button>
               </div>
+              )}
             </section>
           )}
 
