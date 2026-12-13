@@ -6,6 +6,8 @@ export type CelulaVan = { van_id: string; faturado: number; meta: number | null;
 export type DiaMeta = {
   data: string
   util: boolean
+  /** U51: dia de meio expediente (conta 0,5 dia útil e tem metade da meta). */
+  meio_expediente?: boolean
   feriado: string | null
   faturado: number
   meta: number | null

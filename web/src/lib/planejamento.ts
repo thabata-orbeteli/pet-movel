@@ -64,7 +64,7 @@ export type Van = { id: string; nome: string }
 export type EscalaDia = { id: string; van_id: string; prestador_id: string; funcao: Funcao; confirmado_em: string | null }
 export type PrestadorDia = { id: string; nome: string; funcao: Funcao }
 export type DisponibilidadeDia = { prestador_id: string; vem: boolean; comentario: string | null }
-export type FeriadoDia = { id: string; nome: string; abrangencia: Abrangencia; cidade: string | null }
+export type FeriadoDia = { id: string; nome: string; abrangencia: Abrangencia; cidade: string | null; meio_expediente?: boolean }
 
 /** Lugar na escala: o motorista ou a pessoa de banho e tosa (banhista ou tosador). */
 export type Papel = 'motorista' | 'banho'
@@ -331,7 +331,7 @@ type EntradaAvisos = {
   feriados: FeriadoDia[]
 }
 
-const ABRANGENCIA: Record<Abrangencia, string> = { nacional: 'nacional', estadual: 'estadual', municipal: 'municipal' }
+const ABRANGENCIA: Record<Exclude<Abrangencia, 'empresa'>, string> = { nacional: 'nacional', estadual: 'estadual', municipal: 'municipal' }
 
 /**
  * Avisos da faixa do topo:
@@ -346,6 +346,11 @@ export function avisosDoDia(e: EntradaAvisos): Aviso[] {
   const nomeVan = (id: string) => e.vans.find((v) => v.id === id)?.nome ?? 'Van'
 
   for (const f of e.feriados) {
+    if (f.abrangencia === 'empresa') {
+      const tipo = f.meio_expediente ? 'Meio expediente' : 'Sem expediente'
+      avisos.push({ chave: `feriado-${f.id}`, tipo: 'feriado', texto: `${tipo}: ${f.nome}.` })
+      continue
+    }
     if (f.abrangencia !== 'municipal') {
       avisos.push({ chave: `feriado-${f.id}`, tipo: 'feriado', texto: `Feriado ${ABRANGENCIA[f.abrangencia]}: ${f.nome}.` })
       continue

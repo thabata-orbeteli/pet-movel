@@ -46,7 +46,7 @@ export async function carregarDia(data: string): Promise<Dia> {
     b.from('escala').select('id, van_id, prestador_id, funcao, confirmado_em').eq('data', data),
     b.from('prestador').select('id, nome, funcao').eq('ativo', true).order('nome'),
     b.from('disponibilidade').select('prestador_id, vem, comentario').eq('data', data),
-    b.from('feriado').select('id, nome, abrangencia, cidade').eq('data', data),
+    b.from('feriado').select('id, nome, abrangencia, cidade, meio_expediente').eq('data', data),
     b.from('pedido_encaixe').select('id', { count: 'exact', head: true }).eq('situacao', 'aberto'),
     b.from('empresa').select('minutos_espera_alerta').limit(1).maybeSingle(),
   ])

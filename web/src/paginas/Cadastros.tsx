@@ -11,7 +11,7 @@ import { AtalhoFaseTestes } from './FaseTestes'
 import * as dados from '../dados/cadastros'
 import type { CategoriaGasto, UsoCategoria, Van } from '../dados/cadastros'
 import {
-  ABRANGENCIAS, CIDADES_FERIADO, agruparPorMes, diaDaSemana, feriadoParaGravar, rotuloAbrangencia,
+  ABRANGENCIAS, CIDADES_FERIADO, EXPEDIENTES, agruparPorMes, diaDaSemana, feriadoParaGravar, rotuloAbrangencia,
   trocarAbrangencia, validarFeriado, type Abrangencia, type Feriado, type FeriadoForm,
 } from '../lib/feriados'
 import { formatarData } from '../lib/precos'
@@ -152,7 +152,7 @@ function SecaoVans() {
 }
 
 // ---------------------------------------------------------------- feriados
-const FERIADO_VAZIO = (ano: number): FeriadoForm => ({ data: `${ano}-01-01`, nome: '', abrangencia: 'nacional', cidade: null })
+const FERIADO_VAZIO = (ano: number): FeriadoForm => ({ data: `${ano}-01-01`, nome: '', abrangencia: 'nacional', cidade: null, meio_expediente: false })
 
 function SecaoFeriados() {
   const [ano, setAno] = useState(() => new Date().getFullYear())
@@ -223,6 +223,12 @@ function SecaoFeriados() {
                 setEditando({ ...editando, f: { ...f, cidade: c } })
               }} />
           )}
+          {f.abrangencia === 'empresa' && (
+            <ListaBusca rotulo="Expediente" obrigatorio
+              opcoes={EXPEDIENTES}
+              valor={f.meio_expediente ? 'meio' : 'sem'}
+              onChange={(v) => { if (v) setEditando({ ...editando, f: { ...f, meio_expediente: v === 'meio' } }) }} />
+          )}
           <div className="flex gap-2">
             <Botao type="submit">Salvar feriado</Botao>
             <Botao variante="secundario" onClick={() => setEditando(null)}>Cancelar</Botao>
@@ -243,7 +249,7 @@ function SecaoFeriados() {
                 </span>
                 <span className="flex gap-2">
                   <Botao variante="secundario" aria-label={`Editar ${x.nome}`}
-                    onClick={() => { setErro(null); setEditando({ id: x.id, f: { data: x.data, nome: x.nome, abrangencia: x.abrangencia, cidade: x.cidade } }) }}>
+                    onClick={() => { setErro(null); setEditando({ id: x.id, f: { data: x.data, nome: x.nome, abrangencia: x.abrangencia, cidade: x.cidade, meio_expediente: x.meio_expediente } }) }}>
                     Editar
                   </Botao>
                   <Botao variante="secundario" aria-label={`Apagar ${x.nome}`}

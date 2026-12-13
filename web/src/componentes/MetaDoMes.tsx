@@ -69,7 +69,7 @@ export default function MetaDoMes({ mes }: { mes: string }) {
       <dl className="grid gap-3 grid-cols-2 sm:grid-cols-4">
         {([
           ['Meta do mês', reais(m.meta)],
-          ['Dias úteis', String(m.dias_uteis)],
+          ['Dias úteis', m.dias_uteis.toLocaleString('pt-BR')],
           ['Meta por dia', reais(m.meta_dia)],
           [`Meta por van (${m.vans_ativas} ${m.vans_ativas === 1 ? 'ativa' : 'ativas'})`, reais(m.meta_van)],
           ['Faturado até hoje', reais(a.faturado)],
@@ -98,7 +98,7 @@ export default function MetaDoMes({ mes }: { mes: string }) {
             {m.dias.map((d) => (
               <tr key={d.data} className={`border-b border-borda ${d.util ? '' : 'bg-fundo text-suave'}`}>
                 <th scope="row" className="py-2 pr-2 text-left whitespace-nowrap font-normal">
-                  {rotuloDia(d.data)}{d.feriado ? ` · ${d.feriado}` : ''}
+                  {rotuloDia(d.data)}{d.feriado ? ` · ${d.feriado}` : ''}{d.meio_expediente ? ' · meio expediente' : ''}
                 </th>
                 {d.vans.map((c) => (
                   <td key={c.van_id} className="py-2 pr-2 text-right whitespace-nowrap">
@@ -117,7 +117,7 @@ export default function MetaDoMes({ mes }: { mes: string }) {
         </table>
       </div>
       <p className="text-sm text-suave">
-        Dias úteis: segunda a sábado, menos feriados nacionais e estaduais. Faturado = atendimentos finalizados. Domingo e
+        Dias úteis: segunda a sábado, menos feriados nacionais e estaduais e folgas da empresa; meio expediente conta meio dia, com metade da meta. Faturado = atendimentos finalizados. Domingo e
         feriado não têm meta: o que entrar é a mais. Projeção = faturado dos dias úteis já passados ÷ esses dias × dias úteis do
         mês. Meta por van = meta do dia ÷ vans ativas.
       </p>

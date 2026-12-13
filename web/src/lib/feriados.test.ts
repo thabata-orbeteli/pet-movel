@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import {
-  agruparPorMes, diaDaSemana, feriadoParaGravar, trocarAbrangencia, validarFeriado, validarSenha, type Feriado,
+  agruparPorMes, diaDaSemana, feriadoParaGravar, rotuloAbrangencia, trocarAbrangencia, validarFeriado, validarSenha, type Feriado,
 } from './feriados'
 
-const base = { data: '2026-12-25', nome: 'Natal', abrangencia: 'nacional' as const, cidade: null }
+const base = { data: '2026-12-25', nome: 'Natal', abrangencia: 'nacional' as const, cidade: null, meio_expediente: false }
 
 describe('validarFeriado', () => {
   it('aceita feriado nacional completo', () => expect(validarFeriado(base)).toBeNull())
@@ -26,6 +26,14 @@ describe('abrangência', () => {
   })
   it('só grava cidade quando municipal', () => {
     expect(feriadoParaGravar({ ...base, nome: ' Natal ', cidade: 'Santo André' })).toEqual(base)
+  })
+  it('meio expediente só no dia da empresa (U51)', () => {
+    const e = { ...base, abrangencia: 'empresa' as const, meio_expediente: true }
+    expect(feriadoParaGravar(e).meio_expediente).toBe(true)
+    expect(trocarAbrangencia(e, 'nacional').meio_expediente).toBe(false)
+    expect(feriadoParaGravar({ ...base, meio_expediente: true }).meio_expediente).toBe(false)
+    expect(rotuloAbrangencia(e)).toBe('Empresa · meio expediente')
+    expect(rotuloAbrangencia({ ...e, meio_expediente: false })).toBe('Empresa · sem expediente')
   })
 })
 

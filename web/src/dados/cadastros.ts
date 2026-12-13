@@ -66,7 +66,7 @@ export async function linkFotoMulta(caminho: string): Promise<string> {
 // ---------------------------------------------------------------- feriados
 export const listarFeriados = async (ano: number) =>
   ok<Feriado[]>(
-    await banco().from('feriado').select('id, data, nome, abrangencia, cidade')
+    await banco().from('feriado').select('id, data, nome, abrangencia, cidade, meio_expediente')
       .gte('data', `${ano}-01-01`).lte('data', `${ano}-12-31`).order('data').order('nome'),
   )
 export const criarFeriado = async (f: FeriadoForm) => void ok(await banco().from('feriado').insert(f))

@@ -2,14 +2,6 @@
 
 Status: `pendente` · `em andamento AAAA-MM-DD HH:MM` · `bloqueada: motivo`. Tarefa feita sai do arquivo (histórico no git). Regras em `docs/protocolo.md`.
 
-## Pedidos da Thábata (13/12, madrugada) — app da equipe e caixa da van — fazer primeiro
-
-Conversa da Thábata com o Carlos (13/12). Regras já em `docs/requisitos.md` (App da van; Caixa da van). Nomes dos botões "Gastei"/"Recebi" ficam como estão (Thábata 13/12). Detalhes não ditos = decisão nível B (registrar).
-
-| ID | Status | Depende de | Modelo | Tarefa | Pronto quando |
-| --- | --- | --- | --- | --- | --- |
-| U51 | em andamento 2026-12-13 12:27 | — | Opus | **Meio expediente e folga da empresa:** em Cadastros › Feriados, opção nova de dia da empresa: "Sem expediente" (conta 0 dia útil, ex.: 31/12) e "Meio expediente" (conta 0,5, ex.: véspera de Natal). Migration nova: coluna `fracao_util` (0 ou 0,5; nacional/estadual = 0; municipal não tira o dia, como hoje) ou tipo novo, a escolher (decisão nível B). `priv.dias_uteis` passa a somar frações (numeric) e tudo que usa dias úteis (meta, meta por dia, acompanhamento, projeção, custo sugerido, indicadores, previsão do próximo mês) aceita fração; meta do dia de meio expediente = metade. Na tabela do acompanhamento, o dia mostra "meio expediente". | pgTAP: mês com um meio expediente tem dias úteis com ,5 e meta do dia pela metade naquele dia; folga conta 0; municipal continua contando; testes e build passam |
-
 ## Pedidos da Thábata (12/12) — fazer primeiro
 
 Regra em `docs/requisitos.md` (Clientes → Nota fiscal do cliente; Financeiro → Extrato do banco → Notas do mês). Nada de emissão nem integração com prefeitura.

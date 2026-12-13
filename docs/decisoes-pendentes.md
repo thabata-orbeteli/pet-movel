@@ -4,7 +4,7 @@ Cada decisão tomada sem você vem para cá. Nível **A** (estrutural ou bloquea
 
 Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. A próxima sessão aplica.
 
-Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-179.
+Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-180.
 
 ## Nível A
 
@@ -41,6 +41,14 @@ Arquivos: supabase/migrations/20261209000121_contas_a_pagar.sql
 Situação: aprovada (Thábata 09/12: ainda não há despesa real lançada, então não muda nada)
 
 ## Nível B
+
+## D-180 · B · 2026-12-13 · U51 Meio expediente e folga da empresa
+Dúvida: coluna de fração ou tipo novo? E a meta do dia de meio expediente, a projeção e os "dias perdidos" dos indicadores?
+Escolhi: abrangência nova "Dia da empresa" no cadastro de feriados, com "Expediente: Sem expediente / Meio expediente" (coluna `meio_expediente`, só vale no dia da empresa). Sem expediente conta 0 dia útil; meio expediente conta 0,5 e a meta do dia e da van é a metade; acumulado e projeção contam o meio dia como meio. Nos indicadores, o meio expediente sem atendimento ainda conta como dia perdido; a folga não. Dois cadastros no mesmo dia: vale o que conta menos. No planejamento aparece o aviso "Meio expediente: …" ou "Sem expediente: …".
+Alternativa: coluna `fracao_util` livre (0 a 1) em qualquer feriado.
+Se estiver errado: baixo (priv.fracao_util em supabase/migrations/20261213000164_meio_expediente.sql).
+Arquivos: supabase/migrations/20261213000163_feriado_empresa_tipo.sql, supabase/migrations/20261213000164_meio_expediente.sql, web/src/lib/feriados.ts, web/src/paginas/Cadastros.tsx, web/src/lib/planejamento.ts, web/src/componentes/MetaDoMes.tsx
+Situação: aguardando Thábata
 
 ## D-179 · B · 2026-12-13 · U50 Meta sem digitar todo mês
 Dúvida: qual "custo do mês anterior" vale sem mês fechado, e a retirada sugerida entra na meta se nenhum sócio tiver retirada padrão?

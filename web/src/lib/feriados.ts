@@ -1,15 +1,29 @@
-export type Abrangencia = 'nacional' | 'estadual' | 'municipal'
+export type Abrangencia = 'nacional' | 'estadual' | 'municipal' | 'empresa'
 
 export const ABRANGENCIAS: { valor: Abrangencia; rotulo: string }[] = [
   { valor: 'nacional', rotulo: 'Nacional' },
   { valor: 'estadual', rotulo: 'Estadual (SP)' },
   { valor: 'municipal', rotulo: 'Municipal' },
+  { valor: 'empresa', rotulo: 'Dia da empresa (folga ou meio expediente)' },
+]
+
+/** Dia da empresa (U51): sem expediente conta 0 dia útil; meio expediente conta 0,5. */
+export const EXPEDIENTES = [
+  { valor: 'sem', rotulo: 'Sem expediente' },
+  { valor: 'meio', rotulo: 'Meio expediente' },
 ]
 
 /** Cidades atendidas; o Carlos pode cadastrar outra digitando. */
 export const CIDADES_FERIADO = ['São Bernardo do Campo', 'Santo André', 'São Caetano do Sul']
 
-export type FeriadoForm = { data: string; nome: string; abrangencia: Abrangencia; cidade: string | null }
+export type FeriadoForm = {
+  data: string
+  nome: string
+  abrangencia: Abrangencia
+  cidade: string | null
+  /** Só no dia da empresa: true = meio expediente (0,5 dia útil). */
+  meio_expediente: boolean
+}
 export type Feriado = FeriadoForm & { id: string }
 
 const DIAS = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado']
@@ -25,9 +39,14 @@ export function diaDaSemana(iso: string): string {
   return DIAS[new Date(Date.UTC(a, m - 1, d)).getUTCDay()]
 }
 
-/** Troca de abrangência: fora de municipal a cidade é limpa. */
+/** Troca de abrangência: fora de municipal a cidade é limpa; fora do dia da empresa, o meio expediente. */
 export function trocarAbrangencia(f: FeriadoForm, abrangencia: Abrangencia): FeriadoForm {
-  return { ...f, abrangencia, cidade: abrangencia === 'municipal' ? f.cidade : null }
+  return {
+    ...f,
+    abrangencia,
+    cidade: abrangencia === 'municipal' ? f.cidade : null,
+    meio_expediente: abrangencia === 'empresa' ? f.meio_expediente : false,
+  }
 }
 
 function dataValida(iso: string): boolean {
@@ -52,6 +71,7 @@ export function feriadoParaGravar(f: FeriadoForm): FeriadoForm {
     nome: f.nome.trim(),
     abrangencia: f.abrangencia,
     cidade: f.abrangencia === 'municipal' ? (f.cidade?.trim() ?? null) : null,
+    meio_expediente: f.abrangencia === 'empresa' && f.meio_expediente,
   }
 }
 
@@ -70,9 +90,10 @@ export function agruparPorMes(lista: Feriado[]): GrupoMes[] {
   return grupos
 }
 
-export function rotuloAbrangencia(f: Pick<FeriadoForm, 'abrangencia' | 'cidade'>): string {
+export function rotuloAbrangencia(f: Pick<FeriadoForm, 'abrangencia' | 'cidade'> & { meio_expediente?: boolean }): string {
   if (f.abrangencia === 'nacional') return 'Nacional'
   if (f.abrangencia === 'estadual') return 'Estadual (SP)'
+  if (f.abrangencia === 'empresa') return f.meio_expediente ? 'Empresa · meio expediente' : 'Empresa · sem expediente'
   return `Municipal · ${f.cidade ?? ''}`
 }
 

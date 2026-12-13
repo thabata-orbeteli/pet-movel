@@ -160,6 +160,13 @@ describe('avisos do dia', () => {
     expect(avisosDoDia(base)).toEqual([])
   })
 
+  it('dia da empresa: sem expediente e meio expediente (U51)', () => {
+    const r = avisosDoDia({ ...base, feriados: [
+      { id: 'e1', nome: 'Véspera de Natal', abrangencia: 'empresa', cidade: null, meio_expediente: true },
+      { id: 'e2', nome: 'Folga', abrangencia: 'empresa', cidade: null, meio_expediente: false },
+    ] })
+    expect(r.map((a) => a.texto)).toEqual(['Meio expediente: Véspera de Natal.', 'Sem expediente: Folga.'])
+  })
   it('feriado nacional e estadual sempre', () => {
     const r = avisosDoDia({ ...base, feriados: [
       { id: 'f1', nome: 'Natal', abrangencia: 'nacional', cidade: null },

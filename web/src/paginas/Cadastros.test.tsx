@@ -25,8 +25,8 @@ beforeEach(() => {
   vi.resetAllMocks()
   m.listarVans.mockResolvedValue([{ id: 'v1', nome: 'Van 1', placa: 'ABC1D23', ativa: true, vencimento_licenciamento: '2027-03-15' }])
   m.listarFeriados.mockResolvedValue([
-    { id: 'f1', data: '2026-12-25', nome: 'Natal', abrangencia: 'nacional', cidade: null },
-    { id: 'f0', data: '2026-01-26', nome: 'Aniversário de Santo André', abrangencia: 'municipal', cidade: 'Santo André' },
+    { id: 'f1', data: '2026-12-25', nome: 'Natal', abrangencia: 'nacional', cidade: null, meio_expediente: false },
+    { id: 'f0', data: '2026-01-26', nome: 'Aniversário de Santo André', abrangencia: 'municipal', cidade: 'Santo André', meio_expediente: false },
   ])
   m.listarCategoriasGasto.mockResolvedValue([])
   m.criarFeriado.mockResolvedValue(undefined)
@@ -68,7 +68,7 @@ describe('Cadastros', () => {
     await waitFor(() =>
       expect(m.criarFeriado).toHaveBeenCalledWith({
         data: `${new Date().getFullYear()}-01-01`, nome: 'Aniversário de São Caetano',
-        abrangencia: 'municipal', cidade: 'São Caetano do Sul',
+        abrangencia: 'municipal', cidade: 'São Caetano do Sul', meio_expediente: false,
       }),
     )
   })

@@ -275,7 +275,7 @@ Substituir a planilha de agenda, o papel do caixa, o Pet Control e as planilhas 
 
 ### Meta, retirada e capital de giro (Thábata 09/12)
 
-- **Dias úteis do mês:** segunda a sábado, menos os feriados nacionais e estaduais cadastrados (feriado só municipal não tira o dia, porque as vans trabalham nas outras cidades).
+- **Dias úteis do mês:** segunda a sábado, menos os feriados nacionais e estaduais cadastrados (feriado só municipal não tira o dia, porque as vans trabalham nas outras cidades) e os dias da empresa "sem expediente"; dia de "meio expediente" conta 0,5 e tem metade da meta (do dia e da van), e a tabela do acompanhamento mostra "meio expediente" no dia. Dois cadastros no mesmo dia: vale o que conta menos (U51).
 - **Custo por dia útil:** sugestão do sistema = custo total dos meses fechados (até os 12 últimos: despesas, prestadores, DAS e reservas, ou seja, faturamento − resultado das vans) ÷ dias úteis desses meses. **Editável:** o Carlos pode digitar outro valor; sem mês fechado, começa vazio e ele digita. Assim um mês com 5 sábados já tem meta maior, sem margem fixa (U25).
 - **Meta do mês** = custo por dia útil × dias úteis do mês + retirada prevista do sócio. **Editável:** o Carlos pode trocar a meta calculada por um valor próprio (a tela mostra as duas). Guardada por mês (U25).
 - **Sem digitar todo mês (Thábata 13/12, U50, U51):** retirada prevista vazia = soma da retirada padrão dos sócios ativos; custo vazio = média dos meses fechados ou, sem mês fechado, o último custo digitado. Sem margem: o custo por dia útil já faz o mês de 5 semanas ter meta maior; folga extra vai na meta própria. Tudo editável pelo Carlos no mês. Em Feriados, o Carlos cadastra dia da empresa "sem expediente" (conta 0) ou "meio expediente" (conta 0,5, ex.: véspera de Natal); os dias úteis passam a aceitar fração.
@@ -385,7 +385,7 @@ Todas as tabelas levam `empresa_id`, preenchido sozinho a partir do usuário log
 | van | nome, placa, ativa, vencimento do licenciamento |
 | multa_van | van, data e hora da infração, local, descrição/auto, valor, vencimento, pago em, observação, foto |
 | usuario | login, perfil (administrador ou van), van |
-| feriado | data, nome, abrangência (nacional, estadual, municipal), cidade |
+| feriado | data, nome, abrangência (nacional, estadual, municipal, empresa), cidade, meio expediente (só no dia da empresa) |
 | condominio | nome, CEP, rua, número, bairro, cidade |
 | cliente | condomínio, torre/apto, CEP e endereço (casa), restrições, recado, forma de cobrança, emitir NF, CPF/CNPJ e nome para a nota |
 | contato | cliente, nome, WhatsApp, "quem é", papéis (paga, agenda, leva e busca), principal por papel |

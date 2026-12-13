@@ -31,9 +31,9 @@ grant select on _v to authenticated;
 insert into feriado (empresa_id, data, nome, abrangencia, cidade)
 select emp, '2027-01-25', 'Aniversário de São Paulo', 'municipal', 'São Paulo' from _v;
 
-select is(priv.dias_uteis(emp, '2026-12-01', '2027-01-01'), 26, 'dezembro/26: 4 sábados, Natal fora = 26') from _v;
-select is(priv.dias_uteis(emp, '2027-01-01', '2027-02-01'), 25, 'janeiro/27: 5 sábados, 01/01 fora, municipal conta = 25') from _v;
-select is(priv.dias_uteis(emp, '2026-11-01', '2026-12-01'), 25, 'novembro/26: 25') from _v;
+select is(priv.dias_uteis(emp, '2026-12-01', '2027-01-01'), 26::numeric, 'dezembro/26: 4 sábados, Natal fora = 26') from _v;
+select is(priv.dias_uteis(emp, '2027-01-01', '2027-02-01'), 25::numeric, 'janeiro/27: 5 sábados, 01/01 fora, municipal conta = 25') from _v;
+select is(priv.dias_uteis(emp, '2026-11-01', '2026-12-01'), 25::numeric, 'novembro/26: 25') from _v;
 
 -- novembro fechado: despesa de 2500 na Van 1 e receita avulsa de 300 (não abate custo) → 2500 ÷ 25 = 100 por dia útil
 insert into lancamento_financeiro (id, empresa_id, data, mes, categoria_id, valor, divisao, tipo)
@@ -78,13 +78,13 @@ select is((select (r ->> 'meta_calculada') || ' / ' || (r ->> 'meta') || ' / ' |
           '3000.00 / 3300.00 / 120.00 / 132.00', 'janeiro: custo digitado 120 × 25 = 3000; meta digitada 3300 vale');
 select is((select jsonb_array_length(r -> 'dias') from _d), 31, 'um dia por dia do mês');
 select is((select x - 'vans' from _d, jsonb_array_elements(r -> 'dias') x where x ->> 'data' = '2026-12-07'),
-          '{"data": "2026-12-07", "util": true, "feriado": null, "faturado": 100, "meta": 138.46, "diferenca": -38.46}'::jsonb,
+          '{"data": "2026-12-07", "util": true, "meio_expediente": false, "feriado": null, "faturado": 100, "meta": 138.46, "diferenca": -38.46}'::jsonb,
           '07/12: faturado × meta do dia × diferença');
 select is((select y - 'van_id' from _d, jsonb_array_elements(r -> 'dias') x, jsonb_array_elements(x -> 'vans') y
            where x ->> 'data' = '2026-12-07' and (y ->> 'van_id')::uuid = (select van1 from _v)),
           '{"faturado": 100, "meta": 46.15, "diferenca": 53.85}'::jsonb, 'Van 1 em 07/12 contra a meta da van');
 select is((select x - 'vans' from _d, jsonb_array_elements(r -> 'dias') x where x ->> 'data' = '2026-12-25'),
-          '{"data": "2026-12-25", "util": false, "feriado": "Natal", "faturado": 50, "meta": null, "diferenca": 50}'::jsonb,
+          '{"data": "2026-12-25", "util": false, "meio_expediente": false, "feriado": "Natal", "faturado": 50, "meta": null, "diferenca": 50}'::jsonb,
           'Natal não tem meta: o que entrou é a mais');
 select is((select x ->> 'util' from _d, jsonb_array_elements(r -> 'dias') x where x ->> 'data' = '2026-12-06'), 'false', 'domingo não é útil');
 select is((select r -> 'acumulado' from _d),
