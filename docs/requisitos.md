@@ -132,7 +132,7 @@ Substituir a planilha de agenda, o papel do caixa, o Pet Control e as planilhas 
 - **Antes de finalizar:** planejamento, ficha e fechamento mostram o valor previsto pelo preço vigente na data.
 - **Valor gravado:** ao finalizar, o valor fica gravado no atendimento. Reajuste depois não muda o passado.
 - **Reajuste:** cria uma tabela nova com data de início (percentual para todos ou valor por serviço), aplicada à tabela e aos preços de raça; preços próprios não mudam sozinhos, e o sistema lista quais ficam de fora.
-  - **Reajuste dos preços próprios** (Thábata 13/12, U55): na mesma seção Reajuste, uma opção separada só para os preços próprios dos clientes: percentual e data de início, com a lista dos clientes com preço próprio (todos marcados; o Carlos desmarca quem não reajusta). Antes de confirmar, mostra cada preço de hoje → novo. Atendimentos a partir da data usam o valor novo; os de antes continuam com o atual (os já finalizados nunca mudam). O reajuste da tabela continua sem mexer nos preços próprios. Arredondamento igual ao do reajuste da tabela.
+  - **Reajuste dos preços próprios** (Thábata 13/12, U57): na mesma seção Reajuste, uma opção separada só para os preços próprios dos clientes: percentual e data de início, com a lista dos clientes com preço próprio (todos marcados; o Carlos desmarca quem não reajusta). Antes de confirmar, mostra cada preço de hoje → novo. Atendimentos a partir da data usam o valor novo; os de antes continuam com o atual (os já finalizados nunca mudam). O reajuste da tabela continua sem mexer nos preços próprios. Arredondamento igual ao do reajuste da tabela.
 - **Ajuste pontual:** o Carlos pode ajustar o valor de um atendimento, com registro; o atendimento fica marcado como "ajustado".
 
 ## Cobrança e fatura
