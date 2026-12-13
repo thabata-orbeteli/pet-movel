@@ -1,8 +1,13 @@
 /** App da van: tipos da lista do dia e regras puras (paradas, endereço, mapa, ordem dos contatos). */
+import { chaveParada, rotulosUnidade, type TipoCondominio } from './condominio'
 
 export type SituacaoAtendimento = 'agendado' | 'em_andamento' | 'finalizado' | 'cancelado'
 
-export type CondominioVan = { id: string; nome: string; rua: string | null; numero: string | null; bairro: string | null; cidade: string | null }
+export type CondominioVan = {
+  id: string; nome: string; rua: string | null; numero: string | null; bairro: string | null; cidade: string | null
+  /** U54: ausente em listas guardadas antes = prédios */
+  tipo?: TipoCondominio
+}
 
 export type ClienteVan = {
   id: string
@@ -77,7 +82,8 @@ export type ListaDia = {
 
 /**
  * Número da parada de cada atendimento (mesma regra do banco, priv.paradas): atendimentos seguidos,
- * não cancelados, no mesmo condomínio são uma parada; casa é sempre parada sozinha; cancelado não separa.
+ * não cancelados, no mesmo condomínio de prédios são uma parada; casa e cliente de condomínio de casas são
+ * sempre parada sozinha; cancelado não separa.
  */
 export function paradas(lista: AtendimentoVan[]): Map<string, number> {
   const ordenada = [...lista].sort((a, b) => a.ordem - b.ordem || a.id.localeCompare(b.id))
@@ -86,7 +92,7 @@ export function paradas(lista: AtendimentoVan[]): Map<string, number> {
   let anterior: string | null | undefined
   for (const a of ordenada) {
     if (a.situacao === 'cancelado') continue
-    const cond = a.cliente.condominio?.id ?? null
+    const cond = chaveParada(a.cliente.condominio)
     if (cond === null || anterior === undefined || cond !== anterior) n++
     r.set(a.id, n)
     anterior = cond
@@ -101,10 +107,11 @@ export function endereco(c: ClienteVan): string {
   return [ruaNumero, base.bairro, base.cidade].filter(Boolean).join(' · ')
 }
 
-/** Onde é dentro do condomínio (torre e apartamento), ou a empresa do endereço comercial. */
+/** Onde é dentro do condomínio (torre e apto, ou quadra e casa), ou a empresa do endereço comercial. */
 export function unidade(c: ClienteVan): string | null {
   if (!c.condominio) return c.empresa_nome ? `Empresa ${c.empresa_nome}` : null
-  const partes = [c.torre && `Torre ${c.torre}`, c.apto && `Apto ${c.apto}`].filter(Boolean)
+  const r = rotulosUnidade(c.condominio.tipo)
+  const partes = [c.torre && `${r.torre} ${c.torre}`, c.apto && `${r.apto} ${c.apto}`].filter(Boolean)
   return partes.length ? partes.join(' · ') : null
 }
 

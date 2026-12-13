@@ -1,4 +1,5 @@
 // Planejamento do dia: regras puras (sem banco) usadas pela tela /admin.
+import { chaveParada, type TipoCondominio } from './condominio'
 import type { Abrangencia } from './feriados'
 import { normalizar } from './formatos'
 import type { Funcao } from './prestadores'
@@ -8,7 +9,7 @@ export type Situacao = 'agendado' | 'em_andamento' | 'finalizado' | 'cancelado'
 export type Origem = 'projetado' | 'manual' | 'encaixe'
 export type Frequencia = 'semanal' | 'quinzenal' | 'mensal'
 
-export type CondominioDia = { id: string; nome: string; bairro: string | null; cidade: string | null }
+export type CondominioDia = { id: string; nome: string; bairro: string | null; cidade: string | null; tipo?: TipoCondominio }
 export type ClienteDia = {
   id: string
   nome: string
@@ -187,8 +188,8 @@ export function agruparPorVan(vans: Van[], atendimentos: AtendimentoDia[]): { va
 }
 
 /**
- * Paradas: atendimentos seguidos (não cancelados) da mesma van no mesmo condomínio formam uma parada.
- * Casas não se agrupam. Devolve, por id de atendimento, o número da parada (1, 2, …).
+ * Paradas: atendimentos seguidos (não cancelados) da mesma van no mesmo condomínio de prédios formam uma parada.
+ * Casas e clientes de condomínio de casas não se agrupam. Devolve, por id de atendimento, o número da parada (1, 2, …).
  */
 export function numerarParadas(listaDaVan: AtendimentoDia[]): Map<string, number> {
   const numeros = new Map<string, number>()
@@ -196,7 +197,7 @@ export function numerarParadas(listaDaVan: AtendimentoDia[]): Map<string, number
   let condAnterior: string | null = null
   for (const a of ordemNaTela(listaDaVan)) {
     if (a.situacao === 'cancelado') continue
-    const cond = a.cliente.condominio?.id ?? null
+    const cond = chaveParada(a.cliente.condominio)
     if (!cond || cond !== condAnterior) n++
     numeros.set(a.id, n)
     condAnterior = cond

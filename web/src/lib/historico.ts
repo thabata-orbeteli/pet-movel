@@ -43,8 +43,8 @@ const ESCONDIDOS = new Set(['id', 'empresa_id', 'created_at', 'updated_at', 'cli
 const CAMPOS: Record<string, string> = {
   nome: 'Nome',
   condominio_id: 'Condomínio',
-  torre: 'Torre',
-  apto: 'Apto',
+  torre: 'Torre / Quadra',
+  apto: 'Apto / Casa',
   endereco: 'Endereço',
   rua: 'Rua',
   numero: 'Número',

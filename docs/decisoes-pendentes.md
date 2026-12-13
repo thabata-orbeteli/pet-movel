@@ -4,7 +4,7 @@ Cada decisão tomada sem você vem para cá. Nível **A** (estrutural ou bloquea
 
 Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. A próxima sessão aplica.
 
-Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-185.
+Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-186.
 
 ## Nível A
 
@@ -41,6 +41,14 @@ Arquivos: supabase/migrations/20261209000121_contas_a_pagar.sql
 Situação: aprovada (Thábata 09/12: ainda não há despesa real lançada, então não muda nada)
 
 ## Nível B
+
+## D-186 · B · 2026-12-13 · U54 Condomínio de prédios ou de casas
+Dúvida: como guardar o tipo e onde a regra de parada muda.
+Escolhi: `condominio.tipo` texto com check ('predios', 'casas'), padrão 'predios'; `priv.paradas` e `priv.visitas_van` tratam condomínio de casas como casa (parada sozinha), e o front usa a mesma regra (`lib/condominio.ts`, `chaveParada`). O "No local" da van segue a parada, então em casas marca só o cliente tocado. Lista da van guardada antes (sem `tipo`) conta como prédios até recarregar. No histórico, sem o condomínio à mão, os campos aparecem como "Torre / Quadra" e "Apto / Casa".
+Alternativa: enum no banco; ou um campo por cliente "é parada sozinha".
+Se estiver errado: barato (uma migration troca a coluna; a regra fica em duas funções e um helper).
+Arquivos: supabase/migrations/20261213000168_condominio_tipo.sql, web/src/lib/condominio.ts, lib/van.ts, lib/planejamento.ts, componentes/CondominioForm.tsx, paginas/ClienteEditar.tsx
+Situação: aguardando Thábata
 
 ## D-185 · B · 2026-12-13 · U53 Bairros atendidos com condomínios e cadastro manual
 Dúvida: o condomínio escolhido no cadastro do cliente conta para tirar o aviso "Bairro novo"?

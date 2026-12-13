@@ -32,7 +32,7 @@ describe('HistoricoCliente', () => {
       ])
       .mockResolvedValueOnce([upd(1, 'bairro', 'a', 'b', '2026-12-01T12:00:00Z')])
     render(<HistoricoCliente clienteId="c1" />)
-    expect(await screen.findByText('Carlos alterou o Cliente: Torre de "1" para "2"')).toBeInTheDocument()
+    expect(await screen.findByText('Carlos alterou o Cliente: Torre / Quadra de "1" para "2"')).toBeInTheDocument()
     expect(screen.getByText('02/12/2026 às 14:05')).toBeInTheDocument()
 
     await userEvent.setup().click(screen.getByRole('button', { name: 'Ver mais' }))

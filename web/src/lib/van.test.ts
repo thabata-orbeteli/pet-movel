@@ -87,6 +87,20 @@ describe('toques', () => {
     expect([...aEnviar].sort()).toEqual(['A', 'C', 'D'])
     expect(lista[0].hora_no_local).toBeNull() // não muda a lista original
   })
+
+  it('U54: condomínio de casas: cada cliente é uma parada, "No local" só nele e rótulos Quadra/Casa', () => {
+    const casas = (a: AtendimentoVan): AtendimentoVan =>
+      ({ ...a, cliente: { ...a.cliente, condominio: { ...a.cliente.condominio!, tipo: 'casas' } } })
+    const lista = [casas(at('A', 1, 'X')), casas(at('B', 2, 'X')), at('C', 3, 'Y'), at('D', 4, 'Y')]
+    const p = paradas(lista)
+    expect(['A', 'B', 'C', 'D'].map((k) => p.get(k))).toEqual([1, 2, 3, 3])
+    const { atendimentos } = aplicarPendentes(lista, [
+      { funcao: 'registrar_evento', args: { p_atendimento: 'A', p_tipo: 'no_local', p_hora_celular: 'h1' } },
+    ])
+    expect(atendimentos.map((a) => a.hora_no_local)).toEqual(['h1', null, null, null])
+    expect(unidade(lista[0].cliente)).toBe('Quadra 1 · Casa 22')
+    expect(unidade(lista[2].cliente)).toBe('Torre 1 · Apto 22')
+  })
 })
 
 describe('pode mandar descer (U48)', () => {

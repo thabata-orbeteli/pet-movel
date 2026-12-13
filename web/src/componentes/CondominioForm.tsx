@@ -4,6 +4,7 @@ import { salvarCondominio, type Condominio } from '../dados/clientes'
 import Botao from './Botao'
 import CampoCep from './CampoCep'
 import ListaBusca from './ListaBusca'
+import { TIPOS_CONDOMINIO, type TipoCondominio } from '../lib/condominio'
 
 type Props = {
   inicial?: Partial<Condominio>
@@ -23,6 +24,7 @@ export default function CondominioForm({ inicial, onSalvo, onCancelar, complexos
     bairro: inicial?.bairro ?? '',
     cidade: inicial?.cidade ?? '',
     complexo: inicial?.complexo ?? '',
+    tipo: (inicial?.tipo ?? 'predios') as TipoCondominio,
   })
   const [erro, setErro] = useState<string | null>(null)
   const [salvando, setSalvando] = useState(false)
@@ -41,7 +43,7 @@ export default function CondominioForm({ inicial, onSalvo, onCancelar, complexos
       const vazio = (t: string) => t.trim() || null
       const id = await salvarCondominio({
         id: inicial?.id, nome: c.nome.trim(), cep: c.cep || null, rua: vazio(c.rua), numero: vazio(c.numero),
-        bairro: vazio(c.bairro), cidade: vazio(c.cidade), complexo: vazio(c.complexo),
+        bairro: vazio(c.bairro), cidade: vazio(c.cidade), complexo: vazio(c.complexo), tipo: c.tipo,
       })
       onSalvo(id)
     } catch (x) {
@@ -56,6 +58,15 @@ export default function CondominioForm({ inicial, onSalvo, onCancelar, complexos
       <label className="flex flex-col gap-1 font-semibold">
         Nome do condomínio
         <input className="campo" value={c.nome} onChange={muda('nome')} required />
+      </label>
+      <label className="flex flex-col gap-1 font-semibold">
+        Tipo
+        <select className="campo" value={c.tipo} onChange={(e) => setC((a) => ({ ...a, tipo: e.target.value as TipoCondominio }))}>
+          {TIPOS_CONDOMINIO.map((t) => <option key={t.valor} value={t.valor}>{t.rotulo}</option>)}
+        </select>
+        <span className="text-sm font-normal text-suave">
+          {c.tipo === 'casas' ? 'Quadra e Casa; cada cliente é uma parada da van.' : 'Torre e Apto; clientes seguidos são uma parada só.'}
+        </span>
       </label>
       {!!inicial?.id && !!inicial.completar_endereco && c.cep.length !== 8 && (
         <p role="status" className="rounded-xl bg-aviso border border-amarelo p-3 font-semibold">

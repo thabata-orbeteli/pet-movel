@@ -1,3 +1,4 @@
+import type { TipoCondominio } from '../lib/condominio'
 import { buscarTudo } from '../lib/paginar'
 import { supabase } from '../lib/supabase'
 import { mensagemErro } from '../lib/erros'
@@ -22,6 +23,8 @@ export type Condominio = {
   cidade: string | null
   /** Só agrupa os relatórios (ex.: Domo). Nulo = sem complexo. */
   complexo: string | null
+  /** U54: prédios (padrão) ou casas; muda rótulos e paradas. */
+  tipo: TipoCondominio
   completar_endereco: boolean
 }
 
@@ -29,7 +32,7 @@ export async function listarCondominios(): Promise<Condominio[]> {
   const { data, error } = await buscarTudo((de, ate) =>
     banco()
       .from('condominio')
-      .select('id, nome, cep, rua, numero, bairro, cidade, complexo, completar_endereco')
+      .select('id, nome, cep, rua, numero, bairro, cidade, complexo, tipo, completar_endereco')
       .order('nome')
       .order('id')
       .range(de, ate),

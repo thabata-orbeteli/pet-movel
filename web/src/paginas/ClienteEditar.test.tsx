@@ -30,7 +30,8 @@ function abrir(caminho = '/admin/clientes/novo') {
 beforeEach(() => {
   vi.resetAllMocks()
   m.listarCondominios.mockResolvedValue([
-    { id: 'c1', nome: 'Swiss Park', cep: '09010000', rua: 'Av. Dom Pedro II', numero: '1500', bairro: 'Jardim', cidade: 'Santo André', complexo: null, completar_endereco: false },
+    { id: 'c1', nome: 'Swiss Park', cep: '09010000', rua: 'Av. Dom Pedro II', numero: '1500', bairro: 'Jardim', cidade: 'Santo André', complexo: null, tipo: 'predios', completar_endereco: false },
+    { id: 'c2', nome: 'Villa Casas', cep: '09020000', rua: 'Rua B', numero: '10', bairro: 'Vila Assunção', cidade: 'Santo André', complexo: null, tipo: 'casas', completar_endereco: false },
   ])
   m.salvarCliente.mockResolvedValue('novo-id')
   m.listarBairrosAtendidos.mockResolvedValue([])
@@ -64,6 +65,16 @@ describe('ClienteEditar', () => {
       nome: 'Priscila', whatsapp: '+5511988881234', paga: true, agenda: true, leva_busca: true,
       principal_paga: true, principal_agenda: true, principal_leva_busca: true,
     })
+  })
+
+  it('U54: condomínio de casas mostra Quadra e Casa, com teclado normal', async () => {
+    const u = userEvent.setup()
+    abrir()
+    await u.type(screen.getByRole('combobox', { name: 'Condomínio' }), 'villa')
+    await u.click(await screen.findByRole('option', { name: /Villa Casas/ }))
+    expect(screen.queryByLabelText('Torre')).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Quadra')).toBeInTheDocument()
+    expect(screen.getByLabelText('Casa')).not.toHaveAttribute('inputmode', 'numeric')
   })
 
   it('bairro sem nenhum cliente: só avisa, sem travar (U19)', async () => {

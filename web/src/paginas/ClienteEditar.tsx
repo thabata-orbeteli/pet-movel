@@ -18,6 +18,7 @@ import {
 } from '../dados/clientes'
 import { agruparAreas, bairroNovo } from '../lib/areas'
 import { listarEspecies, listarPets, listarRacas, type PetCadastrado } from '../dados/pets'
+import { rotulosUnidade } from '../lib/condominio'
 import {
   PAPEIS, QUEM_E, ajustarPrincipais, contatoEmBranco, contatoVazio, faltaCompletar, tornarPrincipal, validarCliente,
   type Contato, type Papel, type Pendencias, type QuemE,
@@ -259,8 +260,8 @@ export default function ClienteEditar() {
                 </p>
               )}
               <div className="grid grid-cols-2 gap-3">
-                <Texto rotulo="Torre" valor={cliente.torre} onChange={muda('torre')} />
-                <Texto rotulo="Apto" valor={cliente.apto} onChange={muda('apto')} inputMode="numeric" />
+                <Texto rotulo={rotulosUnidade(condominio?.tipo).torre} valor={cliente.torre} onChange={muda('torre')} />
+                <Texto rotulo={rotulosUnidade(condominio?.tipo).apto} valor={cliente.apto} onChange={muda('apto')} />
               </div>
             </>
           ) : (
