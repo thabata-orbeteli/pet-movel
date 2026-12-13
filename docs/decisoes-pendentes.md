@@ -8,14 +8,6 @@ Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai pa
 
 ## Nível A
 
-## D-187 · A · 2026-12-13 · U57 Reajuste dos preços próprios
-Dúvida: como guardar o valor novo com data, e o que fazer com reajustes seguidos.
-Escolhi: duas colunas em `preco_cliente` (`valor_novo`, `valor_novo_desde`); `preco_vigente` usa o novo a partir da data e o antigo antes (sem rotina; a ficha mostra e edita o valor de hoje). Data de início só no futuro e percentual obrigatório, como o reajuste da tabela. Só cabe um valor novo por preço: outro reajuste por vir em data diferente é recusado; um reajuste seguinte, depois que o anterior já valeu, só é aceito quando o cliente não tem atendimento aberto (não finalizado nem cancelado) antes da data do anterior, e aí o valor antigo é descartado. Prévia calculada pelo banco (mesmo arredondamento). Editar na ficha um preço com reajuste por vir pergunta "o de hoje" ou "o novo"; editar depois da data muda o novo. Correção de atendimento finalizado antigo que inclua item novo usa o preço da data, que após o descarte é o valor mais recente (caso raro).
-Alternativa: tabela de vigências por preço próprio (guarda todo o histórico, sem as recusas; mais código).
-Se estiver errado: médio (migration nova com a tabela de vigências, copiando as duas colunas; a tela muda pouco).
-Arquivos: supabase/migrations/20261213000169_reajuste_precos_proprios.sql, web/src/componentes/ReajustePrecosProprios.tsx, componentes/PrecosCliente.tsx, dados/precos.ts, lib/precos.ts
-Situação: aguardando Thábata
-
 ## D-169 · A · 2026-12-12 · U38 Baixa do cliente pelo extrato (dinheiro)
 Dúvida: em qual fatura cai o pagamento, o que fazer se o valor passa do saldo, e o que acontece com o pagamento quando a baixa é desfeita ou o extrato do mês é apagado.
 Escolhi: o pagamento vai para a fatura mais recente do cliente (o saldo das anteriores já passou para ela), com a mesma regra da baixa manual: origem carlos, data = Data Movimento, valor até o saldo em aberto (passou = recusa com o saldo na mensagem; cliente sem fatura = recusa). "Desfazer baixa" estorna os pagamentos (ficam no histórico, motivo "Baixa pelo extrato desfeita"). Apagar o extrato do mês tira só a ligação: os pagamentos ficam. Só linha do tipo "cliente" dá baixa (depósito do dinheiro das vans continua fora). O valor da NF não muda (continua = linhas de cliente do banco + dinheiro das vans).
