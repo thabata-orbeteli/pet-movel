@@ -490,7 +490,7 @@ Referência visual em `docs/telas/`.
 - WhatsApp e chave Pix de cada prestador.
 - Exportar os contatos do celular.
 - Tempo de espera que acende o alerta (padrão 10 minutos).
-- Aba Manutenção (U14): lista de itens, quem dá o check e o que acontece se não fizer. A frequência é por dia, não por quilometragem (Thábata 11/12).
+- ~~Aba Manutenção (U14)~~: resolvida em 13/12 (Thábata): virou a aba Rotina; o próprio Carlos cadastra as tarefas no sistema.
 - Lista das contas fixas (fornecedor, CNPJ, valor aproximado, dia do vencimento) e dos fornecedores mais frequentes (Thábata vai passar, 09/12).
 - Conferir a lista nova de categorias de despesa (U22).
 - Retirada padrão e pró-labore, digitados no sistema (não vão para o repositório).
