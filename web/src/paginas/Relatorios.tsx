@@ -105,14 +105,19 @@ function Procedimentos({ lista }: { lista: Dados['procedimentos'] }) {
   )
 }
 
-function ListaNomes({ titulo, itens }: { titulo: string; itens: { chave: string; texto: string }[] }) {
+function ListaNomes({ titulo, itens }: { titulo: string; itens: { chave: string; texto: string; sub?: string[] }[] }) {
   return (
     <details>
       <summary className="cursor-pointer min-h-11 flex items-center">
         <span className="font-semibold">{titulo}:</span>&nbsp;{itens.length}
       </summary>
       {itens.length === 0 ? <p className="text-sm text-suave">Nenhum.</p> : (
-        <ul className="text-sm list-disc pl-6">{itens.map((i) => <li key={i.chave}>{i.texto}</li>)}</ul>
+        <ul className="text-sm list-disc pl-6">{itens.map((i) => (
+          <li key={i.chave}>
+            {i.texto}
+            {i.sub && <ul className="list-[circle] pl-6 text-suave">{i.sub.map((s, n) => <li key={n}>{s}</li>)}</ul>}
+          </li>
+        ))}</ul>
       )}
     </details>
   )
@@ -127,7 +132,10 @@ function Clientes({ c }: { c: Dados['clientes'] }) {
         itens={c.pararam.map((x) => ({ chave: x.cliente_id, texto: `${x.nome} · último em ${ddmm(x.ultimo)} (${x.dias} dias)` }))} />
       <p aria-label="Frequências"><span className="font-semibold">Semanal · quinzenal · mensal · avulso:</span> {f.semanal} · {f.quinzenal} · {f.mensal} · {f.avulso}</p>
       <ListaNomes titulo="Condomínios com mais clientes"
-        itens={c.condominios.map((x) => ({ chave: x.condominio_id, texto: `${x.nome} · ${x.clientes}` }))} />
+        itens={c.condominios.map((x) => ({
+          chave: x.chave, texto: `${x.nome} · ${x.clientes}`,
+          sub: x.complexo ? x.condominios.map((cd) => `${cd.nome} · ${cd.clientes}`) : undefined,
+        }))} />
       <ListaNomes titulo="Maiores faturas do mês"
         itens={c.maiores_faturas.map((x) => ({ chave: x.fatura_id, texto: `${x.nome} · ${formatarReais(x.total)}` }))} />
       <ListaNomes titulo="Fazem esperar para entregar (No local → Iniciado)"

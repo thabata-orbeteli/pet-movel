@@ -3,15 +3,18 @@ import { useState, type FormEvent } from 'react'
 import { salvarCondominio, type Condominio } from '../dados/clientes'
 import Botao from './Botao'
 import CampoCep from './CampoCep'
+import ListaBusca from './ListaBusca'
 
 type Props = {
   inicial?: Partial<Condominio>
   onSalvo: (id: string) => void
   onCancelar: () => void
+  /** Complexos já usados na empresa, para a lista suspensa. */
+  complexos?: string[]
 }
 
 /** Cadastro de condomínio: o Carlos digita o CEP e o número; o resto vem do ViaCEP. */
-export default function CondominioForm({ inicial, onSalvo, onCancelar }: Props) {
+export default function CondominioForm({ inicial, onSalvo, onCancelar, complexos = [] }: Props) {
   const [c, setC] = useState({
     nome: inicial?.nome ?? '',
     cep: inicial?.cep ?? '',
@@ -19,6 +22,7 @@ export default function CondominioForm({ inicial, onSalvo, onCancelar }: Props) 
     numero: inicial?.numero ?? '',
     bairro: inicial?.bairro ?? '',
     cidade: inicial?.cidade ?? '',
+    complexo: inicial?.complexo ?? '',
   })
   const [erro, setErro] = useState<string | null>(null)
   const [salvando, setSalvando] = useState(false)
@@ -37,7 +41,7 @@ export default function CondominioForm({ inicial, onSalvo, onCancelar }: Props) 
       const vazio = (t: string) => t.trim() || null
       const id = await salvarCondominio({
         id: inicial?.id, nome: c.nome.trim(), cep: c.cep || null, rua: vazio(c.rua), numero: vazio(c.numero),
-        bairro: vazio(c.bairro), cidade: vazio(c.cidade),
+        bairro: vazio(c.bairro), cidade: vazio(c.cidade), complexo: vazio(c.complexo),
       })
       onSalvo(id)
     } catch (x) {
@@ -80,6 +84,15 @@ export default function CondominioForm({ inicial, onSalvo, onCancelar }: Props) 
         </label>
         <CampoCidade valor={c.cidade || null} onChange={(x) => setC((a) => ({ ...a, cidade: x ?? '' }))} />
       </div>
+      <ListaBusca
+        rotulo="Complexo (opcional)"
+        placeholder="Ex.: Domo — só agrupa os relatórios"
+        opcoes={[...new Set([...complexos, c.complexo].filter(Boolean))].sort((a, b) => a.localeCompare(b, 'pt-BR'))
+          .map((x) => ({ valor: x, rotulo: x }))}
+        valor={c.complexo || null}
+        onChange={(x) => setC((a) => ({ ...a, complexo: x ?? '' }))}
+        onCriar={(x) => setC((a) => ({ ...a, complexo: x }))}
+      />
       {erro && <p role="alert" className="text-erro font-semibold">{erro}</p>}
       <div className="flex gap-2 justify-end">
         <Botao variante="secundario" onClick={onCancelar}>Cancelar</Botao>

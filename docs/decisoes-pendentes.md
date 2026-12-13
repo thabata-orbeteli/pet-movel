@@ -4,7 +4,7 @@ Cada decisão tomada sem você vem para cá. Nível **A** (estrutural ou bloquea
 
 Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. A próxima sessão aplica.
 
-Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-183.
+Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-184.
 
 ## Nível A
 
@@ -41,6 +41,14 @@ Arquivos: supabase/migrations/20261209000121_contas_a_pagar.sql
 Situação: aprovada (Thábata 09/12: ainda não há despesa real lançada, então não muda nada)
 
 ## Nível B
+
+## D-184 · B · 2026-12-13 · U52 Complexo de condomínios
+Dúvida: detalhes não descritos do complexo.
+Escolhi: complexo em branco vira nulo no banco (gatilho); o preenchimento pelo nome é a função `priv.preencher_complexo_pelo_nome()` (rodada uma vez na migration, só onde está vazio); na planilha uma linha por condomínio com o complexo ao lado (sem linha de total do complexo; o total está na tela); na lista de Condomínios o complexo aparece ao lado do nome e entra na busca.
+Alternativa: linha de total por complexo na planilha.
+Se estiver errado: só front (`lib/relatorios.ts`), troca simples.
+Arquivos: supabase/migrations/20261213000166_complexo_condominio.sql, web/src/componentes/CondominioForm.tsx, web/src/paginas/Condominios.tsx, web/src/paginas/Relatorios.tsx, web/src/lib/relatorios.ts
+Situação: aguardando Thábata
 
 ## D-183 · B · 2026-12-13 · U42 Tema num lugar só
 Dúvida: onde ficam as cores que estavam soltas nas telas e o logo/ícones.

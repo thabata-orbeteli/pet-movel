@@ -4,7 +4,7 @@ import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as dados from '../dados/relatorios'
 import * as planilha from '../lib/planilha'
-import { ordenarPrestadores, variacao } from '../lib/relatorios'
+import { abasClientes, ordenarPrestadores, variacao } from '../lib/relatorios'
 import Relatorios from './Relatorios'
 
 vi.mock('../dados/relatorios')
@@ -39,7 +39,12 @@ function cheio(mes = '2026-12-01'): dados.Relatorios {
       novos: [{ cliente_id: 'c1', nome: 'Ana', primeiro: '2026-12-02' }],
       pararam: [{ cliente_id: 'c3', nome: 'Cris', ultimo: '2026-09-15', dias: 107 }],
       frequencias: { semanal: 2, quinzenal: 0, mensal: 0, avulso: 1 },
-      condominios: [{ condominio_id: 'cd', nome: 'Swiss Park', clientes: 2 }],
+      condominios: [
+        { chave: 'complexo:Domo', condominio_id: null, complexo: 'Domo', nome: 'Domo', clientes: 3,
+          condominios: [{ condominio_id: 'd1', nome: 'Domo Life', clientes: 2 }, { condominio_id: 'd2', nome: 'Domo Prime', clientes: 1 }] },
+        { chave: 'cd', condominio_id: 'cd', complexo: null, nome: 'Swiss Park', clientes: 2,
+          condominios: [{ condominio_id: 'cd', nome: 'Swiss Park', clientes: 2 }] },
+      ],
       maiores_faturas: [{ fatura_id: 'f1', cliente_id: 'c1', nome: 'Ana', total: 135 }],
       esperam_entregar: [{ cliente_id: 'c1', nome: 'Ana', minutos: 30, n: 1 }],
       esperam_buscar: [],
@@ -128,6 +133,17 @@ describe('tela Relatórios (T77)', () => {
     const van1 = within(within(screen.getByRole('table', { name: 'Resultado por van' })).getByRole('row', { name: /Van 1/ }))
     expect(van1.getByText('R$ 165,00')).toBeInTheDocument()
     expect(van1.getByText('R$ 80,00')).toBeInTheDocument()
+  })
+
+  it('condomínios do mesmo complexo numa linha com o detalhe; planilha com Complexo, Condomínio e Clientes (U52)', async () => {
+    abrir()
+    const domo = await screen.findByText('Domo · 3')
+    expect(within(domo.closest('li')!).getByText('Domo Life · 2')).toBeInTheDocument()
+    expect(within(domo.closest('li')!).getByText('Domo Prime · 1')).toBeInTheDocument()
+    expect(screen.getByText('Swiss Park · 2').querySelector('ul')).toBeNull()
+    const aba = abasClientes(cheio().clientes).find((x) => x.nome === 'Condomínios')!
+    expect(aba.colunas).toEqual(['Complexo', 'Condomínio', 'Clientes'])
+    expect(aba.linhas).toEqual([['Domo', 'Domo Life', 2], ['Domo', 'Domo Prime', 1], ['', 'Swiss Park', 2]])
   })
 
   it('prestadores: tempo "em N de M", motorista sem tempo e ordenação por coluna', async () => {

@@ -29,7 +29,7 @@ function abrir(caminho = '/admin/clientes/novo') {
 beforeEach(() => {
   vi.resetAllMocks()
   m.listarCondominios.mockResolvedValue([
-    { id: 'c1', nome: 'Swiss Park', cep: '09010000', rua: 'Av. Dom Pedro II', numero: '1500', bairro: 'Jardim', cidade: 'Santo André', completar_endereco: false },
+    { id: 'c1', nome: 'Swiss Park', cep: '09010000', rua: 'Av. Dom Pedro II', numero: '1500', bairro: 'Jardim', cidade: 'Santo André', complexo: null, completar_endereco: false },
   ])
   m.salvarCliente.mockResolvedValue('novo-id')
   m.listarEnderecosClientes.mockResolvedValue([{ id: 'outro', bairro: 'Jardim', cidade: 'Santo André', cep: '09010000' }])

@@ -20,6 +20,8 @@ export type Condominio = {
   numero: string | null
   bairro: string | null
   cidade: string | null
+  /** Só agrupa os relatórios (ex.: Domo). Nulo = sem complexo. */
+  complexo: string | null
   completar_endereco: boolean
 }
 
@@ -27,7 +29,7 @@ export async function listarCondominios(): Promise<Condominio[]> {
   const { data, error } = await buscarTudo((de, ate) =>
     banco()
       .from('condominio')
-      .select('id, nome, cep, rua, numero, bairro, cidade, completar_endereco')
+      .select('id, nome, cep, rua, numero, bairro, cidade, complexo, completar_endereco')
       .order('nome')
       .order('id')
       .range(de, ate),

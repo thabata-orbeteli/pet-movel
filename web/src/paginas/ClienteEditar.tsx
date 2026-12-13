@@ -237,6 +237,7 @@ export default function ClienteEditar() {
                   <h3 className="text-lg font-bold mb-2">Novo condomínio</h3>
                   <CondominioForm
                     inicial={{ nome: novoCondominio }}
+                    complexos={[...new Set((condominios.dados ?? []).map((c) => c.complexo).filter((x): x is string => !!x))]}
                     onSalvo={(novo) => {
                       setNovoCondominio(null)
                       muda('condominio_id')(novo)

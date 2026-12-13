@@ -39,7 +39,15 @@ export type RelatorioClientes = {
   novos: (ClienteNome & { primeiro: string })[]
   pararam: (ClienteNome & { ultimo: string; dias: number })[]
   frequencias: { semanal: number; quinzenal: number; mensal: number; avulso: number }
-  condominios: { condominio_id: string; nome: string; clientes: number }[]
+  /** Agrupado por complexo; sem complexo, uma linha por condomínio (condominio_id preenchido). */
+  condominios: {
+    chave: string
+    condominio_id: string | null
+    complexo: string | null
+    nome: string
+    clientes: number
+    condominios: { condominio_id: string; nome: string; clientes: number }[]
+  }[]
   maiores_faturas: (ClienteNome & { fatura_id: string; total: number })[]
   esperam_entregar: (ClienteNome & { minutos: number; n: number })[]
   esperam_buscar: (ClienteNome & { minutos: number; n: number })[]
