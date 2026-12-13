@@ -4,6 +4,7 @@ import Botao from '../componentes/Botao'
 import CampoDinheiro from '../componentes/CampoDinheiro'
 import { useCarregar } from '../componentes/Carregavel'
 import ListaBusca from '../componentes/ListaBusca'
+import ReajustePrecosProprios from '../componentes/ReajustePrecosProprios'
 import TiposComissao from '../componentes/TiposComissao'
 import {
   apagarPrecoRaca, criarRaca, criarReajuste, criarServico, listarEspecies, listarPrecosProprios, listarPrecosRaca,
@@ -11,7 +12,7 @@ import {
   mudarServico, salvarPrecoRaca, salvarPrecoServico,
 } from '../dados/precos'
 import { formatarReais, lerReais } from '../lib/formatos'
-import { PORTES, formatarData, montarGrade, precoRacaVigente, tabelaVigente, type Porte } from '../lib/precos'
+import { PORTES, formatarData, montarGrade, precoRacaVigente, reajustePorVir, tabelaVigente, valorProprioNaData, type Porte } from '../lib/precos'
 
 const hoje = () => new Date().toLocaleDateString('sv-SE') // AAAA-MM-DD local
 const amanha = () => new Date(Date.now() + 86_400_000).toLocaleDateString('sv-SE')
@@ -395,18 +396,22 @@ export default function Precos() {
         </form>
         {msgReajuste && <p role="status" className="font-semibold">{msgReajuste}</p>}
         <div>
-          <p className="font-semibold">Preços próprios (não mudam no reajuste)</p>
+          <p className="font-semibold">Preços próprios (não mudam no reajuste da tabela; use "Reajustar preços próprios" abaixo)</p>
           {proprios.dados?.length === 0 && <p className="text-sm text-suave">Nenhum cliente com preço próprio.</p>}
           <ul className="text-sm">
             {(proprios.dados ?? []).map((p) => (
               <li key={p.id} className="min-h-11 flex items-center">
                 <Link to={`/admin/clientes/${p.cliente_id}`}>{p.cliente.nome}</Link>
                 {p.pet && <span>&nbsp;· {p.pet.nome}</span>}
-                <span>&nbsp;· {p.servico.nome}: {formatarReais(Number(p.valor))}</span>
+                <span>&nbsp;· {p.servico.nome}: {formatarReais(valorProprioNaData(p, hoje()))}</span>
+                {reajustePorVir(p, hoje()) && (
+                  <span className="text-suave">&nbsp;→ {formatarReais(Number(p.valor_novo))} a partir de {formatarData(p.valor_novo_desde!)}</span>
+                )}
               </li>
             ))}
           </ul>
         </div>
+        <ReajustePrecosProprios proprios={proprios.dados ?? []} onFeito={proprios.recarregar} />
       </section>
     </main>
   )

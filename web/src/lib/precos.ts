@@ -45,3 +45,16 @@ export function formatarData(iso: string): string {
   const [a, m, d] = iso.split('-')
   return `${d}/${m}/${a}`
 }
+
+/** U57: preço próprio com valor novo marcado (mesma regra de preco_vigente no banco). */
+export type PrecoComReajuste = { valor: number; valor_novo?: number | null; valor_novo_desde?: string | null }
+
+/** Valor do preço próprio na data (AAAA-MM-DD): o novo a partir de valor_novo_desde. */
+export function valorProprioNaData(p: PrecoComReajuste, data: string): number {
+  return p.valor_novo_desde && p.valor_novo != null && data >= p.valor_novo_desde ? Number(p.valor_novo) : Number(p.valor)
+}
+
+/** Reajuste ainda por vir (data depois de hoje): ao editar, a tela pergunta qual valor muda. */
+export function reajustePorVir(p: PrecoComReajuste, hoje: string): boolean {
+  return !!p.valor_novo_desde && p.valor_novo != null && p.valor_novo_desde > hoje
+}

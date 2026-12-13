@@ -24,6 +24,8 @@ export type Raca = { id: string; especie_id: string; nome: string; porte_padrao:
 export type PrecoRaca = { id: string; raca_id: string; servico_id: string; valor: number | null; vigencia_inicio: string }
 export type PrecoProprio = {
   id: string; servico_id: string; valor: number; cliente_id: string; pet_id: string | null
+  /** U57: valor que passa a valer em valor_novo_desde (reajuste dos preços próprios) */
+  valor_novo?: number | null; valor_novo_desde?: string | null
   cliente: { nome: string }; pet: { nome: string } | null; servico: { nome: string }
 }
 
@@ -127,18 +129,37 @@ export async function listarPrecosProprios(clienteId?: string) {
     (await buscarTudo((de, ate) => {
       let q = banco()
         .from('preco_cliente')
-        .select('id, servico_id, valor, cliente_id, pet_id, cliente!preco_cliente_cliente_id_fkey(nome), pet!preco_cliente_pet_id_fkey(nome), servico!preco_cliente_servico_id_fkey(nome)')
+        .select('id, servico_id, valor, valor_novo, valor_novo_desde, cliente_id, pet_id, cliente!preco_cliente_cliente_id_fkey(nome), pet!preco_cliente_pet_id_fkey(nome), servico!preco_cliente_servico_id_fkey(nome)')
       if (clienteId) q = q.eq('cliente_id', clienteId)
       return q.order('id').range(de, ate)
     })) as never,
   )
 }
 
+/** Grava o preço próprio de hoje (preço com reajuste marcado usa mudarPrecoProprioComReajuste). */
 export async function salvarPrecoProprio(clienteId: string, petId: string | null, servicoId: string, valor: number) {
   ok(
     await banco()
       .from('preco_cliente')
       .upsert({ cliente_id: clienteId, pet_id: petId, servico_id: servicoId, valor }, { onConflict: 'cliente_id,pet_id,servico_id' }),
+  )
+}
+
+/** U57: preço com reajuste marcado para depois de hoje: muda o valor de hoje ('atual') ou o que vale a partir da data ('novo'). */
+export async function mudarPrecoProprioComReajuste(id: string, qual: 'atual' | 'novo', valor: number) {
+  ok(await banco().from('preco_cliente').update(qual === 'atual' ? { valor } : { valor_novo: valor }).eq('id', id))
+}
+
+export type LinhaReajusteProprio = {
+  preco_id: string; cliente_id: string; cliente: string; pet: string | null; servico: string; atual: number; novo: number
+}
+
+/** U57: prévia (confirmar = false) ou reajuste dos preços próprios dos clientes escolhidos. */
+export async function reajustarPrecosProprios(inicio: string, percentual: number, clientes: string[], confirmar: boolean) {
+  return ok<LinhaReajusteProprio[]>(
+    await banco().rpc('reajustar_precos_proprios', {
+      p_inicio: inicio, p_percentual: percentual, p_clientes: clientes, p_confirmar: confirmar,
+    }),
   )
 }
 

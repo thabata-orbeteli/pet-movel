@@ -75,6 +75,8 @@ const CAMPOS: Record<string, string> = {
   servico_id: 'Serviço',
   pet_id: 'Pet',
   valor: 'Valor',
+  valor_novo: 'Valor novo (reajuste)',
+  valor_novo_desde: 'Valor novo a partir de',
 }
 
 const FORMA_COBRANCA: Record<string, string> = { plano: 'Mensal (fatura)', na_hora: 'No dia' }
