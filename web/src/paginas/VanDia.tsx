@@ -28,6 +28,35 @@ type Acoes = {
   abrirFinalizar: (a: AtendimentoVan) => void
   pedirZonaAzul: (a: AtendimentoVan) => void
   mandarDescer: (a: AtendimentoVan) => void
+  /** U49: anotação fixa do pet (vale para as próximas visitas) */
+  anotar: (a: AtendimentoVan, petId: string, texto: string) => void
+}
+
+/** U49: "Anotar no pet" no card finalizado de hoje (para quem esqueceu na correria). */
+function AnotarNoPet({ nome, atual, salvar }: { nome: string; atual: string | null; salvar: (texto: string) => void }) {
+  const [aberto, setAberto] = useState(false)
+  const [texto, setTexto] = useState('')
+  if (!aberto) {
+    return (
+      <button type="button" className={`${BOTAO} self-start border border-escuro`}
+        onClick={() => { setTexto(atual ?? ''); setAberto(true) }}>
+        Anotar no pet
+      </button>
+    )
+  }
+  return (
+    <div className="flex flex-col gap-2">
+      <label className="flex flex-col gap-1">
+        <span className="text-sm font-bold">Anotar para as próximas vezes ({nome})</span>
+        <textarea className="rounded-lg border border-borda p-2" rows={2} maxLength={500} value={texto} onChange={(e) => setTexto(e.target.value)} />
+      </label>
+      <div className="flex gap-2">
+        <button type="button" className={`${BOTAO} bg-amarelo`} disabled={texto.trim() === '' || texto.trim() === (atual ?? '')}
+          onClick={() => { salvar(texto.trim()); setAberto(false) }}>Salvar anotação</button>
+        <button type="button" className={`${BOTAO} border border-escuro`} onClick={() => setAberto(false)}>Cancelar</button>
+      </div>
+    </div>
+  )
 }
 
 /** U13: não repetir o pedido de zona azul do mesmo atendimento por 30 min (o banco também recusa). */
@@ -162,6 +191,10 @@ function Cartao({ a, parada, contatos, aEnviar, naoAceito, zonaAEnviar, zonaPedi
                 <p className="font-bold">{[p.nome, p.raca].filter(Boolean).join(' · ')}</p>
                 <p className="text-sm">Fazer: {p.servicos.join(', ').toLocaleLowerCase('pt-BR')}</p>
                 {p.observacoes && <p className="text-sm text-suave">{p.observacoes}</p>}
+                {p.notaEquipe && <p className="text-sm"><strong>Equipe:</strong> {p.notaEquipe}</p>}
+                {a.situacao === 'finalizado' && (
+                  <AnotarNoPet nome={p.nome} atual={p.notaEquipe} salvar={(t) => acoes.anotar(a, p.petId, t)} />
+                )}
               </li>
             ))}
           </ul>
@@ -180,6 +213,8 @@ export type Finalizacao = {
   recado: string | null
   /** botão "Problema": o recado (ou só o aviso) vai destacado para o Carlos */
   problema: boolean
+  /** U49: anotações fixas por pet ("Anotar para as próximas vezes"), só as preenchidas */
+  notas: { pet_id: string; texto: string }[]
 }
 
 /** Finalização: serviços feitos, "+ Fiz outro serviço", G por pet e recado para o Carlos. Sem nenhum valor. */
@@ -197,6 +232,9 @@ function Finalizar({ a, pets, servicos, aoConfirmar, aoFechar }: {
   const [problema, setProblema] = useState(false)
   const temRecado = recado.trim() !== ''
   const comProblema = problema && temRecado
+  // U49: anotação por pet; aberta = está no objeto. Com o Problema marcado, abre vazia com o recado como sugestão
+  // ("Usar o recado"): o recado não vira anotação fixa sem a equipe pedir (D-178)
+  const [notas, setNotas] = useState<Record<string, string>>({})
   const alternar = (s: Set<string>, id: string) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n }
 
   const petsCliente = pets.filter((p) => p.cliente_id === a.cliente.id)
@@ -205,6 +243,11 @@ function Finalizar({ a, pets, servicos, aoConfirmar, aoFechar }: {
   // G: pets atendidos (com serviço agendado ou a mais)
   const petsAtendidos = [...new Set([...a.itens.map((i) => i.pet_id), ...aMais.map((x) => x.pet_id)])]
   const total = feitos.size + aMais.length
+  function marcarProblema() {
+    const marcar = !comProblema
+    setProblema(marcar)
+    if (marcar) setNotas((n) => Object.fromEntries(petsAtendidos.map((id) => [id, n[id] ?? ''])))
+  }
 
   function incluir() {
     if (!novoPet || !novoServico) return
@@ -272,15 +315,38 @@ function Finalizar({ a, pets, servicos, aoConfirmar, aoFechar }: {
       {/* D-092: o "Problema" só libera depois de escrever o que aconteceu */}
       <button type="button" aria-pressed={comProblema} disabled={!temRecado}
         className={`${BOTAO} self-start disabled:opacity-50 ${comProblema ? 'bg-erro text-white' : 'border-2 border-erro text-erro'}`}
-        onClick={() => setProblema((x) => !x)}>
+        onClick={marcarProblema}>
         {comProblema ? '⚠ Problema marcado' : '⚠ Problema'}
       </button>
       {!temRecado && <p className="text-sm text-suave">Para marcar problema, escreva no recado o que aconteceu.</p>}
 
+      <div className="flex flex-col gap-2">
+        {petsAtendidos.map((id) => id in notas ? (
+          <div key={id} className="flex flex-col gap-1">
+            <label className="flex flex-col gap-1">
+              <span className="font-bold">Anotar para as próximas vezes: {nomePet(id)} (opcional)</span>
+              <textarea className="rounded-lg border border-borda p-2" rows={2} maxLength={500} value={notas[id]}
+                placeholder={comProblema ? recado.trim() : undefined}
+                onChange={(e) => setNotas((n) => ({ ...n, [id]: e.target.value }))} />
+            </label>
+            {comProblema && notas[id].trim() === '' && (
+              <button type="button" className={`${BOTAO} self-start border border-escuro`}
+                onClick={() => setNotas((n) => ({ ...n, [id]: recado.trim() }))}>Usar o recado</button>
+            )}
+          </div>
+        ) : (
+          <button key={id} type="button" className={`${BOTAO} self-start border border-escuro`}
+            onClick={() => setNotas((n) => ({ ...n, [id]: '' }))}>
+            + Anotar para as próximas vezes: {nomePet(id)}
+          </button>
+        ))}
+      </div>
+
       {total === 0 && <p className="text-sm text-erro">Marque pelo menos um serviço feito.</p>}
       <div className="flex gap-2">
         <button type="button" className={`${BOTAO} flex-1 bg-amarelo`} disabled={total === 0}
-          onClick={() => aoConfirmar({ itensFeitos: [...feitos], aMais, petsG: [...g], recado: recado.trim() || null, problema: comProblema })}>
+          onClick={() => aoConfirmar({ itensFeitos: [...feitos], aMais, petsG: [...g], recado: recado.trim() || null, problema: comProblema,
+            notas: Object.entries(notas).map(([pet_id, t]) => ({ pet_id, texto: t.trim() })).filter((x) => x.texto !== '') })}>
           Confirmar Finalizado
         </button>
         <button type="button" className={`${BOTAO} border border-escuro`} onClick={aoFechar}>Voltar</button>
@@ -434,6 +500,8 @@ export default function VanDia() {
       ({ p_id: id, p_atendimento: a.id, p_tipo: 'avisar_carlos', p_hora_celular: hora, p_dados: { motivo } })),
     mandarDescer: (a) => void enfileirar('registrar_evento', (id, hora) =>
       ({ p_id: id, p_atendimento: a.id, p_tipo: 'mandar_descer', p_hora_celular: hora, p_dados: {} })),
+    anotar: (a, petId, texto) => void enfileirar('anotar_pet', (_id, hora) =>
+      ({ p_atendimento: a.id, p_pet: petId, p_texto: texto, p_hora_celular: hora })),
     abrirFinalizar: (a) => setFinalizando(a.id),
     pedirZonaAzul: (a) => {
       setPedidosZona((p) => {
@@ -512,6 +580,8 @@ export default function VanDia() {
               p_itens_feitos: f.itensFeitos, p_a_mais: f.aMais, p_pets_g: f.petsG, p_recado: f.recado,
               p_recado_problema: f.problema,
             }))
+            // U49: a anotação vai depois do Finalizado, na mesma fila
+            for (const n of f.notas) acoes.anotar(aFinalizar, n.pet_id, n.texto)
           }}
         />
       )}

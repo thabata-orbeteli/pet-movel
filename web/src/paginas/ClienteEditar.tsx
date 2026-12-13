@@ -71,6 +71,7 @@ function SecaoPets({ clienteId }: { clienteId: string }) {
               </span>
               {!p.ativo && <span className="ml-2 rounded-lg bg-aviso px-2 text-sm">inativo</span>}
               {p.observacoes && <span className="block text-sm text-suave">{p.observacoes}</span>}
+              {p.nota_equipe && <span className="block text-sm"><strong>Equipe:</strong> {p.nota_equipe}</span>}
             </button>
           </li>
         ))}

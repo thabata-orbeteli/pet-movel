@@ -4,7 +4,7 @@ Cada decisão tomada sem você vem para cá. Nível **A** (estrutural ou bloquea
 
 Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. A próxima sessão aplica.
 
-Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-177.
+Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-178.
 
 ## Nível A
 
@@ -41,6 +41,14 @@ Arquivos: supabase/migrations/20261209000121_contas_a_pagar.sql
 Situação: aprovada (Thábata 09/12: ainda não há despesa real lançada, então não muda nada)
 
 ## Nível B
+
+## D-178 · B · 2026-12-13 · U49 Anotação fixa do pet pela equipe
+Dúvida: com o Problema marcado, o recado entra sozinho como anotação fixa do pet?
+Escolhi: não. O campo "Anotar para as próximas vezes" abre vazio, com o recado como sugestão (aparece apagado dentro do campo) e o botão "Usar o recado"; só vira anotação se a equipe tocar ou escrever. Recados de problema costumam ser do dia ("cliente não estava") e não do pet. Anotação vazia é recusada pelo banco; reenvio da fila ou anotação mais antiga que a gravada não muda nada. Na ficha do pet o Carlos vê a anotação com "Copiar para as observações" e "Apagar anotação" (valem ao salvar).
+Alternativa: o campo já vir preenchido com o recado (a equipe apaga se não quiser).
+Se estiver errado: baixo (só a tela de finalização em web/src/paginas/VanDia.tsx).
+Arquivos: supabase/migrations/20261213000161_nota_equipe_pet.sql, web/src/paginas/VanDia.tsx, web/src/componentes/PetForm.tsx
+Situação: aguardando Thábata
 
 ## D-177 · B · 2026-12-13 · U48 "Pode mandar descer"
 Dúvida: detalhes não ditos do botão e do alerta.

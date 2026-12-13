@@ -20,6 +20,8 @@ export type Pet = {
   pelagem: string | null
   nascimento: string | null
   observacoes: string | null
+  /** U49: anotação fixa da equipe (o Carlos edita ou apaga) */
+  nota_equipe?: string | null
   ativo: boolean
 }
 
@@ -44,7 +46,7 @@ export async function listarRacas(): Promise<RacaOpcao[]> {
 export async function listarPets(clienteId: string): Promise<PetCadastrado[]> {
   const { data, error } = await banco()
     .from('pet')
-    .select('id, cliente_id, nome, especie_id, raca_id, sexo, porte, pelagem, nascimento, observacoes, ativo')
+    .select('id, cliente_id, nome, especie_id, raca_id, sexo, porte, pelagem, nascimento, observacoes, nota_equipe, ativo')
     .eq('cliente_id', clienteId)
     .order('nome')
   if (error) throw new Error(mensagemErro(error))

@@ -88,4 +88,16 @@ describe('PetForm', () => {
     expect(alerta).toHaveTextContent('Escolha a espécie do pet.')
     expect(m.salvarPet).not.toHaveBeenCalled()
   })
+  it('U49: anotação da equipe na ficha: copiar para as observações limpa a anotação ao salvar', async () => {
+    const u = userEvent.setup()
+    const pet = { id: 'p1', cliente_id: 'c1', nome: 'Thor', especie_id: 'cao', raca_id: null, sexo: null, porte: 'M' as const,
+      pelagem: null, nascimento: null, observacoes: 'Medo de secador', nota_equipe: 'Morde na pata', ativo: true }
+    render(<PetForm clienteId="c1" pet={pet} especies={especies} racas={racas} onSalvo={() => {}} onCancelar={() => {}} />)
+    expect(screen.getByLabelText('Anotação da equipe')).toHaveValue('Morde na pata')
+    await u.click(screen.getByRole('button', { name: 'Copiar para as observações' }))
+    expect(screen.getByLabelText('Observações para a equipe')).toHaveValue('Medo de secador\nMorde na pata')
+    await u.click(screen.getByRole('button', { name: 'Salvar pet' }))
+    await waitFor(() => expect(m.salvarPet).toHaveBeenCalled())
+    expect(m.salvarPet.mock.calls.at(-1)![0]).toMatchObject({ observacoes: 'Medo de secador\nMorde na pata', nota_equipe: null })
+  })
 })

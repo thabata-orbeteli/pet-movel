@@ -32,6 +32,7 @@ export default function PetForm({ clienteId, pet, especies, racas, onSalvo, onCa
   const [pelagem, setPelagem] = useState(pet?.pelagem ?? '')
   const [nascimento, setNascimento] = useState(pet?.nascimento ?? '')
   const [observacoes, setObservacoes] = useState(pet?.observacoes ?? '')
+  const [notaEquipe, setNotaEquipe] = useState(pet?.nota_equipe ?? '')
   const [ativo, setAtivo] = useState(pet?.ativo ?? true)
   const [erros, setErros] = useState<string[]>([])
   const [salvando, setSalvando] = useState(false)
@@ -59,6 +60,7 @@ export default function PetForm({ clienteId, pet, especies, racas, onSalvo, onCa
       const dados: Pet = {
         id: pet?.id, cliente_id: clienteId, nome: nome.trim(), especie_id: especieId, raca_id: racaId, sexo, porte,
         pelagem: pelagem.trim() || null, nascimento: nascimento || null, observacoes: observacoes.trim() || null,
+        ...(pet ? { nota_equipe: notaEquipe.trim() || null } : {}),
         ativo,
       }
       await salvarPet(dados)
@@ -128,6 +130,23 @@ export default function PetForm({ clienteId, pet, especies, racas, onSalvo, onCa
         <textarea className="campo py-2" rows={3} value={observacoes} onChange={(e) => setObservacoes(e.target.value)}
           placeholder="tem medo de secador, não gosta de patas…" />
       </label>
+      {/* U49: anotação da equipe (a van grava; o Carlos edita, apaga ou copia para as observações) */}
+      {pet?.nota_equipe && (
+        <div className="flex flex-col gap-1">
+          <label className="flex flex-col gap-1 font-semibold">
+            Anotação da equipe
+            <textarea className="campo py-2" rows={2} maxLength={500} value={notaEquipe} onChange={(e) => setNotaEquipe(e.target.value)} />
+          </label>
+          <div className="flex gap-2">
+            <Botao variante="secundario" disabled={!notaEquipe.trim()}
+              onClick={() => { setObservacoes((o) => [o.trim(), notaEquipe.trim()].filter(Boolean).join('\n')); setNotaEquipe('') }}>
+              Copiar para as observações
+            </Botao>
+            <Botao variante="secundario" disabled={!notaEquipe} onClick={() => setNotaEquipe('')}>Apagar anotação</Botao>
+          </div>
+          <p className="text-sm text-suave">Apagar ou copiar vale ao salvar o pet.</p>
+        </div>
+      )}
 
 
       {pet && (

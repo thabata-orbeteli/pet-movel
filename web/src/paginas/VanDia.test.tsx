@@ -308,6 +308,39 @@ describe('App da van · finalização (T30)', () => {
     expect((await fila.listar())[0].args).toMatchObject({ p_recado: 'Cão mordeu', p_recado_problema: true })
   })
 
+  it('U49: anotação fixa do pet na finalização (com Problema, "Usar o recado") e no card finalizado', async () => {
+    const u = userEvent.setup()
+    const l = lista()
+    l.atendimentos[2].itens = [{ id: 'i9', pet_id: 'p9', feito: true, g: false, origem: 'agendado', servico: { nome: 'Banho' },
+      pet: { nome: 'Thor', observacoes: null, nota_equipe: 'Morde na pata', raca: null } }]
+    d.carregarDiaVan.mockResolvedValue(l)
+    render(<MemoryRouter><VanDia /></MemoryRouter>)
+    const m = within(await screen.findByRole('article', { name: 'Atendimento de Márcia' }))
+    expect(m.getByText('Morde na pata')).toBeInTheDocument()
+    await u.click(m.getByRole('button', { name: 'Anotar no pet' }))
+    const nota = m.getByRole('textbox', { name: 'Anotar para as próximas vezes (Thor)' })
+    expect(nota).toHaveValue('Morde na pata')
+    await u.clear(nota)
+    await u.type(nota, 'Usar focinheira')
+    await u.click(m.getByRole('button', { name: 'Salvar anotação' }))
+    await waitFor(async () => expect((await fila.listar()).map((a) => a.funcao)).toEqual(['anotar_pet']))
+    expect((await fila.listar())[0].args).toMatchObject({ p_atendimento: '3', p_pet: 'p9', p_texto: 'Usar focinheira' })
+    expect(await m.findByText('Usar focinheira')).toBeInTheDocument()
+
+    const b = within(screen.getByRole('article', { name: 'Atendimento de Bruno' }))
+    await u.click(b.getByRole('button', { name: 'Pular para Finalizado' }))
+    const f = within(screen.getByRole('dialog', { name: 'Finalizar Bruno' }))
+    await u.type(f.getByRole('textbox', { name: 'Recado para o Carlos (opcional)' }), 'Cão mordeu')
+    await u.click(f.getByRole('button', { name: '⚠ Problema' }))
+    // com o Problema, o campo abre vazio com o recado como sugestão
+    expect(f.getByRole('textbox', { name: 'Anotar para as próximas vezes: Luna (opcional)' })).toHaveValue('')
+    await u.click(f.getByRole('button', { name: 'Usar o recado' }))
+    await u.click(f.getByRole('button', { name: 'Confirmar Finalizado' }))
+    await waitFor(async () => expect((await fila.listar()).map((a) => a.funcao).sort()).toEqual(['anotar_pet', 'anotar_pet', 'finalizar_atendimento']))
+    expect((await fila.listar()).find((a) => a.funcao === 'anotar_pet' && a.args.p_atendimento === '1')!.args)
+      .toMatchObject({ p_pet: 'p1', p_texto: 'Cão mordeu' })
+  })
+
   it('cliente que paga no dia: depois de enviado, só o total a receber e o atalho "Recebi"', async () => {
     const l = lista()
     l.atendimentos[2].cliente.forma_cobranca = 'na_hora' // Márcia, já finalizada no banco

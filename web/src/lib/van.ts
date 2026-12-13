@@ -30,7 +30,7 @@ export type ItemVan = {
   feito: boolean | null
   g: boolean
   origem: 'agendado' | 'a_mais'
-  pet: { nome: string; observacoes: string | null; raca: { nome: string } | null }
+  pet: { nome: string; observacoes: string | null; nota_equipe?: string | null; raca: { nome: string } | null }
   servico: { nome: string }
 }
 
@@ -141,11 +141,13 @@ export function quemE(q: string | null): string {
   return q ? QUEM_E[q] ?? '' : ''
 }
 
+export type PetDoAtendimento = { petId: string; nome: string; raca: string | null; observacoes: string | null; notaEquipe: string | null; servicos: string[] }
+
 /** Pets do atendimento com os serviços de cada um (ordem do nome). */
-export function petsDoAtendimento(a: AtendimentoVan): { petId: string; nome: string; raca: string | null; observacoes: string | null; servicos: string[] }[] {
-  const m = new Map<string, { petId: string; nome: string; raca: string | null; observacoes: string | null; servicos: string[] }>()
+export function petsDoAtendimento(a: AtendimentoVan): PetDoAtendimento[] {
+  const m = new Map<string, PetDoAtendimento>()
   for (const i of a.itens) {
-    const p = m.get(i.pet_id) ?? { petId: i.pet_id, nome: i.pet.nome, raca: i.pet.raca?.nome ?? null, observacoes: i.pet.observacoes, servicos: [] }
+    const p = m.get(i.pet_id) ?? { petId: i.pet_id, nome: i.pet.nome, raca: i.pet.raca?.nome ?? null, observacoes: i.pet.observacoes, notaEquipe: i.pet.nota_equipe ?? null, servicos: [] }
     p.servicos.push(i.servico.nome)
     m.set(i.pet_id, p)
   }
@@ -223,6 +225,12 @@ export function aplicarPendentes(lista: AtendimentoVan[], pendentes: Pendente[])
     if (!a) continue
     aEnviar.add(id)
     const hora = String(p.args.p_hora_celular ?? '')
+    if (p.funcao === 'anotar_pet') {
+      // U49: a anotação a enviar já aparece no card
+      const pet = String(p.args.p_pet ?? '')
+      a.itens = a.itens.map((i) => i.pet_id === pet ? { ...i, pet: { ...i.pet, nota_equipe: String(p.args.p_texto ?? '') } } : i)
+      continue
+    }
     if (p.funcao === 'finalizar_atendimento') {
       a.hora_finalizado ??= hora
       if (a.situacao !== 'cancelado') a.situacao = 'finalizado'

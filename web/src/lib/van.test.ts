@@ -46,8 +46,8 @@ describe('regras do app da van', () => {
       { id: 'i3', pet_id: 'p1', feito: null, g: false, origem: 'agendado', pet: { nome: 'Luna', observacoes: 'Medo do secador', raca: { nome: 'Poodle' } }, servico: { nome: 'Tosa da raça' } },
     ]
     expect(petsDoAtendimento(a)).toEqual([
-      { petId: 'p1', nome: 'Luna', raca: 'Poodle', observacoes: 'Medo do secador', servicos: ['Banho', 'Tosa da raça'] },
-      { petId: 'p2', nome: 'Toby', raca: null, observacoes: null, servicos: ['Banho'] },
+      { petId: 'p1', nome: 'Luna', raca: 'Poodle', observacoes: 'Medo do secador', notaEquipe: null, servicos: ['Banho', 'Tosa da raça'] },
+      { petId: 'p2', nome: 'Toby', raca: null, observacoes: null, notaEquipe: null, servicos: ['Banho'] },
     ])
   })
 
