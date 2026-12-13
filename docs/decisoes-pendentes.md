@@ -4,7 +4,7 @@ Cada decisão tomada sem você vem para cá. Nível **A** (estrutural ou bloquea
 
 Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. A próxima sessão aplica.
 
-Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-174.
+Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-175.
 
 ## Nível A
 
@@ -41,6 +41,14 @@ Arquivos: supabase/migrations/20261209000121_contas_a_pagar.sql
 Situação: aprovada (Thábata 09/12: ainda não há despesa real lançada, então não muda nada)
 
 ## Nível B
+
+## D-175 · B · 2026-12-13 · U47 Pedidos da equipe
+Dúvida: onde ficam as abas na van, quem pode pedir e detalhes do "Também precisa".
+Escolhi: uma aba "Pedidos" no menu da van (ao lado de Hoje e Caixa), com Reposição e Reparos dentro dela (o menu de cima não cabe mais duas abas no celular; a "Rotina" da U14 pode seguir o mesmo caminho). Quem pede escolhe entre a escala de hoje; sem escala ou sem sinal, a lista mostra toda a equipe ativa, e o banco aceita qualquer prestador ativo da empresa (o pedido não se perde por escala desatualizada). Quem pediu não reforça o próprio pedido e cada pessoa reforça uma vez só. Pedido apagado tira também o aviso do sino; "OK, resolvido" resolve o aviso junto. O relatório filtra pela data do pedido; "Dias até resolver" conta dias corridos.
+Alternativa: Reposição e Reparos como duas abas próprias no menu da van; banco exigir a escala do dia.
+Se estiver errado: só tela (Layouts.tsx, VanPedidos.tsx) ou uma linha na função; barato.
+Arquivos: supabase/migrations/20261213000158_pedidos_equipe.sql, web/src/paginas/VanPedidos.tsx, web/src/paginas/PedidosEquipe.tsx, web/src/lib/pedidosEquipe.ts, web/src/dados/pedidosEquipe.ts
+Situação: aguardando Thábata
 
 ## D-174 · B · 2026-12-13 · U46 Anexar o cupom depois
 Dúvida: como mostrar e o que fazer nos casos não ditos.

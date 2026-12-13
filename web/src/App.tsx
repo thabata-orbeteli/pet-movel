@@ -29,6 +29,8 @@ import Reservas from './paginas/Reservas'
 import VanCaixa from './paginas/VanCaixa'
 import VanDia from './paginas/VanDia'
 import VanPonto from './paginas/VanPonto'
+import VanPedidos from './paginas/VanPedidos'
+import PedidosEquipe from './paginas/PedidosEquipe'
 import Entrar from './paginas/Entrar'
 import AbrirBackup from './paginas/AbrirBackup'
 
@@ -44,6 +46,7 @@ export function Rotas() {
           <Route path="/admin" element={<Planejamento />} />
           <Route path="/admin/encaixar" element={<AEncaixar />} />
           <Route path="/admin/caixas" element={<CaixasDoDia />} />
+          <Route path="/admin/pedidos" element={<PedidosEquipe />} />
           <Route path="/admin/fechamento" element={<Fechamento />} />
           <Route path="/admin/faturas/:id" element={<FaturaCliente />} />
           <Route path="/admin/cobrancas" element={<EnviarCobrancas />} />
@@ -74,6 +77,7 @@ export function Rotas() {
           <Route path="/van" element={<VanDia />} />
           <Route path="/van/caixa" element={<VanCaixa />} />
           <Route path="/van/ponto" element={<VanPonto />} />
+          <Route path="/van/pedidos" element={<VanPedidos />} />
         </Route>
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

@@ -27,7 +27,7 @@ insert into teste.lista values
   ('van_nao_le', 'recorrencia'), ('van_nao_le', 'recorrencia_item'), ('van_nao_le', 'pedido_encaixe'),
   ('van_nao_le', 'atendimento_evento'), ('van_nao_le', 'aviso'),
   ('van_nao_le', 'atendimento_item_valor'), ('van_nao_le', 'comissao'), ('van_nao_le', 'atendimento_correcao'),
-  ('van_le', 'caixa_van'), ('van_le', 'movimento_caixa'),
+  ('van_le', 'caixa_van'), ('van_le', 'movimento_caixa'), ('van_le', 'pedido_equipe'), ('van_le', 'pedido_equipe_reforco'),
   ('van_nao_le', 'ponto'), ('van_nao_le', 'ponto_marcacao'),
   ('van_nao_le', 'fatura'), ('van_nao_le', 'pagamento'), ('van_nao_le', 'mes_reabertura'), ('van_nao_le', 'semana_pagamento'), ('van_nao_le', 'vale'),
   ('van_nao_le', 'lancamento_financeiro'), ('van_nao_le', 'lancamento_rateio'),
@@ -168,6 +168,14 @@ insert into categoria_gasto (empresa_id, nome) values ('00000000-0000-0000-0000-
 insert into movimento_caixa (id, empresa_id, caixa_van_id, tipo, valor, categoria_gasto_id, hora_celular)
 select gen_random_uuid(), '00000000-0000-0000-0000-000000000001', 'ca000000-0000-0000-0000-000000000001', 'gasto', 50, id, now()
 from categoria_gasto where nome = 'Gasolina teste';
+-- Pedido da equipe da Van 1 com um "Também precisa" (U47)
+insert into pedido_equipe (id, empresa_id, van_id, aba, texto, quem_pediu, hora_celular)
+select 'de000000-0000-0000-0000-000000000001', v.empresa_id, v.id, 'reposicao', 'Shampoo', p.id, now()
+from van v, (select id from prestador where empresa_id = '00000000-0000-0000-0000-000000000001' order by nome limit 1) p
+where v.empresa_id = '00000000-0000-0000-0000-000000000001' and v.nome = 'Van 1';
+insert into pedido_equipe_reforco (id, empresa_id, pedido_id, prestador_id, hora_celular)
+select gen_random_uuid(), '00000000-0000-0000-0000-000000000001', 'de000000-0000-0000-0000-000000000001', id, now()
+from prestador where empresa_id = '00000000-0000-0000-0000-000000000001' order by nome offset 1 limit 1;
 -- Valores e comissões do atendimento: só o admin vê
 insert into atendimento_item_valor (empresa_id, atendimento_item_id, valor, valor_original)
 select empresa_id, id, 50, 50 from atendimento_item where atendimento_id = 'a2000000-0000-0000-0000-000000000001';

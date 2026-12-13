@@ -64,6 +64,7 @@ const MENU_ADMIN: [string, string][] = [
   ['/admin', 'Planejamento'],
   ['/admin/encaixar', 'A encaixar'],
   ['/admin/caixas', 'Caixas'],
+  ['/admin/pedidos', 'Pedidos da equipe'],
   ['/admin/fechamento', 'Fechamento'],
   ['/admin/despesas', 'Despesas'],
   ['/admin/contas-a-pagar', 'Contas a pagar'],
@@ -96,7 +97,7 @@ function useAbaPonto(): boolean {
 export function LayoutVan() {
   const { usuario } = useSessao()
   const abaPonto = useAbaPonto()
-  const abas = [['/van', 'Hoje'], ['/van/caixa', 'Caixa'], ...(abaPonto ? [['/van/ponto', 'Ponto']] : [])]
+  const abas = [['/van', 'Hoje'], ['/van/caixa', 'Caixa'], ['/van/pedidos', 'Pedidos'], ...(abaPonto ? [['/van/ponto', 'Ponto']] : [])]
   return (
     <div className="min-h-dvh bg-fundo text-escuro flex flex-col">
       <header className="bg-escuro text-white px-4 py-2 flex items-center justify-between gap-2">
