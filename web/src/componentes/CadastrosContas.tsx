@@ -1,5 +1,5 @@
 // Cadastros de Fornecedores e Contas fixas (U23), mostrados em Cadastros.
-import { useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import Botao from './Botao'
 import CampoDinheiro from './CampoDinheiro'
 import { useCarregar } from './Carregavel'
@@ -9,6 +9,7 @@ import {
   criarContaFixa, criarFornecedor, editarContaFixa, editarFornecedor, importarFornecedores, listarContasFixas, listarFornecedores,
   type ContaFixa, type ContaFixaForm, type DivisaoFixa, type Fornecedor,
 } from '../dados/contasPagar'
+import { useNomePeloCnpj } from '../lib/consultaCnpj'
 import { formatarDocumento, lerDocumento, lerFornecedores, textoSemNf } from '../lib/contasPagar'
 import { lerXlsx } from '../lib/faturaCartao'
 import { formatarReais } from '../lib/formatos'
@@ -44,6 +45,14 @@ export function SecaoFornecedores() {
   const [form, setForm] = useState<{ id: string | null; nome: string; cnpj: string; categoria: string | null; recibo: boolean; texto: string } | null>(null)
   const nomeCat = new Map((dados?.categorias ?? []).map((c) => [c.id, c.nome]))
   const [msgPlanilha, setMsgPlanilha] = useState<string | null>(null)
+  // U39: CNPJ digitado sugere o nome (só preenche Nome vazio ou ainda com a sugestão anterior; a pessoa pode trocar)
+  const sugestao = useNomePeloCnpj(form?.cnpj ?? '')
+  const ultimaSugestao = useRef<string | null>(null)
+  useEffect(() => {
+    if (!sugestao) return
+    setForm((f) => (f && (!f.nome.trim() || f.nome === ultimaSugestao.current) ? { ...f, nome: sugestao } : f))
+    ultimaSugestao.current = sugestao
+  }, [sugestao])
 
   async function subirPlanilha(arquivo: File | undefined) {
     setMsgPlanilha(null)

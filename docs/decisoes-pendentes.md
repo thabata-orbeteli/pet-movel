@@ -4,7 +4,7 @@ Cada decisão tomada sem você vem para cá. Nível **A** (estrutural ou bloquea
 
 Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. A próxima sessão aplica.
 
-Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-170.
+Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-171.
 
 ## Nível A
 
@@ -41,6 +41,14 @@ Arquivos: supabase/migrations/20261209000121_contas_a_pagar.sql
 Situação: aprovada (Thábata 09/12: ainda não há despesa real lançada, então não muda nada)
 
 ## Nível B
+
+## D-171 · B · 2026-12-12 · U39 Nome do fornecedor pelo CNPJ
+Dúvida: como sugerir o nome sem atropelar o que a pessoa digitou, e na fatura (onde o fornecedor novo já nasce com um nome).
+Escolhi: no cadastro, o nome sugerido entra só se o Nome está vazio (ou ainda é a sugestão anterior); na fatura, aparece "Nome pelo CNPJ: X" com o botão "Usar este nome", que troca o nome em todas as linhas e partes. O nome vem como a Receita devolve (geralmente em maiúsculas). Consulta com limite de 6 s e guardada na memória da página. Não há CSP no `_headers`, então nada a liberar.
+Alternativa: trocar o nome sozinho também na fatura; converter para "Primeira Maiúscula".
+Se estiver errado: ajuste pequeno em `web/src/lib/consultaCnpj.ts` e nos dois pontos de uso.
+Arquivos: web/src/lib/consultaCnpj.ts, web/src/componentes/CadastrosContas.tsx, web/src/paginas/FaturaCartao.tsx
+Situação: aguardando Thábata
 
 ## D-170 · B · 2026-12-12 · U38 Sugestão do cliente pelo Pix
 Dúvida: como sugerir o cliente e quando lembrar o pagador.

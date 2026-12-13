@@ -2,6 +2,7 @@
 // novo, NF, categoria sugerida, van) e salva tudo de uma vez. O total D − C vira a conta "Fatura do cartão {mês}".
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
+import { useNomePeloCnpj } from '../lib/consultaCnpj'
 import Botao from '../componentes/Botao'
 import CartoesEmpresa from '../componentes/CartoesEmpresa'
 import CampoDinheiro from '../componentes/CampoDinheiro'
@@ -93,6 +94,14 @@ export default function FaturaCartao() {
     }
   }
   const mesIso = `${mes}-01`
+
+  // U39: troca o nome de um fornecedor novo (pela sugestão do CNPJ) em todas as linhas e partes, levando o CNPJ junto
+  function renomearNovo(de: string, para: string) {
+    const troca = (f: string | null) => (f === NOVO + de ? NOVO + para : f)
+    setLinhas((ls) => ls && ls.map((l) => ({ ...l, fornecedor: troca(l.fornecedor),
+      partes: l.partes?.map((x) => ({ ...x, fornecedor: troca(x.fornecedor) })) })))
+    setCnpjs((c) => { const { [de]: v, ...resto } = c; return { ...resto, [para]: v ?? '' } })
+  }
 
   const novos = useMemo(() => [...new Set((linhas ?? []).flatMap((l) => [l.fornecedor, ...(l.partes ?? []).map((x) => x.fornecedor)])
     .filter((f): f is string => !!f && f.startsWith(NOVO)).map((f) => f.slice(NOVO.length)))], [linhas])
@@ -453,11 +462,8 @@ export default function FaturaCartao() {
             <div className="flex flex-col gap-2" aria-label="Fornecedores novos">
               <h3 className="font-semibold">Fornecedores novos (cadastrados ao salvar)</h3>
               {novos.map((n) => (
-                <label key={n} className="flex flex-col gap-1">
-                  <span>CNPJ de {n}</span>
-                  <input className="campo" inputMode="numeric" value={cnpjs[n] ?? ''}
-                    onChange={(e) => setCnpjs((c) => ({ ...c, [n]: e.target.value }))} />
-                </label>
+                <NovoFornecedor key={n} nome={n} cnpj={cnpjs[n] ?? ''} jaUsados={novos}
+                  onCnpj={(v) => setCnpjs((c) => ({ ...c, [n]: v }))} onRenomear={(novo) => renomearNovo(n, novo)} />
               ))}
             </div>
           )}
@@ -517,5 +523,27 @@ export default function FaturaCartao() {
         )}
       </section>
     </main>
+  )
+}
+
+/** Fornecedor novo da fatura: CNPJ digitado sugere o nome da Receita (U39); a pessoa escolhe usar ou não. */
+function NovoFornecedor({ nome, cnpj, jaUsados, onCnpj, onRenomear }: {
+  nome: string; cnpj: string; jaUsados: string[]; onCnpj: (v: string) => void; onRenomear: (novo: string) => void
+}) {
+  const sugestao = useNomePeloCnpj(cnpj)
+  const mostra = sugestao && sugestao !== nome && !jaUsados.includes(sugestao)
+  return (
+    <div className="flex flex-col gap-1">
+      <label className="flex flex-col gap-1">
+        <span>CNPJ de {nome}</span>
+        <input className="campo" inputMode="numeric" value={cnpj} onChange={(e) => onCnpj(e.target.value)} />
+      </label>
+      {mostra && (
+        <div className="flex flex-wrap items-center gap-2 text-sm">
+          <span>Nome pelo CNPJ: <strong>{sugestao}</strong></span>
+          <Botao variante="secundario" onClick={() => onRenomear(sugestao)}>Usar este nome</Botao>
+        </div>
+      )}
+    </div>
   )
 }

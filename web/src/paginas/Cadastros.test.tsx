@@ -245,4 +245,39 @@ describe('Cadastros · sócios (U33)', () => {
     await waitFor(() => expect(vi.mocked(contas).criarFornecedor).toHaveBeenCalledWith(
       expect.objectContaining({ nome: 'Zul', usa_recibo: true, sem_nf_texto: 'NF lançada pela contabilidade' })))
   })
+
+  it('CNPJ digitado no fornecedor novo preenche o nome pela consulta (U39)', async () => {
+    const { limparCacheCnpj } = await import('../lib/consultaCnpj')
+    limparCacheCnpj()
+    const buscar = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(JSON.stringify({ nome_fantasia: 'PET LEGAL', razao_social: 'PET LEGAL LTDA' }), { status: 200 }))
+    render(<Cadastros />)
+    await userEvent.click(await screen.findByRole('button', { name: '+ Fornecedor' }))
+    const form = screen.getByRole('form', { name: 'Fornecedor' })
+    fireEvent.change(within(form).getByLabelText('CNPJ (ou CPF)'), { target: { value: '529.982.247-25' } })
+    fireEvent.change(within(form).getByLabelText('CNPJ (ou CPF)'), { target: { value: '11.222.333/0001-81' } })
+    await waitFor(() => expect(within(form).getByLabelText('Nome')).toHaveValue('PET LEGAL'))
+    expect(buscar).toHaveBeenCalledTimes(1)
+    // a pessoa pode trocar o nome sugerido
+    fireEvent.change(within(form).getByLabelText('Nome'), { target: { value: 'Pet Legal' } })
+    await userEvent.click(within(form).getByRole('button', { name: 'Salvar' }))
+    await waitFor(() => expect(vi.mocked(contas).criarFornecedor).toHaveBeenCalledWith(
+      expect.objectContaining({ nome: 'Pet Legal', cnpj: '11222333000181' })))
+    buscar.mockRestore()
+  })
+
+  it('consulta do CNPJ que falha não trava o cadastro (U39)', async () => {
+    const { limparCacheCnpj } = await import('../lib/consultaCnpj')
+    limparCacheCnpj()
+    const buscar = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('Failed to fetch'))
+    render(<Cadastros />)
+    await userEvent.click(await screen.findByRole('button', { name: '+ Fornecedor' }))
+    const form = screen.getByRole('form', { name: 'Fornecedor' })
+    fireEvent.change(within(form).getByLabelText('CNPJ (ou CPF)'), { target: { value: '11222333000181' } })
+    await waitFor(() => expect(buscar).toHaveBeenCalled())
+    fireEvent.change(within(form).getByLabelText('Nome'), { target: { value: 'Loja X' } })
+    await userEvent.click(within(form).getByRole('button', { name: 'Salvar' }))
+    await waitFor(() => expect(vi.mocked(contas).criarFornecedor).toHaveBeenCalledWith(expect.objectContaining({ nome: 'Loja X' })))
+    buscar.mockRestore()
+  })
 })
