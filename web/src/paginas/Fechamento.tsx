@@ -12,12 +12,12 @@ import { formatarReais } from '../lib/formatos'
 import { hojeSP } from '../lib/van'
 
 const COR: Record<string, string> = {
-  pronta: 'bg-[#FFF1CC] text-[#8A5A00]',
-  enviada: 'bg-[#efeee9] text-[#5B5B62]',
-  'paga parcial': 'bg-[#fdf1dd] text-[#774700]',
-  'paga a conferir': 'bg-[#fdf1dd] text-[#774700]',
-  paga: 'bg-[#e9f4ee] text-[#165d3a]',
-  bloqueada: 'bg-[#fde8e8] text-[#8a1c1c]',
+  pronta: 'bg-aviso text-amarelo-escuro',
+  enviada: 'bg-neutro-fundo text-suave',
+  'paga parcial': 'bg-laranja-fundo text-laranja',
+  'paga a conferir': 'bg-laranja-fundo text-laranja',
+  paga: 'bg-verde-fundo text-verde',
+  bloqueada: 'bg-vermelho-fundo text-vermelho',
 }
 const dataCurta = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`
 const quando = (iso: string) => new Date(iso).toLocaleString('pt-BR', {

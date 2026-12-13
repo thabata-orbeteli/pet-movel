@@ -51,7 +51,7 @@ export default function AbrirBackup() {
         {erro && <p role="alert" className="text-erro font-semibold">{erro}</p>}
         <button type="submit" className="botao-principal" disabled={abrindo}>{abrindo ? 'Abrindo…' : 'Abrir'}</button>
         {pronto && (
-          <div role="status" className="rounded-xl bg-[#e9f4ee] p-3 text-[#165d3a] flex flex-col gap-2">
+          <div role="status" className="rounded-xl bg-verde-fundo p-3 text-verde flex flex-col gap-2">
             <p className="font-semibold">Abriu! O backup está certo ({Math.round(pronto.tamanho / 1024)} KB).</p>
             <a href={pronto.url} download={pronto.nome} className="botao-principal text-center no-underline">Baixar {pronto.nome}</a>
             <p className="text-sm">Ele tem dados de clientes: apague o arquivo depois de usar.</p>

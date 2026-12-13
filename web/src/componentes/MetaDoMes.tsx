@@ -9,7 +9,7 @@ import { formatarReais } from '../lib/formatos'
 import { abasMeta, contaMeta, rotuloDia, textoCusto, textoRetirada, type MetaMes } from '../lib/meta'
 
 const reais = (v: number | null) => (v == null ? '—' : formatarReais(v))
-const cor = (v: number | null) => (v == null || v === 0 ? '' : v > 0 ? 'text-[#165D3A]' : 'text-erro')
+const cor = (v: number | null) => (v == null || v === 0 ? '' : v > 0 ? 'text-verde' : 'text-erro')
 
 function Formulario({ m, onSalvo }: { m: MetaMes; onSalvo: () => void }) {
   const [custo, setCusto] = useState(m.custo_digitado)

@@ -25,7 +25,7 @@ export function EtiquetasValor({ valores }: { valores: ValorItem[] | undefined }
     <>
       <span className={`${ETIQUETA} bg-white border border-borda`}>{r.texto}</span>
       {r.ajustado && <span className={`${ETIQUETA} bg-aviso text-amarelo-escuro`}>ajustado</span>}
-      {r.semPreco > 0 && <span className={`${ETIQUETA} bg-[#fcebea] text-erro`}>{r.semPreco} sem preço</span>}
+      {r.semPreco > 0 && <span className={`${ETIQUETA} bg-erro-fundo text-erro`}>{r.semPreco} sem preço</span>}
     </>
   )
 }
@@ -191,7 +191,7 @@ export default function ValoresAtendimento({ a, valores, onMudou }: {
               <div className="flex flex-wrap items-center gap-1">
                 <span className="flex-1 min-w-0">{nomeItem(v.atendimento_item_id)}</span>
                 {v.valor == null
-                  ? <span className={`${ETIQUETA} bg-[#fcebea] text-erro`}>sem preço</span>
+                  ? <span className={`${ETIQUETA} bg-erro-fundo text-erro`}>sem preço</span>
                   : <span className="font-semibold">{formatarReais(v.valor)}</span>}
                 {v.ajustado && (
                   <span className={`${ETIQUETA} bg-aviso text-amarelo-escuro`} title={v.motivo ?? undefined}>ajustado</span>

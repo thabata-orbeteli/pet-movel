@@ -37,7 +37,7 @@ function Secao({ titulo, children, planilha }: { titulo: string; children: React
   )
 }
 
-const COR_SINAL = { 1: 'text-[#165D3A]', 0: 'text-suave', [-1]: 'text-erro' } as const
+const COR_SINAL = { 1: 'text-verde', 0: 'text-suave', [-1]: 'text-erro' } as const
 
 function Numeros({ atual, anterior }: { atual: NumerosMes; anterior: NumerosMes }) {
   const itens: [string, keyof NumerosMes, boolean][] = [

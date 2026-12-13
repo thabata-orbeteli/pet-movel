@@ -7,7 +7,7 @@ import { rotuloMes } from '../lib/fechamento'
 import { formatarReais } from '../lib/formatos'
 
 const reais = (v: number | null) => (v == null ? '—' : formatarReais(v))
-const cor = (v: number | null) => (v == null || v === 0 ? '' : v > 0 ? 'text-[#165D3A]' : 'text-erro')
+const cor = (v: number | null) => (v == null || v === 0 ? '' : v > 0 ? 'text-verde' : 'text-erro')
 const nomeMes = (m: string) => rotuloMes(m).split(' ')[0]
 
 /** Aba "Previsão" › Giro da empresa (U30): saldo da conta + a receber − a pagar no fim do mês. */

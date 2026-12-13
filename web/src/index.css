@@ -1,7 +1,10 @@
 @import 'tailwindcss';
 
 /* Identidade visual (referência: docs/telas) */
-@theme {
+/* Tema (U42): todas as cores e fontes do sistema ficam aqui. As telas usam as classes (bg-verde-fundo, text-erro…);
+   a imagem do extrato (canvas) lê as mesmas variáveis (--color-…) em tempo de execução. "static" garante que todas
+   as variáveis saem no CSS, mesmo as que nenhuma classe usa. Para outra empresa, troque os valores aqui. */
+@theme static {
   --color-amarelo: #fdb934;
   --color-amarelo-escuro: #8a5a00;
   --color-escuro: #2b2b2e;
@@ -11,6 +14,24 @@
   --color-suave: #5b5b62;
   --color-aviso: #fff1cc;
   --color-erro: #b42318;
+  --color-erro-fundo: #fcebea;
+  --color-branco: #ffffff;
+  /* etiquetas e avisos */
+  --color-verde: #165d3a;
+  --color-verde-fundo: #e9f4ee;
+  --color-verde-claro: #f6fbf8;
+  --color-azul: #1d4a8a;
+  --color-azul-fundo: #e8f0fb;
+  --color-laranja: #774700;
+  --color-laranja-escuro: #3a2600;
+  --color-laranja-forte: #f2a93b;
+  --color-laranja-fundo: #fdf1dd;
+  --color-rosa: #8a1d4f;
+  --color-rosa-fundo: #fbe9f1;
+  --color-vermelho: #8a1c1c;
+  --color-vermelho-fundo: #fde8e8;
+  --color-neutro-fundo: #efeee9;
+  --color-creme: #fffaf1;
   --font-titulo: 'Barlow Condensed', system-ui, sans-serif;
   --font-texto: 'Source Sans 3', system-ui, sans-serif;
 }

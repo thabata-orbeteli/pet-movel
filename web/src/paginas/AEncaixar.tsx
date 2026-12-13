@@ -324,7 +324,7 @@ export default function AEncaixar() {
       </header>
 
       {aviso && (
-        <p role="status" className="bg-[#e9f4ee] text-[#165d3a] rounded-xl px-4 py-2 font-semibold flex flex-wrap items-center gap-3">
+        <p role="status" className="bg-verde-fundo text-verde rounded-xl px-4 py-2 font-semibold flex flex-wrap items-center gap-3">
           {aviso.texto}
           {aviso.dia && (
             <Link to={`/admin?dia=${aviso.dia}`} className="min-h-11 inline-flex items-center underline">

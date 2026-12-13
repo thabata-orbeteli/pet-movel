@@ -129,7 +129,7 @@ export default function PontoAdmin() {
                 const min = dia ? minutosDoDia(dia) : null
                 const semAlmoco = !!dia?.saida_almoco && dia.saida_almoco === dia.volta_almoco
                 return (
-                  <li key={data} className={`py-2 flex flex-col gap-2 ${pend ? 'bg-[#fcebea] -mx-2 px-2 rounded-lg' : ''}`}>
+                  <li key={data} className={`py-2 flex flex-col gap-2 ${pend ? 'bg-erro-fundo -mx-2 px-2 rounded-lg' : ''}`}>
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
                         <p className="font-semibold">

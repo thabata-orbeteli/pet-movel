@@ -20,7 +20,7 @@ export default function CartaoOntemMeta() {
         <span key={l.van}>
           {l.van}: <strong>{formatarReais(l.faturado)}</strong>
           {l.meta != null ? (
-            <> × {formatarReais(l.meta)} <span className={l.diferenca >= 0 ? 'text-[#165D3A]' : 'text-erro'}>({l.diferenca >= 0 ? '+' : ''}{formatarReais(l.diferenca)})</span></>
+            <> × {formatarReais(l.meta)} <span className={l.diferenca >= 0 ? 'text-verde' : 'text-erro'}>({l.diferenca >= 0 ? '+' : ''}{formatarReais(l.diferenca)})</span></>
           ) : dia.util ? ' · sem meta' : l.faturado > 0 ? ' · a mais (dia sem meta)' : ''}
         </span>
       ))}

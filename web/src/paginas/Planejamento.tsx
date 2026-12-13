@@ -42,19 +42,19 @@ type Acoes = {
 
 const ETIQUETA = 'text-xs font-semibold px-2 py-0.5 rounded-full'
 const COR_FREQUENCIA: Record<string, string> = {
-  semanal: 'bg-[#e9f4ee] text-[#165d3a]',
+  semanal: 'bg-verde-fundo text-verde',
   quinzenal: 'bg-aviso text-amarelo-escuro',
-  mensal: 'bg-[#fbe9f1] text-[#8a1d4f]',
-  avulso: 'bg-[#efeee9] text-suave',
-  encaixe: 'bg-[#efeee9] text-suave',
+  mensal: 'bg-rosa-fundo text-rosa',
+  avulso: 'bg-neutro-fundo text-suave',
+  encaixe: 'bg-neutro-fundo text-suave',
 }
 const COR_ANDAMENTO: Record<string, string> = {
-  a_caminho: 'bg-[#e8f0fb] text-[#1d4a8a]',
-  no_local: 'bg-[#fdf1dd] text-[#774700]',
-  iniciado: 'bg-[#fdf1dd] text-[#774700]',
-  finalizado: 'bg-[#e9f4ee] text-[#165d3a]',
-  entregue: 'bg-[#e9f4ee] text-[#165d3a]',
-  cancelado: 'bg-[#efeee9] text-suave',
+  a_caminho: 'bg-azul-fundo text-azul',
+  no_local: 'bg-laranja-fundo text-laranja',
+  iniciado: 'bg-laranja-fundo text-laranja',
+  finalizado: 'bg-verde-fundo text-verde',
+  entregue: 'bg-verde-fundo text-verde',
+  cancelado: 'bg-neutro-fundo text-suave',
 }
 
 // ---------------------------------------------------------------- card
@@ -87,13 +87,13 @@ function Card({ a, posicao, total, mesmaParada, alerta, vans, acoes, valores }: 
   const and = andamento(a)
   const frequencia = a.frequencia ?? (a.origem === 'encaixe' ? 'encaixe' : 'avulso')
   const fundo = alerta
-    ? 'bg-[#fcebea] border-erro border-2 motion-safe:animate-pulse'
+    ? 'bg-erro-fundo border-erro border-2 motion-safe:animate-pulse'
     : cancelado
       ? 'bg-fundo border-borda opacity-70'
       : and.etapa === 'finalizado' || and.etapa === 'entregue'
-        ? 'bg-[#f6fbf8] border-borda'
+        ? 'bg-verde-claro border-borda'
         : and.etapa !== 'agendado'
-          ? 'bg-[#fffaf1] border-borda'
+          ? 'bg-creme border-borda'
           : 'bg-white border-borda'
 
   return (
@@ -129,7 +129,7 @@ function Card({ a, posicao, total, mesmaParada, alerta, vans, acoes, valores }: 
         <div className="flex flex-wrap gap-1">
           {mesmaParada && <span className={`${ETIQUETA} bg-escuro text-amarelo`}>mesma parada</span>}
           {janela && <span className={`${ETIQUETA} bg-white border border-borda`}>{janela}</span>}
-          {a.cliente.restricao_horario && <span className={`${ETIQUETA} bg-[#fcebea] text-erro`}>{a.cliente.restricao_horario}</span>}
+          {a.cliente.restricao_horario && <span className={`${ETIQUETA} bg-erro-fundo text-erro`}>{a.cliente.restricao_horario}</span>}
           <span className={`${ETIQUETA} ${COR_FREQUENCIA[frequencia]}`}>{frequencia}</span>
           {and.etapa !== 'agendado' && (
             <span className={`${ETIQUETA} ${COR_ANDAMENTO[and.etapa]}`}>
@@ -137,7 +137,7 @@ function Card({ a, posicao, total, mesmaParada, alerta, vans, acoes, valores }: 
             </span>
           )}
           {a.alterado_manualmente && <span className={`${ETIQUETA} bg-aviso text-amarelo-escuro`}>alterado</span>}
-          {a.conflito_conferir && <span className={`${ETIQUETA} bg-[#fcebea] text-erro`}>conferir</span>}
+          {a.conflito_conferir && <span className={`${ETIQUETA} bg-erro-fundo text-erro`}>conferir</span>}
           {!cancelado && <EtiquetasValor valores={valores} />}
         </div>
         {alerta && (
@@ -151,7 +151,7 @@ function Card({ a, posicao, total, mesmaParada, alerta, vans, acoes, valores }: 
           </p>
         )}
         {a.recado_problema ? (
-          <p role="alert" className="text-sm font-bold rounded-lg px-2 py-1 bg-[#fcebea] text-erro border border-erro">
+          <p role="alert" className="text-sm font-bold rounded-lg px-2 py-1 bg-erro-fundo text-erro border border-erro">
             Problema{a.recado_equipe ? `: ${a.recado_equipe}` : ' (a equipe não deixou recado)'}
           </p>
         ) : a.recado_equipe && <p className="text-sm bg-aviso rounded-lg px-2 py-1">Recado da equipe: {a.recado_equipe}</p>}
@@ -346,7 +346,7 @@ function Escala({ dia, van, onTrocar }: { dia: Dia; van: Van; onTrocar: (papel: 
           <div key={papel} className="flex flex-col gap-1 text-sm min-w-0">
             <ListaBusca rotulo={rotulo} opcoes={opcoes} valor={atual?.prestador_id ?? null} placeholder="Ninguém"
               onChange={(v) => onTrocar(papel, v)} />
-            {atual?.confirmado_em && <span className="text-[#165d3a] font-semibold">✓ confirmada pela van</span>}
+            {atual?.confirmado_em && <span className="text-verde font-semibold">✓ confirmada pela van</span>}
           </div>
         )
       })}
@@ -552,8 +552,8 @@ export default function Planejamento() {
           {data !== hoje && <Botao variante="secundario" onClick={() => irPara(hoje)}>Hoje</Botao>}
         </div>
         <div className="flex flex-wrap gap-2">
-          <Link to="/admin/encaixar" className="min-h-11 px-4 rounded-xl border-2 border-[#f2a93b] bg-[#fdf1dd] text-[#3a2600] font-semibold no-underline inline-flex items-center gap-2">
-            A encaixar <span className="bg-[#f2a93b] rounded-full px-2 text-sm" aria-label={`${doDia?.pedidosAbertos ?? 0} pedidos abertos`}>{doDia?.pedidosAbertos ?? '…'}</span>
+          <Link to="/admin/encaixar" className="min-h-11 px-4 rounded-xl border-2 border-laranja-forte bg-laranja-fundo text-laranja-escuro font-semibold no-underline inline-flex items-center gap-2">
+            A encaixar <span className="bg-laranja-forte rounded-full px-2 text-sm" aria-label={`${doDia?.pedidosAbertos ?? 0} pedidos abertos`}>{doDia?.pedidosAbertos ?? '…'}</span>
           </Link>
           <Link to={`/admin/lembretes?depois=${data}`} className="min-h-11 px-4 rounded-xl border-2 border-borda bg-white font-semibold no-underline inline-flex items-center">
             Lembretes de amanhã
@@ -568,10 +568,10 @@ export default function Planejamento() {
       {doDia && (
         <div className="px-4 sm:px-6 py-2 flex flex-col gap-1" aria-label="Avisos do dia">
           {avisos.length === 0 ? (
-            <p className="text-sm text-[#165d3a]">Arraste (ou use ↑ ↓) para mudar a ordem ou de van: a equipe vê na hora.</p>
+            <p className="text-sm text-verde">Arraste (ou use ↑ ↓) para mudar a ordem ou de van: a equipe vê na hora.</p>
           ) : (
             avisos.map((a) => (
-              <p key={a.chave} role="status" className={`rounded-xl px-3 py-2 font-semibold ${a.tipo === 'feriado' ? 'bg-aviso text-amarelo-escuro' : 'bg-[#fcebea] text-erro'}`}>
+              <p key={a.chave} role="status" className={`rounded-xl px-3 py-2 font-semibold ${a.tipo === 'feriado' ? 'bg-aviso text-amarelo-escuro' : 'bg-erro-fundo text-erro'}`}>
                 {a.texto}
               </p>
             ))

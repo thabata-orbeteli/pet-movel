@@ -8,7 +8,7 @@ import { formatarReais } from '../lib/formatos'
 import { motivoSugestao } from '../lib/retirada'
 
 const reais = (v: number | null) => (v == null ? '—' : formatarReais(v))
-const cor = (v: number | null) => (v == null || v === 0 ? '' : v > 0 ? 'text-[#165D3A]' : 'text-erro')
+const cor = (v: number | null) => (v == null || v === 0 ? '' : v > 0 ? 'text-verde' : 'text-erro')
 
 /** Aba "Previsão" › Retirada do sócio e Capital Pet (U27). */
 export default function RetiradaSocio({ mes }: { mes: string }) {

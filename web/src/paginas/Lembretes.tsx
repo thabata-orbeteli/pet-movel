@@ -38,13 +38,13 @@ function Item({ l, dia, aberto, texto, onTexto, onAbrir, refLink }: {
   const id = `msg-${dia}-${l.clienteId}`
   return (
     <li>
-      <article aria-label={`Lembrete de ${l.clienteNome}`} className={`rounded-xl border p-3 flex flex-col gap-2 ${aberto ? 'bg-[#f6fbf8] border-borda' : 'bg-white border-borda'}`}>
+      <article aria-label={`Lembrete de ${l.clienteNome}`} className={`rounded-xl border p-3 flex flex-col gap-2 ${aberto ? 'bg-verde-claro border-borda' : 'bg-white border-borda'}`}>
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <div>
             <h2 className="text-lg font-bold">{l.clienteNome}</h2>
             <p className="text-sm text-suave">{l.contatoNome} · {formatarWhatsApp(l.whatsapp)} · {l.vanNome}</p>
           </div>
-          {aberto && <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-[#e9f4ee] text-[#165d3a]">✓ aberto</span>}
+          {aberto && <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-verde-fundo text-verde">✓ aberto</span>}
         </div>
         <label htmlFor={id} className="sr-only">Mensagem para {l.clienteNome}</label>
         <textarea id={id} className="campo min-h-32" rows={6} value={texto} onChange={(e) => onTexto(e.target.value)} />

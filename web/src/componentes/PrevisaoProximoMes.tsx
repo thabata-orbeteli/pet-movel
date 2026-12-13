@@ -4,7 +4,7 @@ import { rotuloMes, somarMeses } from '../lib/fechamento'
 import { formatarReais } from '../lib/formatos'
 
 const reais = (v: number | null) => (v == null ? '—' : formatarReais(v))
-const cor = (v: number | null) => (v == null || v === 0 ? '' : v > 0 ? 'text-[#165D3A]' : 'text-erro')
+const cor = (v: number | null) => (v == null || v === 0 ? '' : v > 0 ? 'text-verde' : 'text-erro')
 const dia = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`
 const ORIGEM = { despesa: 'Despesa', fatura: 'Fatura do cartão', conta_fixa: 'Conta fixa (prevista)' } as const
 

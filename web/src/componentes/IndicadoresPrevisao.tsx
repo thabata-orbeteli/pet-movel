@@ -11,7 +11,7 @@ import { abasIndicadores, linhasHistorico, linhasIndicadores, mesCurto } from '.
 const reais = (v: number | null) => (v == null ? '—' : formatarReais(v))
 const numero = (v: number | null) => (v == null ? '—' : v.toLocaleString('pt-BR', { maximumFractionDigits: 1 }))
 const valor = (dinheiro: boolean, v: number | null) => (dinheiro ? reais(v) : numero(v))
-const cor = (v: number | null) => (v == null || v === 0 ? '' : v > 0 ? 'text-[#165D3A]' : 'text-erro')
+const cor = (v: number | null) => (v == null || v === 0 ? '' : v > 0 ? 'text-verde' : 'text-erro')
 
 const PERIODOS = [3, 6, 12, 24, 36].map((n) => ({ valor: String(n), rotulo: `${n} meses` }))
 

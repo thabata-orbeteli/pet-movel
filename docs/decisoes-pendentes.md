@@ -4,7 +4,7 @@ Cada decisão tomada sem você vem para cá. Nível **A** (estrutural ou bloquea
 
 Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. A próxima sessão aplica.
 
-Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-182.
+Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-183.
 
 ## Nível A
 
@@ -41,6 +41,14 @@ Arquivos: supabase/migrations/20261209000121_contas_a_pagar.sql
 Situação: aprovada (Thábata 09/12: ainda não há despesa real lançada, então não muda nada)
 
 ## Nível B
+
+## D-183 · B · 2026-12-13 · U42 Tema num lugar só
+Dúvida: onde ficam as cores que estavam soltas nas telas e o logo/ícones.
+Escolhi: todas as cores no `@theme static` de `web/src/index.css`, com nomes (verde, verde-fundo, laranja, azul, rosa, vermelho, neutro-fundo, creme…), sem mudar nenhum valor; a imagem do extrato lê as mesmas variáveis em tempo de execução; `theme-color` e manifesto pegam `--color-escuro` no build. Logo e ícones mudaram para `web/public/marca/` (o ícone do app instalado passa a vir do caminho novo; quem já instalou não precisa fazer nada). Guia em `docs/tema.md`.
+Alternativa: deixar os ícones na raiz de `public/` e só documentar.
+Se estiver errado: baixo (web/src/index.css, web/vite.config.ts, web/index.html).
+Arquivos: web/src/index.css, web/src/lib/extratoImagem.ts, web/vite.config.ts, web/index.html, web/public/marca/, docs/tema.md, telas com cor fixa
+Situação: aguardando Thábata
 
 ## D-182 · B · 2026-12-13 · U41 Nome do responsável configurável
 Dúvida: como montar "o Carlos" para qualquer nome, o que vale antes de ler o banco e como a instalação de hoje ganha o "Carlos".

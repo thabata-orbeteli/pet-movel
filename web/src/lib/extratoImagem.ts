@@ -175,7 +175,15 @@ export type Pincel = {
   fill?(): void
 }
 
-const COR = { escuro: '#2B2B2E', amarelo: '#FDB934', claro: '#BCBDBF', linha: '#E5E1D8', suave: '#5B5B62', erro: '#B42318', branco: '#FFFFFF' }
+/** Cor do tema (U42): a mesma variável do `@theme` de index.css (--color-…). Sem CSS carregado (testes) volta vazio. */
+function corTema(nome: string): string {
+  if (typeof document === 'undefined') return ''
+  return getComputedStyle(document.documentElement).getPropertyValue(`--color-${nome}`).trim()
+}
+const cores = () => ({
+  escuro: corTema('escuro'), amarelo: corTema('amarelo'), claro: corTema('claro'), linha: corTema('borda'),
+  suave: corTema('suave'), erro: corTema('erro'), branco: corTema('branco'),
+})
 const TITULO = "'Barlow Condensed', system-ui, sans-serif"
 const TEXTO = "'Source Sans 3', system-ui, sans-serif"
 export const LARGURA_EXTRATO = 800
@@ -186,6 +194,7 @@ const D = LARGURA_EXTRATO - M // borda direita
  * Desenha o modelo de cima para baixo e devolve a altura usada. Sem pincel só mede (para dar a altura ao canvas).
  */
 export function desenharExtrato(m: ModeloExtrato, p: Pincel | null): number {
+  const COR = cores()
   const nada = () => {}
   const texto = (t: string, x: number, y: number, font: string, cor: string, alinhar: CanvasTextAlign = 'left') => {
     if (!p) return
@@ -294,7 +303,7 @@ export async function gerarPngExtrato(m: ModeloExtrato): Promise<Blob> {
   canvas.height = altura
   const ctx = canvas.getContext('2d')
   if (!ctx) throw new Error('Este navegador não consegue gerar a imagem do extrato.')
-  ctx.fillStyle = COR.branco
+  ctx.fillStyle = cores().branco
   ctx.fillRect(0, 0, LARGURA_EXTRATO, altura)
   desenharExtrato(m, ctx)
   return new Promise((ok, falha) => canvas.toBlob((b) => (b ? ok(b) : falha(new Error('Não deu para gerar a imagem do extrato.'))), 'image/png'))

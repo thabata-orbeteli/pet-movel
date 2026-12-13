@@ -175,7 +175,7 @@ function CaixaDaVan({ c, data, aoMudar }: { c: CaixaAdmin; data: string; aoMudar
       )}
 
       {cx.fechado_em ? (
-        <p role="status" className="rounded-xl bg-[#e9f4ee] p-3 text-[#165d3a] font-semibold">
+        <p role="status" className="rounded-xl bg-verde-fundo p-3 text-verde font-semibold">
           Fechado · saldo {formatarReais(cx.saldo_conferido ?? 0)}
           {cx.saldo_calculado !== null && cx.saldo_conferido !== null && cx.saldo_calculado !== cx.saldo_conferido
             ? ` (diferença de ${formatarReais(cx.saldo_conferido - cx.saldo_calculado)})` : ''}
