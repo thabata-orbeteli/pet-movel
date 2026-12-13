@@ -91,6 +91,7 @@ Substituir a planilha de agenda, o papel do caixa, o Pet Control e as planilhas 
 ## Planejamento do dia e escala
 
 - **Planejamento do dia:** as 3 vans lado a lado. O Carlos arrasta clientes para mudar a ordem ou trocar de van, e as mudanças aparecem na hora no app da van.
+- **Visão da semana** (Thábata 13/12, U58): no Planejamento, um botão "Semana" abre uma grade de segunda a sábado da semana do dia escolhido, com uma linha por van ativa e, em cada dia, o número de clientes e de pets (atendimentos não cancelados) e o total do dia. Feriado e dia da empresa sem expediente aparecem marcados. Setas para semana anterior e seguinte. Tocar num dia abre o Planejamento daquele dia. Só leitura: mover e editar continuam no dia.
 - **Escala do dia por van:** motorista + **um profissional** (a banhista ou o tosador; na tela, o lugar se chama "Profissional", Thábata 04/12). É a base das diárias e das comissões automáticas.
 - **Confirmação da escala:** ao abrir o dia, a van confirma quem está nela com um toque. Se for diferente, o Carlos é avisado e ajusta.
 - **Atendimento avulso:** pode ser incluído no planejamento.
