@@ -4,7 +4,7 @@ Cada decisão tomada sem você vem para cá. Nível **A** (estrutural ou bloquea
 
 Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. A próxima sessão aplica.
 
-Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-184.
+Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-185.
 
 ## Nível A
 
@@ -41,6 +41,14 @@ Arquivos: supabase/migrations/20261209000121_contas_a_pagar.sql
 Situação: aprovada (Thábata 09/12: ainda não há despesa real lançada, então não muda nada)
 
 ## Nível B
+
+## D-185 · B · 2026-12-13 · U53 Bairros atendidos com condomínios e cadastro manual
+Dúvida: o condomínio escolhido no cadastro do cliente conta para tirar o aviso "Bairro novo"?
+Escolhi: não conta (como o próprio cliente): o aviso some se houver outro cliente, outro condomínio ou cadastro à mão no bairro. Se contasse, cliente de condomínio nunca veria o aviso. Bairro e cidade são normalizados no banco (gatilho + `priv.sem_acento_minusculo`) para o "único por empresa"; remover é exclusão de verdade (só do cadastrado à mão).
+Alternativa: o próprio condomínio também tira o aviso.
+Se estiver errado: uma linha em `web/src/lib/areas.ts` (bairroNovo).
+Arquivos: supabase/migrations/20261213000167_bairro_atendido.sql, web/src/lib/areas.ts, web/src/paginas/Cadastros.tsx, web/src/paginas/ClienteEditar.tsx, web/src/dados/clientes.ts
+Situação: aguardando Thábata
 
 ## D-184 · B · 2026-12-13 · U52 Complexo de condomínios
 Dúvida: detalhes não descritos do complexo.

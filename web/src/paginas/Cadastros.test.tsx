@@ -12,6 +12,9 @@ vi.mock('../dados/clientes', () => ({
     { id: 'c2', bairro: 'Jardim', cidade: 'Santo André', cep: '09010100' },
     { id: 'c3', bairro: 'Rudge Ramos', cidade: 'São Bernardo do Campo', cep: null },
   ]),
+  listarCondominios: () => Promise.resolve([]),
+  listarBairrosAtendidos: () => Promise.resolve([]),
+  cadastrarBairroAtendido: vi.fn(), removerBairroAtendido: vi.fn(),
 }))
 vi.mock('../dados/contasPagar', () => ({
   listarFornecedores: () => Promise.resolve([]), listarContasFixas: () => Promise.resolve([]),

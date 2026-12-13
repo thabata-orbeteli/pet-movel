@@ -17,8 +17,12 @@ import {
 import { formatarData } from '../lib/precos'
 import { formatarReais } from '../lib/formatos'
 import { cpfParaGravar, formatarCpf } from '../lib/socios'
-import { listarEnderecosClientes } from '../dados/clientes'
-import { agruparAreas, chaveArea } from '../lib/areas'
+import {
+  cadastrarBairroAtendido, listarBairrosAtendidos, listarCondominios, listarEnderecosClientes, removerBairroAtendido,
+} from '../dados/clientes'
+import { agruparAreas, chaveArea, descreverOrigem } from '../lib/areas'
+import CampoCep from '../componentes/CampoCep'
+import CampoCidade from '../componentes/CampoCidade'
 import { oResponsavel } from '../lib/empresa'
 
 /** Executa uma ação e mostra o erro na seção, sem quebrar a tela. */
@@ -42,29 +46,70 @@ const caixa = 'bg-white rounded-2xl border border-borda p-4 flex flex-col gap-3'
 
 // ---------------------------------------------------------------- bairros atendidos (U19)
 
-/** Lista que nasce dos endereços dos clientes ativos. Só consulta: não trava nada. */
+/** Lista que junta clientes ativos, condomínios e bairros cadastrados à mão (U53). Só consulta: não trava nada. */
 function SecaoBairros() {
   const enderecos = useCarregar(listarEnderecosClientes)
+  const condominios = useCarregar(listarCondominios)
+  const manuais = useCarregar(listarBairrosAtendidos)
   const [busca, setBusca] = useState('')
-  const areas = agruparAreas(enderecos.dados ?? [])
+  const [novo, setNovo] = useState<{ cep: string; bairro: string; cidade: string } | null>(null)
+  const { erro, setErro, rodar } = useAcao(manuais.recarregar)
+  const areas = agruparAreas(enderecos.dados ?? [], condominios.dados ?? [], manuais.dados ?? [])
   const filtro = chaveArea(busca, '')?.split('|')[0] ?? ''
   const lista = filtro ? areas.filter((a) => (chaveArea(a.bairro, a.cidade) ?? '').includes(filtro)) : areas
+  const carregou = !!enderecos.dados && !!condominios.dados && !!manuais.dados
+  const erroCarga = enderecos.erro ?? condominios.erro ?? manuais.erro
+
+  async function salvar(e: FormEvent) {
+    e.preventDefault()
+    if (!novo) return
+    if (!novo.bairro.trim()) return setErro('Informe o bairro.')
+    if (novo.cep && novo.cep.length !== 8) return setErro('CEP incompleto (8 números).')
+    const ok = await rodar(() => cadastrarBairroAtendido({ bairro: novo.bairro.trim(), cidade: novo.cidade.trim(), cep: novo.cep || null }))
+    if (ok) setNovo(null)
+  }
+
   return (
     <section className={caixa} aria-labelledby="sec-bairros">
-      <h2 id="sec-bairros" className="text-xl font-bold">Bairros atendidos ({areas.length})</h2>
-      <p className="text-sm text-suave">Montada sozinha com o endereço dos clientes ativos. Cliente em bairro que ainda não está aqui gera um aviso no cadastro (sem trava).</p>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 id="sec-bairros" className="text-xl font-bold">Bairros atendidos ({areas.length})</h2>
+        {!novo && <Botao variante="secundario" onClick={() => { setErro(null); setNovo({ cep: '', bairro: '', cidade: '' }) }}>Cadastrar bairro</Botao>}
+      </div>
+      <p className="text-sm text-suave">Junta o endereço dos clientes ativos, os condomínios cadastrados (mesmo sem cliente) e os bairros cadastrados à mão. Cliente em bairro que ainda não está aqui gera um aviso no cadastro (sem trava).</p>
+      {novo && (
+        <form onSubmit={salvar} className="flex flex-col gap-3 rounded-2xl border-2 border-amarelo p-3" aria-label="Cadastrar bairro">
+          <CampoCep rotulo="CEP (opcional)" valor={novo.cep} onChange={(cep) => setNovo((a) => a && { ...a, cep })}
+            onEndereco={(x) => setNovo((a) => a && { ...a, bairro: x.bairro || a.bairro, cidade: x.cidade || a.cidade })} />
+          <div className="grid grid-cols-2 gap-3">
+            <label className="flex flex-col gap-1 font-semibold">
+              Bairro
+              <input className="campo" value={novo.bairro} onChange={(e) => setNovo({ ...novo, bairro: e.target.value })} />
+            </label>
+            <CampoCidade valor={novo.cidade || null} onChange={(x) => setNovo((a) => a && { ...a, cidade: x ?? '' })} />
+          </div>
+          <div className="flex gap-2 justify-end">
+            <Botao variante="secundario" onClick={() => { setErro(null); setNovo(null) }}>Cancelar</Botao>
+            <Botao type="submit">Salvar bairro</Botao>
+          </div>
+        </form>
+      )}
+      {erro && <p role="alert" className="text-erro font-semibold">{erro}</p>}
       <input className="campo" placeholder="Buscar bairro ou cidade" aria-label="Buscar bairro" value={busca} onChange={(e) => setBusca(e.target.value)} />
-      {enderecos.erro && <p role="alert" className="text-erro">{enderecos.erro}</p>}
+      {erroCarga && <p role="alert" className="text-erro">{erroCarga}</p>}
       <ul className="flex flex-col divide-y divide-borda max-h-96 overflow-auto">
         {lista.map((a) => (
-          <li key={`${a.bairro}|${a.cidade}`} className="py-2">
-            <p className="font-semibold">{a.bairro}{a.cidade ? ` · ${a.cidade}` : ''}</p>
-            <p className="text-sm text-suave">
-              {a.clientes.length === 1 ? '1 cliente' : `${a.clientes.length} clientes`}{a.ceps.length ? ` · CEP ${a.ceps.join(', ')}` : ''}
-            </p>
+          <li key={`${a.bairro}|${a.cidade}`} className="py-2 flex items-center justify-between gap-2">
+            <div>
+              <p className="font-semibold">{a.bairro}{a.cidade ? ` · ${a.cidade}` : ''}</p>
+              <p className="text-sm text-suave">{descreverOrigem(a)}{a.ceps.length ? ` · CEP ${a.ceps.join(', ')}` : ''}</p>
+            </div>
+            {a.manual && (
+              <Botao variante="secundario" aria-label={`Remover ${a.bairro}`}
+                onClick={() => rodar(() => removerBairroAtendido(a.manual!))}>Remover</Botao>
+            )}
           </li>
         ))}
-        {enderecos.dados && lista.length === 0 && <li className="py-2 text-suave">Nenhum bairro.</li>}
+        {carregou && lista.length === 0 && <li className="py-2 text-suave">Nenhum bairro.</li>}
       </ul>
     </section>
   )

@@ -162,3 +162,22 @@ export async function listarEnderecosClientes(): Promise<EnderecoCliente[]> {
     ? { id: c.id, bairro: c.condominio.bairro, cidade: c.condominio.cidade, cep: c.condominio.cep }
     : { id: c.id, bairro: c.bairro, cidade: c.cidade, cep: c.cep })
 }
+
+// ---------------------------------------------------------------- bairros cadastrados à mão (U53)
+export type BairroAtendido = { id: string; bairro: string; cidade: string; cep: string | null }
+
+export async function listarBairrosAtendidos(): Promise<BairroAtendido[]> {
+  const { data, error } = await banco().from('bairro_atendido').select('id, bairro, cidade, cep').order('bairro').order('id')
+  if (error) throw new Error(mensagemErro(error))
+  return data as BairroAtendido[]
+}
+
+export async function cadastrarBairroAtendido(b: Omit<BairroAtendido, 'id'>) {
+  const { error } = await banco().from('bairro_atendido').insert(b)
+  if (error) throw new Error(error.code === '23505' ? 'Esse bairro já está cadastrado.' : mensagemErro(error))
+}
+
+export async function removerBairroAtendido(id: string) {
+  const { error } = await banco().from('bairro_atendido').delete().eq('id', id)
+  if (error) throw new Error(mensagemErro(error))
+}

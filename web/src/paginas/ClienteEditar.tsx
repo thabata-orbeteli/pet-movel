@@ -13,7 +13,9 @@ import HistoricoCliente from '../componentes/HistoricoCliente'
 import PetForm from '../componentes/PetForm'
 import PrecosCliente from '../componentes/PrecosCliente'
 import ListaBusca from '../componentes/ListaBusca'
-import { buscarCliente, listarCondominios, listarEnderecosClientes, salvarCliente, type Cliente } from '../dados/clientes'
+import {
+  buscarCliente, listarBairrosAtendidos, listarCondominios, listarEnderecosClientes, salvarCliente, type Cliente,
+} from '../dados/clientes'
 import { agruparAreas, bairroNovo } from '../lib/areas'
 import { listarEspecies, listarPets, listarRacas, type PetCadastrado } from '../dados/pets'
 import {
@@ -110,6 +112,7 @@ export default function ClienteEditar() {
   const condominios = useCarregar(listarCondominios)
   // U19: bairros onde já há cliente; bairro novo só gera aviso (sem trava)
   const enderecos = useCarregar(listarEnderecosClientes)
+  const bairrosManuais = useCarregar(listarBairrosAtendidos) // U53: condomínios e bairros cadastrados à mão também contam
   const [cliente, setCliente] = useState<Cliente>(clienteVazio)
   const [tipo, setTipo] = useState<TipoEndereco>('condominio')
   const [contatos, setContatos] = useState<Contato[]>(() => [contatoVazio(novaChave())])
@@ -146,7 +149,9 @@ export default function ClienteEditar() {
   const falta = id ? faltaCompletar(dadosTela, contatos, pendencias) : []
   const condominio = condominios.dados?.find((c) => c.id === cliente.condominio_id)
   const [bairroAtual, cidadeAtual] = tipo === 'condominio' ? [condominio?.bairro, condominio?.cidade] : [cliente.bairro, cliente.cidade]
-  const avisoBairro = !!enderecos.dados && bairroNovo(agruparAreas(enderecos.dados), bairroAtual, cidadeAtual, id)
+  const avisoBairro = !!enderecos.dados && !!condominios.dados && !!bairrosManuais.dados &&
+    bairroNovo(agruparAreas(enderecos.dados, condominios.dados, bairrosManuais.dados), bairroAtual, cidadeAtual, id,
+      tipo === 'condominio' ? cliente.condominio_id : null)
 
   function mudaContato(chave: string, mudanca: Partial<Contato>) {
     setContatos((lista) => ajustarPrincipais(lista.map((c) => (c.chave === chave ? { ...c, ...mudanca } : c))))

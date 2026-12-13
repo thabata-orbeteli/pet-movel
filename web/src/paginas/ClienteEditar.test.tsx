@@ -11,6 +11,7 @@ vi.mock('../dados/clientes', async (original) => ({
   salvarCliente: vi.fn(),
   buscarCliente: vi.fn(),
   listarEnderecosClientes: vi.fn(),
+  listarBairrosAtendidos: vi.fn(),
 }))
 
 const m = vi.mocked(dados)
@@ -32,6 +33,7 @@ beforeEach(() => {
     { id: 'c1', nome: 'Swiss Park', cep: '09010000', rua: 'Av. Dom Pedro II', numero: '1500', bairro: 'Jardim', cidade: 'Santo André', complexo: null, completar_endereco: false },
   ])
   m.salvarCliente.mockResolvedValue('novo-id')
+  m.listarBairrosAtendidos.mockResolvedValue([])
   m.listarEnderecosClientes.mockResolvedValue([{ id: 'outro', bairro: 'Jardim', cidade: 'Santo André', cep: '09010000' }])
   m.buscarCliente.mockReturnValue(new Promise(() => {})) // após salvar, a tela abre o cliente novo
 })
