@@ -1,6 +1,7 @@
 import { supabase } from '../lib/supabase'
 import type { Feriado, FeriadoForm } from '../lib/feriados'
 import { mensagemErro } from './clientes'
+import { definirEmpresa, empresaAtual } from '../lib/empresa'
 
 function banco() {
   if (!supabase) throw new Error('O sistema ainda não está ligado ao banco.')
@@ -161,8 +162,10 @@ export type DadosEmpresa = {
   endereco: string | null
   cidade_recibo: string | null
   recibo_numero_inicial: number | null
+  /** U41: nome usado nos textos da tela ("Avisar o Carlos"); vazio = "o administrador" */
+  nome_responsavel?: string | null
 }
-const CAMPOS_EMPRESA = 'chave_pix, whatsapp, email, site, texto_lembrete, razao_social, cnpj, endereco, cidade_recibo, recibo_numero_inicial'
+const CAMPOS_EMPRESA = 'chave_pix, whatsapp, email, site, texto_lembrete, razao_social, cnpj, endereco, cidade_recibo, recibo_numero_inicial, nome_responsavel'
 
 export async function lerEmpresa(): Promise<DadosEmpresa | null> {
   return ok<DadosEmpresa | null>(await banco().from('empresa').select(CAMPOS_EMPRESA).limit(1).maybeSingle())
@@ -178,8 +181,9 @@ export async function salvarEmpresa(d: DadosEmpresa): Promise<void> {
     chave_pix: limpo(d.chave_pix), whatsapp: limpo(d.whatsapp), email: limpo(d.email), site: limpo(d.site),
     texto_lembrete: limpo(d.texto_lembrete),
     razao_social: limpo(d.razao_social), cnpj: limpo(d.cnpj), endereco: limpo(d.endereco), cidade_recibo: limpo(d.cidade_recibo),
-    recibo_numero_inicial: d.recibo_numero_inicial,
+    recibo_numero_inicial: d.recibo_numero_inicial, nome_responsavel: limpo(d.nome_responsavel ?? null),
   }).eq('id', atual.id))
+  definirEmpresa({ ...empresaAtual(), nome_responsavel: limpo(d.nome_responsavel ?? null) })
 }
 
 // ---------------------------------------------------------------- sócios (U33; só o admin)

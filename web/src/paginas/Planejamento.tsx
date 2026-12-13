@@ -24,6 +24,7 @@ import {
   type AtendimentoDia, type Papel, type Van,
 } from '../lib/planejamento'
 import { hojeISO, rotuloFuncao } from '../lib/prestadores'
+import { oResponsavel, peloResponsavel } from '../lib/empresa'
 
 type Acoes = {
   mover: (a: AtendimentoDia, vanId: string, posicaoNaTela: number) => void
@@ -141,7 +142,7 @@ function Card({ a, posicao, total, mesmaParada, alerta, vans, acoes, valores }: 
         </div>
         {alerta && (
           <p role="alert" className="text-sm font-bold text-erro">
-            Alerta{a.alerta_em && alerta === (a.alerta_motivo ?? 'a equipe pediu para avisar o Carlos') ? ` ${horaCurta(a.alerta_em)}` : ''}: {alerta}
+            Alerta{a.alerta_em && alerta === (a.alerta_motivo ?? `a equipe pediu para avisar ${oResponsavel()}`) ? ` ${horaCurta(a.alerta_em)}` : ''}: {alerta}
           </p>
         )}
         {alertaMandarDescer(a) && (
@@ -237,7 +238,7 @@ function Card({ a, posicao, total, mesmaParada, alerta, vans, acoes, valores }: 
             {!cancelado && a.situacao !== 'finalizado' && a.data <= hojeISO() && (
               finalizando ? (
                 <fieldset className="flex flex-col gap-1">
-                  <legend className="text-sm font-semibold">Finalizar pelo Carlos: o que foi feito?</legend>
+                  <legend className="text-sm font-semibold">Finalizar {peloResponsavel()}: o que foi feito?</legend>
                   {a.itens.map((i) => (
                     <label key={i.id} className="min-h-11 flex items-center gap-2 text-sm">
                       <input type="checkbox" className="size-5" checked={feitos.has(i.id)}
@@ -254,7 +255,7 @@ function Card({ a, posicao, total, mesmaParada, alerta, vans, acoes, valores }: 
                 </fieldset>
               ) : (
                 <Botao variante="secundario" onClick={() => { setFeitos(new Set(a.itens.map((i) => i.id))); setFinalizando(true) }}>
-                  Finalizar pelo Carlos
+                  Finalizar {peloResponsavel()}
                 </Botao>
               )
             )}

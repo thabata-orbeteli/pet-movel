@@ -15,6 +15,7 @@ import { somarDiasData } from '../lib/pontoAdmin'
 import { rotuloFuncao } from '../lib/prestadores'
 import { motivoNaoPagar, rotuloAjusteSemana, rotuloG, segundaDe, totalSemana, type LinhaSemana } from '../lib/semana'
 import { hojeSP } from '../lib/van'
+import { peloResponsavel } from '../lib/empresa'
 
 const DIAS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb']
 const rotuloDia = (data: string) => {
@@ -402,7 +403,7 @@ function Linha({ l, semana, de, ate, pagoPor, comissoes, vales, banhoTosa, edita
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span>
                     {descreverComissao(c)} · {c.valor === 0 ? 'sem comissão' : formatarReais(c.valor)}
-                    {c.definida_pelo_carlos && <span className="text-suave"> (definida pelo Carlos)</span>}
+                    {c.definida_pelo_carlos && <span className="text-suave"> (definida {peloResponsavel()})</span>}
                     {c.g && <span className="text-suave"> (G: pago na semana do último sábado do mês)</span>}
                   </span>
                   {editando !== `comissao|${c.id}` && (
@@ -427,7 +428,7 @@ function Linha({ l, semana, de, ate, pagoPor, comissoes, vales, banhoTosa, edita
               <li key={v.id} className="py-1 flex flex-col gap-2">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span>
-                    {rotuloDia(v.data)} · {formatarReais(v.valor)} · {v.origem === 'caixa' ? 'caixa da van' : 'lançado pelo Carlos'}
+                    {rotuloDia(v.data)} · {formatarReais(v.valor)} · {v.origem === 'caixa' ? 'caixa da van' : `lançado ${peloResponsavel()}`}
                     {v.obs ? ` · ${v.obs}` : ''}
                   </span>
                   {editando !== `apagar|${v.id}` && (

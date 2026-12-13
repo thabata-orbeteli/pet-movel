@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { filaDaVan, type Acao } from '../lib/fila'
+import { oResponsavel } from '../lib/empresa'
 
 const NOME: Record<string, string> = {
   registrar_evento: 'Toque', finalizar_atendimento: 'Finalizado', confirmar_escala: 'Confirmação da escala',
@@ -42,7 +43,7 @@ export default function NaoAceitas({ acoes, funcoes }: { acoes: Acao[]; funcoes?
           </div>
         </div>
       ))}
-      <p className="text-xs text-suave">Fale com o Carlos antes de descartar.</p>
+      <p className="text-xs text-suave">Fale com {oResponsavel()} antes de descartar.</p>
     </section>
   )
 }

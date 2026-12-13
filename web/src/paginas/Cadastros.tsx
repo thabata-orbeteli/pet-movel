@@ -19,6 +19,7 @@ import { formatarReais } from '../lib/formatos'
 import { cpfParaGravar, formatarCpf } from '../lib/socios'
 import { listarEnderecosClientes } from '../dados/clientes'
 import { agruparAreas, chaveArea } from '../lib/areas'
+import { oResponsavel } from '../lib/empresa'
 
 /** Executa uma ação e mostra o erro na seção, sem quebrar a tela. */
 function useAcao(depois: () => void) {
@@ -190,7 +191,7 @@ function SecaoFeriados() {
           <Botao onClick={() => { setErro(null); setEditando({ f: FERIADO_VAZIO(ano) }) }}>+ Feriado</Botao>
         </div>
       </div>
-      <p className="text-sm text-suave">O sistema avisa os feriados no planejamento; quem decide quantas vans trabalham é o Carlos.</p>
+      <p className="text-sm text-suave">O sistema avisa os feriados no planejamento; quem decide quantas vans trabalham é {oResponsavel()}.</p>
 
       {editando && f && (
         <form onSubmit={salvar} aria-label="Feriado" className="flex flex-col gap-3 bg-fundo rounded-xl p-3">
@@ -436,7 +437,7 @@ function SecaoEmpresa() {
   const [salvo, setSalvo] = useState(false)
   const [erroForm, setErroForm] = useState<string | null>(null)
   const v: dados.DadosEmpresa = f ?? atual ?? { chave_pix: null, whatsapp: null, email: null, site: null, texto_lembrete: null,
-    razao_social: null, cnpj: null, endereco: null, cidade_recibo: null, recibo_numero_inicial: null }
+    razao_social: null, cnpj: null, endereco: null, cidade_recibo: null, recibo_numero_inicial: null, nome_responsavel: null }
   const muda = (k: keyof dados.DadosEmpresa) => (e: { target: { value: string } }) => {
     setF({ ...v, [k]: e.target.value })
     setSalvo(false)
@@ -464,6 +465,11 @@ function SecaoEmpresa() {
     <section className={caixa} aria-labelledby="sec-empresa">
       <h2 id="sec-empresa" className="text-2xl font-bold">Empresa</h2>
       <form onSubmit={salvar} className="flex flex-col gap-3">
+        <label className="flex flex-col gap-1">
+          <span className="font-semibold">Nome do responsável</span>
+          <input className="campo" maxLength={40} value={v.nome_responsavel ?? ''} onChange={muda('nome_responsavel')} />
+          <span className="text-sm text-suave">Aparece nos textos do app (ex.: "Avisar o Carlos") e na assinatura do lembrete. Vazio = "o administrador".</span>
+        </label>
         {campo('chave_pix', 'Chave Pix (vai na cobrança e na página da fatura)')}
         {campo('whatsapp', 'WhatsApp da empresa', { inputMode: 'tel' })}
         {campo('email', 'E-mail', { inputMode: 'email' })}

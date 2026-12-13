@@ -6,4 +6,6 @@ interface ImportMetaEnv {
   readonly VITE_NOME_EMPRESA?: string
   /** Domínio dos e-mails internos de login; padrão "acesso.studiopetmovel.com.br". */
   readonly VITE_DOMINIO_LOGIN?: string
+  /** Nome do responsável antes de ler o banco (ex.: fatura pública); padrão "Carlos". Depois do login vem da tabela empresa. */
+  readonly VITE_NOME_RESPONSAVEL?: string
 }

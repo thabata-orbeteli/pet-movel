@@ -12,6 +12,7 @@ import {
   linkMaps, linkWaze, paradas, petsDoAtendimento, proximoToque, quemE, unidade,
   type AtendimentoVan, type ContatoVan, type EscalaVan, type ListaDia, type PessoaEquipe, type PetVan, type ServicoVan, type Toque,
 } from '../lib/van'
+import { oResponsavel, OResponsavel } from '../lib/empresa'
 
 const DIAS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado']
 function tituloData(iso: string): string {
@@ -131,7 +132,7 @@ function Toques({ a, acoes }: { a: AtendimentoVan; acoes: Acoes }) {
       )}
       {espera && (
         <button type="button" className={`${BOTAO} border-2 border-erro text-erro`} onClick={() => acoes.avisar(a, espera)}>
-          Avisar o Carlos ({espera.toLocaleLowerCase('pt-BR')})
+          Avisar {oResponsavel()} ({espera.toLocaleLowerCase('pt-BR')})
         </button>
       )}
     </div>
@@ -309,7 +310,7 @@ function Finalizar({ a, pets, servicos, aoConfirmar, aoFechar }: {
       </fieldset>
 
       <label className="flex flex-col gap-1">
-        <span className="font-bold">Recado para o Carlos (opcional)</span>
+        <span className="font-bold">Recado para {oResponsavel()} (opcional)</span>
         <textarea className="rounded-lg border border-borda p-2" rows={2} maxLength={500} value={recado} onChange={(e) => setRecado(e.target.value)} />
       </label>
       {/* D-092: o "Problema" só libera depois de escrever o que aconteceu */}
@@ -367,7 +368,7 @@ function AReceber({ a, aEnviar }: { a: AtendimentoVan; aEnviar: boolean }) {
   }, [a.id, noBanco])
   if (!noBanco) return <p className="text-sm font-bold">Paga no dia · o valor aparece quando o Finalizado for enviado.</p>
   if (valor === undefined) return <p className="text-sm">Buscando o valor a receber…</p>
-  if (valor === null) return <p className="text-sm font-bold">Paga no dia · valor a confirmar com o Carlos.</p>
+  if (valor === null) return <p className="text-sm font-bold">Paga no dia · valor a confirmar com {oResponsavel()}.</p>
   return (
     <div className="rounded-lg bg-aviso p-3 flex items-center justify-between gap-2">
       <p className="font-bold">A receber: {formatarReais(valor)}</p>
@@ -401,8 +402,8 @@ function Escala({ escala, equipe, aEnviar, resposta, confirmar }: {
         <strong>Hoje na van:</strong>{' '}
         {ordenada.length ? ordenada.map((e) => `${nome(e.prestador_id)} (${FUNCAO[e.funcao]})`).join(' e ') : 'ninguém na escala'}
       </p>
-      {resposta === 'mudou' && <p role="status" className="text-sm font-bold">O Carlos mudou a escala. Confira de novo.</p>}
-      {resposta === 'aviso' && <p role="status" className="text-sm font-bold">O Carlos foi avisado e vai ajustar.</p>}
+      {resposta === 'mudou' && <p role="status" className="text-sm font-bold">{OResponsavel()} mudou a escala. Confira de novo.</p>}
+      {resposta === 'aviso' && <p role="status" className="text-sm font-bold">{OResponsavel()} foi avisado e vai ajustar.</p>}
       {aEnviar ? (
         <p className="text-sm font-bold text-amarelo-escuro">Confirmação a enviar</p>
       ) : confirmada ? (
@@ -415,7 +416,7 @@ function Escala({ escala, equipe, aEnviar, resposta, confirmar }: {
           <div className="flex gap-2">
             <button type="button" className={`${BOTAO} flex-1 bg-amarelo`} disabled={!p1 && !p2}
               onClick={() => { confirmar(false, [p1, p2].filter((x): x is string => !!x)); setDiferente(false) }}>
-              Avisar o Carlos
+              Avisar {oResponsavel()}
             </button>
             <button type="button" className={`${BOTAO} border border-escuro`} onClick={() => setDiferente(false)}>Voltar</button>
           </div>
@@ -520,7 +521,7 @@ export default function VanDia() {
     [lista, pendentes],
   )
 
-  if (!vanId) return <main className="p-4"><p>Este login não está ligado a uma van. Fale com o Carlos.</p></main>
+  if (!vanId) return <main className="p-4"><p>Este login não está ligado a uma van. Fale com {oResponsavel()}.</p></main>
 
   const nParada = paradas(at)
   const ativos = at.filter((a) => a.situacao !== 'cancelado')

@@ -14,6 +14,7 @@
  */
 import { mensagemErro, type ErroBanco } from './erros'
 import { supabase } from './supabase'
+import { oResponsavel } from './empresa'
 
 export type SituacaoAcao = 'a_enviar' | 'erro'
 
@@ -63,7 +64,7 @@ export type OpcoesFila = {
 
 // PGRST2xx: função/coluna não encontrada no esquema (app desatualizado): não adianta reenviar
 const ERROS_DEFINITIVOS = /^(22|23|P0|42P|42883|PGRST2)/
-const SEM_PERMISSAO = 'Este celular está sem permissão para enviar. Fale com o Carlos (a ação continua guardada).'
+const semPermissao = () => `Este celular está sem permissão para enviar. Fale com ${oResponsavel()} (a ação continua guardada).`
 
 /** Erro que não adianta reenviar: regra do banco (22023, P0001), dado inválido, violação de restrição. */
 export function erroDefinitivo(e: ErroBanco): boolean {
@@ -236,7 +237,7 @@ export class Fila {
           ...a, tentativas,
           proximaEm: this.o.agora() + espera(tentativas, this.o.esperaBaseMs, this.o.esperaMaxMs),
           // continua "a enviar", mas a tela mostra por que ainda não foi
-          erro: r.error.code === '42501' && tentativas >= 3 ? SEM_PERMISSAO : mensagemErro(r.error),
+          erro: r.error.code === '42501' && tentativas >= 3 ? semPermissao() : mensagemErro(r.error),
         })
         await this.avisar()
         break

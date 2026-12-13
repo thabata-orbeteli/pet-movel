@@ -8,6 +8,7 @@ import {
 } from '../lib/ponto'
 import { horaCurta } from '../lib/van'
 import { useHoje } from '../lib/useHoje'
+import { oResponsavel } from '../lib/empresa'
 
 const BOTAO = 'min-h-14 px-4 inline-flex items-center justify-between rounded-xl font-bold text-lg'
 
@@ -74,7 +75,7 @@ export default function VanPonto() {
         <ListaBusca rotulo="Quem está marcando" opcoes={dados.pessoas.map((p) => ({ valor: p.id, rotulo: p.nome, detalhe: p.na_escala ? 'na escala desta van' : undefined }))}
           valor={escolhida} onChange={setPessoa} obrigatorio />
       )}
-      {foraDaEscala && <p className="text-sm font-bold">Não está na escala desta van hoje: o Carlos vai ser avisado.</p>}
+      {foraDaEscala && <p className="text-sm font-bold">Não está na escala desta van hoje: {oResponsavel()} vai ser avisado.</p>}
 
       {dia && conta && (
         <>
@@ -93,7 +94,7 @@ export default function VanPonto() {
             ))}
           </div>
           <p className="text-sm text-suave">
-            Da entrada à saída, menos o almoço marcado. Se esquecer de marcar o almoço, desconta 1 hora. A hora é a do toque; o Carlos pode corrigir depois.
+            Da entrada à saída, menos o almoço marcado. Se esquecer de marcar o almoço, desconta 1 hora. A hora é a do toque; {oResponsavel()} pode corrigir depois.
           </p>
         </>
       )}

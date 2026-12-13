@@ -19,6 +19,7 @@ import {
 } from '../lib/relatorios'
 import { somarDiasData as somarDias } from '../lib/pontoAdmin'
 import { hojeSP } from '../lib/van'
+import { oResponsavel } from '../lib/empresa'
 
 const ddmm = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`
 const nomeMes = (mes: string) => rotuloMes(mes).split(' ')[0]
@@ -182,7 +183,7 @@ function Resultado({ r, ret }: { r: Dados['resultado']; ret?: Dados['retirada'] 
         </table>
       </div>
       <p className="text-sm text-suave">
-        Resultado = o que sobra da van depois de todas as despesas (é o que fica para o Carlos). Margem da van = faturamento −
+        Resultado = o que sobra da van depois de todas as despesas (é o que fica para {oResponsavel()}). Margem da van = faturamento −
         despesas da van − prestadores. Resultado = margem + receitas − rateio das despesas divididas − DAS (pelo faturamento
         do mês anterior) − reserva de férias. Prestadores = valor total das semanas pagas com sábado no mês (diárias ou horas,
         comissões, G, extra e correções de ganho), na van onde o trabalho aconteceu; os vales não entram (são adiantamento).
@@ -358,7 +359,7 @@ function Duplas({ linhas }: { linhas: Dados['duplas'] }) {
           <thead>
             <tr className="text-left border-b border-borda">
               {['Dupla', 'Dias juntos', 'Pets', 'Pets por dia', 'Intervalo', 'Espera p/ entregar', 'Espera p/ buscar', 'Tempo de serviço',
-                'Tosas', 'Problemas', 'Avisar o Carlos', 'Faturamento', 'Por dia'].map((t) => <th key={t} className="py-2 pr-2">{t}</th>)}
+                'Tosas', 'Problemas', `Avisar ${oResponsavel()}`, 'Faturamento', 'Por dia'].map((t) => <th key={t} className="py-2 pr-2">{t}</th>)}
             </tr>
           </thead>
           <tbody>

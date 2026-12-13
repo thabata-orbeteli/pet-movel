@@ -5,18 +5,19 @@
  */
 import { formatarReais } from './formatos'
 import { guardarLista, lerLista, type Acao } from './fila'
+import { oResponsavel, OResponsavel, aoResponsavel, peloResponsavel } from './empresa'
 
 export type RespostaVan = { id: string; texto: string; hora: string }
 
 export const CHAVE_RESPOSTAS = 'respostas-van'
 
-const CAIXA_FECHADO = 'O caixa do dia já tinha sido fechado pelo Carlos. O lançamento foi guardado e ele foi avisado.'
+const caixaFechado = () => `O caixa do dia já tinha sido fechado ${peloResponsavel()}. O lançamento foi guardado e ele foi avisado.`
 
 /** Texto para a equipe, ou null quando a resposta não precisa de aviso. Nunca mostra preço de serviço. */
 export function textoDaResposta(acao: Pick<Acao, 'funcao' | 'args'>, resposta: unknown, aviso?: string): string | null {
   const principal = textoPrincipal(acao, resposta)
   const foto = aviso === 'foto_nao_enviada'
-    ? 'A foto do cupom não foi enviada: o gasto foi guardado sem ela. Mostre o cupom ao Carlos.' : null
+    ? `A foto do cupom não foi enviada: o gasto foi guardado sem ela. Mostre o cupom ${aoResponsavel()}.` : null
   return [principal, foto].filter(Boolean).join(' ') || null
 }
 
@@ -24,22 +25,22 @@ function textoPrincipal(acao: Pick<Acao, 'funcao' | 'args'>, resposta: unknown):
   if (acao.funcao === 'registrar_recebimento') {
     const r = resposta as { resultado?: string; esperado?: number } | null
     if (r?.resultado === 'diferente' && r.esperado !== undefined) {
-      return `Valor diferente: esperado ${formatarReais(Number(r.esperado))}, recebido ${formatarReais(Number(acao.args.p_valor))}. O Carlos foi avisado.`
+      return `Valor diferente: esperado ${formatarReais(Number(r.esperado))}, recebido ${formatarReais(Number(acao.args.p_valor))}. ${OResponsavel()} foi avisado.`
     }
-    if (r?.resultado === 'conferir') return 'Recebimento guardado. O Carlos vai conferir o valor.'
-    if (r?.resultado === 'apos_fechamento' || r?.resultado === 'recusado') return CAIXA_FECHADO
+    if (r?.resultado === 'conferir') return `Recebimento guardado. ${OResponsavel()} vai conferir o valor.`
+    if (r?.resultado === 'apos_fechamento' || r?.resultado === 'recusado') return caixaFechado()
     return null
   }
   if ((acao.funcao === 'registrar_gasto' || acao.funcao === 'registrar_vale' || acao.funcao === 'registrar_dinheiro_carlos')
       && (resposta === 'apos_fechamento' || resposta === 'recusado')) {
-    return CAIXA_FECHADO
+    return caixaFechado()
   }
   if (acao.funcao === 'conferir_caixa_van' && resposta === 'diferente') {
-    return 'O dinheiro contado não bateu com o calculado. O caixa ficou aberto e o Carlos foi avisado para revisar.'
+    return `O dinheiro contado não bateu com o calculado. O caixa ficou aberto e ${oResponsavel()} foi avisado para revisar.`
   }
   if (acao.funcao === 'conferir_caixa_van' && resposta === 'bateu') return 'Bateu. O caixa do dia foi fechado.'
   if ((acao.funcao === 'registrar_evento' || acao.funcao === 'finalizar_atendimento') && resposta === 'conflito') {
-    return 'Um toque não bateu com a agenda (atendimento mudado ou cancelado). Ficou guardado e o Carlos foi avisado.'
+    return `Um toque não bateu com a agenda (atendimento mudado ou cancelado). Ficou guardado e ${oResponsavel()} foi avisado.`
   }
   return null
 }

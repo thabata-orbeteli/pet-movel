@@ -2,6 +2,7 @@
 import type { Abrangencia } from './feriados'
 import { normalizar } from './formatos'
 import type { Funcao } from './prestadores'
+import { oResponsavel } from './empresa'
 
 export type Situacao = 'agendado' | 'em_andamento' | 'finalizado' | 'cancelado'
 export type Origem = 'projetado' | 'manual' | 'encaixe'
@@ -305,7 +306,7 @@ export function motivoAlerta(a: AtendimentoDia, listaDaVan: AtendimentoDia[], mi
   if (a.situacao === 'cancelado' || a.hora_entregue) return null
   // só no dia de hoje (dia passado abre sem alertas)
   if (a.data !== new Date(agora).toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' })) return null
-  if (emAlerta(a, listaDaVan)) return a.alerta_motivo ?? 'a equipe pediu para avisar o Carlos'
+  if (emAlerta(a, listaDaVan)) return a.alerta_motivo ?? `a equipe pediu para avisar ${oResponsavel()}`
   const inicio = a.hora_finalizado ?? (a.hora_no_local && !a.hora_iniciado ? a.hora_no_local : null)
   if (!inicio) return null
   const t0 = new Date(inicio).getTime()

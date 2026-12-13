@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { useParams } from 'react-router'
 import { carregarFaturaPublica, type FaturaPublica as Dados } from '../dados/faturaPublica'
 import { rotuloMes } from '../lib/fechamento'
-import { NOME_PADRAO } from '../lib/empresa'
+import { NOME_PADRAO, doResponsavel } from '../lib/empresa'
 import { formatarReais } from '../lib/formatos'
 import { pixCopiaECola } from '../lib/pix'
 
@@ -124,7 +124,7 @@ export default function FaturaPublica() {
 
       {dados.em_conferencia && !paga && (
         <p role="note" className="rounded-2xl bg-aviso p-4 font-semibold">
-          O valor desta fatura ainda está em conferência. Aguarde a mensagem do Carlos antes de pagar.
+          O valor desta fatura ainda está em conferência. Aguarde a mensagem {doResponsavel()} antes de pagar.
         </p>
       )}
 

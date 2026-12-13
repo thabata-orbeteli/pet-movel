@@ -8,6 +8,7 @@ import { filaDaVan, type Acao } from '../lib/fila'
 import {
   ABAS_PEDIDO, FUNCOES_PEDIDOS, aplicarPendentes, diaMes, pedidosDaAba, textoVezes, type AbaPedido, type Pedido,
 } from '../lib/pedidosEquipe'
+import { oResponsavel } from '../lib/empresa'
 
 const BOTAO = 'min-h-11 px-4 inline-flex items-center justify-center rounded-lg font-bold'
 const DICA: Record<AbaPedido, string> = {
@@ -66,7 +67,7 @@ export default function VanPedidos() {
     return (escala.length ? escala : equipe).map((p) => ({ valor: p.id, rotulo: p.nome }))
   }, [dados])
 
-  if (!vanId) return <main className="p-4"><p>Este login não está ligado a uma van. Fale com o Carlos.</p></main>
+  if (!vanId) return <main className="p-4"><p>Este login não está ligado a uma van. Fale com {oResponsavel()}.</p></main>
 
   async function enfileirar(funcao: string, montar: (id: string, hora: string) => Record<string, unknown>) {
     const fila = filaDaVan()

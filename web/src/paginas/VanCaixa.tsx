@@ -14,6 +14,7 @@ import { filaDaVan, type Acao } from '../lib/fila'
 import { formatarReais } from '../lib/formatos'
 import type { CaixaVan } from '../lib/caixa'
 import { horaCurta } from '../lib/van'
+import { oResponsavel, OResponsavel, aoResponsavel } from '../lib/empresa'
 
 const BOTAO = 'min-h-11 px-4 inline-flex items-center justify-center rounded-lg font-bold'
 type Form = 'gasto' | 'recebi' | 'vale' | null
@@ -110,7 +111,7 @@ export default function VanCaixa() {
             : `Vale · ${nome(dados?.equipe, p.args.p_prestador)} · desconta no sábado`),
   ].sort((a, b) => a.hora.localeCompare(b.hora)), [dados, pendCaixa, nome, cupomAEnviar])
 
-  if (!vanId) return <main className="p-4"><p>Este login não está ligado a uma van. Fale com o Carlos.</p></main>
+  if (!vanId) return <main className="p-4"><p>Este login não está ligado a uma van. Fale com {oResponsavel()}.</p></main>
 
   const abertura = dados?.caixa ? dados.caixa.saldo_inicial : aberturaPendente(pendCaixa)
   const aberto = abertura !== null
@@ -162,7 +163,7 @@ export default function VanCaixa() {
       }))
     } else if (form === 'vale') {
       if (!pessoa) { setErro('Escolha a pessoa.'); return }
-      if (valor > VALE_MAXIMO_VAN) { setErro('A van lança até R$ 100 de vale por pessoa no dia; acima disso, peça ao Carlos.'); return }
+      if (valor > VALE_MAXIMO_VAN) { setErro(`A van lança até R$ 100 de vale por pessoa no dia; acima disso, peça ${aoResponsavel()}.`); return }
       certo = await enfileirar('registrar_vale', (id, hora) => ({ p_id: id, p_prestador: pessoa, p_valor: valor, p_hora_celular: hora }))
     }
     if (certo) limpar()
@@ -228,8 +229,8 @@ export default function VanCaixa() {
                   {de === 'fatura' && clienteEscolhido && (
                     <p role="status" aria-label="Em aberto" className="rounded-lg bg-fundo p-3">
                       {emAberto === null ? 'Vendo o valor em aberto…'
-                        : emAberto === 'sem_sinal' ? 'Sem sinal: não deu para ver o valor em aberto. Pode guardar; o Carlos confere.'
-                        : emAberto.valor === null ? 'Sem valor em aberto para mostrar. Pode guardar; o Carlos confere.'
+                        : emAberto === 'sem_sinal' ? `Sem sinal: não deu para ver o valor em aberto. Pode guardar; ${oResponsavel()} confere.`
+                        : emAberto.valor === null ? `Sem valor em aberto para mostrar. Pode guardar; ${oResponsavel()} confere.`
                         : <>Em aberto: <strong>{formatarReais(emAberto.valor)}</strong>{emAberto.valor < 0 ? ' (crédito do cliente)' : ''}</>}
                     </p>
                   )}
@@ -240,7 +241,7 @@ export default function VanCaixa() {
                   <ListaBusca rotulo="Pessoa" valor={pessoa} onChange={setPessoa}
                     opcoes={(dados?.equipe ?? []).filter((c) => !dados?.escalados || dados.escalados.includes(c.id))
                       .map((c) => ({ valor: c.id, rotulo: c.nome }))} />
-                  <p className="text-suave">Só quem está na escala da van hoje, até R$ 100. Acima disso, o Carlos lança.</p>
+                  <p className="text-suave">Só quem está na escala da van hoje, até R$ 100. Acima disso, {oResponsavel()} lança.</p>
                 </>
               )}
               <CampoDinheiro rotulo={form === 'recebi' ? 'Valor recebido' : 'Valor'} valor={valor} onChange={setValor} />
@@ -375,7 +376,7 @@ function ConferiOCaixa({ atual, caixa, pendentes, fechado, enviar }: {
     const dif = caixa.equipe_contado - caixa.equipe_saldo_calculado
     situacao = Math.abs(dif) < 0.005
       ? `Equipe conferiu às ${horaCurta(caixa.equipe_conferiu_em)}: bateu${fechado ? '. Caixa fechado.' : ''}`
-      : `Equipe conferiu às ${horaCurta(caixa.equipe_conferiu_em)}: contou ${formatarReais(caixa.equipe_contado)} (${dif > 0 ? 'sobra' : 'falta'} de ${formatarReais(Math.abs(dif))}). ${fechado ? 'O Carlos foi avisado.' : 'O Carlos foi avisado e vai revisar. Se achar o lançamento que faltava, lance e confira de novo.'}`
+      : `Equipe conferiu às ${horaCurta(caixa.equipe_conferiu_em)}: contou ${formatarReais(caixa.equipe_contado)} (${dif > 0 ? 'sobra' : 'falta'} de ${formatarReais(Math.abs(dif))}). ${OResponsavel()} foi avisado${fechado ? '.' : ' e vai revisar. Se achar o lançamento que faltava, lance e confira de novo.'}`
   }
 
   return (
@@ -412,7 +413,7 @@ function ConferiOCaixa({ atual, caixa, pendentes, fechado, enviar }: {
       {etapa === 'contar' && (
         <>
           <CampoDinheiro rotulo="Quanto tem na van" valor={contado} onChange={setContado} />
-          <p className="text-suave">A diferença vai para o Carlos conferir.</p>
+          <p className="text-suave">A diferença vai para {oResponsavel()} conferir.</p>
           <div className="flex gap-2">
             <button type="button" className={`${BOTAO} flex-1 bg-amarelo`}
               onClick={() => { if (contado === null || contado < 0) { setErro('Digite quanto tem na van.'); return } void mandar(contado) }}>

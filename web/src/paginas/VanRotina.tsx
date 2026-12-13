@@ -6,6 +6,7 @@ import NaoAceitas from '../componentes/NaoAceitas'
 import { carregarRotinaVan, type DadosRotinaVan } from '../dados/rotina'
 import { filaDaVan, type Acao } from '../lib/fila'
 import { FUNCOES_ROTINA, aplicarPendentesRotina, itensDoDia, textoAtrasada, type ItemRotina } from '../lib/rotina'
+import { oResponsavel } from '../lib/empresa'
 
 const BOTAO = 'min-h-11 px-4 inline-flex items-center justify-center rounded-lg font-bold'
 type Enfileirar = (montar: (id: string, hora: string) => Record<string, unknown>) => Promise<boolean>
@@ -57,7 +58,7 @@ export default function VanRotina() {
     return (escala.length ? escala : equipe).map((p) => ({ valor: p.id, rotulo: p.nome }))
   }, [dados])
 
-  if (!vanId) return <main className="p-4"><p>Este login não está ligado a uma van. Fale com o Carlos.</p></main>
+  if (!vanId) return <main className="p-4"><p>Este login não está ligado a uma van. Fale com {oResponsavel()}.</p></main>
 
   const enfileirar: Enfileirar = async (montar) => {
     const fila = filaDaVan()

@@ -7,6 +7,7 @@ import * as dados from '../dados/cadastros'
 import type { UsuarioAcesso } from '../dados/cadastros'
 import { validarSenha } from '../lib/feriados'
 import { loginParaEmail } from '../lib/login'
+import { oResponsavel, nomeResponsavel } from '../lib/empresa'
 
 const caixa = 'bg-white rounded-2xl border border-borda p-4 flex flex-col gap-3'
 
@@ -15,10 +16,10 @@ const AVISO_SENHA_ADMIN = 'Os aparelhos com esse acesso saem do sistema e precis
 const avisoSenha = (u: { perfil: string }) => (u.perfil === 'van' ? AVISO_SENHA : AVISO_SENHA_ADMIN)
 
 const PERFIS = [
-  { perfil: 'Administrador', faz: 'Tudo. Logins admin (Carlos) e dev (Thábata), com senha.' },
+  { perfil: 'Administrador', faz: `Tudo. Logins admin (${nomeResponsavel() ?? 'administrador'}) e dev (Thábata), com senha.` },
   {
     perfil: 'Operação (van)',
-    faz: 'Atendimentos do dia da própria van, confirmação da escala, observações, nome de quem leva e busca, "Avisar o Carlos", caixa da van e ponto. Sem tabela de preços nem comissões; vê só o valor a receber do cliente que está pagando.',
+    faz: `Atendimentos do dia da própria van, confirmação da escala, observações, nome de quem leva e busca, "Avisar ${oResponsavel()}", caixa da van e ponto. Sem tabela de preços nem comissões; vê só o valor a receber do cliente que está pagando.`,
   },
 ]
 
@@ -217,7 +218,7 @@ export default function Acessos() {
 
       <section className={caixa} aria-labelledby="sec-vans-acesso">
         <h2 id="sec-vans-acesso" className="text-2xl font-bold">Vans · celular da empresa</h2>
-        <p className="text-sm text-suave">A equipe nunca digita senha: o Carlos digita a senha uma vez em cada celular, que fica logado.</p>
+        <p className="text-sm text-suave">A equipe nunca digita senha: {oResponsavel()} digita a senha uma vez em cada celular, que fica logado.</p>
         <ul className="divide-y divide-borda">
           {doVan.map((u) => linha(u, nomeVan(u.van_id)))}
           {usuarios.dados && doVan.length === 0 && <li className="py-2 text-suave">Nenhum login de van.</li>}

@@ -3,6 +3,7 @@ import { primeiroNome } from './cobranca'
 import { formatarReais } from './formatos'
 import type { FluxoCaixa, LinhaNf, LinhaPrestador, NfMes, PagamentosContador, Relatorios } from '../dados/relatorios'
 import type { Aba } from './planilha'
+import { oResponsavel } from './empresa'
 
 export type Variacao = { texto: string; sinal: 1 | 0 | -1 }
 
@@ -128,7 +129,7 @@ export function abasDuplas(l: Relatorios['duplas']): Aba[] {
     nome: 'Duplas',
     colunas: ['Profissional', 'Motorista', 'Dias juntos', 'Atendimentos', 'Pets', 'Pets por dia', 'Intervalo entre finalizações (min)',
       'Espera para entregar (min)', 'Espera para buscar (min)', 'Tempo de serviço (min)', 'Com os dois toques', 'Tosas',
-      'Recados', 'Recados de problema', 'Avisar o Carlos', 'Faturamento', 'Faturamento por dia'],
+      'Recados', 'Recados de problema', `Avisar ${oResponsavel()}`, 'Faturamento', 'Faturamento por dia'],
     linhas: l.map((d) => [d.profissional ?? '', d.motorista ?? '', d.dias, d.atendimentos, d.pets, d.pets_por_dia, d.intervalo_min,
       d.espera_entregar_min, d.espera_buscar_min, d.tempo_servico_min, d.tempo_servico_n, d.tosas, d.recados, d.problemas, d.avisos,
       r$(d.faturamento), r$(d.faturamento_por_dia)]),

@@ -1,6 +1,6 @@
 // Lembretes de amanhã: texto pronto e link do WhatsApp (regras puras, sem banco).
 import { normalizar } from './formatos'
-import { nomeEmpresa } from './empresa'
+import { nomeEmpresa, nomeResponsavel } from './empresa'
 import { formatarHora } from './planejamento'
 
 /** Modelo padrão do lembrete com o nome da empresa (U40). */
@@ -8,7 +8,7 @@ export const textoPadrao = (empresa: string = nomeEmpresa()): string =>
   `Boa tarde, {nome}! Amanhã, {dia} ({data}), o ${empresa} vai até você para o {serviço} {do/da} {pet(s)}, ` +
   'entre {início} e {fim}. Se precisar remarcar, é só responder aqui.\n' +
   'Grato\n' +
-  `${empresa.toUpperCase()} - Carlos`
+  `${empresa.toUpperCase()}${nomeResponsavel() ? ` - ${nomeResponsavel()}` : ''}`
 
 export type ItemLembrete = {
   pet: { id: string; nome: string; sexo: 'macho' | 'femea' | null }

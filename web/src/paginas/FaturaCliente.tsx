@@ -8,6 +8,7 @@ import { aConferir, linkDaFatura, type PagamentoFatura } from '../lib/fatura'
 import { ROTULO_SITUACAO, rotuloMes } from '../lib/fechamento'
 import { formatarReais } from '../lib/formatos'
 import { hojeSP } from '../lib/van'
+import { doResponsavel } from '../lib/empresa'
 
 const DIAS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado']
 const rotuloDia = (d: string) => {
@@ -30,7 +31,7 @@ function Pagamento({ p, aoMudar, setErro }: { p: PagamentoFatura; aoMudar: () =>
       className={`rounded-xl border border-borda p-3 flex flex-col gap-2 ${p.estornado_em ? 'opacity-60' : ''}`}>
       <div className="flex flex-wrap justify-between gap-2">
         <span className={p.estornado_em ? 'line-through' : 'font-semibold'}>
-          {formatarReais(p.valor)} · {dataCurta(p.data)} · {p.origem === 'van' ? 'recebido na van' : 'baixa do Carlos'}
+          {formatarReais(p.valor)} · {dataCurta(p.data)} · {p.origem === 'van' ? 'recebido na van' : `baixa ${doResponsavel()}`}
         </span>
         <span className="text-sm">{estado}</span>
       </div>

@@ -4,7 +4,7 @@ Cada decisão tomada sem você vem para cá. Nível **A** (estrutural ou bloquea
 
 Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. A próxima sessão aplica.
 
-Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-181.
+Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-182.
 
 ## Nível A
 
@@ -41,6 +41,14 @@ Arquivos: supabase/migrations/20261209000121_contas_a_pagar.sql
 Situação: aprovada (Thábata 09/12: ainda não há despesa real lançada, então não muda nada)
 
 ## Nível B
+
+## D-182 · B · 2026-12-13 · U41 Nome do responsável configurável
+Dúvida: como montar "o Carlos" para qualquer nome, o que vale antes de ler o banco e como a instalação de hoje ganha o "Carlos".
+Escolhi: `empresa.nome_responsavel` (até 40 letras; vazio é nulo), editável em Cadastros > Empresa (só admin; a van lê a linha da empresa como já lia e não altera). Os textos da tela usam artigo masculino fixo: "o Carlos", "do Carlos", "pelo Carlos"; vazio = "o administrador" (PROVISÓRIA: um nome feminino ficaria "o Ana"; se precisar, um campo de artigo depois). Antes de ler o banco (fatura pública, celular que nunca leu) vale `VITE_NOME_RESPONSAVEL`, padrão "Carlos". A migration grava "Carlos" na empresa que já existe. Lembrete padrão assinado "- <nome>"; sem nome, sem assinatura. Textos gravados pelo banco (avisos, motivo do alerta) não mudaram.
+Alternativa: tirar o artigo ("Avisar Carlos") para servir a qualquer nome, mudando os textos de hoje.
+Se estiver errado: baixo (web/src/lib/empresa.ts).
+Arquivos: supabase/migrations/20261213000165_nome_responsavel.sql, web/src/lib/empresa.ts, web/src/dados/cadastros.ts, web/src/paginas/Cadastros.tsx, telas da van e do admin com "Carlos"
+Situação: aguardando Thábata
 
 ## D-181 · B · 2026-12-13 · U40 Nome da empresa sem texto fixo
 Dúvida: de onde vem o nome nos textos montados fora das telas (cobrança, extrato, imagem do extrato, lembrete) e o que acontece ao sair?
