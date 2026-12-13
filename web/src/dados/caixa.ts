@@ -1,5 +1,6 @@
 import { mensagemErro } from '../lib/erros'
 import { guardarLista, lerLista } from '../lib/fila'
+import { somarDiasData } from '../lib/pontoAdmin'
 import { supabase } from '../lib/supabase'
 import { SUPRIMENTO, type CaixaVan, type Movimento, type TipoMovimento } from '../lib/caixa'
 
@@ -27,9 +28,13 @@ export type DadosCaixa = {
   escalados?: string[]
   /** atendimento de hoje → cliente (para o "Recebi" que vem da lista do dia) */
   clienteDoAtendimento: Record<string, string>
+  /** U46: gastos da van sem foto do cupom nos últimos 7 dias (para "Anexar cupom") */
+  semCupom?: GastoSemCupom[]
   /** sem sinal: mostrando o que foi guardado no celular */
   semSinal?: boolean
 }
+
+export type GastoSemCupom = { id: string; valor: number; hora: string; descricao: string }
 
 type MovBanco = {
   id: string; tipo: Movimento['tipo']; valor: number; hora_celular: string; descricao: string | null
@@ -68,12 +73,16 @@ export async function carregarCaixa(vanId: string, data: string): Promise<DadosC
 
 async function buscarCaixa(vanId: string, data: string): Promise<DadosCaixa> {
   const b = banco()
-  const [cx, cat, at, eq, es] = await Promise.all([
+  const [cx, cat, at, eq, es, sc] = await Promise.all([
     b.from('caixa_van').select('id, data, saldo_inicial, fechado_em, equipe_conferiu_em, equipe_contado, equipe_saldo_calculado').eq('van_id', vanId).eq('data', data).maybeSingle(),
     b.from('categoria_gasto').select('id, nome:rotulo').eq('ativa', true).neq('uso', 'mes').order('ordem').order('rotulo'),
     b.from('atendimento').select('id, cliente!atendimento_cliente_id_fkey(id, nome)').eq('van_id', vanId).eq('data', data),
     b.from('v_prestador_equipe').select('id, nome').order('nome'),
     b.from('escala').select('prestador_id').eq('van_id', vanId).eq('data', data),
+    b.from('movimento_caixa')
+      .select('id, valor, hora_celular, descricao, categoria:categoria_gasto!movimento_caixa_categoria_gasto_id_fkey(nome:rotulo), caixa_van!inner(data, van_id)')
+      .eq('tipo', 'gasto').is('foto', null).eq('caixa_van.van_id', vanId).gte('caixa_van.data', somarDiasData(data, -7))
+      .order('hora_celular'),
   ])
   const caixa = ok<CaixaVan | null>(cx)
   const equipe = ok<Opcao[]>(eq)
@@ -109,6 +118,9 @@ async function buscarCaixa(vanId: string, data: string): Promise<DadosCaixa> {
     equipe,
     escalados: (ok<{ prestador_id: string }[] | null>(es) ?? []).map((e) => e.prestador_id),
     clienteDoAtendimento,
+    semCupom: (ok(sc) as unknown as { id: string; valor: number; hora_celular: string; descricao: string | null; categoria: { nome: string } | null }[])
+      .map((m) => ({ id: m.id, valor: Number(m.valor), hora: m.hora_celular,
+        descricao: [m.categoria?.nome ?? 'Gasto', m.descricao].filter(Boolean).join(' · ') })),
   }
 }
 

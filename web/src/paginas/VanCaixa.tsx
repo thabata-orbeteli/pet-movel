@@ -6,7 +6,7 @@ import CampoDinheiro from '../componentes/CampoDinheiro'
 import FotoCupom from '../componentes/FotoCupom'
 import ListaBusca from '../componentes/ListaBusca'
 import NaoAceitas from '../componentes/NaoAceitas'
-import { assinarCaixa, carregarCaixa, saldoEmAberto, type DadosCaixa } from '../dados/caixa'
+import { assinarCaixa, carregarCaixa, saldoEmAberto, type DadosCaixa, type GastoSemCupom } from '../dados/caixa'
 import {
   FUNCOES_CAIXA, SUPRIMENTO, aberturaPendente, ehEntrada, movimentosPendentes, reduzirFoto, saldo, type PendenteCaixa,
 } from '../lib/caixa'
@@ -94,14 +94,21 @@ export default function VanCaixa() {
   const nome = useCallback((lista: { id: string; nome: string }[] | undefined, id: unknown) =>
     lista?.find((x) => x.id === id)?.nome ?? '', [])
 
+  /** U46: gastos com foto anexada ainda na fila */
+  const cupomAEnviar = useMemo(
+    () => new Set(pendCaixa.filter((p) => p.funcao === 'anexar_foto_gasto').map((p) => String(p.args.p_movimento))),
+    [pendCaixa],
+  )
+
   const movimentos = useMemo(() => [
-    ...(dados?.movimentos ?? []).filter((m) => !pendCaixa.some((p) => p.id === m.id)),
+    ...(dados?.movimentos ?? []).filter((m) => !pendCaixa.some((p) => p.id === m.id))
+      .map((m) => (cupomAEnviar.has(m.id) ? { ...m, descricao: `${m.descricao} · foto do cupom a enviar` } : m)),
     ...movimentosPendentes(pendCaixa, (p) =>
       p.funcao === 'registrar_gasto' ? [nome(dados?.categorias, p.args.p_categoria) || 'Gasto', p.args.p_foto ? 'foto do cupom' : null].filter(Boolean).join(' · ')
         : p.funcao === 'registrar_recebimento' ? `Recebi · ${p.args.p_de === 'fatura' ? 'fatura' : 'pagamento do dia'} · ${nome(dados?.clientes, p.args.p_cliente)}`
           : p.funcao === 'registrar_dinheiro_carlos' ? [SUPRIMENTO, p.args.p_descricao].filter(Boolean).join(' · ')
             : `Vale · ${nome(dados?.equipe, p.args.p_prestador)} · desconta no sábado`),
-  ].sort((a, b) => a.hora.localeCompare(b.hora)), [dados, pendCaixa, nome])
+  ].sort((a, b) => a.hora.localeCompare(b.hora)), [dados, pendCaixa, nome, cupomAEnviar])
 
   if (!vanId) return <main className="p-4"><p>Este login não está ligado a uma van. Fale com o Carlos.</p></main>
 
@@ -272,7 +279,76 @@ export default function VanCaixa() {
             enviar={(contado) => enfileirar('conferir_caixa_van', (id, hora) => ({ p_id: id, p_contado: contado, p_hora_celular: hora }))} />
         </>
       )}
+
+      {dados && usuario?.empresa_id && (
+        <GastosSemCupom gastos={dados.semCupom ?? []} aEnviar={cupomAEnviar}
+          enviar={(movimento, foto) => enfileirar('anexar_foto_gasto', (id, hora) => ({
+            p_id: id, p_movimento: movimento, p_foto: `${usuario?.empresa_id}/${vanId}/${id}.jpg`, _foto: foto, p_hora_celular: hora,
+          }))} />
+      )}
     </main>
+  )
+}
+
+const diaCurto = (iso: string) =>
+  new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', timeZone: 'America/Sao_Paulo' })
+
+/**
+ * U46: gasto sem foto dos últimos 7 dias ganha "Anexar cupom". Só a foto: valor e categoria não mudam.
+ * Vai pela fila (a foto sobe antes, como no "Gastei"); vale mesmo com o caixa fechado.
+ */
+function GastosSemCupom({ gastos, aEnviar, enviar }: {
+  gastos: GastoSemCupom[]; aEnviar: Set<string>; enviar: (movimento: string, foto: Blob) => Promise<boolean>
+}) {
+  const [aberto, setAberto] = useState<string | null>(null)
+  const [foto, setFoto] = useState<Blob | null>(null)
+  const [erro, setErro] = useState<string | null>(null)
+  if (gastos.length === 0) return null
+
+  function fechar() { setAberto(null); setFoto(null); setErro(null) }
+
+  async function guardar(movimento: string) {
+    if (!foto) { setErro('Tire a foto do cupom.'); return }
+    let reduzida: Blob
+    try { reduzida = await reduzirFoto(foto) } catch { setErro('Não foi possível ler a foto. Tire outra.'); return }
+    if (await enviar(movimento, reduzida)) fechar()
+  }
+
+  return (
+    <section aria-label="Gastos sem cupom" className="rounded-xl border border-borda bg-white p-4 flex flex-col gap-3">
+      <h2 className="font-titulo font-bold text-xl uppercase">Gastos sem cupom</h2>
+      <p className="text-sm text-suave">Últimos 7 dias. Achou o cupom? Anexe a foto.</p>
+      <ul className="flex flex-col gap-2">
+        {gastos.map((g) => (
+          <li key={g.id} aria-label={`Gasto ${g.descricao}`} className="rounded-lg border border-borda p-3 flex flex-col gap-2">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <p className="font-semibold">{g.descricao}</p>
+                <p className="text-sm text-suave">{diaCurto(g.hora)} às {horaCurta(g.hora)}</p>
+              </div>
+              <span className="font-bold whitespace-nowrap text-erro">− {formatarReais(g.valor)}</span>
+            </div>
+            {aEnviar.has(g.id) ? (
+              <p role="status" className="text-sm font-semibold">Foto do cupom a enviar</p>
+            ) : aberto === g.id ? (
+              <>
+                <FotoCupom foto={foto} onChange={(f) => { setFoto(f); setErro(null) }} />
+                {erro && <p role="alert" className="text-erro font-bold">{erro}</p>}
+                <div className="flex gap-2">
+                  <button type="button" className={`${BOTAO} flex-1 bg-amarelo`} onClick={() => void guardar(g.id)}>Guardar foto</button>
+                  <button type="button" className={`${BOTAO} border border-escuro`} onClick={fechar}>Voltar</button>
+                </div>
+              </>
+            ) : (
+              <button type="button" className={`${BOTAO} min-h-14 w-full bg-white border-2 border-escuro`}
+                onClick={() => { setAberto(g.id); setFoto(null); setErro(null) }}>
+                📷 Anexar cupom
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
   )
 }
 

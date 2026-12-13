@@ -113,6 +113,44 @@ describe('Caixa da van', () => {
     expect(String(a.args.p_foto)).toMatch(/\.jpg$/)
   })
 
+  it('"Gastos sem cupom": anexa a foto pela fila, sem mudar valor nem categoria (U46)', async () => {
+    const u = userEvent.setup()
+    d.carregarCaixa.mockResolvedValue(base({
+      caixa: { id: 'cx1', data: '2026-12-03', saldo_inicial: 200, fechado_em: '2026-12-03T22:00:00Z' },
+      movimentos: [{ id: 'm1', tipo: 'gasto', valor: 120, hora: '2026-12-03T11:10:00Z', descricao: 'Gasolina' }],
+      semCupom: [
+        { id: 'm1', valor: 120, hora: '2026-12-03T11:10:00Z', descricao: 'Gasolina' },
+        { id: 'm0', valor: 15, hora: '2026-12-01T15:00:00Z', descricao: 'Água' },
+      ],
+    }))
+    abrir()
+    const sec = within(await screen.findByRole('region', { name: 'Gastos sem cupom' }))
+    const item = within(sec.getByRole('listitem', { name: 'Gasto Gasolina' }))
+    expect(sec.getByText('01/12 às 12:00')).toBeInTheDocument()
+    await u.click(item.getByRole('button', { name: '📷 Anexar cupom' }))
+    expect(item.getByRole('button', { name: '📷 Tirar foto do cupom' })).toBeInTheDocument()
+    await u.click(item.getByRole('button', { name: 'Guardar foto' }))
+    expect(item.getByRole('alert')).toHaveTextContent('Tire a foto do cupom.')
+    await u.upload(item.getByLabelText('Foto do cupom'), new File(['x'], 'cupom.jpg', { type: 'image/jpeg' }))
+    await u.click(item.getByRole('button', { name: 'Guardar foto' }))
+    expect(await item.findByText('Foto do cupom a enviar')).toBeInTheDocument()
+    const [a] = await fila.listar()
+    expect(a.funcao).toBe('anexar_foto_gasto')
+    expect(a.args).toMatchObject({ p_id: a.id, p_movimento: 'm1', p_foto: `e1/v1/${a.id}.jpg`, p_hora_celular: a.hora })
+    expect(a.args).not.toHaveProperty('p_valor')
+    expect(a.args).not.toHaveProperty('p_categoria')
+    const lista = within(screen.getByRole('list', { name: 'Movimentos de hoje' }))
+    expect(lista.getByText('Gasolina · foto do cupom a enviar')).toBeInTheDocument()
+    expect(within(sec.getByRole('listitem', { name: 'Gasto Água' })).getByRole('button', { name: '📷 Anexar cupom' })).toBeInTheDocument()
+  })
+
+  it('sem gasto sem cupom: a seção não aparece (U46)', async () => {
+    d.carregarCaixa.mockResolvedValue(base())
+    abrir()
+    await screen.findByRole('region', { name: 'Saldo' })
+    expect(screen.queryByRole('region', { name: 'Gastos sem cupom' })).not.toBeInTheDocument()
+  })
+
   it('"+ Recebi" vindo da lista do dia já escolhe o cliente; valor diferente avisa a equipe', async () => {
     const u = userEvent.setup()
     fila = criarFila(async () => ({ data: { resultado: 'diferente', esperado: 120 }, error: null }))

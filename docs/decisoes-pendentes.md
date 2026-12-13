@@ -4,7 +4,7 @@ Cada decisão tomada sem você vem para cá. Nível **A** (estrutural ou bloquea
 
 Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. A próxima sessão aplica.
 
-Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-173.
+Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-174.
 
 ## Nível A
 
@@ -41,6 +41,14 @@ Arquivos: supabase/migrations/20261209000121_contas_a_pagar.sql
 Situação: aprovada (Thábata 09/12: ainda não há despesa real lançada, então não muda nada)
 
 ## Nível B
+
+## D-174 · B · 2026-12-13 · U46 Anexar o cupom depois
+Dúvida: como mostrar e o que fazer nos casos não ditos.
+Escolhi: seção "Gastos sem cupom" no fim da tela Caixa da van (aparece mesmo com o caixa de hoje fechado ou ainda não aberto, porque os gastos podem ser de dias anteriores); "📷 Anexar cupom" abre o botão grande da foto e depois "Guardar foto" (dois toques, para conferir a miniatura). O "7 dias" conta pelo dia do caixa (igual ao limite de lançamento atrasado). Reenvio reconhecido pelo id da ação guardado no gasto (`movimento_caixa.cupom_acao_id`). Se o Storage recusar a foto de vez, a ação aparece em "Não aceitas" e o gasto continua na lista para tentar de novo.
+Alternativa: um toque só (abrir a câmera direto no "Anexar cupom"); contar 7 dias pela hora do celular.
+Se estiver errado: só tela (VanCaixa.tsx) e a regra dos 7 dias na função; barato.
+Arquivos: supabase/migrations/20261213000157_anexar_cupom.sql, web/src/paginas/VanCaixa.tsx, web/src/dados/caixa.ts
+Situação: aguardando Thábata
 
 ## D-173 · B · 2026-12-12 · U34 Recibo de distribuição (formato)
 Dúvida: biblioteca de PDF, tamanho da página e o texto por extenso.

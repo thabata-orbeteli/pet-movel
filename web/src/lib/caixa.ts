@@ -27,7 +27,7 @@ export type Movimento = {
 /** Ação do caixa ainda guardada no celular. */
 export type PendenteCaixa = { id: string; funcao: string; args: Record<string, unknown>; hora: string }
 
-export const FUNCOES_CAIXA = ['abrir_caixa', 'registrar_gasto', 'registrar_recebimento', 'registrar_vale', 'registrar_dinheiro_carlos', 'conferir_caixa_van']
+export const FUNCOES_CAIXA = ['abrir_caixa', 'registrar_gasto', 'registrar_recebimento', 'registrar_vale', 'registrar_dinheiro_carlos', 'conferir_caixa_van', 'anexar_foto_gasto']
 
 /** Nome que o usuário vê para o tipo 'dinheiro_carlos' (Thábata 09/12, U17: "Suprimento"). */
 export const SUPRIMENTO = 'Suprimento'
