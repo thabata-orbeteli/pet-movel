@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import Botao from './Botao'
+import BotaoRecibo from './BotaoRecibo'
 import CampoDinheiro from './CampoDinheiro'
 import { useCarregar } from './Carregavel'
 import { carregarRetirada, confirmarRetirada } from '../dados/retirada'
@@ -69,6 +70,9 @@ export default function RetiradaSocio({ mes }: { mes: string }) {
                 </p>
               ) : (
                 <p className="text-sm text-suave">Ainda não confirmada.</p>
+              )}
+              {s.confirmada && s.confirmada.distribuicao > 0 && (
+                <div><BotaoRecibo mes={mes} socioId={s.socio_id} nome={s.nome} /></div>
               )}
               {s.ativo && (
                 <div className="flex flex-wrap items-end gap-3">

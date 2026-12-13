@@ -155,8 +155,14 @@ export type DadosEmpresa = {
   email: string | null
   site: string | null
   texto_lembrete: string | null
+  // recibo de distribuição de lucros (U34)
+  razao_social: string | null
+  cnpj: string | null
+  endereco: string | null
+  cidade_recibo: string | null
+  recibo_numero_inicial: number | null
 }
-const CAMPOS_EMPRESA = 'chave_pix, whatsapp, email, site, texto_lembrete'
+const CAMPOS_EMPRESA = 'chave_pix, whatsapp, email, site, texto_lembrete, razao_social, cnpj, endereco, cidade_recibo, recibo_numero_inicial'
 
 export async function lerEmpresa(): Promise<DadosEmpresa | null> {
   return ok<DadosEmpresa | null>(await banco().from('empresa').select(CAMPOS_EMPRESA).limit(1).maybeSingle())
@@ -171,6 +177,8 @@ export async function salvarEmpresa(d: DadosEmpresa): Promise<void> {
   ok(await b.from('empresa').update({
     chave_pix: limpo(d.chave_pix), whatsapp: limpo(d.whatsapp), email: limpo(d.email), site: limpo(d.site),
     texto_lembrete: limpo(d.texto_lembrete),
+    razao_social: limpo(d.razao_social), cnpj: limpo(d.cnpj), endereco: limpo(d.endereco), cidade_recibo: limpo(d.cidade_recibo),
+    recibo_numero_inicial: d.recibo_numero_inicial,
   }).eq('id', atual.id))
 }
 

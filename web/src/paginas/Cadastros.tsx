@@ -427,7 +427,9 @@ function SecaoEmpresa() {
   const { erro, rodar } = useAcao(recarregar)
   const [f, setF] = useState<dados.DadosEmpresa | null>(null)
   const [salvo, setSalvo] = useState(false)
-  const v = f ?? atual ?? { chave_pix: null, whatsapp: null, email: null, site: null, texto_lembrete: null }
+  const [erroForm, setErroForm] = useState<string | null>(null)
+  const v: dados.DadosEmpresa = f ?? atual ?? { chave_pix: null, whatsapp: null, email: null, site: null, texto_lembrete: null,
+    razao_social: null, cnpj: null, endereco: null, cidade_recibo: null, recibo_numero_inicial: null }
   const muda = (k: keyof dados.DadosEmpresa) => (e: { target: { value: string } }) => {
     setF({ ...v, [k]: e.target.value })
     setSalvo(false)
@@ -435,6 +437,9 @@ function SecaoEmpresa() {
 
   async function salvar(e: FormEvent) {
     e.preventDefault()
+    const n = v.recibo_numero_inicial
+    if (n != null && !(Number.isInteger(n) && n >= 1 && n <= 999999)) { setErroForm('Número do primeiro recibo: um número inteiro'); return }
+    setErroForm(null)
     if (await rodar(() => dados.salvarEmpresa(v))) {
       setF(null)
       setSalvo(true)
@@ -444,7 +449,7 @@ function SecaoEmpresa() {
   const campo = (k: keyof dados.DadosEmpresa, rotulo: string, extra: { inputMode?: 'tel' | 'email' | 'url' } = {}) => (
     <label className="flex flex-col gap-1">
       <span className="font-semibold">{rotulo}</span>
-      <input className="campo" value={v[k] ?? ''} onChange={muda(k)} inputMode={extra.inputMode} />
+      <input className="campo" value={String(v[k] ?? '')} onChange={muda(k)} inputMode={extra.inputMode} />
     </label>
   )
 
@@ -465,6 +470,23 @@ function SecaoEmpresa() {
             {' '}{'{pet(s)}'}, {'{início}'} e {'{fim}'}.
           </span>
         </label>
+        <fieldset className="flex flex-col gap-3">
+          <legend className="font-semibold">Recibo de distribuição de lucros</legend>
+          {campo('razao_social', 'Razão social')}
+          {campo('cnpj', 'CNPJ')}
+          <label className="flex flex-col gap-1">
+            <span className="font-semibold">Endereço (uma ou duas linhas)</span>
+            <textarea className="campo min-h-20" maxLength={300} value={v.endereco ?? ''} onChange={muda('endereco')} />
+          </label>
+          {campo('cidade_recibo', 'Cidade que vai antes da data do recibo')}
+          <label className="flex flex-col gap-1">
+            <span className="font-semibold">Número do primeiro recibo do sistema</span>
+            <input className="campo" inputMode="numeric" value={v.recibo_numero_inicial ?? ''}
+              onChange={(e) => { const t = e.target.value.replace(/\D/g, ''); setF({ ...v, recibo_numero_inicial: t ? Number(t) : null }); setSalvo(false) }} />
+            <span className="text-sm text-suave">Continua a numeração dos recibos de papel. Depois do primeiro recibo, o sistema segue sozinho.</span>
+          </label>
+        </fieldset>
+        {erroForm && <p role="alert" className="text-erro">{erroForm}</p>}
         <div className="flex items-center gap-2">
           <Botao type="submit">Salvar dados da empresa</Botao>
           {salvo && <span role="status" className="text-sm font-semibold">Salvo.</span>}

@@ -4,9 +4,17 @@ Cada decisão tomada sem você vem para cá. Nível **A** (estrutural ou bloquea
 
 Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. A próxima sessão aplica.
 
-Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-171.
+Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-173.
 
 ## Nível A
+
+## D-172 · A · 2026-12-12 · U34 Recibo de distribuição (numeração)
+Dúvida: o que fazer com o recibo antigo quando o valor da distribuição muda depois de o recibo sair, e de onde vem o primeiro número.
+Escolhi: recibo novo com o número seguinte; o antigo continua guardado (não é apagado nem marcado como cancelado) e a tela avisa "o nº X não vale mais: avise o contador". O primeiro número vem de "Número do primeiro recibo do sistema" (Cadastros › Empresa); sem ele, o primeiro recibo não sai. Depois do primeiro, o número é o maior já usado + 1 (mudar o campo não pula a sequência). PROVISÓRIA.
+Alternativa: reaproveitar o mesmo número com o valor novo; marcar o antigo como cancelado.
+Se estiver errado: mudança pequena na função `gerar_recibo_distribuicao`; os recibos já emitidos ficam na tabela.
+Arquivos: supabase/migrations/20261212000155_recibo_distribuicao.sql, web/src/componentes/BotaoRecibo.tsx
+Situação: aguardando Thábata
 
 ## D-169 · A · 2026-12-12 · U38 Baixa do cliente pelo extrato (dinheiro)
 Dúvida: em qual fatura cai o pagamento, o que fazer se o valor passa do saldo, e o que acontece com o pagamento quando a baixa é desfeita ou o extrato do mês é apagado.
@@ -41,6 +49,14 @@ Arquivos: supabase/migrations/20261209000121_contas_a_pagar.sql
 Situação: aprovada (Thábata 09/12: ainda não há despesa real lançada, então não muda nada)
 
 ## Nível B
+
+## D-173 · B · 2026-12-12 · U34 Recibo de distribuição (formato)
+Dúvida: biblioteca de PDF, tamanho da página e o texto por extenso.
+Escolhi: PDF de texto montado no próprio código (Helvetica, A4, sem dependência nova; abre e assina no gov.br como qualquer PDF); arquivo `recibo-012-2026-11-nome.pdf`. Extenso no padrão da língua, sem a vírgula depois de "mil" que aparece no modelo antigo. Endereço em até duas linhas, centralizado como no modelo. Data = último dia do mês da competência.
+Alternativa: biblioteca jsPDF; tamanho carta como o modelo; manter a vírgula.
+Se estiver errado: ajuste em `web/src/lib/reciboDistribuicao.ts` ou `extenso.ts`.
+Arquivos: web/src/lib/pdfSimples.ts, web/src/lib/reciboDistribuicao.ts, web/src/lib/extenso.ts
+Situação: aguardando Thábata
 
 ## D-171 · B · 2026-12-12 · U39 Nome do fornecedor pelo CNPJ
 Dúvida: como sugerir o nome sem atropelar o que a pessoa digitou, e na fatura (onde o fornecedor novo já nasce com um nome).

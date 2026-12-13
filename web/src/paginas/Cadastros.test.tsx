@@ -31,7 +31,8 @@ beforeEach(() => {
   m.criarFeriado.mockResolvedValue(undefined)
   m.lerMinutosAlerta.mockResolvedValue(10)
   m.salvarMinutosAlerta.mockResolvedValue(undefined)
-  m.lerEmpresa.mockResolvedValue({ chave_pix: '19780608000104', whatsapp: null, email: null, site: null, texto_lembrete: null })
+  m.lerEmpresa.mockResolvedValue({ chave_pix: '19780608000104', whatsapp: null, email: null, site: null, texto_lembrete: null,
+    razao_social: null, cnpj: null, endereco: null, cidade_recibo: null, recibo_numero_inicial: null })
   m.salvarEmpresa.mockResolvedValue(undefined)
   m.listarSocios.mockResolvedValue([
     { id: 's1', nome: 'Carlos', cpf: '12345678909', pro_labore: 1500, retirada_padrao: 5000, ativo: true },
@@ -145,8 +146,19 @@ describe('Cadastros · categorias de gasto (T67)', () => {
     await u.type(sec.getByLabelText('E-mail'), 'contato@petmovel.com.br')
     await u.click(sec.getByRole('button', { name: 'Salvar dados da empresa' }))
     expect(m.salvarEmpresa).toHaveBeenCalledWith({ chave_pix: '19780608000104', whatsapp: null, email: 'contato@petmovel.com.br',
-      site: null, texto_lembrete: 'Oi {nome}, amanhã tem banho!' })
+      site: null, texto_lembrete: 'Oi {nome}, amanhã tem banho!', razao_social: null, cnpj: null, endereco: null, cidade_recibo: null,
+      recibo_numero_inicial: null })
     expect(await sec.findByRole('status')).toHaveTextContent('Salvo.')
+  })
+
+  it('dados do recibo de distribuição: número do primeiro recibo e cidade (U34)', async () => {
+    const u = userEvent.setup()
+    render(<Cadastros />)
+    const sec = within(await screen.findByRole('region', { name: 'Empresa' }))
+    await u.type(await sec.findByLabelText(/Número do primeiro recibo/), '12a')
+    await u.type(sec.getByLabelText('Cidade que vai antes da data do recibo'), 'Cidade Exemplo')
+    await u.click(sec.getByRole('button', { name: 'Salvar dados da empresa' }))
+    expect(m.salvarEmpresa).toHaveBeenCalledWith(expect.objectContaining({ recibo_numero_inicial: 12, cidade_recibo: 'Cidade Exemplo' }))
   })
 })
 
