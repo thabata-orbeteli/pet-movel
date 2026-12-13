@@ -69,7 +69,7 @@ set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000001","s
 create temporary table _d as select meta_mes_acompanhamento('2026-12-01', '2026-12-09') as r;
 create temporary table _j as select meta_mes_acompanhamento('2027-01-01', '2026-12-09') as r;
 
-select is((select r - 'vans' - 'dias' - 'acumulado' - 'mes' from _d),
+select is((select r - 'vans' - 'dias' - 'acumulado' - 'mes' - 'custo_anterior' - 'custo_origem' - 'retirada_sugerida' - 'retirada_usada' - 'retirada_origem' from _d),
           '{"dias_uteis": 26, "vans_ativas": 3, "custo_sugerido": 100.00, "meses_base": 1, "custo_digitado": null,
             "custo_dia_util": 100.00, "retirada_prevista": 1000.00, "meta_calculada": 3600.00, "meta_digitada": null,
             "meta": 3600.00, "meta_dia": 138.46, "meta_van": 46.15}'::jsonb,

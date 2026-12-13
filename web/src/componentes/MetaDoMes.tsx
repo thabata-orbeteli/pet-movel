@@ -6,7 +6,7 @@ import { useCarregar } from './Carregavel'
 import { carregarMeta, salvarMeta } from '../dados/meta'
 import { rotuloMes } from '../lib/fechamento'
 import { formatarReais } from '../lib/formatos'
-import { abasMeta, rotuloDia, type MetaMes } from '../lib/meta'
+import { abasMeta, contaMeta, rotuloDia, textoCusto, textoRetirada, type MetaMes } from '../lib/meta'
 
 const reais = (v: number | null) => (v == null ? '—' : formatarReais(v))
 const cor = (v: number | null) => (v == null || v === 0 ? '' : v > 0 ? 'text-[#165D3A]' : 'text-erro')
@@ -34,18 +34,18 @@ function Formulario({ m, onSalvo }: { m: MetaMes; onSalvo: () => void }) {
       <div className="grid gap-3 sm:grid-cols-3">
         <div>
           <CampoDinheiro rotulo="Custo por dia útil" valor={custo} onChange={setCusto} />
-          <p className="text-sm text-suave mt-1">
-            {m.custo_sugerido == null
-              ? 'Sem mês fechado ainda: digite o custo.'
-              : `Sugerido: ${formatarReais(m.custo_sugerido)} (${m.meses_base} ${m.meses_base === 1 ? 'mês fechado' : 'meses fechados'}). Vazio = usar o sugerido.`}
-          </p>
+          <p className="text-sm text-suave mt-1">{textoCusto(m)}</p>
         </div>
-        <CampoDinheiro rotulo="Retirada prevista do sócio" valor={retirada} onChange={setRetirada} />
+        <div>
+          <CampoDinheiro rotulo="Retirada prevista do sócio" valor={retirada} onChange={setRetirada} />
+          <p className="text-sm text-suave mt-1">{textoRetirada(m)}</p>
+        </div>
         <div>
           <CampoDinheiro rotulo="Meta própria (opcional)" valor={meta} onChange={setMeta} />
           <p className="text-sm text-suave mt-1">Calculada: {reais(m.meta_calculada)}. Vazio = usar a calculada.</p>
         </div>
       </div>
+      {contaMeta(m) && <p className="text-sm">Meta calculada: {contaMeta(m)}</p>}
       {erro && <p role="alert" className="text-erro font-semibold">{erro}</p>}
       <Botao className="self-start" onClick={salvar} disabled={salvando}>{salvando ? 'Salvando…' : 'Salvar meta'}</Botao>
     </div>

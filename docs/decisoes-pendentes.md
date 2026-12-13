@@ -4,7 +4,7 @@ Cada decisão tomada sem você vem para cá. Nível **A** (estrutural ou bloquea
 
 Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. A próxima sessão aplica.
 
-Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-178.
+Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-179.
 
 ## Nível A
 
@@ -41,6 +41,14 @@ Arquivos: supabase/migrations/20261209000121_contas_a_pagar.sql
 Situação: aprovada (Thábata 09/12: ainda não há despesa real lançada, então não muda nada)
 
 ## Nível B
+
+## D-179 · B · 2026-12-13 · U50 Meta sem digitar todo mês
+Dúvida: qual "custo do mês anterior" vale sem mês fechado, e a retirada sugerida entra na meta se nenhum sócio tiver retirada padrão?
+Escolhi: o último custo por dia útil digitado em qualquer mês antes deste (o mais recente), não só o mês imediatamente anterior. Retirada vazia = soma da retirada padrão dos sócios ativos; sem sócio ativo com retirada, conta 0 e a tela pede para digitar. O que o Carlos digita no mês sempre ganha; a meta própria continua por cima. A tela mostra de onde veio cada valor e a conta por extenso ("custo R$ × N dias úteis + retirada = meta").
+Alternativa: só o mês imediatamente anterior; sem retirada = sem meta calculada.
+Se estiver errado: baixo (meta_mes_acompanhamento em supabase/migrations/20261213000162_meta_sem_digitar.sql).
+Arquivos: supabase/migrations/20261213000162_meta_sem_digitar.sql, web/src/lib/meta.ts, web/src/componentes/MetaDoMes.tsx
+Situação: aguardando Thábata
 
 ## D-178 · B · 2026-12-13 · U49 Anotação fixa do pet pela equipe
 Dúvida: com o Problema marcado, o recado entra sozinho como anotação fixa do pet?
