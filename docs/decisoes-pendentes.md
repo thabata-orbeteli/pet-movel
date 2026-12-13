@@ -8,14 +8,6 @@ Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai pa
 
 ## Nível A
 
-## D-172 · A · 2026-12-12 · U34 Recibo de distribuição (numeração)
-Dúvida: o que fazer com o recibo antigo quando o valor da distribuição muda depois de o recibo sair, e de onde vem o primeiro número.
-Escolhi: recibo novo com o número seguinte; o antigo continua guardado (não é apagado nem marcado como cancelado) e a tela avisa "o nº X não vale mais: avise o contador". O primeiro número vem de "Número do primeiro recibo do sistema" (Cadastros › Empresa); sem ele, o primeiro recibo não sai. Depois do primeiro, o número é o maior já usado + 1 (mudar o campo não pula a sequência). PROVISÓRIA.
-Alternativa: reaproveitar o mesmo número com o valor novo; marcar o antigo como cancelado.
-Se estiver errado: mudança pequena na função `gerar_recibo_distribuicao`; os recibos já emitidos ficam na tabela.
-Arquivos: supabase/migrations/20261212000155_recibo_distribuicao.sql, web/src/componentes/BotaoRecibo.tsx
-Situação: aguardando Thábata
-
 ## D-169 · A · 2026-12-12 · U38 Baixa do cliente pelo extrato (dinheiro)
 Dúvida: em qual fatura cai o pagamento, o que fazer se o valor passa do saldo, e o que acontece com o pagamento quando a baixa é desfeita ou o extrato do mês é apagado.
 Escolhi: o pagamento vai para a fatura mais recente do cliente (o saldo das anteriores já passou para ela), com a mesma regra da baixa manual: origem carlos, data = Data Movimento, valor até o saldo em aberto (passou = recusa com o saldo na mensagem; cliente sem fatura = recusa). "Desfazer baixa" estorna os pagamentos (ficam no histórico, motivo "Baixa pelo extrato desfeita"). Apagar o extrato do mês tira só a ligação: os pagamentos ficam. Só linha do tipo "cliente" dá baixa (depósito do dinheiro das vans continua fora). O valor da NF não muda (continua = linhas de cliente do banco + dinheiro das vans).
