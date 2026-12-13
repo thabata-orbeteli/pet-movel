@@ -8,14 +8,6 @@ Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai pa
 
 ## Nível A
 
-## D-176 · B · 2026-12-13 · U14 Aba "Rotina" na van
-Dúvida: detalhes não ditos da rotina (onde fica a aba, quem responde, o que é "atrasada" depois de um "Não fiz", quando nasce o aviso "sem resposta").
-Escolhi: "Rotina" como aba própria no menu da van (Hoje, Caixa, Pedidos, Rotina, Ponto; o menu quebra linha se não couber). Quem responde é escolhido na escala de hoje (sem escala ou sem sinal, toda a equipe ativa) e vale para "Fiz" e "Não fiz". "Não fiz" não tira a tarefa da lista: ela segue atrasada até um "Fiz" ou até a próxima ocorrência; cada "Não fiz" é um aviso no sino. A tarefa tem "Começa em" também nos dias da semana (nada fica atrasado antes do cadastro). O aviso "sem resposta" nasce na rodada diária das contas a pagar (8h10 e ao abrir o Planejamento), para ocorrências dos últimos 7 dias sem nenhuma resposta, inclusive em dia sem expediente da van; resposta tardia pela fila tira esse aviso do sino. Cadastro e histórico ficam em Cadastros › Rotina das vans (histórico por tarefa, van e período).
-Alternativa: Rotina dentro da aba Pedidos (como sugerido na D-175); ignorar dias sem escala no aviso "sem resposta".
-Se estiver errado: tela (Layouts.tsx, VanRotina.tsx) ou um filtro em priv.gerar_avisos_rotina; barato.
-Arquivos: supabase/migrations/20261213000159_rotina_van.sql, web/src/lib/rotina.ts, web/src/dados/rotina.ts, web/src/paginas/VanRotina.tsx, web/src/componentes/CadastrosRotina.tsx
-Situação: aguardando Thábata
-
 ## D-169 · A · 2026-12-12 · U38 Baixa do cliente pelo extrato (dinheiro)
 Dúvida: em qual fatura cai o pagamento, o que fazer se o valor passa do saldo, e o que acontece com o pagamento quando a baixa é desfeita ou o extrato do mês é apagado.
 Escolhi: o pagamento vai para a fatura mais recente do cliente (o saldo das anteriores já passou para ela), com a mesma regra da baixa manual: origem carlos, data = Data Movimento, valor até o saldo em aberto (passou = recusa com o saldo na mensagem; cliente sem fatura = recusa). "Desfazer baixa" estorna os pagamentos (ficam no histórico, motivo "Baixa pelo extrato desfeita"). Apagar o extrato do mês tira só a ligação: os pagamentos ficam. Só linha do tipo "cliente" dá baixa (depósito do dinheiro das vans continua fora). O valor da NF não muda (continua = linhas de cliente do banco + dinheiro das vans).
@@ -49,6 +41,14 @@ Arquivos: supabase/migrations/20261209000121_contas_a_pagar.sql
 Situação: aprovada (Thábata 09/12: ainda não há despesa real lançada, então não muda nada)
 
 ## Nível B
+
+## D-176 · B · 2026-12-13 · U14 Aba "Rotina" na van
+Dúvida: detalhes não ditos da rotina (onde fica a aba, quem responde, o que é "atrasada" depois de um "Não fiz", quando nasce o aviso "sem resposta").
+Escolhi: "Rotina" como aba própria no menu da van (Hoje, Caixa, Pedidos, Rotina, Ponto; o menu quebra linha se não couber). Quem responde é escolhido na escala de hoje (sem escala ou sem sinal, toda a equipe ativa) e vale para "Fiz" e "Não fiz". "Não fiz" não tira a tarefa da lista: ela segue atrasada até um "Fiz" ou até a próxima ocorrência; cada "Não fiz" é um aviso no sino. A tarefa tem "Começa em" também nos dias da semana (nada fica atrasado antes do cadastro). O aviso "sem resposta" nasce na rodada diária das contas a pagar (8h10 e ao abrir o Planejamento), para ocorrências dos últimos 7 dias sem nenhuma resposta, inclusive em dia sem expediente da van; resposta tardia pela fila tira esse aviso do sino. Cadastro e histórico ficam em Cadastros › Rotina das vans (histórico por tarefa, van e período).
+Alternativa: Rotina dentro da aba Pedidos (como sugerido na D-175); ignorar dias sem escala no aviso "sem resposta".
+Se estiver errado: tela (Layouts.tsx, VanRotina.tsx) ou um filtro em priv.gerar_avisos_rotina; barato.
+Arquivos: supabase/migrations/20261213000159_rotina_van.sql, web/src/lib/rotina.ts, web/src/dados/rotina.ts, web/src/paginas/VanRotina.tsx, web/src/componentes/CadastrosRotina.tsx
+Situação: aguardando Thábata
 
 ## D-175 · B · 2026-12-13 · U47 Pedidos da equipe
 Dúvida: onde ficam as abas na van, quem pode pedir e detalhes do "Também precisa".
