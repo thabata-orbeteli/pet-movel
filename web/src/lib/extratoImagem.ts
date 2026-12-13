@@ -4,6 +4,7 @@
  * `montarModeloExtrato` é a conta (testada); `desenharExtrato` só desenha o modelo num canvas.
  */
 import { formatarReais } from './formatos'
+import { nomeEmpresa } from './empresa'
 import { rotuloAjusteSemana, rotuloG, type LinhaSemana } from './semana'
 import { somarDiasData } from './pontoAdmin'
 
@@ -277,7 +278,7 @@ export function desenharExtrato(m: ModeloExtrato, p: Pincel | null): number {
   y += 120
   if (m.aviso) { y += 40; texto(m.aviso, M, y, `400 20px ${TEXTO}`, COR.erro) }
   y += 60
-  texto('STUDIO PET MÓVEL', M, y, `700 26px ${TITULO}`, COR.suave)
+  texto(nomeEmpresa().toUpperCase(), M, y, `700 26px ${TITULO}`, COR.suave)
   return y + 40
 }
 

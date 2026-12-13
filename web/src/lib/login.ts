@@ -1,6 +1,7 @@
 // Por trás de cada login ("VAN 01", "admin", "dev") existe um e-mail interno no Supabase Auth.
 // O e-mail nunca recebe mensagem: serve só de identificador.
-export const DOMINIO_LOGIN = 'acesso.studiopetmovel.com.br'
+// Domínio configurável por instalação (U40): VITE_DOMINIO_LOGIN, com o de hoje como padrão.
+export const DOMINIO_LOGIN: string = import.meta.env.VITE_DOMINIO_LOGIN?.trim() || 'acesso.studiopetmovel.com.br'
 
 /**
  * Converte o nome digitado na tela de login no e-mail interno.

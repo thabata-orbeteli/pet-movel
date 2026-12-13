@@ -1,12 +1,14 @@
 // Lembretes de amanhã: texto pronto e link do WhatsApp (regras puras, sem banco).
 import { normalizar } from './formatos'
+import { nomeEmpresa } from './empresa'
 import { formatarHora } from './planejamento'
 
-export const TEXTO_PADRAO =
-  'Boa tarde, {nome}! Amanhã, {dia} ({data}), o Studio Pet Móvel vai até você para o {serviço} {do/da} {pet(s)}, ' +
+/** Modelo padrão do lembrete com o nome da empresa (U40). */
+export const textoPadrao = (empresa: string = nomeEmpresa()): string =>
+  `Boa tarde, {nome}! Amanhã, {dia} ({data}), o ${empresa} vai até você para o {serviço} {do/da} {pet(s)}, ` +
   'entre {início} e {fim}. Se precisar remarcar, é só responder aqui.\n' +
   'Grato\n' +
-  'STUDIO PET MÓVEL - Carlos'
+  `${empresa.toUpperCase()} - Carlos`
 
 export type ItemLembrete = {
   pet: { id: string; nome: string; sexo: 'macho' | 'femea' | null }
@@ -95,7 +97,7 @@ function limpar(texto: string): string {
 
 /** Monta o texto do lembrete. Marcadores: {nome} {dia} {data} {serviço} {do/da} {pet(s)} {início} {fim}. */
 export function montarTexto(d: DadosTexto): string {
-  const modelo = d.modelo?.trim() ? d.modelo : TEXTO_PADRAO
+  const modelo = d.modelo?.trim() ? d.modelo : textoPadrao()
   const { servico, doDa, pets } = pedacosDosPets(d.itens)
   const janela = d.janelaInicio && d.janelaFim
   const base = janela ? modelo : modelo.replace(/entre\s+\{in[ií]cio\}\s+e\s+\{fim\}/gi, 'ao longo do dia')

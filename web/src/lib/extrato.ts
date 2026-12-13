@@ -1,5 +1,6 @@
 /** Extrato da semana de cada prestador (T61): texto para o WhatsApp e fila de envio um por vez. */
 import { primeiroNome } from './cobranca'
+import { nomeEmpresa } from './empresa'
 import { formatarReais } from './formatos'
 import { formatarDuracao } from './ponto'
 import { somarDiasData } from './pontoAdmin'
@@ -12,7 +13,7 @@ const sinal = (v: number) => `${v < 0 ? '− ' : '+ '}${reais(Math.abs(v))}`
 /**
  * Texto do extrato da semana (de domingo `de` a sábado `ate`), só com as linhas que têm valor (R66, D-077):
  * "Olá, {nome}!" / "*Pagamento da prestação de serviço* · semana de dd/mm a dd/mm" / diárias com os dias /
- * comissões semanais / G do mês / acertos / extra / vales um por dia / total / "*Studio Pet Móvel*".
+ * comissões semanais / G do mês / acertos / extra / vales um por dia / total / "*nome da empresa*".
  * PROVISÓRIA: quem recebe por hora (José Bispo) ainda sai com "Horas: …"; a tabela por dia aguarda a planilha dele.
  */
 export function textoExtrato(l: LinhaSemana, de: string, ate: string): string {
@@ -43,7 +44,7 @@ export function textoExtrato(l: LinhaSemana, de: string, ate: string): string {
     linhas.join('\n'),
     `Total: ${reais(l.total)}`,
     l.saldo_seguinte ? `Ficou ${sinal(l.saldo_seguinte)} (descontos maiores que o ganho): desconto na próxima semana.` : '',
-    '*Studio Pet Móvel*',
+    `*${nomeEmpresa()}*`,
   ]
   return partes.filter((p) => p !== '').join('\n\n')
 }

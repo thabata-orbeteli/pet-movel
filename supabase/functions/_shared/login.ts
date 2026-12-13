@@ -1,6 +1,9 @@
 // Cópia da regra de web/src/lib/login.ts (a Edge Function não importa o front).
 // O teste web/src/lib/login.test.ts confere que as duas dão o mesmo resultado.
-export const DOMINIO_LOGIN = 'acesso.studiopetmovel.com.br'
+// Domínio configurável por instalação (U40): DOMINIO_LOGIN nos segredos da função, com o de hoje como padrão.
+// Fora do Deno (o teste do front importa este arquivo) vale o padrão.
+const ambiente = (globalThis as { Deno?: { env: { get(k: string): string | undefined } } }).Deno?.env
+export const DOMINIO_LOGIN: string = ambiente?.get('DOMINIO_LOGIN')?.trim() || 'acesso.studiopetmovel.com.br'
 
 export function loginParaEmail(nome: string): string | null {
   const limpo = nome

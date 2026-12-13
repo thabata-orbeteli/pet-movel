@@ -2,21 +2,27 @@
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
 
-export default defineConfig({
+export default defineConfig(({ mode }) => {
+  // Nome da empresa no build (U40): título da página e manifesto do PWA; padrão = o de hoje
+  const env = loadEnv(mode, process.cwd(), '')
+  const nome = env.VITE_NOME_EMPRESA?.trim() || 'Studio Pet Móvel'
+  const curto = env.VITE_NOME_CURTO?.trim() || 'Pet Móvel'
+  return {
   // amostras .xlsx embutidas nos testes (src/test/amostraFatura.ts)
   assetsInclude: ['**/*.xlsx'],
   plugins: [
     react(),
+    { name: 'nome-empresa', transformIndexHtml: (html: string) => html.replaceAll('%NOME_EMPRESA%', nome) },
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['favicon.svg'],
       manifest: {
-        name: 'Studio Pet Móvel',
-        short_name: 'Pet Móvel',
-        description: 'Agenda, vans e financeiro da Studio Pet Móvel',
+        name: nome,
+        short_name: curto,
+        description: `Agenda, vans e financeiro da ${nome}`,
         lang: 'pt-BR',
         theme_color: '#2B2B2E',
         background_color: '#2B2B2E',
@@ -36,4 +42,5 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
   },
+  }
 })

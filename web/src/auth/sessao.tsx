@@ -3,6 +3,7 @@ import type { Session } from '@supabase/supabase-js'
 import { apagarListas, liberarListas } from '../lib/fila'
 import { supabase } from '../lib/supabase'
 import { loginParaEmail, type Perfil } from '../lib/login'
+import { definirEmpresa, type NomesEmpresa } from '../lib/empresa'
 
 export type Usuario = { id: string; nome: string; login: string; perfil: Perfil; van_id: string | null; empresa_id?: string }
 
@@ -28,6 +29,15 @@ async function buscarAcesso(id: string): Promise<{ usuario: Usuario | null; recu
   return { usuario: (data as Usuario | null) ?? null, recusado: !error && !data }
 }
 
+// Nome da empresa (U40) depois do login; falha de rede mantém o que já estava guardado
+async function atualizarEmpresa(): Promise<void> {
+  if (!supabase) return
+  try {
+    const { data } = await supabase.from('empresa').select('nome, razao_social').limit(1).maybeSingle()
+    if (data) definirEmpresa(data as NomesEmpresa)
+  } catch { /* sem sinal */ }
+}
+
 // Último acesso confirmado pelo banco, para abrir o app sem sinal (R84). Só serve para mostrar as telas com o
 // que já está guardado no celular: os dados continuam protegidos pelo banco. Sai ao sair ou com acesso recusado.
 const CHAVE_USUARIO = 'pet-movel-usuario'
@@ -40,6 +50,8 @@ function lembrado(): Usuario | null {
   }
 }
 function lembrar(u: Usuario | null): void {
+  if (u) void atualizarEmpresa()
+  else definirEmpresa(null)
   try {
     if (u) localStorage.setItem(CHAVE_USUARIO, JSON.stringify(u))
     else localStorage.removeItem(CHAVE_USUARIO)

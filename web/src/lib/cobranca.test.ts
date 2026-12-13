@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { filaDeEnvio, linkWhatsApp, servicosTexto, textoCobranca, type FaturaParaEnvio } from './cobranca'
+import { definirEmpresa, nomeEmpresa } from './empresa'
 
 const base = {
   nome: 'Priscila', mes: '2026-11-01',
@@ -25,6 +26,17 @@ describe('texto da cobrança', () => {
       'Grato,\n' +
       '*Studio Pet Móvel*',
     )
+  })
+  it('assina com o nome da empresa do banco (U40); ao sair volta ao padrão', () => {
+    definirEmpresa({ nome: 'Banho Sobre Rodas', razao_social: null })
+    try {
+      expect(textoCobranca(base).endsWith('Grato,\n*Banho Sobre Rodas*')).toBe(true)
+      expect(JSON.parse(localStorage.getItem('pet-movel-empresa') ?? '{}').nome).toBe('Banho Sobre Rodas')
+    } finally {
+      definirEmpresa(null)
+    }
+    expect(nomeEmpresa()).toBe('Studio Pet Móvel')
+    expect(localStorage.getItem('pet-movel-empresa')).toBeNull()
   })
   it('serviços: o primeiro e os outros com "com"', () => {
     expect(servicosTexto(['Tosa higiênica'])).toBe('tosa higiênica')

@@ -1,4 +1,4 @@
-import { TEXTO_PADRAO } from '../lib/lembretes'
+import { textoPadrao } from '../lib/lembretes'
 import { useState, type FormEvent } from 'react'
 import Botao from '../componentes/Botao'
 import CampoDinheiro from '../componentes/CampoDinheiro'
@@ -471,7 +471,7 @@ function SecaoEmpresa() {
         <label className="flex flex-col gap-1">
           <span className="font-semibold">Texto do lembrete de amanhã</span>
           <textarea className="campo min-h-32" value={v.texto_lembrete ?? ''} onChange={muda('texto_lembrete')}
-            placeholder={TEXTO_PADRAO} />
+            placeholder={textoPadrao()} />
           <span className="text-sm text-suave">
             Vazio usa o texto padrão. Partes trocadas sozinhas: {'{nome}'}, {'{dia}'}, {'{data}'}, {'{serviço}'}, {'{do/da}'},
             {' '}{'{pet(s)}'}, {'{início}'} e {'{fim}'}.

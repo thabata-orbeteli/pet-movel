@@ -1,6 +1,6 @@
 @import 'tailwindcss';
 
-/* Identidade visual da Studio Pet Móvel (referência: docs/telas) */
+/* Identidade visual (referência: docs/telas) */
 @theme {
   --color-amarelo: #fdb934;
   --color-amarelo-escuro: #8a5a00;

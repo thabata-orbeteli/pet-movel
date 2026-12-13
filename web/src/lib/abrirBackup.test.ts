@@ -23,7 +23,7 @@ describe('abrir backup no navegador (mesmo formato do scripts/backup.py)', () =>
     await expect(abrirBackup(b64(amostra.pmb), amostra.chaveSsh, 'errada')).rejects.toThrow('Senha errada')
     await expect(abrirBackup(b64(amostra.pmb), amostra.chaveSsh, '')).rejects.toThrow('Digite a senha da chave.')
     await expect(abrirBackup(new TextEncoder().encode('qualquer coisa'), amostra.chaveSsh, 'senha-teste'))
-      .rejects.toThrow('não é um backup da Studio Pet Móvel')
+      .rejects.toThrow('não é um backup deste sistema')
     await expect(abrirBackup(b64(amostra.pmb), 'texto', 'x')).rejects.toThrow('não é a chave privada')
     const alterado = b64(amostra.pmb); alterado[alterado.length - 1] ^= 1
     await expect(abrirBackup(alterado, amostra.chaveSsh, 'senha-teste')).rejects.toThrow('não abre este backup')

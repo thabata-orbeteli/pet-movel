@@ -4,6 +4,7 @@
  * aberto, não bloqueada, ainda não enviada ou marcada "reenviar". Sem pagador principal com WhatsApp ou com
  * serviço sem preço (a página do link não mostraria o Pix; R51): vai para as pendências.
  */
+import { nomeEmpresa } from './empresa'
 import { formatarReais } from './formatos'
 import { rotuloMes, somarMeses } from './fechamento'
 
@@ -51,7 +52,7 @@ export function textoCobranca(d: DadosTexto): string {
     `Total: R$ ${valor(d.emAberto)}`,
     `PIX - CNPJ: ${d.chavePix}\nDetalhes e Pix copia e cola: ${d.link}`,
     'Por gentileza, caso seja transferência via PIX, enviar comprovante.',
-    'Grato,\n*Studio Pet Móvel*',
+    `Grato,\n*${nomeEmpresa()}*`,
   )
   return partes.filter((p) => p !== '').join('\n\n')
 }

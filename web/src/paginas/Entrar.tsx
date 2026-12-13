@@ -2,7 +2,12 @@ import { useState, type FormEvent } from 'react'
 import { Navigate } from 'react-router'
 import { useSessao } from '../auth/sessao'
 import { rotaInicial } from '../lib/login'
+import { NOME_PADRAO } from '../lib/empresa'
 import { supabase } from '../lib/supabase'
+
+// Antes do login vale o nome do build (VITE_NOME_EMPRESA): a primeira palavra normal, o resto em amarelo
+const [inicioNome, ...restoPalavras] = NOME_PADRAO.split(' ')
+const restoNome = restoPalavras.join(' ')
 
 export default function Entrar() {
   const { usuario, entrar } = useSessao()
@@ -24,7 +29,7 @@ export default function Entrar() {
     <main className="min-h-dvh bg-escuro flex items-center justify-center p-4">
       <form onSubmit={enviar} className="w-full max-w-sm bg-white rounded-2xl p-6 flex flex-col gap-4 text-escuro">
         <h1 className="text-3xl font-bold uppercase tracking-wide text-center">
-          Studio <span className="text-amarelo-escuro">Pet Móvel</span>
+          {inicioNome} <span className="text-amarelo-escuro">{restoNome}</span>
         </h1>
         {!supabase && (
           <p role="alert" className="bg-aviso rounded-xl p-3 text-sm">

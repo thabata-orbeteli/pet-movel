@@ -4,7 +4,7 @@ Cada decisão tomada sem você vem para cá. Nível **A** (estrutural ou bloquea
 
 Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. A próxima sessão aplica.
 
-Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-180.
+Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-181.
 
 ## Nível A
 
@@ -41,6 +41,14 @@ Arquivos: supabase/migrations/20261209000121_contas_a_pagar.sql
 Situação: aprovada (Thábata 09/12: ainda não há despesa real lançada, então não muda nada)
 
 ## Nível B
+
+## D-181 · B · 2026-12-13 · U40 Nome da empresa sem texto fixo
+Dúvida: de onde vem o nome nos textos montados fora das telas (cobrança, extrato, imagem do extrato, lembrete) e o que acontece ao sair?
+Escolhi: um lugar só (`web/src/lib/empresa.ts`): depois do login o sistema lê nome e razão social da tabela `empresa` e guarda no celular (a van abre sem sinal com o nome); os textos usam esse nome. Ao sair, o guardado é apagado e volta o padrão. Antes do login (tela Entrar, título da página, manifesto do PWA) valem `VITE_NOME_EMPRESA` e `VITE_NOME_CURTO`; o domínio de login vem de `VITE_DOMINIO_LOGIN` no front e `DOMINIO_LOGIN` na função "acessos"; vazio = valores de hoje (listados em `web/.env.example`). Na tela Entrar, a primeira palavra fica escura e o resto em amarelo, como hoje. O lembrete padrão continua assinado "- Carlos" (fica para a U41). Erro de backup: "Este arquivo não é um backup deste sistema."
+Alternativa: passar o nome como parâmetro em cada texto (mais mudanças nas telas que montam os textos).
+Se estiver errado: baixo (web/src/lib/empresa.ts).
+Arquivos: web/src/lib/empresa.ts, web/src/auth/sessao.tsx, web/vite.config.ts, web/index.html, web/src/lib/login.ts, supabase/functions/_shared/login.ts, web/src/lib/cobranca.ts, extrato.ts, extratoImagem.ts, lembretes.ts
+Situação: aguardando Thábata
 
 ## D-180 · B · 2026-12-13 · U51 Meio expediente e folga da empresa
 Dúvida: coluna de fração ou tipo novo? E a meta do dia de meio expediente, a projeção e os "dias perdidos" dos indicadores?

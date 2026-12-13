@@ -1,7 +1,7 @@
 import { somarDias } from './planejamento'
 import { describe, expect, it } from 'vitest'
 import {
-  TEXTO_PADRAO, dataCurta, diaDaSemana, diaDosLembretes, juntarComE, linkWhatsApp, montarLembretes, montarTexto, temWhatsApp,
+  textoPadrao, dataCurta, diaDaSemana, diaDosLembretes, juntarComE, linkWhatsApp, montarLembretes, montarTexto, temWhatsApp,
   type AtendimentoLembrete, type ItemLembrete,
 } from './lembretes'
 
@@ -75,7 +75,7 @@ describe('montarTexto', () => {
   it('modelo vazio ou em branco usa o padrão', () => {
     const itens = [item(thor, 'Banho')]
     expect(montarTexto({ ...base, modelo: '  ', itens })).toBe(montarTexto({ ...base, modelo: null, itens }))
-    expect(TEXTO_PADRAO).toContain('{do/da}')
+    expect(textoPadrao()).toContain('{do/da}')
   })
 })
 

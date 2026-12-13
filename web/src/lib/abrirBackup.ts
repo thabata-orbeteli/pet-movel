@@ -129,7 +129,7 @@ export async function abrirBackup(arquivo: Uint8Array, chavePem: string, senha: 
   if (arquivo[0] === 0x50 && arquivo[1] === 0x4b) arquivo = await tirarDoZip(arquivo)
   const h = CABECALHO.length
   if (arquivo.length < h + 2 + 12 + 16 || !CABECALHO.every((x, i) => arquivo[i] === x)) {
-    throw new ErroAbrir('Este arquivo não é um backup da Studio Pet Móvel.')
+    throw new ErroAbrir('Este arquivo não é um backup deste sistema.')
   }
   const der = await pkcs8(chavePem, senha)
   let privada: CryptoKey

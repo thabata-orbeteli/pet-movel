@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { NavLink, Navigate, Outlet, useLocation } from 'react-router'
 import { useSessao } from '../auth/sessao'
+import { useEmpresa } from '../lib/empresa'
 import RespostasVan from '../componentes/RespostasVan'
 import { carregarPonto, mostrarAbaPonto } from '../dados/ponto'
 import { useHoje } from '../lib/useHoje'
@@ -28,10 +29,11 @@ export function Inicio() {
 
 export function LayoutAdmin() {
   const { usuario, sair } = useSessao()
+  const empresa = useEmpresa()
   return (
     <div className="min-h-dvh bg-fundo text-escuro flex flex-col">
       <div className="bg-escuro text-amarelo px-4 sm:px-6 py-2 flex items-center justify-between gap-3">
-        <span className="font-titulo font-bold text-lg uppercase tracking-wider">Studio Pet Móvel</span>
+        <span className="font-titulo font-bold text-lg uppercase tracking-wider">{empresa.nome}</span>
         <span className="flex items-center gap-3 text-sm text-white">
           {usuario?.nome}
           <button onClick={sair} className="botao-secundario-escuro">

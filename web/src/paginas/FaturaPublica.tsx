@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { useParams } from 'react-router'
 import { carregarFaturaPublica, type FaturaPublica as Dados } from '../dados/faturaPublica'
 import { rotuloMes } from '../lib/fechamento'
+import { NOME_PADRAO } from '../lib/empresa'
 import { formatarReais } from '../lib/formatos'
 import { pixCopiaECola } from '../lib/pix'
 
@@ -41,7 +42,7 @@ export default function FaturaPublica() {
     <main className="min-h-screen bg-fundo p-4 flex flex-col items-center">
       <div className="w-full max-w-md flex flex-col gap-4">
         <header className="rounded-2xl bg-escuro text-white p-4">
-          <p className="font-titulo font-bold text-2xl uppercase text-amarelo">Studio Pet Móvel</p>
+          <p className="font-titulo font-bold text-2xl uppercase text-amarelo">{dados?.empresa.nome ?? NOME_PADRAO}</p>
           <p className="text-sm">Levando cuidado e carinho até você!</p>
         </header>
         {filhos}
