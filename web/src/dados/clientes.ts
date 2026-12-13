@@ -92,6 +92,8 @@ export type Cliente = {
   empresa_nome?: string | null
   restricao_horario: string | null
   recado_equipe: string | null
+  /** U48: "Demora para descer" (a van vê e destaca o "Pode mandar descer") */
+  demora_descer?: boolean
   forma_cobranca: FormaCobranca
   cliente_desde: string | null
   ativo: boolean
@@ -106,7 +108,7 @@ export async function buscarCliente(id: string): Promise<{ cliente: Cliente; con
     .from('cliente')
     .select(
       `id, nome, condominio_id, torre, apto, cep, rua, numero, bairro, cidade, empresa_nome, restricao_horario,
-       recado_equipe, forma_cobranca, cliente_desde, ativo, completar_endereco,
+       recado_equipe, demora_descer, forma_cobranca, cliente_desde, ativo, completar_endereco,
        contato!contato_cliente_id_fkey(id, nome, whatsapp, quem_e, paga, agenda, leva_busca, principal_paga, principal_agenda, principal_leva_busca, created_at)`,
     )
     .eq('id', id)
@@ -124,6 +126,11 @@ export async function salvarCliente(cliente: Cliente, contatos: Contato[]): Prom
   const { completar_endereco: _marca, ...campos } = cliente // a marca é do banco, não vai na gravação
   const { data, error } = await banco().rpc('salvar_cliente', { p_cliente: campos, p_contatos: lista })
   if (error) throw new Error(mensagemErro(error, 'endereco'))
+  // U48: a marca não passa pelo salvar_cliente (gravada à parte, só quando a tela tem o campo)
+  if (cliente.demora_descer !== undefined) {
+    const r = await banco().from('cliente').update({ demora_descer: cliente.demora_descer }).eq('id', data as string)
+    if (r.error) throw new Error(mensagemErro(r.error))
+  }
   return data as string
 }
 

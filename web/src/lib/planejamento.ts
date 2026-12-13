@@ -50,6 +50,8 @@ export type AtendimentoDia = {
   hora_a_caminho?: string | null
   alerta_motivo: string | null
   alerta_em: string | null
+  /** U48: a van avisou "pode mandar descer" */
+  mandar_descer_em?: string | null
   recado_equipe: string | null
   /** a equipe apertou "Problema" na finalização */
   recado_problema?: boolean
@@ -280,6 +282,16 @@ export function emAlerta(a: AtendimentoDia, listaDaVan: AtendimentoDia[]): boole
   const limite = new Date(a.alerta_em).getTime()
   const lista = listaDaVan.some((x) => x.id === a.id) ? listaDaVan : [...listaDaVan, a]
   return !lista.some((x) => toques(x).some((t) => t && new Date(t).getTime() > limite))
+}
+
+/**
+ * U48: "Pode mandar descer · 10:32" — alerta próprio, separado do alerta de espera; some quando a van toca
+ * "No local" (ou o atendimento é cancelado ou termina).
+ */
+export function alertaMandarDescer(a: AtendimentoDia): string | null {
+  if (!a.mandar_descer_em || a.situacao === 'cancelado' || a.hora_no_local || a.hora_finalizado || a.hora_entregue) return null
+  const hora = new Date(a.mandar_descer_em).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' })
+  return `Pode mandar descer · ${hora}`
 }
 
 /**

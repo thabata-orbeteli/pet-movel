@@ -23,7 +23,7 @@ import {
 
 const clienteVazio: Cliente = {
   nome: '', condominio_id: null, torre: null, apto: null, cep: null, rua: null, numero: null,
-  bairro: null, cidade: null, empresa_nome: null, restricao_horario: null, recado_equipe: null, forma_cobranca: 'plano',
+  bairro: null, cidade: null, empresa_nome: null, restricao_horario: null, recado_equipe: null, demora_descer: false, forma_cobranca: 'plano',
   cliente_desde: null, ativo: true,
 }
 
@@ -285,6 +285,11 @@ export default function ClienteEditar() {
             <textarea className="campo py-2" rows={2} value={cliente.recado_equipe ?? ''}
               placeholder="portaria, interfone, vaga…"
               onChange={(e) => muda('recado_equipe')(e.target.value || null)} />
+          </label>
+          <label className="flex items-center gap-2 min-h-11 font-semibold">
+            <input type="checkbox" checked={cliente.demora_descer ?? false} onChange={(e) => muda('demora_descer')(e.target.checked)} />
+            Demora para descer
+            <span className="font-normal text-sm text-suave">(a van vê o aviso e o botão "Pode mandar descer" fica destacado)</span>
           </label>
         </section>
 

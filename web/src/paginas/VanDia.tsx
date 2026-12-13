@@ -8,7 +8,7 @@ import { assinarDiaVan, carregarDiaVan, valorAReceber } from '../dados/van'
 import { filaDaVan, type Acao } from '../lib/fila'
 import { formatarReais } from '../lib/formatos'
 import {
-  NOME_TOQUE, andamento, aplicarPendentes, contatosDoCliente, endereco, esperaAtual, horaCurta, janela,
+  MANDAR_DESCER_MS, NOME_TOQUE, andamento, aplicarPendentes, podeMandarDescer, contatosDoCliente, endereco, esperaAtual, horaCurta, janela,
   linkMaps, linkWaze, paradas, petsDoAtendimento, proximoToque, quemE, unidade,
   type AtendimentoVan, type ContatoVan, type EscalaVan, type ListaDia, type PessoaEquipe, type PetVan, type ServicoVan, type Toque,
 } from '../lib/van'
@@ -27,6 +27,7 @@ type Acoes = {
   avisar: (a: AtendimentoVan, motivo: string) => void
   abrirFinalizar: (a: AtendimentoVan) => void
   pedirZonaAzul: (a: AtendimentoVan) => void
+  mandarDescer: (a: AtendimentoVan) => void
 }
 
 /** U13: não repetir o pedido de zona azul do mesmo atendimento por 30 min (o banco também recusa). */
@@ -37,6 +38,27 @@ function lerPedidosZona(): Record<string, number> {
 }
 function guardarPedidosZona(p: Record<string, number>) {
   try { localStorage.setItem(CHAVE_ZONA, JSON.stringify(p)) } catch { /* sem armazenamento: vale até recarregar */ }
+}
+
+/**
+ * U48: "Pode mandar descer" (botão próprio, separado do "Avisar o Carlos"): um toque avisa o Carlos, que liga
+ * para o cliente. Destacado quando o cliente costuma demorar. Depois do envio, "avisado às 10:32" por 15 min.
+ */
+function MandarDescer({ a, aEnviar, acoes }: { a: AtendimentoVan; aEnviar: boolean; acoes: Acoes }) {
+  if (aEnviar) return <p role="status" className="text-sm font-bold text-amarelo-escuro">Pode mandar descer: aviso a enviar</p>
+  const em = a.mandar_descer_em
+  const recente = !!em && Date.now() - new Date(em).getTime() < MANDAR_DESCER_MS
+  return (
+    <div className="flex flex-col gap-1">
+      {em && <p role="status" className="text-sm font-bold">✓ Pode mandar descer: avisado às {horaCurta(em)}</p>}
+      {!recente && (
+        <button type="button" onClick={() => acoes.mandarDescer(a)}
+          className={`${BOTAO} self-start ${a.cliente.demora_descer ? 'bg-amarelo border-2 border-escuro' : 'border-2 border-escuro'}`}>
+          Pode mandar descer
+        </button>
+      )}
+    </div>
+  )
 }
 
 /** Botão "Pedir zona azul": um toque manda aviso ao sino do Carlos (pela fila, funciona sem sinal). */
@@ -87,9 +109,9 @@ function Toques({ a, acoes }: { a: AtendimentoVan; acoes: Acoes }) {
   )
 }
 
-function Cartao({ a, parada, contatos, aEnviar, naoAceito, zonaAEnviar, zonaPedidaEm, acoes }: {
+function Cartao({ a, parada, contatos, aEnviar, naoAceito, zonaAEnviar, zonaPedidaEm, descerAEnviar, acoes }: {
   a: AtendimentoVan; parada: number | undefined; contatos: ContatoVan[]; aEnviar: boolean; naoAceito: boolean
-  zonaAEnviar: boolean; zonaPedidaEm: number | undefined; acoes: Acoes
+  zonaAEnviar: boolean; zonaPedidaEm: number | undefined; descerAEnviar: boolean; acoes: Acoes
 }) {
   const cancelado = a.situacao === 'cancelado'
   const c = a.cliente
@@ -123,6 +145,8 @@ function Cartao({ a, parada, contatos, aEnviar, naoAceito, zonaAEnviar, zonaPedi
             <a className={`${BOTAO} border border-escuro`} href={linkWaze(c)} target="_blank" rel="noopener">Waze</a>
             <a className={`${BOTAO} border border-escuro`} href={linkMaps(c)} target="_blank" rel="noopener">Maps</a>
           </div>
+          {c.demora_descer && podeMandarDescer(a) && <p className="text-sm font-bold text-amarelo-escuro">Costuma demorar para descer</p>}
+          {podeMandarDescer(a) && <MandarDescer a={a} aEnviar={descerAEnviar} acoes={acoes} />}
           {a.situacao !== 'finalizado' && <ZonaAzul a={a} aEnviar={zonaAEnviar} pedidoEm={zonaPedidaEm} acoes={acoes} />}
           {(jan || c.restricao_horario) && (
             <p className="text-sm"><strong>Horário:</strong> {[jan, c.restricao_horario].filter(Boolean).join(' · ')}</p>
@@ -408,6 +432,8 @@ export default function VanDia() {
       ({ p_id: id, p_atendimento: a.id, p_tipo: t, p_hora_celular: hora, p_dados: {} })),
     avisar: (a, motivo) => void enfileirar('registrar_evento', (id, hora) =>
       ({ p_id: id, p_atendimento: a.id, p_tipo: 'avisar_carlos', p_hora_celular: hora, p_dados: { motivo } })),
+    mandarDescer: (a) => void enfileirar('registrar_evento', (id, hora) =>
+      ({ p_id: id, p_atendimento: a.id, p_tipo: 'mandar_descer', p_hora_celular: hora, p_dados: {} })),
     abrirFinalizar: (a) => setFinalizando(a.id),
     pedirZonaAzul: (a) => {
       setPedidosZona((p) => {
@@ -434,6 +460,8 @@ export default function VanDia() {
   const aEnviarTotal = pendentes.filter((p) => p.situacao === 'a_enviar')
   const naoAceitos = new Set(pendentes.filter((p) => p.situacao === 'erro').map((p) => String(p.args.p_atendimento ?? '')))
   const aFinalizar = at.find((a) => a.id === finalizando)
+  const descerAEnviar = new Set(aEnviarTotal.filter((p) => p.funcao === 'registrar_evento' && p.args.p_tipo === 'mandar_descer')
+    .map((p) => String(p.args.p_atendimento)))
   const zonaAEnviar = new Set(aEnviarTotal.filter((p) => p.funcao === 'pedir_zona_azul').map((p) => String(p.args.p_atendimento)))
 
   return (
@@ -490,7 +518,7 @@ export default function VanDia() {
 
       {at.map((a) => (
         <Cartao key={a.id} a={a} parada={nParada.get(a.id)} contatos={lista?.contatos ?? []} aEnviar={aEnviar.has(a.id)} naoAceito={naoAceitos.has(a.id)}
-          zonaAEnviar={zonaAEnviar.has(a.id)} zonaPedidaEm={pedidosZona[a.id]} acoes={acoes} />
+          zonaAEnviar={zonaAEnviar.has(a.id)} zonaPedidaEm={pedidosZona[a.id]} descerAEnviar={descerAEnviar.has(a.id)} acoes={acoes} />
       ))}
     </main>
   )

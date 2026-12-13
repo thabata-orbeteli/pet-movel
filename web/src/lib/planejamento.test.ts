@@ -263,3 +263,13 @@ describe('alerta de espera no planejamento ao vivo (T32)', () => {
     expect(andamento(base('a', 1, { hora_a_caminho: t('11:50'), hora_no_local: t('11:58') })).etapa).toBe('no_local')
   })
 })
+
+describe('alerta "Pode mandar descer" (U48)', () => {
+  it('aparece com a hora até o No local, separado do alerta de espera', async () => {
+    const { alertaMandarDescer } = await import('./planejamento')
+    const a = { situacao: 'agendado', hora_no_local: null, hora_finalizado: null, hora_entregue: null, mandar_descer_em: '2026-12-03T13:32:00Z' } as never
+    expect(alertaMandarDescer(a)).toBe('Pode mandar descer · 10:32')
+    expect(alertaMandarDescer({ ...(a as object), hora_no_local: '2026-12-03T13:40:00Z' } as never)).toBeNull()
+    expect(alertaMandarDescer({ ...(a as object), mandar_descer_em: null } as never)).toBeNull()
+  })
+})

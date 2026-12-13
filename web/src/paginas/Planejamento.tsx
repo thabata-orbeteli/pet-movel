@@ -19,7 +19,7 @@ import {
 import { carregarValores } from '../dados/valores'
 import type { ValorItem } from '../lib/valores'
 import {
-  ROTULO_ANDAMENTO, agruparPorVan, andamento, avisosDoDia, descreverCliente, descreverItens, formatarJanela, motivoAlerta,
+  ROTULO_ANDAMENTO, agruparPorVan, andamento, avisosDoDia, descreverCliente, descreverItens, formatarJanela, motivoAlerta, alertaMandarDescer,
   horaCurta, moverLocal, numerarParadas, papelDaFuncao, posicaoNoBanco, semanaCiclo, somarDias, tituloDia, totalPets,
   type AtendimentoDia, type Papel, type Van,
 } from '../lib/planejamento'
@@ -142,6 +142,11 @@ function Card({ a, posicao, total, mesmaParada, alerta, vans, acoes, valores }: 
         {alerta && (
           <p role="alert" className="text-sm font-bold text-erro">
             Alerta{a.alerta_em && alerta === (a.alerta_motivo ?? 'a equipe pediu para avisar o Carlos') ? ` ${horaCurta(a.alerta_em)}` : ''}: {alerta}
+          </p>
+        )}
+        {alertaMandarDescer(a) && (
+          <p role="status" className="text-sm font-bold rounded-lg px-2 py-1 bg-aviso text-amarelo-escuro border border-amarelo">
+            {alertaMandarDescer(a)}
           </p>
         )}
         {a.recado_problema ? (

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { aplicarPendentes, esperaAtual, proximoToque, andamento, contatosDoCliente, endereco, janela, linkMaps, linkWaze, paradas, petsDoAtendimento, unidade,
+import { aplicarPendentes, podeMandarDescer, esperaAtual, proximoToque, andamento, contatosDoCliente, endereco, janela, linkMaps, linkWaze, paradas, petsDoAtendimento, unidade,
   type AtendimentoVan, type ClienteVan } from './van'
 
 const cond = (id: string) => ({ id, nome: `Cond ${id}`, rua: 'Rua A', numero: '10', bairro: 'Centro', cidade: 'Santo André' })
@@ -86,5 +86,21 @@ describe('toques', () => {
     expect(atendimentos[2].hora_finalizado).toBe('h3')
     expect([...aEnviar].sort()).toEqual(['A', 'C', 'D'])
     expect(lista[0].hora_no_local).toBeNull() // não muda a lista original
+  })
+})
+
+describe('pode mandar descer (U48)', () => {
+  const base = { id: '1', ordem: 1, situacao: 'agendado' as const, janela_inicio: null, janela_fim: null, hora_no_local: null, hora_iniciado: null,
+    hora_finalizado: null, hora_entregue: null, itens: [],
+    cliente: { id: 'c', nome: 'A', torre: null, apto: null, rua: null, numero: null, bairro: null, cidade: null, restricao_horario: null, recado_equipe: null, condominio: null } }
+  it('só antes do No local, em atendimento não cancelado', () => {
+    expect(podeMandarDescer(base)).toBe(true)
+    expect(podeMandarDescer({ ...base, hora_no_local: '2026-12-03T12:00:00Z' })).toBe(false)
+    expect(podeMandarDescer({ ...base, situacao: 'cancelado' })).toBe(false)
+  })
+  it('na fila não muda a situação', () => {
+    const r = aplicarPendentes([base], [{ funcao: 'registrar_evento', args: { p_atendimento: '1', p_tipo: 'mandar_descer', p_hora_celular: 'h' } }])
+    expect(r.atendimentos[0].situacao).toBe('agendado')
+    expect(r.aEnviar.has('1')).toBe(true)
   })
 })

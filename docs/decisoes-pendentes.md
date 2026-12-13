@@ -4,7 +4,7 @@ Cada decisão tomada sem você vem para cá. Nível **A** (estrutural ou bloquea
 
 Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. A próxima sessão aplica.
 
-Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-176.
+Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-177.
 
 ## Nível A
 
@@ -41,6 +41,14 @@ Arquivos: supabase/migrations/20261209000121_contas_a_pagar.sql
 Situação: aprovada (Thábata 09/12: ainda não há despesa real lançada, então não muda nada)
 
 ## Nível B
+
+## D-177 · B · 2026-12-13 · U48 "Pode mandar descer"
+Dúvida: detalhes não ditos do botão e do alerta.
+Escolhi: o botão aparece antes do "No local" em atendimento não cancelado e não finalizado; depois do envio a van vê "avisado às 10:32" e o botão volta depois de 15 min (o banco aceita o toque repetido, mas só gera aviso novo depois de 15 min). No Planejamento, o alerta amarelo "Pode mandar descer · 10:32" fica até a van tocar "No local". "Demora para descer" fica na ficha do cliente (junto do recado para a equipe) e é gravado à parte do salvar_cliente, por update direto; a van vê "Costuma demorar para descer" no card. A mudança de mandar_descer_em entra no log de alterações (não é escondida como as horas do toque).
+Alternativa: o alerta sumir sozinho depois de um tempo; levar demora_descer para dentro do salvar_cliente.
+Se estiver errado: tela (VanDia.tsx, Planejamento.tsx, lib/planejamento.ts) ou uma linha no registrar_evento; barato.
+Arquivos: supabase/migrations/20261213000160_mandar_descer.sql, web/src/paginas/VanDia.tsx, web/src/lib/van.ts, web/src/lib/planejamento.ts, web/src/paginas/Planejamento.tsx, web/src/paginas/ClienteEditar.tsx, web/src/dados/clientes.ts
+Situação: aguardando Thábata
 
 ## D-176 · B · 2026-12-13 · U14 Aba "Rotina" na van
 Dúvida: detalhes não ditos da rotina (onde fica a aba, quem responde, o que é "atrasada" depois de um "Não fiz", quando nasce o aviso "sem resposta").

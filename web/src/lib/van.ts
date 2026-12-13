@@ -15,6 +15,8 @@ export type ClienteVan = {
   cidade: string | null
   restricao_horario: string | null
   recado_equipe: string | null
+  /** U48: "Costuma demorar para descer" (ausente em dados guardados antes) */
+  demora_descer?: boolean
   /** 'na_hora' = paga no dia (a van vê só o total a receber) */
   forma_cobranca?: 'plano' | 'na_hora'
   /** U20: endereço comercial (nome da empresa); ausente em dados guardados antes */
@@ -45,6 +47,8 @@ export type AtendimentoVan = {
   hora_iniciado: string | null
   hora_finalizado: string | null
   hora_entregue: string | null
+  /** U48: último "Pode mandar descer" aceito pelo banco */
+  mandar_descer_em?: string | null
   cliente: ClienteVan
   itens: ItemVan[]
 }
@@ -193,6 +197,14 @@ export function esperaAtual(a: AtendimentoVan): string | null {
   return null
 }
 
+/** U48: "Pode mandar descer" aparece no card de hoje antes do "No local" (não cancelado, não finalizado). */
+export function podeMandarDescer(a: AtendimentoVan): boolean {
+  return a.situacao !== 'cancelado' && a.situacao !== 'finalizado' && !a.hora_no_local && !a.hora_finalizado && !a.hora_entregue
+}
+
+/** O mesmo atendimento não gera outro aviso por 15 minutos (o banco também segura). */
+export const MANDAR_DESCER_MS = 15 * 60_000
+
 /** Ação ainda guardada no celular, como a tela precisa dela. */
 export type Pendente = { funcao: string; args: Record<string, unknown> }
 
@@ -225,7 +237,7 @@ export function aplicarPendentes(lista: AtendimentoVan[], pendentes: Pendente[])
       if (tipo === 'no_local') x.hora_no_local ??= hora
       if (tipo === 'iniciado') x.hora_iniciado ??= hora
       if (tipo === 'entregue') x.hora_entregue ??= hora
-      if (tipo !== 'avisar_carlos' && x.situacao === 'agendado') x.situacao = 'em_andamento'
+      if (tipo !== 'avisar_carlos' && tipo !== 'mandar_descer' && x.situacao === 'agendado') x.situacao = 'em_andamento'
     }
   }
   return { atendimentos: lista.map((a) => porId.get(a.id)!), aEnviar }
