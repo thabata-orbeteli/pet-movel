@@ -49,29 +49,29 @@ set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000002","s
 select is(registrar_gasto(pg_temp.m(1), 30, (select gasolina from _v), now()), 'aplicado', 'gasto de 30');
 set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000001","session_id":"e0000000-0000-0000-0000-000000000001"}';
 insert into _antes select fluxo_caixa((select mes from _v)), resultado_mes((select mes from _v));
-set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000002","session_id":"e0000000-0000-0000-0000-000000000002"}';
-select is(registrar_dinheiro_carlos(pg_temp.m(2), 50, now(), '  troco  '), 'aplicado', 'Carlos deixou 50 (pela van)');
-select is(registrar_dinheiro_carlos(pg_temp.m(2), 50, now(), 'troco'), 'repetido', 'reenvio do mesmo id é repetido');
+select is(lancar_dinheiro_carlos(pg_temp.m(2), (select van1 from _v), priv.hoje(), 50, '  troco  '), 'aplicado', 'Carlos lança 50 na Van 1');
+select is(lancar_dinheiro_carlos(pg_temp.m(2), (select van1 from _v), priv.hoje(), 50, 'troco'), 'repetido', 'reenvio do mesmo id é repetido');
 select is((select count(*)::int from movimento_caixa where tipo = 'dinheiro_carlos'), 1, 'reenvio não duplicou');
 select is((select descricao from movimento_caixa where id = pg_temp.m(2)), 'troco', 'observação guardada sem espaços');
 select is(saldo_caixa((select id from caixa_van where data = priv.hoje())), 120.00::numeric, 'saldo do dia: 100 − 30 + 50');
-select throws_ok($$select registrar_dinheiro_carlos(pg_temp.m(3), 450.01, now())$$, '22023', null,
-                 'a van registra até R$ 500 de suprimento no dia (somados; D-134, 09/12)');
-select is(registrar_dinheiro_carlos(pg_temp.m(3), 450, now()), 'aplicado', 'até completar R$ 500 entra');
-select throws_ok($$select registrar_dinheiro_carlos(pg_temp.m(4), 0.004, now())$$, '22023', 'Valor inválido', 'valor zero é recusado');
+select is(lancar_dinheiro_carlos(pg_temp.m(3), (select van1 from _v), priv.hoje(), 450), 'aplicado', 'mais 450');
+select throws_ok($$select lancar_dinheiro_carlos(pg_temp.m(4), (select van1 from _v), priv.hoje(), 0.004)$$, '22023', 'Valor inválido', 'valor zero é recusado');
+
+-- ================================================================ a van não lança suprimento (U44, Thábata 13/12)
+set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000002","session_id":"e0000000-0000-0000-0000-000000000002"}';
+select throws_ok($$select registrar_dinheiro_carlos(pg_temp.m(4), 10, now())$$, 'P0001', 'Só o Carlos lança suprimento',
+                 'a van recebe erro em registrar_dinheiro_carlos');
 select throws_ok($$select lancar_dinheiro_carlos(pg_temp.m(4), (select van1 from _v), priv.hoje(), 10)$$, '42501', null,
                  'a van não usa a função do Carlos');
-
--- ================================================================ Van 2: só o próprio caixa
 set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000003","session_id":"e0000000-0000-0000-0000-000000000003"}';
-select throws_ok($$select registrar_dinheiro_carlos(pg_temp.m(2), 50, now())$$, '22023', 'Movimento não encontrado',
-                 'id da Van 1 não vira "repetido" para a Van 2');
-select is(registrar_dinheiro_carlos(pg_temp.m(5), 20, now()), 'aplicado', 'Van 2 registra no próprio caixa');
-select is((select van_id from caixa_van c join movimento_caixa m on m.caixa_van_id = c.id where m.id = pg_temp.m(5)),
-          (select van2 from _v), 'o movimento da Van 2 caiu no caixa da Van 2');
+select throws_ok($$select registrar_dinheiro_carlos(pg_temp.m(5), 20, now())$$, 'P0001', 'Só o Carlos lança suprimento',
+                 'a Van 2 também é recusada');
 
 -- ================================================================ Carlos em Caixas do dia
 set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000001","session_id":"e0000000-0000-0000-0000-000000000001"}';
+select is(lancar_dinheiro_carlos(pg_temp.m(5), (select van2 from _v), priv.hoje(), 20), 'aplicado', 'Carlos lança na Van 2');
+select is((select van_id from caixa_van c join movimento_caixa m on m.caixa_van_id = c.id where m.id = pg_temp.m(5)),
+          (select van2 from _v), 'o movimento da Van 2 caiu no caixa da Van 2');
 select is(lancar_dinheiro_carlos(pg_temp.m(6), (select van1 from _v), priv.hoje(), 1500, 'emergência'), 'aplicado',
           'o Carlos lança sem o teto da van');
 select is(lancar_dinheiro_carlos(pg_temp.m(6), (select van1 from _v), priv.hoje(), 1500, 'emergência'), 'repetido',
@@ -94,10 +94,10 @@ select is((select saldo_calculado from caixa_van where data = priv.hoje() and va
 select throws_like($$select lancar_dinheiro_carlos(pg_temp.m(8), (select van1 from _v), priv.hoje(), 10)$$, '%reabra o caixa%',
                    'caixa fechado: o Carlos reabre antes de lançar');
 
--- depois do fechamento: guardado à parte, fora do saldo
+-- depois do fechamento a van continua recusada e o saldo não muda
 set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000002","session_id":"e0000000-0000-0000-0000-000000000002"}';
-select is(registrar_dinheiro_carlos(pg_temp.m(9), 10, now()), 'apos_fechamento', 'caixa fechado: guardado depois do fechamento');
-select is(saldo_caixa((select id from caixa_van where data = priv.hoje())), 1620.00::numeric, 'o de depois do fechamento fica fora do saldo');
+select throws_ok($$select registrar_dinheiro_carlos(pg_temp.m(9), 10, now())$$, 'P0001', null, 'caixa fechado: a van continua recusada');
+select is(saldo_caixa((select id from caixa_van where data = priv.hoje())), 1620.00::numeric, 'o saldo fechado não muda');
 
 select * from finish();
 rollback;

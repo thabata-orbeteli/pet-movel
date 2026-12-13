@@ -42,7 +42,9 @@ select ok(not has_function_privilege('anon', 'public.conferir_caixa_van(uuid, nu
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000002","session_id":"e0000000-0000-0000-0000-000000000002"}';
 select is(registrar_gasto(pg_temp.m(1), 30, (select gasolina from _v), now()), 'aplicado', 'gasto de 30');
-select is(registrar_dinheiro_carlos(pg_temp.m(2), 50, now()), 'aplicado', 'suprimento de 50');
+set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000001","session_id":"e0000000-0000-0000-0000-000000000001"}';
+select is(lancar_dinheiro_carlos(pg_temp.m(2), (select van1 from _v), priv.hoje(), 50), 'aplicado', 'suprimento de 50 (Carlos)');
+set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000002","session_id":"e0000000-0000-0000-0000-000000000002"}';
 select throws_ok($$select conferir_caixa_van(pg_temp.m(10), -1, now())$$, '22023', 'Valor inválido', 'contado negativo recusado');
 select throws_ok($$select conferir_caixa_van(pg_temp.m(10), null, now())$$, '22023', 'Valor inválido', 'sem valor contado recusado');
 select is(conferir_caixa_van(pg_temp.m(10), 120, now()), 'bateu', 'contou 120 = 100 − 30 + 50: bateu');

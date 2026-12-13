@@ -15,11 +15,9 @@ import type { CaixaVan } from '../lib/caixa'
 import { horaCurta } from '../lib/van'
 
 const BOTAO = 'min-h-11 px-4 inline-flex items-center justify-center rounded-lg font-bold'
-type Form = 'gasto' | 'recebi' | 'vale' | 'carlos' | null
+type Form = 'gasto' | 'recebi' | 'vale' | null
 /** R54: a van lança vale de até R$ 100 (o banco também recusa acima disso) */
 const VALE_MAXIMO_VAN = 100
-/** U12 (D-134, aprovada 09/12): a van registra até R$ 500 de suprimento no dia (o banco soma e recusa acima disso) */
-const CARLOS_MAXIMO_VAN = 500
 
 export default function VanCaixa() {
   const { usuario } = useSessao()
@@ -39,7 +37,6 @@ export default function VanCaixa() {
   const [cliente, setCliente] = useState<string | null>(null)
   const [de, setDe] = useState<'avulso' | 'fatura'>('avulso')
   const [pessoa, setPessoa] = useState<string | null>(null)
-  const [observacao, setObservacao] = useState('')
   const atendimentoRecebi = busca.get('recebi')
 
   const carregar = useCallback(async () => {
@@ -125,7 +122,7 @@ export default function VanCaixa() {
   }
 
   function limpar() {
-    setForm(null); setValor(null); setCategoria(null); setFoto(null); setCliente(null); setPessoa(null); setDe('avulso'); setObservacao('')
+    setForm(null); setValor(null); setCategoria(null); setFoto(null); setCliente(null); setPessoa(null); setDe('avulso')
   }
 
   async function salvar() {
@@ -156,12 +153,6 @@ export default function VanCaixa() {
       if (!pessoa) { setErro('Escolha a pessoa.'); return }
       if (valor > VALE_MAXIMO_VAN) { setErro('A van lança até R$ 100 de vale por pessoa no dia; acima disso, peça ao Carlos.'); return }
       certo = await enfileirar('registrar_vale', (id, hora) => ({ p_id: id, p_prestador: pessoa, p_valor: valor, p_hora_celular: hora }))
-    } else if (form === 'carlos') {
-      if (valor > CARLOS_MAXIMO_VAN) { setErro('A van registra até R$ 500 de suprimento no dia; acima disso, o Carlos lança.'); return }
-      const obs = observacao.trim()
-      certo = await enfileirar('registrar_dinheiro_carlos', (id, hora) => ({
-        p_id: id, p_valor: valor, p_hora_celular: hora, ...(obs ? { p_descricao: obs } : {}),
-      }))
     }
     if (certo) limpar()
   }
@@ -201,12 +192,11 @@ export default function VanCaixa() {
               <button type="button" className={`${BOTAO} min-h-14 bg-white border-2 border-escuro`} onClick={() => setForm('gasto')}>− Gastei</button>
               <button type="button" className={`${BOTAO} min-h-14 bg-amarelo`} onClick={() => setForm('recebi')}>+ Recebi</button>
               <button type="button" className={`${BOTAO} min-h-14 bg-white border-2 border-escuro`} onClick={() => setForm('vale')}>Vale</button>
-              <button type="button" className={`${BOTAO} min-h-14 col-span-3 bg-white border-2 border-amarelo`} onClick={() => setForm('carlos')}>+ {SUPRIMENTO}</button>
             </div>
           )}
 
           {form && (
-            <section aria-label={form === 'gasto' ? 'Gastei' : form === 'recebi' ? 'Recebi' : form === 'vale' ? 'Vale' : SUPRIMENTO}
+            <section aria-label={form === 'gasto' ? 'Gastei' : form === 'recebi' ? 'Recebi' : 'Vale'}
               className="rounded-xl border-2 border-amarelo bg-white p-4 flex flex-col gap-3">
               {form === 'gasto' && (
                 <>
@@ -245,16 +235,7 @@ export default function VanCaixa() {
                   <p className="text-suave">Só quem está na escala da van hoje, até R$ 100. Acima disso, o Carlos lança.</p>
                 </>
               )}
-              {form === 'carlos' && (
-                <p className="text-suave">Dinheiro que a empresa coloca no caixa da van (troco, emergência). Soma no caixa; não é pagamento de cliente.</p>
-              )}
               <CampoDinheiro rotulo={form === 'recebi' ? 'Valor recebido' : 'Valor'} valor={valor} onChange={setValor} />
-              {form === 'carlos' && (
-                <label className="flex flex-col gap-1">
-                  <span className="font-semibold">Observação (opcional)</span>
-                  <input className="campo min-h-11" maxLength={300} value={observacao} onChange={(e) => setObservacao(e.target.value)} />
-                </label>
-              )}
               <div className="flex gap-2">
                 <button type="button" className={`${BOTAO} flex-1 bg-amarelo`} onClick={() => void salvar()}>Guardar</button>
                 <button type="button" className={`${BOTAO} border border-escuro`} onClick={limpar}>Voltar</button>
@@ -334,7 +315,7 @@ function ConferiOCaixa({ atual, caixa, pendentes, fechado, enviar }: {
       {etapa === 'lancamentos' && (
         <>
           {/* Thábata 09/12: quando não bate, quase sempre falta um lançamento */}
-          <p className="font-semibold">Antes, confira se falta lançar algum gasto, vale, recebimento ou suprimento de hoje. A lista do dia está aqui embaixo.</p>
+          <p className="font-semibold">Antes, confira se falta lançar algum gasto, vale ou recebimento de hoje. A lista do dia está aqui embaixo.</p>
           <div className="grid grid-cols-2 gap-2">
             <button type="button" className={`${BOTAO} min-h-14 bg-amarelo`} onClick={() => setEtapa('fechado')}>Falta lançamento</button>
             <button type="button" className={`${BOTAO} min-h-14 bg-white border-2 border-escuro`} onClick={() => setEtapa('contar')}>Está tudo lançado</button>
