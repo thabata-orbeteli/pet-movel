@@ -2,6 +2,14 @@
 
 Status: `pendente` · `em andamento AAAA-MM-DD HH:MM` · `bloqueada: motivo`. Tarefa feita sai do arquivo (histórico no git). Regras em `docs/protocolo.md`.
 
+## Pedidos da Thábata (13/12) — fazer primeiro
+
+Regra em `docs/requisitos.md` (Clientes → Complexo de condomínios; Relatórios → Clientes). Pedido aprovado pela Thábata; detalhes não ditos = decisão nível B.
+
+| ID | Status | Depende de | Modelo | Tarefa | Pronto quando |
+| --- | --- | --- | --- | --- | --- |
+| U52 | pendente | — | Sonnet | **Complexo de condomínios nos relatórios:** migration nova com `condominio.complexo text` (opcional; vazio vira null; sem tabela nova). Na mesma migration, preencher só onde está vazio, pelo nome: contém "domo" → `Domo`; contém "royale" → `Royale`; contém "espa" e "mica" (Espaço Cerâmica, sem depender de acento) → `Espaço Cerâmica` (o Carlos corrige na tela se algum ficar errado). Em Cadastros › Condomínios, campo "Complexo" com lista suspensa com busca dos complexos já usados na empresa (digitar só nome novo) e a coluna na lista. No relatório de Clientes, "Condomínios com mais clientes" agrupa por `coalesce(complexo, nome)`: uma linha por complexo com o total de clientes e, abaixo, cada condomínio dele com a sua contagem; condomínio sem complexo fica como hoje. Na planilha, colunas Complexo, Condomínio e Clientes. Parada, rota, endereço e demais telas não mudam. | pgTAP: dois condomínios do mesmo complexo somam numa linha com o detalhe e um sem complexo fica sozinho; preenchimento pelo nome não sobrescreve complexo já digitado; testes e build passam |
+
 ## Pedidos da Thábata (12/12) — fazer primeiro
 
 Regra em `docs/requisitos.md` (Clientes → Nota fiscal do cliente; Financeiro → Extrato do banco → Notas do mês). Nada de emissão nem integração com prefeitura.
