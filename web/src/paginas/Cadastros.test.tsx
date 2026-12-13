@@ -18,6 +18,7 @@ vi.mock('../dados/contasPagar', () => ({
   criarFornecedor: vi.fn(), editarFornecedor: vi.fn(), criarContaFixa: vi.fn(), editarContaFixa: vi.fn(),
 }))
 vi.mock('../dados/faseTestes', () => ({ lerModoTeste: () => Promise.resolve(false) }))
+vi.mock('../dados/rotina', () => ({ listarTarefasRotina: () => Promise.resolve([]), respostasRotina: () => Promise.resolve([]), salvarTarefaRotina: vi.fn() }))
 const m = vi.mocked(dados)
 
 beforeEach(() => {

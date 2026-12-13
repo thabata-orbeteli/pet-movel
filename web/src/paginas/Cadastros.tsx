@@ -6,6 +6,7 @@ import { useCarregar } from '../componentes/Carregavel'
 import ListaBusca from '../componentes/ListaBusca'
 import MultasVan from '../componentes/MultasVan'
 import { SecaoContasFixas, SecaoFornecedores } from '../componentes/CadastrosContas'
+import { SecaoRotina } from '../componentes/CadastrosRotina'
 import { AtalhoFaseTestes } from './FaseTestes'
 import * as dados from '../dados/cadastros'
 import type { CategoriaGasto, UsoCategoria, Van } from '../dados/cadastros'
@@ -589,6 +590,7 @@ export default function Cadastros() {
     <main className="p-4 sm:p-6 flex flex-col gap-4 max-w-3xl w-full mx-auto">
       <h1 className="text-3xl font-bold">Cadastros</h1>
       <SecaoVans />
+      <SecaoRotina />
       <SecaoFeriados />
       <SecaoCategorias />
       <SecaoFornecedores />

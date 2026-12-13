@@ -97,12 +97,12 @@ function useAbaPonto(): boolean {
 export function LayoutVan() {
   const { usuario } = useSessao()
   const abaPonto = useAbaPonto()
-  const abas = [['/van', 'Hoje'], ['/van/caixa', 'Caixa'], ['/van/pedidos', 'Pedidos'], ...(abaPonto ? [['/van/ponto', 'Ponto']] : [])]
+  const abas = [['/van', 'Hoje'], ['/van/caixa', 'Caixa'], ['/van/pedidos', 'Pedidos'], ['/van/rotina', 'Rotina'], ...(abaPonto ? [['/van/ponto', 'Ponto']] : [])]
   return (
     <div className="min-h-dvh bg-fundo text-escuro flex flex-col">
       <header className="bg-escuro text-white px-4 py-2 flex items-center justify-between gap-2">
         <p className="font-titulo font-bold text-xl uppercase tracking-wide text-amarelo">{usuario?.nome}</p>
-        <nav aria-label="App da van" className="flex gap-1">
+        <nav aria-label="App da van" className="flex flex-wrap justify-end gap-1">
           {abas.map(([para, rotulo]) => (
             <NavLink key={para} to={para} end
               className={({ isActive }) => `min-h-11 px-3 inline-flex items-center rounded-lg font-bold no-underline ${isActive ? 'bg-amarelo text-escuro' : 'text-white'}`}>

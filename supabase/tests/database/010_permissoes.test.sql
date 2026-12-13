@@ -28,6 +28,7 @@ insert into teste.lista values
   ('van_nao_le', 'atendimento_evento'), ('van_nao_le', 'aviso'),
   ('van_nao_le', 'atendimento_item_valor'), ('van_nao_le', 'comissao'), ('van_nao_le', 'atendimento_correcao'),
   ('van_le', 'caixa_van'), ('van_le', 'movimento_caixa'), ('van_le', 'pedido_equipe'), ('van_le', 'pedido_equipe_reforco'),
+  ('van_le', 'rotina_tarefa'), ('van_le', 'rotina_registro'),
   ('van_nao_le', 'ponto'), ('van_nao_le', 'ponto_marcacao'),
   ('van_nao_le', 'fatura'), ('van_nao_le', 'pagamento'), ('van_nao_le', 'mes_reabertura'), ('van_nao_le', 'semana_pagamento'), ('van_nao_le', 'vale'),
   ('van_nao_le', 'lancamento_financeiro'), ('van_nao_le', 'lancamento_rateio'),
@@ -176,6 +177,15 @@ where v.empresa_id = '00000000-0000-0000-0000-000000000001' and v.nome = 'Van 1'
 insert into pedido_equipe_reforco (id, empresa_id, pedido_id, prestador_id, hora_celular)
 select gen_random_uuid(), '00000000-0000-0000-0000-000000000001', 'de000000-0000-0000-0000-000000000001', id, now()
 from prestador where empresa_id = '00000000-0000-0000-0000-000000000001' order by nome offset 1 limit 1;
+-- Rotina da Van 1 com uma resposta (U14)
+insert into rotina_tarefa (id, empresa_id, nome, van_id, dias_semana)
+select 'de100000-0000-0000-0000-000000000001', v.empresa_id, 'Tirar o lixo', v.id, array[0, 1, 2, 3, 4, 5, 6]
+from van v where v.empresa_id = '00000000-0000-0000-0000-000000000001' and v.nome = 'Van 1';
+insert into rotina_registro (id, empresa_id, tarefa_id, van_id, data, feito, quem, hora_celular)
+select gen_random_uuid(), v.empresa_id, 'de100000-0000-0000-0000-000000000001', v.id, priv.hoje(), true, p.id, now()
+from van v, (select id from prestador where empresa_id = '00000000-0000-0000-0000-000000000001' order by nome limit 1) p
+where v.empresa_id = '00000000-0000-0000-0000-000000000001' and v.nome = 'Van 1';
+
 -- Valores e comissões do atendimento: só o admin vê
 insert into atendimento_item_valor (empresa_id, atendimento_item_id, valor, valor_original)
 select empresa_id, id, 50, 50 from atendimento_item where atendimento_id = 'a2000000-0000-0000-0000-000000000001';
