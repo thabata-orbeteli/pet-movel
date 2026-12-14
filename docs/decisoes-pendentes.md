@@ -8,38 +8,6 @@ Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai pa
 
 ## Nível A
 
-## D-169 · A · 2026-12-12 · U38 Baixa do cliente pelo extrato (dinheiro)
-Dúvida: em qual fatura cai o pagamento, o que fazer se o valor passa do saldo, e o que acontece com o pagamento quando a baixa é desfeita ou o extrato do mês é apagado.
-Escolhi: o pagamento vai para a fatura mais recente do cliente (o saldo das anteriores já passou para ela), com a mesma regra da baixa manual: origem carlos, data = Data Movimento, valor até o saldo em aberto (passou = recusa com o saldo na mensagem; cliente sem fatura = recusa). "Desfazer baixa" estorna os pagamentos (ficam no histórico, motivo "Baixa pelo extrato desfeita"). Apagar o extrato do mês tira só a ligação: os pagamentos ficam. Só linha do tipo "cliente" dá baixa (depósito do dinheiro das vans continua fora). O valor da NF não muda (continua = linhas de cliente do banco + dinheiro das vans).
-Alternativa: aceitar pagamento maior que o saldo como crédito; apagar o extrato estornar os pagamentos junto.
-Se estiver errado: médio (mudar baixa_cliente_extrato e apagar_extrato_mes; os pagamentos já criados ficam ligados à linha em extrato_cliente).
-Arquivos: supabase/migrations/20261212000154_baixa_pelo_extrato.sql, web/src/paginas/ExtratoBanco.tsx
-Situação: aguardando Thábata
-
-## D-167 · A · 2026-12-12 · U37 Saque com destino
-Dúvida: o destino "dinheiro para o caixa de uma van" deve lançar uma entrada no caixa da van, e o destino "compra" deve virar despesa?
-Escolhi: os destinos só registram para onde foi o dinheiro (tipo, van ou texto, valor) e entram na conferência do extrato; não lançam nada no caixa da van nem criam despesa. Pagamento de fornecedor ou prestador continua sendo a ligação ao lançamento de sempre e conta na soma do saque. Saque sem destino aparece na conferência com a diferença do valor todo.
-Alternativa: lançar a entrada no caixa da van (mexe na conferência do caixa da equipe) e criar a despesa da compra.
-Se estiver errado: médio (função nova que, ao salvar, cria o movimento do caixa ou a despesa; os destinos já guardados servem de base).
-Arquivos: supabase/migrations/20261212000153_saque_destino.sql, web/src/paginas/ExtratoBanco.tsx
-Situação: aguardando Thábata
-
-## D-145 · A · 2026-12-09 · U24 Fatura do cartão (dinheiro)
-Dúvida: como a fatura vira conta a pagar sem contar a despesa duas vezes, e o que fazer com o estorno e com correções.
-Escolhi: (1) a conta a pagar é a própria fatura (tabela nova), não um lançamento; cada compra é despesa do mês da fatura com o vencimento da fatura, ainda não paga; pagar a fatura marca a fatura e as compras como pagas na data (o fluxo de caixa sai com o total uma vez só). (2) Estorno (C) é despesa negativa na categoria escolhida, dividida como as compras. (3) Compra importada não se edita nem se apaga sozinha (o total deixaria de bater): para corrigir, apaga a fatura inteira (não paga, mês aberto) e importa de novo. (4) Fatura não se paga com cartão; a importação recusa categoria DAS e total D − C zero ou negativo.
-Alternativa: (1) lançar o total como despesa e as compras só como detalhe; (3) deixar editar a compra e recalcular o total.
-Se estiver errado: (1) estrutural (migration nova); (3) tirar o gatilho `fatura_cartao_travada` e recalcular o total ao editar.
-Arquivos: supabase/migrations/20261209000123_fatura_cartao.sql, web/src/paginas/FaturaCartao.tsx, web/src/paginas/ContasPagar.tsx
-Situação: aprovada (Thábata 10/12)
-
-## D-143 · A · 2026-12-09 · U23 Contas a pagar (dinheiro)
-Dúvida: o pedido não diz o que acontece com as despesas já lançadas nem quando o valor pode mudar ao pagar.
-Escolhi: (1) todas as despesas que já existiam ficam "pagas na data do lançamento"; o fluxo de caixa passou a somar despesas pela data do pagamento, então um mês passado com despesa lançada com data de outro mês muda de valor no fluxo (o resultado das vans não muda). (2) Corrigir o valor ao pagar só na conta gerada por conta fixa marcada "valor varia" (e só em mês aberto); nas outras, edita em Despesas. (3) "Marcar como paga" é livre em mês fechado só para a conta ainda não paga; trocar a data de uma já paga em mês fechado pede reabrir.
-Alternativa: (1) as antigas pagas no mês de referência (o fluxo passado fica igual); (2) qualquer despesa muda o valor ao pagar.
-Se estiver errado: (1) um UPDATE nas antigas; (2) e (3) uma linha cada em `marcar_conta_paga`.
-Arquivos: supabase/migrations/20261209000121_contas_a_pagar.sql
-Situação: aprovada (Thábata 09/12: ainda não há despesa real lançada, então não muda nada)
-
 ## Nível B
 
 ## D-190 · B · 2026-12-14 · U43 Trava do empresa_id

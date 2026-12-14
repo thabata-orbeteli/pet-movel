@@ -5,7 +5,7 @@ set client_min_messages = warning;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(14);
+select plan(16);
 
 insert into auth.users (id, email) values
   ('a0000000-0000-0000-0000-000000000001', 'admin@teste.local'),
@@ -62,6 +62,11 @@ select throws_ok(format($$select baixa_cliente_extrato(%L, '[{"cliente_id":"c100
 select is((select (x ->> 'sugerido')::uuid from jsonb_array_elements(extrato_clientes_mes('2026-11-01')) x
            where (x ->> 'linha_id')::uuid = (select id from extrato_linha where documento = '800003')),
           'c1000000-0000-0000-0000-000000000001'::uuid, 'próximo Pix do pagador vem sugerido');
+
+-- D-169: Pix maior que o saldo (fatura já quitada) vira crédito do cliente
+select is(baixa_cliente_extrato((select id from extrato_linha where documento = '800003'),
+          '[{"cliente_id":"c1000000-0000-0000-0000-000000000001","valor":50}]'), 1, 'Pix com a fatura quitada é aceito');
+select is(saldo_fatura('f1000000-0000-0000-0000-000000000001'), -50::numeric, 'a sobra vira crédito (saldo negativo)');
 
 -- não conta de novo no valor da NF: clientes = só as linhas do banco
 select is((extrato_mes('2026-11-01') -> 'resumo' ->> 'clientes')::numeric, 500::numeric, 'valor de clientes não dobra');
