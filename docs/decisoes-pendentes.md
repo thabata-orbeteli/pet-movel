@@ -58,44 +58,12 @@ Se estiver errado: ajuste em `web/src/lib/reciboDistribuicao.ts` ou `extenso.ts`
 Arquivos: web/src/lib/pdfSimples.ts, web/src/lib/reciboDistribuicao.ts, web/src/lib/extenso.ts
 Situação: aguardando Thábata
 
-## D-171 · B · 2026-12-12 · U39 Nome do fornecedor pelo CNPJ
-Dúvida: como sugerir o nome sem atropelar o que a pessoa digitou, e na fatura (onde o fornecedor novo já nasce com um nome).
-Escolhi: no cadastro, o nome sugerido entra só se o Nome está vazio (ou ainda é a sugestão anterior); na fatura, aparece "Nome pelo CNPJ: X" com o botão "Usar este nome", que troca o nome em todas as linhas e partes. O nome vem como a Receita devolve (geralmente em maiúsculas). Consulta com limite de 6 s e guardada na memória da página. Não há CSP no `_headers`, então nada a liberar.
-Alternativa: trocar o nome sozinho também na fatura; converter para "Primeira Maiúscula".
-Se estiver errado: ajuste pequeno em `web/src/lib/consultaCnpj.ts` e nos dois pontos de uso.
-Arquivos: web/src/lib/consultaCnpj.ts, web/src/componentes/CadastrosContas.tsx, web/src/paginas/FaturaCartao.tsx
-Situação: aguardando Thábata
-
 ## D-161 · B · 2026-12-12 · Desembolo e Corte de unhas sem comissão
 Dúvida: a Thábata pediu (11/12) os serviços desembolo e corte de unhas. Não disse se geram comissão.
 Escolhi: os dois entram sem preço (o Carlos preenche na tela de Preços) e sem comissão ligada, como a tosa higiênica.
 Alternativa: criar comissões para eles (o Carlos também pode criar pela tela de Preços).
 Se estiver errado: o Carlos liga uma comissão ao serviço na tela de Preços.
 Arquivos: supabase/migrations/20261212000142_desembolo_unhas.sql, supabase/seed.sql
-Situação: aguardando Thábata
-
-## D-159 · B · 2026-12-10 · Fornecedores por planilha
-Dúvida: a Thábata pediu (10/12) que os fornecedores com CNPJ achados na planilha do cartão entrem na lista de Fornecedores, com CNPJ e categoria, para ela revisar. Os dados reais não podem ir para o repositório (seed), então precisam entrar pelo app.
-Escolhi: em Cadastros › Fornecedores, "Subir planilha (Nome, CNPJ, Categoria)", com a coluna opcional Recibo. Fornecedor novo é cadastrado. Se já existe um com o mesmo nome (sem diferença de maiúsculas) ou o mesmo CNPJ, só completa CNPJ e categoria que estejam vazios e liga o recibo. O que já está preenchido não muda (correção é no cadastro). Categoria que não existe recusa a planilha inteira, dizendo qual. A lista para revisar foi entregue fora do repositório (Fornecedores_para_revisar.xlsx).
-Alternativa: cadastrar um por um na tela.
-Se estiver errado: editar ou desativar o fornecedor no cadastro.
-Arquivos: supabase/migrations/20261210000138_importar_fornecedores.sql, web/src/componentes/CadastrosContas.tsx, web/src/lib/contasPagar.ts
-Situação: aguardando Thábata
-
-## D-158 · B · 2026-12-10 · Van de cada compra do cartão (valor por van)
-Dúvida: a Thábata disse (10/12) que nem toda compra do cartão é para todas as vans: a parcela seguinte deve vir com a van da anterior e a compra nova deve ficar em aberto para ela dizer (para o contador não importa, para o sistema sim). Na planilha dela há compras divididas em valores diferentes entre duas vans (ex.: R$ 338,00 na Van 2 e R$ 127,50 na Van 3).
-Escolhi: na conferência, a van de toda compra nova começa vazia e a fatura não salva sem ela. As opções são "Todas as vans (dividir igual)", uma van, ou "Valor por van" (um campo por van ativa, que precisa somar o valor da linha). A parcela seguinte vem com a divisão da anterior. Se o valor mudar (centavos da última parcela), reparte na mesma proporção. Se a van foi desativada, fica em aberto. Valor por van é despesa da van (como "valor por van" em Despesas do mês). A planilha pode trazer a coluna Van ("Todas", "Van 2", "Van 2 e Van 3" ou "Van 2 R$ 338,00 + Van 3 R$ 127,50"), e a planilha do contador sai nesse mesmo formato, então ela pode ser completada e subida de volta. "Recibo" na coluna NF não vira número de NF.
-Alternativa: manter "Todas" como padrão (mais rápido, mas erra a despesa por van sem ninguém ver).
-Se estiver errado: voltar o padrão para "Todas" na tela (uma linha).
-Arquivos: supabase/migrations/20261210000137_fatura_cartao_valor_por_van.sql, web/src/paginas/FaturaCartao.tsx, web/src/lib/faturaCartao.ts
-Situação: aguardando Thábata
-
-## D-157 · B · 2026-12-10 · Fornecedor que manda recibo (Uber, Zul)
-Dúvida: Uber e Zul não emitem NF; a Thábata manda o recibo. Como não destacar essas linhas como "sem NF"?
-Escolhi: opção "Não emite NF: manda recibo" no cadastro do fornecedor (liga em qualquer um). Despesa ou compra do cartão desse fornecedor sem NF sai com "Recibo" no lugar da NF em "Pagamentos do mês" e na planilha da fatura para o contador, sem destaque. Uber (Transporte) e Zul (Estacionamento) já vêm cadastrados com recibo. "Zul" e "Pare Azul" na descrição sugerem Estacionamento.
-Alternativa: digitar "recibo" no campo NF a cada linha.
-Se estiver errado: desligar a opção no fornecedor.
-Arquivos: supabase/migrations/20261210000136_fornecedor_recibo.sql, web/src/componentes/CadastrosContas.tsx
 Situação: aguardando Thábata
 
 ## D-153 · B · 2026-12-10 · U21 Lista suspensa sempre que possível
@@ -113,13 +81,6 @@ Alternativa: (2) escolher mês inicial e final livres.
 Se estiver errado: (1) só tela; (2) `previsao_indicadores(p_mes, p_hoje, p_meses)` já aceita 1 a 36 meses, mudar só a lista na tela.
 Arquivos: supabase/migrations/20261210000126_historico_periodo.sql, web/src/paginas/Relatorios.tsx, web/src/componentes/IndicadoresPrevisao.tsx
 Situação: aguardando Thábata
-
-## D-146 · B · 2026-12-09 · U24 Fatura do cartão (detalhes)
-Dúvida: detalhes não ditos da importação.
-Escolhi: a tela "Fatura do cartão" abre pelo botão "Importar fatura do cartão" em Contas a pagar (não entrou no menu); lê a primeira aba, acha o cabeçalho Data/Descrição/Valor/C-D nas 30 primeiras linhas, ignora linhas sem data (resumo do fim) e de valor zero; data só com dia/mês usa o ano da fatura (mês depois do da fatura = ano anterior); sem coluna C/D, valor negativo = C. Parcela ("2/4", "02 DE 04", "PARC 1/3") aparece na conferência e fica na descrição, sem lançar as seguintes. Sugestão: última despesa com a mesma descrição (sem parcela) → fornecedor e categoria; senão fornecedor cujo nome aparece na descrição; senão palavras-chave (posto → Combustível, auto peças → Mecânica, petz → Produtos etc.). Van padrão "todas (dividir)" ou uma van. Fornecedor novo é criado ao salvar (nome igual a um existente usa o existente), com CNPJ opcional. Fatura do mesmo mês pede para marcar "importar de novo mesmo assim". O .xlsx do contador baixa logo depois de salvar e na lista de faturas importadas, com o total D − C no fim. Aviso no sino da fatura (3 dias e no dia), não das compras.
-Alternativa: tela no menu; parcela nos campos de parcela.
-Se estiver errado: uma linha cada na tela ou em `web/src/lib/faturaCartao.ts`.
-Arquivos: web/src/lib/faturaCartao.ts, web/src/paginas/FaturaCartao.tsx, supabase/migrations/20261209000123_fatura_cartao.sql
 
 ## D-166 · B · 2026-12-12 · U36 CNPJ do prestador (detalhes)
 Dúvida: detalhes que a tarefa não dizia.
