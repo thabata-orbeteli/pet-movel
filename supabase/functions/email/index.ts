@@ -8,7 +8,7 @@
 // A senha nunca vai para o navegador nem para o repositório.
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import {
-  apagarEmails, baixarAnexo, criarPasta, guardarEnviado, Imap, lerEmail, listarCaixa, listarPastas, marcarNaoLida, moverEmails, smtp,
+  apagarEmails, apagarPasta, baixarAnexo, criarPasta, renomearPasta, guardarEnviado, Imap, lerEmail, listarCaixa, listarPastas, marcarNaoLida, moverEmails, smtp,
 } from '../_shared/correio.ts'
 import { erroAmigavel, montarMensagem, validarPedidoEmail } from '../_shared/email.ts'
 
@@ -72,6 +72,8 @@ Deno.serve(async (req) => {
     switch (p.acao) {
       case 'pastas': return resposta(await listarPastas(host, usuario, senha))
       case 'criar_pasta': return resposta({ ok: true, nome: await criarPasta(host, usuario, senha, p.nome) })
+      case 'renomear_pasta': return resposta({ ok: true, nome: await renomearPasta(host, usuario, senha, p.pasta, p.nome) })
+      case 'apagar_pasta': return resposta({ ok: true, ...(await apagarPasta(host, usuario, senha, p.pasta)) })
       case 'listar': return resposta(await listarCaixa(host, usuario, senha, p.pasta, p.busca, p.antes_de))
       case 'ler': {
         const msg = await lerEmail(host, usuario, senha, p.pasta, p.uid)

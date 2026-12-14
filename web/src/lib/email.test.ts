@@ -104,6 +104,10 @@ describe('pastas', () => {
     expect(validarPedidoEmail({ acao: 'apagar', pasta: 'X\r\nA1 LOGOUT', uids: [1] })).toHaveProperty('erro')
     expect(validarPedidoEmail({ acao: 'apagar', pasta: 'INBOX', uids: [] })).toHaveProperty('erro')
     expect(validarPedidoEmail({ acao: 'listar', busca: ' cobrança ' })).toEqual({ pedido: { acao: 'listar', pasta: 'INBOX', busca: 'cobrança', antes_de: null } })
+    expect(validarPedidoEmail({ acao: 'renomear_pasta', pasta: 'INBOX.A', nome: 'B' })).toEqual({ pedido: { acao: 'renomear_pasta', pasta: 'INBOX.A', nome: 'B' } })
+    expect(validarPedidoEmail({ acao: 'renomear_pasta', pasta: 'INBOX', nome: 'B' })).toHaveProperty('erro')
+    expect(validarPedidoEmail({ acao: 'apagar_pasta', pasta: 'INBOX' })).toHaveProperty('erro')
+    expect(validarPedidoEmail({ acao: 'apagar_pasta', pasta: 'INBOX.A' })).toEqual({ pedido: { acao: 'apagar_pasta', pasta: 'INBOX.A' } })
     expect(validarPedidoEmail({ acao: 'anexo', uid: 3, indice: 0 })).toEqual({ pedido: { acao: 'anexo', pasta: 'INBOX', uid: 3, indice: 0 } })
   })
   it('anexos do envio: nome limpo, base64 válido e limite de tamanho', () => {

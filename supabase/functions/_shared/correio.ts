@@ -243,3 +243,46 @@ export const apagarEmails = (host: string, usuario: string, senha: string, pasta
     await imap.comando(/\bUIDPLUS\b/.test(cap) ? `UID EXPUNGE ${lista}` : 'EXPUNGE')
     return { definitivo: true }
   })
+
+/** Só as pastas do usuário (sem papel especial) podem ser renomeadas ou apagadas. */
+function pastaDoUsuario(list: string, pasta: string) {
+  const { pastas, separador } = lerPastas(list)
+  const p = pastas.find((x) => x.nome === pasta)
+  if (!p) throw new Error('Pasta: Essa pasta não existe mais.')
+  if (p.especial) throw new Error(`Pasta: A pasta ${p.rotulo} é do sistema e não pode ser mudada.`)
+  const filhas = pastas.some((x) => x.nome.startsWith(`${pasta}${separador}`))
+  return { pastas, separador, filhas }
+}
+
+/** Renomeia mantendo a pasta no mesmo lugar (mesma pasta de cima). */
+export const renomearPasta = (host: string, usuario: string, senha: string, pasta: string, nome: string) =>
+  comImap(host, usuario, senha, async (imap) => {
+    const { pastas, separador } = pastaDoUsuario(await imap.comando('LIST "" "*"'), pasta)
+    const i = pasta.lastIndexOf(separador)
+    const novo = `${i >= 0 ? pasta.slice(0, i + 1) : ''}${utf7Codificar(nome)}`
+    if (pastas.some((p) => p.nome.toLowerCase() === novo.toLowerCase())) throw new Error('Já existe uma pasta com esse nome.')
+    await imap.comando(`RENAME ${aspasImap(pasta)} ${aspasImap(novo)}`)
+    await imap.comando(`UNSUBSCRIBE ${aspasImap(pasta)}`).catch(() => { /* opcional */ })
+    await imap.comando(`SUBSCRIBE ${aspasImap(novo)}`).catch(() => { /* opcional */ })
+    return novo
+  })
+
+/** Apaga a pasta; as mensagens dela vão antes para a Lixeira (nada se perde de uma vez). */
+export const apagarPasta = (host: string, usuario: string, senha: string, pasta: string) =>
+  comImap(host, usuario, senha, async (imap) => {
+    const list = await imap.comando('LIST "" "*"')
+    const { pastas, filhas } = pastaDoUsuario(list, pasta)
+    if (filhas) throw new Error('Pasta: Essa pasta tem outras pastas dentro. Apague as de dentro primeiro.')
+    const lixeira = pastas.find((p) => p.especial === 'lixeira')?.nome
+    const sel = await imap.comando(`SELECT ${aspasImap(pasta)}`)
+    let movidas = 0
+    if (Number(/\* (\d+) EXISTS/.exec(sel)?.[1] ?? 0) > 0) {
+      if (!lixeira) throw new Error('Pasta: A pasta não está vazia e não achei a Lixeira. Mova as mensagens antes.')
+      const uids = await buscar(imap, 'ALL', null)
+      if (uids.length) { await moverNaSessao(imap, uids, lixeira); movidas = uids.length }
+    }
+    await imap.comando('EXAMINE INBOX')   // sai da pasta antes de apagar
+    await imap.comando(`DELETE ${aspasImap(pasta)}`)
+    await imap.comando(`UNSUBSCRIBE ${aspasImap(pasta)}`).catch(() => { /* opcional */ })
+    return { movidas_para_lixeira: movidas }
+  })

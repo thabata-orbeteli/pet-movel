@@ -56,3 +56,6 @@ export const moverEmails = (uids: number[], pasta: string, destino: string) =>
 export const apagarEmails = (uids: number[], pasta: string) =>
   chamarEmail<{ ok: true; definitivo: boolean }>({ acao: 'apagar', pasta, uids })
 export const marcarNaoLida = (uid: number, pasta: string) => chamarEmail<{ ok: true }>({ acao: 'nao_lida', pasta, uid })
+export const renomearPasta = (pasta: string, nome: string) => chamarEmail<{ ok: true; nome: string }>({ acao: 'renomear_pasta', pasta, nome })
+/** Mensagens da pasta vão antes para a Lixeira. */
+export const apagarPasta = (pasta: string) => chamarEmail<{ ok: true; movidas_para_lixeira: number }>({ acao: 'apagar_pasta', pasta })

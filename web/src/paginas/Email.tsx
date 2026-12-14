@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import Botao from '../componentes/Botao'
 import ListaBusca from '../componentes/ListaBusca'
 import {
-  apagarEmails, baixarAnexo, criarPasta, enviarEmail, lerEmail, listarEmails, listarPastas, marcarNaoLida, moverEmails,
+  apagarEmails, apagarPasta, baixarAnexo, criarPasta, renomearPasta, enviarEmail, lerEmail, listarEmails, listarPastas, marcarNaoLida, moverEmails,
   type AnexoEnvio, type EmailLido, type Pasta, type ResumoEmail,
 } from '../dados/email'
 import {
@@ -35,6 +35,8 @@ export default function Email() {
   const [ocupado, setOcupado] = useState(false)
   const [confirmarApagar, setConfirmarApagar] = useState(false)
   const [novaPasta, setNovaPasta] = useState<string | null>(null)
+  const [nomePasta, setNomePasta] = useState<string | null>(null)      // renomeando a pasta atual
+  const [confirmarApagarPasta, setConfirmarApagarPasta] = useState(false)
 
   const falhou = (e: unknown) => setErro((e as Error).message)
 
@@ -60,6 +62,8 @@ export default function Email() {
 
   function trocarPasta(p: Pasta) {
     setPasta(p)
+    setNomePasta(null)
+    setConfirmarApagarPasta(false)
     setBusca('')
     setBuscando('')
     setAberta(null)
@@ -166,6 +170,45 @@ export default function Email() {
     }
   }
 
+  const pastaDoUsuario = pasta.especial === null && pasta.nome !== 'INBOX'
+
+  async function renomear(e: FormEvent) {
+    e.preventDefault()
+    const nome = nomePasta?.trim()
+    if (!nome) return
+    setOcupado(true)
+    try {
+      const r = await renomearPasta(pasta.nome, nome)
+      setPasta({ ...pasta, nome: r.nome, rotulo: nome })
+      setNomePasta(null)
+      setAviso(`Pasta renomeada para ${nome}.`)
+      setErro(null)
+      await carregarPastas()
+    } catch (x) {
+      falhou(x)
+    } finally {
+      setOcupado(false)
+    }
+  }
+
+  async function apagarEstaPasta() {
+    if (!confirmarApagarPasta) { setConfirmarApagarPasta(true); return }
+    setOcupado(true)
+    try {
+      const r = await apagarPasta(pasta.nome)
+      const rotulo = pasta.rotulo
+      trocarPasta(INBOX)
+      setAviso(`Pasta ${rotulo} apagada${r.movidas_para_lixeira ? `; ${r.movidas_para_lixeira} mensage${r.movidas_para_lixeira > 1 ? 'ns foram' : 'm foi'} para a Lixeira` : ''}.`)
+      setErro(null)
+      await carregarPastas()
+    } catch (x) {
+      falhou(x)
+    } finally {
+      setOcupado(false)
+      setConfirmarApagarPasta(false)
+    }
+  }
+
   async function baixar(indice: number) {
     if (!aberta) return
     try {
@@ -257,6 +300,28 @@ export default function Email() {
         </nav>
 
         <section aria-label={pasta.rotulo} className="rounded-2xl border border-borda bg-white flex flex-col">
+          {pastaDoUsuario && (
+            <div aria-label="Pasta" role="group" className="p-3 border-b border-borda flex flex-col gap-2">
+              {nomePasta === null ? (
+                <div className="flex flex-wrap gap-2">
+                  <Botao variante="secundario" onClick={() => { setNomePasta(pasta.rotulo); setConfirmarApagarPasta(false) }}>Renomear pasta</Botao>
+                  <Botao variante="secundario" disabled={ocupado} onClick={() => void apagarEstaPasta()}>
+                    {confirmarApagarPasta ? 'Confirmar: apagar pasta' : 'Apagar pasta'}
+                  </Botao>
+                </div>
+              ) : (
+                <form onSubmit={renomear} className="flex flex-wrap items-end gap-2">
+                  <label className="flex flex-col gap-1 text-sm font-semibold flex-1">
+                    Novo nome
+                    <input className="campo" maxLength={60} value={nomePasta} onChange={(e) => setNomePasta(e.target.value)} autoFocus />
+                  </label>
+                  <Botao type="submit" disabled={ocupado || !nomePasta.trim()}>Salvar</Botao>
+                  <Botao variante="secundario" onClick={() => setNomePasta(null)}>Cancelar</Botao>
+                </form>
+              )}
+              {confirmarApagarPasta && <p className="text-sm">As mensagens desta pasta vão para a Lixeira antes.</p>}
+            </div>
+          )}
           <form className="p-3 flex gap-2 border-b border-borda" onSubmit={(e) => { e.preventDefault(); setBuscando(busca.trim()) }}>
             <input className="campo flex-1" type="search" aria-label="Buscar" placeholder={`Buscar em ${pasta.rotulo}`}
               value={busca} onChange={(e) => { setBusca(e.target.value); if (!e.target.value) setBuscando('') }} />

@@ -143,4 +143,29 @@ describe('E-mail da empresa no app', () => {
       para: 'ana@exemplo.com', anexos: [{ nome: 'recibo.pdf', tipo: 'application/pdf', base64: btoa('%PDF') }],
     }))
   })
+
+  it('pasta do usuário: renomear e apagar (com confirmação); pasta do sistema não mostra os botões', async () => {
+    d.renomearPasta.mockResolvedValue({ ok: true, nome: 'INBOX.Clientes VIP' })
+    d.apagarPasta.mockResolvedValue({ ok: true, movidas_para_lixeira: 2 })
+    const u = userEvent.setup()
+    render(<Email />)
+    await screen.findByText('Maria')
+    expect(screen.queryByRole('button', { name: 'Renomear pasta' })).toBeNull()
+    await u.click(screen.getByRole('button', { name: 'Clientes' }))
+    await u.click(await screen.findByRole('button', { name: 'Renomear pasta' }))
+    const nome = screen.getByLabelText('Novo nome')
+    await u.clear(nome)
+    await u.type(nome, 'Clientes VIP')
+    await u.click(screen.getByRole('button', { name: 'Salvar' }))
+    expect(d.renomearPasta).toHaveBeenCalledWith('INBOX.Clientes', 'Clientes VIP')
+    expect(await screen.findByRole('status')).toHaveTextContent('Pasta renomeada para Clientes VIP.')
+
+    await u.click(screen.getByRole('button', { name: 'Apagar pasta' }))
+    expect(d.apagarPasta).not.toHaveBeenCalled()
+    await u.click(screen.getByRole('button', { name: 'Confirmar: apagar pasta' }))
+    expect(d.apagarPasta).toHaveBeenCalledWith('INBOX.Clientes VIP')
+    expect(await screen.findByRole('status')).toHaveTextContent('Pasta Clientes VIP apagada; 2 mensagens foram para a Lixeira.')
+    expect(d.listarEmails).toHaveBeenLastCalledWith('INBOX', { busca: '' })
+  })
 })
+

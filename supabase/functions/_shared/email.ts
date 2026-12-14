@@ -18,6 +18,8 @@ export type PedidoEmail =
   | { acao: 'enviar'; para: string; assunto: string; texto: string; responde_a?: string | null; anexos?: AnexoEnvio[] }
   | { acao: 'pastas' }
   | { acao: 'criar_pasta'; nome: string }
+  | { acao: 'renomear_pasta'; pasta: string; nome: string }
+  | { acao: 'apagar_pasta'; pasta: string }
   | { acao: 'listar'; pasta: string; busca?: string | null; antes_de?: number | null }
   | { acao: 'ler'; pasta: string; uid: number }
   | { acao: 'anexo'; pasta: string; uid: number; indice: number }
@@ -34,7 +36,7 @@ export function validarPedidoEmail(corpo: unknown): { pedido: PedidoEmail } | { 
   const texto = (v: unknown) => (typeof v === 'string' ? v.trim() : '')
   const inteiro = (v: unknown) => (typeof v === 'number' && Number.isInteger(v) && v > 0 ? v : null)
   const pasta = c.pasta === undefined || c.pasta === null ? 'INBOX' : c.pasta
-  const precisaPasta = ['listar', 'ler', 'anexo', 'mover', 'apagar', 'nao_lida'].includes(String(c.acao))
+  const precisaPasta = ['listar', 'ler', 'anexo', 'mover', 'apagar', 'nao_lida', 'renomear_pasta', 'apagar_pasta'].includes(String(c.acao))
   if (precisaPasta && !pastaOk(pasta)) return { erro: 'Pasta inválida.' }
   const uids = Array.isArray(c.uids) && c.uids.length > 0 && c.uids.length <= 200 && c.uids.every((u) => inteiro(u))
     ? (c.uids as number[]) : null
@@ -43,11 +45,19 @@ export function validarPedidoEmail(corpo: unknown): { pedido: PedidoEmail } | { 
     case 'testar':
     case 'pastas':
       return { pedido: { acao: c.acao } }
-    case 'criar_pasta': {
+    case 'criar_pasta':
+    case 'renomear_pasta': {
       const nome = texto(c.nome)
       if (!nome || nome.length > 60 || /[\\/."*%\x00-\x1f]/.test(nome)) return { erro: 'Nome de pasta inválido (sem / \\ . " * %).' }
+      if (c.acao === 'renomear_pasta') {
+        if (pasta === 'INBOX') return { erro: 'A caixa de entrada não pode ser renomeada.' }
+        return { pedido: { acao: 'renomear_pasta', pasta: pasta as string, nome } }
+      }
       return { pedido: { acao: 'criar_pasta', nome } }
     }
+    case 'apagar_pasta':
+      if (pasta === 'INBOX') return { erro: 'A caixa de entrada não pode ser apagada.' }
+      return { pedido: { acao: 'apagar_pasta', pasta: pasta as string } }
     case 'listar': {
       const busca = texto(c.busca).replace(/[\r\n]+/g, ' ').slice(0, 100) || null
       return { pedido: { acao: 'listar', pasta: pasta as string, busca, antes_de: inteiro(c.antes_de) } }
@@ -177,7 +187,7 @@ export function erroAmigavel(e: unknown): string {
   const msg = e instanceof Error ? e.message : String(e)
   if (/535|authentication|AUTHENTICATIONFAILED|LOGIN failed/i.test(msg)) return 'A Locaweb recusou o login do e-mail: confira a senha nos segredos do Supabase.'
   if (/não configurado/.test(msg)) return msg
-  if (/Já existe uma pasta/.test(msg)) return msg
+  if (/Já existe uma pasta|^Pasta: /.test(msg)) return msg.replace(/^Pasta: /, '')
   if (/^IMAP/.test(msg)) return 'A caixa de e-mail não respondeu como esperado. Tente de novo.'
   if (/55\d/.test(msg)) return 'A Locaweb recusou o destinatário. Confira o e-mail.'
   if (/timed out|timeout|connect|refused|os error/i.test(msg)) return 'Não deu para falar com o servidor da Locaweb agora. Tente de novo em alguns minutos.'
