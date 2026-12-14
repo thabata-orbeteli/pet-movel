@@ -271,7 +271,7 @@ describe('App da van · finalização (T30)', () => {
     await u.click(f.getByRole('option', { name: 'Hidratação' }))
     await u.click(f.getByRole('button', { name: 'Incluir' }))
     expect(f.getByText('+ Thor · Hidratação')).toBeInTheDocument()
-    await u.click(f.getByRole('checkbox', { name: 'Thor era muito grande' }))
+    await u.click(f.getByRole('checkbox', { name: 'Thor · G' }))
     await u.type(f.getByRole('textbox', { name: 'Recado para o Carlos (opcional)' }), 'Estava com pulga')
     expect(screen.getByRole('dialog').textContent).not.toMatch(/R\$|comiss/i)
     await u.click(f.getByRole('button', { name: 'Confirmar Finalizado' }))

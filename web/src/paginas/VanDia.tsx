@@ -299,12 +299,13 @@ function Finalizar({ a, pets, servicos, aoConfirmar, aoFechar }: {
         </button>
       )}
 
+      {/* U61 (Thábata 14/12): só "G" na caixa de marcar, sem o texto "era muito grande" */}
       <fieldset className="flex flex-col gap-1">
-        <legend className="font-bold">Cão muito grande (G)</legend>
+        <legend className="font-bold">G</legend>
         {petsAtendidos.map((id) => (
           <label key={id} className="min-h-11 flex items-center gap-3">
             <input type="checkbox" className="size-6" checked={g.has(id)} onChange={() => setG((s) => alternar(s, id))} />
-            <span>{nomePet(id)} era muito grande</span>
+            <span>{nomePet(id)} · G</span>
           </label>
         ))}
       </fieldset>
