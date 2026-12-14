@@ -18,6 +18,10 @@ beforeEach(() => {
   d.carregarContatosApp.mockResolvedValue([{ nome: 'Ana Souza', email: 'ana@exemplo.com', origem: 'cliente Ana' }])
   d.listarEnderecos.mockResolvedValue({ conta: 'falecom@exemplo.com', enderecos: [{ nome: 'Contador', email: 'contador@exemplo.com', vezes: 3 }] })
   d.lerAssinatura.mockResolvedValue(null)
+  d.listarContatosEmail.mockResolvedValue([
+    { id: 'k1', nome: 'Fiscal', email: 'fiscal@contab.com', grupo: 'Contabilidade' },
+    { id: 'k2', nome: 'Folha', email: 'folha@contab.com', grupo: 'Contabilidade' },
+  ])
   d.apagarEmails.mockResolvedValue({ ok: true, definitivo: false })
   d.criarPasta.mockResolvedValue({ ok: true, nome: 'INBOX.Fornecedores' })
   d.listarEmails.mockResolvedValue({
@@ -79,7 +83,7 @@ describe('E-mail da empresa no app', () => {
     await u.type(form.getByRole('combobox', { name: 'Para' }), 'an')
     await u.click(await form.findByRole('option', { name: /Ana Souza/ }))
     expect(form.getByRole('combobox', { name: 'Para' })).toHaveValue('ana@exemplo.com, ')
-    await u.type(form.getByRole('combobox', { name: 'Para' }), 'conta')
+    await u.type(form.getByRole('combobox', { name: 'Para' }), 'contad')
     expect(form.getByRole('option', { name: /contador@exemplo\.com · já trocou e-mail/ })).toBeInTheDocument()
     await u.keyboard('{Enter}')
     expect(form.getByRole('combobox', { name: 'Para' })).toHaveValue('ana@exemplo.com, contador@exemplo.com, ')
@@ -263,6 +267,35 @@ describe('E-mail da empresa no app', () => {
     expect(d.apagarPasta).toHaveBeenCalledWith('INBOX.Clientes VIP')
     expect(await screen.findByRole('status')).toHaveTextContent('Pasta Clientes VIP apagada; 2 mensagens foram para a Lixeira.')
     expect(d.listarEmails).toHaveBeenLastCalledWith('INBOX', { busca: '' })
+  })
+
+  it('agenda de contatos: o grupo Contabilidade põe todos os e-mails no Para; cadastrar contato novo e salvar remetente', async () => {
+    d.salvarContatoEmail.mockResolvedValue()
+    const u = userEvent.setup()
+    render(<Email />)
+    await screen.findByText('Maria')
+    await u.click(screen.getByRole('button', { name: 'Escrever' }))
+    const form = within(screen.getByRole('region', { name: 'Escrever e-mail' }))
+    await u.type(form.getByRole('combobox', { name: 'Para' }), 'contab')
+    await u.click(await form.findByRole('option', { name: /Contabilidade \(todos\)/ }))
+    expect(form.getByRole('combobox', { name: 'Para' })).toHaveValue('fiscal@contab.com, folha@contab.com, ')
+    await u.click(form.getByRole('button', { name: 'Cancelar' }))
+
+    await u.click(screen.getByRole('button', { name: 'Contatos' }))
+    const agenda = within(screen.getByRole('region', { name: 'Contatos de e-mail' }))
+    expect(agenda.getByRole('heading', { name: 'Contabilidade' })).toBeInTheDocument()
+    await u.click(agenda.getByRole('button', { name: 'Novo contato' }))
+    await u.type(agenda.getByLabelText('Nome'), 'Contas a pagar')
+    await u.type(agenda.getByLabelText('E-mail'), 'Pagar@Contab.com')
+    await u.click(agenda.getByRole('combobox', { name: 'Grupo (opcional)' }))
+    await u.click(await agenda.findByRole('option', { name: /Contabilidade/ }))
+    await u.click(agenda.getByRole('button', { name: 'Salvar contato' }))
+    expect(d.salvarContatoEmail).toHaveBeenCalledWith({ nome: 'Contas a pagar', email: 'Pagar@Contab.com', grupo: 'Contabilidade' })
+    await u.click(agenda.getByRole('button', { name: 'Fechar' }))
+
+    await u.click(screen.getByRole('button', { name: /Maria/ }))
+    await u.click(await screen.findByRole('button', { name: 'Salvar nos contatos' }))
+    expect(within(screen.getByRole('region', { name: 'Contatos de e-mail' })).getByLabelText('E-mail')).toHaveValue('maria@exemplo.com')
   })
 })
 

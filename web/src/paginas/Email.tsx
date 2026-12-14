@@ -1,15 +1,16 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import Botao from '../componentes/Botao'
 import type { SugestaoEndereco } from '../componentes/CampoEnderecos'
+import ContatosEmail from '../componentes/ContatosEmail'
 import EscreverEmail, { rascunhoVazio, type Rascunho } from '../componentes/EscreverEmail'
 import ListaBusca from '../componentes/ListaBusca'
 import {
   apagarEmails, apagarPasta, baixarAnexo, carregarContatosApp, criarPasta, lerAssinatura, lerEmail, listarEmails,
-  listarEnderecos, listarPastas, marcarNaoLida, moverEmails, renomearPasta, salvarAssinatura,
-  type EmailLido, type Pasta, type ResumoEmail,
+  listarContatosEmail, listarEnderecos, listarPastas, marcarNaoLida, moverEmails, renomearPasta, salvarAssinatura,
+  type ContatoEmail, type EmailLido, type Pasta, type ResumoEmail,
 } from '../dados/email'
 import {
-  blocoAssinatura, paginaHtml, quandoEmail, rascunhoEncaminhar, rascunhoResposta, salvarArquivo, tamanhoArquivo,
+  blocoAssinatura, paginaHtml, sugestoesDaAgenda, quandoEmail, rascunhoEncaminhar, rascunhoResposta, salvarArquivo, tamanhoArquivo,
 } from '../lib/caixaEmail'
 
 const INBOX: Pasta = { nome: 'INBOX', rotulo: 'Caixa de entrada', especial: 'entrada', selecionavel: true }
@@ -33,7 +34,12 @@ export default function Email() {
   const [abrindo, setAbrindo] = useState<number | null>(null)
   const [rascunho, setRascunho] = useState<Rascunho | null>(null)
   const [chaveRascunho, setChaveRascunho] = useState(0)
-  const [sugestoes, setSugestoes] = useState<SugestaoEndereco[]>([])
+  const [sugestoesApp, setSugestoesApp] = useState<SugestaoEndereco[]>([])
+  const [historico, setHistorico] = useState<SugestaoEndereco[]>([])
+  const [agenda, setAgenda] = useState<ContatoEmail[]>([])
+  const [contatosAbertos, setContatosAbertos] = useState<{ nome: string; email: string; grupo: null } | null | false>(false)
+  // agenda primeiro (grupos), depois cadastros do app, depois quem já trocou e-mail
+  const sugestoes: SugestaoEndereco[] = [...sugestoesDaAgenda(agenda), ...sugestoesApp, ...historico]
   const [conta, setConta] = useState('')
   const [assinatura, setAssinatura] = useState<string | null>(null)
   const [editandoAssinatura, setEditandoAssinatura] = useState<string | null>(null)
@@ -67,14 +73,12 @@ export default function Email() {
   useEffect(() => { void carregarPastas() }, [carregarPastas])
   useEffect(() => {
     // sugestões do "Para": cadastros do app primeiro, depois quem já trocou e-mail; falha aqui não atrapalha
-    void Promise.allSettled([carregarContatosApp(), listarEnderecos()]).then(([app, hist]) => {
-      const lista: SugestaoEndereco[] = app.status === 'fulfilled' ? app.value : []
-      if (hist.status === 'fulfilled') {
-        setConta(hist.value.conta)
-        lista.push(...hist.value.enderecos.map((e) => ({ nome: e.nome, email: e.email, origem: 'já trocou e-mail' })))
-      }
-      setSugestoes(lista)
-    })
+    carregarContatosApp().then(setSugestoesApp, () => { /* sem sugestões do app */ })
+    listarEnderecos().then((h) => {
+      setConta(h.conta)
+      setHistorico(h.enderecos.map((e) => ({ nome: e.nome, email: e.email, origem: 'já trocou e-mail' })))
+    }, () => { /* sem histórico */ })
+    listarContatosEmail().then(setAgenda, () => { /* sem agenda */ })
     lerAssinatura().then(setAssinatura, () => { /* sem assinatura */ })
   }, [])
 
@@ -313,12 +317,17 @@ export default function Email() {
         <h1 className="font-titulo font-bold text-3xl uppercase">E-mail</h1>
         <div className="flex gap-2">
           <Botao variante="secundario" disabled={carregando} onClick={() => { void carregar(pasta, buscando); void carregarPastas() }}>Atualizar</Botao>
+          <Botao variante="secundario" onClick={() => setContatosAbertos(null)}>Contatos</Botao>
           <Botao variante="secundario" onClick={() => setEditandoAssinatura(assinatura ?? '')}>Assinatura</Botao>
           <Botao onClick={() => { setAberta(null); escrever(rascunhoVazio(blocoAssinatura(assinatura))) }}>Escrever</Botao>
         </div>
       </div>
       {erro && <p role="alert" className="text-erro font-bold">{erro}</p>}
       {aviso && <p role="status" className="font-semibold">{aviso}</p>}
+      {contatosAbertos !== false && (
+        <ContatosEmail key={contatosAbertos?.email ?? 'lista'} contatos={agenda} inicial={contatosAbertos}
+          aoMudar={async () => setAgenda(await listarContatosEmail())} aoFechar={() => setContatosAbertos(false)} />
+      )}
       {editandoAssinatura !== null && (
         <form onSubmit={gravarAssinatura} aria-label="Assinatura" className="rounded-2xl border border-borda bg-white p-4 flex flex-col gap-2">
           <label className="flex flex-col gap-1 font-semibold">
@@ -424,6 +433,11 @@ export default function Email() {
                 <h2 className="text-xl font-bold">{aberta.assunto || '(sem assunto)'}</h2>
                 <p className="text-sm text-suave">
                   De {aberta.de.nome ? `${aberta.de.nome} <${aberta.de.email}>` : aberta.de.email} · {quandoEmail(aberta.data)}
+                  {aberta.de.email !== conta && !agenda.some((c) => c.email === aberta.de.email) && !sugestoesApp.some((c) => c.email === aberta.de.email) && (
+                    <> · <button type="button" className="underline" onClick={() => setContatosAbertos({ nome: aberta.de.nome, email: aberta.de.email, grupo: null })}>
+                      Salvar nos contatos
+                    </button></>
+                  )}
                 </p>
                 {(aberta.para_lista?.length ?? 0) > 0 && (
                   <p className="text-sm text-suave">Para {aberta.para_lista!.map((e) => e.nome || e.email).join(', ')}</p>

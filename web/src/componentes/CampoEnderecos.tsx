@@ -1,7 +1,7 @@
 import { useId, useState } from 'react'
 import { completarEndereco, filtrarSugestoes } from '../lib/caixaEmail'
 
-export type SugestaoEndereco = { nome: string; email: string; origem?: string }
+export type SugestaoEndereco = { nome: string; email: string; origem?: string; emails?: string[] }
 
 /**
  * Destinatários de e-mail (vários, separados por vírgula) com sugestões enquanto digita:
@@ -16,7 +16,7 @@ export default function CampoEnderecos({ rotulo, valor, onChange, sugestoes }: {
   const lista = aberta ? filtrarSugestoes(valor, sugestoes) : []
 
   function escolher(s: SugestaoEndereco) {
-    onChange(completarEndereco(valor, s.email))
+    onChange(completarEndereco(valor, s.emails ? s.emails.join(', ') : s.email))
     setAtiva(0)
   }
 
@@ -43,7 +43,7 @@ export default function CampoEnderecos({ rotulo, valor, onChange, sugestoes }: {
               onMouseDown={(e) => { e.preventDefault(); escolher(s) }}
               className={`px-3 py-2 min-h-11 cursor-pointer flex flex-col ${i === ativa ? 'bg-amarelo/30' : ''}`}>
               <span className="font-semibold">{s.nome || s.email}</span>
-              <span className="text-sm text-suave">{s.email}{s.origem ? ` · ${s.origem}` : ''}</span>
+              <span className="text-sm text-suave">{s.emails ? s.emails.join(', ') : s.email}{s.origem ? ` · ${s.origem}` : ''}</span>
             </li>
           ))}
         </ul>

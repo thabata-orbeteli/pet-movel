@@ -1,4 +1,4 @@
-import type { EmailLido } from '../dados/email'
+import type { ContatoEmail, EmailLido, Sugestao } from '../dados/email'
 
 /** "14/12 10:05" no horário de Brasília; mensagem sem data fica em branco. */
 export function quandoEmail(iso: string | null): string {
@@ -107,4 +107,15 @@ export function salvarArquivo(nome: string, tipo: string, base64: string) {
   a.click()
   a.remove()
   setTimeout(() => URL.revokeObjectURL(url), 10_000)
+}
+
+/** Contatos de e-mail como sugestões: cada um e, para cada grupo com 2 ou mais, o grupo inteiro. */
+export function sugestoesDaAgenda(contatos: ContatoEmail[]): Sugestao[] {
+  const grupos = new Map<string, string[]>()
+  for (const c of contatos) if (c.grupo) grupos.set(c.grupo, [...(grupos.get(c.grupo) ?? []), c.email])
+  return [
+    ...[...grupos].filter(([, es]) => es.length > 1)
+      .map(([g, es]) => ({ nome: `${g} (todos)`, email: `grupo:${g}`, origem: `${es.length} e-mails`, emails: es })),
+    ...contatos.map((c) => ({ nome: c.nome, email: c.email, origem: c.grupo ?? 'contato' })),
+  ]
 }

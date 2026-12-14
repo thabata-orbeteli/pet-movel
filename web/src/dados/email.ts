@@ -70,7 +70,31 @@ export const renomearPasta = (pasta: string, nome: string) => chamarEmail<{ ok: 
 export const apagarPasta = (pasta: string) => chamarEmail<{ ok: true; movidas_para_lixeira: number }>({ acao: 'apagar_pasta', pasta })
 
 // ---------------------------------------------------------------- contatos e assinatura
-export type Sugestao = { nome: string; email: string; origem: string }
+/** `emails`: sugestão de grupo (ex.: Contabilidade), que põe todos os e-mails do grupo de uma vez. */
+export type Sugestao = { nome: string; email: string; origem: string; emails?: string[] }
+
+export type ContatoEmail = { id: string; nome: string; email: string; grupo: string | null }
+
+export async function listarContatosEmail(): Promise<ContatoEmail[]> {
+  if (!supabase) return []
+  const r = await supabase.from('contato_email').select('id, nome, email, grupo').order('grupo', { nullsFirst: false }).order('nome')
+  if (r.error) throw new Error('Não deu para carregar os contatos de e-mail.')
+  return r.data as ContatoEmail[]
+}
+
+export async function salvarContatoEmail(c: Omit<ContatoEmail, 'id'> & { id?: string }): Promise<void> {
+  if (!supabase) throw new Error('O sistema ainda não está ligado ao banco.')
+  const dados = { nome: c.nome.trim(), email: c.email.trim().toLowerCase(), grupo: c.grupo?.trim() || null }
+  const r = c.id ? await supabase.from('contato_email').update(dados).eq('id', c.id) : await supabase.from('contato_email').insert(dados)
+  if (r.error) throw new Error(r.error.code === '23505' ? 'Esse e-mail já está nos contatos.' : r.error.code === '23514' ? 'Confira o nome e o e-mail.' : 'Não deu para salvar o contato.')
+}
+
+export async function apagarContatoEmail(id: string): Promise<void> {
+  if (!supabase) throw new Error('O sistema ainda não está ligado ao banco.')
+  const r = await supabase.from('contato_email').delete().eq('id', id)
+  if (r.error) throw new Error('Não deu para apagar o contato.')
+}
+
 
 /** Quem já trocou e-mail com a conta (Caixa de entrada e Enviados) e o endereço da própria conta. */
 export const listarEnderecos = () =>
