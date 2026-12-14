@@ -4,7 +4,7 @@ Cada decisão tomada sem você vem para cá. Nível **A** (estrutural ou bloquea
 
 Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. A próxima sessão aplica.
 
-Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-187.
+Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-188.
 
 ## Nível A
 
@@ -41,6 +41,14 @@ Arquivos: supabase/migrations/20261209000121_contas_a_pagar.sql
 Situação: aprovada (Thábata 09/12: ainda não há despesa real lançada, então não muda nada)
 
 ## Nível B
+
+## D-188 · B · 2026-12-13 · U59 Preços próprios com várias datas
+Dúvida: como guardar o valor de antes da primeira data, e qual valor serve de base para um reajuste quando já há outro marcado.
+Escolhi: tabela `preco_cliente_vigencia` só com os valores a partir de uma data; o valor de antes da primeira continua em `preco_cliente.valor` (evita uma "data inicial" inventada e não mexe no cadastro de preço novo). O reajuste usa como base o valor que vale no dia anterior à data escolhida (reajustes em datas diferentes se somam; refazer a mesma data parte do valor de antes dela). Na ficha, "O de hoje" muda o valor em vigor hoje (a última data que já chegou ou, sem ela, o valor inicial); só datas futuras têm "apagar". As vigências passadas ficam guardadas (servem a atendimentos abertos antes delas).
+Alternativa: copiar o valor de hoje como vigência inicial com uma data antiga e deixar `preco_cliente.valor` sem uso; base do reajuste = valor de hoje.
+Se estiver errado: baixo (migration que move o valor para uma vigência; mudar uma linha em reajustar_precos_proprios).
+Arquivos: supabase/migrations/20261213000170_preco_cliente_vigencia.sql, web/src/componentes/PrecosCliente.tsx, web/src/lib/precos.ts
+Situação: aguardando Thábata
 
 ## D-186 · B · 2026-12-13 · U54 Condomínio de prédios ou de casas
 Dúvida: como guardar o tipo e onde a regra de parada muda.

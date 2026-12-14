@@ -1,8 +1,8 @@
 import { useState, type FormEvent } from 'react'
-import { apagarPrecoProprio, listarPrecosProprios, listarServicos, mudarPrecoProprioComReajuste, salvarPrecoProprio, type PrecoProprio } from '../dados/precos'
+import { apagarPrecoProprio, apagarVigenciaProprio, listarPrecosProprios, listarServicos, mudarValorProprio, salvarPrecoProprio, type PrecoProprio } from '../dados/precos'
 import { listarPets } from '../dados/pets'
 import { formatarReais } from '../lib/formatos'
-import { formatarData, reajustePorVir, valorProprioNaData } from '../lib/precos'
+import { formatarData, valorProprioNaData, vigenciaNaData, vigenciasFuturas } from '../lib/precos'
 import { hojeSP } from '../lib/van'
 import Botao from './Botao'
 import CampoDinheiro from './CampoDinheiro'
@@ -20,7 +20,7 @@ export default function PrecosCliente({ clienteId }: { clienteId: string }) {
     pet: TODOS, servico: null, valor: null,
   })
   const [erro, setErro] = useState<string | null>(null)
-  /** U57: preço com reajuste por vir: pergunta se muda o valor de hoje ou o que vale a partir da data */
+  /** U59: preço com valores marcados para datas futuras: pergunta se muda o valor de hoje ou o de uma data */
   const [pergunta, setPergunta] = useState<PrecoProprio | null>(null)
   const hoje = hojeSP()
 
@@ -36,10 +36,10 @@ export default function PrecosCliente({ clienteId }: { clienteId: string }) {
     if (!novo.servico || novo.valor == null) return setErro('Escolha o serviço e o valor.')
     const pet = novo.pet === TODOS ? null : novo.pet
     const existente = (precos.dados ?? []).find((p) => p.servico_id === novo.servico && p.pet_id === pet)
-    if (existente && reajustePorVir(existente, hoje)) return setPergunta(existente)
+    if (existente && vigenciasFuturas(existente, hoje).length > 0) return setPergunta(existente)
     try {
-      // reajuste já em vigor: o valor de hoje é o novo (o antigo segue para atendimentos antes da data)
-      if (existente?.valor_novo_desde) await mudarPrecoProprioComReajuste(existente.id, 'novo', novo.valor)
+      // preço que já existe: muda o valor de hoje (a vigência em vigor ou, sem ela, o valor inicial)
+      if (existente) await mudarValorProprio(existente.id, vigenciaNaData(existente, hoje)?.id ?? null, novo.valor)
       else await salvarPrecoProprio(clienteId, pet, novo.servico, novo.valor)
       limpar()
     } catch (x) {
@@ -47,10 +47,11 @@ export default function PrecosCliente({ clienteId }: { clienteId: string }) {
     }
   }
 
-  async function mudar(qual: 'atual' | 'novo') {
+  /** vigenciaId null = o valor de hoje */
+  async function mudar(vigenciaId: string | null) {
     if (!pergunta || novo.valor == null) return
     try {
-      await mudarPrecoProprioComReajuste(pergunta.id, qual, novo.valor)
+      await mudarValorProprio(pergunta.id, vigenciaId ?? vigenciaNaData(pergunta, hoje)?.id ?? null, novo.valor)
       limpar()
     } catch (x) {
       setErro((x as Error).message)
@@ -70,9 +71,19 @@ export default function PrecosCliente({ clienteId }: { clienteId: string }) {
           <li key={p.id} className="min-h-11 flex items-center justify-between gap-2">
             <span>
               {p.servico.nome} · {p.pet ? p.pet.nome : 'todos os pets'}: <strong>{formatarReais(valorProprioNaData(p, hoje))}</strong>
-              {reajustePorVir(p, hoje) && (
-                <span className="text-sm text-suave"> → {formatarReais(Number(p.valor_novo))} a partir de {formatarData(p.valor_novo_desde!)}</span>
-              )}
+              {vigenciasFuturas(p, hoje).map((v) => (
+                <span key={v.id} className="text-sm text-suave">
+                  {' '}→ {formatarReais(Number(v.valor))} a partir de {formatarData(v.vigencia_inicio)}{' '}
+                  <button
+                    type="button"
+                    className="min-h-11 px-2 underline text-erro"
+                    aria-label={`Apagar o valor de ${formatarData(v.vigencia_inicio)}`}
+                    onClick={() => apagarVigenciaProprio(v.id).then(precos.recarregar, (x: Error) => setErro(x.message))}
+                  >
+                    apagar
+                  </button>
+                </span>
+              ))}
             </span>
             <Botao variante="secundario" className="text-sm" onClick={() => apagarPrecoProprio(p.id).then(precos.recarregar, (x: Error) => setErro(x.message))}>
               Remover
@@ -99,14 +110,13 @@ export default function PrecosCliente({ clienteId }: { clienteId: string }) {
         {erro && <p role="alert" className="sm:col-span-3 text-erro font-semibold">{erro}</p>}
         {pergunta ? (
           <div role="group" aria-label="Qual valor muda" className="sm:col-span-3 rounded-xl bg-aviso border border-amarelo p-3 flex flex-col gap-2">
-            <p className="font-semibold">
-              Este preço já tem reajuste para {formatarReais(Number(pergunta.valor_novo))} a partir de {formatarData(pergunta.valor_novo_desde!)}.
-              Qual valor está mudando?
-            </p>
+            <p className="font-semibold">Este preço já tem valor marcado para outra data. Qual valor está mudando?</p>
             <div className="flex flex-wrap gap-2 justify-end">
               <Botao variante="secundario" onClick={() => setPergunta(null)}>Cancelar</Botao>
-              <Botao variante="secundario" onClick={() => mudar('atual')}>O de hoje (antes de {formatarData(pergunta.valor_novo_desde!)})</Botao>
-              <Botao onClick={() => mudar('novo')}>O novo (a partir de {formatarData(pergunta.valor_novo_desde!)})</Botao>
+              <Botao variante="secundario" onClick={() => mudar(null)}>O de hoje</Botao>
+              {vigenciasFuturas(pergunta, hoje).map((v) => (
+                <Botao key={v.id} onClick={() => mudar(v.id)}>O de {formatarData(v.vigencia_inicio)} em diante</Botao>
+              ))}
             </div>
           </div>
         ) : (

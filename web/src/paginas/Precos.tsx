@@ -12,7 +12,7 @@ import {
   mudarServico, salvarPrecoRaca, salvarPrecoServico,
 } from '../dados/precos'
 import { formatarReais, lerReais } from '../lib/formatos'
-import { PORTES, formatarData, montarGrade, precoRacaVigente, reajustePorVir, tabelaVigente, valorProprioNaData, type Porte } from '../lib/precos'
+import { PORTES, formatarData, montarGrade, precoRacaVigente, tabelaVigente, valorProprioNaData, vigenciasFuturas, type Porte } from '../lib/precos'
 
 const hoje = () => new Date().toLocaleDateString('sv-SE') // AAAA-MM-DD local
 const amanha = () => new Date(Date.now() + 86_400_000).toLocaleDateString('sv-SE')
@@ -404,9 +404,9 @@ export default function Precos() {
                 <Link to={`/admin/clientes/${p.cliente_id}`}>{p.cliente.nome}</Link>
                 {p.pet && <span>&nbsp;· {p.pet.nome}</span>}
                 <span>&nbsp;· {p.servico.nome}: {formatarReais(valorProprioNaData(p, hoje()))}</span>
-                {reajustePorVir(p, hoje()) && (
-                  <span className="text-suave">&nbsp;→ {formatarReais(Number(p.valor_novo))} a partir de {formatarData(p.valor_novo_desde!)}</span>
-                )}
+                {vigenciasFuturas(p, hoje()).map((v) => (
+                  <span key={v.id} className="text-suave">&nbsp;→ {formatarReais(Number(v.valor))} a partir de {formatarData(v.vigencia_inicio)}</span>
+                ))}
               </li>
             ))}
           </ul>

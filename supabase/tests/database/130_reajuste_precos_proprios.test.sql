@@ -1,10 +1,11 @@
--- U57 · Reajuste dos preços próprios: valor novo com data, prévia, desmarcado não muda, finalizado não muda, van fora
+-- U57/U59 · Reajuste dos preços próprios com vigências: prévia, desmarcado não muda, dois reajustes seguidos,
+-- mesma data substitui, atendimento aberto antes usa o valor da sua data, finalizado não muda, van fora
 begin;
 set client_min_messages = warning;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(19);
+select plan(18);
 
 insert into auth.users (id, email) values
   ('a0000000-0000-0000-0000-000000000001', 'admin@teste.local'),
@@ -40,6 +41,9 @@ select 'a1000000-0000-0000-0000-000000000001', emp, inicio + 1, van1, 'c1000000-
 insert into atendimento_item (id, empresa_id, atendimento_id, pet_id, servico_id, feito)
 select '17000000-0000-0000-0000-000000000001', emp, 'a1000000-0000-0000-0000-000000000001', 'be000000-0000-0000-0000-000000000001', banho, true from _v;
 select priv.gravar_valores('a1000000-0000-0000-0000-000000000001');
+-- atendimento aberto ontem (antes de qualquer reajuste)
+insert into atendimento (id, empresa_id, data, van_id, cliente_id)
+select 'a1000000-0000-0000-0000-000000000002', emp, priv.hoje() - 1, van1, 'c1000000-0000-0000-0000-000000000001' from _v;
 
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000001","session_id":"e0000000-0000-0000-0000-000000000001"}';
@@ -48,50 +52,42 @@ select is(
   (select array_agg(atual::text || '>' || novo::text) from reajustar_precos_proprios((select inicio from _v), 7.5,
      array['c1000000-0000-0000-0000-000000000001'::uuid])),
   array['70.00>75.25'], 'prévia: só o cliente marcado, arredondado em centavos');
-select is((select count(*)::int from preco_cliente where valor_novo is not null), 0, 'prévia não grava');
+select is((select count(*)::int from preco_cliente_vigencia), 0, 'prévia não grava');
 
 select lives_ok($$select * from reajustar_precos_proprios((select inicio from _v), 7.5,
                     array['c1000000-0000-0000-0000-000000000001'::uuid], true)$$, 'confirma o reajuste');
 select is(preco_vigente('be000000-0000-0000-0000-000000000001', (select banho from _v), (select inicio - 1 from _v)), 70.00::numeric,
-          'antes da data: valor atual');
+          'antes da data: valor inicial');
 select is(preco_vigente('be000000-0000-0000-0000-000000000001', (select banho from _v), (select inicio from _v)), 75.25::numeric,
           'a partir da data: valor novo');
 select is(preco_vigente('be000000-0000-0000-0000-000000000002', (select banho from _v), (select inicio from _v)), 70.00::numeric,
           'cliente desmarcado não muda');
+
+-- segundo reajuste em outra data: sem recusa, parte do valor que vale antes dela
+select is((select novo from reajustar_precos_proprios((select inicio + 20 from _v), 10,
+             array['c1000000-0000-0000-0000-000000000001'::uuid], true)), 82.78::numeric,
+          'segundo reajuste em data diferente: 75,25 + 10%');
+select is(preco_vigente('be000000-0000-0000-0000-000000000001', (select banho from _v), (select inicio + 19 from _v)), 75.25::numeric,
+          'entre as duas datas: o do primeiro reajuste');
+select is(preco_vigente('be000000-0000-0000-0000-000000000001', (select banho from _v), (select inicio + 20 from _v)), 82.78::numeric,
+          'depois da segunda data: o do segundo reajuste');
+select is(preco_vigente('be000000-0000-0000-0000-000000000001', (select banho from _v), priv.hoje() - 1), 70.00::numeric,
+          'atendimento aberto antes do primeiro reajuste: valor da sua data');
+
+-- mesma data: substitui (refaz a partir do valor de antes dela)
+select lives_ok($$select * from reajustar_precos_proprios((select inicio from _v), 10,
+                   array['c1000000-0000-0000-0000-000000000001'::uuid], true)$$, 'mesma data: refaz');
+select is((select string_agg(valor::text, ',' order by vigencia_inicio) from preco_cliente_vigencia
+            where preco_cliente_id = '9c000000-0000-0000-0000-000000000001'), '77.00,82.78',
+          'mesma data substitui (70 + 10%); a outra data fica');
+
 select is((select valor from valores_atendimentos(array['a1000000-0000-0000-0000-000000000001'::uuid])), 70.00::numeric,
           'finalizado não muda (valor gravado)');
-
-select throws_ok($$select * from reajustar_precos_proprios((select inicio + 5 from _v), 5,
-                   array['c1000000-0000-0000-0000-000000000001'::uuid], true)$$,
-                 '22023', null, 'outro reajuste para data diferente com um já marcado: recusa');
-select lives_ok($$select * from reajustar_precos_proprios((select inicio from _v), 10,
-                   array['c1000000-0000-0000-0000-000000000001'::uuid], true)$$, 'mesma data: refaz a partir do valor atual');
-select is((select valor_novo from preco_cliente where id = '9c000000-0000-0000-0000-000000000001'), 77.00::numeric, 'refeito: 70 + 10%');
-
--- editar o valor atual antes da data mantém o valor novo
-update preco_cliente set valor = 72 where id = '9c000000-0000-0000-0000-000000000001';
-select is((select valor || '/' || valor_novo from preco_cliente where id = '9c000000-0000-0000-0000-000000000001'), '72.00/77.00',
-          'editar o atual antes da data não mexe no valor novo');
 
 select throws_ok($$select * from reajustar_precos_proprios(priv.hoje(), 5, array['c1000000-0000-0000-0000-000000000001'::uuid])$$,
                  '22023', null, 'data de início hoje ou no passado: recusa');
 select throws_ok($$select * from reajustar_precos_proprios(priv.hoje() + 3, null, array['c1000000-0000-0000-0000-000000000002'::uuid])$$,
                  '22023', null, 'percentual vazio: recusa');
-
--- a data chega: o valor antigo continua para o que é antes dela; com atendimento aberto antes, não reajusta de novo
-reset role;
-update preco_cliente set valor_novo_desde = priv.hoje() where id = '9c000000-0000-0000-0000-000000000001';
-insert into atendimento (id, empresa_id, data, van_id, cliente_id)
-select 'a1000000-0000-0000-0000-000000000002', emp, priv.hoje() - 2, van1, 'c1000000-0000-0000-0000-000000000001' from _v;
-set local role authenticated;
-set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000001","session_id":"e0000000-0000-0000-0000-000000000001"}';
-select is(preco_vigente('be000000-0000-0000-0000-000000000001', (select banho from _v), priv.hoje() - 2), 72.00::numeric,
-          'depois da data, atendimento de antes dela segue com o valor antigo');
-select throws_ok($$select * from reajustar_precos_proprios((select inicio from _v), 5, array['c1000000-0000-0000-0000-000000000001'::uuid], true)$$,
-                 '22023', null, 'reajuste seguinte com atendimento aberto antes do anterior: recusa');
-update atendimento set situacao = 'cancelado' where id = 'a1000000-0000-0000-0000-000000000002';
-select is((select novo from reajustar_precos_proprios((select inicio from _v), 10, array['c1000000-0000-0000-0000-000000000001'::uuid], true)),
-          84.70::numeric, 'sem atendimento aberto: o novo em vigor (77) vira base do próximo');
 
 -- preço do pet
 insert into preco_cliente (empresa_id, cliente_id, pet_id, servico_id, valor)
@@ -103,7 +99,7 @@ select is((select array_agg(coalesce(pet, '-') || ':' || novo order by pet nulls
 -- equipe da van
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000002","session_id":"e0000000-0000-0000-0000-000000000002"}';
-select is((select count(*)::int from preco_cliente), 0, 'van não lê preço próprio');
+select is((select count(*)::int from preco_cliente_vigencia), 0, 'van não lê as vigências do preço próprio');
 select throws_ok($$select * from reajustar_precos_proprios(priv.hoje() + 3, 5, array['c1000000-0000-0000-0000-000000000001'::uuid], true)$$,
                  '42501', null, 'van não reajusta');
 
