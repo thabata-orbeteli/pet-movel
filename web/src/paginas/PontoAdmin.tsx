@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { Link } from 'react-router'
 import Botao from '../componentes/Botao'
 import { carregarSemanaPonto, corrigirPonto, type DiaPontoAdmin, type SemanaPonto } from '../dados/pontoAdmin'
 import { formatarDuracao } from '../lib/ponto'
@@ -99,6 +100,7 @@ export default function PontoAdmin() {
         <Botao variante="secundario" aria-label="Semana anterior" onClick={() => setRef(somarDiasData(dias[0], -7))}>←</Botao>
         <p className="font-semibold">Semana de {rotuloDia(dias[0])} a {rotuloDia(dias[6])}</p>
         <Botao variante="secundario" aria-label="Semana seguinte" onClick={() => setRef(somarDiasData(dias[0], 7))}>→</Botao>
+        <Link to="/admin/prestadores" className="botao-secundario inline-flex items-center no-underline ml-auto">Prestadores</Link>
       </div>
       <p className="text-sm text-suave">Quem recebe por hora. Domingo conta na semana seguinte. Esqueceu o almoço: desconta 1 hora; sem saída: pendente.</p>
       {erro && <p role="alert" className="text-erro font-semibold">{erro}</p>}

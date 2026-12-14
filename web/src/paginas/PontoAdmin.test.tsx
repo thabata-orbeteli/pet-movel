@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as dados from '../dados/pontoAdmin'
 import { montarCorrecao, semanaDe } from '../lib/pontoAdmin'
+import { MemoryRouter } from 'react-router'
 import PontoAdmin from './PontoAdmin'
 
 vi.mock('../dados/pontoAdmin')
@@ -37,7 +38,7 @@ describe('Ponto do Carlos (R42)', () => {
   })
 
   it('mostra as marcações, horas, o dia pendente em destaque e quem corrigiu', async () => {
-    render(<PontoAdmin />)
+    render(<MemoryRouter><PontoAdmin /></MemoryRouter>)
     const p = within(await screen.findByRole('region', { name: 'José Bispo' }))
     expect(d.carregarSemanaPonto).toHaveBeenCalledWith('2026-11-29', '2026-12-05')
     expect(p.getByText('seg 30/11 · 8h 00min')).toBeInTheDocument()
@@ -51,7 +52,7 @@ describe('Ponto do Carlos (R42)', () => {
 
   it('corrigir chama corrigir_ponto e recarrega; sem motivo não salva', async () => {
     const u = userEvent.setup()
-    render(<PontoAdmin />)
+    render(<MemoryRouter><PontoAdmin /></MemoryRouter>)
     const p = within(await screen.findByRole('region', { name: 'José Bispo' }))
     await u.click(p.getByRole('button', { name: 'Corrigir José Bispo ter 01/12' }))
     const f = within(p.getByRole('group', { name: 'Corrigir José Bispo ter 01/12' }))
@@ -72,7 +73,7 @@ describe('Ponto do Carlos (R42)', () => {
   })
 
   it('dia sem ponto também pode ser corrigido (cria o dia); dia futuro não', async () => {
-    render(<PontoAdmin />)
+    render(<MemoryRouter><PontoAdmin /></MemoryRouter>)
     const p = within(await screen.findByRole('region', { name: 'José Bispo' }))
     expect(p.getByRole('button', { name: 'Corrigir José Bispo qui 03/12' })).toBeInTheDocument()
     expect(p.queryByRole('button', { name: 'Corrigir José Bispo sex 04/12' })).not.toBeInTheDocument()

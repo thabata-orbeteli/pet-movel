@@ -156,7 +156,7 @@ describe('tela Pagamento semanal (T59)', () => {
     const j = within(await screen.findByRole('listitem', { name: 'José Bispo' }))
     expect(j.getByRole('button', { name: 'Marcar José Bispo como pago' })).toBeDisabled()
     expect(j.getByText(/Ainda não dá para pagar: tem dia de ponto pendente/)).toBeInTheDocument()
-    expect(j.getByRole('link', { name: 'Ponto pendente: corrigir' })).toHaveAttribute('href', '/admin/ponto?dia=2026-11-29')
+    expect(j.getByRole('link', { name: 'Ponto pendente: corrigir' })).toHaveAttribute('href', '/admin/prestadores/ponto?dia=2026-11-29')
   })
 
   it('tique Pago manda o total mostrado; pago trava a linha', async () => {

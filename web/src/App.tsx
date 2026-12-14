@@ -55,6 +55,7 @@ export function Rotas() {
           <Route path="/admin/faturas/:id" element={<FaturaCliente />} />
           <Route path="/admin/cobrancas" element={<EnviarCobrancas />} />
           <Route path="/admin/ponto" element={<PontoAdmin />} />
+          <Route path="/admin/prestadores/ponto" element={<PontoAdmin />} />
           <Route path="/admin/despesas" element={<Despesas />} />
           <Route path="/admin/contas-a-pagar" element={<ContasPagar />} />
           <Route path="/admin/fatura-cartao" element={<FaturaCartao />} />

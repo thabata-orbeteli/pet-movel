@@ -468,7 +468,7 @@ Referência visual em `docs/telas/`.
 | --- | --- |
 | Dia a dia | Planejamento do dia, Ficha do cliente, Cadastro de cliente, A encaixar, Caixa da van, App da van, Ponto, Acessos |
 | Fim do mês | Fechamento e cobrança, Enviar a cobrança, Página da fatura |
-| Gestão | Relatórios (com a aba Previsão), Prestadores e pagamento semanal, Cadastro de prestadores, Tabela de preços e raças, Despesas do mês, Contas a pagar, Contas fixas, Fornecedores, Fatura do cartão, Feriados, Fase de testes (só até encerrar) |
+| Gestão | Relatórios (com a aba Previsão), Prestadores com pagamento semanal e ponto (o Ponto saiu do menu e fica dentro de Prestadores, Thábata 14/12), Cadastro de prestadores, Tabela de preços e raças, Despesas do mês, Contas a pagar, Contas fixas, Fornecedores, Fatura do cartão, Feriados, Fase de testes (só até encerrar) |
 
 ## Cronograma
 

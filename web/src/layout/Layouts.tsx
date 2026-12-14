@@ -71,7 +71,6 @@ const MENU_ADMIN: [string, string][] = [
   ['/admin/despesas', 'Despesas'],
   ['/admin/contas-a-pagar', 'Contas a pagar'],
   ['/admin/relatorios', 'Relatórios'],
-  ['/admin/ponto', 'Ponto'],
   ['/admin/clientes', 'Clientes'],
   ['/admin/condominios', 'Condomínios'],
   ['/admin/precos', 'Preços'],

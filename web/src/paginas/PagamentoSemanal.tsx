@@ -318,7 +318,7 @@ function Linha({ l, semana, de, ate, pagoPor, comissoes, vales, banhoTosa, edita
       <div className="flex flex-wrap gap-2 text-sm">
         {l.van_avisou_diferenca && <span className="rounded-full bg-amarelo/40 px-3 py-1 font-semibold">Van avisou diferença na escala</span>}
         {l.ponto_pendente && (
-          <Link to={`/admin/ponto?dia=${de}`} className="rounded-full bg-erro-fundo px-3 py-1 font-semibold text-erro">
+          <Link to={`/admin/prestadores/ponto?dia=${de}`} className="rounded-full bg-erro-fundo px-3 py-1 font-semibold text-erro">
             Ponto pendente: corrigir
           </Link>
         )}
