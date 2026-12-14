@@ -10,7 +10,8 @@ import {
   type ContaFixa, type ContaFixaForm, type DivisaoFixa, type Fornecedor,
 } from '../dados/contasPagar'
 import { useNomePeloCnpj } from '../lib/consultaCnpj'
-import { formatarDocumento, lerDocumento, lerFornecedores, textoSemNf } from '../lib/contasPagar'
+import { formatarDocumento, lerDocumento, lerFornecedores, opcoesComecaEm, rotuloMesAno, textoSemNf } from '../lib/contasPagar'
+import { hojeSP } from '../lib/van'
 import { lerXlsx } from '../lib/faturaCartao'
 import { formatarReais } from '../lib/formatos'
 
@@ -159,7 +160,7 @@ const DIVISOES: { valor: DivisaoFixa; rotulo: string }[] = [
 type FormFixa = Omit<ContaFixaForm, 'valor'> & { id: string | null; valor: number | null }
 const fixaVazia: FormFixa = {
   id: null, descricao: '', fornecedor_id: null, categoria_id: '', valor: null, valor_varia: false, dia_vencimento: 10,
-  divisao: 'todas', van1_id: null, van2_id: null,
+  divisao: 'todas', van1_id: null, van2_id: null, comeca_em: null,
 }
 
 export function SecaoContasFixas() {
@@ -192,7 +193,10 @@ export function SecaoContasFixas() {
   return (
     <section className={caixa} aria-labelledby="sec-contas-fixas">
       <h2 id="sec-contas-fixas" className="text-2xl font-bold">Contas fixas</h2>
-      <p className="text-sm text-suave">Todo dia 1 o sistema cria a conta do mês em "Contas a pagar". Desativar não apaga as já criadas.</p>
+      <p className="text-sm text-suave">
+        O sistema cria a conta de cada mês em "Contas a pagar": a partir do mês do cadastro, se o vencimento ainda não passou,
+        senão a partir do mês seguinte, ou a partir do "Começa em", se escolhido. Desativar não apaga as já criadas.
+      </p>
       {erroCarga && <p role="alert" className="text-red-700">{erroCarga}</p>}
       {form ? (
         <form onSubmit={salvar} className="flex flex-col gap-3" aria-label="Conta fixa">
@@ -219,6 +223,9 @@ export function SecaoContasFixas() {
             <input type="number" className="campo" min={1} max={31} value={form.dia_vencimento}
               onChange={(e) => setForm({ ...form, dia_vencimento: parseInt(e.target.value, 10) || 0 })} />
           </label>
+          <ListaBusca rotulo="Começa em (opcional)" valor={form.comeca_em}
+            opcoes={opcoesComecaEm(hojeSP(), form.comeca_em)}
+            onChange={(v) => setForm({ ...form, comeca_em: v })} />
           <ListaBusca rotulo="Divisão" obrigatorio valor={form.divisao} opcoes={DIVISOES}
             onChange={(v) => setForm({ ...form, divisao: (v as DivisaoFixa | null) ?? 'todas' })} />
           {form.divisao !== 'todas' && (
@@ -244,6 +251,7 @@ export function SecaoContasFixas() {
           <li key={c.id} className={`flex flex-wrap items-center gap-2 py-2 ${c.ativa ? '' : 'text-suave'}`}>
             <span className="font-semibold">{c.descricao}</span>
             <span className="text-sm">dia {c.dia_vencimento} · {formatarReais(c.valor)}{c.valor_varia ? ' (varia)' : ''}</span>
+            {c.comeca_em && <span className="text-sm">começa em {rotuloMesAno(c.comeca_em)}</span>}
             <span className="text-sm">{nomeCat.get(c.categoria_id) ?? ''}</span>
             {!c.ativa && <span className="text-sm">(inativa)</span>}
             <span className="ml-auto flex gap-2">

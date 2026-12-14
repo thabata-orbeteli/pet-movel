@@ -87,3 +87,24 @@ export function lerFornecedores(grade: Celula[][]): FornecedorPlanilha[] {
 /** Texto no lugar da NF de um fornecedor que não emite NF. */
 export const textoSemNf = (f: { usa_recibo: boolean; sem_nf_texto: string | null } | null | undefined) =>
   f?.usa_recibo ? (f.sem_nf_texto?.trim() || 'Relatório') : ''
+
+// U55: "Começa em" da conta fixa (sempre o dia 1 do mês)
+const MESES_CURTOS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
+
+/** '2027-01-01' → 'jan/27' */
+export function rotuloMesAno(data: string): string {
+  return `${MESES_CURTOS[Number(data.slice(5, 7)) - 1]}/${data.slice(2, 4)}`
+}
+
+/** Os próximos 12 meses a partir do mês de hoje (inclusive), e o já gravado se estiver fora da lista */
+export function opcoesComecaEm(hoje: string, atual: string | null = null): { valor: string; rotulo: string }[] {
+  let a = Number(hoje.slice(0, 4))
+  let m = Number(hoje.slice(5, 7))
+  const lista: string[] = []
+  for (let i = 0; i < 12; i++) {
+    lista.push(`${a}-${String(m).padStart(2, '0')}-01`)
+    if (++m > 12) { m = 1; a++ }
+  }
+  if (atual && !lista.includes(atual)) lista.unshift(atual)
+  return lista.map((v) => ({ valor: v, rotulo: rotuloMesAno(v) }))
+}

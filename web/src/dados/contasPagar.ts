@@ -35,12 +35,13 @@ export type DivisaoFixa = 'todas' | 'uma' | 'duas'
 export type ContaFixa = {
   id: string; descricao: string; fornecedor_id: string | null; categoria_id: string; valor: number; valor_varia: boolean
   dia_vencimento: number; divisao: DivisaoFixa; van1_id: string | null; van2_id: string | null; ativa: boolean
+  comeca_em: string | null
 }
 export type ContaFixaForm = Omit<ContaFixa, 'id' | 'ativa'>
 
 export async function listarContasFixas(): Promise<ContaFixa[]> {
   const l = ok<ContaFixa[]>(await banco().from('conta_fixa')
-    .select('id, descricao, fornecedor_id, categoria_id, valor, valor_varia, dia_vencimento, divisao, van1_id, van2_id, ativa')
+    .select('id, descricao, fornecedor_id, categoria_id, valor, valor_varia, dia_vencimento, divisao, van1_id, van2_id, ativa, comeca_em')
     .order('dia_vencimento').order('descricao'))
   return l.map((c) => ({ ...c, valor: Number(c.valor) }))
 }

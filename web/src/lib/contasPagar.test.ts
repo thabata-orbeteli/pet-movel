@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { agruparContas, formatarDocumento, lerDocumento, somarDias, lerFornecedores, totalDoMes } from './contasPagar'
+import { agruparContas, formatarDocumento, lerDocumento, opcoesComecaEm, rotuloMesAno, somarDias, lerFornecedores, totalDoMes } from './contasPagar'
 
 describe('contas a pagar', () => {
   const c = (id: string, vencimento: string, valor = 10) => ({ id, vencimento, valor })
@@ -45,5 +45,23 @@ describe('fornecedores por planilha (D-159)', () => {
   })
   it('sem cabeçalho Nome avisa', () => {
     expect(() => lerFornecedores([['Data', 'Valor']])).toThrow('Não achei o cabeçalho Nome')
+  })
+})
+
+describe('começa em da conta fixa (U55)', () => {
+  it('rótulo curto do mês', () => {
+    expect(rotuloMesAno('2027-01-01')).toBe('jan/27')
+    expect(rotuloMesAno('2026-12-01')).toBe('dez/26')
+  })
+  it('próximos 12 meses, virando o ano', () => {
+    const o = opcoesComecaEm('2026-12-13')
+    expect(o).toHaveLength(12)
+    expect(o[0]).toEqual({ valor: '2026-12-01', rotulo: 'dez/26' })
+    expect(o[1].valor).toBe('2027-01-01')
+    expect(o[11].valor).toBe('2027-11-01')
+  })
+  it('mantém o valor gravado fora da lista', () => {
+    expect(opcoesComecaEm('2026-12-13', '2026-10-01')[0].valor).toBe('2026-10-01')
+    expect(opcoesComecaEm('2026-12-13', '2027-01-01')).toHaveLength(12)
   })
 })
