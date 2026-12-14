@@ -18,44 +18,12 @@ Se estiver errado: migration que preenche o nulo e põe `not null`, e tirar a ex
 Arquivos: supabase/tests/database/132_empresa_id_rls.test.sql, docs/nova-empresa.md
 Situação: aguardando Thábata
 
-## D-189 · B · 2026-12-13 · U58 Visão da semana no Planejamento
-Dúvida: rota própria ou alternância na mesma tela; que semana abre num domingo; como contar pets.
-Escolhi: rota nova `/admin/semana?dia=…` (botão "Semana" no Planejamento, "Ver o dia" para voltar); num domingo abre a semana seguinte (a grade é de segunda a sábado); pets contados por atendimento (o mesmo pet em dois atendimentos conta duas vezes). Feriado municipal só aparece quando há parada na cidade, como no aviso do dia. Toque no nome do dia ou em qualquer célula abre o dia.
-Alternativa: alternância Dia/Semana na mesma tela; domingo abrir a semana anterior.
-Se estiver errado: baixo (só a tela, web/src/paginas/PlanejamentoSemana.tsx e web/src/lib/visaoSemana.ts).
-Arquivos: web/src/paginas/PlanejamentoSemana.tsx, web/src/lib/visaoSemana.ts, web/src/dados/planejamento.ts
-Situação: aguardando Thábata
-
 ## D-188 · B · 2026-12-13 · U59 Preços próprios com várias datas
 Dúvida: como guardar o valor de antes da primeira data, e qual valor serve de base para um reajuste quando já há outro marcado.
 Escolhi: tabela `preco_cliente_vigencia` só com os valores a partir de uma data; o valor de antes da primeira continua em `preco_cliente.valor` (evita uma "data inicial" inventada e não mexe no cadastro de preço novo). O reajuste usa como base o valor que vale no dia anterior à data escolhida (reajustes em datas diferentes se somam; refazer a mesma data parte do valor de antes dela). Na ficha, "O de hoje" muda o valor em vigor hoje (a última data que já chegou ou, sem ela, o valor inicial); só datas futuras têm "apagar". As vigências passadas ficam guardadas (servem a atendimentos abertos antes delas).
 Alternativa: copiar o valor de hoje como vigência inicial com uma data antiga e deixar `preco_cliente.valor` sem uso; base do reajuste = valor de hoje.
 Se estiver errado: baixo (migration que move o valor para uma vigência; mudar uma linha em reajustar_precos_proprios).
 Arquivos: supabase/migrations/20261213000170_preco_cliente_vigencia.sql, web/src/componentes/PrecosCliente.tsx, web/src/lib/precos.ts
-Situação: aguardando Thábata
-
-## D-186 · B · 2026-12-13 · U54 Condomínio de prédios ou de casas
-Dúvida: como guardar o tipo e onde a regra de parada muda.
-Escolhi: `condominio.tipo` texto com check ('predios', 'casas'), padrão 'predios'; `priv.paradas` e `priv.visitas_van` tratam condomínio de casas como casa (parada sozinha), e o front usa a mesma regra (`lib/condominio.ts`, `chaveParada`). O "No local" da van segue a parada, então em casas marca só o cliente tocado. Lista da van guardada antes (sem `tipo`) conta como prédios até recarregar. No histórico, sem o condomínio à mão, os campos aparecem como "Torre / Quadra" e "Apto / Casa".
-Alternativa: enum no banco; ou um campo por cliente "é parada sozinha".
-Se estiver errado: barato (uma migration troca a coluna; a regra fica em duas funções e um helper).
-Arquivos: supabase/migrations/20261213000168_condominio_tipo.sql, web/src/lib/condominio.ts, lib/van.ts, lib/planejamento.ts, componentes/CondominioForm.tsx, paginas/ClienteEditar.tsx
-Situação: aguardando Thábata
-
-## D-185 · B · 2026-12-13 · U53 Bairros atendidos com condomínios e cadastro manual
-Dúvida: o condomínio escolhido no cadastro do cliente conta para tirar o aviso "Bairro novo"?
-Escolhi: não conta (como o próprio cliente): o aviso some se houver outro cliente, outro condomínio ou cadastro à mão no bairro. Se contasse, cliente de condomínio nunca veria o aviso. Bairro e cidade são normalizados no banco (gatilho + `priv.sem_acento_minusculo`) para o "único por empresa"; remover é exclusão de verdade (só do cadastrado à mão).
-Alternativa: o próprio condomínio também tira o aviso.
-Se estiver errado: uma linha em `web/src/lib/areas.ts` (bairroNovo).
-Arquivos: supabase/migrations/20261213000167_bairro_atendido.sql, web/src/lib/areas.ts, web/src/paginas/Cadastros.tsx, web/src/paginas/ClienteEditar.tsx, web/src/dados/clientes.ts
-Situação: aguardando Thábata
-
-## D-184 · B · 2026-12-13 · U52 Complexo de condomínios
-Dúvida: detalhes não descritos do complexo.
-Escolhi: complexo em branco vira nulo no banco (gatilho); o preenchimento pelo nome é a função `priv.preencher_complexo_pelo_nome()` (rodada uma vez na migration, só onde está vazio); na planilha uma linha por condomínio com o complexo ao lado (sem linha de total do complexo; o total está na tela); na lista de Condomínios o complexo aparece ao lado do nome e entra na busca.
-Alternativa: linha de total por complexo na planilha.
-Se estiver errado: só front (`lib/relatorios.ts`), troca simples.
-Arquivos: supabase/migrations/20261213000166_complexo_condominio.sql, web/src/componentes/CondominioForm.tsx, web/src/paginas/Condominios.tsx, web/src/paginas/Relatorios.tsx, web/src/lib/relatorios.ts
 Situação: aguardando Thábata
 
 ## D-183 · B · 2026-12-13 · U42 Tema num lugar só
@@ -96,46 +64,6 @@ Escolhi: o último custo por dia útil digitado em qualquer mês antes deste (o 
 Alternativa: só o mês imediatamente anterior; sem retirada = sem meta calculada.
 Se estiver errado: baixo (meta_mes_acompanhamento em supabase/migrations/20261213000162_meta_sem_digitar.sql).
 Arquivos: supabase/migrations/20261213000162_meta_sem_digitar.sql, web/src/lib/meta.ts, web/src/componentes/MetaDoMes.tsx
-Situação: aguardando Thábata
-
-## D-178 · B · 2026-12-13 · U49 Anotação fixa do pet pela equipe
-Dúvida: com o Problema marcado, o recado entra sozinho como anotação fixa do pet?
-Escolhi: não. O campo "Anotar para as próximas vezes" abre vazio, com o recado como sugestão (aparece apagado dentro do campo) e o botão "Usar o recado"; só vira anotação se a equipe tocar ou escrever. Recados de problema costumam ser do dia ("cliente não estava") e não do pet. Anotação vazia é recusada pelo banco; reenvio da fila ou anotação mais antiga que a gravada não muda nada. Na ficha do pet o Carlos vê a anotação com "Copiar para as observações" e "Apagar anotação" (valem ao salvar).
-Alternativa: o campo já vir preenchido com o recado (a equipe apaga se não quiser).
-Se estiver errado: baixo (só a tela de finalização em web/src/paginas/VanDia.tsx).
-Arquivos: supabase/migrations/20261213000161_nota_equipe_pet.sql, web/src/paginas/VanDia.tsx, web/src/componentes/PetForm.tsx
-Situação: aguardando Thábata
-
-## D-177 · B · 2026-12-13 · U48 "Pode mandar descer"
-Dúvida: detalhes não ditos do botão e do alerta.
-Escolhi: o botão aparece antes do "No local" em atendimento não cancelado e não finalizado; depois do envio a van vê "avisado às 10:32" e o botão volta depois de 15 min (o banco aceita o toque repetido, mas só gera aviso novo depois de 15 min). No Planejamento, o alerta amarelo "Pode mandar descer · 10:32" fica até a van tocar "No local". "Demora para descer" fica na ficha do cliente (junto do recado para a equipe) e é gravado à parte do salvar_cliente, por update direto; a van vê "Costuma demorar para descer" no card. A mudança de mandar_descer_em entra no log de alterações (não é escondida como as horas do toque).
-Alternativa: o alerta sumir sozinho depois de um tempo; levar demora_descer para dentro do salvar_cliente.
-Se estiver errado: tela (VanDia.tsx, Planejamento.tsx, lib/planejamento.ts) ou uma linha no registrar_evento; barato.
-Arquivos: supabase/migrations/20261213000160_mandar_descer.sql, web/src/paginas/VanDia.tsx, web/src/lib/van.ts, web/src/lib/planejamento.ts, web/src/paginas/Planejamento.tsx, web/src/paginas/ClienteEditar.tsx, web/src/dados/clientes.ts
-Situação: aguardando Thábata
-
-## D-176 · B · 2026-12-13 · U14 Aba "Rotina" na van
-Dúvida: detalhes não ditos da rotina (onde fica a aba, quem responde, o que é "atrasada" depois de um "Não fiz", quando nasce o aviso "sem resposta").
-Escolhi: "Rotina" como aba própria no menu da van (Hoje, Caixa, Pedidos, Rotina, Ponto; o menu quebra linha se não couber). Quem responde é escolhido na escala de hoje (sem escala ou sem sinal, toda a equipe ativa) e vale para "Fiz" e "Não fiz". "Não fiz" não tira a tarefa da lista: ela segue atrasada até um "Fiz" ou até a próxima ocorrência; cada "Não fiz" é um aviso no sino. A tarefa tem "Começa em" também nos dias da semana (nada fica atrasado antes do cadastro). O aviso "sem resposta" nasce na rodada diária das contas a pagar (8h10 e ao abrir o Planejamento), para ocorrências dos últimos 7 dias sem nenhuma resposta, inclusive em dia sem expediente da van; resposta tardia pela fila tira esse aviso do sino. Cadastro e histórico ficam em Cadastros › Rotina das vans (histórico por tarefa, van e período).
-Alternativa: Rotina dentro da aba Pedidos (como sugerido na D-175); ignorar dias sem escala no aviso "sem resposta".
-Se estiver errado: tela (Layouts.tsx, VanRotina.tsx) ou um filtro em priv.gerar_avisos_rotina; barato.
-Arquivos: supabase/migrations/20261213000159_rotina_van.sql, web/src/lib/rotina.ts, web/src/dados/rotina.ts, web/src/paginas/VanRotina.tsx, web/src/componentes/CadastrosRotina.tsx
-Situação: aguardando Thábata
-
-## D-175 · B · 2026-12-13 · U47 Pedidos da equipe
-Dúvida: onde ficam as abas na van, quem pode pedir e detalhes do "Também precisa".
-Escolhi: uma aba "Pedidos" no menu da van (ao lado de Hoje e Caixa), com Reposição e Reparos dentro dela (o menu de cima não cabe mais duas abas no celular; a "Rotina" da U14 pode seguir o mesmo caminho). Quem pede escolhe entre a escala de hoje; sem escala ou sem sinal, a lista mostra toda a equipe ativa, e o banco aceita qualquer prestador ativo da empresa (o pedido não se perde por escala desatualizada). Quem pediu não reforça o próprio pedido e cada pessoa reforça uma vez só. Pedido apagado tira também o aviso do sino; "OK, resolvido" resolve o aviso junto. O relatório filtra pela data do pedido; "Dias até resolver" conta dias corridos.
-Alternativa: Reposição e Reparos como duas abas próprias no menu da van; banco exigir a escala do dia.
-Se estiver errado: só tela (Layouts.tsx, VanPedidos.tsx) ou uma linha na função; barato.
-Arquivos: supabase/migrations/20261213000158_pedidos_equipe.sql, web/src/paginas/VanPedidos.tsx, web/src/paginas/PedidosEquipe.tsx, web/src/lib/pedidosEquipe.ts, web/src/dados/pedidosEquipe.ts
-Situação: aguardando Thábata
-
-## D-174 · B · 2026-12-13 · U46 Anexar o cupom depois
-Dúvida: como mostrar e o que fazer nos casos não ditos.
-Escolhi: seção "Gastos sem cupom" no fim da tela Caixa da van (aparece mesmo com o caixa de hoje fechado ou ainda não aberto, porque os gastos podem ser de dias anteriores); "📷 Anexar cupom" abre o botão grande da foto e depois "Guardar foto" (dois toques, para conferir a miniatura). O "7 dias" conta pelo dia do caixa (igual ao limite de lançamento atrasado). Reenvio reconhecido pelo id da ação guardado no gasto (`movimento_caixa.cupom_acao_id`). Se o Storage recusar a foto de vez, a ação aparece em "Não aceitas" e o gasto continua na lista para tentar de novo.
-Alternativa: um toque só (abrir a câmera direto no "Anexar cupom"); contar 7 dias pela hora do celular.
-Se estiver errado: só tela (VanCaixa.tsx) e a regra dos 7 dias na função; barato.
-Arquivos: supabase/migrations/20261213000157_anexar_cupom.sql, web/src/paginas/VanCaixa.tsx, web/src/dados/caixa.ts
 Situação: aguardando Thábata
 
 ## D-173 · B · 2026-12-12 · U34 Recibo de distribuição (formato)
@@ -294,22 +222,6 @@ Escolhi: conta fixa divide em todas as vans, uma ou duas (sem "valor por van"), 
 Alternativa: "valor por van" na conta fixa; semana de segunda a domingo; cadastros dentro da própria tela de Contas a pagar.
 Se estiver errado: front (`web/src/lib/contasPagar.ts`, `componentes/CadastrosContas.tsx`) e `priv.gerar_contas_fixas`.
 Arquivos: supabase/migrations/20261209000121_contas_a_pagar.sql, web/src/paginas/ContasPagar.tsx, web/src/componentes/CadastrosContas.tsx, web/src/paginas/Despesas.tsx
-Situação: aguardando Thábata
-
-## D-139 · B · 2026-12-09 · U19 Bairros atendidos
-Dúvida: o pedido diz que os CEPs dos clientes vão formando a lista de áreas atendidas, sem trava; não diz a unidade (CEP, faixa de CEP ou bairro) nem onde aparece.
-Escolhi: unidade = bairro + cidade (do condomínio ou da casa; sem acento e maiúsculas), com os CEPs listados em cada bairro; só clientes ativos; calculada na hora, sem tabela nova. Lista em Cadastros → "Bairros atendidos" (com busca). No cadastro do cliente, bairro sem nenhum outro cliente ativo mostra "Bairro novo: … Confira se a van atende. É só um aviso" e salva normalmente.
-Alternativa: faixa de CEP (5 primeiros dígitos); tabela própria para marcar bairros "não atendemos" (seria o passo para virar trava).
-Se estiver errado: só front (`web/src/lib/areas.ts`, Cadastros, ClienteEditar); virar trava ou ter "não atendemos" pede tabela nova.
-Arquivos: web/src/lib/areas.ts, web/src/dados/clientes.ts, web/src/paginas/Cadastros.tsx, web/src/paginas/ClienteEditar.tsx
-Situação: aguardando Thábata
-
-## D-140 · B · 2026-12-09 · U20 Endereço comercial e lista suspensa
-Dúvida: o pedido diz "Comercial" com nome da empresa e "lista suspensa sempre que possível"; não diz onde o nome da empresa aparece nem quais botões viram lista.
-Escolhi: campo `empresa_nome` no cliente (obrigatório se Comercial; casa e condomínio ficam sem). Aparece na van como "Empresa X" no lugar de torre/apto e no planejamento no lugar do bairro. O nome do cliente continua sendo o dono/responsável. Tipo de endereço virou lista suspensa. As outras escolhas em botões do Carlos e do financeiro ficam para a U21; no app da van ficam os botões grandes (poucos toques).
-Alternativa: usar o próprio nome do cliente como nome da empresa; trocar também os botões da van.
-Se estiver errado: front (ClienteEditar, lib/van.ts, lib/planejamento.ts); o campo no banco fica.
-Arquivos: supabase/migrations/20261209000109_endereco_comercial.sql, web/src/paginas/ClienteEditar.tsx, web/src/lib/contatos.ts, web/src/lib/van.ts, web/src/lib/planejamento.ts
 Situação: aguardando Thábata
 
 ## Resolvidas

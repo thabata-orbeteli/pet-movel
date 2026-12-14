@@ -50,3 +50,14 @@ describe('pedidos da equipe (U47)', () => {
     expect(linhas[1]).toEqual(['Van 1', 'Reparos', 'Torneira', 'Angélica', '02/12/2026, 10:00', null, 'aberto', null, null])
   })
 })
+
+describe('pedidosDoDia (Thábata 14/12)', () => {
+  it('só os pedidos escritos no dia (horário de Brasília), da aba, mais recentes primeiro', async () => {
+    const { pedidosDoDia } = await import('./pedidosEquipe')
+    const p = (id: string, hora: string, aba: 'reposicao' | 'reparo' = 'reposicao') =>
+      ({ id, vanId: 'v', aba, texto: id, quemPediu: 'a', quemNome: 'A', hora, resolvidoEm: null, comentario: null, reforcos: [] })
+    const lista = [p('ontem', '2026-12-14T02:30:00Z'), p('cedo', '2026-12-14T11:00:00Z'), p('tarde', '2026-12-14T20:00:00Z'),
+      p('reparo', '2026-12-14T12:00:00Z', 'reparo'), p('amanha', '2026-12-15T03:30:00Z')]
+    expect(pedidosDoDia(lista, 'reposicao', '2026-12-14').map((x) => x.id)).toEqual(['tarde', 'cedo'])
+  })
+})

@@ -17,10 +17,12 @@ const semSinal: Enviar = async () => { throw new TypeError('Failed to fetch') }
 
 const base = (): dados.DadosPedidosVan => ({
   pedidos: [
-    { id: 'p1', vanId: 'v1', aba: 'reposicao', texto: 'Shampoo neutro', quemPediu: 'a', quemNome: 'Angélica', hora: '2026-12-01T13:00:00Z',
-      resolvidoEm: null, comentario: null, reforcos: [{ prestadorId: 'l', nome: 'Larissa', hora: '2026-12-02T13:00:00Z' }] },
-    { id: 'p2', vanId: 'v1', aba: 'reparo', texto: 'Torneira pingando', quemPediu: 'a', quemNome: 'Angélica', hora: '2026-12-02T13:00:00Z',
+    { id: 'p1', vanId: 'v1', aba: 'reposicao', texto: 'Shampoo neutro', quemPediu: 'a', quemNome: 'Angélica', hora: new Date().toISOString(),
       resolvidoEm: null, comentario: null, reforcos: [] },
+    { id: 'p2', vanId: 'v1', aba: 'reparo', texto: 'Torneira pingando', quemPediu: 'a', quemNome: 'Angélica', hora: new Date().toISOString(),
+      resolvidoEm: null, comentario: null, reforcos: [] },
+    { id: 'p0', vanId: 'v1', aba: 'reposicao', texto: 'Pedido de ontem', quemPediu: 'a', quemNome: 'Angélica',
+      hora: new Date(Date.now() - 2 * 86_400_000).toISOString(), resolvidoEm: null, comentario: null, reforcos: [] },
   ],
   equipe: [{ id: 'a', nome: 'Angélica' }, { id: 'l', nome: 'Larissa' }, { id: 'j', nome: 'José' }],
   escalados: ['a', 'l'],
@@ -35,12 +37,13 @@ beforeEach(() => {
 const abrir = () => render(<MemoryRouter><VanPedidos /></MemoryRouter>)
 
 describe('Pedidos da equipe na van (U47)', () => {
-  it('abas Reposição e Reparos; "Também precisa" mostra quantas vezes', async () => {
+  it('abas Reposição e Reparos; só os pedidos de hoje, sem "Também precisa"', async () => {
     const u = userEvent.setup()
     abrir()
     const lista = within(await screen.findByRole('list', { name: 'Pedidos' }))
     expect(await lista.findByText('Shampoo neutro')).toBeInTheDocument()
-    expect(lista.getByText('pedido 2x (Angélica 01/12, Larissa 02/12)')).toBeInTheDocument()
+    expect(lista.queryByText('Pedido de ontem')).not.toBeInTheDocument()
+    expect(lista.queryByRole('button', { name: 'Também precisa' })).not.toBeInTheDocument()
     expect(lista.queryByText('Torneira pingando')).not.toBeInTheDocument()
     await u.click(screen.getByRole('tab', { name: 'Reparos' }))
     expect(lista.getByText('Torneira pingando')).toBeInTheDocument()
@@ -65,17 +68,10 @@ describe('Pedidos da equipe na van (U47)', () => {
     expect(a.args).toMatchObject({ p_id: a.id, p_aba: 'reposicao', p_texto: 'Perfume de coco', p_quem: 'l', p_hora_celular: a.hora })
   })
 
-  it('"Também precisa", editar e apagar vão pela fila', async () => {
+  it('editar e apagar vão pela fila', async () => {
     const u = userEvent.setup()
     abrir()
     const item = within(await screen.findByRole('listitem', { name: 'Pedido Shampoo neutro' }))
-    await u.click(item.getByRole('button', { name: 'Também precisa' }))
-    await u.click(item.getByRole('combobox', { name: 'Quem também precisa' }))
-    expect(item.queryByRole('option', { name: 'Angélica' })).not.toBeInTheDocument()
-    await u.click(item.getByRole('option', { name: 'Larissa' }))
-    await u.click(item.getByRole('button', { name: 'Confirmar' }))
-    await waitFor(async () => expect(await fila.listar()).toHaveLength(1))
-
     await u.click(item.getByRole('button', { name: 'Editar' }))
     const campo = item.getByLabelText('Pedido')
     await u.clear(campo)
@@ -87,8 +83,8 @@ describe('Pedidos da equipe na van (U47)', () => {
     await u.click(item2.getByRole('button', { name: 'Apagar' }))
     await u.click(within(item2.getByRole('group', { name: 'Apagar pedido' })).getByRole('button', { name: 'Apagar' }))
     await waitFor(() => expect(screen.queryByText('Shampoo neutro 5 L')).not.toBeInTheDocument())
-    expect((await fila.listar()).map((x) => x.funcao)).toEqual(['reforcar_pedido_equipe', 'editar_pedido_equipe', 'apagar_pedido_equipe'])
-    expect((await fila.listar())[0].args).toMatchObject({ p_pedido: 'p1', p_quem: 'l' })
+    expect((await fila.listar()).map((x) => x.funcao)).toEqual(['editar_pedido_equipe', 'apagar_pedido_equipe'])
+    expect((await fila.listar())[0].args).toMatchObject({ p_pedido: 'p1' })
   })
 
   it('resolvido: sem botões, com a data e o comentário', async () => {

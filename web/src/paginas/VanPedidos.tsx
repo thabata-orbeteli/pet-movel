@@ -6,7 +6,7 @@ import NaoAceitas from '../componentes/NaoAceitas'
 import { carregarPedidosVan, type DadosPedidosVan } from '../dados/pedidosEquipe'
 import { filaDaVan, type Acao } from '../lib/fila'
 import {
-  ABAS_PEDIDO, FUNCOES_PEDIDOS, aplicarPendentes, diaMes, pedidosDaAba, textoVezes, type AbaPedido, type Pedido,
+  ABAS_PEDIDO, FUNCOES_PEDIDOS, aplicarPendentes, diaMes, pedidosDoDia, type AbaPedido, type Pedido,
 } from '../lib/pedidosEquipe'
 import { oResponsavel } from '../lib/empresa'
 
@@ -18,7 +18,8 @@ const DICA: Record<AbaPedido, string> = {
 
 /**
  * U47: pedidos da equipe em duas abas (Reposição e Reparos). Texto livre, com quem pediu (escala de hoje).
- * Abertos primeiro, com "Também precisa" para não repetir; resolvido aparece por 7 dias. Tudo pela fila offline.
+ * A van vê só os pedidos de hoje (Thábata 14/12: no dia seguinte a lista começa vazia; sem "Também precisa");
+ * o histórico fica com o Carlos. Tudo pela fila offline.
  */
 export default function VanPedidos() {
   const { usuario } = useSessao()
@@ -58,7 +59,7 @@ export default function VanPedidos() {
     const aEnviar = pendentes.filter((p) => FUNCOES_PEDIDOS.includes(p.funcao) && p.situacao === 'a_enviar')
     return aplicarPendentes(dados?.pedidos ?? [], aEnviar, nome, vanId ?? '')
   }, [dados, pendentes, nome, vanId])
-  const daAba = pedidosDaAba(lista, aba)
+  const daAba = pedidosDoDia(lista, aba, data)
 
   // quem pode pedir: a escala de hoje; sem escala (ou sem sinal), toda a equipe ativa
   const opcoesQuem = useMemo(() => {
@@ -122,24 +123,21 @@ export default function VanPedidos() {
 
       <ul aria-label="Pedidos" className="flex flex-col gap-2">
         {daAba.map((p) => (
-          <ItemPedido key={p.id} pedido={p} opcoesQuem={opcoesQuem} enfileirar={enfileirar} />
+          <ItemPedido key={p.id} pedido={p} enfileirar={enfileirar} />
         ))}
-        {daAba.length === 0 && <li className="text-suave">Nenhum pedido nesta aba.</li>}
+        {daAba.length === 0 && <li className="text-suave">Nenhum pedido hoje nesta aba.</li>}
       </ul>
     </main>
   )
 }
 
-function ItemPedido({ pedido: p, opcoesQuem, enfileirar }: {
+function ItemPedido({ pedido: p, enfileirar }: {
   pedido: Pedido
-  opcoesQuem: { valor: string; rotulo: string }[]
   enfileirar: (funcao: string, montar: (id: string, hora: string) => Record<string, unknown>) => Promise<boolean>
 }) {
-  const [modo, setModo] = useState<'ver' | 'tambem' | 'editar' | 'apagar'>('ver')
-  const [quem, setQuem] = useState<string | null>(null)
+  const [modo, setModo] = useState<'ver' | 'editar' | 'apagar'>('ver')
   const [texto, setTexto] = useState(p.texto)
   const [erro, setErro] = useState<string | null>(null)
-  const vezes = textoVezes(p)
   const aberto = !p.resolvidoEm
 
   async function feito(ok: Promise<boolean>) { if (await ok) { setModo('ver'); setErro(null) } }
@@ -148,28 +146,14 @@ function ItemPedido({ pedido: p, opcoesQuem, enfileirar }: {
     <li aria-label={`Pedido ${p.texto}`} className={`rounded-xl border p-3 flex flex-col gap-2 ${aberto ? 'border-borda bg-white' : 'border-borda bg-fundo'}`}>
       <p className="font-semibold">{p.texto}</p>
       <p className="text-sm text-suave">{p.quemNome} · {diaMes(p.hora)}{p.aEnviar ? ' · a enviar' : ''}</p>
-      {vezes && <p className="text-sm font-bold">{vezes}</p>}
       {!aberto && (
         <p className="text-sm font-semibold">Resolvido em {diaMes(p.resolvidoEm!)}{p.comentario ? ` · ${p.comentario}` : ''}</p>
       )}
       {aberto && modo === 'ver' && (
         <div className="flex flex-wrap gap-2">
-          <button type="button" className={`${BOTAO} flex-1 bg-amarelo`} onClick={() => setModo('tambem')}>Também precisa</button>
           <button type="button" className={`${BOTAO} border border-escuro`} onClick={() => { setTexto(p.texto); setModo('editar') }}>Editar</button>
           <button type="button" className={`${BOTAO} border border-escuro`} onClick={() => setModo('apagar')}>Apagar</button>
         </div>
-      )}
-      {modo === 'tambem' && (
-        <>
-          <ListaBusca rotulo="Quem também precisa" opcoes={opcoesQuem.filter((o) => o.valor !== p.quemPediu)} valor={quem} onChange={setQuem} />
-          <div className="flex gap-2">
-            <button type="button" className={`${BOTAO} flex-1 bg-amarelo`} onClick={() => {
-              if (!quem) { setErro('Escolha quem também precisa.'); return }
-              void feito(enfileirar('reforcar_pedido_equipe', (id, hora) => ({ p_id: id, p_pedido: p.id, p_quem: quem, p_hora_celular: hora })))
-            }}>Confirmar</button>
-            <button type="button" className={`${BOTAO} border border-escuro`} onClick={() => setModo('ver')}>Voltar</button>
-          </div>
-        </>
       )}
       {modo === 'editar' && (
         <>

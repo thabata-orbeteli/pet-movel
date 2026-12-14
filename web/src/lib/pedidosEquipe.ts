@@ -46,6 +46,19 @@ export function pedidosDaAba(lista: Pedido[], aba: AbaPedido, agora = new Date()
   ]
 }
 
+/** Dia (AAAA-MM-DD, horário de Brasília) de um instante. */
+export function diaDoPedido(iso: string): string {
+  return new Date(iso).toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' })
+}
+
+/**
+ * Lista da van (Thábata 14/12): só os pedidos escritos hoje, mais recentes no topo. No dia seguinte a lista
+ * começa vazia; o histórico e o "resolvido" ficam com o Carlos (tela Pedidos da equipe).
+ */
+export function pedidosDoDia(lista: Pedido[], aba: AbaPedido, data: string): Pedido[] {
+  return lista.filter((p) => p.aba === aba && diaDoPedido(p.hora) === data).sort((a, b) => b.hora.localeCompare(a.hora))
+}
+
 type Pendente = { id: string; funcao: string; args: Record<string, unknown>; hora: string }
 
 /** Junta o que ainda está no celular aos pedidos do banco (pedido novo, edição, apagado, reforço). */
