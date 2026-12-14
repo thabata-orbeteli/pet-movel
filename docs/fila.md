@@ -2,13 +2,6 @@
 
 Status: `pendente` · `em andamento AAAA-MM-DD HH:MM` · `bloqueada: motivo`. Tarefa feita sai do arquivo (histórico no git). Regras em `docs/protocolo.md`.
 
-## Pedidos da Thábata (13/12) — fazer primeiro
-
-Regras em `docs/requisitos.md` (Clientes → Complexo de condomínios, Condomínio de casas (tipo e parada) e Bairros atendidos; Preços → Reajuste dos preços próprios; Planejamento → Visão da semana; Relatórios → Clientes). Pedido aprovado pela Thábata; detalhes não ditos = decisão nível B.
-
-| ID | Status | Depende de | Modelo | Tarefa | Pronto quando |
-| --- | --- | --- | --- | --- | --- |
-
 ## Pedidos da Thábata (12/12) — fazer primeiro
 
 Regra em `docs/requisitos.md` (Clientes → Nota fiscal do cliente; Financeiro → Extrato do banco → Notas do mês). Nada de emissão nem integração com prefeitura.
@@ -16,40 +9,6 @@ Regra em `docs/requisitos.md` (Clientes → Nota fiscal do cliente; Financeiro �
 | ID | Status | Depende de | Modelo | Tarefa | Pronto quando |
 | --- | --- | --- | --- | --- | --- |
 | U35 | bloqueada: Thábata confirma com o contador se a nota é por recebimento (regime de caixa) ou por serviço prestado | — | Opus | **Notas do mês:** migration nova em `cliente` com `emite_nf` (padrão false), `nf_documento` (CPF ou CNPJ, só dígitos, validado pelos dígitos verificadores; obrigatório quando `emite_nf`) e `nf_nome`; equipe da van sem acesso (teste). No cadastro do cliente, "Emitir NF: sim/não" com os campos. Na tela Extrato do banco, abaixo do "Valor da NF de serviços", o quadro "Notas do mês": uma linha por cliente marcado com pagamento no mês (nome, CPF/CNPJ formatado, valor) e a nota sem tomador com o restante; aviso se as individuais passarem do total; copiar e baixar .xlsx. | pgTAP: dois clientes marcados (um PF, um PJ) + nota sem tomador = valor da NF; CPF/CNPJ inválido recusado; van não lê os campos; testes e build passam |
-
-## Pedidos da Thábata (10/12, tarde) — fazer primeiro
-
-Respostas às decisões D-154, D-155, D-156 e D-160 (todas aprovadas) com pedidos novos. Regras já em `docs/requisitos.md` (Financeiro → Extrato do banco, Retirada do sócio, Giro da empresa, Cartões). Dados reais (CPF, CNPJ, endereço, nomes, número do último recibo) **não entram no repositório**: o Carlos digita no sistema. Detalhes não ditos = decisão nível B.
-
-| ID | Status | Depende de | Modelo | Tarefa | Pronto quando |
-| --- | --- | --- | --- | --- | --- |
-
-## Pedidos da Thábata (04/12, noite) — fazer primeiro
-
-Regras que valem já (levar para `docs/requisitos.md` ao fazer). Detalhes não ditos pela Thábata = decisão nível B (registrar).
-
-| ID | Status | Depende de | Modelo | Tarefa | Pronto quando |
-| --- | --- | --- | --- | --- | --- |
-
-## Respostas da Thábata nas decisões (04/12, tarde) — fazer primeiro
-
-Os textos completos estão em `docs/decisoes-pendentes.md` (cada tarefa tira a sua decisão de lá e leva a regra para `docs/requisitos.md`).
-
-| ID | Status | Depende de | Modelo | Tarefa | Pronto quando |
-| --- | --- | --- | --- | --- | --- |
-
-## Achados da revisão final (T83, ver docs/revisao-final.md) — fazer primeiro
-
-| ID | Status | Depende de | Modelo | Tarefa | Pronto quando |
-| --- | --- | --- | --- | --- | --- |
-
-## Preparação para outras empresas (Thábata 12/12) — depois das tarefas acima
-
-Visão em `docs/requisitos.md` (Objetivo → Visão). Só preparação barata: **nada muda para a Studio Pet Móvel** (os padrões são os valores de hoje) e nada de multi-tenant, cadastro de empresas ou assinatura. O modelo de venda (instalação por cliente ou um sistema só) ainda não foi decidido; não supor nenhum. Dados reais não entram no repositório.
-
-| ID | Status | Depende de | Modelo | Tarefa | Pronto quando |
-| --- | --- | --- | --- | --- | --- |
-| U43 | em andamento 2026-12-14 00:31 | U41, U42 | Sonnet | **Guia de nova empresa + trava do `empresa_id`:** `docs/nova-empresa.md` com o passo a passo de subir o sistema para outro pet móvel numa instalação separada (projeto Supabase, migrations, seed sem dados reais, variáveis da U40, cores e logo da U42, Cloudflare Pages, domínio de login, primeiro admin, backup), com limites do plano grátis (2 projetos grátis por conta do Supabase). E um teste pgTAP que reprova tabela do schema `public` sem `empresa_id not null` ou sem RLS ligada, com a lista de exceções escrita no próprio teste (ex.: `empresa`). | pgTAP passa hoje e falha com uma tabela de exemplo sem `empresa_id`; guia revisado contra o código |
 
 ## Etapa 3 — app da van, caixa e ponto (até 18/12)
 

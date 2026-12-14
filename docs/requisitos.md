@@ -8,7 +8,7 @@ Substituir a planilha de agenda, o papel do caixa, o Pet Control e as planilhas 
 
 - **Empresa:** Studio Pet Móvel. Banho e tosa em van desde 2011, com 3 vans, em São Bernardo, Santo André e São Caetano.
 - **Plataforma:** web app responsivo e instalável no celular (PWA), para celular, tablet e computador.
-- **Visão:** depois de validado na Studio Pet Móvel, virar produto para outros pet móveis. O banco já nasce com `empresa_id` em todas as tabelas, mas nenhuma funcionalidade de SaaS entra agora. Preparação barata aprovada (Thábata 12/12, U40–U43): nome da empresa, domínio de login, nome do responsável (hoje "Carlos"), cores e logo saem da configuração, e não de texto fixo; guia para subir o sistema para outra empresa; teste que exige `empresa_id` em toda tabela. O modelo de venda (uma instalação por cliente ou um sistema só para todos) ainda não foi decidido.
+- **Visão:** depois de validado na Studio Pet Móvel, virar produto para outros pet móveis. O banco já nasce com `empresa_id` em todas as tabelas, mas nenhuma funcionalidade de SaaS entra agora. Preparação barata aprovada (Thábata 12/12, U40–U43): nome da empresa, domínio de login, nome do responsável (hoje "Carlos"), cores e logo saem da configuração, e não de texto fixo; guia para subir o sistema para outra empresa; teste que exige `empresa_id` em toda tabela. Guia de instalação separada em `docs/nova-empresa.md`; a trava é o teste `132_empresa_id_rls` (exceções: `empresa` e o `empresa_id` nulo de `log_alteracao`) (U43). O modelo de venda (uma instalação por cliente ou um sistema só para todos) ainda não foi decidido.
 - **Escopo:** o sistema completo, construído até 30/12/2026. As etapas definem só a ordem de construção.
 
 ## Princípios

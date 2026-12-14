@@ -4,7 +4,7 @@ Cada decisão tomada sem você vem para cá. Nível **A** (estrutural ou bloquea
 
 Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. A próxima sessão aplica.
 
-Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-189.
+Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-190.
 
 ## Nível A
 
@@ -41,6 +41,14 @@ Arquivos: supabase/migrations/20261209000121_contas_a_pagar.sql
 Situação: aprovada (Thábata 09/12: ainda não há despesa real lançada, então não muda nada)
 
 ## Nível B
+
+## D-190 · B · 2026-12-14 · U43 Trava do empresa_id
+Dúvida: `log_alteracao` (auditoria) tem `empresa_id` que pode ficar nulo (scripts e alterações na própria tabela `empresa`); o teste novo exige `not null` em toda tabela.
+Escolhi: deixar `log_alteracao` como exceção escrita no teste, com o motivo (RLS dela já filtra pela empresa). O guia `docs/nova-empresa.md` manda uma instalação separada por empresa e uma cópia do seed sem os dados da Studio (fora do repositório).
+Alternativa: preencher o `empresa_id` da auditoria sempre e torná-lo `not null` (mexe no gatilho de auditoria de todas as tabelas).
+Se estiver errado: migration que preenche o nulo e põe `not null`, e tirar a exceção do teste.
+Arquivos: supabase/tests/database/132_empresa_id_rls.test.sql, docs/nova-empresa.md
+Situação: aguardando Thábata
 
 ## D-189 · B · 2026-12-13 · U58 Visão da semana no Planejamento
 Dúvida: rota própria ou alternância na mesma tela; que semana abre num domingo; como contar pets.
