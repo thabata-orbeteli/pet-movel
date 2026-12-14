@@ -8,12 +8,72 @@ export function quandoEmail(iso: string | null): string {
   return f.format(d).replace(',', '')
 }
 
-/** Resposta pronta: "Re: assunto" (sem repetir o Re:) e a mensagem original citada embaixo. */
-export function rascunhoResposta(m: EmailLido): { para: string; assunto: string; texto: string } {
-  const assunto = /^re:/i.test(m.assunto.trim()) ? m.assunto.trim() : `Re: ${m.assunto.trim()}`
+/** Assinatura no fim do que o Carlos escreve (antes da mensagem citada). */
+export const blocoAssinatura = (assinatura: string | null | undefined) => (assinatura?.trim() ? `\n\n-- \n${assinatura.trim()}` : '')
+
+const prefixado = (prefixo: string, assunto: string) =>
+  new RegExp(`^${prefixo}:`, 'i').test(assunto.trim()) ? assunto.trim() : `${prefixo}: ${assunto.trim()}`
+
+const semRepetir = (lista: string[], tirar: string[]) =>
+  lista.filter((e, i) => e && !tirar.includes(e) && lista.indexOf(e) === i)
+
+/**
+ * Resposta pronta: "Re: assunto" (sem repetir o Re:) e a mensagem original citada embaixo.
+ * `todos`: responder a todos (os outros destinatários vão em Cc, menos a própria conta).
+ */
+export function rascunhoResposta(m: EmailLido, opcoes: { todos?: boolean; conta?: string; assinatura?: string | null } = {}) {
   const quem = m.de.nome || m.de.email
   const citado = m.texto.split('\n').map((l) => `> ${l}`).join('\n')
-  return { para: m.de.email, assunto, texto: `\n\n${quandoEmail(m.data) ? `Em ${quandoEmail(m.data)}, ` : ''}${quem} escreveu:\n${citado}` }
+  const conta = (opcoes.conta ?? '').toLowerCase()
+  const cc = opcoes.todos
+    ? semRepetir([...(m.para_lista ?? []), ...(m.cc ?? [])].map((e) => e.email.toLowerCase()), [conta, m.de.email.toLowerCase()])
+    : []
+  return {
+    para: m.de.email, cc: cc.join(', '), assunto: prefixado('Re', m.assunto),
+    texto: `${blocoAssinatura(opcoes.assinatura)}\n\n${quandoEmail(m.data) ? `Em ${quandoEmail(m.data)}, ` : ''}${quem} escreveu:\n${citado}`,
+  }
+}
+
+/** Encaminhar: "Fwd: assunto" e um cabeçalho com de/para/data antes do texto original. */
+export function rascunhoEncaminhar(m: EmailLido, assinatura?: string | null) {
+  const de = m.de.nome ? `${m.de.nome} <${m.de.email}>` : m.de.email
+  const para = (m.para_lista ?? []).map((e) => e.email).join(', ') || m.para
+  const cabecalho = ['---------- Mensagem encaminhada ----------', `De: ${de}`, `Data: ${quandoEmail(m.data)}`,
+    `Assunto: ${m.assunto}`, `Para: ${para}`].join('\n')
+  return { para: '', cc: '', assunto: prefixado('Fwd', m.assunto), texto: `${blocoAssinatura(assinatura)}\n\n${cabecalho}\n\n${m.texto}` }
+}
+
+/** Sugestões para o último endereço sendo digitado ("ana@x, ma" → procura "ma"). */
+export function filtrarSugestoes<T extends { nome: string; email: string }>(valor: string, todas: T[], limite = 8): T[] {
+  const ultimo = valor.split(/[,;]/).pop()!.trim().toLowerCase()
+  if (!ultimo) return []
+  const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+  const t = norm(ultimo)
+  const ja = valor.toLowerCase()
+  const vistos = new Set<string>()
+  return todas.filter((s) => {
+    const e = s.email.toLowerCase()
+    if (vistos.has(e) || ja.includes(`${e},`) || !(norm(s.nome).includes(t) || e.includes(t))) return false
+    vistos.add(e)
+    return true
+  }).slice(0, limite)
+}
+
+/** Troca o último pedaço digitado pelo endereço escolhido e deixa pronto para o próximo. */
+export function completarEndereco(valor: string, email: string): string {
+  const partes = valor.split(/[,;]/).slice(0, -1).map((p) => p.trim()).filter(Boolean)
+  return [...partes, email].join(', ') + ', '
+}
+
+/**
+ * Página isolada para mostrar o HTML de um e-mail: sem scripts (a moldura não roda nada), links abrem em outra aba
+ * e imagens de fora só carregam se o Carlos pedir (imagem remota avisa o remetente que o e-mail foi aberto).
+ */
+export function paginaHtml(html: string, imagens: boolean): string {
+  const politica = `default-src 'none'; style-src 'unsafe-inline'; img-src data:${imagens ? ' https: http:' : ''}; font-src data:`
+  return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${politica}">` +
+    `<base target="_blank"><style>body{font-family:'Source Sans 3',sans-serif;margin:8px;word-wrap:break-word}img{max-width:100%;height:auto}</style>` +
+    `</head><body>${html.replace(/<meta[^>]*http-equiv[^>]*>/gi, '')}</body></html>`
 }
 
 /** "1,2 MB", "340 KB" */

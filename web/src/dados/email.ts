@@ -21,8 +21,14 @@ export const testarEmail = () => chamarEmail<{ ok: true; email: string }>({ acao
 
 export type AnexoEnvio = { nome: string; tipo: string; base64: string }
 
-export const enviarEmail = (e: { para: string; assunto: string; texto: string; responde_a?: string | null; anexos?: AnexoEnvio[] }) =>
-  chamarEmail<{ ok: true; copia_enviados: boolean }>({ acao: 'enviar', ...e })
+/** Destinatários: texto "a@x, b@y" ou lista. `rascunho_uid`: rascunho que este e-mail substitui (sai de Rascunhos). */
+export type Composicao = {
+  para: string | string[]; cc?: string | string[]; cco?: string | string[]; assunto: string; texto: string
+  responde_a?: string | null; anexos?: AnexoEnvio[]; rascunho_uid?: number | null
+}
+
+export const enviarEmail = (e: Composicao) => chamarEmail<{ ok: true; copia_enviados: boolean }>({ acao: 'enviar', ...e })
+export const salvarRascunho = (e: Composicao) => chamarEmail<{ ok: true }>({ acao: 'salvar_rascunho', ...e })
 
 export type Pasta = {
   nome: string; rotulo: string; especial: 'entrada' | 'enviados' | 'lixeira' | 'rascunhos' | 'spam' | null; selecionavel: boolean
@@ -35,6 +41,9 @@ export type AnexoLido = { indice: number; nome: string; tipo: string; tamanho: n
 export type EmailLido = {
   uid: number; de: { nome: string; email: string }; para: string; assunto: string; data: string | null
   message_id: string | null; texto: string; anexos: AnexoLido[]
+  para_lista?: { nome: string; email: string }[]; cc?: { nome: string; email: string }[]; cco?: { nome: string; email: string }[]
+  /** HTML original; o app mostra numa moldura isolada */
+  html?: string | null
 }
 
 export const listarPastas = () => chamarEmail<{ pastas: Pasta[]; separador: string }>({ acao: 'pastas' })
@@ -59,3 +68,40 @@ export const marcarNaoLida = (uid: number, pasta: string) => chamarEmail<{ ok: t
 export const renomearPasta = (pasta: string, nome: string) => chamarEmail<{ ok: true; nome: string }>({ acao: 'renomear_pasta', pasta, nome })
 /** Mensagens da pasta vão antes para a Lixeira. */
 export const apagarPasta = (pasta: string) => chamarEmail<{ ok: true; movidas_para_lixeira: number }>({ acao: 'apagar_pasta', pasta })
+
+// ---------------------------------------------------------------- contatos e assinatura
+export type Sugestao = { nome: string; email: string; origem: string }
+
+/** Quem já trocou e-mail com a conta (Caixa de entrada e Enviados) e o endereço da própria conta. */
+export const listarEnderecos = () =>
+  chamarEmail<{ enderecos: { nome: string; email: string; vezes: number }[]; conta: string }>({ acao: 'enderecos' })
+
+/** E-mails cadastrados no app: contatos dos clientes e prestadores. */
+export async function carregarContatosApp(): Promise<Sugestao[]> {
+  if (!supabase) return []
+  const [c, p] = await Promise.all([
+    supabase.from('contato').select('nome, email, cliente!contato_cliente_id_fkey(nome)').not('email', 'is', null),
+    supabase.from('prestador').select('nome, email').not('email', 'is', null),
+  ])
+  if (c.error || p.error) throw new Error('Não deu para carregar os contatos do app.')
+  const contatos = (c.data ?? []) as unknown as { nome: string; email: string; cliente: { nome: string } | null }[]
+  return [
+    ...contatos.map((x) => ({ nome: x.nome, email: x.email, origem: x.cliente ? `cliente ${x.cliente.nome}` : 'cliente' })),
+    ...((p.data ?? []) as { nome: string; email: string }[]).map((x) => ({ nome: x.nome, email: x.email, origem: 'prestador' })),
+  ]
+}
+
+export async function lerAssinatura(): Promise<string | null> {
+  if (!supabase) return null
+  const r = await supabase.from('empresa').select('assinatura_email').limit(1).maybeSingle()
+  if (r.error) throw new Error('Não deu para ler a assinatura.')
+  return (r.data as { assinatura_email: string | null } | null)?.assinatura_email ?? null
+}
+
+export async function salvarAssinatura(texto: string): Promise<void> {
+  if (!supabase) throw new Error('O sistema ainda não está ligado ao banco.')
+  const atual = await supabase.from('empresa').select('id').limit(1).maybeSingle()
+  if (atual.error || !atual.data) throw new Error('Empresa não encontrada.')
+  const r = await supabase.from('empresa').update({ assinatura_email: texto.trim() || null }).eq('id', (atual.data as { id: string }).id)
+  if (r.error) throw new Error('Não deu para salvar a assinatura.')
+}

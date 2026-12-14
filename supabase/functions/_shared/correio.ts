@@ -1,7 +1,9 @@
 // Conversa com o servidor de e-mail (SMTP 465 e IMAP 993, TLS direto) usando só Deno.connectTls, sem biblioteca.
 // Usado pela Edge Function "email". Porta configurável só para o teste local (servidor falso).
 import { aspasImap, lerPastas, pastaEnviados, pontoNoInicio, respostaSmtp, utf7Codificar } from './email.ts'
-import { bytesParaBin, extrairAnexo, imapCompleta, lerCabecalhos, lerEndereco, lerFetch, lerMensagem, textoCabecalho } from './mime.ts'
+import {
+  bytesParaBin, extrairAnexo, imapCompleta, lerCabecalhos, lerEndereco, lerEnderecos, lerFetch, lerMensagem, textoCabecalho,
+} from './mime.ts'
 
 export const PORTAS = { smtp: 465, imap: 993 }
 const TEMPO_LIMITE = 20_000
@@ -48,7 +50,7 @@ function comPrazo<T>(p: Promise<T>, nome: string): Promise<T> {
 }
 
 // ---------------------------------------------------------------- SMTP
-export async function smtp(host: string, usuario: string, senha: string, envio?: { para: string; mensagem: string }) {
+export async function smtp(host: string, usuario: string, senha: string, envio?: { para: string | string[]; mensagem: string }) {
   const c = await Conexao.abrir(host, PORTAS.smtp)
   const esperar = async (ok: number[]) => {
     const r = await c.ler(respostaSmtp)
@@ -65,7 +67,7 @@ export async function smtp(host: string, usuario: string, senha: string, envio?:
     await comando(b64(senha), [235])
     if (envio) {
       await comando(`MAIL FROM:<${usuario}>`, [250])
-      await comando(`RCPT TO:<${envio.para}>`, [250, 251])
+      for (const para of [envio.para].flat()) await comando(`RCPT TO:<${para}>`, [250, 251])
       await comando('DATA', [354])
       await c.escrever(`${pontoNoInicio(envio.mensagem)}\r\n.\r\n`)
       await esperar([250])
@@ -285,4 +287,57 @@ export const apagarPasta = (host: string, usuario: string, senha: string, pasta:
     await imap.comando(`DELETE ${aspasImap(pasta)}`)
     await imap.comando(`UNSUBSCRIBE ${aspasImap(pasta)}`).catch(() => { /* opcional */ })
     return { movidas_para_lixeira: movidas }
+  })
+
+// ---------------------------------------------------------------- rascunhos e endereços
+
+async function pastaRascunhos(imap: Imap): Promise<string> {
+  const p = lerPastas(await imap.comando('LIST "" "*"')).pastas.find((x) => x.especial === 'rascunhos')?.nome
+  if (!p) throw new Error('Pasta: Não achei a pasta Rascunhos na conta de e-mail.')
+  return p
+}
+
+async function tirarDaPasta(imap: Imap, pasta: string, uid: number) {
+  await imap.comando(`SELECT ${aspasImap(pasta)}`)
+  const cap = (await imap.comando('CAPABILITY')).toUpperCase()
+  await imap.comando(`UID STORE ${uid} +FLAGS.SILENT (\\Deleted)`)
+  await imap.comando(/\bUIDPLUS\b/.test(cap) ? `UID EXPUNGE ${uid}` : 'EXPUNGE')
+}
+
+/** Guarda em Rascunhos (marcado como rascunho) e tira a versão anterior, se houver. */
+export const guardarRascunho = (host: string, usuario: string, senha: string, mensagem: string, substitui?: number | null) =>
+  comImap(host, usuario, senha, async (imap) => {
+    const pasta = await pastaRascunhos(imap)
+    await imap.comando(`APPEND ${aspasImap(pasta)} (\\Draft \\Seen)`, mensagem)
+    if (substitui) await tirarDaPasta(imap, pasta, substitui)
+    return pasta
+  })
+
+/** Depois de enviar um rascunho, ele sai de Rascunhos. */
+export const apagarRascunho = (host: string, usuario: string, senha: string, uid: number) =>
+  comImap(host, usuario, senha, async (imap) => tirarDaPasta(imap, await pastaRascunhos(imap), uid))
+
+export type Endereco = { nome: string; email: string; vezes: number }
+
+/** Quem escreveu para a conta e para quem ela escreveu (últimas 300 da Caixa de entrada e de Enviados). */
+export const coletarEnderecos = (host: string, usuario: string, senha: string) =>
+  comImap(host, usuario, senha, async (imap) => {
+    const enviados = lerPastas(await imap.comando('LIST "" "*"')).pastas.find((p) => p.especial === 'enviados')?.nome
+    const mapa = new Map<string, Endereco>()
+    for (const pasta of ['INBOX', ...(enviados ? [enviados] : [])]) {
+      const sel = await imap.comando(`EXAMINE ${aspasImap(pasta)}`)
+      const total = Number(/\* (\d+) EXISTS/.exec(sel)?.[1] ?? 0)
+      if (!total) continue
+      const r = await imap.comando(`FETCH ${Math.max(1, total - 299)}:${total} (BODY.PEEK[HEADER.FIELDS (FROM TO CC)])`)
+      for (const it of lerFetch(r)) {
+        const bruto = Object.entries(it).find(([k]) => k.startsWith('BODY['))?.[1]
+        const cab = lerCabecalhos(typeof bruto === 'string' ? bruto : '')
+        for (const e of [cab.from, cab.to, cab.cc].flatMap((v) => lerEnderecos(v ?? ''))) {
+          if (!e.email || e.email === usuario.toLowerCase()) continue
+          const atual = mapa.get(e.email)
+          if (atual) { atual.vezes++; if (!atual.nome && e.nome) atual.nome = e.nome } else mapa.set(e.email, { ...e, vezes: 1 })
+        }
+      }
+    }
+    return [...mapa.values()].sort((a, b) => b.vezes - a.vezes).slice(0, 1000)
   })

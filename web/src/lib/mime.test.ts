@@ -69,6 +69,42 @@ describe('caixa de e-mail no app', () => {
     expect(quandoEmail('2026-12-14T13:05:00Z')).toBe('14/12 10:05')
     expect(quandoEmail(null)).toBe('')
     const r = rascunhoResposta({ uid: 1, de: { nome: 'Ana', email: 'ana@exemplo.com' }, para: 'x', assunto: 'Re: Fatura', data: null, message_id: null, texto: 'linha 1\nlinha 2', anexos: [] })
-    expect(r).toEqual({ para: 'ana@exemplo.com', assunto: 'Re: Fatura', texto: '\n\nAna escreveu:\n> linha 1\n> linha 2' })
+    expect(r).toEqual({ para: 'ana@exemplo.com', cc: '', assunto: 'Re: Fatura', texto: '\n\nAna escreveu:\n> linha 1\n> linha 2' })
+  })
+})
+
+describe('endereços e composição', async () => {
+  const { listaEnderecos, montarMensagem } = await import('../../../supabase/functions/_shared/email.ts')
+  const { lerEnderecos } = await import('../../../supabase/functions/_shared/mime.ts')
+  const { completarEndereco, filtrarSugestoes, paginaHtml } = await import('./caixaEmail')
+
+  it('lista de destinatários: vírgula, ponto e vírgula, nome <e-mail>, repetidos e inválidos', () => {
+    expect(listaEnderecos('Ana <Ana@x.com>; b@y.com, ana@x.com,')).toEqual({ ok: ['ana@x.com', 'b@y.com'] })
+    expect(listaEnderecos(['a@x.com', 'ruim'])).toEqual({ invalido: 'ruim' })
+    expect(listaEnderecos(undefined)).toEqual({ ok: [] })
+  })
+  it('lê cabeçalho com vários endereços, vírgula dentro das aspas não separa', () => {
+    expect(lerEnderecos('"Souza, Ana" <ana@x.com>, b@y.com')).toEqual([{ nome: 'Souza, Ana', email: 'ana@x.com' }, { nome: '', email: 'b@y.com' }])
+  })
+  it('Cc vai no cabeçalho; Cco só no rascunho guardado', () => {
+    const base = { de: 'f@x.com', nomeDe: 'X', para: ['a@x.com', 'b@x.com'], cc: ['c@x.com'], assunto: 'A', texto: 't', data: new Date(0), messageId: '<1@x.com>' }
+    const enviado = montarMensagem(base)
+    expect(enviado).toContain('To: <a@x.com>, <b@x.com>')
+    expect(enviado).toContain('Cc: <c@x.com>')
+    expect(enviado).not.toContain('Bcc')
+    expect(montarMensagem({ ...base, ccoRascunho: ['o@x.com'] })).toContain('Bcc: <o@x.com>')
+    expect(montarMensagem({ ...base, para: [] })).not.toContain('To:')
+  })
+  it('sugestões pelo último pedaço digitado, por nome sem acento ou e-mail, sem repetir', () => {
+    const todas = [{ nome: 'José', email: 'jose@x.com' }, { nome: 'Joana', email: 'jo@x.com' }, { nome: 'Outro', email: 'jose@x.com' }]
+    expect(filtrarSugestoes('jo', todas).map((s) => s.email)).toEqual(['jose@x.com', 'jo@x.com'])
+    expect(filtrarSugestoes('jose@x.com, jo', todas).map((s) => s.email)).toEqual(['jo@x.com'])
+    expect(filtrarSugestoes('a@x.com, ', todas)).toEqual([])
+    expect(completarEndereco('a@x.com, jo', 'jo@x.com')).toBe('a@x.com, jo@x.com, ')
+  })
+  it('página do HTML: tira meta http-equiv do e-mail (refresh) e bloqueia imagens por padrão', () => {
+    const p = paginaHtml('<meta http-equiv="refresh" content="0;url=https://mal.exemplo"><p>oi</p>', false)
+    expect(p).not.toContain('mal.exemplo')
+    expect(p).toContain("img-src data:;")
   })
 })

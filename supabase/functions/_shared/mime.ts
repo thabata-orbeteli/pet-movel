@@ -151,6 +151,26 @@ export function lerEndereco(v: string): { nome: string; email: string } {
   return { nome: '', email: t.trim().toLowerCase() }
 }
 
+/** Lista "A <a@x>, \"B, C\" <b@x>, c@x" → endereços (vírgula dentro de aspas não separa). */
+export function lerEnderecos(v: string): { nome: string; email: string }[] {
+  const t = textoCabecalho(v)
+  const partes: string[] = []
+  let atual = ''
+  let aspas = false
+  let angulo = false
+  for (const ch of t) {
+    if (ch === '"') aspas = !aspas
+    else if (ch === '<') angulo = true
+    else if (ch === '>') angulo = false
+    if ((ch === ',' || ch === ';') && !aspas && !angulo) { partes.push(atual); atual = '' } else atual += ch
+  }
+  partes.push(atual)
+  return partes.map((p) => p.trim()).filter((p) => p.includes('@')).map((p) => {
+    const m = /^\s*"?([^"<]*?)"?\s*<([^>]+)>/.exec(p)
+    return m ? { nome: m[1].trim(), email: m[2].trim().toLowerCase() } : { nome: '', email: p.replace(/[<>]/g, '').trim().toLowerCase() }
+  })
+}
+
 // ---------------------------------------------------------------- corpo
 
 function decodificarCorpo(bin: string, cte: string | undefined): Uint8Array {
@@ -184,6 +204,10 @@ export function htmlParaTexto(html: string): string {
 export type EmailLido = {
   de: { nome: string; email: string }; para: string; assunto: string; data: string | null
   message_id: string | null; texto: string; anexos: AnexoLido[]
+  /** endereços, para responder a todos e continuar rascunhos */
+  para_lista: { nome: string; email: string }[]; cc: { nome: string; email: string }[]; cco: { nome: string; email: string }[]
+  /** HTML original (o app mostra numa moldura isolada, sem scripts e sem imagens de fora até pedir) */
+  html: string | null
 }
 export type AnexoLido = { indice: number; nome: string; tipo: string; tamanho: number }
 type ParteAnexo = AnexoLido & { corpo: string; cte: string | undefined }
@@ -202,6 +226,8 @@ export function lerMensagem(bin: string): EmailLido {
     message_id: /<[^<>\s]+@[^<>\s]+>/.exec(cab['message-id'] ?? '')?.[0] ?? null,
     texto: (partes.plain ?? (partes.html !== null ? htmlParaTexto(partes.html) : '')).replace(/\r\n/g, '\n').trim(),
     anexos: partes.anexos.map(({ corpo: _c, cte: _e, ...a }) => a),
+    para_lista: lerEnderecos(cab.to ?? ''), cc: lerEnderecos(cab.cc ?? ''), cco: lerEnderecos(cab.bcc ?? ''),
+    html: partes.html,
   }
 }
 

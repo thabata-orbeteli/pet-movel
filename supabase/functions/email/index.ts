@@ -8,7 +8,7 @@
 // A senha nunca vai para o navegador nem para o repositório.
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import {
-  apagarEmails, apagarPasta, baixarAnexo, criarPasta, renomearPasta, guardarEnviado, Imap, lerEmail, listarCaixa, listarPastas, marcarNaoLida, moverEmails, smtp,
+  apagarEmails, apagarPasta, apagarRascunho, baixarAnexo, coletarEnderecos, criarPasta, guardarRascunho, renomearPasta, guardarEnviado, Imap, lerEmail, listarCaixa, listarPastas, marcarNaoLida, moverEmails, smtp,
 } from '../_shared/correio.ts'
 import { erroAmigavel, montarMensagem, validarPedidoEmail } from '../_shared/email.ts'
 
@@ -53,24 +53,33 @@ Deno.serve(async (req) => {
       return resposta({ ok: true, email: usuario })
     }
 
-    if (p.acao === 'enviar') {
+    if (p.acao === 'enviar' || p.acao === 'salvar_rascunho') {
       let nomeDe = Deno.env.get('EMAIL_NOME')?.trim() ?? ''
       if (!nomeDe) {
         const { data: emp } = await servico.from('empresa').select('nome').eq('id', admin.empresa_id).maybeSingle()
         nomeDe = emp?.nome ?? usuario
       }
-      const mensagem = montarMensagem({
-        de: usuario, nomeDe, para: p.para, assunto: p.assunto, texto: p.texto, data: new Date(),
+      const base = {
+        de: usuario, nomeDe, para: p.para, cc: p.cc, assunto: p.assunto, texto: p.texto, data: new Date(),
         messageId: `<${crypto.randomUUID()}@${usuario.split('@')[1]}>`, respondeA: p.responde_a, anexos: p.anexos,
-      })
-      await smtp(host, usuario, senha, { para: p.para, mensagem })
+      }
+      if (p.acao === 'salvar_rascunho') {
+        await guardarRascunho(host, usuario, senha, montarMensagem({ ...base, ccoRascunho: p.cco }), p.rascunho_uid)
+        return resposta({ ok: true })
+      }
+      const mensagem = montarMensagem(base)   // Cco nunca vai no cabeçalho enviado: só no RCPT (e na cópia de Enviados, para saber)
+      await smtp(host, usuario, senha, { para: [...p.para, ...p.cc, ...p.cco], mensagem })
       let copia = false
-      try { copia = await guardarEnviado(host, usuario, senha, mensagem) } catch (e) { console.error('cópia em Enviados', e) }
+      try { copia = await guardarEnviado(host, usuario, senha, p.cco.length ? montarMensagem({ ...base, ccoRascunho: p.cco }) : mensagem) } catch (e) { console.error('cópia em Enviados', e) }
+      if (p.rascunho_uid) {
+        try { await apagarRascunho(host, usuario, senha, p.rascunho_uid) } catch (e) { console.error('tirar rascunho', e) }
+      }
       return resposta({ ok: true, copia_enviados: copia })
     }
 
     switch (p.acao) {
       case 'pastas': return resposta(await listarPastas(host, usuario, senha))
+      case 'enderecos': return resposta({ enderecos: await coletarEnderecos(host, usuario, senha), conta: usuario })
       case 'criar_pasta': return resposta({ ok: true, nome: await criarPasta(host, usuario, senha, p.nome) })
       case 'renomear_pasta': return resposta({ ok: true, nome: await renomearPasta(host, usuario, senha, p.pasta, p.nome) })
       case 'apagar_pasta': return resposta({ ok: true, ...(await apagarPasta(host, usuario, senha, p.pasta)) })

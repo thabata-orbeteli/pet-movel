@@ -1,16 +1,16 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import Botao from '../componentes/Botao'
+import type { SugestaoEndereco } from '../componentes/CampoEnderecos'
+import EscreverEmail, { rascunhoVazio, type Rascunho } from '../componentes/EscreverEmail'
 import ListaBusca from '../componentes/ListaBusca'
 import {
-  apagarEmails, apagarPasta, baixarAnexo, criarPasta, renomearPasta, enviarEmail, lerEmail, listarEmails, listarPastas, marcarNaoLida, moverEmails,
-  type AnexoEnvio, type EmailLido, type Pasta, type ResumoEmail,
+  apagarEmails, apagarPasta, baixarAnexo, carregarContatosApp, criarPasta, lerAssinatura, lerEmail, listarEmails,
+  listarEnderecos, listarPastas, marcarNaoLida, moverEmails, renomearPasta, salvarAssinatura,
+  type EmailLido, type Pasta, type ResumoEmail,
 } from '../dados/email'
 import {
-  arquivoParaBase64, LIMITE_ANEXOS, quandoEmail, rascunhoResposta, salvarArquivo, tamanhoArquivo,
+  blocoAssinatura, paginaHtml, quandoEmail, rascunhoEncaminhar, rascunhoResposta, salvarArquivo, tamanhoArquivo,
 } from '../lib/caixaEmail'
-import { emailValido } from '../lib/email'
-
-type Rascunho = { para: string; assunto: string; texto: string; responde_a: string | null; anexos: (AnexoEnvio & { tamanho: number })[] }
 
 const INBOX: Pasta = { nome: 'INBOX', rotulo: 'Caixa de entrada', especial: 'entrada', selecionavel: true }
 
@@ -32,6 +32,13 @@ export default function Email() {
   const [aberta, setAberta] = useState<EmailLido | null>(null)
   const [abrindo, setAbrindo] = useState<number | null>(null)
   const [rascunho, setRascunho] = useState<Rascunho | null>(null)
+  const [chaveRascunho, setChaveRascunho] = useState(0)
+  const [sugestoes, setSugestoes] = useState<SugestaoEndereco[]>([])
+  const [conta, setConta] = useState('')
+  const [assinatura, setAssinatura] = useState<string | null>(null)
+  const [editandoAssinatura, setEditandoAssinatura] = useState<string | null>(null)
+  const [formatado, setFormatado] = useState(true)
+  const [imagens, setImagens] = useState(false)
   const [ocupado, setOcupado] = useState(false)
   const [confirmarApagar, setConfirmarApagar] = useState(false)
   const [novaPasta, setNovaPasta] = useState<string | null>(null)
@@ -58,6 +65,24 @@ export default function Email() {
     }
   }, [])
   useEffect(() => { void carregarPastas() }, [carregarPastas])
+  useEffect(() => {
+    // sugestões do "Para": cadastros do app primeiro, depois quem já trocou e-mail; falha aqui não atrapalha
+    void Promise.allSettled([carregarContatosApp(), listarEnderecos()]).then(([app, hist]) => {
+      const lista: SugestaoEndereco[] = app.status === 'fulfilled' ? app.value : []
+      if (hist.status === 'fulfilled') {
+        setConta(hist.value.conta)
+        lista.push(...hist.value.enderecos.map((e) => ({ nome: e.nome, email: e.email, origem: 'já trocou e-mail' })))
+      }
+      setSugestoes(lista)
+    })
+    lerAssinatura().then(setAssinatura, () => { /* sem assinatura */ })
+  }, [])
+
+  function escrever(r: Rascunho) {
+    setRascunho(r)
+    setChaveRascunho((k) => k + 1)
+    setAviso(null)
+  }
   useEffect(() => { void carregar(pasta, buscando) }, [carregar, pasta, buscando])
 
   function trocarPasta(p: Pasta) {
@@ -92,9 +117,23 @@ export default function Email() {
     setAviso(null)
     setConfirmarApagar(false)
     try {
-      setAberta(await lerEmail(m.uid, pasta.nome))
+      const msg = await lerEmail(m.uid, pasta.nome)
       setLista((l) => l?.map((x) => (x.uid === m.uid ? { ...x, lido: true } : x)) ?? l)
       setErro(null)
+      setFormatado(true)
+      setImagens(false)
+      if (pasta.especial === 'rascunhos') {
+        // rascunho abre direto para continuar escrevendo, com os anexos que já tinha
+        const anexos = await Promise.all(msg.anexos.map(async (a) => ({ ...(await baixarAnexo(msg.uid, a.indice, pasta.nome)), tamanho: a.tamanho })))
+        setAberta(null)
+        escrever({
+          para: (msg.para_lista ?? []).map((e) => e.email).join(', '), cc: (msg.cc ?? []).map((e) => e.email).join(', '),
+          cco: (msg.cco ?? []).map((e) => e.email).join(', '), assunto: msg.assunto, texto: msg.texto, responde_a: null,
+          anexos, rascunho_uid: msg.uid, titulo: 'Continuar rascunho',
+        })
+        return
+      }
+      setAberta(msg)
     } catch (e) {
       falhou(e)
     } finally {
@@ -219,32 +258,37 @@ export default function Email() {
     }
   }
 
-  async function anexar(arquivos: File[]) {
-    if (!rascunho || !arquivos.length) return
+  async function responder(todos: boolean) {
+    if (!aberta) return
+    escrever({ ...rascunhoVazio(), ...rascunhoResposta(aberta, { todos, conta, assinatura }), cco: '', responde_a: aberta.message_id,
+      titulo: todos ? 'Responder a todos' : 'Responder' })
+  }
+
+  async function encaminhar() {
+    if (!aberta) return
+    setOcupado(true)
     try {
-      const novos = await Promise.all(arquivos.map(async (f) =>
-        ({ nome: f.name, tipo: f.type || 'application/octet-stream', base64: await arquivoParaBase64(f), tamanho: f.size })))
-      const todos = [...rascunho.anexos, ...novos]
-      if (todos.reduce((s, a) => s + a.tamanho, 0) > LIMITE_ANEXOS) { setErro('Anexos grandes demais: até 7 MB no total.'); return }
-      setRascunho({ ...rascunho, anexos: todos })
-      setErro(null)
+      const anexos = await Promise.all(aberta.anexos.map(async (a) => ({ ...(await baixarAnexo(aberta.uid, a.indice, pasta.nome)), tamanho: a.tamanho })))
+      escrever({ ...rascunhoVazio(), ...rascunhoEncaminhar(aberta, assinatura), anexos, titulo: 'Encaminhar' })
     } catch (e) {
       falhou(e)
+    } finally {
+      setOcupado(false)
     }
   }
 
-  async function enviar() {
-    if (!rascunho) return
-    if (!emailValido(rascunho.para.trim())) { setErro('E-mail do destinatário inválido.'); return }
+  async function gravarAssinatura(e: FormEvent) {
+    e.preventDefault()
+    if (editandoAssinatura === null) return
     setOcupado(true)
     try {
-      const { anexos, ...resto } = rascunho
-      await enviarEmail({ ...resto, para: rascunho.para.trim(), ...(anexos.length ? { anexos: anexos.map(({ tamanho: _t, ...a }) => a) } : {}) })
-      setAviso(`Enviado para ${rascunho.para.trim()}.`)
-      setRascunho(null)
+      await salvarAssinatura(editandoAssinatura)
+      setAssinatura(editandoAssinatura.trim() || null)
+      setEditandoAssinatura(null)
+      setAviso('Assinatura salva.')
       setErro(null)
-    } catch (e) {
-      falhou(e)
+    } catch (x) {
+      falhou(x)
     } finally {
       setOcupado(false)
     }
@@ -269,11 +313,25 @@ export default function Email() {
         <h1 className="font-titulo font-bold text-3xl uppercase">E-mail</h1>
         <div className="flex gap-2">
           <Botao variante="secundario" disabled={carregando} onClick={() => { void carregar(pasta, buscando); void carregarPastas() }}>Atualizar</Botao>
-          <Botao onClick={() => { setAberta(null); setAviso(null); setRascunho({ para: '', assunto: '', texto: '', responde_a: null, anexos: [] }) }}>Escrever</Botao>
+          <Botao variante="secundario" onClick={() => setEditandoAssinatura(assinatura ?? '')}>Assinatura</Botao>
+          <Botao onClick={() => { setAberta(null); escrever(rascunhoVazio(blocoAssinatura(assinatura))) }}>Escrever</Botao>
         </div>
       </div>
       {erro && <p role="alert" className="text-erro font-bold">{erro}</p>}
       {aviso && <p role="status" className="font-semibold">{aviso}</p>}
+      {editandoAssinatura !== null && (
+        <form onSubmit={gravarAssinatura} aria-label="Assinatura" className="rounded-2xl border border-borda bg-white p-4 flex flex-col gap-2">
+          <label className="flex flex-col gap-1 font-semibold">
+            Assinatura (vai no fim de todo e-mail escrito pelo app)
+            <textarea className="campo min-h-24 font-texto" maxLength={1000} value={editandoAssinatura}
+              onChange={(e) => setEditandoAssinatura(e.target.value)} placeholder={'Carlos\nStudio Pet Móvel\n(11) 96511-2022'} />
+          </label>
+          <div className="flex gap-2">
+            <Botao type="submit" disabled={ocupado}>Salvar assinatura</Botao>
+            <Botao variante="secundario" onClick={() => setEditandoAssinatura(null)}>Cancelar</Botao>
+          </div>
+        </form>
+      )}
 
       <div className="grid lg:grid-cols-[13rem_minmax(0,2fr)_minmax(0,3fr)] gap-4 items-start">
         <nav aria-label="Pastas" className="rounded-2xl border border-borda bg-white p-2 flex flex-col gap-1">
@@ -367,8 +425,27 @@ export default function Email() {
                 <p className="text-sm text-suave">
                   De {aberta.de.nome ? `${aberta.de.nome} <${aberta.de.email}>` : aberta.de.email} · {quandoEmail(aberta.data)}
                 </p>
+                {(aberta.para_lista?.length ?? 0) > 0 && (
+                  <p className="text-sm text-suave">Para {aberta.para_lista!.map((e) => e.nome || e.email).join(', ')}</p>
+                )}
+                {(aberta.cc?.length ?? 0) > 0 && <p className="text-sm text-suave">Cc {aberta.cc!.map((e) => e.nome || e.email).join(', ')}</p>}
               </div>
-              <div className="whitespace-pre-wrap break-words font-texto">{aberta.texto || '(mensagem sem texto)'}</div>
+              {aberta.html && (
+                <div className="flex flex-wrap gap-2 text-sm">
+                  <button type="button" className="underline min-h-11" onClick={() => setFormatado(!formatado)}>
+                    {formatado ? 'Ver só o texto' : 'Ver formatado'}
+                  </button>
+                  {formatado && !imagens && (
+                    <button type="button" className="underline min-h-11" onClick={() => setImagens(true)}>Mostrar imagens</button>
+                  )}
+                </div>
+              )}
+              {aberta.html && formatado ? (
+                <iframe title="Mensagem formatada" sandbox="allow-popups allow-popups-to-escape-sandbox"
+                  srcDoc={paginaHtml(aberta.html, imagens)} className="w-full min-h-[60vh] rounded-xl border border-borda bg-white" />
+              ) : (
+                <div className="whitespace-pre-wrap break-words font-texto">{aberta.texto || '(mensagem sem texto)'}</div>
+              )}
               {aberta.anexos.length > 0 && (
                 <div aria-label="Anexos" role="group" className="flex flex-wrap gap-2">
                   {aberta.anexos.map((a) => (
@@ -379,7 +456,11 @@ export default function Email() {
                 </div>
               )}
               <div className="flex flex-wrap gap-2">
-                <Botao onClick={() => setRascunho({ ...rascunhoResposta(aberta), responde_a: aberta.message_id, anexos: [] })}>Responder</Botao>
+                <Botao onClick={() => void responder(false)}>Responder</Botao>
+                {((aberta.para_lista?.length ?? 0) + (aberta.cc?.length ?? 0)) > 1 && (
+                  <Botao variante="secundario" onClick={() => void responder(true)}>Responder a todos</Botao>
+                )}
+                <Botao variante="secundario" disabled={ocupado} onClick={() => void encaminhar()}>Encaminhar</Botao>
                 <Botao variante="secundario" disabled={ocupado} onClick={() => {
                   const uid = aberta.uid
                   void agir([uid], async () => {
@@ -396,42 +477,14 @@ export default function Email() {
           )}
 
           {rascunho && (
-            <section aria-label="Escrever e-mail" className="rounded-2xl border-2 border-amarelo bg-white p-4 flex flex-col gap-3">
-              <h2 className="text-xl font-bold">{rascunho.responde_a ? 'Responder' : 'Novo e-mail'}</h2>
-              <label className="flex flex-col gap-1 font-semibold">
-                Para
-                <input className="campo" type="email" value={rascunho.para} onChange={(e) => setRascunho({ ...rascunho, para: e.target.value })} />
-              </label>
-              <label className="flex flex-col gap-1 font-semibold">
-                Assunto
-                <input className="campo" value={rascunho.assunto} onChange={(e) => setRascunho({ ...rascunho, assunto: e.target.value })} />
-              </label>
-              <label className="flex flex-col gap-1 font-semibold">
-                Mensagem
-                <textarea className="campo min-h-72 font-texto" value={rascunho.texto} onChange={(e) => setRascunho({ ...rascunho, texto: e.target.value })} />
-              </label>
-              <label className="flex flex-col gap-1 font-semibold">
-                Anexar arquivos (até 7 MB no total)
-                <input type="file" multiple className="min-h-11"
-                  onChange={(e) => { const fs = [...(e.target.files ?? [])]; e.target.value = ''; void anexar(fs) }} />
-              </label>
-              {rascunho.anexos.length > 0 && (
-                <ul aria-label="Anexos do e-mail" className="flex flex-col gap-1">
-                  {rascunho.anexos.map((a, i) => (
-                    <li key={`${a.nome}-${i}`} className="flex items-center justify-between gap-2">
-                      <span className="truncate">{a.nome} ({tamanhoArquivo(a.tamanho)})</span>
-                      <Botao variante="secundario" aria-label={`Tirar ${a.nome}`}
-                        onClick={() => setRascunho({ ...rascunho, anexos: rascunho.anexos.filter((_, j) => j !== i) })}>Tirar</Botao>
-                    </li>
-                  ))}
-                </ul>
-              )}
-              <div className="flex gap-2">
-                <Botao className="flex-1" disabled={ocupado || !rascunho.para.trim() || !rascunho.assunto.trim() || !rascunho.texto.trim()}
-                  onClick={() => void enviar()}>{ocupado ? 'Enviando…' : 'Enviar'}</Botao>
-                <Botao variante="secundario" onClick={() => setRascunho(null)}>Cancelar</Botao>
-              </div>
-            </section>
+            <EscreverEmail key={chaveRascunho} inicial={rascunho} sugestoes={sugestoes}
+              aoCancelar={() => setRascunho(null)}
+              aoTerminar={(msg, rascunhoMudou) => {
+                setRascunho(null)
+                setAviso(msg)
+                setErro(null)
+                if (rascunhoMudou && pasta.especial === 'rascunhos') void carregar(pasta, buscando)
+              }} />
           )}
         </div>
       </div>

@@ -9,7 +9,7 @@ describe('validarPedidoEmail', () => {
   it('aceita testar e um envio válido, normalizando o destinatário', () => {
     expect(validarPedidoEmail({ acao: 'testar' })).toEqual({ pedido: { acao: 'testar' } })
     expect(validarPedidoEmail({ acao: 'enviar', para: ' Ana@Exemplo.com ', assunto: 'Fatura\r\nBcc: x@y.z', texto: 'Oi' }))
-      .toEqual({ pedido: { acao: 'enviar', para: 'ana@exemplo.com', assunto: 'Fatura Bcc: x@y.z', texto: 'Oi', responde_a: null } })
+      .toEqual({ pedido: { acao: 'enviar', para: ['ana@exemplo.com'], cc: [], cco: [], assunto: 'Fatura Bcc: x@y.z', texto: 'Oi', responde_a: null, rascunho_uid: null } })
   })
   it('recusa destinatário inválido, assunto ou texto vazio e ação desconhecida', () => {
     expect(validarPedidoEmail({ acao: 'enviar', para: 'a@b', assunto: 'x', texto: 'y' })).toHaveProperty('erro')

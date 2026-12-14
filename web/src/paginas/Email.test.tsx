@@ -15,6 +15,9 @@ beforeEach(() => {
     { nome: 'INBOX.Clientes', rotulo: 'Clientes', especial: null, selecionavel: true },
   ] })
   d.moverEmails.mockResolvedValue({ ok: true })
+  d.carregarContatosApp.mockResolvedValue([{ nome: 'Ana Souza', email: 'ana@exemplo.com', origem: 'cliente Ana' }])
+  d.listarEnderecos.mockResolvedValue({ conta: 'falecom@exemplo.com', enderecos: [{ nome: 'Contador', email: 'contador@exemplo.com', vezes: 3 }] })
+  d.lerAssinatura.mockResolvedValue(null)
   d.apagarEmails.mockResolvedValue({ ok: true, definitivo: false })
   d.criarPasta.mockResolvedValue({ ok: true, nome: 'INBOX.Fornecedores' })
   d.listarEmails.mockResolvedValue({
@@ -66,18 +69,112 @@ describe('E-mail da empresa no app', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('recusou o login')
   })
 
-  it('escrever um e-mail novo pede destinatário válido', async () => {
+  it('escrever um e-mail novo: sugere contatos no Para, aceita Cc/Cco e mostra o erro do servidor', async () => {
+    d.enviarEmail.mockRejectedValueOnce(new Error('E-mail inválido: errado@x'))
     const u = userEvent.setup()
     render(<Email />)
     await screen.findByText('Maria')
     await u.click(screen.getByRole('button', { name: 'Escrever' }))
     const form = within(screen.getByRole('region', { name: 'Escrever e-mail' }))
-    await u.type(form.getByLabelText('Para'), 'errado@x')
+    await u.type(form.getByRole('combobox', { name: 'Para' }), 'an')
+    await u.click(await form.findByRole('option', { name: /Ana Souza/ }))
+    expect(form.getByRole('combobox', { name: 'Para' })).toHaveValue('ana@exemplo.com, ')
+    await u.type(form.getByRole('combobox', { name: 'Para' }), 'conta')
+    expect(form.getByRole('option', { name: /contador@exemplo\.com · já trocou e-mail/ })).toBeInTheDocument()
+    await u.keyboard('{Enter}')
+    expect(form.getByRole('combobox', { name: 'Para' })).toHaveValue('ana@exemplo.com, contador@exemplo.com, ')
+    await u.click(form.getByRole('button', { name: 'Adicionar Cc / Cco' }))
+    await u.type(form.getByRole('combobox', { name: 'Cco (cópia oculta)' }), 'errado@x')
     await u.type(form.getByLabelText('Assunto'), 'Oi')
     await u.type(form.getByLabelText('Mensagem'), 'Teste')
     await u.click(form.getByRole('button', { name: 'Enviar' }))
-    expect(screen.getByRole('alert')).toHaveTextContent('E-mail do destinatário inválido.')
-    expect(d.enviarEmail).not.toHaveBeenCalled()
+    expect(d.enviarEmail).toHaveBeenCalledWith(expect.objectContaining({ para: 'ana@exemplo.com, contador@exemplo.com, ', cco: 'errado@x' }))
+    expect(await form.findByRole('alert')).toHaveTextContent('E-mail inválido: errado@x')
+  })
+
+  it('responder a todos põe os outros em Cc (menos a própria conta) e encaminhar leva os anexos', async () => {
+    d.lerEmail.mockResolvedValue({
+      uid: 9, de: { nome: 'Maria', email: 'maria@exemplo.com' }, para: '', assunto: 'Horário', data: null, message_id: '<m9@x.com>',
+      texto: 'Oi', anexos: [{ indice: 0, nome: 'foto.jpg', tipo: 'image/jpeg', tamanho: 3 }], html: null,
+      para_lista: [{ nome: '', email: 'falecom@exemplo.com' }, { nome: 'Jo', email: 'jo@exemplo.com' }], cc: [{ nome: '', email: 'li@exemplo.com' }], cco: [],
+    })
+    d.baixarAnexo.mockResolvedValue({ nome: 'foto.jpg', tipo: 'image/jpeg', base64: 'AAAA' })
+    d.lerAssinatura.mockResolvedValue('Carlos')
+    const u = userEvent.setup()
+    render(<Email />)
+    await u.click(await screen.findByRole('button', { name: /Maria/ }))
+    await u.click(await screen.findByRole('button', { name: 'Responder a todos' }))
+    let form = within(screen.getByRole('region', { name: 'Escrever e-mail' }))
+    expect(form.getByRole('combobox', { name: 'Para' })).toHaveValue('maria@exemplo.com')
+    expect(form.getByRole('combobox', { name: 'Cc' })).toHaveValue('jo@exemplo.com, li@exemplo.com')
+    expect((form.getByLabelText('Mensagem') as HTMLTextAreaElement).value).toMatch(/^\n\n-- \nCarlos\n\nMaria escreveu:\n> Oi$/)
+    await u.click(form.getByRole('button', { name: 'Cancelar' }))
+
+    await u.click(screen.getByRole('button', { name: 'Encaminhar' }))
+    form = within(await screen.findByRole('region', { name: 'Escrever e-mail' }))
+    expect(form.getByLabelText('Assunto')).toHaveValue('Fwd: Horário')
+    expect(form.getByText('foto.jpg (1 KB)')).toBeInTheDocument()
+    expect(d.baixarAnexo).toHaveBeenCalledWith(9, 0, 'INBOX')
+  })
+
+  it('salvar rascunho e, na pasta Rascunhos, abrir continua a escrita; enviar tira o rascunho', async () => {
+    d.listarPastas.mockResolvedValue({ separador: '.', pastas: [
+      { nome: 'INBOX', rotulo: 'Caixa de entrada', especial: 'entrada', selecionavel: true },
+      { nome: 'INBOX.Drafts', rotulo: 'Rascunhos', especial: 'rascunhos', selecionavel: true },
+    ] })
+    d.salvarRascunho.mockResolvedValue({ ok: true })
+    const u = userEvent.setup()
+    render(<Email />)
+    await screen.findByText('Maria')
+    await u.click(screen.getByRole('button', { name: 'Escrever' }))
+    let form = within(screen.getByRole('region', { name: 'Escrever e-mail' }))
+    await u.type(form.getByLabelText('Assunto'), 'Meio pronto')
+    await u.click(form.getByRole('button', { name: 'Salvar rascunho' }))
+    expect(d.salvarRascunho).toHaveBeenCalledWith(expect.objectContaining({ assunto: 'Meio pronto', rascunho_uid: null }))
+    expect(await screen.findByRole('status')).toHaveTextContent('Rascunho salvo em Rascunhos.')
+
+    d.lerEmail.mockResolvedValue({
+      uid: 4, de: { nome: '', email: 'falecom@exemplo.com' }, para: '', assunto: 'Meio pronto', data: null, message_id: null,
+      texto: 'começo', anexos: [], html: null, para_lista: [{ nome: '', email: 'ana@exemplo.com' }], cc: [], cco: [{ nome: '', email: 'oculto@exemplo.com' }],
+    })
+    await u.click(screen.getByRole('button', { name: 'Rascunhos' }))
+    await u.click(await screen.findByRole('button', { name: /Maria/ }))
+    form = within(await screen.findByRole('region', { name: 'Escrever e-mail' }))
+    expect(form.getByRole('heading', { name: 'Continuar rascunho' })).toBeInTheDocument()
+    expect(form.getByRole('combobox', { name: 'Cco (cópia oculta)' })).toHaveValue('oculto@exemplo.com')
+    await u.click(form.getByRole('button', { name: 'Enviar' }))
+    expect(d.enviarEmail).toHaveBeenCalledWith(expect.objectContaining({ para: 'ana@exemplo.com', rascunho_uid: 4 }))
+  })
+
+  it('assinatura: salva e entra no e-mail novo', async () => {
+    d.salvarAssinatura.mockResolvedValue()
+    const u = userEvent.setup()
+    render(<Email />)
+    await screen.findByText('Maria')
+    await u.click(screen.getByRole('button', { name: 'Assinatura' }))
+    await u.type(screen.getByLabelText(/Assinatura \(vai no fim/), 'Carlos{Enter}Studio Pet Móvel')
+    await u.click(screen.getByRole('button', { name: 'Salvar assinatura' }))
+    expect(d.salvarAssinatura).toHaveBeenCalledWith('Carlos\nStudio Pet Móvel')
+    await u.click(screen.getByRole('button', { name: 'Escrever' }))
+    expect((screen.getByLabelText('Mensagem') as HTMLTextAreaElement).value).toBe('\n\n-- \nCarlos\nStudio Pet Móvel')
+  })
+
+  it('e-mail em HTML aparece numa moldura isolada, sem imagens de fora até pedir', async () => {
+    d.lerEmail.mockResolvedValue({
+      uid: 9, de: { nome: 'Loja', email: 'loja@exemplo.com' }, para: '', assunto: 'Promo', data: null, message_id: null,
+      texto: 'Promo em texto', anexos: [], html: '<p>Promo <img src="https://rastreio.exemplo/p.gif"></p><script>alert(1)</script>',
+      para_lista: [], cc: [], cco: [],
+    })
+    const u = userEvent.setup()
+    render(<Email />)
+    await u.click(await screen.findByRole('button', { name: /Maria/ }))
+    const moldura = await screen.findByTitle('Mensagem formatada')
+    expect(moldura).toHaveAttribute('sandbox', 'allow-popups allow-popups-to-escape-sandbox')
+    expect(moldura.getAttribute('srcdoc')).toContain("img-src data:;")
+    await u.click(screen.getByRole('button', { name: 'Mostrar imagens' }))
+    expect(screen.getByTitle('Mensagem formatada').getAttribute('srcdoc')).toContain('img-src data: https: http:')
+    await u.click(screen.getByRole('button', { name: 'Ver só o texto' }))
+    expect(screen.getByText('Promo em texto')).toBeInTheDocument()
   })
 
   it('escolher mensagens e mover para uma pasta; apagar manda para a Lixeira', async () => {

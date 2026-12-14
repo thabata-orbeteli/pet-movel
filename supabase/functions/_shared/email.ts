@@ -13,9 +13,30 @@ export type AnexoEnvio = { nome: string; tipo: string; base64: string }
 /** Soma dos anexos de um envio (o pedido inteiro passa pela Edge Function; a Locaweb aceita mais, mas não precisa). */
 export const LIMITE_ANEXOS = 7 * 1024 * 1024
 
+/** Um e-mail sendo escrito: para enviar ou guardar em Rascunhos. `rascunho_uid`: rascunho que ele substitui (sai de Rascunhos). */
+export type Composicao = {
+  para: string[]; cc: string[]; cco: string[]; assunto: string; texto: string
+  responde_a?: string | null; anexos?: AnexoEnvio[]; rascunho_uid?: number | null
+}
+
+/** "a@b.com, Fulana <c@d.com>; e@f.com" ou lista → endereços em minúsculas, sem repetir; null se algum for inválido. */
+export function listaEnderecos(v: unknown): { ok: string[] } | { invalido: string } {
+  const partes = (Array.isArray(v) ? v : typeof v === 'string' ? v.split(/[,;\n]/) : [])
+    .map((x) => (typeof x === 'string' ? x.trim() : '')).filter(Boolean)
+  const ok: string[] = []
+  for (const p of partes) {
+    const email = (/<([^<>]+)>\s*$/.exec(p)?.[1] ?? p).trim().toLowerCase()
+    if (!emailValido(email)) return { invalido: p }
+    if (!ok.includes(email)) ok.push(email)
+  }
+  return { ok }
+}
+
 export type PedidoEmail =
   | { acao: 'testar' }
-  | { acao: 'enviar'; para: string; assunto: string; texto: string; responde_a?: string | null; anexos?: AnexoEnvio[] }
+  | ({ acao: 'enviar' } & Composicao)
+  | ({ acao: 'salvar_rascunho' } & Composicao)
+  | { acao: 'enderecos' }
   | { acao: 'pastas' }
   | { acao: 'criar_pasta'; nome: string }
   | { acao: 'renomear_pasta'; pasta: string; nome: string }
@@ -81,14 +102,25 @@ export function validarPedidoEmail(corpo: unknown): { pedido: PedidoEmail } | { 
     case 'apagar':
       if (!uids) return { erro: 'Escolha as mensagens.' }
       return { pedido: { acao: 'apagar', pasta: pasta as string, uids } }
-    case 'enviar': {
-      const para = texto(c.para).toLowerCase()
-      if (!emailValido(para)) return { erro: 'E-mail do destinatário inválido.' }
+    case 'enderecos':
+      return { pedido: { acao: 'enderecos' } }
+    case 'enviar':
+    case 'salvar_rascunho': {
+      const rascunho = c.acao === 'salvar_rascunho'
+      const listas: Record<'para' | 'cc' | 'cco', string[]> = { para: [], cc: [], cco: [] }
+      for (const k of ['para', 'cc', 'cco'] as const) {
+        const l = listaEnderecos(c[k])
+        if ('invalido' in l) return { erro: `E-mail inválido: ${l.invalido}` }
+        listas[k] = l.ok
+      }
+      const total = listas.para.length + listas.cc.length + listas.cco.length
+      if (!rascunho && listas.para.length === 0) return { erro: 'Informe para quem vai o e-mail.' }
+      if (total > 50) return { erro: 'No máximo 50 destinatários.' }
       const assunto = texto(c.assunto).replace(/[\r\n]+/g, ' ')
-      if (!assunto) return { erro: 'Informe o assunto.' }
+      if (!rascunho && !assunto) return { erro: 'Informe o assunto.' }
       if (assunto.length > LIMITE_ASSUNTO) return { erro: 'Assunto longo demais.' }
       const corpoTexto = typeof c.texto === 'string' ? c.texto : ''
-      if (!corpoTexto.trim()) return { erro: 'O e-mail está vazio.' }
+      if (!rascunho && !corpoTexto.trim()) return { erro: 'O e-mail está vazio.' }
       if (corpoTexto.length > LIMITE_TEXTO) return { erro: 'Texto longo demais.' }
       const responde = texto(c.responde_a)
       // Message-ID de quem respondemos: só o formato <algo@algo>, para não abrir brecha de cabeçalho
@@ -96,19 +128,22 @@ export function validarPedidoEmail(corpo: unknown): { pedido: PedidoEmail } | { 
       const anexos: AnexoEnvio[] = []
       if (c.anexos !== undefined && c.anexos !== null) {
         if (!Array.isArray(c.anexos) || c.anexos.length > 10) return { erro: 'No máximo 10 anexos.' }
-        let total = 0
+        let tamanho = 0
         for (const a of c.anexos as Record<string, unknown>[]) {
           // deno-lint-ignore no-control-regex
           const nome = texto(a?.nome).replace(/[\x00-\x1f"\\]/g, '').slice(0, 150)
           const tipo = /^[\w.+-]+\/[\w.+-]+$/.test(texto(a?.tipo)) ? texto(a?.tipo) : 'application/octet-stream'
           const b64 = typeof a?.base64 === 'string' ? a.base64.replace(/\s/g, '') : ''
           if (!nome || !b64 || !/^[A-Za-z0-9+/]*={0,2}$/.test(b64)) return { erro: 'Anexo inválido.' }
-          total += Math.floor(b64.length * 3 / 4)
+          tamanho += Math.floor(b64.length * 3 / 4)
           anexos.push({ nome, tipo, base64: b64 })
         }
-        if (total > LIMITE_ANEXOS) return { erro: 'Anexos grandes demais (até 7 MB no total).' }
+        if (tamanho > LIMITE_ANEXOS) return { erro: 'Anexos grandes demais (até 7 MB no total).' }
       }
-      return { pedido: { acao: 'enviar', para, assunto, texto: corpoTexto, responde_a: respondeA, ...(anexos.length ? { anexos } : {}) } }
+      return { pedido: {
+        acao: c.acao, ...listas, assunto, texto: corpoTexto, responde_a: respondeA, rascunho_uid: inteiro(c.rascunho_uid),
+        ...(anexos.length ? { anexos } : {}),
+      } }
     }
   }
   return { erro: 'Ação inválida.' }
@@ -132,8 +167,10 @@ export function cabecalhoCodificado(s: string): string {
 const quebrar76 = (s: string) => s.replace(/.{1,76}/g, '$&\r\n')
 
 export type Mensagem = {
-  de: string; nomeDe: string; para: string; assunto: string; texto: string
+  de: string; nomeDe: string; para: string | string[]; cc?: string[]; assunto: string; texto: string
   data: Date; messageId: string; respondeA?: string | null; anexos?: AnexoEnvio[]
+  /** só no rascunho guardado: Cco fica no cabeçalho para continuar depois (no envio nunca vai) */
+  ccoRascunho?: string[]
 }
 
 const DIAS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
@@ -149,7 +186,9 @@ export function montarMensagem(m: Mensagem): string {
   const nome = cabecalhoCodificado(m.nomeDe.replace(/["\r\n]/g, ''))
   const linhas = [
     `From: "${nome}" <${m.de}>`,
-    `To: <${m.para}>`,
+    ...([m.para].flat().length ? [`To: ${[m.para].flat().map((e) => `<${e}>`).join(', ')}`] : []),
+    ...(m.cc?.length ? [`Cc: ${m.cc.map((e) => `<${e}>`).join(', ')}`] : []),
+    ...(m.ccoRascunho?.length ? [`Bcc: ${m.ccoRascunho.map((e) => `<${e}>`).join(', ')}`] : []),
     `Subject: ${cabecalhoCodificado(m.assunto)}`,
     `Date: ${dataEmail(m.data)}`,
     `Message-ID: ${m.messageId}`,
