@@ -71,3 +71,26 @@ export async function registrarViagem(clienteId: string, ida: string, volta: str
 export async function removerViagem(id: string): Promise<number> {
   return ok<number>(await banco().rpc('remover_viagem', { p_viagem: id }))
 }
+
+// ---------------------------------------------------------------- mensal sem dia fixo (U63)
+export type Mensal = { id: string; inicio: string; ativo: boolean; vence: string | null }
+
+/** O registro de mensal do cliente (ligado ou desligado), com a próxima vez; registro null = nunca foi mensal. */
+export async function buscarMensal(clienteId: string): Promise<{ registro: Mensal | null }> {
+  const m = ok<{ id: string; inicio: string; ativo: boolean } | null>(
+    await banco().from('cliente_mensal').select('id, inicio, ativo').eq('cliente_id', clienteId).maybeSingle(),
+  )
+  if (!m) return { registro: null }
+  const vence = m.ativo ? ok<string | null>(await banco().rpc('mensal_vence', { p_mensal: m.id })) : null
+  return { registro: { ...m, vence } }
+}
+
+/** Passa a ser mensal sem dia fixo a partir de uma data (religa, se já foi). */
+export async function ligarMensal(clienteId: string, inicio: string): Promise<void> {
+  ok(await banco().from('cliente_mensal')
+    .upsert({ cliente_id: clienteId, inicio, ativo: true, pular_ate: null }, { onConflict: 'cliente_id' }))
+}
+
+export async function desligarMensal(id: string): Promise<void> {
+  ok(await banco().from('cliente_mensal').update({ ativo: false }).eq('id', id))
+}

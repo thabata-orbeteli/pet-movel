@@ -90,3 +90,45 @@ export async function encaixarFixo(pedido: { id: string; cliente_id: string }, e
     await banco().rpc('encaixar_pedido', { p_pedido: pedido.id, p_tipo: 'fixo', p_dados: dados, p_itens: itens }),
   )
 }
+
+// ---------------------------------------------------------------- mensais sem dia fixo (U63)
+
+type ClienteLocal = PedidoAberto['cliente']
+
+export type MensalNaVez = {
+  id: string
+  cliente_id: string
+  /** Último atendimento não cancelado (null = nenhum). */
+  ultimo: string | null
+  /** A vez dele: 1 mês depois do último atendimento. */
+  vence: string
+  atrasado: boolean
+  cliente: ClienteLocal
+}
+
+/** Mensais que vencem em até 7 dias ou já venceram, do mais atrasado para o mais novo. */
+export async function listarMensaisNaVez(): Promise<MensalNaVez[]> {
+  const vez = ok<Omit<MensalNaVez, 'cliente'>[]>(await banco().rpc('mensais_a_encaixar'))
+  if (vez.length === 0) return []
+  const clientes = ok(
+    await banco()
+      .from('cliente')
+      .select('id, nome, torre, apto, bairro, condominio!cliente_condominio_id_fkey(nome, bairro)')
+      .in('id', vez.map((v) => v.cliente_id)),
+  ) as unknown as (ClienteLocal & { id: string })[]
+  const porId = new Map(clientes.map((c) => [c.id, c]))
+  return vez.filter((v) => porId.has(v.cliente_id)).map((v) => ({ ...v, cliente: porId.get(v.cliente_id)! }))
+}
+
+/** "Pular este mês": sai da lista e volta no mês seguinte. Devolve a nova vez. */
+export async function pularMesMensal(id: string): Promise<string> {
+  return ok<string>(await banco().rpc('pular_mes_mensal', { p_mensal: id }))
+}
+
+/** Encaixa o mensal num dia (atendimento comum, origem "encaixe"). Devolve o id do atendimento. */
+export async function encaixarMensal(clienteId: string, e: EncaixeUmaVez): Promise<string> {
+  const { itens, ...dados } = e
+  return ok<string>(
+    await banco().rpc('criar_atendimento', { p_dados: { ...dados, cliente_id: clienteId, origem: 'encaixe' }, p_itens: itens }),
+  )
+}

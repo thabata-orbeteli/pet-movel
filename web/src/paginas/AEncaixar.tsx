@@ -4,7 +4,8 @@ import Botao from '../componentes/Botao'
 import { useCarregar } from '../componentes/Carregavel'
 import ListaBusca from '../componentes/ListaBusca'
 import {
-  cancelarPedido, criarPedido, encaixarFixo, encaixarUmaVez, listarPedidosAbertos, listarVans, type PedidoAberto,
+  cancelarPedido, criarPedido, encaixarFixo, encaixarMensal, encaixarUmaVez, listarMensaisNaVez, listarPedidosAbertos,
+  listarVans, pularMesMensal, type MensalNaVez, type PedidoAberto,
 } from '../dados/encaixe'
 import { listarClientesAtivos, listarPetsCliente, listarServicosAtivos } from '../dados/planejamento'
 import {
@@ -78,8 +79,10 @@ function NovoPedido({ onCriado }: { onCriado: () => void }) {
 
 // ---------------------------------------------------------------- encaixar
 
-function FormEncaixe({ pedido, onFeito, onFechar }: {
-  pedido: PedidoAberto
+function FormEncaixe({ pedido, mensal = false, onFeito, onFechar }: {
+  /** Pedido aberto, ou o mensal da vez (mensal = true: só uma vez, sem pedido). */
+  pedido: { id: string; cliente_id: string }
+  mensal?: boolean
   onFeito: (resultado: { tipo: TipoEncaixe; data: string }) => void
   onFechar: () => void
 }) {
@@ -144,7 +147,9 @@ function FormEncaixe({ pedido, onFeito, onFechar }: {
     setSalvando(true)
     setErro(null)
     try {
-      if (tipo === 'unica') {
+      if (mensal) {
+        await encaixarMensal(pedido.cliente_id, { data, van_id: van!, janela_inicio: inicio, janela_fim: fim, itens })
+      } else if (tipo === 'unica') {
         await encaixarUmaVez(pedido, { data, van_id: van!, janela_inicio: inicio, janela_fim: fim, itens })
       } else {
         await encaixarFixo(pedido, {
@@ -171,13 +176,15 @@ function FormEncaixe({ pedido, onFeito, onFechar }: {
   return (
     <form onSubmit={enviar} aria-label="Encaixar pedido" className="mt-3 border-t border-borda pt-3 flex flex-col gap-3">
       {(erro || vans.erro || servicos.erro) && <p role="alert" className="text-erro font-semibold">{erro ?? vans.erro ?? servicos.erro}</p>}
-      <ListaBusca
-        rotulo="Como encaixar"
-        opcoes={[{ valor: 'unica', rotulo: 'Só uma vez' }, { valor: 'fixo', rotulo: 'Fixo' }]}
-        valor={tipo}
-        onChange={(v) => { if (v) setTipo(v as typeof tipo) }}
-        obrigatorio
-      />
+      {!mensal && (
+        <ListaBusca
+          rotulo="Como encaixar"
+          opcoes={[{ valor: 'unica', rotulo: 'Só uma vez' }, { valor: 'fixo', rotulo: 'Fixo' }]}
+          valor={tipo}
+          onChange={(v) => { if (v) setTipo(v as typeof tipo) }}
+          obrigatorio
+        />
+      )}
 
       {tipo === 'fixo' && (
         <div className="grid sm:grid-cols-2 gap-3">
@@ -284,6 +291,71 @@ function FormEncaixe({ pedido, onFeito, onFechar }: {
   )
 }
 
+// ---------------------------------------------------------------- mensais sem dia fixo (U63)
+
+function Mensais({ onAviso, onErro }: {
+  onAviso: (a: { texto: string; dia?: string }) => void
+  onErro: (e: string | null) => void
+}) {
+  const mensais = useCarregar(listarMensaisNaVez)
+  const [aberto, setAberto] = useState<string | null>(null)
+  const lista = mensais.dados ?? []
+
+  async function pular(m: MensalNaVez) {
+    onErro(null)
+    try {
+      const volta = await pularMesMensal(m.id)
+      onAviso({ texto: `${m.cliente.nome} pulou este mês. Volta para a lista em ${formatarData(volta)}.` })
+      mensais.recarregar()
+    } catch (x) {
+      onErro((x as Error).message)
+    }
+  }
+
+  return (
+    <section aria-label="Mensais sem dia fixo" className="flex flex-col gap-3">
+      <h2 className="text-xl font-bold">Mensais sem dia fixo{mensais.dados ? ` · ${lista.length}` : ''}</h2>
+      <p className="text-sm text-suave -mt-2">
+        Clientes que fazem cerca de um banho por mês. Aparecem uma semana antes de completar um mês do último banho.
+      </p>
+      {mensais.erro && <p role="alert" className="text-erro font-semibold">{mensais.erro}</p>}
+      {mensais.carregando && <p className="text-suave">Carregando…</p>}
+      {mensais.dados && lista.length === 0 && <p className="text-suave">Nenhum mensal na vez.</p>}
+      {lista.map((m) => (
+        <article key={m.id} aria-label={`Mensal ${m.cliente.nome}`} className="bg-white rounded-xl border border-borda p-4">
+          <div className="flex flex-wrap justify-between gap-2 items-baseline">
+            <h3 className="font-semibold">{m.cliente.nome}</h3>
+            <span className={`text-sm font-semibold ${m.atrasado ? 'text-erro' : 'text-suave'}`}>
+              {m.atrasado ? `Atrasado desde ${formatarData(m.vence)}` : `Vez em ${formatarData(m.vence)}`}
+            </span>
+          </div>
+          <p className="text-sm text-suave">{localDoCliente(m.cliente)}</p>
+          <p className="text-sm text-suave">
+            {m.ultimo ? `Último atendimento em ${formatarData(m.ultimo)}` : 'Nenhum atendimento no sistema ainda'}
+          </p>
+          {aberto === m.id ? (
+            <FormEncaixe
+              pedido={{ id: m.id, cliente_id: m.cliente_id }}
+              mensal
+              onFeito={(r) => {
+                setAberto(null)
+                onAviso({ texto: `${m.cliente.nome} encaixado em ${formatarData(r.data)}.`, dia: r.data })
+                mensais.recarregar()
+              }}
+              onFechar={() => setAberto(null)}
+            />
+          ) : (
+            <div className="mt-2 flex gap-2">
+              <Botao className="flex-1" onClick={() => setAberto(m.id)}>Encaixar</Botao>
+              <Botao variante="secundario" onClick={() => pular(m)}>Pular este mês</Botao>
+            </div>
+          )}
+        </article>
+      ))}
+    </section>
+  )
+}
+
 // ---------------------------------------------------------------- página
 
 export default function AEncaixar() {
@@ -368,6 +440,8 @@ export default function AEncaixar() {
           </article>
         ))}
       </section>
+
+      <Mensais onAviso={setAviso} onErro={setErro} />
     </main>
   )
 }

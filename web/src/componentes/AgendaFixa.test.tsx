@@ -34,6 +34,9 @@ beforeEach(() => {
   a.mudarPosicao.mockResolvedValue('r3')
   a.trocarQuinzena.mockResolvedValue('r4')
   a.encerrarPosicao.mockResolvedValue()
+  a.buscarMensal.mockResolvedValue({ registro: null })
+  a.ligarMensal.mockResolvedValue()
+  a.desligarMensal.mockResolvedValue()
   e.listarVans.mockResolvedValue([{ id: 'v1', nome: 'Van 1' }, { id: 'v2', nome: 'Van 2' }])
   p.listarPetsCliente.mockResolvedValue([{ id: 'pet1', nome: 'Thor', porte: 'P' }])
   p.listarServicosAtivos.mockResolvedValue([{ id: 's1', nome: 'Banho' }, { id: 's2', nome: 'Tosa' }])
@@ -149,5 +152,26 @@ describe('Agenda fixa na ficha do cliente', () => {
     await u.click(within(form).getByRole('button', { name: 'Encerrar posição' }))
     await waitFor(() => expect(a.encerrarPosicao).toHaveBeenCalledWith('r1', somarDias(hoje, 3)))
     expect(await screen.findByRole('status')).toHaveTextContent('Posição encerrada')
+  })
+})
+
+describe('Agenda fixa · mensal sem dia fixo', () => {
+  it('passa o cliente a mensal a partir de uma data', async () => {
+    const u = userEvent.setup()
+    render(<AgendaFixa clienteId="c1" />)
+    await u.click(await screen.findByRole('button', { name: '+ Mensal sem dia fixo' }))
+    const form = screen.getByRole('form', { name: 'Passar a mensal sem dia fixo' })
+    fireEvent.change(within(form).getByLabelText('Entra na lista a partir de'), { target: { value: '2027-01-01' } })
+    await u.click(within(form).getByRole('button', { name: 'Passar a mensal' }))
+    await waitFor(() => expect(a.ligarMensal).toHaveBeenCalledWith('c1', '2027-01-01'))
+  })
+
+  it('mostra a próxima vez e deixa de ser mensal', async () => {
+    const u = userEvent.setup()
+    a.buscarMensal.mockResolvedValue({ registro: { id: 'm1', inicio: '2027-01-01', ativo: true, vence: '2027-01-01' } })
+    render(<AgendaFixa clienteId="c1" />)
+    expect(await screen.findByText(/próxima vez: 01\/01\/2027/)).toBeInTheDocument()
+    await u.click(screen.getByRole('button', { name: 'Deixar de ser mensal' }))
+    await waitFor(() => expect(a.desligarMensal).toHaveBeenCalledWith('m1'))
   })
 })

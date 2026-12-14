@@ -2,7 +2,9 @@ import { useEffect, useState, type FormEvent } from 'react'
 import Botao from './Botao'
 import { useCarregar } from './Carregavel'
 import ListaBusca from './ListaBusca'
-import { criarPosicao, encerrarPosicao, listarPosicoes, mudarPosicao, trocarQuinzena } from '../dados/agendaFixa'
+import {
+  buscarMensal, criarPosicao, desligarMensal, encerrarPosicao, ligarMensal, listarPosicoes, mudarPosicao, trocarQuinzena,
+} from '../dados/agendaFixa'
 import { listarVans } from '../dados/encaixe'
 import { listarPetsCliente, listarServicosAtivos } from '../dados/planejamento'
 import {
@@ -232,6 +234,78 @@ function FormData({ p, acao, onFeito, onFechar }: {
   )
 }
 
+// ---------------------------------------------------------------- mensal sem dia fixo (U63)
+
+function MensalSemDia({ clienteId }: { clienteId: string }) {
+  const hoje = hojeISO()
+  const mensal = useCarregar(() => buscarMensal(clienteId), clienteId)
+  const [abrindo, setAbrindo] = useState(false)
+  const [inicio, setInicio] = useState(hoje)
+  const [erro, setErro] = useState<string | null>(null)
+  const [salvando, setSalvando] = useState(false)
+  const m = mensal.dados?.registro ?? null
+
+  async function salvar(acao: () => Promise<void>) {
+    setSalvando(true)
+    setErro(null)
+    try {
+      await acao()
+      setAbrindo(false)
+      mensal.recarregar()
+    } catch (x) {
+      setErro((x as Error).message)
+    } finally {
+      setSalvando(false)
+    }
+  }
+
+  return (
+    <div aria-label="Mensal sem dia fixo" role="group" className="rounded-xl border border-borda p-3 bg-fundo flex flex-col gap-2">
+      <p className="font-semibold">Mensal sem dia fixo</p>
+      {(erro || mensal.erro) && <p role="alert" className="text-erro font-semibold">{erro ?? mensal.erro}</p>}
+      {mensal.carregando ? (
+        <p className="text-sm text-suave">Carregando…</p>
+      ) : m?.ativo ? (
+        <>
+          <p className="text-sm">
+            Faz cerca de um banho por mês, sem dia nem van. Entra na lista "A encaixar" uma semana antes de completar um
+            mês do último banho{m.vence ? ` (próxima vez: ${formatarData(m.vence)})` : ''}.
+          </p>
+          <Botao variante="secundario" className="self-start" disabled={salvando}
+            onClick={() => salvar(() => desligarMensal(m.id))}>
+            Deixar de ser mensal
+          </Botao>
+        </>
+      ) : abrindo ? (
+        <form noValidate aria-label="Passar a mensal sem dia fixo" className="flex flex-col gap-2"
+          onSubmit={(e: FormEvent) => {
+            e.preventDefault()
+            if (!inicio) return setErro('Escolha a data.')
+            void salvar(() => ligarMensal(clienteId, inicio))
+          }}>
+          <div className="flex flex-col gap-1 sm:max-w-xs">
+            <label htmlFor={`mensal-${clienteId}`} className="font-semibold">Entra na lista a partir de</label>
+            <input id={`mensal-${clienteId}`} type="date" className="campo" value={inicio} onChange={(e) => setInicio(e.target.value)} />
+          </div>
+          <p className="text-sm text-suave">Depois, volta para a lista um mês depois de cada banho.</p>
+          <div className="flex gap-2 justify-end">
+            <Botao variante="secundario" onClick={() => setAbrindo(false)}>Voltar</Botao>
+            <Botao type="submit" disabled={salvando}>{salvando ? 'Salvando…' : 'Passar a mensal'}</Botao>
+          </div>
+        </form>
+      ) : (
+        <>
+          <p className="text-sm text-suave">Para quem faz cerca de um banho por mês sem dia fixo: o Carlos encaixa pela lista "A encaixar".</p>
+          <Botao variante="secundario" className="self-start"
+            onClick={() => setAbrindo(true)}>
+            + Mensal sem dia fixo
+          </Botao>
+        </>
+      )}
+    </div>
+  )
+}
+
 // ---------------------------------------------------------------- seção
 
 type Aberto = { tipo: 'nova' } | { tipo: 'mudar' | 'quinzena' | 'encerrar'; id: string } | null
@@ -302,6 +376,8 @@ export default function AgendaFixa({ clienteId }: { clienteId: string }) {
       ) : (
         <Botao variante="secundario" className="self-start" onClick={() => abrir({ tipo: 'nova' })}>+ Nova posição</Botao>
       )}
+
+      <MensalSemDia clienteId={clienteId} />
 
       {encerradas.length > 0 && (
         <div>

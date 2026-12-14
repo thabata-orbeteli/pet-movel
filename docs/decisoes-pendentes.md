@@ -4,7 +4,7 @@ Cada decisão tomada sem você vem para cá. Nível **A** (estrutural ou bloquea
 
 Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. A próxima sessão aplica.
 
-Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-193.
+Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-194.
 
 ## Nível A
 
@@ -16,4 +16,12 @@ Escolhi: não. O e-mail é um botão a mais ao lado do WhatsApp; a fila e as pen
 Alternativa: aceitar só e-mail na fila e mandar a imagem como anexo.
 Se estiver errado: pequeno (filaDeEnvio/filaExtratos e o anexo na função).
 Arquivos: web/src/componentes/BotaoEmail.tsx, web/src/paginas/EnviarCobrancas.tsx, web/src/componentes/EnvioExtratos.tsx
+Situação: aguardando Thábata
+
+## D-194 · B · 2026-12-14 · Mensal sem dia fixo: quando entra e quando fica atrasado
+Dúvida: "cerca de um mês depois do último banho" é quando, exatamente, e quando o cliente conta como atrasado?
+Escolhi: a vez = um mês depois do último atendimento não cancelado (um encaixe já marcado no futuro também conta). Entra na lista 7 dias antes da vez, para o Carlos planejar a semana; depois da vez sem ação, "Atrasado desde …". "Pular este mês" = volta um mês depois da vez (ou de hoje, se já atrasado). Na importação dos roxos, a vez sai da data anotada na agenda + 1 mês, empurrada até 01/01/2027.
+Alternativa: entrar só no dia da vez (sem os 7 dias), ou contar só atendimento finalizado.
+Se estiver errado: pequeno (o número 7 e a regra ficam em mensais_a_encaixar/mensal_vence, migration 0179).
+Arquivos: supabase/migrations/20261214000179_cliente_mensal.sql, web/src/paginas/AEncaixar.tsx, web/src/componentes/AgendaFixa.tsx
 Situação: aguardando Thábata

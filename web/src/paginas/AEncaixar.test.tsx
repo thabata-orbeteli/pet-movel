@@ -25,6 +25,7 @@ beforeEach(() => {
   e.cancelarPedido.mockResolvedValue()
   e.encaixarUmaVez.mockResolvedValue('a1')
   e.encaixarFixo.mockResolvedValue('r1')
+  e.listarMensaisNaVez.mockResolvedValue([])
   p.listarClientesAtivos.mockResolvedValue([
     { id: 'c1', nome: 'Juliana', torre: null, apto: null, bairro: 'Centro', condominio: null },
   ])
@@ -123,4 +124,51 @@ describe('A encaixar', () => {
     await u.click(await screen.findByRole('button', { name: 'Cancelar pedido' }))
     await waitFor(() => expect(e.cancelarPedido).toHaveBeenCalledWith('pd1'))
   })
+
+describe('A encaixar · mensais sem dia fixo', () => {
+  const mensal: encaixe.MensalNaVez = {
+    id: 'm1', cliente_id: 'c2', ultimo: '2026-11-02', vence: '2026-12-02', atrasado: true,
+    cliente: { nome: 'Marta', torre: null, apto: null, bairro: 'Jardim', condominio: null },
+  }
+  beforeEach(() => {
+    e.listarPedidosAbertos.mockResolvedValue([])
+    e.listarMensaisNaVez.mockResolvedValue([mensal])
+    e.pularMesMensal.mockResolvedValue('2027-01-14')
+    e.encaixarMensal.mockResolvedValue('a2')
+  })
+
+  it('mostra o mensal atrasado com o último atendimento', async () => {
+    abrir()
+    const card = await screen.findByRole('article', { name: 'Mensal Marta' })
+    expect(within(card).getByText('Atrasado desde 02/12/2026')).toBeInTheDocument()
+    expect(within(card).getByText('Último atendimento em 02/11/2026')).toBeInTheDocument()
+  })
+
+  it('pula este mês', async () => {
+    const u = userEvent.setup()
+    abrir()
+    await u.click(await screen.findByRole('button', { name: 'Pular este mês' }))
+    await waitFor(() => expect(e.pularMesMensal).toHaveBeenCalledWith('m1'))
+    expect(await screen.findByText(/Marta pulou este mês. Volta para a lista em 14\/01\/2027/)).toBeInTheDocument()
+  })
+
+  it('encaixa só uma vez, sem perguntar se é fixo', async () => {
+    const u = userEvent.setup()
+    abrir()
+    const card = await screen.findByRole('article', { name: 'Mensal Marta' })
+    await u.click(within(card).getByRole('button', { name: 'Encaixar' }))
+    const form = await screen.findByRole('form', { name: 'Encaixar pedido' })
+    expect(within(form).queryByRole('combobox', { name: 'Como encaixar' })).not.toBeInTheDocument()
+    await waitFor(() => expect(within(form).getByRole('combobox', { name: 'Pet 1' })).toHaveValue('Paçoca (P)'))
+    await escolher('Van', 'Van 1')
+    await u.click(within(form).getByRole('button', { name: 'Encaixar' }))
+    await waitFor(() =>
+      expect(e.encaixarMensal).toHaveBeenCalledWith('c2', {
+        data: hojeISO(), van_id: 'v1', janela_inicio: null, janela_fim: null,
+        itens: [{ pet_id: 'pet1', servico_id: 's1' }],
+      }),
+    )
+    expect(e.encaixarUmaVez).not.toHaveBeenCalled()
+  })
+})
 })
