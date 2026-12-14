@@ -12,6 +12,8 @@ vi.mock('../dados/clientes', async (original) => ({
   buscarCliente: vi.fn(),
   listarEnderecosClientes: vi.fn(),
   listarBairrosAtendidos: vi.fn(),
+  buscarNfCliente: vi.fn(),
+  salvarNfCliente: vi.fn(),
 }))
 
 const m = vi.mocked(dados)
@@ -34,6 +36,8 @@ beforeEach(() => {
     { id: 'c2', nome: 'Villa Casas', cep: '09020000', rua: 'Rua B', numero: '10', bairro: 'Vila Assunção', cidade: 'Santo André', complexo: null, tipo: 'casas', completar_endereco: false },
   ])
   m.salvarCliente.mockResolvedValue('novo-id')
+  m.buscarNfCliente.mockResolvedValue(null)
+  m.salvarNfCliente.mockResolvedValue(undefined)
   m.listarBairrosAtendidos.mockResolvedValue([])
   m.listarEnderecosClientes.mockResolvedValue([{ id: 'outro', bairro: 'Jardim', cidade: 'Santo André', cep: '09010000' }])
   m.buscarCliente.mockReturnValue(new Promise(() => {})) // após salvar, a tela abre o cliente novo
@@ -166,5 +170,60 @@ describe('ClienteEditar', () => {
     await u.click(screen.getByRole('button', { name: 'Salvar cliente' }))
     expect(await screen.findByText('CEP incompleto (8 números).')).toBeInTheDocument()
     expect(m.salvarCliente).not.toHaveBeenCalled()
+  })
+  it('U60: emitir NF com CNPJ válido; CPF errado não salva; sem CPF mostra o aviso', async () => {
+    const u = userEvent.setup()
+    m.buscarCliente.mockResolvedValue({
+      cliente: {
+        id: 'x1', nome: 'Bruno', condominio_id: null, torre: null, apto: null, cep: '09010000', rua: 'Rua das Figueiras',
+        numero: '88', bairro: 'Centro', cidade: 'Santo André', restricao_horario: null, recado_equipe: null,
+        forma_cobranca: 'plano', cliente_desde: null, ativo: true,
+      },
+      contatos: [{
+        id: 'k1', chave: 'k1', nome: 'Bruno', whatsapp: '+5511955550188', quem_e: 'dono', paga: true, agenda: true,
+        leva_busca: true, principal_paga: true, principal_agenda: true, principal_leva_busca: true,
+      }],
+    })
+    abrir('/admin/clientes/x1')
+    await screen.findByRole('heading', { name: 'Bruno' })
+    expect(screen.queryByLabelText(/CPF ou CNPJ/)).not.toBeInTheDocument()
+    await u.click(screen.getByRole('combobox', { name: 'Emitir NF' }))
+    await u.click(await screen.findByRole('option', { name: 'Sim' }))
+    expect(screen.getByLabelText('Nome para a nota')).toHaveValue('Bruno')
+    expect(screen.getByText(/sem CPF/)).toBeInTheDocument()
+
+    const doc = screen.getByLabelText(/CPF ou CNPJ/)
+    await u.type(doc, '12345678900')
+    expect(doc).toHaveValue('123.456.789-00')
+    await u.click(screen.getByRole('button', { name: 'Salvar cliente' }))
+    expect(await screen.findByText(/CPF da nota inválido/)).toBeInTheDocument()
+    expect(m.salvarNfCliente).not.toHaveBeenCalled()
+
+    await u.clear(doc)
+    await u.type(doc, '11222333000181')
+    expect(doc).toHaveValue('11.222.333/0001-81')
+    await u.clear(screen.getByLabelText('Nome para a nota'))
+    await u.type(screen.getByLabelText('Nome para a nota'), 'Bruno Pet Ltda')
+    await u.click(screen.getByRole('button', { name: 'Salvar cliente' }))
+    await waitFor(() => expect(m.salvarNfCliente).toHaveBeenCalled())
+    expect(m.salvarNfCliente.mock.calls[0]).toEqual([
+      'novo-id', { emite_nf: true, nf_documento: '11.222.333/0001-81', nf_nome: 'Bruno Pet Ltda' }, false,
+    ])
+  })
+
+  it('U60: carrega o cadastro de NF já gravado', async () => {
+    m.buscarCliente.mockResolvedValue({
+      cliente: {
+        id: 'x1', nome: 'Bruno', condominio_id: null, torre: null, apto: null, cep: '09010000', rua: 'Rua A',
+        numero: '1', bairro: 'Centro', cidade: 'Santo André', restricao_horario: null, recado_equipe: null,
+        forma_cobranca: 'plano', cliente_desde: null, ativo: true,
+      },
+      contatos: [],
+    })
+    m.buscarNfCliente.mockResolvedValue({ emite_nf: true, nf_documento: '12345678909', nf_nome: 'Bruno' })
+    abrir('/admin/clientes/x1')
+    await screen.findByRole('heading', { name: 'Bruno' })
+    expect(screen.getByRole('combobox', { name: 'Emitir NF' })).toHaveValue('Sim')
+    expect(screen.getByLabelText(/CPF ou CNPJ/)).toHaveValue('123.456.789-09')
   })
 })

@@ -14,8 +14,10 @@ import PetForm from '../componentes/PetForm'
 import PrecosCliente from '../componentes/PrecosCliente'
 import ListaBusca from '../componentes/ListaBusca'
 import {
-  buscarCliente, listarBairrosAtendidos, listarCondominios, listarEnderecosClientes, salvarCliente, type Cliente,
+  buscarCliente, buscarNfCliente, listarBairrosAtendidos, listarCondominios, listarEnderecosClientes, salvarCliente,
+  salvarNfCliente, type Cliente,
 } from '../dados/clientes'
+import { erroDocumento, mascararDocumento, nfVazia, tipoDocumento, type NotaFiscalCliente } from '../lib/notaFiscal'
 import { agruparAreas, bairroNovo } from '../lib/areas'
 import { listarEspecies, listarPets, listarRacas, type PetCadastrado } from '../dados/pets'
 import { rotulosUnidade } from '../lib/condominio'
@@ -123,6 +125,9 @@ export default function ClienteEditar() {
   const [salvando, setSalvando] = useState(false)
   // Pendências com que o cliente existente chegou da migração (só vale para quem já está salvo)
   const [pendencias, setPendencias] = useState<Pendencias | undefined>(undefined)
+  // U60: nota fiscal (tabela à parte, só o admin); nfExiste = o cliente já tem a linha no banco
+  const [nf, setNf] = useState<NotaFiscalCliente>(nfVazia)
+  const [nfExiste, setNfExiste] = useState(false)
 
   const aplicar = (c: Cliente, lista: Contato[]) => {
     setCliente(c)
@@ -133,9 +138,11 @@ export default function ClienteEditar() {
 
   useEffect(() => {
     if (!id) return
-    buscarCliente(id).then(
-      ({ cliente, contatos }) => {
+    Promise.all([buscarCliente(id), buscarNfCliente(id)]).then(
+      ([{ cliente, contatos }, notaFiscal]) => {
         aplicar(cliente, contatos)
+        setNf(notaFiscal ? { ...notaFiscal, nf_documento: mascararDocumento(notaFiscal.nf_documento ?? '') } : nfVazia)
+        setNfExiste(!!notaFiscal)
         setCarregando(false)
       },
       (e: Error) => {
@@ -160,7 +167,8 @@ export default function ClienteEditar() {
 
   async function enviar(e: FormEvent) {
     e.preventDefault()
-    const encontrados = validarCliente(dadosTela, contatos, pendencias)
+    const erroNf = nf.emite_nf ? erroDocumento(nf.nf_documento) : null
+    const encontrados = [...validarCliente(dadosTela, contatos, pendencias), ...(erroNf ? [erroNf] : [])]
     setErros(encontrados)
     if (encontrados.length) return
     setSalvando(true)
@@ -173,6 +181,10 @@ export default function ClienteEditar() {
       // Cliente com pendência: contato em branco não vai; CEP vazio vai como nulo (já estava sem CEP)
       const contatosEnviados = pendencias?.contatos ? contatos.filter((c) => !contatoEmBranco(c)) : contatos
       const novoId = await salvarCliente({ ...dados, nome: dados.nome.trim(), cep: dados.cep || null }, contatosEnviados)
+      // Com "não", o CPF/CNPJ e o nome ficam guardados (voltam se marcar "sim" de novo)
+      // (um CPF/CNPJ inválido escondido pelo "não" não vai, para não travar o cadastro)
+      await salvarNfCliente(novoId, !nf.emite_nf && erroDocumento(nf.nf_documento) ? { ...nf, nf_documento: null } : nf, nfExiste)
+      if (nf.emite_nf || nfExiste) setNfExiste(true)
       navegar(`/admin/clientes/${novoId}`, { replace: true })
       if (id) {
         setErros([])
@@ -299,6 +311,41 @@ export default function ClienteEditar() {
             Demora para descer
             <span className="font-normal text-sm text-suave">(a van vê o aviso e o botão "Pode mandar descer" fica destacado)</span>
           </label>
+        </section>
+
+        <section className="bg-white rounded-2xl border border-borda p-4 flex flex-col gap-3" aria-labelledby="titulo-nf">
+          <h2 id="titulo-nf" className="text-xl font-bold">Nota fiscal</h2>
+          <ListaBusca
+            rotulo="Emitir NF"
+            opcoes={[{ valor: 'nao', rotulo: 'Não' }, { valor: 'sim', rotulo: 'Sim' }]}
+            valor={nf.emite_nf ? 'sim' : 'nao'}
+            onChange={(v) => {
+              if (!v) return
+              const emite = v === 'sim'
+              // o nome da nota vem do nome do cliente (PJ troca pela razão social)
+              setNf((x) => ({ ...x, emite_nf: emite, nf_nome: emite && !x.nf_nome ? cliente.nome.trim() || null : x.nf_nome }))
+            }}
+            obrigatorio
+          />
+          {nf.emite_nf && (
+            <>
+              <div className="grid sm:grid-cols-2 gap-3">
+                <label className="flex flex-col gap-1 font-semibold">
+                  <span>CPF ou CNPJ <span className="font-normal text-sm text-suave">(opcional)</span></span>
+                  <input className="campo" inputMode="numeric" value={nf.nf_documento ?? ''}
+                    placeholder="000.000.000-00"
+                    onChange={(e) => setNf((x) => ({ ...x, nf_documento: mascararDocumento(e.target.value) || null }))} />
+                </label>
+                <Texto rotulo="Nome para a nota" valor={nf.nf_nome}
+                  onChange={(v) => setNf((x) => ({ ...x, nf_nome: v }))}
+                  placeholder={tipoDocumento(nf.nf_documento) === 'PJ' ? 'Razão social' : 'Nome do cliente'} />
+              </div>
+              {!nf.nf_documento && (
+                <p className="text-sm text-suave">Sem CPF/CNPJ, o cliente aparece com o aviso “sem CPF” nas notas do mês.</p>
+              )}
+              <p className="text-sm text-suave">O endereço da nota é o do cadastro. A equipe da van não vê estes dados.</p>
+            </>
+          )}
         </section>
 
         <section className="bg-white rounded-2xl border border-borda p-4 flex flex-col gap-3">

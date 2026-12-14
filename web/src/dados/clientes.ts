@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase'
 import { mensagemErro } from '../lib/erros'
 import type { Contato, QuemE } from '../lib/contatos'
 import type { EnderecoCliente } from '../lib/areas'
+import { nfParaGravar, type NotaFiscalCliente } from '../lib/notaFiscal'
 
 function banco() {
   if (!supabase) throw new Error('O sistema ainda não está ligado ao banco.')
@@ -182,5 +183,22 @@ export async function cadastrarBairroAtendido(b: Omit<BairroAtendido, 'id'>) {
 
 export async function removerBairroAtendido(id: string) {
   const { error } = await banco().from('bairro_atendido').delete().eq('id', id)
+  if (error) throw new Error(mensagemErro(error))
+}
+
+// ---------------------------------------------------------------- nota fiscal do cliente (U60, só o admin)
+/** Cadastro de NF do cliente; null = sem linha (não emite). */
+export async function buscarNfCliente(clienteId: string): Promise<NotaFiscalCliente | null> {
+  const { data, error } = await banco()
+    .from('cliente_nf').select('emite_nf, nf_documento, nf_nome').eq('cliente_id', clienteId).maybeSingle()
+  if (error) throw new Error(mensagemErro(error))
+  return data as NotaFiscalCliente | null
+}
+
+/** Grava (upsert por cliente). Cliente que não emite e nunca teve linha não ganha linha vazia. */
+export async function salvarNfCliente(clienteId: string, nf: NotaFiscalCliente, jaTinha: boolean) {
+  const campos = nfParaGravar(nf)
+  if (!jaTinha && !campos.emite_nf && !campos.nf_documento && !campos.nf_nome) return
+  const { error } = await banco().from('cliente_nf').upsert({ cliente_id: clienteId, ...campos }, { onConflict: 'cliente_id' })
   if (error) throw new Error(mensagemErro(error))
 }
