@@ -1,0 +1,67 @@
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import * as dados from '../dados/planejamento'
+import { montarSemana, segundaDaSemana, type AtendimentoSemana } from '../lib/visaoSemana'
+import PlanejamentoSemana from './PlanejamentoSemana'
+
+vi.mock('../dados/planejamento')
+const m = vi.mocked(dados)
+
+const vans = [{ id: 'v1', nome: 'Van 1' }, { id: 'v2', nome: 'Van 2' }]
+const at = (id: string, data: string, van: string, pets: string[], situacao: AtendimentoSemana['situacao'] = 'agendado'): AtendimentoSemana => ({
+  id, data, van_id: van, situacao, cliente: { cidade: 'Santo André', condominio: null }, itens: pets.map((p) => ({ pet_id: p })),
+})
+
+function Dia() {
+  const l = useLocation()
+  return <p>Planejamento {l.search}</p>
+}
+
+beforeEach(() => {
+  vi.resetAllMocks()
+  m.carregarSemana.mockImplementation(async (segunda) =>
+    montarSemana(segunda, vans, [
+      at('a1', '2026-12-14', 'v1', ['p1', 'p2']),
+      at('a2', '2026-12-14', 'v1', ['p3', 'p3']),
+      at('a3', '2026-12-14', 'v1', ['p4'], 'cancelado'),
+      at('a4', '2026-12-15', 'v2', ['p5']),
+    ], [{ id: 'f1', data: '2026-12-17', nome: 'Confraternização', abrangencia: 'empresa', cidade: null, meio_expediente: false }]),
+  )
+})
+
+describe('segundaDaSemana', () => {
+  it('quarta e domingo', () => {
+    expect(segundaDaSemana('2026-12-16')).toBe('2026-12-14')
+    expect(segundaDaSemana('2026-12-14')).toBe('2026-12-14')
+    expect(segundaDaSemana('2026-12-13')).toBe('2026-12-14')
+  })
+})
+
+describe('Visão da semana (U58)', () => {
+  it('contagens por van e dia (cancelado não conta), total, feriado e toque abre o dia', async () => {
+    const u = userEvent.setup()
+    render(
+      <MemoryRouter initialEntries={['/admin/semana?dia=2026-12-16']}>
+        <Routes>
+          <Route path="/admin/semana" element={<PlanejamentoSemana />} />
+          <Route path="/admin" element={<Dia />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    expect(m.carregarSemana).toHaveBeenCalledWith('2026-12-14')
+    const van1 = (await screen.findByRole('rowheader', { name: 'Van 1' })).closest('tr')!
+    const celulas = within(van1).getAllByRole('cell')
+    expect(celulas).toHaveLength(6)
+    expect(celulas[0]).toHaveTextContent('2 clientes · 3 pets')
+    expect(celulas[1]).toHaveTextContent('0 clientes · 0 pets')
+    const total = screen.getByRole('rowheader', { name: 'Total' }).closest('tr')!
+    expect(within(total).getAllByRole('cell')[1]).toHaveTextContent('1 cliente · 1 pet')
+    expect(screen.getByText('Sem expediente: Confraternização.')).toBeInTheDocument()
+    expect(screen.getByText(/Semana . do ciclo/)).toBeInTheDocument()
+
+    await u.click(screen.getByRole('link', { name: /Abrir .*15 de dezembro/ }))
+    expect(await screen.findByText('Planejamento ?dia=2026-12-15')).toBeInTheDocument()
+  })
+})

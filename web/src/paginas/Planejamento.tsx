@@ -550,6 +550,9 @@ export default function Planejamento() {
           <label className="sr-only" htmlFor="escolher-dia">Escolher dia</label>
           <input id="escolher-dia" type="date" className="campo" value={data} onChange={(e) => e.target.value && irPara(e.target.value)} />
           {data !== hoje && <Botao variante="secundario" onClick={() => irPara(hoje)}>Hoje</Botao>}
+          <Link to={`/admin/semana?dia=${data}`} className="min-h-11 px-4 rounded-xl border-2 border-borda bg-white font-semibold no-underline inline-flex items-center">
+            Semana
+          </Link>
         </div>
         <div className="flex flex-wrap gap-2">
           <Link to="/admin/encaixar" className="min-h-11 px-4 rounded-xl border-2 border-laranja-forte bg-laranja-fundo text-laranja-escuro font-semibold no-underline inline-flex items-center gap-2">

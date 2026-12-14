@@ -1,6 +1,7 @@
 import { buscarTudo } from '../lib/paginar'
 import { supabase } from '../lib/supabase'
 import { mensagemErro } from '../lib/erros'
+import { diasDaSemana, montarSemana, type AtendimentoSemana, type FeriadoSemana, type Semana } from '../lib/visaoSemana'
 import type {
   AtendimentoDia, DisponibilidadeDia, EscalaDia, FeriadoDia, Frequencia, Papel, PrestadorDia, Van,
 } from '../lib/planejamento'
@@ -65,6 +66,27 @@ export async function carregarDia(data: string): Promise<Dia> {
     pedidosAbertos: pedidos.count ?? 0,
     minutosAlerta: (ok(empresa) as { minutos_espera_alerta: number } | null)?.minutos_espera_alerta ?? 10,
   }
+}
+
+/** U58: visão da semana (segunda a sábado): vans ativas, atendimentos e feriados numa ida só ao banco. */
+export async function carregarSemana(segunda: string): Promise<Semana> {
+  const b = banco()
+  const sabado = diasDaSemana(segunda)[5]
+  const [vans, atendimentos, feriados] = await Promise.all([
+    b.from('van').select('id, nome').eq('ativa', true).order('nome'),
+    buscarTudo((de, ate) =>
+      b.from('atendimento')
+        .select('id, data, van_id, situacao, cliente!atendimento_cliente_id_fkey(cidade, condominio!cliente_condominio_id_fkey(id, nome, bairro, cidade, tipo)), itens:atendimento_item!atendimento_item_atendimento_id_fkey(pet_id)')
+        .gte('data', segunda).lte('data', sabado).order('id').range(de, ate),
+    ),
+    b.from('feriado').select('id, data, nome, abrangencia, cidade, meio_expediente').gte('data', segunda).lte('data', sabado),
+  ])
+  return montarSemana(
+    segunda,
+    ok<Van[]>(vans),
+    ok(atendimentos) as unknown as AtendimentoSemana[],
+    ok<FeriadoSemana[]>(feriados),
+  )
 }
 
 /** Cria os dias que faltam das próximas 8 semanas (as posições-padrão viram atendimentos). */

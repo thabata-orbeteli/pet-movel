@@ -152,7 +152,7 @@ export function descreverCliente(c: ClienteDia): string {
 }
 
 /** Cidade da parada: a do condomínio, ou a do cliente (casa). */
-export function cidadeDoAtendimento(a: Pick<AtendimentoDia, 'cliente'>): string | null {
+export function cidadeDoAtendimento(a: { cliente: Pick<ClienteDia, 'cidade' | 'condominio'> }): string | null {
   return a.cliente.condominio?.cidade ?? a.cliente.cidade ?? null
 }
 
@@ -336,6 +336,42 @@ type EntradaAvisos = {
 const ABRANGENCIA: Record<Exclude<Abrangencia, 'empresa'>, string> = { nacional: 'nacional', estadual: 'estadual', municipal: 'municipal' }
 
 /**
+ * Avisos de feriado do dia (U58: também na visão da semana). Empresa: "Sem/Meio expediente"; nacional e estadual
+ * sempre; municipal só quando há parada não cancelada na cidade.
+ */
+export function avisosFeriado(
+  feriados: FeriadoDia[],
+  atendimentos: (Pick<AtendimentoDia, 'van_id' | 'situacao'> & { cliente: Pick<ClienteDia, 'cidade' | 'condominio'> })[],
+  vans: Van[],
+): Aviso[] {
+  const avisos: Aviso[] = []
+  const ativos = atendimentos.filter((a) => a.situacao !== 'cancelado')
+  for (const f of feriados) {
+    if (f.abrangencia === 'empresa') {
+      const tipo = f.meio_expediente ? 'Meio expediente' : 'Sem expediente'
+      avisos.push({ chave: `feriado-${f.id}`, tipo: 'feriado', texto: `${tipo}: ${f.nome}.` })
+      continue
+    }
+    if (f.abrangencia !== 'municipal') {
+      avisos.push({ chave: `feriado-${f.id}`, tipo: 'feriado', texto: `Feriado ${ABRANGENCIA[f.abrangencia]}: ${f.nome}.` })
+      continue
+    }
+    const cidade = normalizar(f.cidade ?? '')
+    const comParada = [...new Set(ativos.filter((a) => normalizar(cidadeDoAtendimento(a) ?? '') === cidade).map((a) => a.van_id))]
+    if (cidade && comParada.length) {
+      const quais = vans.filter((v) => comParada.includes(v.id)).map((v) => v.nome).join(', ')
+      avisos.push({
+        chave: `feriado-${f.id}`,
+        tipo: 'feriado',
+        texto: `Feriado em ${f.cidade}: ${f.nome}. Tem parada lá (${quais}).`,
+      })
+    }
+  }
+
+  return avisos
+}
+
+/**
  * Avisos da faixa do topo:
  * - feriado nacional ou estadual: sempre;
  * - feriado municipal: só se alguma van tem parada (não cancelada) naquela cidade (sem acento/maiúsculas);
@@ -347,27 +383,7 @@ export function avisosDoDia(e: EntradaAvisos): Aviso[] {
   const ativos = e.atendimentos.filter((a) => a.situacao !== 'cancelado')
   const nomeVan = (id: string) => e.vans.find((v) => v.id === id)?.nome ?? 'Van'
 
-  for (const f of e.feriados) {
-    if (f.abrangencia === 'empresa') {
-      const tipo = f.meio_expediente ? 'Meio expediente' : 'Sem expediente'
-      avisos.push({ chave: `feriado-${f.id}`, tipo: 'feriado', texto: `${tipo}: ${f.nome}.` })
-      continue
-    }
-    if (f.abrangencia !== 'municipal') {
-      avisos.push({ chave: `feriado-${f.id}`, tipo: 'feriado', texto: `Feriado ${ABRANGENCIA[f.abrangencia]}: ${f.nome}.` })
-      continue
-    }
-    const cidade = normalizar(f.cidade ?? '')
-    const vans = [...new Set(ativos.filter((a) => normalizar(cidadeDoAtendimento(a) ?? '') === cidade).map((a) => a.van_id))]
-    if (cidade && vans.length) {
-      const quais = e.vans.filter((v) => vans.includes(v.id)).map((v) => v.nome).join(', ')
-      avisos.push({
-        chave: `feriado-${f.id}`,
-        tipo: 'feriado',
-        texto: `Feriado em ${f.cidade}: ${f.nome}. Tem parada lá (${quais}).`,
-      })
-    }
-  }
+  avisos.push(...avisosFeriado(e.feriados, ativos, e.vans))
 
   for (const s of e.escala) {
     const d = e.disponibilidade.find((x) => x.prestador_id === s.prestador_id)

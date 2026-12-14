@@ -4,7 +4,7 @@ Cada decisão tomada sem você vem para cá. Nível **A** (estrutural ou bloquea
 
 Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. A próxima sessão aplica.
 
-Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-188.
+Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-189.
 
 ## Nível A
 
@@ -41,6 +41,14 @@ Arquivos: supabase/migrations/20261209000121_contas_a_pagar.sql
 Situação: aprovada (Thábata 09/12: ainda não há despesa real lançada, então não muda nada)
 
 ## Nível B
+
+## D-189 · B · 2026-12-13 · U58 Visão da semana no Planejamento
+Dúvida: rota própria ou alternância na mesma tela; que semana abre num domingo; como contar pets.
+Escolhi: rota nova `/admin/semana?dia=…` (botão "Semana" no Planejamento, "Ver o dia" para voltar); num domingo abre a semana seguinte (a grade é de segunda a sábado); pets contados por atendimento (o mesmo pet em dois atendimentos conta duas vezes). Feriado municipal só aparece quando há parada na cidade, como no aviso do dia. Toque no nome do dia ou em qualquer célula abre o dia.
+Alternativa: alternância Dia/Semana na mesma tela; domingo abrir a semana anterior.
+Se estiver errado: baixo (só a tela, web/src/paginas/PlanejamentoSemana.tsx e web/src/lib/visaoSemana.ts).
+Arquivos: web/src/paginas/PlanejamentoSemana.tsx, web/src/lib/visaoSemana.ts, web/src/dados/planejamento.ts
+Situação: aguardando Thábata
 
 ## D-188 · B · 2026-12-13 · U59 Preços próprios com várias datas
 Dúvida: como guardar o valor de antes da primeira data, e qual valor serve de base para um reajuste quando já há outro marcado.

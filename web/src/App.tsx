@@ -21,6 +21,7 @@ import Clientes from './paginas/Clientes'
 import Condominios from './paginas/Condominios'
 import Lembretes from './paginas/Lembretes'
 import Planejamento from './paginas/Planejamento'
+import PlanejamentoSemana from './paginas/PlanejamentoSemana'
 import Precos from './paginas/Precos'
 import PrestadorEditar from './paginas/PrestadorEditar'
 import PagamentoSemanal from './paginas/PagamentoSemanal'
@@ -45,6 +46,7 @@ export function Rotas() {
       <Route element={<Protegida perfil="admin" />}>
         <Route element={<LayoutAdmin />}>
           <Route path="/admin" element={<Planejamento />} />
+          <Route path="/admin/semana" element={<PlanejamentoSemana />} />
           <Route path="/admin/encaixar" element={<AEncaixar />} />
           <Route path="/admin/caixas" element={<CaixasDoDia />} />
           <Route path="/admin/pedidos" element={<PedidosEquipe />} />
