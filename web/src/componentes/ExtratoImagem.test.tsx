@@ -28,6 +28,7 @@ const comissoes = [
 beforeEach(() => {
   vi.resetAllMocks()
   s.carregarWhatsApps.mockResolvedValue({ j: '5511933334444' })
+  s.carregarEmailsPrestadores.mockResolvedValue({})
   p.carregarSemanaPonto.mockResolvedValue({
     pessoas: [{ id: 'j', nome: 'José Bispo' }], pendentes: [],
     dias: { j: [{ data: '2026-11-02', entrada: '2026-11-02T11:00:00Z', saida_almoco: null, volta_almoco: null, saida: '2026-11-02T19:45:00Z', corrigido_em: null, corrigido_por: null, motivo_correcao: null }] },

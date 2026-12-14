@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router'
 import Botao from '../componentes/Botao'
 import CampoDinheiro from '../componentes/CampoDinheiro'
 import CampoWhatsApp from '../componentes/CampoWhatsApp'
+import { emailValido } from '../lib/email'
 import { useCarregar } from '../componentes/Carregavel'
 import ListaBusca from '../componentes/ListaBusca'
 import { listarTiposComissao } from '../dados/precos'
@@ -349,6 +350,7 @@ export default function PrestadorEditar() {
     const encontrados = validarPrestador({
       nome: p.nome, funcao: p.funcao, forma_pagamento: p.forma_pagamento, whatsapp: p.whatsapp ?? '', cnpj: p.cnpj,
     })
+    if (p.email && !emailValido(p.email)) encontrados.push('E-mail inválido.')
     setErros(encontrados)
     if (encontrados.length) return
     setSalvando(true)
@@ -398,6 +400,11 @@ export default function PrestadorEditar() {
           />
           <CampoWhatsApp valor={p.whatsapp} onChange={muda('whatsapp')} />
           <label className="flex flex-col gap-1 font-semibold">
+            E-mail (opcional)
+            <input className="campo" type="email" inputMode="email" autoComplete="off" value={p.email ?? ''}
+              onChange={(e) => muda('email')(e.target.value.trim() || null)} />
+          </label>
+          <label className="flex flex-col gap-1 font-semibold">
             Chave Pix
             <input className="campo" value={p.chave_pix ?? ''} onChange={(e) => muda('chave_pix')(e.target.value || null)} />
           </label>
@@ -412,7 +419,7 @@ export default function PrestadorEditar() {
             <textarea className="campo py-2" rows={2} value={p.observacoes ?? ''}
               onChange={(e) => muda('observacoes')(e.target.value || null)} />
           </label>
-          <p className="text-sm text-suave">WhatsApp, chave Pix, CNPJ e observações só o administrador vê.</p>
+          <p className="text-sm text-suave">WhatsApp, e-mail, chave Pix, CNPJ e observações só o administrador vê.</p>
           <label className="flex items-center gap-2 min-h-11">
             <input type="checkbox" className="size-5" checked={p.ativo} onChange={(e) => muda('ativo')(e.target.checked)} />
             Prestador ativo

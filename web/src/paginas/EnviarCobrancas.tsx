@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import Botao from '../componentes/Botao'
+import BotaoEmail from '../componentes/BotaoEmail'
 import { carregarCobranca, marcarEnviada, type DadosCobranca, type FaturaCobranca } from '../dados/cobranca'
 import { filaDeEnvio, linkWhatsApp, primeiroNome, textoCobranca } from '../lib/cobranca'
 import { linkDaFatura } from '../lib/fatura'
+import { nomeEmpresa } from '../lib/empresa'
 import { inicioMes, rotuloMes, somarMeses } from '../lib/fechamento'
 import { hojeSP } from '../lib/van'
 
@@ -74,7 +76,7 @@ export default function EnviarCobrancas() {
         <section aria-label="Cobrança" className="rounded-2xl border border-borda bg-white p-4 flex flex-col gap-3">
           <div>
             <p className="font-bold text-lg">{atual.cliente}{atual.reenviar ? ' · reenviar (mudou depois de enviada)' : ''}</p>
-            <p className="text-sm text-suave">Para {atual.pagador.nome} · {telefone(atual.pagador.whatsapp)}</p>
+            <p className="text-sm text-suave">Para {atual.pagador.nome} · {telefone(atual.pagador.whatsapp)}{atual.pagador.email ? ` · ${atual.pagador.email}` : ''}</p>
           </div>
           <label className="flex flex-col gap-1">
             <span className="text-sm font-semibold">Texto (dá para mudar antes de abrir)</span>
@@ -83,6 +85,8 @@ export default function EnviarCobrancas() {
           <a className="botao-principal text-center" href={linkWhatsApp(atual.pagador.whatsapp, texto)} target="_blank" rel="noopener noreferrer">
             Abrir no WhatsApp
           </a>
+          <BotaoEmail key={atual.id} para={atual.pagador.email} assunto={`Cobrança de ${rotuloMes(atual.mes)} · ${nomeEmpresa()}`}
+            texto={texto} aoEnviar={enviei} />
           <div className="flex gap-2">
             <Botao className="flex-1" disabled={ocupado} onClick={() => void enviei()}>Enviei · próxima</Botao>
             <Botao variante="secundario" onClick={() => setVistos((v) => [...v, atual.id])}>Pular esta</Botao>

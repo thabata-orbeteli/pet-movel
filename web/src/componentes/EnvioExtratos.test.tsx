@@ -3,11 +3,14 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as dados from '../dados/semana'
+import * as email from '../dados/email'
 import { linhaExtrato } from '../test/semana'
 import EnvioExtratos from './EnvioExtratos'
 
 vi.mock('../dados/semana')
+vi.mock('../dados/email')
 const d = vi.mocked(dados)
+const em = vi.mocked(email)
 
 const pessoas = [
   linhaExtrato({ prestador_id: 'a', nome: 'Angélica', diarias: 1, valor_diarias: 150, total: 150 }),
@@ -18,6 +21,7 @@ const pessoas = [
 beforeEach(() => {
   vi.resetAllMocks()
   d.carregarWhatsApps.mockResolvedValue({ a: '5511911112222', b: null, j: '5511933334444' })
+  d.carregarEmailsPrestadores.mockResolvedValue({})
 })
 
 describe('Enviar extrato da semana a cada um (T61)', () => {
@@ -47,5 +51,21 @@ describe('Enviar extrato da semana a cada um (T61)', () => {
 
     await u.click(s.getByRole('button', { name: 'Pular' }))
     expect(s.getByRole('status')).toHaveTextContent('Pronto: todos os extratos desta lista foram vistos.')
+  })
+
+  it('com e-mail no cadastro, envia o mesmo texto pelo e-mail da empresa e passa para o próximo', async () => {
+    d.carregarEmailsPrestadores.mockResolvedValue({ a: 'angelica@exemplo.com' })
+    em.enviarEmail.mockResolvedValue({ ok: true, copia_enviados: true })
+    const u = userEvent.setup()
+    render(<MemoryRouter><EnvioExtratos pessoas={pessoas} de="2026-11-29" ate="2026-12-05" aoFechar={() => {}} /></MemoryRouter>)
+    const s = within(screen.getByRole('region', { name: 'Enviar extratos' }))
+    await u.click(await s.findByRole('button', { name: 'Enviar por e-mail (angelica@exemplo.com)' }))
+    expect(em.enviarEmail).toHaveBeenCalledWith(expect.objectContaining({
+      para: 'angelica@exemplo.com', assunto: expect.stringContaining('Extrato da semana 29/11 a 05/12'),
+      texto: expect.stringContaining('Olá, Angélica!'),
+    }))
+    expect(await s.findByText('2 de 2')).toBeInTheDocument()
+    // José não tem e-mail: só o WhatsApp
+    expect(s.queryByRole('button', { name: /Enviar por e-mail/ })).toBeNull()
   })
 })

@@ -115,7 +115,7 @@ export async function buscarCliente(id: string): Promise<{ cliente: Cliente; con
     .select(
       `id, nome, condominio_id, torre, apto, cep, rua, numero, bairro, cidade, empresa_nome, restricao_horario,
        recado_equipe, demora_descer, forma_cobranca, cliente_desde, ativo, completar_endereco,
-       contato!contato_cliente_id_fkey(id, nome, whatsapp, quem_e, paga, agenda, leva_busca, principal_paga, principal_agenda, principal_leva_busca, created_at)`,
+       contato!contato_cliente_id_fkey(id, nome, whatsapp, email, quem_e, paga, agenda, leva_busca, principal_paga, principal_agenda, principal_leva_busca, created_at)`,
     )
     .eq('id', id)
     .single()

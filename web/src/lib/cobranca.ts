@@ -68,7 +68,7 @@ export type FaturaParaEnvio = {
   semPreco: number
   enviada: boolean
   reenviar: boolean
-  pagador: { nome: string; whatsapp: string } | null
+  pagador: { nome: string; whatsapp: string; email?: string | null } | null
 }
 /** `link`: onde resolver (ficha do cliente ou a fatura) */
 export type Pendencia = { fatura: FaturaParaEnvio; motivo: string; link: string }

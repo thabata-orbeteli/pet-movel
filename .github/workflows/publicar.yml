@@ -53,4 +53,4 @@ jobs:
         run: npx supabase db push --remote --password "$SUPABASE_DB_PASSWORD" --skip-vault --yes
       - name: Publicar Edge Functions
         if: steps.segredos.outputs.ok == 'true'
-        run: npx supabase functions deploy acessos --use-api --yes
+        run: npx supabase functions deploy acessos email --use-api --yes

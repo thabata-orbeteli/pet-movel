@@ -48,6 +48,17 @@ No repositório, **Settings → Secrets and variables → Actions → New reposi
 
 Depois, em **Actions → Publicar banco → Run workflow**, rode uma vez. Ele cria todas as tabelas e publica a função `acessos`. (Sem os segredos, o workflow só avisa e não faz nada.)
 
+## 2b. E-mail da empresa no app (falecom, Locaweb)
+
+No painel do Supabase, **Edge Functions → Secrets → Add new secret**, crie:
+
+| Nome | Valor |
+| --- | --- |
+| `EMAIL_USUARIO` | `falecom@studiopetmovel.com` |
+| `EMAIL_SENHA` | a senha desse e-mail na Locaweb |
+
+A senha fica só no Supabase (nunca no GitHub nem no código). Depois, no app, **Cadastros → Empresa → Testar envio de e-mail pelo app**. Se trocar a senha na Locaweb, troque aqui também.
+
 ## 3. Dados iniciais (uma vez só)
 
 No painel do Supabase, **SQL Editor → New query**: cole o conteúdo de `supabase/seed.sql` e clique **Run**. Isso cria a empresa, as 3 vans, serviços, comissões, raças, prestadores e categorias. Não rode de novo (daria erro de duplicado).

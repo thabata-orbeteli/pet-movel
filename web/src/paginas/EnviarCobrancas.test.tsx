@@ -3,9 +3,11 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as dados from '../dados/cobranca'
+import * as email from '../dados/email'
 import EnviarCobrancas from './EnviarCobrancas'
 
 vi.mock('../dados/cobranca')
+vi.mock('../dados/email')
 vi.mock('../lib/van', async (o) => ({ ...(await o<typeof import('../lib/van')>()), hojeSP: () => '2026-12-03' }))
 const d = vi.mocked(dados)
 
@@ -87,5 +89,22 @@ describe('Enviar cobranças', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Enviei · próxima' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Fatura bloqueada')
     expect(screen.getByText('1 de 2 · novembro')).toBeInTheDocument()
+  })
+
+  it('com e-mail no pagador, "Enviar por e-mail" manda o texto pelo falecom e marca enviada', async () => {
+    const b = base()
+    b.faturas[4] = fat({ ...b.faturas[4], pagador: { nome: 'Paula Souza', whatsapp: '+5511988881234', email: 'paula@exemplo.com' } })
+    d.carregarCobranca.mockResolvedValue(b)
+    d.marcarEnviada.mockResolvedValue()
+    vi.mocked(email).enviarEmail.mockResolvedValue({ ok: true, copia_enviados: true })
+    const u = userEvent.setup()
+    abrir()
+    await u.click(await screen.findByRole('button', { name: 'Enviar por e-mail (paula@exemplo.com)' }))
+    expect(email.enviarEmail).toHaveBeenCalledWith(expect.objectContaining({
+      para: 'paula@exemplo.com', assunto: expect.stringContaining('Cobrança de novembro de 2026'), texto: expect.stringContaining('Olá, Paula!'),
+    }))
+    await waitFor(() => expect(d.marcarEnviada).toHaveBeenCalledWith('f5', 340, 20))
+    expect(await screen.findByText('2 de 2 · novembro')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Enviar por e-mail/ })).toBeNull()
   })
 })

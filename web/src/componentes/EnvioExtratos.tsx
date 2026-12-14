@@ -1,12 +1,15 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { carregarSemanaPonto } from '../dados/pontoAdmin'
-import { carregarWhatsApps } from '../dados/semana'
+import { carregarEmailsPrestadores, carregarWhatsApps } from '../dados/semana'
 import { linkWhatsApp } from '../lib/cobranca'
 import { filaExtratos, textoExtrato } from '../lib/extrato'
 import type { ComissaoExtrato, PontoExtrato } from '../lib/extratoImagem'
 import type { LinhaSemana } from '../lib/semana'
+import { nomeEmpresa } from '../lib/empresa'
+import { dataCurta } from '../lib/lembretes'
 import Botao from './Botao'
+import BotaoEmail from './BotaoEmail'
 import ExtratoImagem from './ExtratoImagem'
 
 /**
@@ -26,8 +29,10 @@ export default function EnvioExtratos({ pessoas, comissoes = [], de, ate, aoFech
   const [ponto, setPonto] = useState<Record<string, PontoExtrato[]>>({})
   const temHora = pessoas.some((p) => p.forma_pagamento === 'hora')
 
+  const [emails, setEmails] = useState<Record<string, string | null>>({})
   useEffect(() => {
     carregarWhatsApps().then(setWhatsapps, (e: Error) => setErro(e.message))
+    carregarEmailsPrestadores().then(setEmails, () => { /* sem e-mail, fica só o WhatsApp */ })
   }, [])
   useEffect(() => {
     if (!temHora) return
@@ -71,6 +76,9 @@ export default function EnvioExtratos({ pessoas, comissoes = [], de, ate, aoFech
             href={linkWhatsApp(atual.whatsapp, texto)} target="_blank" rel="noopener noreferrer">
             Abrir no WhatsApp
           </a>
+          <BotaoEmail key={atual.prestador_id} para={emails[atual.prestador_id]} texto={texto}
+            assunto={`Extrato da semana ${dataCurta(de)} a ${dataCurta(ate)} · ${nomeEmpresa()}`}
+            aoEnviar={() => setVistos((v) => [...v, atual.prestador_id])} />
           </>)}
           <div className="flex gap-2">
             <Botao className="flex-1" onClick={() => setVistos((v) => [...v, atual.prestador_id])}>Enviei · próximo</Botao>

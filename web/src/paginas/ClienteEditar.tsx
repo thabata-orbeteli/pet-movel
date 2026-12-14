@@ -362,6 +362,11 @@ export default function ClienteEditar() {
               <div className="grid sm:grid-cols-2 gap-3">
                 <Texto rotulo="Nome" valor={c.nome} onChange={(v) => mudaContato(c.chave, { nome: v ?? '' })} />
                 <CampoWhatsApp key={`${c.chave}-wa`} valor={c.whatsapp} onChange={(w) => mudaContato(c.chave, { whatsapp: w })} />
+                <label className="flex flex-col gap-1 font-semibold">
+                  E-mail (opcional)
+                  <input className="campo" type="email" inputMode="email" autoComplete="off" value={c.email ?? ''}
+                    onChange={(e) => mudaContato(c.chave, { email: e.target.value.trim() || null })} />
+                </label>
               </div>
               <ListaBusca
                 rotulo="Quem é"

@@ -1,3 +1,4 @@
+import { emailValido } from './email'
 import { whatsappParaBanco } from './formatos'
 
 export type QuemE = 'dono' | 'familiar' | 'funcionaria' | 'portaria' | 'outro'
@@ -22,6 +23,8 @@ export type Contato = {
   chave: string // identificador na tela (id do banco ou temporário)
   nome: string
   whatsapp: string | null // +55DDDnúmero
+  /** opcional, para "Enviar por e-mail" */
+  email?: string | null
   quem_e: QuemE | null
   paga: boolean
   agenda: boolean
@@ -109,6 +112,7 @@ export function validarCliente(cliente: DadosCliente, contatos: Contato[], pend?
     const quem = c.nome.trim() || `Contato ${i + 1}`
     if (!c.nome.trim()) erros.push(`Contato ${i + 1}: informe o nome.`)
     if (!c.whatsapp || !whatsappParaBanco(c.whatsapp)) erros.push(`${quem}: WhatsApp incompleto.`)
+    if (c.email && !emailValido(c.email)) erros.push(`${quem}: e-mail inválido.`)
     if (!c.paga && !c.agenda && !c.leva_busca) erros.push(`${quem}: marque pelo menos um papel.`)
   })
   if (!pend?.contatos) {

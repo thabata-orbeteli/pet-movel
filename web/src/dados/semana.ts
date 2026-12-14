@@ -129,6 +129,12 @@ export async function desmarcarPago(prestador: string, semana: string, motivo: s
 }
 
 /** WhatsApp de cada prestador (para o extrato da semana). Só o admin lê. */
+/** E-mail de cada prestador (opcional), para "Enviar por e-mail". */
+export async function carregarEmailsPrestadores(): Promise<Record<string, string | null>> {
+  const linhas = ok(await banco().from('prestador').select('id, email')) as { id: string; email: string | null }[]
+  return Object.fromEntries(linhas.map((l) => [l.id, l.email]))
+}
+
 export async function carregarWhatsApps(): Promise<Record<string, string | null>> {
   const linhas = ok(await banco().from('prestador').select('id, whatsapp')) as { id: string; whatsapp: string | null }[]
   return Object.fromEntries(linhas.map((l) => [l.id, l.whatsapp]))

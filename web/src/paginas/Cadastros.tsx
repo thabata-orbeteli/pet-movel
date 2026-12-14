@@ -4,6 +4,7 @@ import Botao from '../componentes/Botao'
 import CampoDinheiro from '../componentes/CampoDinheiro'
 import { useCarregar } from '../componentes/Carregavel'
 import ListaBusca from '../componentes/ListaBusca'
+import TestarEmail from '../componentes/TestarEmail'
 import MultasVan from '../componentes/MultasVan'
 import { SecaoContasFixas, SecaoFornecedores } from '../componentes/CadastrosContas'
 import { SecaoRotina } from '../componentes/CadastrosRotina'
@@ -518,6 +519,7 @@ function SecaoEmpresa() {
         {campo('chave_pix', 'Chave Pix (vai na cobrança e na página da fatura)')}
         {campo('whatsapp', 'WhatsApp da empresa', { inputMode: 'tel' })}
         {campo('email', 'E-mail', { inputMode: 'email' })}
+        <TestarEmail />
         {campo('site', 'Site', { inputMode: 'url' })}
         <label className="flex flex-col gap-1">
           <span className="font-semibold">Texto do lembrete de amanhã</span>
