@@ -50,22 +50,6 @@ Se estiver errado: baixo (web/src/lib/empresa.ts).
 Arquivos: web/src/lib/empresa.ts, web/src/auth/sessao.tsx, web/vite.config.ts, web/index.html, web/src/lib/login.ts, supabase/functions/_shared/login.ts, web/src/lib/cobranca.ts, extrato.ts, extratoImagem.ts, lembretes.ts
 Situação: aguardando Thábata
 
-## D-180 · B · 2026-12-13 · U51 Meio expediente e folga da empresa
-Dúvida: coluna de fração ou tipo novo? E a meta do dia de meio expediente, a projeção e os "dias perdidos" dos indicadores?
-Escolhi: abrangência nova "Dia da empresa" no cadastro de feriados, com "Expediente: Sem expediente / Meio expediente" (coluna `meio_expediente`, só vale no dia da empresa). Sem expediente conta 0 dia útil; meio expediente conta 0,5 e a meta do dia e da van é a metade; acumulado e projeção contam o meio dia como meio. Nos indicadores, o meio expediente sem atendimento ainda conta como dia perdido; a folga não. Dois cadastros no mesmo dia: vale o que conta menos. No planejamento aparece o aviso "Meio expediente: …" ou "Sem expediente: …".
-Alternativa: coluna `fracao_util` livre (0 a 1) em qualquer feriado.
-Se estiver errado: baixo (priv.fracao_util em supabase/migrations/20261213000164_meio_expediente.sql).
-Arquivos: supabase/migrations/20261213000163_feriado_empresa_tipo.sql, supabase/migrations/20261213000164_meio_expediente.sql, web/src/lib/feriados.ts, web/src/paginas/Cadastros.tsx, web/src/lib/planejamento.ts, web/src/componentes/MetaDoMes.tsx
-Situação: aguardando Thábata
-
-## D-179 · B · 2026-12-13 · U50 Meta sem digitar todo mês
-Dúvida: qual "custo do mês anterior" vale sem mês fechado, e a retirada sugerida entra na meta se nenhum sócio tiver retirada padrão?
-Escolhi: o último custo por dia útil digitado em qualquer mês antes deste (o mais recente), não só o mês imediatamente anterior. Retirada vazia = soma da retirada padrão dos sócios ativos; sem sócio ativo com retirada, conta 0 e a tela pede para digitar. O que o Carlos digita no mês sempre ganha; a meta própria continua por cima. A tela mostra de onde veio cada valor e a conta por extenso ("custo R$ × N dias úteis + retirada = meta").
-Alternativa: só o mês imediatamente anterior; sem retirada = sem meta calculada.
-Se estiver errado: baixo (meta_mes_acompanhamento em supabase/migrations/20261213000162_meta_sem_digitar.sql).
-Arquivos: supabase/migrations/20261213000162_meta_sem_digitar.sql, web/src/lib/meta.ts, web/src/componentes/MetaDoMes.tsx
-Situação: aguardando Thábata
-
 ## D-173 · B · 2026-12-12 · U34 Recibo de distribuição (formato)
 Dúvida: biblioteca de PDF, tamanho da página e o texto por extenso.
 Escolhi: PDF de texto montado no próprio código (Helvetica, A4, sem dependência nova; abre e assina no gov.br como qualquer PDF); arquivo `recibo-012-2026-11-nome.pdf`. Extenso no padrão da língua, sem a vírgula depois de "mil" que aparece no modelo antigo. Endereço em até duas linhas, centralizado como no modelo. Data = último dia do mês da competência.
@@ -154,14 +138,6 @@ Se estiver errado: voltar o componente de cada tela (um bloco cada).
 Arquivos: web/src/componentes/PetForm.tsx, web/src/paginas/{Precos,ClienteEditar,Despesas,PrestadorEditar,Cadastros,AEncaixar}.tsx
 Situação: aguardando Thábata
 
-## D-152 · B · 2026-12-10 · U29 Previsão do próximo mês
-Dúvida: detalhes não ditos da previsão.
-Escolhi: (1) a previsão é do mês seguinte ao escolhido na aba Previsão (escolher novembro mostra dezembro). (2) Faturamento usa os atendimentos já na agenda e, para os dias que a projeção diária (56 dias) ainda não criou, a agenda fixa calculada na hora, sem criar atendimento; preço = o vigente no dia de cada atendimento; serviço sem preço conta R$ 0 e aparece "N serviços sem preço". (3) Contas = só as com vencimento dentro do mês e não pagas (as atrasadas de meses anteriores ficam de fora); conta fixa ainda não gerada entra pelo valor cadastrado, marcada "prevista". Compras da fatura não contam sozinhas, só a fatura. (4) Sobra prevista = faturamento esperado − contas (prestadores, DAS e reservas não entram, porque não são "contas a pagar" cadastradas).
-Alternativa: (3) incluir as contas atrasadas; (4) descontar também prestadores e DAS estimados.
-Se estiver errado: (1) uma linha no front; (3) e (4) mudar a função previsao_proximo_mes (migration nova).
-Arquivos: supabase/migrations/20261210000129_previsao_proximo_mes.sql, web/src/componentes/PrevisaoProximoMes.tsx
-Situação: aguardando Thábata
-
 ## D-151 · B · 2026-12-10 · U28 Pagamentos do mês para o contador
 Dúvida: detalhes não ditos do relatório.
 Escolhi: (1) a fatura do cartão entra compra por compra (com fornecedor, CNPJ e NF de cada uma), na data em que a fatura foi paga, com a forma "cartão (fatura MM/AAAA)"; a soma = o valor pago. (2) Entram também os gastos do caixa das vans (forma dinheiro, sem NF) e os vales dos prestadores, porque também são dinheiro que saiu. (3) Prestador: uma linha por semana paga (pela data do "Pago"); a coluna NF mostra o valor da NF do mês da pessoa (o mesmo do relatório "NF do mês"), na primeira linha dela. (4) Destaque "sem NF" só em despesa, compra do cartão e gasto do caixa; prestador e vale não. (5) A retirada do sócio não entra. (6) Fica na aba Mês de Relatórios, depois do Fluxo de caixa.
@@ -176,14 +152,6 @@ Escolhi: (1) o "Resultado por van" da aba Mês já é o fechamento real (faturam
 Alternativa: (2) escolher mês inicial e final livres.
 Se estiver errado: (1) só tela; (2) `previsao_indicadores(p_mes, p_hoje, p_meses)` já aceita 1 a 36 meses, mudar só a lista na tela.
 Arquivos: supabase/migrations/20261210000126_historico_periodo.sql, web/src/paginas/Relatorios.tsx, web/src/componentes/IndicadoresPrevisao.tsx
-Situação: aguardando Thábata
-
-## D-147 · B · 2026-12-09 · U26 Indicadores, 12 meses e despesas por categoria
-Dúvida: detalhes não ditos das contas da aba Previsão.
-Escolhi: (1) custo = faturamento − resultado + receitas avulsas (o mesmo da meta, D-142), por van e no total; faturamento e resultado são os do "Resultado por van". (2) Dias trabalhados do total = soma dos dias das vans ÷ vans ativas de hoje; por van, número inteiro. (3) Dia perdido = dia útil já passado (antes de hoje) sem atendimento finalizado, só para vans ativas. (4) Faturamento por dia da semana = faturado nos dias com atendimento ÷ quantos desses dias houve (a empresa toda). (5) A média de 12 meses conta só os meses com movimento (faturamento ou custo), para os meses antes do sistema não puxarem a média para baixo. (6) Despesas por categoria = lançamentos de despesa pelo mês de referência (o estorno do cartão abate) + gastos do caixa das vans, mais as linhas "Prestadores" e "Reservas", para o total bater com o custo; variação = mês − média. (7) Fornecedores: os 10 com mais gasto no mês. (8) Retirada e Capital Pet ficam "—" no histórico até a U27.
-Alternativa: (2) dividir pelas vans que trabalharam no mês; (5) média dos 12 meses inteiros; (6) só as categorias de despesa, sem prestadores e reservas.
-Se estiver errado: uma linha cada em `previsao_indicadores` / `priv.ind_mes` / `priv.categorias_mes` (migration nova).
-Arquivos: supabase/migrations/20261209000124_indicadores_previsao.sql, web/src/componentes/IndicadoresPrevisao.tsx, web/src/lib/indicadores.ts
 Situação: aguardando Thábata
 
 ## D-146 · B · 2026-12-09 · U24 Fatura do cartão (detalhes)
@@ -208,13 +176,6 @@ Alternativa: (1) dividir igual entre os sócios; (2) só contar o mês quando to
 Se estiver errado: troca simples em `priv.retirada_socios` e `confirmar_retirada_socio` (migration nova).
 Arquivos: supabase/migrations/20261212000146_socios.sql, web/src/paginas/Cadastros.tsx, web/src/componentes/RetiradaSocio.tsx
 Situação: aguardando Thábata
-
-## D-142 · B · 2026-12-09 · U25 Meta do mês e acompanhamento
-Dúvida: detalhes não ditos da meta (custo de um mês, projeção, vans, onde fica a tela).
-Escolhi: custo de um mês fechado = despesas + prestadores + rateio + DAS + reservas (a receita avulsa não abate o custo, embora o requisito diga "faturamento − resultado"); vans ativas de hoje para a meta por van; projeção = faturado dos dias antes de hoje ÷ dias úteis antes de hoje × dias úteis do mês (hoje ainda está em andamento); "meta até hoje" conta o dia de hoje; Relatórios ganhou as abas "Mês" e "Previsão"; o cartão "Ontem" no Planejamento mostra o dia anterior a hoje (não ao dia aberto) e, sem meta, um link "Definir a meta"; meta_mes entra na lista da fase de testes.
-Alternativa: custo = faturamento − resultado ao pé da letra (receita avulsa baixa a meta); vans ativas em cada dia.
-Se estiver errado: uma linha na função meta_mes_acompanhamento.
-Arquivos: supabase/migrations/20261209000120_meta_mes.sql, web/src/componentes/MetaDoMes.tsx, web/src/componentes/CartaoOntemMeta.tsx
 
 ## D-144 · B · 2026-12-09 · U23 Contas a pagar (detalhes)
 Dúvida: detalhes não ditos de conta fixa, fornecedor e tela.
