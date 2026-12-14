@@ -8,14 +8,6 @@ Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai pa
 
 ## Nível A
 
-## D-191 · A · 2026-12-14 · U60 Nota fiscal do cliente em tabela à parte
-Dúvida: a fila pedia `emite_nf`, `nf_documento` e `nf_nome` como colunas de `cliente`, mas a van lê a linha inteira dos clientes dos atendimentos dela (política van_le) e o RLS não esconde coluna; esconder por coluna quebraria o `select` do admin também.
-Escolhi: tabela `cliente_nf` (uma linha por cliente, só o admin lê e grava, auditoria e fase de testes como as outras). Sem linha = não emite. CPF/CNPJ opcional, só dígitos, conferido pelos verificadores (CPF 11, CNPJ 14). Nome da nota vazio = nome do cliente; ao marcar "Sim", a tela já preenche com o nome do cliente. Marcar "Não" guarda o CPF/CNPJ e o nome (voltam se marcar "Sim" de novo).
-Alternativa: colunas em `cliente` com uma view para a van sem esses campos (mexe em todas as telas da van que leem `cliente`).
-Se estiver errado: baixo (dados só da U60; mover para colunas é uma migration de cópia).
-Arquivos: supabase/migrations/20261214000172_cliente_nf.sql, web/src/lib/notaFiscal.ts, web/src/paginas/ClienteEditar.tsx
-Situação: aguardando Thábata
-
 ## D-169 · A · 2026-12-12 · U38 Baixa do cliente pelo extrato (dinheiro)
 Dúvida: em qual fatura cai o pagamento, o que fazer se o valor passa do saldo, e o que acontece com o pagamento quando a baixa é desfeita ou o extrato do mês é apagado.
 Escolhi: o pagamento vai para a fatura mais recente do cliente (o saldo das anteriores já passou para ela), com a mesma regra da baixa manual: origem carlos, data = Data Movimento, valor até o saldo em aberto (passou = recusa com o saldo na mensagem; cliente sem fatura = recusa). "Desfazer baixa" estorna os pagamentos (ficam no histórico, motivo "Baixa pelo extrato desfeita"). Apagar o extrato do mês tira só a ligação: os pagamentos ficam. Só linha do tipo "cliente" dá baixa (depósito do dinheiro das vans continua fora). O valor da NF não muda (continua = linhas de cliente do banco + dinheiro das vans).
