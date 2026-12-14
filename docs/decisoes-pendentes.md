@@ -50,14 +50,6 @@ Se estiver errado: baixo (web/src/lib/empresa.ts).
 Arquivos: web/src/lib/empresa.ts, web/src/auth/sessao.tsx, web/vite.config.ts, web/index.html, web/src/lib/login.ts, supabase/functions/_shared/login.ts, web/src/lib/cobranca.ts, extrato.ts, extratoImagem.ts, lembretes.ts
 Situação: aguardando Thábata
 
-## D-173 · B · 2026-12-12 · U34 Recibo de distribuição (formato)
-Dúvida: biblioteca de PDF, tamanho da página e o texto por extenso.
-Escolhi: PDF de texto montado no próprio código (Helvetica, A4, sem dependência nova; abre e assina no gov.br como qualquer PDF); arquivo `recibo-012-2026-11-nome.pdf`. Extenso no padrão da língua, sem a vírgula depois de "mil" que aparece no modelo antigo. Endereço em até duas linhas, centralizado como no modelo. Data = último dia do mês da competência.
-Alternativa: biblioteca jsPDF; tamanho carta como o modelo; manter a vírgula.
-Se estiver errado: ajuste em `web/src/lib/reciboDistribuicao.ts` ou `extenso.ts`.
-Arquivos: web/src/lib/pdfSimples.ts, web/src/lib/reciboDistribuicao.ts, web/src/lib/extenso.ts
-Situação: aguardando Thábata
-
 ## D-161 · B · 2026-12-12 · Desembolo e Corte de unhas sem comissão
 Dúvida: a Thábata pediu (11/12) os serviços desembolo e corte de unhas. Não disse se geram comissão.
 Escolhi: os dois entram sem preço (o Carlos preenche na tela de Preços) e sem comissão ligada, como a tosa higiênica.
@@ -74,14 +66,6 @@ Se estiver errado: voltar o componente de cada tela (um bloco cada).
 Arquivos: web/src/componentes/PetForm.tsx, web/src/paginas/{Precos,ClienteEditar,Despesas,PrestadorEditar,Cadastros,AEncaixar}.tsx
 Situação: aguardando Thábata
 
-## D-149 · B · 2026-12-10 · Histórico com período e retirada no Resultado por van (resposta da Thábata à D-148)
-Dúvida: a Thábata aprovou o Capital Pet só dos meses confirmados (10/12), quer um fechamento real por van (entrada − despesa = quanto sobra para o Carlos) e perguntou se dá para escolher os meses do histórico.
-Escolhi: (1) o "Resultado por van" da aba Mês já é o fechamento real (faturamento − despesas da van − prestadores + receitas − rateio − DAS − férias = Resultado); com a retirada do mês confirmada, ganha as colunas "Retirada do sócio" (parte de cada van) e "Fica na empresa" (resultado − retirada), também na planilha. (2) Histórico da Previsão com período escolhido: 3, 6, 12, 24 ou 36 meses, terminando no mês escolhido no topo de Relatórios (trocar o mês mostra outro ano).
-Alternativa: (2) escolher mês inicial e final livres.
-Se estiver errado: (1) só tela; (2) `previsao_indicadores(p_mes, p_hoje, p_meses)` já aceita 1 a 36 meses, mudar só a lista na tela.
-Arquivos: supabase/migrations/20261210000126_historico_periodo.sql, web/src/paginas/Relatorios.tsx, web/src/componentes/IndicadoresPrevisao.tsx
-Situação: aguardando Thábata
-
 ## D-166 · B · 2026-12-12 · U36 CNPJ do prestador (detalhes)
 Dúvida: detalhes que a tarefa não dizia.
 Escolhi: o CNPJ vale também para prestador inativo (o Pix pode ser de uma semana antiga); se o mesmo CNPJ estiver num fornecedor e num prestador, a linha entra como prestador; o CNPJ aparece no cadastro do prestador logo abaixo da chave Pix, como "CNPJ (MEI)".
@@ -90,29 +74,6 @@ Se estiver errado: troca simples em `priv.extrato_tipo` (migration nova).
 Arquivos: supabase/migrations/20261212000147_cnpj_prestador.sql, web/src/paginas/PrestadorEditar.tsx
 Situação: aguardando Thábata
 
-## D-165 · B · 2026-12-12 · U33 Sócios com pró-labore próprio (detalhes)
-Dúvida: detalhes que a tarefa não dizia.
-Escolhi: (1) quando o resultado do mês é menor que a soma das retiradas padrão, a sugestão de cada sócio é proporcional à retirada padrão dele (padrões 750 e 250, resultado 800 → 600 e 200); (2) o mês conta como confirmado (Capital Pet, fluxo de caixa, resultado por van) assim que o primeiro sócio é confirmado, somando só os confirmados; a tela diz quantos faltam; (3) o que estava na retirada padrão antiga virou um sócio chamado "Sócio" (sem CPF; o Carlos troca o nome e põe o CPF) e as retiradas já confirmadas passaram para ele; a tabela antiga saiu; (4) CPF do sócio é opcional (sem CPF o extrato só o reconhece pela regra aprendida); no extrato, o CPF mascarado da Caixa (***.456.789-**) é conferido pelos 6 dígitos visíveis e só vale se bater com um sócio ativo só; a regra da pessoa, quando existe e não é "sócio", vale mais que o CPF; (5) sócio inativo não recebe sugestão e só aparece nos meses em que tem retirada; (6) "Peguei isso" de uma vez só para um sócio ativo continua funcionando.
-Alternativa: (1) dividir igual entre os sócios; (2) só contar o mês quando todos confirmarem.
-Se estiver errado: troca simples em `priv.retirada_socios` e `confirmar_retirada_socio` (migration nova).
-Arquivos: supabase/migrations/20261212000146_socios.sql, web/src/paginas/Cadastros.tsx, web/src/componentes/RetiradaSocio.tsx
-Situação: aguardando Thábata
-
-## D-144 · B · 2026-12-09 · U23 Contas a pagar (detalhes)
-Dúvida: detalhes não ditos de conta fixa, fornecedor e tela.
-Escolhi: conta fixa divide em todas as vans, uma ou duas (sem "valor por van"), não aceita DAS; conta fixa com van desativada ou categoria só da van não gera a conta (sem aviso). A conta do mês é criada todo dia às 8h10 se ainda não existe (vale o "dia 1" mesmo se o job falhar) e ao abrir Planejamento ou Contas a pagar; conta fixa cadastrada depois do vencimento deste mês começa no mês seguinte; a conta do mês apagada não volta e não muda de mês. Fornecedor aceita CNPJ (14) ou CPF (11). "Desta semana" = hoje e os 6 dias seguintes; "a pagar neste mês" inclui as vencidas de meses anteriores. No formulário de Despesas os campos de pagamento são opcionais; vencimento sem "paga em" = fica em Contas a pagar. Fornecedores e Contas fixas ficam em Cadastros; Contas a pagar entra no menu depois de Despesas.
-Alternativa: "valor por van" na conta fixa; semana de segunda a domingo; cadastros dentro da própria tela de Contas a pagar.
-Se estiver errado: front (`web/src/lib/contasPagar.ts`, `componentes/CadastrosContas.tsx`) e `priv.gerar_contas_fixas`.
-Arquivos: supabase/migrations/20261209000121_contas_a_pagar.sql, web/src/paginas/ContasPagar.tsx, web/src/componentes/CadastrosContas.tsx, web/src/paginas/Despesas.tsx
-Situação: aguardando Thábata
-
 ## Resolvidas
 
 
-## D-141 · B · 2026-12-09 · U22 Categorias novas de despesa
-Dúvida: o pedido diz que o Rastreador entra em Sistemas e telefone, mas não diz o que fazer com os lançamentos já feitos em Rastreador; também não diz a ordem da lista.
-Escolhi: Rastreador é desativada e os lançamentos antigos continuam nela (nada muda em mês já fechado); os novos vão em Sistemas e telefone. "Laços, bandanas e toalhas" virou Toalhas e "Manutenção" virou Mecânica (lançamentos antigos ficam nelas). Ordem das telas = a ordem da lista nos requisitos.
-Alternativa: mover os lançamentos de Rastreador para Sistemas e telefone (muda relatórios de meses passados).
-Se estiver errado: uma migration curta que troca a categoria desses lançamentos.
-Arquivos: supabase/migrations/20261209000110_categorias_novas.sql, supabase/seed.sql
-Situação: aguardando Thábata
