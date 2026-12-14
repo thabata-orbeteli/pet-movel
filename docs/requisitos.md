@@ -44,7 +44,7 @@ Substituir a planilha de agenda, o papel do caixa, o Pet Control e as planilhas 
 - O falecom (Locaweb) funciona dentro do app, só para administrador, sem custo: a Edge Function `email` fala com a Locaweb por SMTP (porta 465) e IMAP (porta 993). A senha fica só nos segredos do Supabase (`EMAIL_USUARIO`, `EMAIL_SENHA`), nunca no repositório nem no navegador. Opcionais: `EMAIL_HOST` (padrão `email-ssl.com.br`) e `EMAIL_NOME` (remetente; padrão é o nome da empresa).
 - **Envio (etapa 1):** contato do cliente e prestador têm e-mail opcional. Em "Enviar cobranças" e "Enviar extrato da semana" (texto), quem tem e-mail ganha o botão "Enviar por e-mail" ao lado do WhatsApp; ele manda o mesmo texto do quadro e já marca como enviado/passa para o próximo. Cópia vai para a pasta Enviados. O WhatsApp continua sendo o principal: a fila segue exigindo WhatsApp (decisão D-193). O extrato em imagem (quem recebe por hora) ainda não vai por e-mail.
 - Em Cadastros → Empresa, "Testar envio de e-mail pelo app" confere a senha.
-- **Leitura (etapa 2):** tela E-mail no admin com a caixa de entrada (ler e responder), sem anexos nem pastas no começo.
+- **Leitura (etapa 2):** menu **E-mail** no admin (`/admin/email`): últimas 30 da caixa de entrada ("Ver mais antigas" pagina), abrir (marca como lida, como no webmail), responder na mesma conversa (Re: + citação) e escrever um e-mail novo. Só texto: HTML vira texto (nada de HTML é mostrado no app) e os anexos aparecem só pelo nome, para abrir no webmail. Sem pastas, busca nem apagar.
 - Não inclui a API paga do WhatsApp.
 
 ## Acessos

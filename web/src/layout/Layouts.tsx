@@ -76,6 +76,7 @@ const MENU_ADMIN: [string, string][] = [
   ['/admin/condominios', 'Condomínios'],
   ['/admin/precos', 'Preços'],
   ['/admin/prestadores', 'Prestadores'],
+  ['/admin/email', 'E-mail'],
   ['/admin/cadastros', 'Cadastros'],
   ['/admin/acessos', 'Acessos'],
 ]

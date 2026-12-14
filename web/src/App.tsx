@@ -4,6 +4,7 @@ import { Inicio, LayoutAdmin, LayoutVan, Protegida } from './layout/Layouts'
 import AEncaixar from './paginas/AEncaixar'
 import ClienteEditar from './paginas/ClienteEditar'
 import Acessos from './paginas/Acessos'
+import Email from './paginas/Email'
 import Cadastros from './paginas/Cadastros'
 import FaseTestes from './paginas/FaseTestes'
 import PontoAdmin from './paginas/PontoAdmin'
@@ -68,6 +69,7 @@ export function Rotas() {
           <Route path="/admin/cadastros" element={<Cadastros />} />
           <Route path="/admin/fase-de-testes" element={<FaseTestes />} />
           <Route path="/admin/acessos" element={<Acessos />} />
+          <Route path="/admin/email" element={<Email />} />
           <Route path="/admin/prestadores" element={<Prestadores />} />
           <Route path="/admin/prestadores/novo" element={<PrestadorEditar />} />
           <Route path="/admin/prestadores/pagamento" element={<PagamentoSemanal />} />

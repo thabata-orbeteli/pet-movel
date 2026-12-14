@@ -21,3 +21,18 @@ export const testarEmail = () => chamarEmail<{ ok: true; email: string }>({ acao
 
 export const enviarEmail = (e: { para: string; assunto: string; texto: string; responde_a?: string | null }) =>
   chamarEmail<{ ok: true; copia_enviados: boolean }>({ acao: 'enviar', ...e })
+
+export type ResumoEmail = {
+  uid: number; de: { nome: string; email: string }; assunto: string; data: string | null; lido: boolean; tamanho: number
+}
+export type EmailLido = {
+  uid: number; de: { nome: string; email: string }; para: string; assunto: string; data: string | null
+  message_id: string | null; texto: string; anexos: string[]
+}
+
+/** Últimas 30 da caixa de entrada (mais novas primeiro); `antesDe` = menor uid já mostrado, para ver as anteriores. */
+export const listarEmails = (antesDe?: number) =>
+  chamarEmail<{ mensagens: ResumoEmail[]; total: number; mais: boolean }>({ acao: 'listar', antes_de: antesDe ?? null })
+
+/** Abre uma mensagem (marca como lida na Locaweb). */
+export const lerEmail = (uid: number) => chamarEmail<EmailLido>({ acao: 'ler', uid })

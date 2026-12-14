@@ -109,9 +109,10 @@ export function erroAmigavel(e: unknown): string {
   const msg = e instanceof Error ? e.message : String(e)
   if (/535|authentication|AUTHENTICATIONFAILED|LOGIN failed/i.test(msg)) return 'A Locaweb recusou o login do e-mail: confira a senha nos segredos do Supabase.'
   if (/não configurado/.test(msg)) return msg
+  if (/^IMAP/.test(msg)) return 'A caixa de e-mail não respondeu como esperado. Tente de novo.'
   if (/55\d/.test(msg)) return 'A Locaweb recusou o destinatário. Confira o e-mail.'
   if (/timed out|timeout|connect|refused|os error/i.test(msg)) return 'Não deu para falar com o servidor da Locaweb agora. Tente de novo em alguns minutos.'
-  return 'O e-mail não foi enviado. Tente de novo.'
+  return 'Não deu certo com o e-mail. Tente de novo.'
 }
 
 /** Nome da pasta de enviados na resposta do LIST do IMAP (marcador \Sent ou nomes comuns). */

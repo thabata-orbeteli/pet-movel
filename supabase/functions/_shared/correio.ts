@@ -1,6 +1,7 @@
 // Conversa com o servidor de e-mail (SMTP 465 e IMAP 993, TLS direto) usando só Deno.connectTls, sem biblioteca.
 // Usado pela Edge Function "email". Porta configurável só para o teste local (servidor falso).
 import { aspasImap, pastaEnviados, pontoNoInicio, respostaSmtp } from './email.ts'
+import { bytesParaBin, imapCompleta, lerCabecalhos, lerEndereco, lerFetch, lerMensagem, textoCabecalho } from './mime.ts'
 
 export const PORTAS = { smtp: 465, imap: 993 }
 const TEMPO_LIMITE = 20_000
@@ -8,8 +9,8 @@ const cod = new TextEncoder()
 
 /** Conexão TLS com leitura por resposta completa (SMTP) ou por linha com tag (IMAP). */
 class Conexao {
+  /** binário: um caractere por byte (os literais do IMAP contam bytes) */
   private buffer = ''
-  private dec = new TextDecoder()
   private constructor(private conn: Deno.TlsConn) {}
 
   static async abrir(host: string, porta: number) {
@@ -31,7 +32,7 @@ class Conexao {
       if (r !== null) { this.buffer = ''; return r }
       const n = await comPrazo(this.conn.read(pedaco), 'timeout')
       if (n === null) throw new Error('connection closed')
-      this.buffer += this.dec.decode(pedaco.subarray(0, n), { stream: true })
+      this.buffer += bytesParaBin(pedaco.subarray(0, n))
     }
   }
 
@@ -70,6 +71,7 @@ export async function smtp(host: string, usuario: string, senha: string, envio?:
       await esperar([250])
     }
     await c.escrever('QUIT\r\n')
+    await esperar([221]).catch(() => { /* fecha de qualquer jeito */ })
   } finally {
     c.fechar()
   }
@@ -91,18 +93,18 @@ export class Imap {
   /** Manda um comando e devolve tudo que veio até "tag OK". `literal`: dados enviados após o "+". */
   async comando(linha: string, literal?: string): Promise<string> {
     const tag = `A${++this.n}`
-    const fim = new RegExp(`(^|\\r\\n)${tag} (OK|NO|BAD)[^\\r\\n]*\\r\\n$`)
     if (literal !== undefined) {
       await this.c.escrever(`${tag} ${linha} {${cod.encode(literal).length}}\r\n`)
-      const r0 = await this.c.ler((b) => (/(^|\r\n)\+[^\r\n]*\r\n$/.test(b) || fim.test(b) ? b : null))
-      if (fim.test(r0)) throw new Error(`IMAP ${r0.trim()}`)
+      const r0 = await this.c.ler((b) => (/(^|\r\n)\+[^\r\n]*\r\n$/.test(b) || imapCompleta(b, tag) ? b : null))
+      const antes = imapCompleta(r0, tag)
+      if (antes) throw new Error(`IMAP ${antes.linha}`)
       await this.c.escrever(`${literal}\r\n`)
     } else {
       await this.c.escrever(`${tag} ${linha}\r\n`)
     }
-    const r = await this.c.ler((b) => (fim.test(b) ? b : null))
-    const m = fim.exec(r)!
-    if (m[2] !== 'OK') throw new Error(`IMAP ${r.slice(m.index).trim()}`)
+    let fim: ReturnType<typeof imapCompleta> = null
+    const r = await this.c.ler((b) => ((fim = imapCompleta(b, tag)) ? b : null))
+    if (fim!.status !== 'OK') throw new Error(`IMAP ${fim!.linha}`)
     return r
   }
 
@@ -124,3 +126,54 @@ export async function guardarEnviado(host: string, usuario: string, senha: strin
   }
 }
 
+
+// ---------------------------------------------------------------- caixa de entrada
+export type ResumoEmail = {
+  uid: number; de: { nome: string; email: string }; assunto: string; data: string | null; lido: boolean; tamanho: number
+}
+
+const POR_PAGINA = 30
+
+/** Últimas mensagens da caixa de entrada (mais novas primeiro), sem marcar como lidas. `antesDe`: uid para paginar. */
+export async function listarCaixa(host: string, usuario: string, senha: string, antesDe?: number | null) {
+  const imap = await Imap.entrar(host, usuario, senha)
+  try {
+    const sel = await imap.comando('EXAMINE INBOX')
+    const total = Number(/\* (\d+) EXISTS/.exec(sel)?.[1] ?? 0)
+    const busca = await imap.comando(antesDe ? `UID SEARCH UID 1:${antesDe - 1}` : 'UID SEARCH ALL')
+    const uids = (/\* SEARCH([\d ]*)/.exec(busca)?.[1] ?? '').trim().split(/\s+/).filter(Boolean).map(Number)
+      .sort((a, b) => b - a)
+    const pagina = uids.slice(0, POR_PAGINA)
+    if (pagina.length === 0) return { mensagens: [] as ResumoEmail[], total, mais: false }
+    const r = await imap.comando(`UID FETCH ${pagina.join(',')} (UID FLAGS RFC822.SIZE BODY.PEEK[HEADER.FIELDS (FROM SUBJECT DATE)])`)
+    const mensagens = lerFetch(r).map((it): ResumoEmail => {
+      const cabBruto = Object.entries(it).find(([k]) => k.startsWith('BODY['))?.[1]
+      const cab = lerCabecalhos(typeof cabBruto === 'string' ? cabBruto : '')
+      const flags = Array.isArray(it.FLAGS) ? it.FLAGS : []
+      const data = cab.date ? new Date(cab.date) : null
+      return {
+        uid: Number(it.UID), de: lerEndereco(cab.from ?? ''), assunto: textoCabecalho(cab.subject),
+        data: data && !isNaN(data.getTime()) ? data.toISOString() : null,
+        lido: flags.some((f) => typeof f === 'string' && f.toLowerCase() === '\\seen'), tamanho: Number(it['RFC822.SIZE'] ?? 0),
+      }
+    }).sort((a, b) => b.uid - a.uid)
+    return { mensagens, total, mais: uids.length > POR_PAGINA }
+  } finally {
+    await imap.sair()
+  }
+}
+
+/** Uma mensagem inteira, já como texto; abrir marca como lida (como no webmail). */
+export async function lerEmail(host: string, usuario: string, senha: string, uid: number) {
+  const imap = await Imap.entrar(host, usuario, senha)
+  try {
+    await imap.comando('SELECT INBOX')
+    const r = await imap.comando(`UID FETCH ${uid} (UID BODY[])`)
+    const it = lerFetch(r).find((x) => Number(x.UID) === uid)
+    const corpo = it?.['BODY[]']
+    if (typeof corpo !== 'string') return null
+    return { uid, ...lerMensagem(corpo) }
+  } finally {
+    await imap.sair()
+  }
+}
