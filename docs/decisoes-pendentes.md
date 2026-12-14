@@ -66,38 +66,6 @@ Se estiver errado: ajuste pequeno em `web/src/lib/consultaCnpj.ts` e nos dois po
 Arquivos: web/src/lib/consultaCnpj.ts, web/src/componentes/CadastrosContas.tsx, web/src/paginas/FaturaCartao.tsx
 Situação: aguardando Thábata
 
-## D-170 · B · 2026-12-12 · U38 Sugestão do cliente pelo Pix
-Dúvida: como sugerir o cliente e quando lembrar o pagador.
-Escolhi: sugere pela regra do pagador (CPF/CNPJ + nome do Pix); sem regra, pelo nome do Pix igual (sem acento e sem maiúsculas) ao nome de um contato que paga ou do próprio cliente, só quando um cliente ativo bate. Lembra o pagador quando a entrada vai para um cliente só (depósito dividido entre vários não ensina). Não dá baixa sozinho na importação: o Carlos confirma.
-Alternativa: comparar só o começo do nome (o banco às vezes corta); dar baixa sozinho quando a regra existe.
-Se estiver errado: barato (priv.extrato_cliente_sugerido).
-Arquivos: supabase/migrations/20261212000154_baixa_pelo_extrato.sql
-Situação: aguardando Thábata
-
-## D-168 · B · 2026-12-12 · U37 Saque com destino: NF e o que é saque
-Dúvida: como reconhecer a linha de saque e se ela fica "sem NF".
-Escolhi: é saque a saída cujo histórico começa com "SAQUE". O tipo e a NF da linha não mudaram: se o tipo for "outra saída" sem NF, continua pedindo justificativa (ex.: "dinheiro para o caixa"). A soma dos destinos não precisa bater para salvar (dá para salvar aos poucos); a diferença aparece na conferência.
-Alternativa: dispensar a NF quando os destinos cobrem o saque.
-Se estiver errado: barato (regra em priv.extrato_pendente).
-Arquivos: supabase/migrations/20261212000153_saque_destino.sql
-Situação: aguardando Thábata
-
-## D-164 · B · 2026-12-12 · U31 Saldo do giro pelo extrato
-Dúvida: qual linha dá o saldo e quando o extrato "cobre" o dia.
-Escolhi: o Saldo da última linha com **data de lançamento** até o dia (o Saldo da Caixa anda na ordem do lançamento, então é o saldo real do banco naquele dia). O extrato vale quando cada conta (as ativas e as que têm linha no mês) tem ao menos uma linha lançada no mês do dia, até o dia, e essa última linha tem Saldo; senão o giro usa o saldo digitado. Com extrato, a tela mostra "saldo do extrato de DD/MM" no lugar do campo (no Fechamento e no cartão do giro); no giro do dia o campo continua e só vale sem extrato. O saldo digitado não é apagado.
-Alternativa: pela data do movimento; exigir uma linha depois do dia para ter certeza de que o extrato chegou até ele.
-Se estiver errado: só a função priv.saldo_extrato (baixo).
-Arquivos: supabase/migrations/20261212000145_saldo_pelo_extrato.sql, web/src/componentes/SaldoConta.tsx, web/src/componentes/GiroNoDia.tsx
-Situação: aguardando Thábata
-
-## D-163 · B · 2026-12-12 · U32 Contas bancárias da empresa
-Dúvida: detalhes não ditos do cadastro de contas.
-Escolhi: cada empresa começa com a conta "Conta da empresa" (banco Caixa, agência e conta em branco para o Carlos completar); o cadastro fica no fim da tela Extrato do banco ("Contas bancárias", abre ao tocar); a escolha da conta só aparece com mais de uma (vem a primeira ativa); a planilha do contador sai por conta ("Extratos 2026 Inter.xlsx" quando há mais de uma); o cartão escolhe a conta numa lista ao lado dele em Fatura do cartão › Cartões (o que já existia ficou na conta inicial; "Sem conta" é possível). Importar ou apagar sem dizer a conta, com mais de uma ativa, é recusado.
-Alternativa: tela própria de contas; mostrar todas as contas juntas no extrato.
-Se estiver errado: só tela e textos (baixo).
-Arquivos: supabase/migrations/20261212000144_contas_bancarias.sql, web/src/componentes/ContasBancarias.tsx, web/src/paginas/ExtratoBanco.tsx, web/src/componentes/CartoesEmpresa.tsx
-Situação: aguardando Thábata
-
 ## D-161 · B · 2026-12-12 · Desembolo e Corte de unhas sem comissão
 Dúvida: a Thábata pediu (11/12) os serviços desembolo e corte de unhas. Não disse se geram comissão.
 Escolhi: os dois entram sem preço (o Carlos preenche na tela de Preços) e sem comissão ligada, como a tosa higiênica.
@@ -136,14 +104,6 @@ Escolhi: viraram lista suspensa porte e sexo do pet (sexo vazio = "não informad
 Alternativa: manter em botão as listas de 2 opções (cobrança, tipo, Como encaixar), que são um toque só.
 Se estiver errado: voltar o componente de cada tela (um bloco cada).
 Arquivos: web/src/componentes/PetForm.tsx, web/src/paginas/{Precos,ClienteEditar,Despesas,PrestadorEditar,Cadastros,AEncaixar}.tsx
-Situação: aguardando Thábata
-
-## D-151 · B · 2026-12-10 · U28 Pagamentos do mês para o contador
-Dúvida: detalhes não ditos do relatório.
-Escolhi: (1) a fatura do cartão entra compra por compra (com fornecedor, CNPJ e NF de cada uma), na data em que a fatura foi paga, com a forma "cartão (fatura MM/AAAA)"; a soma = o valor pago. (2) Entram também os gastos do caixa das vans (forma dinheiro, sem NF) e os vales dos prestadores, porque também são dinheiro que saiu. (3) Prestador: uma linha por semana paga (pela data do "Pago"); a coluna NF mostra o valor da NF do mês da pessoa (o mesmo do relatório "NF do mês"), na primeira linha dela. (4) Destaque "sem NF" só em despesa, compra do cartão e gasto do caixa; prestador e vale não. (5) A retirada do sócio não entra. (6) Fica na aba Mês de Relatórios, depois do Fluxo de caixa.
-Alternativa: (1) uma linha só com o total da fatura; (2) só despesas, fatura e prestadores; (5) incluir a retirada (pró-labore e distribuição).
-Se estiver errado: uma parte do `pagamentos_contador` (migration nova) e a tela.
-Arquivos: supabase/migrations/20261210000128_pagamentos_contador.sql, web/src/paginas/Relatorios.tsx
 Situação: aguardando Thábata
 
 ## D-149 · B · 2026-12-10 · Histórico com período e retirada no Resultado por van (resposta da Thábata à D-148)
