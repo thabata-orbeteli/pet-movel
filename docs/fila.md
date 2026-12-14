@@ -8,7 +8,6 @@ Regra em `docs/requisitos.md` (Clientes → Nota fiscal do cliente; Financeiro �
 
 | ID | Status | Depende de | Modelo | Tarefa | Pronto quando |
 | --- | --- | --- | --- | --- | --- |
-| U62 | em andamento 2026-12-14 11:10 | — | Opus | **Viagem do cliente fixo** (Thábata 14/12): na ficha do cliente (Agenda fixa), o Carlos anota a viagem com ida e volta; os atendimentos agendados do cliente nesse período são cancelados (motivo "Viagem", a vaga fica livre no planejamento) e a projeção não cria dias nesse período; remover a viagem devolve os dias. | pgTAP: viagem cancela os agendados do período e a projeção pula os dias; remover devolve; van não lê; testes e build passam |
 | U35 | bloqueada: Thábata confirma com o contador se a nota é por recebimento (regime de caixa) ou por serviço prestado | — | Opus | **Notas do mês:** na tela Extrato do banco, abaixo do "Valor da NF de serviços", o quadro "Notas do mês": uma linha por cliente marcado (`cliente_nf.emite_nf`, U60) com pagamento no mês (nome, CPF/CNPJ formatado, valor; aviso "sem CPF" quando faltar) e a nota sem tomador com o restante; aviso se as individuais passarem do total; copiar e baixar .xlsx. | pgTAP: dois clientes marcados (um PF, um PJ) + nota sem tomador = valor da NF; marcado sem CPF aparece com aviso; testes e build passam |
 
 ## Etapa 3 — app da van, caixa e ponto (até 18/12)

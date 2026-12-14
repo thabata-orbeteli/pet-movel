@@ -4,9 +4,17 @@ Cada decisão tomada sem você vem para cá. Nível **A** (estrutural ou bloquea
 
 Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. A próxima sessão aplica.
 
-Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-191.
+Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-192.
 
 ## Nível A
+
+## D-192 · A · 2026-12-14 · U62 Viagem do cliente fixo
+Dúvida: como a viagem libera a vaga, se o dia da volta tem banho e o que acontece ao remover a viagem.
+Escolhi: tabela `viagem_cliente` (só o admin). Ao anotar, os atendimentos **agendados** do cliente da ida até a volta (os dois dias inclusive, sem banho no dia da volta) são cancelados com o motivo "Viagem do cliente", e a projeção da agenda fixa pula esses dias. Os que já começaram ou foram finalizados não mudam. Remover a viagem: os dias da agenda fixa cancelados por ela são recriados como a posição de hoje (uma mudança que o Carlos tinha feito naquele dia, como trocar de van, se perde); avulso e encaixe voltam a agendado. Viagens sobrepostas são recusadas. A previsão do mês seguinte ainda não desconta viagens.
+Alternativa: dia da volta com banho normal; ao remover, só reativar os dias cancelados (mantendo as mudanças do Carlos).
+Se estiver errado: baixo (trocar "entre ida e volta" por "antes da volta" nas duas funções e no texto da tela).
+Arquivos: supabase/migrations/20261214000173_viagem_cliente.sql, web/src/componentes/ViagensCliente.tsx, web/src/lib/viagem.ts
+Situação: aguardando Thábata
 
 ## D-169 · A · 2026-12-12 · U38 Baixa do cliente pelo extrato (dinheiro)
 Dúvida: em qual fatura cai o pagamento, o que fazer se o valor passa do saldo, e o que acontece com o pagamento quando a baixa é desfeita ou o extrato do mês é apagado.

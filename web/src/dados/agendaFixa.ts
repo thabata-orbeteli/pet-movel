@@ -1,4 +1,5 @@
 import type { CamposPosicao, Itens, Posicao } from '../lib/agendaFixa'
+import type { Viagem } from '../lib/viagem'
 import { mensagemErro } from '../lib/erros'
 import { supabase } from '../lib/supabase'
 
@@ -51,4 +52,22 @@ export async function trocarQuinzena(id: string, aPartir: string): Promise<strin
 /** Sem visitas a partir da data; os dias que ninguém alterou saem do planejamento. */
 export async function encerrarPosicao(id: string, aPartir: string): Promise<void> {
   ok(await banco().rpc('encerrar_recorrencia', { p_recorrencia: id, p_a_partir: aPartir }))
+}
+
+// ---------------------------------------------------------------- viagem do cliente (U62)
+export async function listarViagens(clienteId: string): Promise<Viagem[]> {
+  return ok<Viagem[]>(await banco().from('viagem_cliente').select('id, ida, volta, observacao')
+    .eq('cliente_id', clienteId).order('ida'))
+}
+
+/** Anota a viagem e cancela os agendados do período. Devolve quantos foram cancelados. */
+export async function registrarViagem(clienteId: string, ida: string, volta: string, observacao: string): Promise<number> {
+  return ok<number>(await banco().rpc('registrar_viagem', {
+    p_cliente: clienteId, p_ida: ida, p_volta: volta, p_observacao: observacao.trim() || null,
+  }))
+}
+
+/** Apaga a viagem e devolve os dias à agenda. Devolve quantos dias voltaram. */
+export async function removerViagem(id: string): Promise<number> {
+  return ok<number>(await banco().rpc('remover_viagem', { p_viagem: id }))
 }
