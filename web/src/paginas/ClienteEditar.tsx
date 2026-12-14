@@ -6,6 +6,7 @@ import CampoCep from '../componentes/CampoCep'
 import CampoWhatsApp from '../componentes/CampoWhatsApp'
 import AgendaFixa from '../componentes/AgendaFixa'
 import ViagensCliente from '../componentes/ViagensCliente'
+import EnderecosCliente from '../componentes/EnderecosCliente'
 import SaldoAnterior from '../componentes/SaldoAnterior'
 import AtendimentosCliente from '../componentes/AtendimentosCliente'
 import { useCarregar } from '../componentes/Carregavel'
@@ -432,6 +433,7 @@ export default function ClienteEditar() {
       {id ? <SecaoPets clienteId={id} /> : (
         <p className="mt-4 text-suave">Salve o cliente para cadastrar os pets.</p>
       )}
+      {id && <EnderecosCliente clienteId={id} />}
       {id && <AgendaFixa clienteId={id} />}
       {id && <ViagensCliente clienteId={id} />}
       {id && <AtendimentosCliente clienteId={id} />}

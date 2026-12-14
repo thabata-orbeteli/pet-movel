@@ -10,6 +10,8 @@ import Planejamento from './Planejamento'
 
 vi.mock('../dados/planejamento')
 vi.mock('../dados/valores')
+// U64: cliente sem outros endereços (a lista de endereço do dia só mostra o do cadastro)
+vi.mock('../dados/enderecos', () => ({ listarEnderecosExtras: async () => [] }))
 const m = vi.mocked(dados)
 const mv = vi.mocked(dadosValores)
 
@@ -168,7 +170,7 @@ describe('Planejamento', () => {
     await waitFor(() =>
       expect(m.criarAvulso).toHaveBeenCalledWith({
         data: DATA, van_id: 'v1', cliente_id: 'c9', janela_inicio: '09:00', janela_fim: '10:00',
-        itens: [{ pet_id: 'toby', servico_id: 'banho' }],
+        itens: [{ pet_id: 'toby', servico_id: 'banho' }], endereco_id: null, endereco_avulso: null,
       }),
     )
   })

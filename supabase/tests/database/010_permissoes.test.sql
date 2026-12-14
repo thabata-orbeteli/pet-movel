@@ -23,7 +23,7 @@ insert into teste.lista values
   ('van_nao_le', 'mes_financeiro'), ('van_nao_le', 'meta_mes'), ('van_nao_le', 'fatura_ajuste'), ('van_nao_le', 'multa_van'),
   ('van_nao_le', 'fornecedor'), ('van_nao_le', 'conta_fixa'), ('van_nao_le', 'fatura_cartao'), ('van_nao_le', 'socio'), ('van_nao_le', 'retirada_socio_mes'), ('van_nao_le', 'recibo_distribuicao'), ('van_nao_le', 'retirada_mes'), ('van_nao_le', 'saldo_conta'), ('van_nao_le', 'cartao'), ('van_nao_le', 'parcela_historico'), ('van_nao_le', 'extrato_linha'), ('van_nao_le', 'extrato_regra'), ('van_nao_le', 'extrato_vinculo'), ('van_nao_le', 'extrato_saque_destino'), ('van_nao_le', 'extrato_cliente'), ('van_nao_le', 'conta_bancaria'),
   ('van_nao_le', 'mes_financeiro_van'), ('van_nao_le', 'log_alteracao'), ('van_nao_le', 'bairro_atendido'), ('van_nao_le', 'preco_cliente_vigencia'), ('van_nao_le', 'cliente_nf'), ('van_nao_le', 'viagem_cliente'), ('van_nao_le', 'cliente_mensal'), ('van_nao_le', 'contato_email'),
-  ('van_le', 'atendimento'), ('van_le', 'atendimento_item'), ('van_le', 'escala'),
+  ('van_le', 'atendimento'), ('van_le', 'atendimento_item'), ('van_le', 'escala'), ('van_le', 'endereco_cliente'),
   ('van_nao_le', 'recorrencia'), ('van_nao_le', 'recorrencia_item'), ('van_nao_le', 'pedido_encaixe'),
   ('van_nao_le', 'atendimento_evento'), ('van_nao_le', 'aviso'),
   ('van_nao_le', 'atendimento_item_valor'), ('van_nao_le', 'comissao'), ('van_nao_le', 'atendimento_correcao'),
@@ -133,6 +133,10 @@ values ('00000000-0000-0000-0000-000000000001', 'e0000000-0000-0000-0000-0000000
 insert into atendimento (id, empresa_id, data, van_id, cliente_id)
 select 'a2000000-0000-0000-0000-000000000001', empresa_id, priv.hoje(), id, 'c1000000-0000-0000-0000-000000000001'
 from van where empresa_id = '00000000-0000-0000-0000-000000000001' and nome = 'Van 1';
+-- U64: o atendimento da van é em outro endereço do cliente (a van lê esse endereço)
+insert into endereco_cliente (id, empresa_id, cliente_id, nome, rua)
+values ('e6400000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000001', 'c1000000-0000-0000-0000-000000000001', 'Creche', 'Rua da Creche');
+update atendimento set endereco_id = 'e6400000-0000-0000-0000-000000000001' where id = 'a2000000-0000-0000-0000-000000000001';
 insert into atendimento_item (empresa_id, atendimento_id, pet_id, servico_id)
 select empresa_id, 'a2000000-0000-0000-0000-000000000001', 'b0000000-0000-0000-0000-000000000001', id
 from servico where empresa_id = '00000000-0000-0000-0000-000000000001' and nome = 'Banho';

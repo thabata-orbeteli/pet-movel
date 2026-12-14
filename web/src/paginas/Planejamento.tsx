@@ -128,6 +128,7 @@ function Card({ a, posicao, total, mesmaParada, alerta, vans, acoes, valores }: 
         {a.itens.length > 0 && <p className={`text-sm text-suave ${cancelado ? 'line-through' : ''}`}>{descreverItens(a.itens)}</p>}
         <div className="flex flex-wrap gap-1">
           {mesmaParada && <span className={`${ETIQUETA} bg-escuro text-amarelo`}>mesma parada</span>}
+          {a.local && <span className={`${ETIQUETA} bg-aviso text-escuro`}>📍 {a.local}</span>}
           {janela && <span className={`${ETIQUETA} bg-white border border-borda`}>{janela}</span>}
           {a.cliente.restricao_horario && <span className={`${ETIQUETA} bg-erro-fundo text-erro`}>{a.cliente.restricao_horario}</span>}
           <span className={`${ETIQUETA} ${COR_FREQUENCIA[frequencia]}`}>{frequencia}</span>

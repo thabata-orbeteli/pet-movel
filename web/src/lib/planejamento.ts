@@ -59,6 +59,11 @@ export type AtendimentoDia = {
   recado_problema?: boolean
   conflito_conferir: boolean
   frequencia: Frequencia | null
+  /** U64: endereço do dia (nulos = o do cadastro); `cliente` já vem com o endereço do dia */
+  endereco_id?: string | null
+  endereco_avulso?: string | null
+  /** nome do lugar quando não é o endereço do cadastro ("Creche") */
+  local?: string | null
   cliente: ClienteDia
   itens: ItemDia[]
 }

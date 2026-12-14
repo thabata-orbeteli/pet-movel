@@ -1,6 +1,7 @@
 import { buscarTudo } from '../lib/paginar'
 import { supabase } from '../lib/supabase'
 import { mensagemErro } from '../lib/erros'
+import { clienteNoEndereco, nomeDoLocal, type EnderecoDoDia } from '../lib/enderecoCliente'
 import { diasDaSemana, montarSemana, type AtendimentoSemana, type FeriadoSemana, type Semana } from '../lib/visaoSemana'
 import type {
   AtendimentoDia, DisponibilidadeDia, EscalaDia, FeriadoDia, Frequencia, Papel, PrestadorDia, Van,
@@ -30,11 +31,15 @@ export type Dia = {
 
 const CAMPOS_ATENDIMENTO = `id, data, van_id, ordem, situacao, janela_inicio, janela_fim, origem, alterado_manualmente,
   hora_no_local, hora_iniciado, hora_finalizado, hora_entregue, hora_a_caminho, alerta_motivo, alerta_em, mandar_descer_em, recado_equipe, recado_problema, conflito_conferir,
-  recorrencia!atendimento_recorrencia_id_fkey(frequencia),
+  recorrencia!atendimento_recorrencia_id_fkey(frequencia), endereco_id, endereco_avulso,
+  endereco:endereco_cliente!atendimento_endereco_id_fkey(nome, torre, apto, rua, numero, bairro, cidade, recado_equipe, condominio:condominio!endereco_cliente_condominio_id_fkey(id, nome, bairro, cidade, tipo)),
   cliente!atendimento_cliente_id_fkey(id, nome, torre, apto, rua, numero, bairro, cidade, empresa_nome, restricao_horario, condominio!cliente_condominio_id_fkey(id, nome, bairro, cidade, tipo)),
   itens:atendimento_item!atendimento_item_atendimento_id_fkey(id, origem, feito, g, pet!atendimento_item_pet_id_fkey(id, nome, porte), servico!atendimento_item_servico_id_fkey(id, nome))`
 
-type AtendimentoBanco = Omit<AtendimentoDia, 'frequencia'> & { recorrencia: { frequencia: Frequencia } | null }
+type AtendimentoBanco = Omit<AtendimentoDia, 'frequencia'> & {
+  recorrencia: { frequencia: Frequencia } | null
+  endereco: EnderecoDoDia<AtendimentoDia['cliente']['condominio']> | null
+}
 
 /** Tudo o que a tela do dia mostra, numa ida só. */
 export async function carregarDia(data: string): Promise<Dia> {
@@ -55,8 +60,11 @@ export async function carregarDia(data: string): Promise<Dia> {
   return {
     data,
     vans: ok<Van[]>(vans),
-    atendimentos: (ok(atendimentos) as unknown as AtendimentoBanco[]).map(({ recorrencia, ...a }) => ({
+    // U64: o card mostra o endereço do dia (outro endereço do cliente ou avulso) e a parada segue ele
+    atendimentos: (ok(atendimentos) as unknown as AtendimentoBanco[]).map(({ recorrencia, endereco, ...a }) => ({
       ...a,
+      cliente: clienteNoEndereco(a.cliente, endereco, a.endereco_avulso),
+      local: nomeDoLocal(endereco, a.endereco_avulso),
       frequencia: recorrencia?.frequencia ?? null,
     })),
     escala: ok<EscalaDia[]>(escala),
@@ -105,6 +113,9 @@ export type MudancasDia = {
   van_id?: string
   janela_inicio?: string | null
   janela_fim?: string | null
+  /** U64: outro endereço do cliente neste dia, ou um endereço só deste dia (mandar os dois juntos) */
+  endereco_id?: string | null
+  endereco_avulso?: string | null
 }
 
 /**
@@ -130,6 +141,9 @@ export type NovoAvulso = {
   itens: { pet_id: string; servico_id: string }[]
   /** Padrão 'manual'; o encaixe usa 'encaixe'. */
   origem?: 'manual' | 'encaixe'
+  /** U64: nulos = endereço do cadastro */
+  endereco_id?: string | null
+  endereco_avulso?: string | null
 }
 
 /** Atendimento avulso no fim da lista da van (uma transação só no banco). */

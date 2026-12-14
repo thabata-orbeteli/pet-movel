@@ -54,6 +54,8 @@ export type AtendimentoVan = {
   hora_entregue: string | null
   /** U48: último "Pode mandar descer" aceito pelo banco */
   mandar_descer_em?: string | null
+  /** U64: nome do lugar quando não é o endereço do cadastro ("Creche"); `cliente` já vem com o endereço do dia */
+  local?: string | null
   cliente: ClienteVan
   itens: ItemVan[]
 }

@@ -1,10 +1,13 @@
 import { mensagemErro } from '../lib/erros'
+import { clienteNoEndereco, nomeDoLocal, type EnderecoDoDia } from '../lib/enderecoCliente'
 import { guardarLista, lerLista } from '../lib/fila'
 import { supabase } from '../lib/supabase'
 import type { AtendimentoVan, ContatoVan, EscalaVan, ListaDia, PessoaEquipe, PetVan, ServicoVan } from '../lib/van'
 
 // Só o que a equipe precisa: nenhum valor em dinheiro, nenhum telefone.
-const CAMPOS = `id, ordem, situacao, janela_inicio, janela_fim, hora_no_local, hora_iniciado, hora_finalizado, hora_entregue, mandar_descer_em,
+const CAMPOS = `id, ordem, situacao, janela_inicio, janela_fim, hora_no_local, hora_iniciado, hora_finalizado, hora_entregue, mandar_descer_em, endereco_avulso,
+  endereco:endereco_cliente!atendimento_endereco_id_fkey(nome, torre, apto, rua, numero, bairro, cidade, recado_equipe,
+          condominio:condominio!endereco_cliente_condominio_id_fkey(id, nome, rua, numero, bairro, cidade, tipo)),
   cliente!atendimento_cliente_id_fkey(id, nome, torre, apto, rua, numero, bairro, cidade, empresa_nome, restricao_horario, recado_equipe, forma_cobranca, demora_descer,
           condominio!cliente_condominio_id_fkey(id, nome, rua, numero, bairro, cidade, tipo)),
   itens:atendimento_item!atendimento_item_atendimento_id_fkey(id, pet_id, feito, g, origem,
@@ -22,7 +25,13 @@ export async function carregarDiaVan(vanId: string, data: string): Promise<Lista
     const b = supabase
     const at = await b.from('atendimento').select(CAMPOS).eq('data', data).eq('van_id', vanId).order('ordem').order('id')
     if (at.error) throw new Error(mensagemErro(at.error))
-    const atendimentos = (at.data ?? []) as unknown as AtendimentoVan[]
+    // U64: a equipe vê o cliente no endereço do dia (outro endereço do cliente ou avulso)
+    type Banco = AtendimentoVan & { endereco_avulso: string | null; endereco: EnderecoDoDia<AtendimentoVan['cliente']['condominio']> | null }
+    const atendimentos: AtendimentoVan[] = ((at.data ?? []) as unknown as Banco[]).map(({ endereco, endereco_avulso, ...a }) => ({
+      ...a,
+      cliente: clienteNoEndereco(a.cliente, endereco, endereco_avulso),
+      local: nomeDoLocal(endereco, endereco_avulso),
+    }))
     const clientes = [...new Set(atendimentos.map((a) => a.cliente.id))]
     let contatos: ContatoVan[] = []
     let pets: PetVan[] = []

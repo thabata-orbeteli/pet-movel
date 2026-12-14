@@ -170,6 +170,7 @@ function Cartao({ a, parada, contatos, aEnviar, naoAceito, zonaAEnviar, zonaPedi
 
       {!cancelado && (
         <>
+          {a.local && <p className="text-sm font-bold text-amarelo-escuro">Hoje não é no endereço de sempre: {a.local}</p>}
           <p className="text-sm">{endereco(c) || 'Endereço não cadastrado'}</p>
           <div className="flex gap-2">
             <a className={`${BOTAO} border border-escuro`} href={linkWaze(c)} target="_blank" rel="noopener">Waze</a>

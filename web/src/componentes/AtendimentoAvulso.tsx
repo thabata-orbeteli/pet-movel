@@ -1,10 +1,12 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import Botao from './Botao'
 import { useCarregar } from './Carregavel'
+import EscolherEndereco from './EscolherEndereco'
 import ListaBusca from './ListaBusca'
 import { criarAvulso, listarClientesAtivos, listarPetsCliente, listarServicosAtivos } from '../dados/planejamento'
 import { HORARIOS_JANELA, formatarHora, localDoCliente, validarJanela, type Van } from '../lib/planejamento'
 import { formatarData } from '../lib/precos'
+import { ENDERECO_PRINCIPAL, validarEscolha, type EscolhaEndereco } from '../lib/enderecoCliente'
 
 type Linha = { chave: number; pet: string | null; servico: string | null }
 let seq = 0
@@ -24,6 +26,8 @@ export default function AtendimentoAvulso({ data, vans, onCriado, onFechar }: {
   const [linhas, setLinhas] = useState<Linha[]>([{ chave: ++seq, pet: null, servico: null }])
   const [inicio, setInicio] = useState<string | null>(null)
   const [fim, setFim] = useState<string | null>(null)
+  const [endereco, setEndereco] = useState<EscolhaEndereco>(ENDERECO_PRINCIPAL)
+  const [avulsoAberto, setAvulsoAberto] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
   const [salvando, setSalvando] = useState(false)
 
@@ -56,10 +60,13 @@ export default function AtendimentoAvulso({ data, vans, onCriado, onFechar }: {
     if (!itens.length || itens.some((l) => !l.pet || !l.servico)) return setErro('Escolha o pet e o serviço de cada linha.')
     const msgJanela = validarJanela(inicio, fim)
     if (msgJanela) return setErro(msgJanela)
+    const msgEndereco = validarEscolha(endereco, avulsoAberto)
+    if (msgEndereco) return setErro(msgEndereco)
     setSalvando(true)
     try {
       await criarAvulso({
         data, van_id: van, cliente_id: cliente, janela_inicio: inicio, janela_fim: fim,
+        endereco_id: endereco.endereco_id, endereco_avulso: endereco.endereco_avulso?.trim() || null,
         itens: itens.map((l) => ({ pet_id: l.pet!, servico_id: l.servico! })),
       })
       onCriado()
@@ -85,10 +92,14 @@ export default function AtendimentoAvulso({ data, vans, onCriado, onFechar }: {
           placeholder="Nome ou condomínio"
           opcoes={(clientes.dados ?? []).map((c) => ({ valor: c.id, rotulo: c.nome, detalhe: localDoCliente(c) }))}
           valor={cliente}
-          onChange={setCliente}
+          onChange={(v) => { setCliente(v); setEndereco(ENDERECO_PRINCIPAL); setAvulsoAberto(false) }}
         />
         <ListaBusca rotulo="Van" obrigatorio opcoes={vans.map((v) => ({ valor: v.id, rotulo: v.nome }))} valor={van} onChange={setVan} />
       </div>
+      {cliente && (
+        <EscolherEndereco clienteId={cliente} valor={endereco} avulsoAberto={avulsoAberto}
+          onChange={(v, aberto) => { setEndereco(v); setAvulsoAberto(aberto) }} />
+      )}
       {cliente && (
         <fieldset className="flex flex-col gap-2">
           <legend className="font-semibold">Pets e serviços</legend>

@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 import Botao from '../componentes/Botao'
 import { useCarregar } from '../componentes/Carregavel'
+import EscolherEndereco from '../componentes/EscolherEndereco'
 import ListaBusca from '../componentes/ListaBusca'
 import {
   cancelarPedido, criarPedido, encaixarFixo, encaixarMensal, encaixarUmaVez, listarMensaisNaVez, listarPedidosAbertos,
@@ -14,6 +15,7 @@ import {
 } from '../lib/encaixe'
 import { HORARIOS_JANELA, formatarHora, localDoCliente } from '../lib/planejamento'
 import { formatarData } from '../lib/precos'
+import { ENDERECO_PRINCIPAL, validarEscolha, type EscolhaEndereco } from '../lib/enderecoCliente'
 import { hojeISO } from '../lib/prestadores'
 
 type Linha = { chave: number; pet: string | null; servico: string | null }
@@ -101,6 +103,8 @@ function FormEncaixe({ pedido, mensal = false, onFeito, onFechar }: {
   const [semana, setSemana] = useState<number | null>(null)
   const [diaSemana, setDiaSemana] = useState<number | null>(null)
   const [posicao, setPosicao] = useState('')
+  const [endereco, setEndereco] = useState<EscolhaEndereco>(ENDERECO_PRINCIPAL)
+  const [avulsoAberto, setAvulsoAberto] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
   const [salvando, setSalvando] = useState(false)
 
@@ -141,16 +145,18 @@ function FormEncaixe({ pedido, mensal = false, onFeito, onFechar }: {
       diaSemana: tipo === 'fixo' ? diaSemana : null,
       posicao: posicao.trim() ? Number(posicao) : null,
     }
-    const msg = validarEncaixe(entrada, hoje)
+    const msg = validarEncaixe(entrada, hoje) ?? (tipo === 'unica' ? validarEscolha(endereco, avulsoAberto) : null)
     if (msg) return setErro(msg)
+    // U64: endereço do dia (só no encaixe de uma vez; o fixo usa o do cadastro)
+    const onde = { endereco_id: endereco.endereco_id, endereco_avulso: endereco.endereco_avulso?.trim() || null }
     const itens = linhas.filter((l) => l.pet && l.servico).map((l) => ({ pet_id: l.pet!, servico_id: l.servico! }))
     setSalvando(true)
     setErro(null)
     try {
       if (mensal) {
-        await encaixarMensal(pedido.cliente_id, { data, van_id: van!, janela_inicio: inicio, janela_fim: fim, itens })
+        await encaixarMensal(pedido.cliente_id, { data, van_id: van!, janela_inicio: inicio, janela_fim: fim, itens, ...onde })
       } else if (tipo === 'unica') {
-        await encaixarUmaVez(pedido, { data, van_id: van!, janela_inicio: inicio, janela_fim: fim, itens })
+        await encaixarUmaVez(pedido, { data, van_id: van!, janela_inicio: inicio, janela_fim: fim, itens, ...onde })
       } else {
         await encaixarFixo(pedido, {
           frequencia: frequencia!,
@@ -245,6 +251,11 @@ function FormEncaixe({ pedido, mensal = false, onFeito, onFechar }: {
           </div>
         )}
       </div>
+
+      {tipo === 'unica' && (
+        <EscolherEndereco clienteId={pedido.cliente_id} valor={endereco} avulsoAberto={avulsoAberto}
+          onChange={(v, aberto) => { setEndereco(v); setAvulsoAberto(aberto) }} />
+      )}
 
       <fieldset className="flex flex-col gap-2">
         <legend className="font-semibold">Pets e serviços</legend>

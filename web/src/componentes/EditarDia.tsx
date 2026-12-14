@@ -1,9 +1,11 @@
 import { useState, type FormEvent } from 'react'
 import Botao from './Botao'
 import { useCarregar } from './Carregavel'
+import EscolherEndereco from './EscolherEndereco'
 import ListaBusca from './ListaBusca'
 import { editarAtendimento, listarPetsCliente, listarServicosAtivos, type MudancasDia } from '../dados/planejamento'
 import { itensMudaram } from '../lib/agendaFixa'
+import { mesmaEscolha, validarEscolha, type EscolhaEndereco } from '../lib/enderecoCliente'
 import { HORARIOS_JANELA, descreverCliente, formatarHora, validarJanela, type AtendimentoDia, type Van } from '../lib/planejamento'
 import { hojeISO } from '../lib/prestadores'
 
@@ -34,6 +36,9 @@ export default function EditarDia({ a, vans, onFeito, onFechar }: {
       ? a.itens.map((i) => ({ chave: ++seq, pet: i.pet.id, servico: i.servico.id }))
       : [{ chave: ++seq, pet: null, servico: null }],
   )
+  const enderecoAntes: EscolhaEndereco = { endereco_id: a.endereco_id ?? null, endereco_avulso: a.endereco_avulso ?? null }
+  const [endereco, setEndereco] = useState<EscolhaEndereco>(enderecoAntes)
+  const [avulsoAberto, setAvulsoAberto] = useState(!!a.endereco_avulso)
   const [erro, setErro] = useState<string | null>(null)
   const [salvando, setSalvando] = useState(false)
   const nome = descreverCliente(a.cliente)
@@ -52,6 +57,8 @@ export default function EditarDia({ a, vans, onFeito, onFechar }: {
     if (preenchidos.some((l) => !l.pet || !l.servico)) return setErro('Escolha o pet e o serviço de cada linha.')
     const msgJanela = validarJanela(inicio, fim)
     if (msgJanela) return setErro(msgJanela)
+    const msgEndereco = validarEscolha(endereco, avulsoAberto)
+    if (msgEndereco) return setErro(msgEndereco)
 
     const mudancas: MudancasDia = {}
     if (data !== a.data) mudancas.data = data
@@ -59,6 +66,10 @@ export default function EditarDia({ a, vans, onFeito, onFechar }: {
     if (inicio !== hhmm(a.janela_inicio) || fim !== hhmm(a.janela_fim)) {
       mudancas.janela_inicio = inicio
       mudancas.janela_fim = fim
+    }
+    if (!mesmaEscolha(endereco, enderecoAntes)) {
+      mudancas.endereco_id = endereco.endereco_id
+      mudancas.endereco_avulso = endereco.endereco_avulso?.trim() || null
     }
     const itens = preenchidos.map((l) => ({ pet_id: l.pet!, servico_id: l.servico! }))
     const antes = a.itens.map((i) => ({ pet_id: i.pet.id, servico_id: i.servico.id }))
@@ -89,6 +100,8 @@ export default function EditarDia({ a, vans, onFeito, onFechar }: {
         </div>
         <ListaBusca rotulo="Van" obrigatorio opcoes={vans.map((v) => ({ valor: v.id, rotulo: v.nome }))} valor={van} onChange={setVan} />
       </div>
+      <EscolherEndereco clienteId={a.cliente.id} valor={endereco} avulsoAberto={avulsoAberto}
+        onChange={(v, aberto) => { setEndereco(v); setAvulsoAberto(aberto) }} />
       <fieldset className="flex flex-col gap-2">
         <legend className="font-semibold">Pets e serviços</legend>
         {linhas.map((l, i) => (

@@ -4,7 +4,7 @@ Cada decisão tomada sem você vem para cá. Nível **A** (estrutural ou bloquea
 
 Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. A próxima sessão aplica.
 
-Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-194.
+Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-195.
 
 ## Nível A
 
@@ -24,4 +24,12 @@ Escolhi: o último atendimento não cancelado (um encaixe já marcado no futuro 
 Alternativa: contar só atendimento finalizado.
 Se estiver errado: pequeno (mensal_vence/mensais_a_encaixar, migration 0180).
 Arquivos: supabase/migrations/20261214000180_cliente_mensal_mes_calendario.sql, web/src/paginas/AEncaixar.tsx, web/src/componentes/AgendaFixa.tsx
+Situação: aguardando Thábata
+
+## D-195 · B · 2026-12-14 · Outros endereços do cliente (U64)
+Dúvida: detalhes do endereço do dia que a Thábata não definiu.
+Escolhi: (1) a agenda fixa não tem endereço próprio: o Carlos escolhe o endereço em cada dia ("Editar este dia"); (2) no outro endereço, a van vê o recado daquele endereço no lugar do recado do cadastro (portaria e interfone são do lugar); no endereço só deste dia, nenhum recado; (3) "Remover" desativa (o histórico guarda onde foi); (4) o encaixe fixo em Pendências não pergunta o endereço (usa o do cadastro).
+Alternativa: endereço padrão na posição da agenda fixa (mexe na projeção, "Mudar o dia" e encaixe fixo); juntar os dois recados.
+Se estiver errado: (1) médio (coluna na recorrência + projeção); (2) e (3) pequenos (web/src/lib/enderecoCliente.ts).
+Arquivos: supabase/migrations/20261214000181_endereco_extra.sql, web/src/lib/enderecoCliente.ts, web/src/componentes/EnderecosCliente.tsx, web/src/componentes/EscolherEndereco.tsx
 Situação: aguardando Thábata
