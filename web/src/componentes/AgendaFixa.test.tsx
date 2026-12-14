@@ -170,7 +170,7 @@ describe('Agenda fixa · mensal sem dia fixo', () => {
     const u = userEvent.setup()
     a.buscarMensal.mockResolvedValue({ registro: { id: 'm1', inicio: '2027-01-01', ativo: true, vence: '2027-01-01' } })
     render(<AgendaFixa clienteId="c1" />)
-    expect(await screen.findByText(/próxima vez: 01\/01\/2027/)).toBeInTheDocument()
+    expect(await screen.findByText(/próxima vez: a partir de 01\/01\/2027/)).toBeInTheDocument()
     await u.click(screen.getByRole('button', { name: 'Deixar de ser mensal' }))
     await waitFor(() => expect(a.desligarMensal).toHaveBeenCalledWith('m1'))
   })

@@ -293,6 +293,10 @@ function FormEncaixe({ pedido, mensal = false, onFeito, onFechar }: {
 
 // ---------------------------------------------------------------- mensais sem dia fixo (U63)
 
+/** "2026-12-01" → "dezembro de 2026" */
+const nomeDoMes = (iso: string) =>
+  new Date(`${iso.slice(0, 7)}-15T12:00:00`).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })
+
 function Mensais({ onAviso, onErro }: {
   onAviso: (a: { texto: string; dia?: string }) => void
   onErro: (e: string | null) => void
@@ -316,7 +320,7 @@ function Mensais({ onAviso, onErro }: {
     <section aria-label="Mensais sem dia fixo" className="flex flex-col gap-3">
       <h2 className="text-xl font-bold">Mensais sem dia fixo{mensais.dados ? ` · ${lista.length}` : ''}</h2>
       <p className="text-sm text-suave -mt-2">
-        Clientes que fazem cerca de um banho por mês. Aparecem uma semana antes de completar um mês do último banho.
+        Clientes que fazem cerca de um banho por mês. Aparecem no mês seguinte ao do último banho e podem ser encaixados em qualquer dia do mês.
       </p>
       {mensais.erro && <p role="alert" className="text-erro font-semibold">{mensais.erro}</p>}
       {mensais.carregando && <p className="text-suave">Carregando…</p>}
@@ -326,7 +330,7 @@ function Mensais({ onAviso, onErro }: {
           <div className="flex flex-wrap justify-between gap-2 items-baseline">
             <h3 className="font-semibold">{m.cliente.nome}</h3>
             <span className={`text-sm font-semibold ${m.atrasado ? 'text-erro' : 'text-suave'}`}>
-              {m.atrasado ? `Atrasado desde ${formatarData(m.vence)}` : `Vez em ${formatarData(m.vence)}`}
+              {m.atrasado ? `Atrasado: era para ${nomeDoMes(m.vence)}` : `Para ${nomeDoMes(m.vence)}`}
             </span>
           </div>
           <p className="text-sm text-suave">{localDoCliente(m.cliente)}</p>
@@ -391,7 +395,7 @@ export default function AEncaixar() {
   return (
     <main className="max-w-3xl w-full mx-auto p-4 flex flex-col gap-4">
       <header>
-        <h1 className="text-2xl font-bold font-titulo uppercase tracking-wide">A encaixar</h1>
+        <h1 className="text-2xl font-bold font-titulo uppercase tracking-wide">Pendências</h1>
         <p className="text-suave">Pedidos sem dia definido. O mais antigo fica em cima.</p>
       </header>
 

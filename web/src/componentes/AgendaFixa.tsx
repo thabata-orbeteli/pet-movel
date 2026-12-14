@@ -268,8 +268,8 @@ function MensalSemDia({ clienteId }: { clienteId: string }) {
       ) : m?.ativo ? (
         <>
           <p className="text-sm">
-            Faz cerca de um banho por mês, sem dia nem van. Entra na lista "A encaixar" uma semana antes de completar um
-            mês do último banho{m.vence ? ` (próxima vez: ${formatarData(m.vence)})` : ''}.
+            Faz cerca de um banho por mês, sem dia nem van. Entra na lista "Pendências" no mês seguinte ao do último
+            banho{m.vence ? ` (próxima vez: a partir de ${formatarData(m.vence)})` : ''}.
           </p>
           <Botao variante="secundario" className="self-start" disabled={salvando}
             onClick={() => salvar(() => desligarMensal(m.id))}>
@@ -287,7 +287,7 @@ function MensalSemDia({ clienteId }: { clienteId: string }) {
             <label htmlFor={`mensal-${clienteId}`} className="font-semibold">Entra na lista a partir de</label>
             <input id={`mensal-${clienteId}`} type="date" className="campo" value={inicio} onChange={(e) => setInicio(e.target.value)} />
           </div>
-          <p className="text-sm text-suave">Depois, volta para a lista um mês depois de cada banho.</p>
+          <p className="text-sm text-suave">Depois, volta para a lista no mês seguinte ao de cada banho.</p>
           <div className="flex gap-2 justify-end">
             <Botao variante="secundario" onClick={() => setAbrindo(false)}>Voltar</Botao>
             <Botao type="submit" disabled={salvando}>{salvando ? 'Salvando…' : 'Passar a mensal'}</Botao>
@@ -295,7 +295,7 @@ function MensalSemDia({ clienteId }: { clienteId: string }) {
         </form>
       ) : (
         <>
-          <p className="text-sm text-suave">Para quem faz cerca de um banho por mês sem dia fixo: o Carlos encaixa pela lista "A encaixar".</p>
+          <p className="text-sm text-suave">Para quem faz cerca de um banho por mês sem dia fixo: o Carlos encaixa pela lista "Pendências".</p>
           <Botao variante="secundario" className="self-start"
             onClick={() => setAbrindo(true)}>
             + Mensal sem dia fixo

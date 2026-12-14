@@ -7,7 +7,7 @@ Entre pelo computador ou celular com o login `admin`. O menu fica no alto.
 1. **Agenda** (abre sozinho): as 3 vans lado a lado. Arraste o card para mudar a ordem ou a van; ↑ ↓ também mudam a ordem. "Mais" no card: editar este dia, cancelar, trocar de van (o finalizado pede motivo), "Não atendido", finalizar por você.
 2. **Escala** de cada van no alto da coluna: confira todo dia. É dela que saem as diárias e as comissões.
 3. **Sino 🔔**: avisos da equipe (cliente não trouxe o pet, não veio buscar, valor diferente no caixa, recado marcado como **Problema**, toque que chegou depois de você mudar algo). "Marcar como visto" quando resolver.
-4. **A encaixar**: pedidos de cliente que ainda não têm dia. Escolha o dia e a van.
+4. **Pendências**: pedidos de cliente que ainda não têm dia, e os mensais sem dia fixo do mês. Escolha o dia e a van.
 5. **Caixas**: o caixa de cada van no dia (sobrou do dia anterior, suprimento, gastos com foto do cupom, recebimentos e vales) e se a equipe conferiu o dinheiro (diferença também cai no sino). Quando bate, a equipe fecha sozinha; você só fecha os que não bateram ou que ninguém conferiu.
 
 ## Todo sábado

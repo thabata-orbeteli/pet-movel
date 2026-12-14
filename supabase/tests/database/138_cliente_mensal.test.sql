@@ -1,4 +1,4 @@
--- U63 · Cliente mensal sem dia fixo: entra em "A encaixar" ~1 mês depois do último atendimento, "pular este mês", atrasado
+-- U63 · Cliente mensal sem dia fixo: entra em "A encaixar" no mês seguinte ao do último atendimento (0180), "pular este mês", atrasado
 begin;
 set client_min_messages = warning;
 create extension if not exists pgtap with schema extensions;
@@ -21,7 +21,7 @@ set local role authenticated;
 set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000001","session_id":"e0000000-0000-0000-0000-000000000001"}';
 
 create temporary table _d as
-select priv.hoje() as h, (select id from van where nome = 'Van 1') as van1;
+select priv.hoje() as h, date_trunc('month', priv.hoje())::date as mt, (select id from van where nome = 'Van 1') as van1;
 
 insert into cliente (id, nome, cep) values
   ('c8000000-0000-0000-0000-000000000001', 'Mensal Sem Banho', '01001000'),
@@ -31,8 +31,8 @@ insert into cliente (id, nome, cep) values
   ('c8000000-0000-0000-0000-000000000005', 'Mensal Desligado', '01001000');
 
 -- 1: começa hoje, sem atendimento → vence hoje
--- 2: banho há 10 dias → vence daqui a ~20 dias, fora da lista
--- 3: banho há 2 meses → atrasado
+-- 2: banho no dia 1º deste mês → vez no mês que vem, fora da lista
+-- 3: banho há 2 meses → a vez era o mês passado: atrasado
 -- 4: começa daqui a 30 dias → fora da lista
 -- 5: desligado → fora
 insert into cliente_mensal (id, cliente_id, inicio, ativo)
@@ -44,9 +44,9 @@ select v.id::uuid, v.cli::uuid, v.ini, v.ativo from _d, lateral (values
   ('d8000000-0000-0000-0000-000000000005', 'c8000000-0000-0000-0000-000000000005', h - 90, false)) v(id, cli, ini, ativo);
 
 insert into atendimento (data, van_id, cliente_id, situacao, hora_finalizado, origem)
-select h - 10, van1, 'c8000000-0000-0000-0000-000000000002'::uuid, 'finalizado'::situacao_atendimento, now(), 'encaixe'::origem_atendimento from _d
+select mt, van1, 'c8000000-0000-0000-0000-000000000002'::uuid, 'finalizado'::situacao_atendimento, now(), 'encaixe'::origem_atendimento from _d
 union all
-select (h - interval '2 months')::date, van1, 'c8000000-0000-0000-0000-000000000003', 'finalizado', now(), 'encaixe' from _d
+select (mt - interval '2 months')::date + 14, van1, 'c8000000-0000-0000-0000-000000000003', 'finalizado', now(), 'encaixe' from _d
 union all -- cancelado não conta como último banho
 select h - 3, van1, 'c8000000-0000-0000-0000-000000000003', 'cancelado', null, 'encaixe' from _d;
 
@@ -54,24 +54,24 @@ create function pg_temp.lista() returns text[] language sql as $$
   select coalesce(array_agg(c.nome order by c.nome), '{}') from mensais_a_encaixar() m join cliente c on c.id = m.cliente_id
 $$;
 
-select is(pg_temp.lista(), array['Mensal Atrasado', 'Mensal Sem Banho'], 'na lista: quem venceu ou vence em até 7 dias');
+select is(pg_temp.lista(), array['Mensal Atrasado', 'Mensal Sem Banho'], 'na lista: quem já está no mês da vez');
 select is((select vence from mensais_a_encaixar() where cliente_id = 'c8000000-0000-0000-0000-000000000001'),
           (select h from _d), 'sem atendimento: vence no início');
 select is((select atrasado from mensais_a_encaixar() where cliente_id = 'c8000000-0000-0000-0000-000000000001'),
           false, 'vence hoje ainda não é atrasado');
 select is((select vence from mensais_a_encaixar() where cliente_id = 'c8000000-0000-0000-0000-000000000003'),
-          (select (h - interval '1 month')::date from _d), 'vence 1 mês depois do último banho; o cancelado não conta');
+          (select (mt - interval '1 month')::date from _d), 'vez = 1º dia do mês seguinte ao último banho; o cancelado não conta');
 select is(mensal_vence('d8000000-0000-0000-0000-000000000002'),
-          (select (h - 10 + interval '1 month')::date from _d), 'banho recente: vence 1 mês depois');
+          (select (mt + interval '1 month')::date from _d), 'banho neste mês: vez no mês que vem');
 
--- vencido ontem → atrasado
-update cliente_mensal set inicio = (select h - 1 from _d) where id = 'd8000000-0000-0000-0000-000000000001';
+-- a vez era o mês passado e ninguém encaixou → atrasado
+update cliente_mensal set inicio = (select mt - 1 from _d) where id = 'd8000000-0000-0000-0000-000000000001';
 select is((select atrasado from mensais_a_encaixar() where cliente_id = 'c8000000-0000-0000-0000-000000000001'),
-          true, 'sem ação depois de vencer: atrasado');
+          true, 'mês da vez acabou sem banho: atrasado');
 
 -- pular este mês
 select is(pular_mes_mensal('d8000000-0000-0000-0000-000000000003'),
-          (select (h + interval '1 month')::date from _d), 'pular atrasado: volta 1 mês depois de hoje');
+          (select (mt + interval '1 month')::date from _d), 'pular atrasado: volta no mês que vem');
 select is(pg_temp.lista(), array['Mensal Sem Banho'], 'pulado sai da lista');
 
 -- encaixado num dia futuro → sai da lista; volta 1 mês depois desse dia
@@ -79,7 +79,7 @@ insert into atendimento (data, van_id, cliente_id, origem)
 select h + 5, van1, 'c8000000-0000-0000-0000-000000000001', 'encaixe' from _d;
 select is(pg_temp.lista(), '{}'::text[], 'com atendimento marcado, sai da lista');
 select is(mensal_vence('d8000000-0000-0000-0000-000000000001'),
-          (select (h + 5 + interval '1 month')::date from _d), 'próxima vez: 1 mês depois do encaixe');
+          (select (date_trunc('month', h + 5) + interval '1 month')::date from _d), 'próxima vez: mês seguinte ao do encaixe');
 -- o encaixe foi cancelado → volta para a lista
 update atendimento set situacao = 'cancelado' where cliente_id = 'c8000000-0000-0000-0000-000000000001';
 select is(pg_temp.lista(), array['Mensal Sem Banho'], 'encaixe cancelado: volta para a lista');

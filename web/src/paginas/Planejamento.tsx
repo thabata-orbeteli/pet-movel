@@ -556,7 +556,7 @@ export default function Planejamento() {
         </div>
         <div className="flex flex-wrap gap-2">
           <Link to="/admin/encaixar" className="min-h-11 px-4 rounded-xl border-2 border-laranja-forte bg-laranja-fundo text-laranja-escuro font-semibold no-underline inline-flex items-center gap-2">
-            A encaixar <span className="bg-laranja-forte rounded-full px-2 text-sm" aria-label={`${doDia?.pedidosAbertos ?? 0} pedidos abertos`}>{doDia?.pedidosAbertos ?? '…'}</span>
+            Pendências <span className="bg-laranja-forte rounded-full px-2 text-sm" aria-label={`${doDia?.pedidosAbertos ?? 0} pedidos abertos`}>{doDia?.pedidosAbertos ?? '…'}</span>
           </Link>
           <Link to={`/admin/lembretes?depois=${data}`} className="min-h-11 px-4 rounded-xl border-2 border-borda bg-white font-semibold no-underline inline-flex items-center">
             Lembretes de amanhã

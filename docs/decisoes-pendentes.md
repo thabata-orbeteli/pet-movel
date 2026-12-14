@@ -19,9 +19,9 @@ Arquivos: web/src/componentes/BotaoEmail.tsx, web/src/paginas/EnviarCobrancas.ts
 Situação: aguardando Thábata
 
 ## D-194 · B · 2026-12-14 · Mensal sem dia fixo: quando entra e quando fica atrasado
-Dúvida: "cerca de um mês depois do último banho" é quando, exatamente, e quando o cliente conta como atrasado?
-Escolhi: a vez = um mês depois do último atendimento não cancelado (um encaixe já marcado no futuro também conta). Entra na lista 7 dias antes da vez, para o Carlos planejar a semana; depois da vez sem ação, "Atrasado desde …". "Pular este mês" = volta um mês depois da vez (ou de hoje, se já atrasado). Na importação dos roxos, a vez sai da data anotada na agenda + 1 mês, empurrada até 01/01/2027.
-Alternativa: entrar só no dia da vez (sem os 7 dias), ou contar só atendimento finalizado.
-Se estiver errado: pequeno (o número 7 e a regra ficam em mensais_a_encaixar/mensal_vence, migration 0179).
-Arquivos: supabase/migrations/20261214000179_cliente_mensal.sql, web/src/paginas/AEncaixar.tsx, web/src/componentes/AgendaFixa.tsx
+Dúvida: com a regra do mês do calendário (Thábata 14/12: "tira a limitação de um mês exato, mas deixa o mês seguinte"), o que conta como último banho e quando é atrasado?
+Escolhi: o último atendimento não cancelado (um encaixe já marcado no futuro também conta, e tira da lista). Aparece no dia 1º do mês seguinte; "Atrasado" quando esse mês acaba sem banho. "Pular este mês" = volta no dia 1º do mês seguinte ao da vez (ou ao de hoje, se já atrasado). Na importação dos roxos, a data da agenda é o último banho e todos entram em janeiro/2027.
+Alternativa: contar só atendimento finalizado.
+Se estiver errado: pequeno (mensal_vence/mensais_a_encaixar, migration 0180).
+Arquivos: supabase/migrations/20261214000180_cliente_mensal_mes_calendario.sql, web/src/paginas/AEncaixar.tsx, web/src/componentes/AgendaFixa.tsx
 Situação: aguardando Thábata

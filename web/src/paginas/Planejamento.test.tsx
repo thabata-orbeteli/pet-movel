@@ -93,7 +93,7 @@ describe('Planejamento', () => {
     expect(within(van1).getByRole('combobox', { name: 'Profissional' })).toHaveValue('Leonardo')
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Terça, 1 de dezembro')
     expect(screen.getByText(/Semana D do ciclo/)).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /A encaixar/ })).toHaveAttribute('href', '/admin/encaixar')
+    expect(screen.getByRole('link', { name: /Pendências/ })).toHaveAttribute('href', '/admin/encaixar')
     expect(screen.getByLabelText('4 pedidos abertos')).toBeInTheDocument()
     expect(m.carregarDia).toHaveBeenCalledWith(DATA)
     expect(m.projetarAgenda).toHaveBeenCalledTimes(1)

@@ -127,21 +127,21 @@ describe('A encaixar', () => {
 
 describe('A encaixar · mensais sem dia fixo', () => {
   const mensal: encaixe.MensalNaVez = {
-    id: 'm1', cliente_id: 'c2', ultimo: '2026-11-02', vence: '2026-12-02', atrasado: true,
+    id: 'm1', cliente_id: 'c2', ultimo: '2026-10-02', vence: '2026-11-01', atrasado: true,
     cliente: { nome: 'Marta', torre: null, apto: null, bairro: 'Jardim', condominio: null },
   }
   beforeEach(() => {
     e.listarPedidosAbertos.mockResolvedValue([])
     e.listarMensaisNaVez.mockResolvedValue([mensal])
-    e.pularMesMensal.mockResolvedValue('2027-01-14')
+    e.pularMesMensal.mockResolvedValue('2027-01-01')
     e.encaixarMensal.mockResolvedValue('a2')
   })
 
   it('mostra o mensal atrasado com o último atendimento', async () => {
     abrir()
     const card = await screen.findByRole('article', { name: 'Mensal Marta' })
-    expect(within(card).getByText('Atrasado desde 02/12/2026')).toBeInTheDocument()
-    expect(within(card).getByText('Último atendimento em 02/11/2026')).toBeInTheDocument()
+    expect(within(card).getByText('Atrasado: era para novembro de 2026')).toBeInTheDocument()
+    expect(within(card).getByText('Último atendimento em 02/10/2026')).toBeInTheDocument()
   })
 
   it('pula este mês', async () => {
@@ -149,7 +149,7 @@ describe('A encaixar · mensais sem dia fixo', () => {
     abrir()
     await u.click(await screen.findByRole('button', { name: 'Pular este mês' }))
     await waitFor(() => expect(e.pularMesMensal).toHaveBeenCalledWith('m1'))
-    expect(await screen.findByText(/Marta pulou este mês. Volta para a lista em 14\/01\/2027/)).toBeInTheDocument()
+    expect(await screen.findByText(/Marta pulou este mês. Volta para a lista em 01\/01\/2027/)).toBeInTheDocument()
   })
 
   it('encaixa só uma vez, sem perguntar se é fixo', async () => {
