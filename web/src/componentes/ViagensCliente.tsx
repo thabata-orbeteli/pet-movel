@@ -1,4 +1,4 @@
-// U62: viagem do cliente fixo. O Carlos anota ida e volta; os agendados do período são cancelados
+// U62: viagem do cliente fixo. O Carlos anota ida e volta; os agendados da ida até a véspera da volta são cancelados
 // (a vaga fica livre) e a agenda fixa não cria dias nesse período. Remover devolve os dias.
 import { useState, type FormEvent } from 'react'
 import Botao from './Botao'
@@ -62,7 +62,7 @@ export default function ViagensCliente({ clienteId }: { clienteId: string }) {
     <section className="bg-white rounded-2xl border border-borda p-4 flex flex-col gap-3 mt-4" aria-labelledby="titulo-viagens">
       <h2 id="titulo-viagens" className="text-xl font-bold">Viagens</h2>
       <p className="text-sm text-suave">
-        Sem atendimento da ida até a volta (os dois dias inclusive). Os agendados do período são cancelados e a vaga fica livre.
+        Sem atendimento da ida até a véspera da volta; no dia da volta já tem banho. Os agendados do período são cancelados e a vaga fica livre.
       </p>
       {viagens.erro && <p role="alert" className="rounded-xl bg-aviso p-3 text-erro">{viagens.erro}</p>}
       {aviso && <p role="status" className="rounded-xl bg-aviso border border-amarelo p-3 font-semibold">{aviso}</p>}

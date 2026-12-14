@@ -37,7 +37,7 @@ describe('ViagensCliente', () => {
     fireEvent.change(within(f).getByLabelText('Volta'), { target: { value: somarDias(hoje, 30) } })
     fireEvent.change(within(f).getByLabelText('Ida'), { target: { value: somarDias(hoje, 35) } })
     await u.click(within(f).getByRole('button', { name: 'Anotar viagem' }))
-    expect(screen.getByRole('alert')).toHaveTextContent('A volta não pode ser antes da ida.')
+    expect(screen.getByRole('alert')).toHaveTextContent('A volta tem que ser depois da ida.')
     expect(a.registrarViagem).not.toHaveBeenCalled()
 
     fireEvent.change(within(f).getByLabelText('Ida'), { target: { value: somarDias(hoje, 25) } })

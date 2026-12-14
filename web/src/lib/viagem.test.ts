@@ -4,10 +4,12 @@ import { textoCancelados, validarViagem, viagensAtuais } from './viagem'
 describe('viagem do cliente', () => {
   it('valida ida e volta', () => {
     expect(validarViagem('', '2026-12-20', '2026-12-14')).toMatch(/ida e a volta/)
-    expect(validarViagem('2026-12-20', '2026-12-19', '2026-12-14')).toMatch(/antes da ida/)
+    expect(validarViagem('2026-12-20', '2026-12-19', '2026-12-14')).toMatch(/depois da ida/)
+    expect(validarViagem('2026-12-20', '2026-12-20', '2026-12-14')).toMatch(/depois da ida/)
     expect(validarViagem('2026-12-01', '2026-12-10', '2026-12-14')).toMatch(/já terminou/)
-    expect(validarViagem('2026-12-10', '2026-12-14', '2026-12-14')).toBeNull() // começou antes, volta hoje
-    expect(validarViagem('2026-12-20', '2026-12-20', '2026-12-14')).toBeNull() // um dia só
+    expect(validarViagem('2026-12-10', '2026-12-14', '2026-12-14')).toMatch(/já terminou/) // volta hoje: hoje já tem banho
+    expect(validarViagem('2026-12-10', '2026-12-15', '2026-12-14')).toBeNull() // começou antes, volta amanhã
+    expect(validarViagem('2026-12-20', '2026-12-21', '2026-12-14')).toBeNull() // um dia só sem banho
   })
   it('mostra só as que não terminaram, em ordem', () => {
     const l = [

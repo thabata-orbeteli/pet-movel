@@ -1,10 +1,10 @@
--- U62 · Viagem do cliente fixo: cancela os agendados do período, a projeção pula os dias, remover devolve
+-- U62 · Viagem do cliente fixo: cancela os agendados da ida até a véspera da volta (D-192), a projeção pula os dias, remover devolve
 begin;
 set client_min_messages = warning;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(14);
+select plan(15);
 
 insert into auth.users (id, email) values
   ('a0000000-0000-0000-0000-000000000001', 'admin@teste.local'),
@@ -47,18 +47,20 @@ $$;
 select is(pg_temp.ativos((select m1 from _d), (select m1 + 21 from _d)), 5, 'antes: 4 segundas + 1 avulso');
 select throws_ok($$select registrar_viagem('c7000000-0000-0000-0000-000000000001', (select m1 + 7 from _d), (select m1 + 6 from _d))$$,
                  '22023', null, 'volta antes da ida recusada');
+select throws_ok($$select registrar_viagem('c7000000-0000-0000-0000-000000000001', (select m1 + 7 from _d), (select m1 + 7 from _d))$$,
+                 '22023', null, 'volta no mesmo dia da ida recusada');
 select is(registrar_viagem('c7000000-0000-0000-0000-000000000001', (select m1 + 7 from _d), (select m1 + 14 from _d), 'praia'),
-          3, 'viagem da 2ª à 3ª segunda cancela 2 projetados + o avulso');
-select is(pg_temp.ativos((select m1 + 7 from _d), (select m1 + 14 from _d)), 0, 'nenhum atendimento ativo no período (ida e volta inclusive)');
-select is(pg_temp.ativos((select m1 from _d), (select m1 from _d)) + pg_temp.ativos((select m1 + 21 from _d), (select m1 + 21 from _d)),
-          2, 'fora do período continua');
+          2, 'viagem com ida na 2ª segunda e volta na 3ª cancela a 2ª segunda + o avulso');
+select is(pg_temp.ativos((select m1 + 7 from _d), (select m1 + 13 from _d)), 0, 'nenhum atendimento ativo da ida até a véspera da volta');
+select is(pg_temp.ativos((select m1 from _d), (select m1 from _d)) + pg_temp.ativos((select m1 + 14 from _d), (select m1 + 21 from _d)),
+          3, 'fora do período continua, e o dia da volta tem banho');
 select is((select count(*)::int from atendimento where cliente_id = 'c7000000-0000-0000-0000-000000000001'
-            and situacao = 'cancelado' and motivo_cancelamento = 'Viagem do cliente'), 3, 'motivo "Viagem do cliente"');
-select throws_ok($$select registrar_viagem('c7000000-0000-0000-0000-000000000001', (select m1 + 14 from _d), (select m1 + 20 from _d))$$,
+            and situacao = 'cancelado' and motivo_cancelamento = 'Viagem do cliente'), 2, 'motivo "Viagem do cliente"');
+select throws_ok($$select registrar_viagem('c7000000-0000-0000-0000-000000000001', (select m1 + 13 from _d), (select m1 + 20 from _d))$$,
                  '23P01', null, 'viagem sobreposta recusada');
 
 -- além do horizonte: a projeção não cria o dia da viagem
-select registrar_viagem('c7000000-0000-0000-0000-000000000001', (select m1 + 70 from _d), (select m1 + 70 from _d));
+select registrar_viagem('c7000000-0000-0000-0000-000000000001', (select m1 + 70 from _d), (select m1 + 71 from _d));
 select projetar_agenda((select m1 + 77 from _d));
 select is((select count(*)::int from atendimento where cliente_id = 'c7000000-0000-0000-0000-000000000001'
             and data = (select m1 + 70 from _d)), 0, 'projeção pula o dia da viagem');
@@ -73,8 +75,8 @@ select throws_ok($$select registrar_viagem('c7000000-0000-0000-0000-000000000001
 
 -- remover devolve os dias
 set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000001","session_id":"e0000000-0000-0000-0000-000000000001"}';
-select is(remover_viagem((select id from viagem_cliente where ida = (select m1 + 7 from _d))), 3, 'remover devolve 3 dias');
-select is(pg_temp.ativos((select m1 + 7 from _d), (select m1 + 14 from _d)), 3, 'as 2 segundas voltam (projetadas de novo) e o avulso volta a agendado');
+select is(remover_viagem((select id from viagem_cliente where ida = (select m1 + 7 from _d))), 2, 'remover devolve 2 dias');
+select is(pg_temp.ativos((select m1 + 7 from _d), (select m1 + 13 from _d)), 2, 'a segunda volta (projetada de novo) e o avulso volta a agendado');
 select is((select count(*)::int from atendimento_item ai join atendimento a on a.id = ai.atendimento_id
             where a.cliente_id = 'c7000000-0000-0000-0000-000000000001' and a.data = (select m1 + 7 from _d)), 1,
           'o dia recriado vem com o pet e o serviço da agenda fixa');
