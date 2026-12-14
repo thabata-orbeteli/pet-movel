@@ -63,7 +63,7 @@ export function LayoutAdmin() {
 }
 
 const MENU_ADMIN: [string, string][] = [
-  ['/admin', 'Planejamento'],
+  ['/admin', 'Agenda'],
   ['/admin/encaixar', 'A encaixar'],
   ['/admin/caixas', 'Caixas'],
   ['/admin/pedidos', 'Pedidos da equipe'],

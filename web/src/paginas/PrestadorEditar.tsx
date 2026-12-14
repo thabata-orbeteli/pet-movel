@@ -254,7 +254,7 @@ function SecaoDisponibilidade({ prestadorId }: { prestadorId: string }) {
     <section className="bg-white rounded-2xl border border-borda p-4 mt-4 flex flex-col gap-3" aria-labelledby="sec-disp">
       <h2 id="sec-disp" className="text-xl font-bold">Disponibilidade</h2>
       <p className="text-sm text-suave">
-        Toque no dia para alternar: sem marcação, <strong>vem</strong>, <strong>não vem</strong>. O planejamento avisa
+        Toque no dia para alternar: sem marcação, <strong>vem</strong>, <strong>não vem</strong>. A Agenda avisa
         se alguém marcado “não vem” estiver na escala.
       </p>
       <div className="flex items-center justify-between gap-2">

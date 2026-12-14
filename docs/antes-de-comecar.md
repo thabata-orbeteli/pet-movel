@@ -20,7 +20,7 @@ No Supabase, **Integrations → Cron** tem que mostrar 3 jobs: `projetar-agenda`
 2. **SQL Editor → New query** → cole o conteúdo de `supabase/agendar_tarefas.sql` → **Run**.
 3. O resultado lista os 3 jobs com `active = true`. Confira de novo em **Integrations → Cron**.
 
-Sem eles nada quebra (a agenda é completada quando o Carlos abre o Planejamento), mas os avisos de licenciamento e multas só aparecem quando alguém abre o sistema, e o histórico não é limpo.
+Sem eles nada quebra (a agenda é completada quando o Carlos abre a Agenda), mas os avisos de licenciamento e multas só aparecem quando alguém abre o sistema, e o histórico não é limpo.
 
 ## 3. No dia de começar (por último)
 
@@ -36,7 +36,7 @@ O que você cadastrar de verdade durante os testes **pode ficar**: a limpeza apa
 | Fornecedores e contas fixas | Movimentos da reserva, meta do mês, multas, pedidos a encaixar, avisos do sino |
 | Reservas (o cadastro de cada uma) | As fotos desses lançamentos |
 
-Depois da limpeza, a agenda volta a ser montada a partir da agenda fixa (às 5h ou quando o Carlos abrir o Planejamento), e as contas do mês voltam a ser geradas a partir das contas fixas.
+Depois da limpeza, a agenda volta a ser montada a partir da agenda fixa (às 5h ou quando o Carlos abrir a Agenda), e as contas do mês voltam a ser geradas a partir das contas fixas.
 
 1. Entre como administrador → **Cadastros** → **Fase de testes** (atalho no fim da página).
 2. **Apagar todos os lançamentos** → em **Manter (não apagar)**, marque o que quer guardar (ex.: **Despesa ou receita**, que inclui as contas a pagar) → digite `APAGAR`. Sai a coluna da direita da tabela acima, menos o que você marcou, com as fotos. Os cadastros ficam.

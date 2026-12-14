@@ -64,7 +64,7 @@ describe('A encaixar', () => {
     expect(e.criarPedido).not.toHaveBeenCalled()
   })
 
-  it('encaixa só uma vez e oferece o link do planejamento', async () => {
+  it('encaixa só uma vez e oferece o link da Agenda', async () => {
     const u = userEvent.setup()
     abrir()
     await u.click(await screen.findByRole('button', { name: 'Encaixar' }))
@@ -78,7 +78,7 @@ describe('A encaixar', () => {
         itens: [{ pet_id: 'pet1', servico_id: 's1' }],
       }),
     )
-    expect(await screen.findByRole('link', { name: 'Ver no planejamento' })).toHaveAttribute('href', `/admin?dia=${hojeISO()}`)
+    expect(await screen.findByRole('link', { name: 'Ver na Agenda' })).toHaveAttribute('href', `/admin?dia=${hojeISO()}`)
   })
 
   it('fixo quinzenal sem quinzena mostra erro e não salva', async () => {

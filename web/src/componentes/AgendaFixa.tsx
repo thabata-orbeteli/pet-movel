@@ -100,7 +100,7 @@ function FormPosicao({ clienteId, velha, onFeito, onFechar }: {
         const novosItens = itensMudaram(velha.itens, itens) ? itens : null
         if (!Object.keys(m).length && !novosItens) return setErro('Nada mudou.')
         await mudarPosicao(velha.id, data, m, novosItens)
-        onFeito(`Posição mudada para sempre a partir de ${formatarData(data)}.`)
+        onFeito(`Posição mudada a partir de ${formatarData(data)}.`)
       }
     } catch (x) {
       setErro((x as Error).message)
@@ -111,9 +111,9 @@ function FormPosicao({ clienteId, velha, onFeito, onFechar }: {
 
   const erroCarga = vans.erro ?? servicos.erro ?? pets.erro
   return (
-    <form noValidate onSubmit={enviar} aria-label={velha ? 'Mudar posição para sempre' : 'Nova posição'}
+    <form noValidate onSubmit={enviar} aria-label={velha ? 'Mudar o dia da posição' : 'Nova posição'}
       className="rounded-xl border-2 border-amarelo p-3 flex flex-col gap-3">
-      <h3 className="text-lg font-bold">{velha ? 'Mudar para sempre' : 'Nova posição'}</h3>
+      <h3 className="text-lg font-bold">{velha ? 'Mudar o dia' : 'Nova posição'}</h3>
       {(erro || erroCarga) && <p role="alert" className="text-erro font-semibold">{erro ?? erroCarga}</p>}
       <div className="grid sm:grid-cols-2 gap-3">
         <ListaBusca rotulo="Frequência" obrigatorio opcoes={FREQUENCIAS} valor={frequencia}
@@ -166,14 +166,14 @@ function FormPosicao({ clienteId, velha, onFeito, onFechar }: {
       </div>
 
       <div className="flex flex-col gap-1 sm:max-w-xs">
-        <label htmlFor={`data-${velha?.id ?? 'nova'}`} className="font-semibold">{velha ? 'Para sempre a partir de' : 'A partir de'}</label>
+        <label htmlFor={`data-${velha?.id ?? 'nova'}`} className="font-semibold">{velha ? 'Vale a partir de' : 'A partir de'}</label>
         <input id={`data-${velha?.id ?? 'nova'}`} type="date" className="campo" min={velha ? primeiraData(velha, hoje) : hoje}
           value={data} onChange={(e) => setData(e.target.value)} />
       </div>
 
       <div className="flex gap-2 justify-end">
         <Botao variante="secundario" onClick={onFechar}>Voltar</Botao>
-        <Botao type="submit" disabled={salvando}>{salvando ? 'Salvando…' : velha ? 'Mudar para sempre' : 'Criar posição'}</Botao>
+        <Botao type="submit" disabled={salvando}>{salvando ? 'Salvando…' : velha ? 'Mudar o dia' : 'Criar posição'}</Botao>
       </div>
     </form>
   )
@@ -223,7 +223,7 @@ function FormData({ p, acao, onFeito, onFechar }: {
         <input id={`${acao}-${p.id}`} type="date" className="campo" min={primeiraData(p, hoje)} value={data}
           onChange={(e) => setData(e.target.value)} />
       </div>
-      <p className="text-sm text-suave">Os dias que você já mexeu no planejamento ficam como estão.</p>
+      <p className="text-sm text-suave">Os dias que você já mexeu na Agenda (só naquele dia) ficam como estão.</p>
       <div className="flex gap-2 justify-end">
         <Botao variante="secundario" onClick={onFechar}>Voltar</Botao>
         <Botao type="submit" disabled={salvando}>{salvando ? 'Salvando…' : rotulo}</Botao>
@@ -277,7 +277,7 @@ export default function AgendaFixa({ clienteId }: { clienteId: string }) {
               {p.itens.length > 0 && <p className="text-sm">{descreverItens(p.itens)}</p>}
               {!este && (
                 <div className="flex flex-wrap gap-2 mt-2">
-                  <Botao variante="secundario" onClick={() => abrir({ tipo: 'mudar', id: p.id })}>Mudar para sempre</Botao>
+                  <Botao variante="secundario" onClick={() => abrir({ tipo: 'mudar', id: p.id })}>Mudar o dia</Botao>
                   {p.frequencia === 'quinzenal' && (
                     <Botao variante="secundario" onClick={() => abrir({ tipo: 'quinzena', id: p.id })}>Trocar quinzena</Botao>
                   )}

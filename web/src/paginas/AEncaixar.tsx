@@ -328,7 +328,7 @@ export default function AEncaixar() {
           {aviso.texto}
           {aviso.dia && (
             <Link to={`/admin?dia=${aviso.dia}`} className="min-h-11 inline-flex items-center underline">
-              Ver no planejamento
+              Ver na Agenda
             </Link>
           )}
         </p>

@@ -237,7 +237,7 @@ function SecaoFeriados() {
           <Botao onClick={() => { setErro(null); setEditando({ f: FERIADO_VAZIO(ano) }) }}>+ Feriado</Botao>
         </div>
       </div>
-      <p className="text-sm text-suave">O sistema avisa os feriados no planejamento; quem decide quantas vans trabalham é {oResponsavel()}.</p>
+      <p className="text-sm text-suave">O sistema avisa os feriados na Agenda; quem decide quantas vans trabalham é {oResponsavel()}.</p>
 
       {editando && f && (
         <form onSubmit={salvar} aria-label="Feriado" className="flex flex-col gap-3 bg-fundo rounded-xl p-3">
@@ -458,7 +458,7 @@ function SecaoAlerta() {
     <section className={caixa} aria-labelledby="sec-alerta">
       <h2 id="sec-alerta" className="text-2xl font-bold">Alerta de espera</h2>
       <p className="text-sm text-suave">
-        O card do planejamento fica vermelho quando a equipe espera mais que isso: "No local" sem "Iniciado"
+        O card da Agenda fica vermelho quando a equipe espera mais que isso: "No local" sem "Iniciado"
         (cliente não trouxe o pet) ou "Finalizado" sem "Entregue" (cliente não veio buscar).
       </p>
       <form onSubmit={salvar} className="flex flex-wrap items-end gap-2">

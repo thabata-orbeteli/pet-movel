@@ -99,16 +99,16 @@ describe('Agenda fixa na ficha do cliente', () => {
     expect(a.criarPosicao).not.toHaveBeenCalled()
   })
 
-  it('muda para sempre mandando só o que mudou', async () => {
+  it('muda o dia mandando só o que mudou', async () => {
     const u = userEvent.setup()
     abrir()
-    await u.click(within(await posicao()).getByRole('button', { name: 'Mudar para sempre' }))
-    const form = await screen.findByRole('form', { name: 'Mudar posição para sempre' })
+    await u.click(within(await posicao()).getByRole('button', { name: 'Mudar o dia' }))
+    const form = await screen.findByRole('form', { name: 'Mudar o dia da posição' })
     await escolher('Van sugerida', 'Van 2', form)
-    fireEvent.change(within(form).getByLabelText('Para sempre a partir de'), { target: { value: somarDias(hoje, 14) } })
-    await u.click(within(form).getByRole('button', { name: 'Mudar para sempre' }))
+    fireEvent.change(within(form).getByLabelText('Vale a partir de'), { target: { value: somarDias(hoje, 14) } })
+    await u.click(within(form).getByRole('button', { name: 'Mudar o dia' }))
     await waitFor(() => expect(a.mudarPosicao).toHaveBeenCalledWith('r1', somarDias(hoje, 14), { van_id: 'v2' }, null))
-    expect(await screen.findByRole('status')).toHaveTextContent('mudada para sempre')
+    expect(await screen.findByRole('status')).toHaveTextContent('Posição mudada a partir de')
     expect(a.listarPosicoes).toHaveBeenCalledTimes(2)
   })
 
@@ -116,10 +116,10 @@ describe('Agenda fixa na ficha do cliente', () => {
     a.mudarPosicao.mockRejectedValue(new Error('A mudança "para sempre" vale de hoje em diante'))
     const u = userEvent.setup()
     abrir()
-    await u.click(within(await posicao()).getByRole('button', { name: 'Mudar para sempre' }))
-    const form = await screen.findByRole('form', { name: 'Mudar posição para sempre' })
+    await u.click(within(await posicao()).getByRole('button', { name: 'Mudar o dia' }))
+    const form = await screen.findByRole('form', { name: 'Mudar o dia da posição' })
     await escolher('Van sugerida', 'Van 2', form)
-    await u.click(within(form).getByRole('button', { name: 'Mudar para sempre' }))
+    await u.click(within(form).getByRole('button', { name: 'Mudar o dia' }))
     expect(await within(form).findByRole('alert')).toHaveTextContent('vale de hoje em diante')
   })
 
