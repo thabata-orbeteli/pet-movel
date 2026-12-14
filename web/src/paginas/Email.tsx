@@ -1,50 +1,82 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import Botao from '../componentes/Botao'
-import { enviarEmail, lerEmail, listarEmails, type EmailLido, type ResumoEmail } from '../dados/email'
-import { quandoEmail, rascunhoResposta } from '../lib/caixaEmail'
+import ListaBusca from '../componentes/ListaBusca'
+import {
+  apagarEmails, baixarAnexo, criarPasta, enviarEmail, lerEmail, listarEmails, listarPastas, marcarNaoLida, moverEmails,
+  type AnexoEnvio, type EmailLido, type Pasta, type ResumoEmail,
+} from '../dados/email'
+import {
+  arquivoParaBase64, LIMITE_ANEXOS, quandoEmail, rascunhoResposta, salvarArquivo, tamanhoArquivo,
+} from '../lib/caixaEmail'
 import { emailValido } from '../lib/email'
 
-type Rascunho = { para: string; assunto: string; texto: string; responde_a: string | null }
+type Rascunho = { para: string; assunto: string; texto: string; responde_a: string | null; anexos: (AnexoEnvio & { tamanho: number })[] }
+
+const INBOX: Pasta = { nome: 'INBOX', rotulo: 'Caixa de entrada', especial: 'entrada', selecionavel: true }
 
 /**
- * E-mail da empresa (falecom, Locaweb) dentro do app, só admin: caixa de entrada, ler e responder.
- * Só texto (HTML vira texto; anexos aparecem pelo nome e se abrem no webmail).
+ * E-mail da empresa (falecom, Locaweb) dentro do app, só admin: pastas, busca, ler, responder, escrever com anexos,
+ * mover, apagar (vai para a Lixeira) e baixar anexos. Só texto: HTML vira texto, nada de HTML é mostrado.
  */
 export default function Email() {
+  const [pastas, setPastas] = useState<Pasta[]>([INBOX])
+  const [pasta, setPasta] = useState<Pasta>(INBOX)
+  const [busca, setBusca] = useState('')
+  const [buscando, setBuscando] = useState('')       // termo que está valendo na lista
   const [lista, setLista] = useState<ResumoEmail[] | null>(null)
   const [mais, setMais] = useState(false)
+  const [marcados, setMarcados] = useState<number[]>([])
   const [erro, setErro] = useState<string | null>(null)
+  const [aviso, setAviso] = useState<string | null>(null)
   const [carregando, setCarregando] = useState(false)
   const [aberta, setAberta] = useState<EmailLido | null>(null)
   const [abrindo, setAbrindo] = useState<number | null>(null)
   const [rascunho, setRascunho] = useState<Rascunho | null>(null)
-  const [enviando, setEnviando] = useState(false)
-  const [aviso, setAviso] = useState<string | null>(null)
+  const [ocupado, setOcupado] = useState(false)
+  const [confirmarApagar, setConfirmarApagar] = useState(false)
+  const [novaPasta, setNovaPasta] = useState<string | null>(null)
 
-  const carregar = useCallback(async () => {
+  const falhou = (e: unknown) => setErro((e as Error).message)
+
+  const carregarPastas = useCallback(async () => {
+    try { setPastas((await listarPastas()).pastas.filter((p) => p.selecionavel)) } catch (e) { falhou(e) }
+  }, [])
+  const carregar = useCallback(async (p: Pasta, termo: string) => {
     setCarregando(true)
     try {
-      const r = await listarEmails()
+      const r = await listarEmails(p.nome, { busca: termo })
       setLista(r.mensagens)
       setMais(r.mais)
+      setMarcados([])
       setErro(null)
     } catch (e) {
-      setErro((e as Error).message)
+      falhou(e)
     } finally {
       setCarregando(false)
     }
   }, [])
-  useEffect(() => { void carregar() }, [carregar])
+  useEffect(() => { void carregarPastas() }, [carregarPastas])
+  useEffect(() => { void carregar(pasta, buscando) }, [carregar, pasta, buscando])
+
+  function trocarPasta(p: Pasta) {
+    setPasta(p)
+    setBusca('')
+    setBuscando('')
+    setAberta(null)
+    setRascunho(null)
+    setAviso(null)
+    setConfirmarApagar(false)
+  }
 
   async function anteriores() {
     if (!lista?.length) return
     setCarregando(true)
     try {
-      const r = await listarEmails(Math.min(...lista.map((m) => m.uid)))
+      const r = await listarEmails(pasta.nome, { antesDe: Math.min(...lista.map((m) => m.uid)), busca: buscando })
       setLista([...lista, ...r.mensagens])
       setMais(r.mais)
     } catch (e) {
-      setErro((e as Error).message)
+      falhou(e)
     } finally {
       setCarregando(false)
     }
@@ -54,59 +86,207 @@ export default function Email() {
     setAbrindo(m.uid)
     setRascunho(null)
     setAviso(null)
+    setConfirmarApagar(false)
     try {
-      setAberta(await lerEmail(m.uid))
+      setAberta(await lerEmail(m.uid, pasta.nome))
       setLista((l) => l?.map((x) => (x.uid === m.uid ? { ...x, lido: true } : x)) ?? l)
       setErro(null)
     } catch (e) {
-      setErro((e as Error).message)
+      falhou(e)
     } finally {
       setAbrindo(null)
+    }
+  }
+
+  /** Ação sobre as mensagens escolhidas (ou a aberta); tira da lista quando saem da pasta. */
+  async function agir(uids: number[], fazer: () => Promise<string>, saem: boolean) {
+    setOcupado(true)
+    try {
+      setAviso(await fazer())
+      setErro(null)
+      if (saem) {
+        setLista((l) => l?.filter((m) => !uids.includes(m.uid)) ?? l)
+        setMarcados([])
+        if (aberta && uids.includes(aberta.uid)) setAberta(null)
+      }
+    } catch (e) {
+      falhou(e)
+    } finally {
+      setOcupado(false)
+      setConfirmarApagar(false)
+    }
+  }
+  const alvo = () => (marcados.length ? marcados : aberta ? [aberta.uid] : [])
+  const naLixeira = pasta.especial === 'lixeira'
+
+  function mover(destino: string | null) {
+    const p = pastas.find((x) => x.nome === destino)
+    const uids = alvo()
+    if (!p || !uids.length) return
+    void agir(uids, async () => {
+      await moverEmails(uids, pasta.nome, p.nome)
+      return `${uids.length === 1 ? 'Mensagem movida' : `${uids.length} mensagens movidas`} para ${p.rotulo}.`
+    }, true)
+  }
+  async function moverParaNova(nome: string) {
+    const uids = alvo()
+    if (!uids.length || !nome) return
+    await agir(uids, async () => {
+      const r = await criarPasta(nome)
+      await moverEmails(uids, pasta.nome, r.nome)
+      await carregarPastas()
+      return `Pasta ${nome} criada e ${uids.length === 1 ? 'mensagem movida' : `${uids.length} mensagens movidas`}.`
+    }, true)
+  }
+  function apagar() {
+    const uids = alvo()
+    if (!uids.length) return
+    if (naLixeira && !confirmarApagar) { setConfirmarApagar(true); return }
+    void agir(uids, async () => {
+      const r = await apagarEmails(uids, pasta.nome)
+      return r.definitivo ? 'Apagado de vez.' : `${uids.length === 1 ? 'Mensagem foi' : `${uids.length} mensagens foram`} para a Lixeira.`
+    }, true)
+  }
+
+  async function criarPastaNova(e: FormEvent) {
+    e.preventDefault()
+    const nome = novaPasta?.trim()
+    if (!nome) return
+    setOcupado(true)
+    try {
+      await criarPasta(nome)
+      setAviso(`Pasta ${nome} criada.`)
+      setNovaPasta(null)
+      setErro(null)
+      await carregarPastas()
+    } catch (x) {
+      falhou(x)
+    } finally {
+      setOcupado(false)
+    }
+  }
+
+  async function baixar(indice: number) {
+    if (!aberta) return
+    try {
+      const a = await baixarAnexo(aberta.uid, indice, pasta.nome)
+      salvarArquivo(a.nome, a.tipo, a.base64)
+    } catch (e) {
+      falhou(e)
+    }
+  }
+
+  async function anexar(arquivos: File[]) {
+    if (!rascunho || !arquivos.length) return
+    try {
+      const novos = await Promise.all(arquivos.map(async (f) =>
+        ({ nome: f.name, tipo: f.type || 'application/octet-stream', base64: await arquivoParaBase64(f), tamanho: f.size })))
+      const todos = [...rascunho.anexos, ...novos]
+      if (todos.reduce((s, a) => s + a.tamanho, 0) > LIMITE_ANEXOS) { setErro('Anexos grandes demais: até 7 MB no total.'); return }
+      setRascunho({ ...rascunho, anexos: todos })
+      setErro(null)
+    } catch (e) {
+      falhou(e)
     }
   }
 
   async function enviar() {
     if (!rascunho) return
     if (!emailValido(rascunho.para.trim())) { setErro('E-mail do destinatário inválido.'); return }
-    setEnviando(true)
+    setOcupado(true)
     try {
-      await enviarEmail({ ...rascunho, para: rascunho.para.trim() })
+      const { anexos, ...resto } = rascunho
+      await enviarEmail({ ...resto, para: rascunho.para.trim(), ...(anexos.length ? { anexos: anexos.map(({ tamanho: _t, ...a }) => a) } : {}) })
       setAviso(`Enviado para ${rascunho.para.trim()}.`)
       setRascunho(null)
       setErro(null)
     } catch (e) {
-      setErro((e as Error).message)
+      falhou(e)
     } finally {
-      setEnviando(false)
+      setOcupado(false)
     }
   }
 
+  const opcoesMover = pastas.filter((p) => p.nome !== pasta.nome).map((p) => ({ valor: p.nome, rotulo: p.rotulo }))
+  const acoes = (
+    <div className="flex flex-wrap items-end gap-2">
+      <div className="min-w-56">
+        <ListaBusca rotulo="Mover para" opcoes={opcoesMover} valor={null} onChange={mover}
+          onCriar={(t) => void moverParaNova(t.trim())} placeholder="Escolha ou digite uma pasta nova" />
+      </div>
+      <Botao variante="secundario" disabled={ocupado} onClick={apagar}>
+        {naLixeira ? (confirmarApagar ? 'Confirmar: apagar de vez' : 'Apagar de vez') : 'Apagar'}
+      </Botao>
+    </div>
+  )
+
   return (
-    <main className="p-4 flex flex-col gap-4 max-w-6xl w-full mx-auto">
+    <main className="p-4 flex flex-col gap-4 max-w-7xl w-full mx-auto">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="font-titulo font-bold text-3xl uppercase">E-mail</h1>
         <div className="flex gap-2">
-          <Botao variante="secundario" disabled={carregando} onClick={() => void carregar()}>Atualizar</Botao>
-          <Botao onClick={() => { setAberta(null); setAviso(null); setRascunho({ para: '', assunto: '', texto: '', responde_a: null }) }}>Escrever</Botao>
+          <Botao variante="secundario" disabled={carregando} onClick={() => { void carregar(pasta, buscando); void carregarPastas() }}>Atualizar</Botao>
+          <Botao onClick={() => { setAberta(null); setAviso(null); setRascunho({ para: '', assunto: '', texto: '', responde_a: null, anexos: [] }) }}>Escrever</Botao>
         </div>
       </div>
       {erro && <p role="alert" className="text-erro font-bold">{erro}</p>}
       {aviso && <p role="status" className="font-semibold">{aviso}</p>}
 
-      <div className="grid lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-4 items-start">
-        <section aria-label="Caixa de entrada" className="rounded-2xl border border-borda bg-white flex flex-col">
+      <div className="grid lg:grid-cols-[13rem_minmax(0,2fr)_minmax(0,3fr)] gap-4 items-start">
+        <nav aria-label="Pastas" className="rounded-2xl border border-borda bg-white p-2 flex flex-col gap-1">
+          {pastas.map((p) => (
+            <button key={p.nome} type="button" onClick={() => trocarPasta(p)} aria-current={p.nome === pasta.nome ? 'page' : undefined}
+              className={`text-left rounded-xl px-3 min-h-11 ${p.nome === pasta.nome ? 'bg-amarelo font-bold' : ''}`}>
+              {p.rotulo}
+            </button>
+          ))}
+          {novaPasta === null ? (
+            <Botao variante="secundario" className="mt-1" onClick={() => setNovaPasta('')}>Nova pasta</Botao>
+          ) : (
+            <form onSubmit={criarPastaNova} className="flex flex-col gap-2 mt-1">
+              <label className="flex flex-col gap-1 text-sm font-semibold">
+                Nome da pasta
+                <input className="campo" maxLength={60} value={novaPasta} onChange={(e) => setNovaPasta(e.target.value)} autoFocus />
+              </label>
+              <div className="flex gap-2">
+                <Botao type="submit" disabled={ocupado || !novaPasta.trim()}>Criar</Botao>
+                <Botao variante="secundario" onClick={() => setNovaPasta(null)}>Cancelar</Botao>
+              </div>
+            </form>
+          )}
+        </nav>
+
+        <section aria-label={pasta.rotulo} className="rounded-2xl border border-borda bg-white flex flex-col">
+          <form className="p-3 flex gap-2 border-b border-borda" onSubmit={(e) => { e.preventDefault(); setBuscando(busca.trim()) }}>
+            <input className="campo flex-1" type="search" aria-label="Buscar" placeholder={`Buscar em ${pasta.rotulo}`}
+              value={busca} onChange={(e) => { setBusca(e.target.value); if (!e.target.value) setBuscando('') }} />
+            <Botao type="submit" variante="secundario">Buscar</Botao>
+          </form>
+          {marcados.length > 0 && (
+            <div aria-label="Escolhidas" role="group" className="p-3 border-b border-borda flex flex-col gap-2 bg-aviso">
+              <span className="text-sm font-semibold">{marcados.length} escolhida{marcados.length > 1 ? 's' : ''}</span>
+              {acoes}
+            </div>
+          )}
           {!lista && carregando && <p className="p-4 text-suave">Carregando…</p>}
-          {lista && lista.length === 0 && <p className="p-4 text-suave">Caixa de entrada vazia.</p>}
+          {lista && lista.length === 0 && <p className="p-4 text-suave">{buscando ? 'Nada encontrado.' : 'Pasta vazia.'}</p>}
           <ul>
             {lista?.map((m) => (
-              <li key={m.uid} className="border-b border-borda last:border-0">
+              <li key={m.uid} className={`border-b border-borda last:border-0 flex items-stretch ${aberta?.uid === m.uid ? 'bg-amarelo/20' : ''}`}>
+                <label className="flex items-center px-3 min-w-11 cursor-pointer">
+                  <input type="checkbox" className="size-5" aria-label={`Escolher: ${m.assunto || '(sem assunto)'}`}
+                    checked={marcados.includes(m.uid)}
+                    onChange={(e) => setMarcados((s) => (e.target.checked ? [...s, m.uid] : s.filter((u) => u !== m.uid)))} />
+                </label>
                 <button type="button" onClick={() => void abrir(m)} disabled={abrindo !== null}
-                  className={`w-full text-left p-3 min-h-11 flex flex-col gap-0.5 ${aberta?.uid === m.uid ? 'bg-amarelo/20' : ''}`}>
+                  className="flex-1 min-w-0 text-left py-3 pr-3 min-h-11 flex flex-col gap-0.5">
                   <span className="flex justify-between gap-2">
                     <span className={`truncate ${m.lido ? '' : 'font-bold'}`}>{m.de.nome || m.de.email}</span>
                     <span className="text-sm text-suave shrink-0">{abrindo === m.uid ? 'Abrindo…' : quandoEmail(m.data)}</span>
                   </span>
-                  <span className={`truncate text-sm ${m.lido ? 'text-suave' : 'font-semibold'}`}>{m.assunto || '(sem assunto)'}</span>
+                  <span className={`truncate text-sm ${m.lido ? 'text-suave' : 'font-semibold'}`}>
+                    {m.anexo ? '📎 ' : ''}{m.assunto || '(sem assunto)'}
+                  </span>
                 </button>
               </li>
             ))}
@@ -125,11 +305,28 @@ export default function Email() {
               </div>
               <div className="whitespace-pre-wrap break-words font-texto">{aberta.texto || '(mensagem sem texto)'}</div>
               {aberta.anexos.length > 0 && (
-                <p className="text-sm rounded-xl bg-aviso p-2">
-                  Anexos (abra pelo webmail da Locaweb): {aberta.anexos.join(', ')}
-                </p>
+                <div aria-label="Anexos" role="group" className="flex flex-wrap gap-2">
+                  {aberta.anexos.map((a) => (
+                    <Botao key={a.indice} variante="secundario" onClick={() => void baixar(a.indice)}>
+                      Baixar {a.nome} ({tamanhoArquivo(a.tamanho)})
+                    </Botao>
+                  ))}
+                </div>
               )}
-              <Botao onClick={() => setRascunho({ ...rascunhoResposta(aberta), responde_a: aberta.message_id })}>Responder</Botao>
+              <div className="flex flex-wrap gap-2">
+                <Botao onClick={() => setRascunho({ ...rascunhoResposta(aberta), responde_a: aberta.message_id, anexos: [] })}>Responder</Botao>
+                <Botao variante="secundario" disabled={ocupado} onClick={() => {
+                  const uid = aberta.uid
+                  void agir([uid], async () => {
+                    await marcarNaoLida(uid, pasta.nome)
+                    setLista((l) => l?.map((x) => (x.uid === uid ? { ...x, lido: false } : x)) ?? l)
+                    return 'Marcada como não lida.'
+                  }, false)
+                }}>
+                  Marcar como não lida
+                </Botao>
+              </div>
+              {marcados.length === 0 && acoes}
             </article>
           )}
 
@@ -148,9 +345,25 @@ export default function Email() {
                 Mensagem
                 <textarea className="campo min-h-72 font-texto" value={rascunho.texto} onChange={(e) => setRascunho({ ...rascunho, texto: e.target.value })} />
               </label>
+              <label className="flex flex-col gap-1 font-semibold">
+                Anexar arquivos (até 7 MB no total)
+                <input type="file" multiple className="min-h-11"
+                  onChange={(e) => { const fs = [...(e.target.files ?? [])]; e.target.value = ''; void anexar(fs) }} />
+              </label>
+              {rascunho.anexos.length > 0 && (
+                <ul aria-label="Anexos do e-mail" className="flex flex-col gap-1">
+                  {rascunho.anexos.map((a, i) => (
+                    <li key={`${a.nome}-${i}`} className="flex items-center justify-between gap-2">
+                      <span className="truncate">{a.nome} ({tamanhoArquivo(a.tamanho)})</span>
+                      <Botao variante="secundario" aria-label={`Tirar ${a.nome}`}
+                        onClick={() => setRascunho({ ...rascunho, anexos: rascunho.anexos.filter((_, j) => j !== i) })}>Tirar</Botao>
+                    </li>
+                  ))}
+                </ul>
+              )}
               <div className="flex gap-2">
-                <Botao className="flex-1" disabled={enviando || !rascunho.para.trim() || !rascunho.assunto.trim() || !rascunho.texto.trim()}
-                  onClick={() => void enviar()}>{enviando ? 'Enviando…' : 'Enviar'}</Botao>
+                <Botao className="flex-1" disabled={ocupado || !rascunho.para.trim() || !rascunho.assunto.trim() || !rascunho.texto.trim()}
+                  onClick={() => void enviar()}>{ocupado ? 'Enviando…' : 'Enviar'}</Botao>
                 <Botao variante="secundario" onClick={() => setRascunho(null)}>Cancelar</Botao>
               </div>
             </section>

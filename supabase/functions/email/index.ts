@@ -1,12 +1,15 @@
 // Edge Function "email": o e-mail da empresa (falecom, Locaweb) dentro do app, só para administrador.
 // - testar: faz login no SMTP e no IMAP e devolve ok (para conferir a senha depois de cadastrada)
 // - enviar: manda um e-mail de texto pelo SMTP (465, TLS) e guarda uma cópia na pasta Enviados pelo IMAP (993)
-// - listar: últimas mensagens da caixa de entrada (sem marcar como lidas); ler: uma mensagem como texto (marca lida)
+// - pastas / criar_pasta; listar (por pasta, com busca; sem marcar como lidas); ler (texto; marca lida); anexo (base64)
+// - mover, apagar (vai para a Lixeira; na Lixeira apaga de vez), nao_lida
 // Segredos (Supabase → Edge Functions → Secrets): EMAIL_USUARIO, EMAIL_SENHA; opcionais EMAIL_HOST
 // (padrão email-ssl.com.br) e EMAIL_NOME (nome do remetente; padrão: nome da empresa no cadastro).
 // A senha nunca vai para o navegador nem para o repositório.
 import { createClient } from 'npm:@supabase/supabase-js@2'
-import { guardarEnviado, Imap, lerEmail, listarCaixa, smtp } from '../_shared/correio.ts'
+import {
+  apagarEmails, baixarAnexo, criarPasta, guardarEnviado, Imap, lerEmail, listarCaixa, listarPastas, marcarNaoLida, moverEmails, smtp,
+} from '../_shared/correio.ts'
 import { erroAmigavel, montarMensagem, validarPedidoEmail } from '../_shared/email.ts'
 
 const cors = {
@@ -58,7 +61,7 @@ Deno.serve(async (req) => {
       }
       const mensagem = montarMensagem({
         de: usuario, nomeDe, para: p.para, assunto: p.assunto, texto: p.texto, data: new Date(),
-        messageId: `<${crypto.randomUUID()}@${usuario.split('@')[1]}>`, respondeA: p.responde_a,
+        messageId: `<${crypto.randomUUID()}@${usuario.split('@')[1]}>`, respondeA: p.responde_a, anexos: p.anexos,
       })
       await smtp(host, usuario, senha, { para: p.para, mensagem })
       let copia = false
@@ -66,11 +69,22 @@ Deno.serve(async (req) => {
       return resposta({ ok: true, copia_enviados: copia })
     }
 
-    if (p.acao === 'listar') return resposta(await listarCaixa(host, usuario, senha, p.antes_de))
-
-    const msg = await lerEmail(host, usuario, senha, p.uid)
-    if (!msg) return resposta({ erro: 'Essa mensagem não está mais na caixa de entrada.' }, 404)
-    return resposta(msg)
+    switch (p.acao) {
+      case 'pastas': return resposta(await listarPastas(host, usuario, senha))
+      case 'criar_pasta': return resposta({ ok: true, nome: await criarPasta(host, usuario, senha, p.nome) })
+      case 'listar': return resposta(await listarCaixa(host, usuario, senha, p.pasta, p.busca, p.antes_de))
+      case 'ler': {
+        const msg = await lerEmail(host, usuario, senha, p.pasta, p.uid)
+        return msg ? resposta(msg) : resposta({ erro: 'Essa mensagem não está mais nesta pasta.' }, 404)
+      }
+      case 'anexo': {
+        const a = await baixarAnexo(host, usuario, senha, p.pasta, p.uid, p.indice)
+        return a ? resposta(a) : resposta({ erro: 'Anexo não encontrado.' }, 404)
+      }
+      case 'mover': await moverEmails(host, usuario, senha, p.pasta, p.uids, p.destino); return resposta({ ok: true })
+      case 'apagar': return resposta({ ok: true, ...(await apagarEmails(host, usuario, senha, p.pasta, p.uids)) })
+      case 'nao_lida': await marcarNaoLida(host, usuario, senha, p.pasta, p.uid); return resposta({ ok: true })
+    }
   } catch (e) {
     console.error('email', p.acao, e instanceof Error ? e.message.replace(senha, '***') : e)
     return resposta({ erro: erroAmigavel(e) }, 502)

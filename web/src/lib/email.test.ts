@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  lerPastas, utf7Codificar, utf7Decodificar,
   cabecalhoCodificado, dataEmail, emailValido, erroAmigavel, montarMensagem, pastaEnviados, pontoNoInicio,
   respostaSmtp, validarPedidoEmail,
 } from '../../../supabase/functions/_shared/email.ts'
@@ -24,7 +25,7 @@ describe('validarPedidoEmail', () => {
     expect(ruim).toMatchObject({ pedido: { responde_a: null } })
   })
   it('ler pede uid inteiro positivo', () => {
-    expect(validarPedidoEmail({ acao: 'ler', uid: 12 })).toEqual({ pedido: { acao: 'ler', uid: 12 } })
+    expect(validarPedidoEmail({ acao: 'ler', uid: 12 })).toEqual({ pedido: { acao: 'ler', pasta: 'INBOX', uid: 12 } })
     expect(validarPedidoEmail({ acao: 'ler', uid: '12' })).toHaveProperty('erro')
   })
 })
@@ -76,3 +77,49 @@ describe('SMTP e IMAP', () => {
     expect(emailValido('ana@exemplo.com.br')).toBe(true)
   })
 })
+
+describe('pastas', () => {
+  it('UTF-7 modificado ida e volta', () => {
+    expect(utf7Decodificar('INBOX.Itens Exclu&AO0-dos')).toBe('INBOX.Itens Excluídos')
+    expect(utf7Codificar('Fornecedores São Paulo & cia')).toBe('Fornecedores S&AOM-o Paulo &- cia')
+    expect(utf7Decodificar(utf7Codificar('Ração/Fatura 2026 ç'))).toBe('Ração/Fatura 2026 ç')
+  })
+  it('lê o LIST com papéis pelo marcador ou pelo nome, em ordem', () => {
+    const list = '* LIST (\\HasChildren) "." "INBOX"\r\n* LIST (\\HasNoChildren) "." "INBOX.Clientes"\r\n' +
+      '* LIST (\\HasNoChildren) "." "INBOX.Itens Exclu&AO0-dos"\r\n* LIST (\\HasNoChildren \\Sent) "." "INBOX.Sent"\r\n' +
+      '* LIST (\\Noselect) "." "Publico"\r\nA2 OK\r\n'
+    const { pastas, separador } = lerPastas(list)
+    expect(separador).toBe('.')
+    expect(pastas.map((p) => [p.rotulo, p.especial])).toEqual([
+      ['Caixa de entrada', 'entrada'], ['Enviados', 'enviados'], ['Lixeira', 'lixeira'], ['Clientes', null], ['Publico', null],
+    ])
+    expect(pastas.find((p) => p.rotulo === 'Publico')?.selecionavel).toBe(false)
+  })
+  it('valida as ações novas', () => {
+    expect(validarPedidoEmail({ acao: 'criar_pasta', nome: 'Clientes VIP' })).toEqual({ pedido: { acao: 'criar_pasta', nome: 'Clientes VIP' } })
+    expect(validarPedidoEmail({ acao: 'criar_pasta', nome: 'a/b' })).toHaveProperty('erro')
+    expect(validarPedidoEmail({ acao: 'mover', pasta: 'INBOX', uids: [1, 2], destino: 'INBOX.Clientes' }))
+      .toEqual({ pedido: { acao: 'mover', pasta: 'INBOX', uids: [1, 2], destino: 'INBOX.Clientes' } })
+    expect(validarPedidoEmail({ acao: 'mover', pasta: 'INBOX', uids: [1], destino: 'INBOX' })).toHaveProperty('erro')
+    expect(validarPedidoEmail({ acao: 'apagar', pasta: 'X\r\nA1 LOGOUT', uids: [1] })).toHaveProperty('erro')
+    expect(validarPedidoEmail({ acao: 'apagar', pasta: 'INBOX', uids: [] })).toHaveProperty('erro')
+    expect(validarPedidoEmail({ acao: 'listar', busca: ' cobrança ' })).toEqual({ pedido: { acao: 'listar', pasta: 'INBOX', busca: 'cobrança', antes_de: null } })
+    expect(validarPedidoEmail({ acao: 'anexo', uid: 3, indice: 0 })).toEqual({ pedido: { acao: 'anexo', pasta: 'INBOX', uid: 3, indice: 0 } })
+  })
+  it('anexos do envio: nome limpo, base64 válido e limite de tamanho', () => {
+    const ok = validarPedidoEmail({ acao: 'enviar', para: 'a@b.com', assunto: 'x', texto: 'y', anexos: [{ nome: 'recibo".pdf', tipo: 'application/pdf', base64: 'JVBERg==' }] })
+    expect(ok).toMatchObject({ pedido: { anexos: [{ nome: 'recibo.pdf', tipo: 'application/pdf', base64: 'JVBERg==' }] } })
+    expect(validarPedidoEmail({ acao: 'enviar', para: 'a@b.com', assunto: 'x', texto: 'y', anexos: [{ nome: 'a', base64: '***' }] })).toHaveProperty('erro')
+    const grande = 'A'.repeat(10 * 1024 * 1024)
+    expect(validarPedidoEmail({ acao: 'enviar', para: 'a@b.com', assunto: 'x', texto: 'y', anexos: [{ nome: 'a', base64: grande }] })).toHaveProperty('erro')
+  })
+  it('mensagem com anexo vira multipart/mixed', () => {
+    const m = montarMensagem({ de: 'a@b.com', nomeDe: 'X', para: 'c@d.com', assunto: 'Recibo', texto: 'segue', data: new Date(0),
+      messageId: '<3@b.com>', anexos: [{ nome: 'recibo ção.pdf', tipo: 'application/pdf', base64: 'JVBERg==' }] })
+    expect(m).toMatch(/Content-Type: multipart\/mixed; boundary="(----=_PetMovel_[^"]+)"/)
+    expect(m).toContain('Content-Disposition: attachment; filename="=?UTF-8?B?')
+    expect(m).toContain('JVBERg==')
+    expect(m.trimEnd()).toMatch(/--$/)
+  })
+})
+

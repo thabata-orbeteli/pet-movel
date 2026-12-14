@@ -1,7 +1,7 @@
 // Conversa com o servidor de e-mail (SMTP 465 e IMAP 993, TLS direto) usando só Deno.connectTls, sem biblioteca.
 // Usado pela Edge Function "email". Porta configurável só para o teste local (servidor falso).
-import { aspasImap, pastaEnviados, pontoNoInicio, respostaSmtp } from './email.ts'
-import { bytesParaBin, imapCompleta, lerCabecalhos, lerEndereco, lerFetch, lerMensagem, textoCabecalho } from './mime.ts'
+import { aspasImap, lerPastas, pastaEnviados, pontoNoInicio, respostaSmtp, utf7Codificar } from './email.ts'
+import { bytesParaBin, extrairAnexo, imapCompleta, lerCabecalhos, lerEndereco, lerFetch, lerMensagem, textoCabecalho } from './mime.ts'
 
 export const PORTAS = { smtp: 465, imap: 993 }
 const TEMPO_LIMITE = 20_000
@@ -127,25 +127,51 @@ export async function guardarEnviado(host: string, usuario: string, senha: strin
 }
 
 
-// ---------------------------------------------------------------- caixa de entrada
+// ---------------------------------------------------------------- caixa de e-mail
 export type ResumoEmail = {
   uid: number; de: { nome: string; email: string }; assunto: string; data: string | null; lido: boolean; tamanho: number
+  anexo: boolean
 }
 
 const POR_PAGINA = 30
 
-/** Últimas mensagens da caixa de entrada (mais novas primeiro), sem marcar como lidas. `antesDe`: uid para paginar. */
-export async function listarCaixa(host: string, usuario: string, senha: string, antesDe?: number | null) {
+/** Abre uma sessão IMAP, roda `fn` e sai, mesmo com erro. */
+async function comImap<T>(host: string, usuario: string, senha: string, fn: (imap: Imap) => Promise<T>): Promise<T> {
   const imap = await Imap.entrar(host, usuario, senha)
-  try {
-    const sel = await imap.comando('EXAMINE INBOX')
+  try { return await fn(imap) } finally { await imap.sair() }
+}
+
+export const listarPastas = (host: string, usuario: string, senha: string) =>
+  comImap(host, usuario, senha, async (imap) => lerPastas(await imap.comando('LIST "" "*"')))
+
+/** Pasta nova dentro da caixa de entrada (como o webmail da Locaweb faz), já assinada. */
+export const criarPasta = (host: string, usuario: string, senha: string, nome: string) =>
+  comImap(host, usuario, senha, async (imap) => {
+    const { pastas, separador } = lerPastas(await imap.comando('LIST "" "*"'))
+    const caminho = `INBOX${separador}${utf7Codificar(nome)}`
+    if (pastas.some((p) => p.nome.toLowerCase() === caminho.toLowerCase())) throw new Error('Já existe uma pasta com esse nome.')
+    await imap.comando(`CREATE ${aspasImap(caminho)}`)
+    await imap.comando(`SUBSCRIBE ${aspasImap(caminho)}`).catch(() => { /* assinar é opcional */ })
+    return caminho
+  })
+
+/** Termo de busca vai como literal UTF-8 (acentos). Procura em remetente, assunto e texto. */
+async function buscar(imap: Imap, faixa: string, busca: string | null | undefined): Promise<number[]> {
+  const r = busca
+    ? await imap.comando(`UID SEARCH CHARSET UTF-8 ${faixa} TEXT`, busca)
+    : await imap.comando(`UID SEARCH ${faixa}`)
+  return (/\* SEARCH([\d ]*)/.exec(r)?.[1] ?? '').trim().split(/\s+/).filter(Boolean).map(Number).sort((a, b) => b - a)
+}
+
+/** Mensagens de uma pasta (mais novas primeiro), sem marcar como lidas. `antesDe`: uid para paginar; `busca`: texto. */
+export const listarCaixa = (host: string, usuario: string, senha: string, pasta: string, busca?: string | null, antesDe?: number | null) =>
+  comImap(host, usuario, senha, async (imap) => {
+    const sel = await imap.comando(`EXAMINE ${aspasImap(pasta)}`)
     const total = Number(/\* (\d+) EXISTS/.exec(sel)?.[1] ?? 0)
-    const busca = await imap.comando(antesDe ? `UID SEARCH UID 1:${antesDe - 1}` : 'UID SEARCH ALL')
-    const uids = (/\* SEARCH([\d ]*)/.exec(busca)?.[1] ?? '').trim().split(/\s+/).filter(Boolean).map(Number)
-      .sort((a, b) => b - a)
+    const uids = total === 0 ? [] : await buscar(imap, antesDe ? `UID 1:${antesDe - 1}` : 'ALL', busca)
     const pagina = uids.slice(0, POR_PAGINA)
     if (pagina.length === 0) return { mensagens: [] as ResumoEmail[], total, mais: false }
-    const r = await imap.comando(`UID FETCH ${pagina.join(',')} (UID FLAGS RFC822.SIZE BODY.PEEK[HEADER.FIELDS (FROM SUBJECT DATE)])`)
+    const r = await imap.comando(`UID FETCH ${pagina.join(',')} (UID FLAGS RFC822.SIZE BODY.PEEK[HEADER.FIELDS (FROM SUBJECT DATE CONTENT-TYPE)])`)
     const mensagens = lerFetch(r).map((it): ResumoEmail => {
       const cabBruto = Object.entries(it).find(([k]) => k.startsWith('BODY['))?.[1]
       const cab = lerCabecalhos(typeof cabBruto === 'string' ? cabBruto : '')
@@ -155,25 +181,65 @@ export async function listarCaixa(host: string, usuario: string, senha: string, 
         uid: Number(it.UID), de: lerEndereco(cab.from ?? ''), assunto: textoCabecalho(cab.subject),
         data: data && !isNaN(data.getTime()) ? data.toISOString() : null,
         lido: flags.some((f) => typeof f === 'string' && f.toLowerCase() === '\\seen'), tamanho: Number(it['RFC822.SIZE'] ?? 0),
+        anexo: /multipart\/mixed/i.test(cab['content-type'] ?? ''),
       }
     }).sort((a, b) => b.uid - a.uid)
     return { mensagens, total, mais: uids.length > POR_PAGINA }
-  } finally {
-    await imap.sair()
-  }
+  })
+
+async function corpoInteiro(imap: Imap, uid: number, peek: boolean): Promise<string | null> {
+  const r = await imap.comando(`UID FETCH ${uid} (UID BODY${peek ? '.PEEK' : ''}[])`)
+  const it = lerFetch(r).find((x) => Number(x.UID) === uid)
+  const corpo = it?.['BODY[]']
+  return typeof corpo === 'string' ? corpo : null
 }
 
 /** Uma mensagem inteira, já como texto; abrir marca como lida (como no webmail). */
-export async function lerEmail(host: string, usuario: string, senha: string, uid: number) {
-  const imap = await Imap.entrar(host, usuario, senha)
-  try {
-    await imap.comando('SELECT INBOX')
-    const r = await imap.comando(`UID FETCH ${uid} (UID BODY[])`)
-    const it = lerFetch(r).find((x) => Number(x.UID) === uid)
-    const corpo = it?.['BODY[]']
-    if (typeof corpo !== 'string') return null
-    return { uid, ...lerMensagem(corpo) }
-  } finally {
-    await imap.sair()
-  }
+export const lerEmail = (host: string, usuario: string, senha: string, pasta: string, uid: number) =>
+  comImap(host, usuario, senha, async (imap) => {
+    await imap.comando(`SELECT ${aspasImap(pasta)}`)
+    const corpo = await corpoInteiro(imap, uid, false)
+    return corpo === null ? null : { uid, ...lerMensagem(corpo) }
+  })
+
+export const baixarAnexo = (host: string, usuario: string, senha: string, pasta: string, uid: number, indice: number) =>
+  comImap(host, usuario, senha, async (imap) => {
+    await imap.comando(`EXAMINE ${aspasImap(pasta)}`)
+    const corpo = await corpoInteiro(imap, uid, true)
+    return corpo === null ? null : extrairAnexo(corpo, indice)
+  })
+
+export const marcarNaoLida = (host: string, usuario: string, senha: string, pasta: string, uid: number) =>
+  comImap(host, usuario, senha, async (imap) => {
+    await imap.comando(`SELECT ${aspasImap(pasta)}`)
+    await imap.comando(`UID STORE ${uid} -FLAGS.SILENT (\\Seen)`)
+  })
+
+/** Move com MOVE (RFC 6851) quando o servidor tem; senão copia, marca como apagada e limpa só essas (UIDPLUS). */
+async function moverNaSessao(imap: Imap, uids: number[], destino: string) {
+  const cap = (await imap.comando('CAPABILITY')).toUpperCase()
+  const lista = uids.join(',')
+  if (/\bMOVE\b/.test(cap)) { await imap.comando(`UID MOVE ${lista} ${aspasImap(destino)}`); return }
+  await imap.comando(`UID COPY ${lista} ${aspasImap(destino)}`)
+  await imap.comando(`UID STORE ${lista} +FLAGS.SILENT (\\Deleted)`)
+  await imap.comando(/\bUIDPLUS\b/.test(cap) ? `UID EXPUNGE ${lista}` : 'EXPUNGE')
 }
+
+export const moverEmails = (host: string, usuario: string, senha: string, pasta: string, uids: number[], destino: string) =>
+  comImap(host, usuario, senha, async (imap) => {
+    await imap.comando(`SELECT ${aspasImap(pasta)}`)
+    await moverNaSessao(imap, uids, destino)
+  })
+
+/** Apagar = ir para a Lixeira. Já na Lixeira (ou sem Lixeira), apaga de vez. */
+export const apagarEmails = (host: string, usuario: string, senha: string, pasta: string, uids: number[]) =>
+  comImap(host, usuario, senha, async (imap) => {
+    const lixeira = lerPastas(await imap.comando('LIST "" "*"')).pastas.find((p) => p.especial === 'lixeira')?.nome
+    await imap.comando(`SELECT ${aspasImap(pasta)}`)
+    if (lixeira && lixeira !== pasta) { await moverNaSessao(imap, uids, lixeira); return { definitivo: false } }
+    const cap = (await imap.comando('CAPABILITY')).toUpperCase()
+    const lista = uids.join(',')
+    await imap.comando(`UID STORE ${lista} +FLAGS.SILENT (\\Deleted)`)
+    await imap.comando(/\bUIDPLUS\b/.test(cap) ? `UID EXPUNGE ${lista}` : 'EXPUNGE')
+    return { definitivo: true }
+  })

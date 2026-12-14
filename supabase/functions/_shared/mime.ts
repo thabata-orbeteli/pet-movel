@@ -183,12 +183,39 @@ export function htmlParaTexto(html: string): string {
 
 export type EmailLido = {
   de: { nome: string; email: string }; para: string; assunto: string; data: string | null
-  message_id: string | null; texto: string; anexos: string[]
+  message_id: string | null; texto: string; anexos: AnexoLido[]
 }
+export type AnexoLido = { indice: number; nome: string; tipo: string; tamanho: number }
+type ParteAnexo = AnexoLido & { corpo: string; cte: string | undefined }
 
 /** Mensagem inteira (binário) → texto para ler no app. Prefere text/plain; sem ele, o HTML vira texto. */
 export function lerMensagem(bin: string): EmailLido {
-  const partes = { plain: null as string | null, html: null as string | null, anexos: [] as string[] }
+  const partes = percorrer(bin)
+  const sep = /\r?\n\r?\n/.exec(bin)
+  const cab = lerCabecalhos(sep ? bin.slice(0, sep.index) : bin)
+  const data = cab.date ? new Date(cab.date) : null
+  return {
+    de: lerEndereco(cab.from ?? ''),
+    para: textoCabecalho(cab.to),
+    assunto: textoCabecalho(cab.subject),
+    data: data && !isNaN(data.getTime()) ? data.toISOString() : null,
+    message_id: /<[^<>\s]+@[^<>\s]+>/.exec(cab['message-id'] ?? '')?.[0] ?? null,
+    texto: (partes.plain ?? (partes.html !== null ? htmlParaTexto(partes.html) : '')).replace(/\r\n/g, '\n').trim(),
+    anexos: partes.anexos.map(({ corpo: _c, cte: _e, ...a }) => a),
+  }
+}
+
+/** Um anexo da mensagem (pela ordem em que aparece), em base64, para baixar. */
+export function extrairAnexo(bin: string, indice: number): { nome: string; tipo: string; base64: string } | null {
+  const a = percorrer(bin).anexos.find((x) => x.indice === indice)
+  if (!a) return null
+  const e = (a.cte ?? '').trim().toLowerCase()
+  const base64 = e === 'base64' ? a.corpo.replace(/[^A-Za-z0-9+/=]/g, '') : btoa(bytesParaBin(decodificarCorpo(a.corpo, a.cte)))
+  return { nome: a.nome, tipo: a.tipo, base64 }
+}
+
+function percorrer(bin: string) {
+  const partes = { plain: null as string | null, html: null as string | null, anexos: [] as ParteAnexo[] }
   function visitar(parte: string, profundidade: number) {
     const sep = /\r?\n\r?\n/.exec(parte)
     const cab = lerCabecalhos(sep ? parte.slice(0, sep.index) : parte)
@@ -207,24 +234,15 @@ export function lerMensagem(bin: string): EmailLido {
       }
       return
     }
-    if (/^attachment/i.test(disp) || (nome && !tipo.startsWith('text/'))) {
-      partes.anexos.push(textoCabecalho(nome) || 'anexo')
+    if (/^attachment/i.test(disp) || (nome && !tipo.startsWith('text/')) || tipo === 'message/rfc822') {
+      const cte = cab['content-transfer-encoding']
+      const tamanho = (cte ?? '').trim().toLowerCase() === 'base64' ? Math.floor(corpo.replace(/[^A-Za-z0-9+/]/g, '').length * 3 / 4) : corpo.length
+      partes.anexos.push({ indice: partes.anexos.length, nome: textoCabecalho(nome) || (tipo === 'message/rfc822' ? 'mensagem.eml' : 'anexo'), tipo, tamanho, corpo, cte })
       return
     }
     if (tipo === 'text/plain' && partes.plain === null) partes.plain = dec(parametro(ct, 'charset'), decodificarCorpo(corpo, cab['content-transfer-encoding']))
     else if (tipo === 'text/html' && partes.html === null) partes.html = dec(parametro(ct, 'charset'), decodificarCorpo(corpo, cab['content-transfer-encoding']))
   }
   visitar(bin, 0)
-  const sep = /\r?\n\r?\n/.exec(bin)
-  const cab = lerCabecalhos(sep ? bin.slice(0, sep.index) : bin)
-  const data = cab.date ? new Date(cab.date) : null
-  return {
-    de: lerEndereco(cab.from ?? ''),
-    para: textoCabecalho(cab.to),
-    assunto: textoCabecalho(cab.subject),
-    data: data && !isNaN(data.getTime()) ? data.toISOString() : null,
-    message_id: /<[^<>\s]+@[^<>\s]+>/.exec(cab['message-id'] ?? '')?.[0] ?? null,
-    texto: (partes.plain ?? (partes.html !== null ? htmlParaTexto(partes.html) : '')).replace(/\r\n/g, '\n').trim(),
-    anexos: partes.anexos,
-  }
+  return partes
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  decodificarPalavras, htmlParaTexto, imapCompleta, lerEndereco, lerFetch, lerMensagem, parametro,
+  decodificarPalavras, extrairAnexo, htmlParaTexto, imapCompleta, lerEndereco, lerFetch, lerMensagem, parametro,
 } from '../../../supabase/functions/_shared/mime.ts'
 import { quandoEmail, rascunhoResposta } from './caixaEmail'
 
@@ -52,7 +52,9 @@ describe('lerMensagem', () => {
       'Content-Type: multipart/alternative; boundary=BB\r\n\r\n--BB\r\nContent-Type: text/plain; charset=ISO-8859-1\r\n' +
       `Content-Transfer-Encoding: base64\r\n\r\n${latin}\r\n--BB\r\nContent-Type: text/html\r\n\r\n<b>html</b>\r\n--BB--\r\n` +
       '--AA\r\nContent-Type: image/png; name="=?UTF-8?B?Zm90b8OjLnBuZw==?="\r\nContent-Transfer-Encoding: base64\r\n\r\niVBOR\r\n--AA--\r\n'
-    expect(lerMensagem(msg)).toMatchObject({ texto: 'Preço', anexos: ['fotoã.png'] })
+    expect(lerMensagem(msg)).toMatchObject({ texto: 'Preço', anexos: [{ indice: 0, nome: 'fotoã.png', tipo: 'image/png', tamanho: 3 }] })
+    expect(extrairAnexo(msg, 0)).toEqual({ nome: 'fotoã.png', tipo: 'image/png', base64: 'iVBOR' })
+    expect(extrairAnexo(msg, 1)).toBeNull()
   })
   it('só HTML vira texto, sem tags nem script', () => {
     const msg = 'Content-Type: text/html; charset=utf-8\r\nContent-Transfer-Encoding: quoted-printable\r\n\r\n' +
