@@ -6,10 +6,12 @@ import * as dados from '../dados/planejamento'
 import * as dadosValores from '../dados/valores'
 import { somarDias, type AtendimentoDia, type ClienteDia } from '../lib/planejamento'
 import { hojeISO } from '../lib/prestadores'
+import * as dadosPrecos from '../dados/precos'
 import Planejamento from './Planejamento'
 
 vi.mock('../dados/planejamento')
 vi.mock('../dados/valores')
+vi.mock('../dados/precos')
 // U64: cliente sem outros endereços (a lista de endereço do dia só mostra o do cadastro)
 vi.mock('../dados/enderecos', () => ({ listarEnderecosExtras: async () => [] }))
 const m = vi.mocked(dados)
@@ -345,9 +347,11 @@ describe('Planejamento ao vivo (T32)', () => {
     expect(campo).toHaveValue('R$ 93,00')
     await u.clear(campo)
     await u.type(campo, '80')
+    expect(card.getByRole('checkbox', { name: /Usar este valor nas próximas vezes/ })).toBeChecked()
     await u.click(card.getByRole('button', { name: 'Confirmar' }))
     await waitFor(() => expect(mv.ajustarValor).toHaveBeenCalledWith('a1-i', 80, 'Valor do dia, ajustado pelo Carlos ao finalizar'))
     expect(m.finalizarPeloCarlos).toHaveBeenCalledWith('a1', ['a1-i'])
+    await waitFor(() => expect(vi.mocked(dadosPrecos).salvarPrecoProprio).toHaveBeenCalledWith(expect.any(String), 'a1-p', 's', 80))
   })
 })
 

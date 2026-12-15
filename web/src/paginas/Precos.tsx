@@ -159,7 +159,7 @@ export default function Precos() {
     if (tabelas.dados?.length && novaTabela.inicio <= hoje()) return setMsgNova('A data de início precisa ser no futuro.')
     try {
       const id = await criarReajuste(novaTabela.nome.trim() || `Tabela ${formatarData(novaTabela.inicio)}`, novaTabela.inicio, 0)
-      setMsgNova(`Tabela nova criada, valendo a partir de ${formatarData(novaTabela.inicio)}. Ela começou com os valores de hoje: digite os novos valores na grade abaixo. Até essa data, vale a tabela atual.`)
+      setMsgNova(`Tabela nova criada, valendo a partir de ${formatarData(novaTabela.inicio)}. Ela começou com os valores de hoje: digite os novos valores na grade abaixo. Até essa data, vale a tabela atual. Clientes com preço próprio não mudam com a tabela: para eles, use "Reajustar preços próprios" no fim da tela.`)
       setNovaTabela(null)
       tabelas.recarregar()
       precosRaca.recarregar()

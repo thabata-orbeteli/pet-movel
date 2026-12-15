@@ -17,6 +17,7 @@ import {
   assinarDia, carregarDia, conferirAtendimento, finalizarPeloCarlos, atualizarContasAPagar, gerarAvisosVans, listarAvisos, marcarAvisoVisto, marcarNaoAtendido, moverAtendimento, mudarSituacao,
   projetarAgenda, salvarEscala, type AvisoBanco, type Dia,
 } from '../dados/planejamento'
+import { salvarPrecoProprio } from '../dados/precos'
 import { ajustarValor, carregarValores } from '../dados/valores'
 import type { ValorItem } from '../lib/valores'
 import {
@@ -34,8 +35,12 @@ type Acoes = {
   cancelar: (a: AtendimentoDia) => void
   reativar: (a: AtendimentoDia) => void
   editar: (a: AtendimentoDia) => void
-  /** `valores`: valor digitado ao finalizar, por item (só os que mudaram do previsto; U70) */
-  finalizar: (a: AtendimentoDia, itensFeitos: string[], valores: { item: string; valor: number }[]) => void
+  /**
+   * `valores`: valor digitado ao finalizar, por item (só os que mudaram do previsto; U70). `guardar`: vira o preço
+   * daquele pet para aquele serviço nas próximas vezes (U71).
+   */
+  finalizar: (a: AtendimentoDia, itensFeitos: string[],
+              valores: { item: string; valor: number; guardar: boolean; pet: string; servico: string }[]) => void
   naoAtendido: (a: AtendimentoDia, motivo: string) => void
   conferido: (a: AtendimentoDia) => void
   /** valores mudaram (ajuste ou correção): recarrega */
@@ -83,6 +88,9 @@ function Card({ a, posicao, total, mesmaParada, alerta, vans, acoes, valores }: 
   const [feitos, setFeitos] = useState<Set<string>>(() => new Set())
   // U70 (Thábata 15/12): o Carlos já acerta o valor de cada serviço ao finalizar (vem o previsto)
   const [precos, setPrecos] = useState<Record<string, number | null>>({})
+  // U71 (Thábata 15/12): valor diferente vale para as próximas vezes (marcado; o Carlos desmarca se foi só hoje)
+  const [naoGuardar, setNaoGuardar] = useState<Set<string>>(() => new Set())
+  const mudou = (id: string) => precos[id] != null && !Number.isNaN(precos[id]) && precos[id] !== previsto(id)
   const previsto = (id: string) => valores?.find((v) => v.atendimento_item_id === id)?.valor ?? null
   const [motivo, setMotivo] = useState<string | null>(null)
   const [vanNova, setVanNova] = useState<string | null>(null)
@@ -258,14 +266,21 @@ function Card({ a, posicao, total, mesmaParada, alerta, vans, acoes, valores }: 
                             onChange={(v) => setPrecos((p) => ({ ...p, [i.id]: v }))} />
                         </div>
                       )}
+                      {feitos.has(i.id) && mudou(i.id) && (
+                        <label className="min-h-11 w-full flex items-center gap-2 text-sm">
+                          <input type="checkbox" className="size-5" checked={!naoGuardar.has(i.id)}
+                            onChange={() => setNaoGuardar((f) => { const n = new Set(f); if (n.has(i.id)) n.delete(i.id); else n.add(i.id); return n })} />
+                          Usar este valor nas próximas vezes ({i.pet.nome} · {i.servico.nome})
+                        </label>
+                      )}
                     </div>
                   ))}
                   <p className="text-xs text-suave">O valor vem da tabela; mude só se este atendimento foi diferente (fica marcado "ajustado").</p>
                   <div className="flex gap-1">
                     <Botao disabled={feitos.size === 0} onClick={() => {
-                      const mudados = [...feitos]
-                        .filter((id) => precos[id] != null && !Number.isNaN(precos[id]) && precos[id] !== previsto(id))
-                        .map((id) => ({ item: id, valor: precos[id] as number }))
+                      const mudados = a.itens
+                        .filter((i) => feitos.has(i.id) && mudou(i.id))
+                        .map((i) => ({ item: i.id, valor: precos[i.id] as number, guardar: !naoGuardar.has(i.id), pet: i.pet.id, servico: i.servico.id }))
                       acoes.finalizar(a, [...feitos], mudados); setFinalizando(false); setOpcoes(false)
                     }}>
                       Confirmar
@@ -277,6 +292,7 @@ function Card({ a, posicao, total, mesmaParada, alerta, vans, acoes, valores }: 
                 <Botao variante="secundario" onClick={() => {
                   setFeitos(new Set(a.itens.map((i) => i.id)))
                   setPrecos(Object.fromEntries(a.itens.map((i) => [i.id, previsto(i.id)])))
+                  setNaoGuardar(new Set())
                   setFinalizando(true)
                 }}>
                   Finalizar {peloResponsavel()}
@@ -526,7 +542,10 @@ export default function Planejamento() {
     },
     finalizar: (a, itens, novos) => void agir(async () => {
       await finalizarPeloCarlos(a.id, itens)
-      for (const n of novos) await ajustarValor(n.item, n.valor, 'Valor do dia, ajustado pelo Carlos ao finalizar')
+      for (const n of novos) {
+        await ajustarValor(n.item, n.valor, 'Valor do dia, ajustado pelo Carlos ao finalizar')
+        if (n.guardar) await salvarPrecoProprio(a.cliente.id, n.pet, n.servico, n.valor)
+      }
     }),
     naoAtendido: (a, motivo) => void agir(() => marcarNaoAtendido(a.id, motivo)),
     conferido: (a) => void agir(() => conferirAtendimento(a.id)),
