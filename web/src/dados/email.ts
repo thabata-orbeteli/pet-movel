@@ -136,3 +136,26 @@ export async function salvarAssinatura(texto: string): Promise<void> {
   const r = await supabase.from('empresa').update({ assinatura_email: texto.trim() || null }).eq('id', (atual.data as { id: string }).id)
   if (r.error) throw new Error('Não deu para salvar a assinatura.')
 }
+
+// ---------------------------------------------------------------- respostas prontas
+export type RespostaPronta = { id: string; titulo: string; texto: string }
+
+export async function listarRespostasProntas(): Promise<RespostaPronta[]> {
+  if (!supabase) return []
+  const r = await supabase.from('resposta_pronta').select('id, titulo, texto').order('titulo')
+  if (r.error) throw new Error('Não deu para carregar as respostas prontas.')
+  return r.data as RespostaPronta[]
+}
+
+export async function salvarRespostaPronta(rp: Omit<RespostaPronta, 'id'> & { id?: string }): Promise<void> {
+  if (!supabase) throw new Error('O sistema ainda não está ligado ao banco.')
+  const dados = { titulo: rp.titulo.trim(), texto: rp.texto.trim() }
+  const r = rp.id ? await supabase.from('resposta_pronta').update(dados).eq('id', rp.id) : await supabase.from('resposta_pronta').insert(dados)
+  if (r.error) throw new Error(r.error.code === '23505' ? 'Já existe uma resposta pronta com esse título.' : 'Confira o título e o texto.')
+}
+
+export async function apagarRespostaPronta(id: string): Promise<void> {
+  if (!supabase) throw new Error('O sistema ainda não está ligado ao banco.')
+  const r = await supabase.from('resposta_pronta').delete().eq('id', id)
+  if (r.error) throw new Error('Não deu para apagar a resposta pronta.')
+}

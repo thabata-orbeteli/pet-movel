@@ -18,6 +18,8 @@ beforeEach(() => {
   d.carregarContatosApp.mockResolvedValue([{ nome: 'Ana Souza', email: 'ana@exemplo.com', origem: 'cliente Ana' }])
   d.listarEnderecos.mockResolvedValue({ conta: 'falecom@exemplo.com', enderecos: [{ nome: 'Contador', email: 'contador@exemplo.com', vezes: 3 }] })
   d.lerAssinatura.mockResolvedValue(null)
+  d.listarRespostasProntas.mockResolvedValue([{ id: 'r1', titulo: 'Segue a fatura', texto: 'Segue a fatura do mês.' }])
+  d.salvarRespostaPronta.mockResolvedValue()
   d.listarContatosEmail.mockResolvedValue([
     { id: 'k1', nome: 'Fiscal', email: 'fiscal@contab.com', grupo: 'Contabilidade' },
     { id: 'k2', nome: 'Folha', email: 'folha@contab.com', grupo: 'Contabilidade' },
@@ -356,5 +358,24 @@ describe('E-mail da empresa no app', () => {
     expect(imprimir).toHaveBeenCalled()
     imprimir.mockRestore()
   })
-})
+  it('respostas prontas: cadastra e insere no e-mail antes da assinatura', async () => {
+    d.lerAssinatura.mockResolvedValue('Carlos')
+    const u = userEvent.setup()
+    render(<Email />)
+    await screen.findByText('Maria')
+    await u.click(screen.getByRole('button', { name: 'Respostas prontas' }))
+    const painel = within(screen.getByRole('region', { name: 'Respostas prontas' }))
+    expect(await painel.findByText('Segue a fatura')).toBeInTheDocument()
+    await u.click(painel.getByRole('button', { name: 'Nova resposta pronta' }))
+    await u.type(painel.getByLabelText('Título'), 'Horários')
+    await u.type(painel.getByLabelText('Texto'), 'Temos horário na terça.')
+    await u.click(painel.getByRole('button', { name: 'Salvar resposta pronta' }))
+    expect(d.salvarRespostaPronta).toHaveBeenCalledWith({ titulo: 'Horários', texto: 'Temos horário na terça.' })
+    await u.click(painel.getByRole('button', { name: 'Fechar' }))
 
+    await u.click(screen.getByRole('button', { name: 'Escrever' }))
+    const form = within(screen.getByRole('region', { name: 'Escrever e-mail' }))
+    await u.selectOptions(form.getByLabelText('Inserir resposta pronta'), 'r1')
+    expect(form.getByLabelText('Mensagem')).toHaveValue('Segue a fatura do mês.\n\n-- \nCarlos')
+  })
+})

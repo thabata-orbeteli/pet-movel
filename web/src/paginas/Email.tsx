@@ -2,12 +2,13 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import Botao from '../componentes/Botao'
 import type { SugestaoEndereco } from '../componentes/CampoEnderecos'
 import ContatosEmail from '../componentes/ContatosEmail'
+import RespostasProntas from '../componentes/RespostasProntas'
 import EscreverEmail, { rascunhoVazio, type Rascunho } from '../componentes/EscreverEmail'
 import ListaBusca from '../componentes/ListaBusca'
 import {
   apagarEmails, apagarPasta, baixarAnexo, carregarContatosApp, criarPasta, lerAssinatura, lerEmail, listarEmails,
-  listarContatosEmail, listarEnderecos, listarPastas, marcarEmails, moverEmails, renomearPasta, salvarAssinatura,
-  type ContatoEmail, type EmailLido, type Filtro, type Marca, type Pasta, type ResumoEmail,
+  listarContatosEmail, listarEnderecos, listarRespostasProntas, listarPastas, marcarEmails, moverEmails, renomearPasta, salvarAssinatura,
+  type ContatoEmail, type EmailLido, type Filtro, type Marca, type Pasta, type RespostaPronta, type ResumoEmail,
 } from '../dados/email'
 import {
   blocoAssinatura, paginaHtml, sugestoesDaAgenda, quandoEmail, rascunhoEncaminhar, rascunhoResposta, salvarArquivo, tamanhoArquivo,
@@ -45,6 +46,8 @@ export default function Email() {
   const sugestoes: SugestaoEndereco[] = [...sugestoesDaAgenda(agenda), ...sugestoesApp, ...historico]
   const [conta, setConta] = useState('')
   const [assinatura, setAssinatura] = useState<string | null>(null)
+  const [respostas, setRespostas] = useState<RespostaPronta[]>([])
+  const [respostasAbertas, setRespostasAbertas] = useState(false)
   const [editandoAssinatura, setEditandoAssinatura] = useState<string | null>(null)
   const [formatado, setFormatado] = useState(true)
   const [imagens, setImagens] = useState(false)
@@ -84,6 +87,7 @@ export default function Email() {
     }, () => { /* sem histórico */ })
     listarContatosEmail().then(setAgenda, () => { /* sem agenda */ })
     lerAssinatura().then(setAssinatura, () => { /* sem assinatura */ })
+    listarRespostasProntas().then(setRespostas, () => { /* sem respostas prontas */ })
   }, [])
 
   function escrever(r: Rascunho) {
@@ -361,11 +365,16 @@ export default function Email() {
           <Botao variante="secundario" disabled={carregando} onClick={() => { void carregar(pasta, buscando); void carregarPastas() }}>Atualizar</Botao>
           <Botao variante="secundario" onClick={() => setContatosAbertos(null)}>Contatos</Botao>
           <Botao variante="secundario" onClick={() => setEditandoAssinatura(assinatura ?? '')}>Assinatura</Botao>
+          <Botao variante="secundario" onClick={() => setRespostasAbertas(true)}>Respostas prontas</Botao>
           <Botao onClick={() => { setAberta(null); escrever(rascunhoVazio(blocoAssinatura(assinatura))) }}>Escrever</Botao>
         </div>
       </div>
       {erro && <p role="alert" className="text-erro font-bold print:hidden">{erro}</p>}
       {aviso && <p role="status" className="font-semibold print:hidden">{aviso}</p>}
+      {respostasAbertas && (
+        <RespostasProntas respostas={respostas} aoMudar={async () => setRespostas(await listarRespostasProntas())}
+          aoFechar={() => setRespostasAbertas(false)} />
+      )}
       {contatosAbertos !== false && (
         <div className="print:hidden"><ContatosEmail key={contatosAbertos?.email ?? 'lista'} contatos={agenda} inicial={contatosAbertos}
           aoMudar={async () => setAgenda(await listarContatosEmail())} aoFechar={() => setContatosAbertos(false)} /></div>
@@ -547,7 +556,7 @@ export default function Email() {
           )}
 
           {rascunho && (
-            <EscreverEmail key={chaveRascunho} inicial={rascunho} sugestoes={sugestoes}
+            <EscreverEmail key={chaveRascunho} inicial={rascunho} sugestoes={sugestoes} respostas={respostas}
               aoCancelar={() => setRascunho(null)}
               aoTerminar={(msg, rascunhoMudou) => {
                 setRascunho(null)

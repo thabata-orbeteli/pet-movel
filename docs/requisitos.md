@@ -50,6 +50,7 @@ Substituir a planilha de agenda, o papel do caixa, o Pet Control e as planilhas 
 - **Contatos de e-mail (Tata 14/12, "na contabilidade eu tenho vários e-mails"):** botão Contatos no menu E-mail: agenda própria (tabela contato_email, 0178, só admin) com nome, e-mail e grupo opcional (ex.: Contabilidade). Entram nas sugestões do Para; grupo com 2 ou mais e-mails vira a sugestão "<grupo> (todos)", que põe todos de uma vez. Na mensagem aberta, "Salvar nos contatos" cadastra o remetente.
 - **Spam (Tata 15/12):** "É spam" move as escolhidas (ou a aberta) para a pasta Spam da conta; dentro do Spam vira "Não é spam" e volta para a Caixa de entrada. Sem pasta Spam na conta, o botão não aparece.
 - **Funções do Outlook, pacote 1 (Tata 15/12):** número de não lidas em cada pasta (STATUS UNSEEN; menos Enviados e Lixeira) e no menu "E-mail" (Caixa de entrada; confere ao abrir, a cada 3 min com a aba visível e ao voltar para a aba); sinalizar/tirar sinal (\\Flagged, a mesma bandeirinha do webmail); filtro Todas / Não lidas / Sinalizadas; selecionar todas da página e marcar como lida/não lida em lote; imprimir a mensagem aberta (só a mensagem sai na impressão).
+- **Respostas prontas (Tata 15/12):** textos que se repetem, com título (tabela resposta_pronta, só admin; título único). Botão "Respostas prontas" para cadastrar, editar e apagar; ao escrever, "Inserir resposta pronta" põe o texto onde está o cursor (sem cursor, antes da assinatura).
 - Não inclui a API paga do WhatsApp.
 
 ## Acessos

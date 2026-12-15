@@ -119,3 +119,20 @@ export function sugestoesDaAgenda(contatos: ContatoEmail[]): Sugestao[] {
     ...contatos.map((c) => ({ nome: c.nome, email: c.email, origem: c.grupo ?? 'contato' })),
   ]
 }
+
+/**
+ * Põe uma resposta pronta na mensagem: onde está o cursor ou, sem cursor,
+ * antes da assinatura (ou no fim). Devolve o texto novo e onde o cursor fica.
+ */
+export function inserirResposta(texto: string, trecho: string, cursor: number | null): { texto: string; cursor: number } {
+  let pos = cursor
+  if (pos === null || pos < 0 || pos > texto.length) {
+    const ass = texto.indexOf('\n\n-- \n')
+    pos = ass >= 0 ? ass : texto.length
+  }
+  const antes = texto.slice(0, pos)
+  const depois = texto.slice(pos)
+  const sep = antes && !antes.endsWith('\n') ? '\n' : ''
+  const novo = `${antes}${sep}${trecho.trim()}`
+  return { texto: novo + depois, cursor: novo.length }
+}

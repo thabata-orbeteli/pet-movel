@@ -1,6 +1,6 @@
-import { useState } from 'react'
-import { enviarEmail, salvarRascunho, type AnexoEnvio } from '../dados/email'
-import { arquivoParaBase64, LIMITE_ANEXOS, tamanhoArquivo } from '../lib/caixaEmail'
+import { useRef, useState } from 'react'
+import { enviarEmail, salvarRascunho, type AnexoEnvio, type RespostaPronta } from '../dados/email'
+import { arquivoParaBase64, inserirResposta, LIMITE_ANEXOS, tamanhoArquivo } from '../lib/caixaEmail'
 import Botao from './Botao'
 import CampoEnderecos, { type SugestaoEndereco } from './CampoEnderecos'
 
@@ -16,8 +16,8 @@ export const rascunhoVazio = (texto = ''): Rascunho =>
   ({ para: '', cc: '', cco: '', assunto: '', texto, responde_a: null, anexos: [], rascunho_uid: null, titulo: 'Novo e-mail' })
 
 /** Escrever, responder, encaminhar ou continuar um rascunho: Para/Cc/Cco com sugestões, anexos, enviar ou salvar. */
-export default function EscreverEmail({ inicial, sugestoes, aoTerminar, aoCancelar }: {
-  inicial: Rascunho; sugestoes: SugestaoEndereco[]
+export default function EscreverEmail({ inicial, sugestoes, respostas = [], aoTerminar, aoCancelar }: {
+  inicial: Rascunho; sugestoes: SugestaoEndereco[]; respostas?: RespostaPronta[]
   aoTerminar: (aviso: string, rascunhoMudou: boolean) => void; aoCancelar: () => void
 }) {
   const [r, setR] = useState<Rascunho>(inicial)
@@ -25,6 +25,18 @@ export default function EscreverEmail({ inicial, sugestoes, aoTerminar, aoCancel
   const [ocupado, setOcupado] = useState<'enviando' | 'salvando' | null>(null)
   const [erro, setErro] = useState<string | null>(null)
   const muda = (m: Partial<Rascunho>) => setR((x) => ({ ...x, ...m }))
+  const caixa = useRef<HTMLTextAreaElement>(null)
+  /** onde o cursor estava na mensagem (null = ainda não mexeu: vai antes da assinatura) */
+  const cursor = useRef<number | null>(null)
+
+  function usarResposta(id: string) {
+    const rp = respostas.find((x) => x.id === id)
+    if (!rp) return
+    const novo = inserirResposta(r.texto, rp.texto, cursor.current)
+    muda({ texto: novo.texto })
+    cursor.current = novo.cursor
+    requestAnimationFrame(() => { caixa.current?.focus(); caixa.current?.setSelectionRange(novo.cursor, novo.cursor) })
+  }
 
   async function anexar(arquivos: File[]) {
     if (!arquivos.length) return
@@ -83,9 +95,20 @@ export default function EscreverEmail({ inicial, sugestoes, aoTerminar, aoCancel
         Assunto
         <input className="campo" value={r.assunto} onChange={(e) => muda({ assunto: e.target.value })} />
       </label>
+      {respostas.length > 0 && (
+        <label className="flex flex-col gap-1 font-semibold">
+          Inserir resposta pronta
+          <select className="campo" value="" onChange={(e) => usarResposta(e.target.value)}>
+            <option value="">Escolha uma resposta pronta…</option>
+            {respostas.map((x) => <option key={x.id} value={x.id}>{x.titulo}</option>)}
+          </select>
+        </label>
+      )}
       <label className="flex flex-col gap-1 font-semibold">
         Mensagem
-        <textarea className="campo min-h-72 font-texto" value={r.texto} onChange={(e) => muda({ texto: e.target.value })} />
+        <textarea ref={caixa} className="campo min-h-72 font-texto" value={r.texto}
+          onChange={(e) => { muda({ texto: e.target.value }); cursor.current = e.target.selectionStart }}
+          onSelect={(e) => { cursor.current = e.currentTarget.selectionStart }} />
       </label>
       <label className="flex flex-col gap-1 font-semibold">
         Anexar arquivos (até 7 MB no total)
