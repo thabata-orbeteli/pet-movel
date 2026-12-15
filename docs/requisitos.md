@@ -487,6 +487,17 @@ Referência visual em `docs/telas/`.
 | Fim do mês | Fechamento e cobrança, Enviar a cobrança, Página da fatura |
 | Gestão | Relatórios (com a aba Previsão), Prestadores com pagamento semanal e ponto (o Ponto saiu do menu e fica dentro de Prestadores, Thábata 14/12), Cadastro de prestadores, Tabela de preços e raças, Despesas do mês, Contas a pagar, Contas fixas, Fornecedores, Fatura do cartão, Feriados, Fase de testes (só até encerrar) |
 
+## Dados reais desde dezembro/2026 (Thábata 15/12)
+
+O Carlos passa dezembro inteiro para o sistema (agenda, cobrança, escala e recibos dos prestadores), inclusive os dias que já passaram. É o primeiro uso de verdade; janeiro segue como no cronograma.
+
+- **Prioridade é a agenda:** com ela o Carlos fecha o mês, cobra os clientes e tira os recibos dos prestadores pela escala (quem foi em cada van). As despesas de dezembro a Thábata sobe à parte: fatura do cartão pela tela de importação e contas fixas de dezembro lançadas por SQL (ela tinha deixado as contas fixas começando em janeiro).
+- **Agenda fixa desde 01/12/2026:** as posições e os mensais sem dia fixo da migração, que começavam em 01/01/2027, passam a começar em 01/12/2026; os dias que já passaram são montados como agendados e o Carlos finaliza ou cancela cada um (SQL de uma vez, fora das migrations, porque são dados).
+- **Dia passado:** "Editar este dia" continua só para hoje em diante; no passado o Carlos usa atendimento avulso, "Finalizar pelo Carlos", "Corrigir serviços" e "Ajustar/Preencher valor". O caixa ele lança em Caixas do dia (U68, em Caixa da van).
+- **Preço de dezembro:** tabela de 2026 (P/M/G passada pelo Carlos) com vigência de 01/12/2026, só para dezembro; janeiro usa a tabela de 2027. Diferença pontual se ajusta no atendimento. **Sem "guardar como preço do cliente"** ao ajustar: o preço do cliente vale mais que a tabela e passaria por cima da tabela de 2027 em janeiro.
+- **Clientes:** entram como estão hoje (a padronização dos nomes continua em paralelo; o que já está completo não muda). **Os clientes antigos do Pet Control (última compra antes de 01/01/2025, 1.925) não são migrados** (Thábata 15/12); se algum aparecer, o Carlos cadastra na hora.
+- **Fase de testes continua** (para seguir limpando clientes um por um), mas com os dados reais "Apagar todos os lançamentos" fica travado (`empresa.dados_reais_desde`, U68).
+
 ## Cronograma
 
 | Até | Entrega |
@@ -496,6 +507,7 @@ Referência visual em `docs/telas/`.
 | 18/12 | App da van (botão único de toques, "Avisar o Carlos", paradas, finalização, comissões, sem sinal), acompanhamento ao vivo com alertas, caixa da van e ponto; migração do Pet Control se a exportação chegar até 8/12 |
 | 23/12 | Fechamento, fatura, cobrança, comissões, vales e pagamento semanal |
 | 30/12 | Despesas com rateio, DAS, reservas, relatórios e exportação; categorias novas, contas a pagar com aviso, NF, fatura do cartão, meta e acompanhamento, indicadores, histórico de 12 meses, retirada e Capital Pet, pagamentos para o contador, previsão do próximo mês (Thábata 09/12), giro da empresa (adiantado de janeiro, Thábata 10/12); revisão final |
+| Dezembro/2026 (Thábata 15/12) | **O Carlos já usa o sistema com dados reais desde 01/12/2026** (ver "Dados reais desde dezembro/2026") |
 | Janeiro | Começar a lançar no sistema em janeiro, em paralelo com o processo atual, e corrigir o que aparecer. O saldo de quem fica devendo dezembro entra como ajuste à mão na fatura de janeiro (sem campo de saldo inicial) |
 | Começo de fevereiro | Fechar janeiro pelo sistema (o mês só fecha depois de terminar). Se der certo, o Pet Control é cancelado em fevereiro (Thábata 04/12, D-115.4 e D-115.5) |
 
