@@ -35,21 +35,28 @@ async function carregar() {
   return {
     contas, variaveis,
     fornecedor: new Map(fornecedores.map((f) => [f.id, f.nome])),
+    // fornecedor que não emite NF (Uber, Zul…): pagar sem NF não gera aviso
+    semNf: new Set(fornecedores.filter((f) => f.usa_recibo).map((f) => f.id)),
     categoria: new Map(categorias.map((c) => [c.id, c.rotulo])),
   }
 }
 
-function Pagar({ c, varia, aoPagar, aoVoltar }: { c: Conta; varia: boolean; aoPagar: () => void; aoVoltar: () => void }) {
+function Pagar({ c, varia, semNf = false, aoPagar, aoVoltar }:
+  { c: Conta; varia: boolean; semNf?: boolean; aoPagar: () => void; aoVoltar: () => void }) {
   const [data, setData] = useState(hojeSP())
   const [forma, setForma] = useState<FormaPagamento | null>(null)
   const [nf, setNf] = useState(c.nf ?? '')
   const [valor, setValor] = useState<number | null>(c.valor)
   const [erro, setErro] = useState<string | null>(null)
   const [salvando, setSalvando] = useState(false)
+  // sem NF: o primeiro toque só avisa; o segundo paga assim mesmo (Thábata 15/12)
+  const [avisouNf, setAvisouNf] = useState(false)
   async function pagar() {
     if (!data) { setErro('Diga a data do pagamento'); return }
     if (!forma) { setErro('Escolha a forma de pagamento'); return }
     if (varia && (valor == null || valor <= 0)) { setErro('Diga o valor pago'); return }
+    setErro(null)
+    if (!c.fatura && !semNf && !nf.trim() && !avisouNf) { setAvisouNf(true); return }
     setSalvando(true)
     try {
       if (c.fatura) await pagarFaturaCartao(c.id, data, forma)
@@ -77,9 +84,14 @@ function Pagar({ c, varia, aoPagar, aoVoltar }: { c: Conta; varia: boolean; aoPa
           <input className="campo" value={nf} maxLength={200} title="Mais de uma NF: separe por vírgula" onChange={(e) => setNf(e.target.value)} />
         </label>
       )}
+      {avisouNf && !nf.trim() && !erro && (
+        <p role="status" className="p-2 rounded bg-yellow-100 border border-yellow-400 font-semibold">
+          Esta conta está sem NF. Se já tiver o número, preencha acima. Se não, toque em "Pagar sem NF" e preencha depois.
+        </p>
+      )}
       {erro && <p role="alert" className="text-red-700 font-semibold">{erro}</p>}
       <div className="flex gap-2">
-        <Botao onClick={pagar} disabled={salvando}>Confirmar pagamento</Botao>
+        <Botao onClick={pagar} disabled={salvando}>{avisouNf && !nf.trim() ? 'Pagar sem NF' : 'Confirmar pagamento'}</Botao>
         <Botao variante="secundario" onClick={aoVoltar}>Voltar</Botao>
       </div>
     </div>
@@ -111,6 +123,7 @@ export default function ContasPagar() {
                 </div>
                 {pagando === c.id && (
                   <Pagar c={c} varia={!!c.conta_fixa_id && dados.variaveis.has(c.conta_fixa_id)}
+                    semNf={!!c.fornecedor_id && dados.semNf.has(c.fornecedor_id)}
                     aoVoltar={() => setPagando(null)} aoPagar={recarregar} />
                 )}
               </li>

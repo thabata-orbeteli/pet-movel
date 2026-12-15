@@ -55,7 +55,24 @@ describe('Contas a pagar (U23)', () => {
     await u.click(screen.getByRole('option', { name: 'Pix' }))
     expect(screen.getByLabelText('Valor pago')).toBeInTheDocument()
     await u.click(screen.getByRole('button', { name: 'Confirmar pagamento' }))
+    // sem NF: avisa e não paga no primeiro toque; o segundo paga assim mesmo
+    expect(screen.getByRole('status')).toHaveTextContent('Esta conta está sem NF')
+    expect(m.marcarContaPaga).not.toHaveBeenCalled()
+    await u.click(screen.getByRole('button', { name: 'Pagar sem NF' }))
     expect(m.marcarContaPaga).toHaveBeenCalledWith('Aluguel', '2026-12-09', 'pix', null, 100)
+  })
+
+  it('com NF preenchida paga direto, sem aviso', async () => {
+    const u = userEvent.setup()
+    render(<MemoryRouter><ContasPagar /></MemoryRouter>)
+    await screen.findByText('Aluguel')
+    await u.click(screen.getAllByRole('button', { name: 'Marcar como paga' })[2])
+    await u.click(screen.getByLabelText(/Forma de pagamento/))
+    await u.click(screen.getByRole('option', { name: 'Pix' }))
+    await u.type(screen.getByLabelText(/Número da NF/), '123')
+    await u.click(screen.getByRole('button', { name: 'Confirmar pagamento' }))
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+    expect(m.marcarContaPaga).toHaveBeenCalledWith('Aluguel', '2026-12-09', 'pix', '123', 100)
   })
 
   it('fatura do cartão entra como uma conta; pagar não oferece cartão e paga a fatura (U24)', async () => {
