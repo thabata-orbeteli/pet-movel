@@ -147,6 +147,28 @@ export default function Precos() {
     }
   }
 
+  // ---------------------------------------------------------------- nova tabela (Thábata 15/12, U69)
+  // Para o Carlos criar a tabela do ano que vem digitando os valores: nasce com os valores da tabela em vigor
+  // (o mesmo reajuste de 0%) e fica escolhida na grade para ele trocar valor por valor.
+  const [novaTabela, setNovaTabela] = useState<{ nome: string; inicio: string } | null>(null)
+  const [msgNova, setMsgNova] = useState<string | null>(null)
+  async function enviarNovaTabela(e: FormEvent) {
+    e.preventDefault()
+    if (!novaTabela) return
+    if (!novaTabela.inicio) return setMsgNova('Escolha o dia em que a tabela começa a valer.')
+    if (tabelas.dados?.length && novaTabela.inicio <= hoje()) return setMsgNova('A data de início precisa ser no futuro.')
+    try {
+      const id = await criarReajuste(novaTabela.nome.trim() || `Tabela ${formatarData(novaTabela.inicio)}`, novaTabela.inicio, 0)
+      setMsgNova(`Tabela nova criada, valendo a partir de ${formatarData(novaTabela.inicio)}. Ela começou com os valores de hoje: digite os novos valores na grade abaixo. Até essa data, vale a tabela atual.`)
+      setNovaTabela(null)
+      tabelas.recarregar()
+      precosRaca.recarregar()
+      setTabelaId(id)
+    } catch (x) {
+      setMsgNova((x as Error).message)
+    }
+  }
+
   const nomeServico = (id: string) => servicos.dados?.find((s) => s.id === id)?.nome ?? ''
   const nomeRaca = (id: string) => racas.dados?.find((r) => r.id === id)?.nome ?? ''
   const racasDaEspecie = (racas.dados ?? []).filter((r) => r.especie_id === especieAtual)
@@ -189,6 +211,32 @@ export default function Precos() {
             obrigatorio
           />
         </div>
+        {novaTabela ? (
+          <form onSubmit={enviarNovaTabela} className="grid sm:grid-cols-3 gap-3 items-end border-t border-borda pt-3" aria-label="Nova tabela">
+            <label className="flex flex-col gap-1 font-semibold">
+              Nome (opcional)
+              <input className="campo" value={novaTabela.nome} placeholder="Tabela 2027" onChange={(e) => setNovaTabela({ ...novaTabela, nome: e.target.value })} />
+            </label>
+            <label className="flex flex-col gap-1 font-semibold">
+              Começa a valer em
+              <input type="date" className="campo" value={novaTabela.inicio} onChange={(e) => setNovaTabela({ ...novaTabela, inicio: e.target.value })} />
+            </label>
+            <div className="flex gap-2">
+              <Botao type="submit">Criar e digitar os valores</Botao>
+              <Botao variante="secundario" onClick={() => { setNovaTabela(null); setMsgNova(null) }}>Cancelar</Botao>
+            </div>
+          </form>
+        ) : (
+          <Botao variante="secundario" className="self-start" onClick={() => { setNovaTabela({ nome: '', inicio: '' }); setMsgNova(null) }}>
+            + Nova tabela
+          </Botao>
+        )}
+        {msgNova && <p role="status" className="font-semibold">{msgNova}</p>}
+        {tabela && tabela.vigencia_inicio > hoje() && (
+          <p className="rounded-xl bg-aviso p-3 text-sm font-semibold">
+            Você está mexendo na {tabela.nome}, que só vale a partir de {formatarData(tabela.vigencia_inicio)}. Até lá, os atendimentos usam a tabela atual.
+          </p>
+        )}
         {tabelas.dados && tabelas.dados.length === 0 && (
           <p className="text-suave">Nenhuma tabela ainda. Crie a primeira pelo reajuste abaixo (0%), com a data de início.</p>
         )}
