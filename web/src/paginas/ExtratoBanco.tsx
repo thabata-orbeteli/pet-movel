@@ -101,7 +101,7 @@ export default function ExtratoBanco() {
   const semBanco = linhas.filter((l) => l.valor < 0 && SAIDAS_DO_SISTEMA.includes(l.tipo) && !l.vinculos.length)
   const semSistema = (d?.sem_ligacao ?? []).filter((i) => i.no_mes)
   const diferentes = linhas.filter((l) => diferenca(l) !== 0)
-  // entradas de cliente ainda sem dono (U66): sem baixa ativa ligada
+  // entradas de cliente ainda sem dono (U67): sem baixa ativa ligada
   const semCliente = linhas.filter((l) => l.tipo === 'cliente' && !dados?.clientes.get(l.id)?.baixas.some((b) => !b.estornado))
   const visiveis = filtro === 'pendentes' ? linhas.filter((l) => l.pendente)
     : filtro === 'conferencia' ? [...semBanco, ...diferentes.filter((l) => !semBanco.includes(l))]
@@ -511,7 +511,7 @@ function BaixaCliente({ l, c, aoMudar, aoErro }: { l: LinhaExtrato; c: ClientesL
   )
 }
 
-/** Clientes em aberto × extrato (U66): o ponto de partida é quem ainda não tem baixa. Para cada um, os Pix sem dono
+/** Clientes em aberto × extrato (U67): o ponto de partida é quem ainda não tem baixa. Para cada um, os Pix sem dono
  *  no extrato que podem ser dele; o Carlos dá baixa com o Pix (parcial vale; a mais vira crédito) ou ignora. */
 function EmAbertoComPix({ a, aoMudar, aoErro }: { a: { clientes: AbertoComPix[]; sem_pix: number }; aoMudar: () => void; aoErro: (m: string) => void }) {
   const [ignorados, setIgnorados] = useState<Set<string>>(new Set())

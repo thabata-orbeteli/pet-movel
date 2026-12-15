@@ -101,7 +101,7 @@ describe('Extrato do banco com duas contas (U32)', () => {
     expect(m.extratoMeses).toHaveBeenLastCalledWith(2026, 'cb2')
   })
 
-  it('clientes em aberto que podem ter pago: dá baixa com o Pix (parcial) ou ignora (U66)', async () => {
+  it('clientes em aberto que podem ter pago: dá baixa com o Pix (parcial) ou ignora (U67)', async () => {
     const u = userEvent.setup({ advanceTimers: () => undefined })
     m.baixaClienteExtrato.mockResolvedValue(1)
     m.emAbertoComPix.mockResolvedValue({

@@ -1,4 +1,4 @@
--- Entradas de clientes sem dono (U66, Thábata 15/12): sugestões só entre clientes em aberto (provável / talvez),
+-- Entradas de clientes sem dono (U67, Thábata 15/12): sugestões só entre clientes em aberto (provável / talvez),
 -- ligar o Pix à baixa feita antes pelo comprovante (sem pagamento novo), conciliar sozinho sem dúvida, desfazer
 begin;
 set client_min_messages = warning;

@@ -71,13 +71,13 @@ export async function destinosSaque(linha: string, destinos: DestinoSaque[]): Pr
 
 /** Baixa do cliente pelo extrato (U38): por entrada de cliente, a sugestão e as baixas feitas. */
 export type BaixaCliente = { cliente_id: string; cliente: string; valor: number; estornado: boolean; ja_existia?: boolean }
-/** Sugestões das entradas sem baixa (U66): só clientes com valor em aberto; "já baixado" = baixa do comprovante sem Pix. */
+/** Sugestões das entradas sem baixa (U67): só clientes com valor em aberto; "já baixado" = baixa do comprovante sem Pix. */
 export type CandidatoCliente = { cliente_id: string; cliente: string; em_aberto: number; nivel: 'provavel' | 'talvez'; motivo: string }
 export type BaixaSemPix = { pagamento_id: string; cliente_id: string; cliente: string; data: string }
 export type SugestoesLinha = { candidatos: CandidatoCliente[]; ja_baixado: BaixaSemPix[] }
 export type ClientesLinha = { linha_id: string; sugerido: string | null; baixas: BaixaCliente[]; sugestoes: SugestoesLinha | null }
 
-/** Antes de mostrar, liga sozinho os Pix que só podem ser de uma baixa feita pelo comprovante (U66). */
+/** Antes de mostrar, liga sozinho os Pix que só podem ser de uma baixa feita pelo comprovante (U67). */
 export async function extratoClientesMes(mes: string, conta: string | null): Promise<Map<string, ClientesLinha>> {
   ok<number>(await banco().rpc('conciliar_extrato_clientes', { p_mes: mes, p_conta: conta }))
   const r = ok<ClientesLinha[]>(await banco().rpc('extrato_clientes_mes', { p_mes: mes, p_conta: conta }))
@@ -90,7 +90,7 @@ export async function extratoClientesMes(mes: string, conta: string | null): Pro
   }]))
 }
 
-/** Clientes em aberto × extrato (U66): para cada cliente com valor em aberto, os Pix sem dono que podem ser dele. */
+/** Clientes em aberto × extrato (U67): para cada cliente com valor em aberto, os Pix sem dono que podem ser dele. */
 export type PixPossivel = { linha_id: string; data: string; nome: string | null; valor: number; nivel: 'provavel' | 'talvez'; motivo: string }
 export type AbertoComPix = { cliente_id: string; cliente: string; em_aberto: number; pix: PixPossivel[] }
 export async function emAbertoComPix(conta: string | null): Promise<{ clientes: AbertoComPix[]; sem_pix: number }> {

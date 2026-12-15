@@ -1,4 +1,4 @@
--- 0184 · Clientes em aberto × extrato (U66, Thábata 15/12; requisitos Financeiro → Extrato do banco → Clientes em
+-- 0185 · Clientes em aberto × extrato (U67, Thábata 15/12; requisitos Financeiro → Extrato do banco → Clientes em
 -- aberto com Pix no extrato). O Carlos dá baixa à mão quando o cliente manda o comprovante; às vezes esquece, ou o
 -- cliente não avisa, e ele recobra quem já pagou. No fim do mês ele sobe o extrato e o sistema olha os CLIENTES COM
 -- VALOR EM ABERTO (quem já tem baixa nem entra) e, para cada um, procura no extrato Pix ainda sem dono que podem ser
