@@ -74,7 +74,7 @@ describe('PetForm', () => {
     const [pet] = m.salvarPet.mock.calls[0]
     expect(pet).toMatchObject({
       cliente_id: 'c1', nome: 'Thor', especie_id: 'cao', raca_id: 'poodle', porte: 'M', sexo: 'macho',
-      observacoes: 'medo de secador', pelagem: null, nascimento: null, ativo: true,
+      observacoes: 'medo de secador', pelagem: null, nascimento: null, idoso: false, ativo: true,
     })
     await waitFor(() => expect(onSalvo).toHaveBeenCalled())
   })
@@ -91,7 +91,7 @@ describe('PetForm', () => {
   it('U49: anotação da equipe na ficha: copiar para as observações limpa a anotação ao salvar', async () => {
     const u = userEvent.setup()
     const pet = { id: 'p1', cliente_id: 'c1', nome: 'Thor', especie_id: 'cao', raca_id: null, sexo: null, porte: 'M' as const,
-      pelagem: null, nascimento: null, observacoes: 'Medo de secador', nota_equipe: 'Morde na pata', ativo: true }
+      pelagem: null, nascimento: null, idoso: false, observacoes: 'Medo de secador', nota_equipe: 'Morde na pata', ativo: true }
     render(<PetForm clienteId="c1" pet={pet} especies={especies} racas={racas} onSalvo={() => {}} onCancelar={() => {}} />)
     expect(screen.getByLabelText('Anotação da equipe')).toHaveValue('Morde na pata')
     await u.click(screen.getByRole('button', { name: 'Copiar para as observações' }))
@@ -99,5 +99,15 @@ describe('PetForm', () => {
     await u.click(screen.getByRole('button', { name: 'Salvar pet' }))
     await waitFor(() => expect(m.salvarPet).toHaveBeenCalled())
     expect(m.salvarPet.mock.calls.at(-1)![0]).toMatchObject({ observacoes: 'Medo de secador\nMorde na pata', nota_equipe: null })
+  })
+  it('U66: marcar pet idoso vai junto ao salvar', async () => {
+    const u = userEvent.setup()
+    const pet = { id: 'p1', cliente_id: 'c1', nome: 'Thor', especie_id: 'cao', raca_id: null, sexo: null, porte: 'M' as const,
+      pelagem: null, nascimento: null, idoso: false, observacoes: null, ativo: true }
+    render(<PetForm clienteId="c1" pet={pet} especies={especies} racas={racas} onSalvo={() => {}} onCancelar={() => {}} />)
+    await u.click(screen.getByLabelText('Pet idoso'))
+    await u.click(screen.getByRole('button', { name: 'Salvar pet' }))
+    await waitFor(() => expect(m.salvarPet).toHaveBeenCalled())
+    expect(m.salvarPet.mock.calls.at(-1)![0]).toMatchObject({ idoso: true })
   })
 })

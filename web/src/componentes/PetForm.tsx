@@ -3,7 +3,7 @@ import Botao from './Botao'
 import ListaBusca from './ListaBusca'
 import { salvarPet, type Especie, type Pet, type PetCadastrado } from '../dados/pets'
 import {
-  PORTES, porteAoTrocarRaca, racaAoTrocarEspecie, racasDaEspecie, validarPet,
+  IDADE_IDOSO, PORTES, idadeEmAnos, porteAoTrocarRaca, racaAoTrocarEspecie, racasDaEspecie, validarPet,
   type Porte, type RacaOpcao, type Sexo,
 } from '../lib/pets'
 
@@ -31,11 +31,14 @@ export default function PetForm({ clienteId, pet, especies, racas, onSalvo, onCa
   const [sexo, setSexo] = useState<Sexo | null>(pet?.sexo ?? null)
   const [pelagem, setPelagem] = useState(pet?.pelagem ?? '')
   const [nascimento, setNascimento] = useState(pet?.nascimento ?? '')
+  const [idoso, setIdoso] = useState(pet?.idoso ?? false)
   const [observacoes, setObservacoes] = useState(pet?.observacoes ?? '')
   const [notaEquipe, setNotaEquipe] = useState(pet?.nota_equipe ?? '')
   const [ativo, setAtivo] = useState(pet?.ativo ?? true)
   const [erros, setErros] = useState<string[]>([])
   const [salvando, setSalvando] = useState(false)
+
+  const idadeNasc = idadeEmAnos(nascimento || null) ?? -1
 
   function trocarEspecie(novaEspecie: string | null) {
     setEspecieId(novaEspecie)
@@ -59,7 +62,7 @@ export default function PetForm({ clienteId, pet, especies, racas, onSalvo, onCa
     try {
       const dados: Pet = {
         id: pet?.id, cliente_id: clienteId, nome: nome.trim(), especie_id: especieId, raca_id: racaId, sexo, porte,
-        pelagem: pelagem.trim() || null, nascimento: nascimento || null, observacoes: observacoes.trim() || null,
+        pelagem: pelagem.trim() || null, nascimento: nascimento || null, idoso, observacoes: observacoes.trim() || null,
         ...(pet ? { nota_equipe: notaEquipe.trim() || null } : {}),
         ativo,
       }
@@ -124,6 +127,19 @@ export default function PetForm({ clienteId, pet, especies, racas, onSalvo, onCa
           Nascimento
           <input className="campo" type="date" value={nascimento} onChange={(e) => setNascimento(e.target.value)} />
         </label>
+      </div>
+      {/* U66: idoso sem burocracia: marca à mão ou o app calcula pela data de nascimento, se tiver */}
+      <div className="flex flex-col gap-1">
+        <label className="flex items-center gap-2 min-h-11 font-semibold">
+          <input type="checkbox" className="size-5" checked={idoso || idadeNasc >= IDADE_IDOSO}
+            disabled={idadeNasc >= IDADE_IDOSO} onChange={(e) => setIdoso(e.target.checked)} />
+          Pet idoso
+        </label>
+        <p className="text-sm text-suave">
+          {idadeNasc >= IDADE_IDOSO
+            ? `Idoso pela data de nascimento (${idadeNasc} anos).`
+            : `A equipe vê o aviso "Idoso". Com a data de nascimento, o app marca sozinho a partir de ${IDADE_IDOSO} anos. Se só souber o ano, use 1º de janeiro.`}
+        </p>
       </div>
       <label className="flex flex-col gap-1 font-semibold">
         Observações para a equipe

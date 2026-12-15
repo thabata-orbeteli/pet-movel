@@ -15,14 +15,14 @@ values ('a0000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-0000000
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000001","session_id":"e0000000-0000-0000-0000-000000000001"}';
 
--- Cenário: Shih-tzu (P), cliente com 2 pets (Thor e Lulu), serviço Banho
+-- Cenário: Shih Tzu (P), cliente com 2 pets (Thor e Lulu), serviço Banho
 create temporary table _ids (chave text primary key, id uuid);
 insert into _ids
 select 'banho', id from servico where nome = 'Banho' union all
 select 'cao', id from especie where nome = 'Cão' union all
-select 'shih', id from raca where nome = 'Shih-tzu';
+select 'shih', id from raca where nome = 'Shih Tzu';
 
-select is((select count(*)::int from _ids), 3, 'seed tem Banho, Cão e Shih-tzu');
+select is((select count(*)::int from _ids), 3, 'seed tem Banho, Cão e Shih Tzu');
 
 insert into cliente (id, nome, cep) values ('c1000000-0000-0000-0000-000000000001', 'Priscila', '09010000');
 insert into pet (id, cliente_id, nome, especie_id, raca_id, porte)

@@ -84,7 +84,7 @@ Substituir a planilha de agenda, o papel do caixa, o Pet Control e as planilhas 
   - **leva e busca:** entrega e recebe o pet (pode ser o dono, um filho, a funcionária da casa etc.).
 - Uma pessoa pode ter vários papéis, e um papel pode ter várias pessoas. Em cada papel (inclusive leva e busca), um contato é o **principal**. A van vê só o **nome e o "quem é"** dos contatos de leva e busca (o principal primeiro), **sem telefone**: as vans não têm WhatsApp e o contato com o cliente é sempre pelo Carlos.
 - **Importação de contatos:** o Carlos exporta a agenda do celular (.vcf ou .csv do Google Contatos); um script casa os nomes com clientes e pets e preenche o WhatsApp. O que não casar com certeza vai para uma lista de conferência.
-- **Pet:** nome, espécie, raça, sexo, porte (P, M, G), pelagem, nascimento e observações para a equipe. O porte vem da raça e pode ser mudado; ao trocar a raça, a tela sugere o porte novo.
+- **Pet:** nome, espécie, raça, sexo, porte (P, M, G), pelagem, nascimento e observações para a equipe. O porte vem da raça e pode ser mudado; ao trocar a raça, a tela sugere o porte novo. **Idoso** (Thábata 15/12, U66): caixa "Pet idoso" no cadastro, sem nada obrigatório; com a data de nascimento (opcional; se só souber o ano, 1º de janeiro), o app marca sozinho a partir de 8 anos. A equipe vê o aviso "Idoso" no pet do atendimento; doenças continuam nas observações.
 - **Nota fiscal do cliente (Thábata 12/12 e 14/12, U60):** no cadastro, "Emitir NF: sim/não" (padrão não). Com sim, mostra o tomador: CPF ou CNPJ e o nome para a nota (vem o nome do cliente; para PJ, a razão social). **CPF/CNPJ é opcional** (Thábata 14/12: "não coloca como campo obrigatório"), mas, se preenchido, é validado pelos dígitos (o tipo, pessoa física ou jurídica, sai do número); cliente marcado sem CPF/CNPJ aparece com aviso "sem CPF" nas notas do mês. O cadastro (U60) não depende do contador; só as notas do mês (U35) esperam. O endereço é o do cadastro. Só administrador vê e edita; a equipe da van não lê: por isso os dados ficam numa tabela à parte (`cliente_nf`, uma linha por cliente; sem linha = não emite), e não em colunas do cliente, que a van lê (D-191, aprovada pela Thábata 14/12). Marcar "Não" guarda o CPF/CNPJ e o nome, que voltam ao marcar "Sim". Por enquanto serve só para o cálculo das notas do mês (Relatórios → Notas fiscais do mês); a emissão automática fica para a próxima fase (custo de integração; a empresa é do Simples e já tem certificado digital).
 - **Ficha do cliente:** mostra os preços próprios do cliente e de cada pet, o histórico e o registro de quem alterou o quê.
 
@@ -146,7 +146,7 @@ Substituir a planilha de agenda, o papel do caixa, o Pet Control e as planilhas 
 - **Preço por pet.** A fatura soma os pets do cliente.
 - **Tabela:** serviço × espécie × porte (P, M, G). Serviços: banho (já inclui a tosa higiênica), tosa da raça, hidratação, trimming, stripping, desembolo e corte de unhas (Thábata 11/12; sem comissão ligada, D-161). A tosa da raça é um serviço separado, cobrado somado ao banho; a tosa higiênica já está incluída no banho (Thábata 11/12).
 - **Novos serviços:** o Carlos cria serviços na tela de preços, com preço por espécie e porte e, se quiser, uma comissão ligada. Serviço que não é mais usado é desativado, sem perder o histórico.
-- **Raças:** cada raça tem espécie e porte-padrão. Uma raça pode ter preço exclusivo para um serviço.
+- **Raças:** cada raça tem espécie e porte-padrão. Uma raça pode ter preço exclusivo para um serviço. Lista com os nomes oficiais (CBKC/FCI para cães, FIFe/TICA para gatos) e o nome popular entre parênteses; raças com tamanhos oficiais diferentes têm uma linha por tamanho (Poodle Toy/Anão/Médio/Gigante, Spitz Alemão Anão a Lobo, Schnauzer Miniatura/Standard/Gigante, Dachshund, Bull Terrier, Collie); lista em `docs/racas.md` (Thábata 15/12, U66).
 - **Preço próprio do cliente:** por serviço, para todos os pets dele ou para um pet específico. Sem vigência: mudar vale para o que ainda não foi finalizado.
 - **Ordem do preço:** preço do pet → preço do cliente → preço exclusivo da raça → tabela por espécie e porte.
 - **Antes de finalizar:** Agenda, ficha e fechamento mostram o valor previsto pelo preço vigente na data.
@@ -417,7 +417,7 @@ Todas as tabelas levam `empresa_id`, preenchido sozinho a partir do usuário log
 | predio_ignorado | endereço que o Carlos marcou como "não é condomínio" no aviso da tela Clientes (U65): chave de rua+número ou CEP+número |
 | endereco_cliente | outros endereços do cliente (U64): nome, condomínio com torre/apto ou CEP/rua/número/bairro/cidade, recado para a equipe, ativo |
 | especie / raca | nome; raça com espécie e porte-padrão |
-| pet | cliente, nome, espécie, raça, sexo, porte, pelagem, nascimento, observações (sem "G por padrão": a equipe marca o G na finalização e o Carlos inclui depois pelo "Corrigir serviços"; Thábata 04/12, D-115.1) |
+| pet | cliente, nome, espécie, raça, sexo, porte, pelagem, nascimento, idoso, observações (sem "G por padrão": a equipe marca o G na finalização e o Carlos inclui depois pelo "Corrigir serviços"; Thábata 04/12, D-115.1) |
 | servico | nome, descrição |
 | tabela_preco / preco_servico | vigência; serviço × espécie × porte × valor |
 | preco_raca | raça, serviço, valor, vigência |

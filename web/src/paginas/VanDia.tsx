@@ -190,7 +190,10 @@ function Cartao({ a, parada, contatos, aEnviar, naoAceito, zonaAEnviar, zonaPedi
           <ul className="flex flex-col gap-2">
             {petsDoAtendimento(a).map((p) => (
               <li key={p.petId} className="rounded-lg bg-fundo p-2">
-                <p className="font-bold">{[p.nome, p.raca].filter(Boolean).join(' · ')}</p>
+                <p className="font-bold">
+                  {[p.nome, p.raca].filter(Boolean).join(' · ')}
+                  {p.idoso && <span className="ml-2 rounded-full bg-amarelo px-2 py-0.5 text-sm">Idoso</span>}
+                </p>
                 <p className="text-sm">Fazer: {p.servicos.join(', ').toLocaleLowerCase('pt-BR')}</p>
                 {p.observacoes && <p className="text-sm text-suave">{p.observacoes}</p>}
                 {p.notaEquipe && <p className="text-sm"><strong>Equipe:</strong> {p.notaEquipe}</p>}

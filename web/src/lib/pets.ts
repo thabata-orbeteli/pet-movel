@@ -51,3 +51,24 @@ export function validarPet(p: PetEntrada, agora = new Date()): string[] {
   if (p.nascimento && p.nascimento > hojeISO(agora)) erros.push('A data de nascimento não pode ser no futuro.')
   return erros
 }
+
+/** U66: idade a partir da qual o pet com data de nascimento aparece como idoso. */
+export const IDADE_IDOSO = 8
+
+/** Idade em anos completos na data de hoje; null sem nascimento. */
+export function idadeEmAnos(nascimento: string | null | undefined, agora = new Date()): number | null {
+  if (!nascimento) return null
+  const [a, m, d] = nascimento.split('-').map(Number)
+  const hoje = hojeISO(agora)
+  const [ha, hm, hd] = hoje.split('-').map(Number)
+  let anos = ha - a
+  if (hm < m || (hm === m && hd < d)) anos -= 1
+  return anos < 0 ? 0 : anos
+}
+
+/** Idoso: marcado à mão no cadastro ou, com nascimento, a partir de IDADE_IDOSO anos. */
+export function ehIdoso(p: { idoso?: boolean | null; nascimento?: string | null }, agora = new Date()): boolean {
+  if (p.idoso) return true
+  const idade = idadeEmAnos(p.nascimento, agora)
+  return idade !== null && idade >= IDADE_IDOSO
+}

@@ -23,6 +23,7 @@ import { erroDocumento, mascararDocumento, nfVazia, tipoDocumento, type NotaFisc
 import { agruparAreas, bairroNovo } from '../lib/areas'
 import { listarEspecies, listarPets, listarRacas, type PetCadastrado } from '../dados/pets'
 import { rotulosUnidade } from '../lib/condominio'
+import { ehIdoso } from '../lib/pets'
 import {
   PAPEIS, QUEM_E, ajustarPrincipais, contatoEmBranco, contatoVazio, faltaCompletar, tornarPrincipal, validarCliente,
   type Contato, type Papel, type Pendencias, type QuemE,
@@ -76,6 +77,7 @@ function SecaoPets({ clienteId }: { clienteId: string }) {
               <span className="font-semibold">
                 {[p.nome, nomeRaca(p.raca_id), `porte ${p.porte}`].filter(Boolean).join(' · ')}
               </span>
+              {ehIdoso(p) && <span className="ml-2 rounded-lg bg-amarelo px-2 text-sm">idoso</span>}
               {!p.ativo && <span className="ml-2 rounded-lg bg-aviso px-2 text-sm">inativo</span>}
               {p.observacoes && <span className="block text-sm text-suave">{p.observacoes}</span>}
               {p.nota_equipe && <span className="block text-sm"><strong>Equipe:</strong> {p.nota_equipe}</span>}

@@ -46,9 +46,13 @@ describe('regras do app da van', () => {
       { id: 'i3', pet_id: 'p1', feito: null, g: false, origem: 'agendado', pet: { nome: 'Luna', observacoes: 'Medo do secador', raca: { nome: 'Poodle' } }, servico: { nome: 'Tosa da raça' } },
     ]
     expect(petsDoAtendimento(a)).toEqual([
-      { petId: 'p1', nome: 'Luna', raca: 'Poodle', observacoes: 'Medo do secador', notaEquipe: null, servicos: ['Banho', 'Tosa da raça'] },
-      { petId: 'p2', nome: 'Toby', raca: null, observacoes: null, notaEquipe: null, servicos: ['Banho'] },
+      { petId: 'p1', nome: 'Luna', raca: 'Poodle', observacoes: 'Medo do secador', notaEquipe: null, idoso: false, servicos: ['Banho', 'Tosa da raça'] },
+      { petId: 'p2', nome: 'Toby', raca: null, observacoes: null, notaEquipe: null, idoso: false, servicos: ['Banho'] },
     ])
+    // U66: idoso marcado ou pela idade (8 anos)
+    a.itens[0].pet = { nome: 'Toby', observacoes: null, raca: null, idoso: false, nascimento: '2010-01-01' }
+    a.itens[1].pet = { nome: 'Luna', observacoes: null, raca: null, idoso: true, nascimento: null }
+    expect(petsDoAtendimento(a, new Date(2026, 11, 15)).map((p) => [p.nome, p.idoso])).toEqual([['Luna', true], ['Toby', true]])
   })
 
   it('andamento em palavras', () => {

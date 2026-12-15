@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { porteAoTrocarRaca, porteSugerido, racaAoTrocarEspecie, racasDaEspecie, validarPet } from './pets'
+import { ehIdoso, idadeEmAnos, porteAoTrocarRaca, porteSugerido, racaAoTrocarEspecie, racasDaEspecie, validarPet } from './pets'
 
 const racas = [
   { id: 'r1', especie_id: 'cao', nome: 'Poodle', porte_padrao: 'P' as const },
@@ -51,5 +51,20 @@ describe('validarPet', () => {
   it('recusa nascimento no futuro, aceita hoje', () => {
     expect(validarPet({ ...ok, nascimento: '2026-12-04' }, agora)).toEqual(['A data de nascimento não pode ser no futuro.'])
     expect(validarPet({ ...ok, nascimento: '2026-12-03' }, agora)).toEqual([])
+  })
+})
+
+describe('U66: pet idoso', () => {
+  const hoje = new Date(2026, 11, 15)
+  it('calcula a idade em anos completos', () => {
+    expect(idadeEmAnos('2018-12-15', hoje)).toBe(8)
+    expect(idadeEmAnos('2018-12-16', hoje)).toBe(7)
+    expect(idadeEmAnos(null, hoje)).toBeNull()
+  })
+  it('é idoso se marcado ou a partir de 8 anos pelo nascimento', () => {
+    expect(ehIdoso({ idoso: true, nascimento: null }, hoje)).toBe(true)
+    expect(ehIdoso({ idoso: false, nascimento: '2018-12-15' }, hoje)).toBe(true)
+    expect(ehIdoso({ idoso: false, nascimento: '2020-01-01' }, hoje)).toBe(false)
+    expect(ehIdoso({ idoso: false, nascimento: null }, hoje)).toBe(false)
   })
 })

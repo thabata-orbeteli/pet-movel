@@ -1,5 +1,6 @@
 /** App da van: tipos da lista do dia e regras puras (paradas, endereço, mapa, ordem dos contatos). */
 import { chaveParada, rotulosUnidade, type TipoCondominio } from './condominio'
+import { ehIdoso } from './pets'
 
 export type SituacaoAtendimento = 'agendado' | 'em_andamento' | 'finalizado' | 'cancelado'
 
@@ -35,7 +36,7 @@ export type ItemVan = {
   feito: boolean | null
   g: boolean
   origem: 'agendado' | 'a_mais'
-  pet: { nome: string; observacoes: string | null; nota_equipe?: string | null; raca: { nome: string } | null }
+  pet: { nome: string; observacoes: string | null; nota_equipe?: string | null; idoso?: boolean | null; nascimento?: string | null; raca: { nome: string } | null }
   servico: { nome: string }
 }
 
@@ -150,13 +151,13 @@ export function quemE(q: string | null): string {
   return q ? QUEM_E[q] ?? '' : ''
 }
 
-export type PetDoAtendimento = { petId: string; nome: string; raca: string | null; observacoes: string | null; notaEquipe: string | null; servicos: string[] }
+export type PetDoAtendimento = { petId: string; nome: string; raca: string | null; observacoes: string | null; notaEquipe: string | null; idoso: boolean; servicos: string[] }
 
 /** Pets do atendimento com os serviços de cada um (ordem do nome). */
-export function petsDoAtendimento(a: AtendimentoVan): PetDoAtendimento[] {
+export function petsDoAtendimento(a: AtendimentoVan, agora = new Date()): PetDoAtendimento[] {
   const m = new Map<string, PetDoAtendimento>()
   for (const i of a.itens) {
-    const p = m.get(i.pet_id) ?? { petId: i.pet_id, nome: i.pet.nome, raca: i.pet.raca?.nome ?? null, observacoes: i.pet.observacoes, notaEquipe: i.pet.nota_equipe ?? null, servicos: [] }
+    const p = m.get(i.pet_id) ?? { petId: i.pet_id, nome: i.pet.nome, raca: i.pet.raca?.nome ?? null, observacoes: i.pet.observacoes, notaEquipe: i.pet.nota_equipe ?? null, idoso: ehIdoso(i.pet, agora), servicos: [] }
     p.servicos.push(i.servico.nome)
     m.set(i.pet_id, p)
   }
