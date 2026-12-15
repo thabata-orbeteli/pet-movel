@@ -4,11 +4,19 @@ Cada decisão tomada sem você vem para cá. Nível **A** (estrutural ou bloquea
 
 Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. A próxima sessão aplica.
 
-Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-196.
+Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-197.
 
 ## Nível A
 
 ## Nível B
+
+## D-197 · B · 2026-12-15 · Notas fiscais do mês (U35)
+Dúvida: detalhes de tela que o pedido não definiu.
+Escolhi: (1) notas em ordem alfabética pelo nome da nota, numeradas, com a nota sem tomador por último; (2) "Copiar lista" copia um texto só, uma nota por linha ("1. Ana (529.982.247-25): R$ 120,00") e o total no fim; (3) o bloco fica logo abaixo de "Pagamentos para o contador"; (4) a nota sem tomador aparece mesmo com R$ 0,00; (5) cliente marcado sem CPF/CNPJ fica em amarelo com "sem CPF" e um aviso para preencher no cadastro.
+Alternativa: um botão de copiar por nota (como na NF dos prestadores); esconder a nota sem tomador quando zerada.
+Se estiver errado: pequeno (web/src/lib/relatorios.ts e o bloco NotasFiscais em Relatorios.tsx).
+Arquivos: supabase/migrations/20261215000187_notas_fiscais_mes.sql, web/src/paginas/Relatorios.tsx, web/src/paginas/ExtratoBanco.tsx, web/src/lib/relatorios.ts
+Situação: aguardando Thábata
 
 ## D-196 · B · 2026-12-15 · Raças oficiais e pet idoso (U66)
 Dúvida: detalhes que a Thábata não definiu.

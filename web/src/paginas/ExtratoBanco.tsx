@@ -8,6 +8,7 @@ import { useCarregar } from '../componentes/Carregavel'
 import ContasBancarias from '../componentes/ContasBancarias'
 import ListaBusca from '../componentes/ListaBusca'
 import { listarClientesAtivos } from '../dados/planejamento'
+import { carregarNotasFiscais } from '../dados/relatorios'
 import {
   apagarExtratoMes, baixaClienteExtrato, classificarExtrato, desfazerBaixaExtrato, extratoClientesMes, destinosSaque, emAbertoComPix, extratoMes, extratoMeses, importarExtrato, ligarBaixaExtrato, ligarExtrato, listarContasBancarias, nfExtrato, oQueFoiExtrato,
   type AbertoComPix, type CandidatoCliente, type ClientesLinha, type ExtratoMes, type ItemSistema,
@@ -215,7 +216,9 @@ export default function ExtratoBanco() {
 
 function Resumo({ d }: { d: ExtratoMes }) {
   const r = d.resumo
-  const nf = Math.round((r.clientes + r.dinheiro_vans) * 100) / 100
+  // U35: a NF de serviços é o total das notas do mês (competência), não mais o que entrou no banco + dinheiro das vans
+  const notas = useCarregar(() => carregarNotasFiscais(d.mes), d.mes)
+  const nf = notas.dados?.mes === d.mes ? notas.dados.total : null
   const caixa = [
     ['Entradas', r.entradas], ['Saídas', r.saidas], ['Pix e depósitos de clientes', r.clientes],
     ['Dinheiro recebido nas vans', r.dinheiro_vans],
@@ -227,8 +230,11 @@ function Resumo({ d }: { d: ExtratoMes }) {
           <div key={t} className="p-3 rounded bg-gray-100"><div className="text-sm">{t}</div><div className="font-bold">{formatarReais(v)}</div></div>
         ))}
       </div>
-      <p className="p-3 rounded bg-aviso"><b>Valor da NF de serviços: {formatarReais(nf)}</b> (clientes no banco + dinheiro das
-        vans; sem os Pix do sócio e dos prestadores: confira se essas entradas estão com o tipo certo).</p>
+      <p className="p-3 rounded bg-aviso">
+        <b>Valor da NF de serviços: {nf === null ? (notas.erro ? '—' : 'calculando…') : formatarReais(nf)}</b> (serviços
+        finalizados no mês, pagos ou não; uma nota por cliente marcado e a nota sem tomador em{' '}
+        <Link className="underline" to={`/admin/relatorios?mes=${d.mes.slice(0, 7)}`}>Relatórios → Notas fiscais do mês</Link>).
+      </p>
     </section>
   )
 }

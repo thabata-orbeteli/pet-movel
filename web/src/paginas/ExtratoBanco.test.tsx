@@ -3,10 +3,12 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as dados from '../dados/extratoBanco'
+import * as rel from '../dados/relatorios'
 import type { LinhaExtrato } from '../lib/extratoBanco'
 import ExtratoBanco from './ExtratoBanco'
 
 vi.mock('../dados/extratoBanco')
+vi.mock('../dados/relatorios')
 const m = vi.mocked(dados)
 
 const linha = (x: Partial<LinhaExtrato>): LinhaExtrato => ({
@@ -41,13 +43,16 @@ beforeEach(() => {
   m.classificarExtrato.mockResolvedValue()
   m.extratoClientesMes.mockResolvedValue(new Map())
   m.emAbertoComPix.mockResolvedValue({ clientes: [], sem_pix: 0 })
+  vi.mocked(rel).carregarNotasFiscais.mockResolvedValue({ mes: '2026-11-01', total: 830, notas: [], sem_tomador: 830 })
 })
 afterEach(() => vi.useRealTimers())
 
 describe('Extrato do banco (U28)', () => {
   it('abre no mês passado com o valor da NF de serviços, a conferência e as pendências de outros meses', async () => {
     render(<MemoryRouter><ExtratoBanco /></MemoryRouter>)
-    expect(await screen.findByText(/Valor da NF de serviços: R\$ 520,00/)).toBeInTheDocument()
+    expect(await screen.findByText(/Valor da NF de serviços: R\$ 830,00/)).toBeInTheDocument()
+    expect(vi.mocked(rel).carregarNotasFiscais).toHaveBeenCalledWith('2026-11-01')
+    expect(screen.getByRole('link', { name: /Notas fiscais do mês/ })).toHaveAttribute('href', '/admin/relatorios?mes=2026-11')
     expect(m.extratoMes).toHaveBeenCalledWith('2026-11-01', 'cb1')
     expect(screen.getByText(/NF pendente em outros meses/)).toHaveTextContent('(2)')
     expect(screen.getByRole('region', { name: 'Conferência' })).toHaveTextContent('No sistema e não no banco: 2')

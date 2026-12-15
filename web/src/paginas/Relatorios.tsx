@@ -9,12 +9,12 @@ import PrevisaoProximoMes from '../componentes/PrevisaoProximoMes'
 import GiroEmpresa from '../componentes/GiroEmpresa'
 import { useCarregar } from '../componentes/Carregavel'
 import { carregarRetirada } from '../dados/retirada'
-import { carregarPagamentosContador, carregarRelatorios, type LinhaResultado, type NumerosMes, type Relatorios as Dados } from '../dados/relatorios'
+import { carregarNotasFiscais, carregarPagamentosContador, carregarRelatorios, type LinhaResultado, type NumerosMes, type Relatorios as Dados } from '../dados/relatorios'
 import { inicioMes, rotuloMes, somarMeses } from '../lib/fechamento'
 import { formatarReais } from '../lib/formatos'
 import type { Aba } from '../lib/planilha'
 import {
-  abasClientes, abasFluxo, abasPagamentos, formatarCnpj, rotuloForma, abasNf, abasNumeros, linhasFluxo, abasPrestadores, abasProcedimentos, abasDuplas, nomeDupla, abasMultas, dataBr, dataHoraMulta, SITUACAO_MULTA, abasResultado, minutos, ordenarPrestadores, textoNf, variacao,
+  abasClientes, abasFluxo, abasNotasFiscais, abasPagamentos, linhasNotas, textoNotasFiscais, formatarCnpj, rotuloForma, abasNf, abasNumeros, linhasFluxo, abasPrestadores, abasProcedimentos, abasDuplas, nomeDupla, abasMultas, dataBr, dataHoraMulta, SITUACAO_MULTA, abasResultado, minutos, ordenarPrestadores, textoNf, variacao,
   type ColunaPrestador,
 } from '../lib/relatorios'
 import { somarDiasData as somarDias } from '../lib/pontoAdmin'
@@ -266,6 +266,70 @@ function Pagamentos({ mes }: { mes: string }) {
         foi paga), gastos do caixa das vans, semanas de prestadores pagas e vales. Prestador mostra o valor da NF do mês.
         O extrato da conta com a NF de cada linha e a conferência com o banco ficam em{' '}
         <Link className="underline" to="/admin/extrato-banco">Extrato do banco</Link>.
+      </p>
+    </Secao>
+  )
+}
+
+/** Notas fiscais do mês (U35): competência; carrega sozinho, como os pagamentos. Não emite nada. */
+function NotasFiscais({ mes }: { mes: string }) {
+  const { dados, erro } = useCarregar(() => carregarNotasFiscais(mes), mes)
+  const [copiado, setCopiado] = useState(false)
+  const [erroCopiar, setErroCopiar] = useState<string | null>(null)
+  const n = dados?.mes === mes ? dados : null
+  const semCpf = n?.notas.filter((x) => x.sem_cpf).length ?? 0
+  async function copiar() {
+    if (!n) return
+    try {
+      await navigator.clipboard.writeText(textoNotasFiscais(n, rotuloMes(mes)))
+      setCopiado(true)
+      setErroCopiar(null)
+    } catch {
+      setErroCopiar('Não deu para copiar. Tente de novo.')
+    }
+  }
+  return (
+    <Secao titulo="Notas fiscais do mês" planilha={n ? { mes: rotuloMes(mes), abas: () => abasNotasFiscais(n) } : undefined}>
+      {erro && <p role="alert" className="text-erro font-semibold">{erro}</p>}
+      {!n && !erro && <p>Carregando…</p>}
+      {n && (
+        <>
+          {semCpf > 0 && <p className="font-semibold">{semCpf} {semCpf === 1 ? 'cliente marcado' : 'clientes marcados'} sem CPF/CNPJ (destacados em amarelo): preencha no cadastro.</p>}
+          <div className="overflow-x-auto">
+            <table className="w-full max-w-2xl text-sm" aria-label="Notas fiscais do mês">
+              <thead>
+                <tr className="text-left border-b border-borda">
+                  {['Nota', 'Tomador', 'CPF/CNPJ', 'Valor'].map((c) => (
+                    <th key={c} className={`py-2 pr-3 whitespace-nowrap ${c === 'Valor' ? 'text-right' : ''}`}>{c}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {linhasNotas(n).map((l) => (
+                  <tr key={l.nota} className={`border-b border-borda ${l.documento === 'sem CPF' ? 'bg-amarelo/30' : ''}`}>
+                    <td className="py-2 pr-3">{l.nota}</td>
+                    <td className="py-2 pr-3">{l.tomador}</td>
+                    <td className="py-2 pr-3 whitespace-nowrap">{l.documento === 'sem CPF' ? <strong>sem CPF</strong> : l.documento}</td>
+                    <td className="py-2 pr-3 text-right whitespace-nowrap">{formatarReais(l.valor)}</td>
+                  </tr>
+                ))}
+                <tr className="font-bold">
+                  <th scope="row" colSpan={3} className="py-2 pr-3 text-left">Total do mês</th>
+                  <td className="py-2 pr-3 text-right whitespace-nowrap">{formatarReais(n.total)}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div>
+            <button type="button" className="botao-secundario min-h-11 px-3" onClick={() => void copiar()}>{copiado ? 'Copiado' : 'Copiar lista'}</button>
+          </div>
+          {erroCopiar && <p role="alert" className="text-erro font-semibold">{erroCopiar}</p>}
+        </>
+      )}
+      <p className="text-sm text-suave">
+        Pela competência: serviços feitos nos atendimentos finalizados do mês, pagos ou não (o mesmo faturamento dos
+        Números do mês). Descontos e acréscimos na fatura ficam fora. Uma nota por cliente marcado “Emitir NF” no cadastro
+        e a nota sem tomador com o restante. O sistema não emite as notas.
       </p>
     </Secao>
   )
@@ -568,6 +632,7 @@ export default function Relatorios() {
             <Fluxo f={atual.fluxo} />
           </Secao>
           <Pagamentos mes={mes} />
+          <NotasFiscais mes={mes} />
           <Secao titulo="Prestadores" planilha={{ mes: rotuloMes(mes), abas: () => abasPrestadores(atual.prestadores) }}>
             <Prestadores linhas={atual.prestadores} />
           </Secao>

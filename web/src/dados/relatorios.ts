@@ -232,3 +232,19 @@ export type PagamentosContador = { mes: string; linhas: LinhaPagamento[]; total:
 export async function carregarPagamentosContador(mes: string): Promise<PagamentosContador> {
   return ok(await banco().rpc('pagamentos_contador', { p_mes: mes })) as PagamentosContador
 }
+
+/** Notas fiscais do mês (U35): competência; uma nota por cliente com "Emitir NF" e a nota sem tomador com o restante. */
+export type NotaCliente = {
+  cliente_id: string
+  nome: string
+  /** Só dígitos; null = sem CPF/CNPJ (aviso) */
+  documento: string | null
+  tipo: 'PF' | 'PJ' | null
+  sem_cpf: boolean
+  valor: number
+}
+export type NotasFiscaisMes = { mes: string; total: number; notas: NotaCliente[]; sem_tomador: number }
+
+export async function carregarNotasFiscais(mes: string): Promise<NotasFiscaisMes> {
+  return ok(await banco().rpc('notas_fiscais_mes', { p_mes: mes })) as NotasFiscaisMes
+}

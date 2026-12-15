@@ -97,6 +97,14 @@ beforeEach(() => {
         forma: 'boleto', valor: 50, nf: null, valor_nf: null, sem_nf: true },
     ],
   })
+  d.carregarNotasFiscais.mockResolvedValue({
+    mes: '2026-12-01', total: 500, sem_tomador: 230,
+    notas: [
+      { cliente_id: 'c1', nome: 'Ana', documento: '52998224725', tipo: 'PF', sem_cpf: false, valor: 120 },
+      { cliente_id: 'c2', nome: 'Bia Pet Ltda', documento: '11222333000181', tipo: 'PJ', sem_cpf: false, valor: 90 },
+      { cliente_id: 'c3', nome: 'Cris', documento: null, tipo: null, sem_cpf: true, valor: 60 },
+    ],
+  })
 })
 afterEach(() => { vi.useRealTimers() })
 
@@ -218,7 +226,8 @@ describe('tela Relatórios (T77)', () => {
     await screen.findByRole('table', { name: 'Prestadores' })
     // "Pagamentos para o contador" carrega sozinho: esperar por ele (senão a contagem depende de quem chega antes)
     await screen.findByRole('button', { name: 'Baixar planilha: Relatório Pagamentos para o contador' })
-    expect(screen.getAllByRole('button', { name: /^Baixar planilha/ })).toHaveLength(10)
+    await screen.findByRole('button', { name: 'Baixar planilha: Relatório Notas fiscais do mês' })
+    expect(screen.getAllByRole('button', { name: /^Baixar planilha/ })).toHaveLength(11)
     await u.click(screen.getByRole('button', { name: 'Baixar planilha: Relatório Prestadores' }))
     const [arquivo, abas] = vi.mocked(planilha.baixarPlanilha).mock.calls[0]
     expect(arquivo).toBe('Relatório Prestadores dezembro de 2026.xlsx')
@@ -260,6 +269,27 @@ describe('tela Relatórios (T77)', () => {
     expect(arquivo).toBe('Relatório Pagamentos para o contador dezembro de 2026.xlsx')
     expect(abas[0].linhas[1]).toEqual(['10/12/2026', '', '', 'Contador', 'Contador', 'Boleto', { reais: 50 }, '', null, 'SEM NF'])
     expect(abas[0].linhas.at(-1)?.[6]).toEqual({ reais: 150 })
+  })
+
+  it('notas fiscais do mês: uma por cliente marcado, sem CPF destacado, nota sem tomador, copiar e planilha (U35)', async () => {
+    const u = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+    const escrever = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: escrever }, configurable: true })
+    abrir()
+    const t = within(await screen.findByRole('table', { name: 'Notas fiscais do mês' }))
+    expect(t.getByRole('row', { name: /Ana/ })).toHaveTextContent('529.982.247-25')
+    expect(t.getByRole('row', { name: /Bia Pet Ltda/ })).toHaveTextContent('11.222.333/0001-81')
+    expect(t.getByRole('row', { name: /Cris/ })).toHaveTextContent('sem CPF')
+    expect(t.getByRole('row', { name: /Sem tomador/ })).toHaveTextContent('R$ 230,00')
+    expect(t.getByRole('row', { name: /Total do mês/ })).toHaveTextContent('R$ 500,00')
+    expect(screen.getByText(/1 cliente marcado sem CPF\/CNPJ/)).toBeInTheDocument()
+    await u.click(screen.getByRole('button', { name: 'Copiar lista' }))
+    expect(escrever.mock.calls[0][0]).toContain('4. Sem tomador: R$')
+    await u.click(screen.getByRole('button', { name: 'Baixar planilha: Relatório Notas fiscais do mês' }))
+    const [, abas] = vi.mocked(planilha.baixarPlanilha).mock.calls[0]
+    expect(abas[0].colunas).toEqual(['Nota', 'Tomador', 'CPF/CNPJ', 'Valor'])
+    expect(abas[0].linhas[2]).toEqual(['3', 'Cris', 'sem CPF', { reais: 60 }])
+    expect(abas[0].linhas.at(-1)).toEqual(['Total', '', '', { reais: 500 }])
   })
 
   it('fluxo de caixa do mês com os números do banco e a planilha (R74)', async () => {

@@ -1,7 +1,7 @@
 /** Contas da tela Relatórios (T77). */
 import { primeiroNome } from './cobranca'
 import { formatarReais } from './formatos'
-import type { FluxoCaixa, LinhaNf, LinhaPrestador, NfMes, PagamentosContador, Relatorios } from '../dados/relatorios'
+import type { FluxoCaixa, LinhaNf, LinhaPrestador, NfMes, NotasFiscaisMes, PagamentosContador, Relatorios } from '../dados/relatorios'
 import type { Aba } from './planilha'
 import { oResponsavel } from './empresa'
 
@@ -225,4 +225,26 @@ export function abasPagamentos(p: PagamentosContador): Aba[] {
       ['Total', '', '', '', '', '', r$(p.total), '', '', ''],
     ],
   }]
+}
+
+/** Linhas das notas do mês (U35): uma por cliente marcado e a nota sem tomador por último. */
+export function linhasNotas(n: NotasFiscaisMes): { nota: string; tomador: string; documento: string; valor: number }[] {
+  return [
+    ...n.notas.map((x, i) => ({ nota: String(i + 1), tomador: x.nome, documento: x.sem_cpf ? 'sem CPF' : formatarCnpj(x.documento), valor: x.valor })),
+    { nota: String(n.notas.length + 1), tomador: 'Sem tomador', documento: '', valor: n.sem_tomador },
+  ]
+}
+
+export function abasNotasFiscais(n: NotasFiscaisMes): Aba[] {
+  return [{
+    nome: 'Notas fiscais do mês',
+    colunas: ['Nota', 'Tomador', 'CPF/CNPJ', 'Valor'],
+    linhas: [...linhasNotas(n).map((l) => [l.nota, l.tomador, l.documento, r$(l.valor)]), ['Total', '', '', r$(n.total)]],
+  }]
+}
+
+/** Texto para colar (contadora ou portal da prefeitura): uma nota por linha e o total. */
+export function textoNotasFiscais(n: NotasFiscaisMes, mes: string): string {
+  const linhas = linhasNotas(n).map((l) => `${l.nota}. ${l.tomador}${l.documento ? ` (${l.documento})` : ''}: ${formatarReais(l.valor)}`)
+  return [`Notas fiscais de ${mes}`, ...linhas, `Total: ${formatarReais(n.total)}`].join('\n')
 }
