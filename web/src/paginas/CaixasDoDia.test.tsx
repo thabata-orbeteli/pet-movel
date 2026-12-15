@@ -4,12 +4,15 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter } from 'react-router'
 import * as dados from '../dados/caixa'
 import * as dadosFatura from '../dados/fatura'
+import * as dadosPlan from '../dados/planejamento'
 import CaixasDoDia from './CaixasDoDia'
 
 vi.mock('../dados/caixa')
 vi.mock('../dados/fatura')
+vi.mock('../dados/planejamento')
 const d = vi.mocked(dados)
 const df = vi.mocked(dadosFatura)
+const dp = vi.mocked(dadosPlan)
 
 const caixas = (fechado = false): dados.CaixaAdmin[] => [
   {
@@ -34,6 +37,13 @@ beforeEach(() => {
   d.carregarCaixasDoDia.mockResolvedValue(caixas())
   d.fecharCaixa.mockResolvedValue()
   d.reabrirCaixa.mockResolvedValue()
+  d.listasLancamentoCarlos.mockResolvedValue({
+    categorias: [{ id: 'cat1', nome: 'Vans › Combustível' }],
+    pessoas: [{ id: 'p1', nome: 'Larissa' }],
+  })
+  dp.listarClientesAtivos.mockResolvedValue([
+    { id: 'c1', nome: 'Priscila', torre: null, apto: null, bairro: 'Centro', condominio: null },
+  ])
 })
 
 describe('Caixas do dia (admin)', () => {
@@ -160,5 +170,54 @@ describe('Caixas do dia (admin)', () => {
     await userEvent.click(sec.getByRole('button', { name: 'Confirmar R$ 300,00 de Priscila' }))
     expect(df.confirmarPagamento).toHaveBeenCalledWith('p1')
     await waitFor(() => expect(screen.queryByRole('region', { name: 'Recebimentos a conferir' })).not.toBeInTheDocument())
+  })
+  it('U68: o Carlos lança gasto, recebimento e vale num dia passado, com id estável', async () => {
+    const u = userEvent.setup()
+    d.lancarNoCaixa.mockResolvedValue()
+    render(<CaixasDoDia />)
+    const v2 = within(await screen.findByRole('region', { name: 'Van 2' }))
+    // van sem caixa aberto também recebe lançamento
+    await u.click(v2.getByRole('button', { name: 'Gasto na Van 2' }))
+    await u.click(await v2.findByRole('combobox', { name: /Categoria/ }))
+    await u.click(await v2.findByRole('option', { name: /Combustível/ }))
+    await u.type(v2.getByLabelText('Valor'), '35')
+    await u.click(v2.getByRole('button', { name: 'Lançar' }))
+    await waitFor(() => expect(d.lancarNoCaixa).toHaveBeenCalledTimes(1))
+    const [id, van, , valor, l] = d.lancarNoCaixa.mock.calls[0]
+    expect(id).toMatch(/^[0-9a-f-]{36}$/)
+    expect([van, valor, l]).toEqual(['v2', 35, { tipo: 'gasto', categoria: 'cat1' }])
+
+    await u.click(v2.getByRole('button', { name: 'Recebimento na Van 2' }))
+    await u.click(await v2.findByRole('combobox', { name: /Cliente/ }))
+    await u.click(await v2.findByRole('option', { name: /Priscila/ }))
+    await u.click(v2.getByLabelText('do dia (avulso)'))
+    await u.type(v2.getByLabelText('Valor'), '80')
+    await u.click(v2.getByRole('button', { name: 'Lançar' }))
+    await waitFor(() => expect(d.lancarNoCaixa).toHaveBeenCalledTimes(2))
+    expect(d.lancarNoCaixa.mock.calls[1][4]).toEqual({ tipo: 'recebimento', cliente: 'c1', de: 'avulso' })
+
+    await u.click(v2.getByRole('button', { name: 'Vale na Van 2' }))
+    await u.click(v2.getByRole('button', { name: 'Lançar' }))
+    expect(await v2.findByRole('alert')).toHaveTextContent('Digite o valor.')
+    await u.type(v2.getByLabelText('Valor'), '50')
+    await u.click(v2.getByRole('button', { name: 'Lançar' }))
+    expect(await v2.findByRole('alert')).toHaveTextContent('Escolha a pessoa.')
+    expect(d.lancarNoCaixa).toHaveBeenCalledTimes(2)
+  })
+
+  it('U68: apaga gasto e recebimento do caixa aberto; vale e caixa fechado não têm "Apagar"', async () => {
+    const u = userEvent.setup()
+    d.apagarLancamentoCaixa.mockResolvedValue()
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    const { unmount } = render(<CaixasDoDia />)
+    const v1 = within(await screen.findByRole('region', { name: 'Van 1' }))
+    expect(v1.queryByRole('button', { name: 'Apagar Vale · Larissa' })).not.toBeInTheDocument()
+    await u.click(v1.getByRole('button', { name: 'Apagar Gasolina' }))
+    await waitFor(() => expect(d.apagarLancamentoCaixa).toHaveBeenCalledWith('m1'))
+    unmount()
+    d.carregarCaixasDoDia.mockResolvedValue(caixas(true))
+    render(<CaixasDoDia />)
+    const fechado = within(await screen.findByRole('region', { name: 'Van 1' }))
+    expect(fechado.queryByRole('button', { name: /^Apagar/ })).not.toBeInTheDocument()
   })
 })

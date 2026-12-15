@@ -219,6 +219,42 @@ export async function lancarDinheiroCarlos(id: string, vanId: string, data: stri
   }))
 }
 
+/** Tipos que o Carlos lança em Caixas do dia em qualquer dia até hoje (U68); suprimento tem função própria. */
+export type LancamentoCarlos =
+  | { tipo: 'gasto'; categoria: string }
+  | { tipo: 'recebimento'; cliente: string; de: 'avulso' | 'fatura' }
+  | { tipo: 'vale'; prestador: string }
+
+/**
+ * U68: o Carlos lança gasto, recebimento ou vale num caixa de qualquer van e dia até hoje (dias que já passaram,
+ * sem os limites da van). O id vem da tela: clique repetido não duplica. Recebimento já entra conferido.
+ */
+export async function lancarNoCaixa(id: string, vanId: string, data: string, valor: number, l: LancamentoCarlos,
+                                    descricao: string | null): Promise<void> {
+  ok(await banco().rpc('lancar_no_caixa', {
+    p_id: id, p_van: vanId, p_data: data, p_tipo: l.tipo, p_valor: valor, p_descricao: descricao,
+    p_categoria: l.tipo === 'gasto' ? l.categoria : null,
+    p_cliente: l.tipo === 'recebimento' ? l.cliente : null,
+    p_de: l.tipo === 'recebimento' ? l.de : null,
+    p_prestador: l.tipo === 'vale' ? l.prestador : null,
+  }))
+}
+
+/** U68: apaga gasto, recebimento (com o pagamento dele) ou suprimento de um caixa aberto. Vale sai pela semana de pagamento. */
+export async function apagarLancamentoCaixa(movimentoId: string): Promise<void> {
+  ok(await banco().rpc('apagar_lancamento_caixa', { p_movimento: movimentoId }))
+}
+
+/** Listas do formulário do Carlos: categorias de gasto da van e pessoas ativas. */
+export async function listasLancamentoCarlos(): Promise<{ categorias: Opcao[]; pessoas: Opcao[] }> {
+  const b = banco()
+  const [cat, pes] = await Promise.all([
+    b.from('categoria_gasto').select('id, nome:rotulo').eq('ativa', true).neq('uso', 'mes').order('ordem').order('rotulo'),
+    b.from('prestador').select('id, nome').eq('ativo', true).order('nome'),
+  ])
+  return { categorias: ok<Opcao[]>(cat), pessoas: ok<Opcao[]>(pes) }
+}
+
 /** O Carlos reabre um caixa fechado (motivo obrigatório; fica registrado). */
 export async function reabrirCaixa(caixaId: string, motivo: string): Promise<void> {
   ok(await banco().rpc('reabrir_caixa', { p_caixa: caixaId, p_motivo: motivo }))

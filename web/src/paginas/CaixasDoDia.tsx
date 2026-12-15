@@ -1,11 +1,15 @@
 import { useCallback, useEffect, useState } from 'react'
 import Botao from '../componentes/Botao'
 import CampoDinheiro from '../componentes/CampoDinheiro'
+import ListaBusca from '../componentes/ListaBusca'
 import { Link } from 'react-router'
 import { confirmarPagamento, listarAConferir, type PagamentoAConferir } from '../dados/fatura'
 import {
-  carregarCaixasDoDia, fecharCaixa, lancarDinheiroCarlos, linkFoto, reabrirCaixa, type CaixaAdmin, type MovimentoAdmin,
+  apagarLancamentoCaixa, carregarCaixasDoDia, fecharCaixa, lancarDinheiroCarlos, lancarNoCaixa, linkFoto, listasLancamentoCarlos,
+  reabrirCaixa, type CaixaAdmin, type MovimentoAdmin, type Opcao,
 } from '../dados/caixa'
+import { listarClientesAtivos, type ClienteOpcao } from '../dados/planejamento'
+import { localDoCliente } from '../lib/planejamento'
 import { SUPRIMENTO, ehEntrada, saldo } from '../lib/caixa'
 import { formatarReais } from '../lib/formatos'
 import { hojeSP, horaCurta } from '../lib/van'
@@ -62,7 +66,114 @@ function CarlosDeixou({ vanId, vanNome, data, aoMudar }: { vanId: string; vanNom
   )
 }
 
-function CaixaDaVan({ c, data, aoMudar }: { c: CaixaAdmin; data: string; aoMudar: () => void }) {
+/** Listas do formulário "Lançar" (U68), carregadas uma vez na tela. */
+type Listas = { categorias: Opcao[]; pessoas: Opcao[]; clientes: ClienteOpcao[] }
+type TipoLanc = 'gasto' | 'recebimento' | 'vale'
+const ROTULO_TIPO: Record<TipoLanc, string> = { gasto: 'Gasto', recebimento: 'Recebimento', vale: 'Vale' }
+
+/**
+ * U68 (Thábata 15/12): o Carlos lança gasto, recebimento ou vale no caixa de qualquer van e dia até hoje, para
+ * passar para o app os dias que já passaram. Recebimento já entra conferido; vale desconta na semana de pagamento.
+ */
+function LancarPeloCarlos({ vanId, vanNome, data, listas, aoMudar }: {
+  vanId: string; vanNome: string; data: string; listas: Listas | null; aoMudar: () => void
+}) {
+  const [tipo, setTipo] = useState<TipoLanc | null>(null)
+  // id gerado ao abrir o formulário: clique repetido em "Lançar" não duplica
+  const [id, setId] = useState<string>('')
+  const [valor, setValor] = useState<number | null>(null)
+  const [categoria, setCategoria] = useState<string | null>(null)
+  const [cliente, setCliente] = useState<string | null>(null)
+  const [de, setDe] = useState<'avulso' | 'fatura'>('fatura')
+  const [pessoa, setPessoa] = useState<string | null>(null)
+  const [obs, setObs] = useState('')
+  const [erro, setErro] = useState<string | null>(null)
+  const [salvando, setSalvando] = useState(false)
+  // lançamento diferente (outro valor, pessoa, dia...) = id novo; senão o banco responde "repetido" e o novo some
+  const mudou = () => setId(crypto.randomUUID())
+  useEffect(() => { setTipo(null) }, [data])
+
+  function abrir(t: TipoLanc) {
+    setTipo(t); setId(crypto.randomUUID()); setValor(null); setCategoria(null); setCliente(null); setDe('fatura')
+    setPessoa(null); setObs(''); setErro(null)
+  }
+
+  if (!tipo) {
+    return (
+      <div className="flex flex-wrap gap-2" role="group" aria-label={`Lançar na ${vanNome}`}>
+        {(Object.keys(ROTULO_TIPO) as TipoLanc[]).map((t) => (
+          <Botao key={t} variante="secundario" onClick={() => abrir(t)} aria-label={`${ROTULO_TIPO[t]} na ${vanNome}`}>
+            + {ROTULO_TIPO[t]}
+          </Botao>
+        ))}
+      </div>
+    )
+  }
+
+  async function lancar() {
+    if (!tipo) return
+    if (!valor || valor <= 0) { setErro('Digite o valor.'); return }
+    if (tipo === 'gasto' && !categoria) { setErro('Escolha a categoria.'); return }
+    if (tipo === 'recebimento' && !cliente) { setErro('Escolha o cliente.'); return }
+    if (tipo === 'vale' && !pessoa) { setErro('Escolha a pessoa.'); return }
+    setErro(null)
+    setSalvando(true)
+    try {
+      const l = tipo === 'gasto' ? { tipo, categoria: categoria! }
+        : tipo === 'recebimento' ? { tipo, cliente: cliente!, de }
+        : { tipo, prestador: pessoa! }
+      await lancarNoCaixa(id, vanId, data, valor, l, obs.trim() || null)
+      setTipo(null)
+      aoMudar()
+    } catch (e) {
+      setErro((e as Error).message)
+    } finally {
+      setSalvando(false)
+    }
+  }
+
+  return (
+    <div role="group" aria-label={`${ROTULO_TIPO[tipo]} pelo Carlos`} className="flex flex-col gap-2 border-t border-borda pt-3">
+      <p className="font-semibold">{ROTULO_TIPO[tipo]} na {vanNome}</p>
+      {!listas && <p className="text-suave">Carregando listas…</p>}
+      {tipo === 'gasto' && listas && (
+        <ListaBusca rotulo="Categoria" opcoes={listas.categorias.map((c) => ({ valor: c.id, rotulo: c.nome }))}
+          valor={categoria} onChange={(v) => { setCategoria(v); mudou() }} obrigatorio />
+      )}
+      {tipo === 'recebimento' && listas && (
+        <>
+          <ListaBusca rotulo="Cliente" obrigatorio valor={cliente} onChange={(v) => { setCliente(v); mudou() }}
+            opcoes={listas.clientes.map((c) => ({ valor: c.id, rotulo: c.nome, detalhe: localDoCliente(c) }))} />
+          <fieldset className="flex flex-wrap gap-4">
+            <legend className="font-semibold">Pagamento</legend>
+            <label className="min-h-11 flex items-center gap-2">
+              <input type="radio" name={`de-${vanId}`} checked={de === 'fatura'} onChange={() => { setDe('fatura'); mudou() }} /> da fatura
+            </label>
+            <label className="min-h-11 flex items-center gap-2">
+              <input type="radio" name={`de-${vanId}`} checked={de === 'avulso'} onChange={() => { setDe('avulso'); mudou() }} /> do dia (avulso)
+            </label>
+          </fieldset>
+        </>
+      )}
+      {tipo === 'vale' && listas && (
+        <ListaBusca rotulo="Pessoa" opcoes={listas.pessoas.map((p) => ({ valor: p.id, rotulo: p.nome }))}
+          valor={pessoa} onChange={(v) => { setPessoa(v); mudou() }} obrigatorio />
+      )}
+      <CampoDinheiro rotulo="Valor" valor={valor} onChange={(v) => { setValor(v); mudou() }} />
+      <label className="flex flex-col gap-1">
+        <span className="font-semibold">Observação (opcional)</span>
+        <input className="campo" maxLength={300} value={obs} onChange={(e) => { setObs(e.target.value); mudou() }} />
+      </label>
+      <div className="flex gap-2">
+        <Botao disabled={salvando || !listas} onClick={() => void lancar()}>Lançar</Botao>
+        <Botao variante="secundario" onClick={() => setTipo(null)}>Voltar</Botao>
+      </div>
+      {erro && <p role="alert" className="text-erro">{erro}</p>}
+    </div>
+  )
+}
+
+function CaixaDaVan({ c, data, listas, aoMudar }: { c: CaixaAdmin; data: string; listas: Listas | null; aoMudar: () => void }) {
   const [reposicao, setReposicao] = useState<number | null>(null)
   const [obs, setObs] = useState('')
   const [erro, setErro] = useState<string | null>(null)
@@ -77,7 +188,10 @@ function CaixaDaVan({ c, data, aoMudar }: { c: CaixaAdmin; data: string; aoMudar
       <section aria-label={c.vanNome} className="rounded-2xl border border-borda bg-white p-4">
         <h2 className="text-xl font-bold">{c.vanNome}</h2>
         <p className="text-suave">Caixa não aberto neste dia.</p>
-        <CarlosDeixou vanId={c.vanId} vanNome={c.vanNome} data={data} aoMudar={aoMudar} />
+        <div className="flex flex-col gap-2">
+          <LancarPeloCarlos vanId={c.vanId} vanNome={c.vanNome} data={data} listas={listas} aoMudar={aoMudar} />
+          <CarlosDeixou vanId={c.vanId} vanNome={c.vanNome} data={data} aoMudar={aoMudar} />
+        </div>
       </section>
     )
   }
@@ -133,6 +247,17 @@ function CaixaDaVan({ c, data, aoMudar }: { c: CaixaAdmin; data: string; aoMudar
     }
   }
 
+  async function apagar(m: MovimentoAdmin) {
+    if (!window.confirm(`Apagar ${m.descricao} de ${formatarReais(m.valor)}?`)) return
+    setErro(null)
+    try {
+      await apagarLancamentoCaixa(m.id)
+      aoMudar()
+    } catch (e) {
+      setErro((e as Error).message)
+    }
+  }
+
   const linha = (m: MovimentoAdmin) => (
     <li key={m.id} className="py-2 flex items-center justify-between gap-2">
       <div>
@@ -141,6 +266,10 @@ function CaixaDaVan({ c, data, aoMudar }: { c: CaixaAdmin; data: string; aoMudar
       </div>
       <div className="flex items-center gap-2">
         {m.foto && <Botao variante="secundario" className="text-sm" onClick={() => void verFoto(m.foto!)}>Ver cupom</Botao>}
+        {!cx.fechado_em && m.tipo !== 'vale' && (
+          <Botao variante="secundario" className="text-sm text-erro border-erro" aria-label={`Apagar ${m.descricao}`}
+            onClick={() => void apagar(m)}>Apagar</Botao>
+        )}
         <span className={`font-bold whitespace-nowrap ${ehEntrada(m.tipo) ? '' : 'text-erro'}`}>
           {ehEntrada(m.tipo) ? '+' : '−'} {formatarReais(m.valor)}
         </span>
@@ -219,6 +348,7 @@ function CaixaDaVan({ c, data, aoMudar }: { c: CaixaAdmin; data: string; aoMudar
       ) : (
         <>
           <Botao className="self-start" onClick={() => { setReposicao(cx.reposicao); setObs(cx.observacao ?? ''); setFechando(true) }}>Conferir e fechar</Botao>
+          <LancarPeloCarlos vanId={c.vanId} vanNome={c.vanNome} data={data} listas={listas} aoMudar={aoMudar} />
           <CarlosDeixou vanId={c.vanId} vanNome={c.vanNome} data={data} aoMudar={aoMudar} />
         </>
       )}
@@ -262,6 +392,12 @@ export default function CaixasDoDia() {
   const [data, setData] = useState(() => hojeSP())
   const [caixas, setCaixas] = useState<CaixaAdmin[] | null>(null)
   const [erro, setErro] = useState<string | null>(null)
+  const [listas, setListas] = useState<Listas | null>(null)
+  useEffect(() => {
+    Promise.all([listasLancamentoCarlos(), listarClientesAtivos()])
+      .then(([l, clientes]) => setListas({ ...l, clientes }))
+      .catch((e) => setErro((e as Error).message))
+  }, [])
   const carregar = useCallback(async () => {
     try {
       setCaixas(await carregarCaixasDoDia(data))
@@ -283,7 +419,7 @@ export default function CaixasDoDia() {
       </div>
       {erro && <p role="alert" className="text-erro font-semibold">{erro}</p>}
       <AConferir />
-      {caixas?.map((c) => <CaixaDaVan key={c.vanId} c={c} data={data} aoMudar={() => void carregar()} />)}
+      {caixas?.map((c) => <CaixaDaVan key={c.vanId} c={c} data={data} listas={listas} aoMudar={() => void carregar()} />)}
     </main>
   )
 }
