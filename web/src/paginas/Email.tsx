@@ -298,6 +298,19 @@ export default function Email() {
     }
   }
 
+  // Spam: manda para a pasta Spam da conta (a Locaweb aprende com isso); dentro do Spam, "Não é spam" volta para a entrada
+  const pastaSpam = pastas.find((p) => p.especial === 'spam')
+  function spam() {
+    const uids = alvo()
+    const destino = pasta.especial === 'spam' ? INBOX : pastaSpam
+    if (!uids.length || !destino) return
+    void agir(uids, async () => {
+      await moverEmails(uids, pasta.nome, destino.nome)
+      const n = uids.length === 1 ? 'Mensagem' : `${uids.length} mensagens`
+      return destino === INBOX ? `${n} de volta na Caixa de entrada.` : `${n} no Spam.`
+    }, true)
+  }
+
   const opcoesMover = pastas.filter((p) => p.nome !== pasta.nome).map((p) => ({ valor: p.nome, rotulo: p.rotulo }))
   const acoes = (
     <div className="flex flex-wrap items-end gap-2">
@@ -308,6 +321,9 @@ export default function Email() {
       <Botao variante="secundario" disabled={ocupado} onClick={apagar}>
         {naLixeira ? (confirmarApagar ? 'Confirmar: apagar de vez' : 'Apagar de vez') : 'Apagar'}
       </Botao>
+      {pastaSpam && pasta.especial !== 'lixeira' && pasta.especial !== 'enviados' && (
+        <Botao variante="secundario" disabled={ocupado} onClick={spam}>{pasta.especial === 'spam' ? 'Não é spam' : 'É spam'}</Botao>
+      )}
     </div>
   )
 

@@ -297,5 +297,26 @@ describe('E-mail da empresa no app', () => {
     await u.click(await screen.findByRole('button', { name: 'Salvar nos contatos' }))
     expect(within(screen.getByRole('region', { name: 'Contatos de e-mail' })).getByLabelText('E-mail')).toHaveValue('maria@exemplo.com')
   })
+
+  it('"É spam" manda para a pasta Spam; dentro do Spam, "Não é spam" volta para a entrada', async () => {
+    d.listarPastas.mockResolvedValue({ separador: '.', pastas: [
+      { nome: 'INBOX', rotulo: 'Caixa de entrada', especial: 'entrada', selecionavel: true },
+      { nome: 'INBOX.Spam', rotulo: 'Spam', especial: 'spam', selecionavel: true },
+    ] })
+    const u = userEvent.setup()
+    render(<Email />)
+    const caixa = within(screen.getByRole('region', { name: 'Caixa de entrada' }))
+    await caixa.findByText('Maria')
+    await u.click(await caixa.findByRole('checkbox', { name: 'Escolher: Horário de sábado' }))
+    await u.click(await caixa.findByRole('button', { name: 'É spam' }))
+    expect(d.moverEmails).toHaveBeenCalledWith([9], 'INBOX', 'INBOX.Spam')
+    expect(await screen.findByRole('status')).toHaveTextContent('Mensagem no Spam.')
+
+    await u.click(screen.getByRole('button', { name: 'Spam' }))
+    const spam = within(screen.getByRole('region', { name: 'Spam' }))
+    await u.click(await spam.findByRole('checkbox', { name: 'Escolher: Horário de sábado' }))
+    await u.click(spam.getByRole('button', { name: 'Não é spam' }))
+    expect(d.moverEmails).toHaveBeenLastCalledWith([9], 'INBOX.Spam', 'INBOX')
+  })
 })
 
