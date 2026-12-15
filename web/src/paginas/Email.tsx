@@ -49,6 +49,8 @@ export default function Email() {
   const [respostas, setRespostas] = useState<RespostaPronta[]>([])
   const [respostasAbertas, setRespostasAbertas] = useState(false)
   const [baixandoTodos, setBaixandoTodos] = useState(false)
+  /** linha com o menu de ações aberto (celular: botão ⋯) */
+  const [menuLinha, setMenuLinha] = useState<number | null>(null)
   const [editandoAssinatura, setEditandoAssinatura] = useState<string | null>(null)
   const [formatado, setFormatado] = useState(true)
   const [imagens, setImagens] = useState(false)
@@ -195,8 +197,7 @@ export default function Email() {
       return `Pasta ${nome} criada e ${uids.length === 1 ? 'mensagem movida' : `${uids.length} mensagens movidas`}.`
     }, true)
   }
-  function apagar() {
-    const uids = alvo()
+  function apagar(uids = alvo()) {
     if (!uids.length) return
     if (naLixeira && !confirmarApagar) { setConfirmarApagar(true); return }
     void agir(uids, async () => {
@@ -326,8 +327,7 @@ export default function Email() {
 
   // Spam: manda para a pasta Spam da conta (a Locaweb aprende com isso); dentro do Spam, "Não é spam" volta para a entrada
   const pastaSpam = pastas.find((p) => p.especial === 'spam')
-  function spam() {
-    const uids = alvo()
+  function spam(uids = alvo()) {
     const destino = pasta.especial === 'spam' ? INBOX : pastaSpam
     if (!uids.length || !destino) return
     void agir(uids, async () => {
@@ -352,6 +352,51 @@ export default function Email() {
     }, false)
   }
 
+  /** Ações rápidas de uma linha: no computador aparecem ao passar o mouse; no celular, pelo botão ⋯. */
+  function rapidas(m: ResumoEmail) {
+    const assunto = m.assunto || '(sem assunto)'
+    const itens = [
+      ...(pastaSpam && pasta.especial !== 'lixeira' && pasta.especial !== 'enviados'
+        ? [{ rotulo: pasta.especial === 'spam' ? 'Não é spam' : 'É spam', icone: pasta.especial === 'spam' ? '✅' : '🚫', fazer: () => spam([m.uid]) }] : []),
+      ...(!naLixeira ? [{ rotulo: 'Apagar', icone: '🗑️', fazer: () => apagar([m.uid]) }] : []),
+      m.lido ? { rotulo: 'Marcar como não lida', icone: '✉️', fazer: () => marcar('nao_lida', [m.uid]) }
+        : { rotulo: 'Marcar como lida', icone: '📖', fazer: () => marcar('lida', [m.uid]) },
+      m.sinalizada ? { rotulo: 'Tirar sinal', icone: '🏳️', fazer: () => marcar('sem_sinal', [m.uid]) }
+        : { rotulo: 'Sinalizar', icone: '🚩', fazer: () => marcar('sinalizada', [m.uid]) },
+    ]
+    const aberto = menuLinha === m.uid
+    return (<>
+      {/* computador: barrinha por cima da data ao passar o mouse (ou com o teclado, ao focar a linha) */}
+      <div role="group" aria-label={`Ações rápidas: ${assunto}`}
+        className="hidden md:group-hover:flex md:group-focus-within:flex absolute right-2 top-1/2 -translate-y-1/2 gap-1 rounded-lg border border-borda bg-white p-1 shadow-sm">
+        {itens.map((i) => (
+          <button key={i.rotulo} type="button" disabled={ocupado} aria-label={`${i.rotulo}: ${assunto}`} title={i.rotulo}
+            onClick={i.fazer} className="size-9 rounded-md hover:bg-fundo disabled:opacity-50">
+            <span aria-hidden>{i.icone}</span>
+          </button>
+        ))}
+      </div>
+      {/* celular: botão ⋯ abre o menu */}
+      <div className="md:hidden relative flex items-center">
+        <button type="button" aria-label={`Mais ações: ${assunto}`} aria-expanded={aberto} aria-haspopup="menu"
+          onClick={() => setMenuLinha(aberto ? null : m.uid)} className="min-w-11 min-h-11 text-xl text-suave">⋯</button>
+        {aberto && (
+          <ul role="menu" aria-label={`Ações: ${assunto}`}
+            className="absolute right-1 top-full z-20 w-56 rounded-xl border border-borda bg-white py-1 shadow-lg">
+            {itens.map((i) => (
+              <li key={i.rotulo} role="none">
+                <button type="button" role="menuitem" disabled={ocupado} onClick={() => { setMenuLinha(null); i.fazer() }}
+                  className="w-full min-h-11 px-3 flex items-center gap-2 text-left hover:bg-fundo">
+                  <span aria-hidden>{i.icone}</span>{i.rotulo}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </>)
+  }
+
   const opcoesMover = pastas.filter((p) => p.nome !== pasta.nome).map((p) => ({ valor: p.nome, rotulo: p.rotulo }))
   const acoes = (
     <div className="flex flex-wrap items-end gap-2">
@@ -359,7 +404,7 @@ export default function Email() {
         <ListaBusca rotulo="Mover para" opcoes={opcoesMover} valor={null} onChange={mover}
           onCriar={(t) => void moverParaNova(t.trim())} placeholder="Escolha ou digite uma pasta nova" />
       </div>
-      <Botao variante="secundario" disabled={ocupado} onClick={apagar}>
+      <Botao variante="secundario" disabled={ocupado} onClick={() => apagar()}>
         {naLixeira ? (confirmarApagar ? 'Confirmar: apagar de vez' : 'Apagar de vez') : 'Apagar'}
       </Botao>
       {marcados.length > 0 && (<>
@@ -369,7 +414,7 @@ export default function Email() {
         <Botao variante="secundario" disabled={ocupado} onClick={() => marcar('sem_sinal')}>Tirar sinal</Botao>
       </>)}
       {pastaSpam && pasta.especial !== 'lixeira' && pasta.especial !== 'enviados' && (
-        <Botao variante="secundario" disabled={ocupado} onClick={spam}>{pasta.especial === 'spam' ? 'Não é spam' : 'É spam'}</Botao>
+        <Botao variante="secundario" disabled={ocupado} onClick={() => spam()}>{pasta.especial === 'spam' ? 'Não é spam' : 'É spam'}</Botao>
       )}
     </div>
   )
@@ -489,7 +534,7 @@ export default function Email() {
           {lista && lista.length === 0 && <p className="p-4 text-suave">{buscando || filtro !== 'todas' ? 'Nada encontrado.' : 'Pasta vazia.'}</p>}
           <ul>
             {lista?.map((m) => (
-              <li key={m.uid} className={`border-b border-borda last:border-0 flex items-stretch ${aberta?.uid === m.uid ? 'bg-amarelo/20' : ''}`}>
+              <li key={m.uid} className={`group relative border-b border-borda last:border-0 flex items-stretch ${aberta?.uid === m.uid ? 'bg-amarelo/20' : ''}`}>
                 <label className="flex items-center px-3 min-w-11 cursor-pointer">
                   <input type="checkbox" className="size-5" aria-label={`Escolher: ${m.assunto || '(sem assunto)'}`}
                     checked={marcados.includes(m.uid)}
@@ -505,6 +550,7 @@ export default function Email() {
                     {m.sinalizada ? <span aria-label="sinalizada">🚩 </span> : null}{m.anexo ? '📎 ' : ''}{m.assunto || '(sem assunto)'}
                   </span>
                 </button>
+                {rapidas(m)}
               </li>
             ))}
           </ul>

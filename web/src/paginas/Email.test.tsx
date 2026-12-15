@@ -385,4 +385,27 @@ describe('E-mail da empresa no app', () => {
     await u.selectOptions(form.getByLabelText('Inserir resposta pronta'), 'r1')
     expect(form.getByLabelText('Mensagem').innerHTML).toBe('Segue a fatura do mês.<br><br>-- <br>Carlos')
   })
+  it('ações rápidas na linha: spam e apagar sem abrir; no celular pelo menu ⋯', async () => {
+    d.listarPastas.mockResolvedValue({ separador: '.', pastas: [
+      { nome: 'INBOX', rotulo: 'Caixa de entrada', especial: 'entrada', selecionavel: true },
+      { nome: 'INBOX.Spam', rotulo: 'Spam', especial: 'spam', selecionavel: true },
+    ] })
+    d.marcarEmails.mockResolvedValue({ ok: true })
+    const u = userEvent.setup()
+    render(<Email />)
+    const caixa = within(screen.getByRole('region', { name: 'Caixa de entrada' }))
+    await caixa.findByText('Maria')
+    const rapidas = within(await caixa.findByRole('group', { name: 'Ações rápidas: Horário de sábado' }))
+    await u.click(rapidas.getByRole('button', { name: 'É spam: Horário de sábado' }))
+    expect(d.moverEmails).toHaveBeenCalledWith([9], 'INBOX', 'INBOX.Spam')
+    expect(d.lerEmail).not.toHaveBeenCalled()
+    expect(await screen.findByRole('status')).toHaveTextContent('Mensagem no Spam.')
+
+    await u.click(caixa.getByRole('button', { name: 'Mais ações: (sem assunto)' }))
+    const menu = within(caixa.getByRole('menu', { name: 'Ações: (sem assunto)' }))
+    expect(menu.getByRole('menuitem', { name: 'Marcar como não lida' })).toBeInTheDocument()
+    await u.click(menu.getByRole('menuitem', { name: 'Apagar' }))
+    expect(d.apagarEmails).toHaveBeenCalledWith([7], 'INBOX')
+    expect(caixa.queryByRole('menu')).not.toBeInTheDocument()
+  })
 })
