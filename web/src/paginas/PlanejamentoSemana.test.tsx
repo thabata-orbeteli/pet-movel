@@ -1,7 +1,7 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import * as dados from '../dados/planejamento'
 import { montarSemana, segundaDaSemana, type AtendimentoSemana } from '../lib/visaoSemana'
 import PlanejamentoSemana from './PlanejamentoSemana'
@@ -41,6 +41,9 @@ describe('segundaDaSemana', () => {
 
 describe('Visão da semana (U58)', () => {
   it('contagens por van e dia (cancelado não conta), total, feriado e toque abre o dia', async () => {
+    // "hoje" fora da semana do teste: o link de hoje vai para /admin sem ?dia
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-01T12:00:00-03:00') })
+    onTestFinished(() => { vi.useRealTimers() })
     const u = userEvent.setup()
     render(
       <MemoryRouter initialEntries={['/admin/semana?dia=2026-12-16']}>

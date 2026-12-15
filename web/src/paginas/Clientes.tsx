@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
+import AvisoPredios from '../componentes/AvisoPredios'
 import { useCarregar } from '../componentes/Carregavel'
 import { descreverLocal, listarClientes } from '../dados/clientes'
 import { normalizar } from '../lib/formatos'
 
 export default function Clientes() {
-  const { dados, erro } = useCarregar(listarClientes)
+  const { dados, erro, recarregar } = useCarregar(listarClientes)
   const [busca, setBusca] = useState('')
   const [inativos, setInativos] = useState(false)
   const [soPendencia, setSoPendencia] = useState(false)
@@ -23,6 +24,7 @@ export default function Clientes() {
           + Novo cliente
         </Link>
       </div>
+      <AvisoPredios onMudou={recarregar} />
       <input className="campo" placeholder="Buscar por nome, condomínio ou bairro" value={busca}
         onChange={(e) => setBusca(e.target.value)} aria-label="Buscar cliente" />
       <label className="flex items-center gap-2 min-h-11">

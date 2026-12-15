@@ -29,4 +29,6 @@ Entre pelo computador ou celular com o login `admin`. O menu fica no alto.
 
 Clientes (com contatos e pets), Condomínios, Preços (tabela por porte e raça), Prestadores (valor, comissões liberadas, Pix), Cadastros (categorias, feriados, alerta de espera) e Acessos (senhas das vans; trocar a senha corta um celular perdido na hora).
 
+**Aviso amarelo em Clientes:** quando 3 ou mais clientes estão no mesmo endereço sem condomínio, aparece "N clientes na Rua X, 100. Cadastrar como condomínio?". Toque em "Cadastrar condomínio", escolha o condomínio ou digite só o nome de um novo e toque em "Ligar os clientes". Depois complete a torre e o apto de cada um. Se não for prédio, toque em "Ignorar" e o aviso não volta.
+
 Se algo parecer errado, tire um print e mande para a Thábata com o dia e a van.

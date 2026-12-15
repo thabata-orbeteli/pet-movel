@@ -1,4 +1,5 @@
 import type { TipoCondominio } from '../lib/condominio'
+import type { ClienteSemCondominio } from '../lib/predios'
 import { buscarTudo } from '../lib/paginar'
 import { supabase } from '../lib/supabase'
 import { mensagemErro } from '../lib/erros'
@@ -201,4 +202,49 @@ export async function salvarNfCliente(clienteId: string, nf: NotaFiscalCliente, 
   if (!jaTinha && !campos.emite_nf && !campos.nf_documento && !campos.nf_nome) return
   const { error } = await banco().from('cliente_nf').upsert({ cliente_id: clienteId, ...campos }, { onConflict: 'cliente_id' })
   if (error) throw new Error(mensagemErro(error))
+}
+
+// ---------------------------------------------------------------- U65: prédio sem condomínio
+/** Clientes ativos de casa (sem condomínio e sem empresa) com o endereço, para achar prédios sem condomínio. */
+export async function listarClientesSemCondominio(): Promise<ClienteSemCondominio[]> {
+  const { data, error } = await buscarTudo((de, ate) =>
+    banco()
+      .from('cliente')
+      .select('id, nome, cep, rua, numero, bairro, cidade')
+      .eq('ativo', true)
+      .is('condominio_id', null)
+      .is('empresa_nome', null)
+      .order('nome')
+      .order('id')
+      .range(de, ate),
+  )
+  if (error) throw new Error(mensagemErro(error))
+  return data as ClienteSemCondominio[]
+}
+
+export async function listarPrediosIgnorados(): Promise<string[]> {
+  const { data, error } = await buscarTudo((de, ate) =>
+    banco().from('predio_ignorado').select('chave').order('chave').range(de, ate),
+  )
+  if (error) throw new Error(mensagemErro(error))
+  return (data as { chave: string }[]).map((l) => l.chave)
+}
+
+/** "Ignorar": grava todas as chaves do endereço (o aviso não volta). */
+export async function ignorarPredio(chaves: string[]) {
+  const { error } = await banco()
+    .from('predio_ignorado')
+    .upsert(chaves.map((chave) => ({ chave })), { onConflict: 'empresa_id,chave', ignoreDuplicates: true })
+  if (error) throw new Error(mensagemErro(error))
+}
+
+/** Liga os clientes a um condomínio que já existe ou cria um novo com o nome (endereço vem dos clientes). */
+export async function cadastrarPredio(clientes: string[], destino: { condominioId: string } | { nome: string }) {
+  const { data, error } = await banco().rpc('cadastrar_predio', {
+    p_clientes: clientes,
+    p_condominio: 'condominioId' in destino ? destino.condominioId : null,
+    p_nome: 'nome' in destino ? destino.nome : null,
+  })
+  if (error) throw new Error(mensagemErro(error))
+  return data as string
 }
