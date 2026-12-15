@@ -8,7 +8,7 @@ Regra em `docs/requisitos.md` (Clientes → Nota fiscal do cliente; Financeiro �
 
 | ID | Status | Depende de | Modelo | Tarefa | Pronto quando |
 | --- | --- | --- | --- | --- | --- |
-| U35 | bloqueada: Thábata confirma com o contador se a nota é por recebimento (regime de caixa) ou por serviço prestado | — | Opus | **Notas do mês:** na tela Extrato do banco, abaixo do "Valor da NF de serviços", o quadro "Notas do mês": uma linha por cliente marcado (`cliente_nf.emite_nf`, U60) com pagamento no mês (nome, CPF/CNPJ formatado, valor; aviso "sem CPF" quando faltar) e a nota sem tomador com o restante; aviso se as individuais passarem do total; copiar e baixar .xlsx. | pgTAP: dois clientes marcados (um PF, um PJ) + nota sem tomador = valor da NF; marcado sem CPF aparece com aviso; testes e build passam |
+| U35 | bloqueada: contadora disse competência e NF no mês do serviço (15/12); Thábata perguntou se vale mudar para regime de caixa. Até a resposta, não refazer | — | Opus | **Notas do mês:** na tela Extrato do banco, abaixo do "Valor da NF de serviços", o quadro "Notas do mês": uma linha por cliente marcado (`cliente_nf.emite_nf`, U60) com pagamento no mês (nome, CPF/CNPJ formatado, valor; aviso "sem CPF" quando faltar) e a nota sem tomador com o restante; aviso se as individuais passarem do total; copiar e baixar .xlsx. | pgTAP: dois clientes marcados (um PF, um PJ) + nota sem tomador = valor da NF; marcado sem CPF aparece com aviso; testes e build passam |
 
 ## Etapa 3 — app da van, caixa e ponto (até 18/12)
 
