@@ -60,12 +60,15 @@ describe('E-mail da empresa no app', () => {
     expect(form.getByLabelText('Assunto')).toHaveValue('Re: Horário de sábado')
     const texto = form.getByLabelText('Mensagem')
     await u.click(texto)
-    await u.keyboard('{Control>}{Home}{/Control}Temos sim!')
+    await u.keyboard('Temos sim!')
     await u.click(form.getByRole('button', { name: 'Enviar' }))
     expect(d.enviarEmail).toHaveBeenCalledWith(expect.objectContaining({
       para: 'maria@exemplo.com', assunto: 'Re: Horário de sábado', responde_a: '<m9@exemplo.com>',
-      texto: expect.stringMatching(/^Temos sim![\s\S]*> Tem horário sábado\?$/),
     }))
+    const enviado = d.enviarEmail.mock.calls[0][0]
+    expect(enviado.texto).toContain('Temos sim!')
+    expect(enviado.texto).toContain('> Tem horário sábado?')
+    expect(enviado.html).toContain('Temos sim!')
     expect(await screen.findByRole('status')).toHaveTextContent('Enviado para maria@exemplo.com.')
   })
 
@@ -113,7 +116,7 @@ describe('E-mail da empresa no app', () => {
     let form = within(screen.getByRole('region', { name: 'Escrever e-mail' }))
     expect(form.getByRole('combobox', { name: 'Para' })).toHaveValue('maria@exemplo.com')
     expect(form.getByRole('combobox', { name: 'Cc' })).toHaveValue('jo@exemplo.com, li@exemplo.com')
-    expect((form.getByLabelText('Mensagem') as HTMLTextAreaElement).value).toMatch(/^\n\n-- \nCarlos\n\nMaria escreveu:\n> Oi$/)
+    expect(form.getByLabelText('Mensagem').innerHTML).toMatch(/^<br><br>-- <br>Carlos<br><br>Maria escreveu:<br>&gt; Oi$/)
     await u.click(form.getByRole('button', { name: 'Cancelar' }))
 
     await u.click(screen.getByRole('button', { name: 'Encaminhar' }))
@@ -162,7 +165,7 @@ describe('E-mail da empresa no app', () => {
     await u.click(screen.getByRole('button', { name: 'Salvar assinatura' }))
     expect(d.salvarAssinatura).toHaveBeenCalledWith('Carlos\nStudio Pet Móvel')
     await u.click(screen.getByRole('button', { name: 'Escrever' }))
-    expect((screen.getByLabelText('Mensagem') as HTMLTextAreaElement).value).toBe('\n\n-- \nCarlos\nStudio Pet Móvel')
+    expect(screen.getByLabelText('Mensagem').innerHTML).toBe('<br><br>-- <br>Carlos<br>Studio Pet Móvel')
   })
 
   it('e-mail em HTML aparece numa moldura isolada, sem imagens de fora até pedir', async () => {
@@ -375,7 +378,10 @@ describe('E-mail da empresa no app', () => {
 
     await u.click(screen.getByRole('button', { name: 'Escrever' }))
     const form = within(screen.getByRole('region', { name: 'Escrever e-mail' }))
+    const barra = within(form.getByRole('toolbar', { name: 'Formatação' }))
+    for (const b of ['Negrito', 'Itálico', 'Sublinhado', 'Lista com marcadores', 'Lista numerada', 'Cor vermelho', 'Tirar formatação'])
+      expect(barra.getByRole('button', { name: b })).toBeInTheDocument()
     await u.selectOptions(form.getByLabelText('Inserir resposta pronta'), 'r1')
-    expect(form.getByLabelText('Mensagem')).toHaveValue('Segue a fatura do mês.\n\n-- \nCarlos')
+    expect(form.getByLabelText('Mensagem').innerHTML).toBe('Segue a fatura do mês.<br><br>-- <br>Carlos')
   })
 })

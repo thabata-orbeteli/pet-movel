@@ -60,7 +60,7 @@ Deno.serve(async (req) => {
         nomeDe = emp?.nome ?? usuario
       }
       const base = {
-        de: usuario, nomeDe, para: p.para, cc: p.cc, assunto: p.assunto, texto: p.texto, data: new Date(),
+        de: usuario, nomeDe, para: p.para, cc: p.cc, assunto: p.assunto, texto: p.texto, html: p.html, data: new Date(),
         messageId: `<${crypto.randomUUID()}@${usuario.split('@')[1]}>`, respondeA: p.responde_a, anexos: p.anexos,
       }
       if (p.acao === 'salvar_rascunho') {

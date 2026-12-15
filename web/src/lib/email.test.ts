@@ -131,5 +131,19 @@ describe('pastas', () => {
     expect(m).toContain('JVBERg==')
     expect(m.trimEnd()).toMatch(/--$/)
   })
+  it('com formatação: texto e HTML lado a lado, dentro do multipart/mixed quando tem anexo', () => {
+    const v = validarPedidoEmail({ acao: 'enviar', para: 'a@b.com', assunto: 'x', html: '<b>Oi</b><br>tudo bem?' })
+    expect(v).toMatchObject({ pedido: { texto: 'Oi\ntudo bem?', html: '<b>Oi</b><br>tudo bem?' } })
+    expect(validarPedidoEmail({ acao: 'enviar', para: 'a@b.com', assunto: 'x', html: '<div><br></div>' })).toEqual({ erro: 'O e-mail está vazio.' })
+    const m = montarMensagem({ de: 'a@b.com', nomeDe: 'X', para: 'c@d.com', assunto: 'Oi', texto: 'Oi', html: '<b onclick="x()">Oi</b><script>x()</script>',
+      data: new Date(0), messageId: '<4@b.com>', anexos: [{ nome: 'a.pdf', tipo: 'application/pdf', base64: 'JVBERg==' }] })
+    expect(m).toMatch(/Content-Type: multipart\/mixed/)
+    expect(m).toMatch(/Content-Type: multipart\/alternative; boundary="[^"]+_alt"/)
+    const html = /Content-Type: text\/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n([A-Za-z0-9+/=\r\n]+)/.exec(m)?.[1] ?? ''
+    const decodificado = new TextDecoder().decode(Uint8Array.from(atob(html.replace(/\s/g, '')), (c) => c.charCodeAt(0)))
+    expect(decodificado).toContain('<b>Oi</b>')
+    expect(decodificado).not.toMatch(/script|onclick/)
+    expect(m).toContain('text/plain; charset=UTF-8')
+  })
 })
 

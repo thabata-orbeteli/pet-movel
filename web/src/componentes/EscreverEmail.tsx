@@ -1,11 +1,15 @@
 import { useRef, useState } from 'react'
 import { enviarEmail, salvarRascunho, type AnexoEnvio, type RespostaPronta } from '../dados/email'
-import { arquivoParaBase64, inserirResposta, LIMITE_ANEXOS, tamanhoArquivo } from '../lib/caixaEmail'
+import { arquivoParaBase64, LIMITE_ANEXOS, tamanhoArquivo } from '../lib/caixaEmail'
+import { htmlParaTextoSimples, htmlVazio, limparHtml, textoParaHtml } from '../lib/editorEmail'
 import Botao from './Botao'
 import CampoEnderecos, { type SugestaoEndereco } from './CampoEnderecos'
+import EditorTexto, { type ControleEditor } from './EditorTexto'
 
 export type Rascunho = {
   para: string; cc: string; cco: string; assunto: string; texto: string; responde_a: string | null
+  /** HTML (rascunho com formatação); sem ele o editor começa pelo texto */
+  html?: string | null
   anexos: (AnexoEnvio & { tamanho: number })[]
   /** rascunho guardado que este substitui */
   rascunho_uid: number | null
@@ -25,17 +29,13 @@ export default function EscreverEmail({ inicial, sugestoes, respostas = [], aoTe
   const [ocupado, setOcupado] = useState<'enviando' | 'salvando' | null>(null)
   const [erro, setErro] = useState<string | null>(null)
   const muda = (m: Partial<Rascunho>) => setR((x) => ({ ...x, ...m }))
-  const caixa = useRef<HTMLTextAreaElement>(null)
-  /** onde o cursor estava na mensagem (null = ainda não mexeu: vai antes da assinatura) */
-  const cursor = useRef<number | null>(null)
+  const [htmlInicial] = useState(() => (inicial.html ? limparHtml(inicial.html) : textoParaHtml(inicial.texto)))
+  const [html, setHtml] = useState(htmlInicial)
+  const editor = useRef<ControleEditor>(null)
 
   function usarResposta(id: string) {
     const rp = respostas.find((x) => x.id === id)
-    if (!rp) return
-    const novo = inserirResposta(r.texto, rp.texto, cursor.current)
-    muda({ texto: novo.texto })
-    cursor.current = novo.cursor
-    requestAnimationFrame(() => { caixa.current?.focus(); caixa.current?.setSelectionRange(novo.cursor, novo.cursor) })
+    if (rp) editor.current?.inserir(rp.texto)
   }
 
   async function anexar(arquivos: File[]) {
@@ -53,7 +53,7 @@ export default function EscreverEmail({ inicial, sugestoes, respostas = [], aoTe
   }
 
   const corpo = () => ({
-    para: r.para, cc: r.cc, cco: r.cco, assunto: r.assunto, texto: r.texto, responde_a: r.responde_a, rascunho_uid: r.rascunho_uid,
+    para: r.para, cc: r.cc, cco: r.cco, assunto: r.assunto, texto: htmlParaTextoSimples(html), html, responde_a: r.responde_a, rascunho_uid: r.rascunho_uid,
     ...(r.anexos.length ? { anexos: r.anexos.map(({ tamanho: _t, ...a }) => a) } : {}),
   })
 
@@ -104,12 +104,7 @@ export default function EscreverEmail({ inicial, sugestoes, respostas = [], aoTe
           </select>
         </label>
       )}
-      <label className="flex flex-col gap-1 font-semibold">
-        Mensagem
-        <textarea ref={caixa} className="campo min-h-72 font-texto" value={r.texto}
-          onChange={(e) => { muda({ texto: e.target.value }); cursor.current = e.target.selectionStart }}
-          onSelect={(e) => { cursor.current = e.currentTarget.selectionStart }} />
-      </label>
+      <EditorTexto ref={editor} rotulo="Mensagem" inicial={htmlInicial} aoMudar={setHtml} />
       <label className="flex flex-col gap-1 font-semibold">
         Anexar arquivos (até 7 MB no total)
         <input type="file" multiple className="min-h-11"
@@ -126,7 +121,7 @@ export default function EscreverEmail({ inicial, sugestoes, respostas = [], aoTe
         </ul>
       )}
       <div className="flex flex-wrap gap-2">
-        <Botao className="flex-1" disabled={!!ocupado || !r.para.trim() || !r.assunto.trim() || !r.texto.trim()} onClick={() => void enviar()}>
+        <Botao className="flex-1" disabled={!!ocupado || !r.para.trim() || !r.assunto.trim() || htmlVazio(html)} onClick={() => void enviar()}>
           {ocupado === 'enviando' ? 'Enviando…' : 'Enviar'}
         </Botao>
         <Botao variante="secundario" disabled={!!ocupado} onClick={() => void salvar()}>

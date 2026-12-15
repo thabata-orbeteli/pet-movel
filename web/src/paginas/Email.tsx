@@ -141,7 +141,7 @@ export default function Email() {
         setAberta(null)
         escrever({
           para: (msg.para_lista ?? []).map((e) => e.email).join(', '), cc: (msg.cc ?? []).map((e) => e.email).join(', '),
-          cco: (msg.cco ?? []).map((e) => e.email).join(', '), assunto: msg.assunto, texto: msg.texto, responde_a: null,
+          cco: (msg.cco ?? []).map((e) => e.email).join(', '), assunto: msg.assunto, texto: msg.texto, html: msg.html, responde_a: null,
           anexos, rascunho_uid: msg.uid, titulo: 'Continuar rascunho',
         })
         return

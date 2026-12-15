@@ -2,7 +2,10 @@
 // O envio sai pelo SMTP da Locaweb (porta 465, TLS direto; o Supabase bloqueia 25 e 587) e a cópia vai para a pasta
 // Enviados pelo IMAP (porta 993).
 
+import { htmlParaTexto } from './mime.ts'
+
 export const LIMITE_TEXTO = 50_000
+export const LIMITE_HTML = 300_000
 export const LIMITE_ASSUNTO = 200
 
 const EMAIL = /^[^@\s<>"]+@[^@\s<>"]+\.[^@\s<>"]+$/
@@ -16,6 +19,8 @@ export const LIMITE_ANEXOS = 7 * 1024 * 1024
 /** Um e-mail sendo escrito: para enviar ou guardar em Rascunhos. `rascunho_uid`: rascunho que ele substitui (sai de Rascunhos). */
 export type Composicao = {
   para: string[]; cc: string[]; cco: string[]; assunto: string; texto: string
+  /** com formatação (o e-mail leva o texto e o HTML: multipart/alternative) */
+  html?: string | null
   responde_a?: string | null; anexos?: AnexoEnvio[]; rascunho_uid?: number | null
 }
 
@@ -129,7 +134,9 @@ export function validarPedidoEmail(corpo: unknown): { pedido: PedidoEmail } | { 
       const assunto = texto(c.assunto).replace(/[\r\n]+/g, ' ')
       if (!rascunho && !assunto) return { erro: 'Informe o assunto.' }
       if (assunto.length > LIMITE_ASSUNTO) return { erro: 'Assunto longo demais.' }
-      const corpoTexto = typeof c.texto === 'string' ? c.texto : ''
+      const html = typeof c.html === 'string' && c.html.trim() ? c.html : null
+      if (html && html.length > LIMITE_HTML) return { erro: 'Texto longo demais.' }
+      const corpoTexto = typeof c.texto === 'string' && c.texto.trim() ? c.texto : html ? htmlParaTexto(html) : ''
       if (!rascunho && !corpoTexto.trim()) return { erro: 'O e-mail está vazio.' }
       if (corpoTexto.length > LIMITE_TEXTO) return { erro: 'Texto longo demais.' }
       const responde = texto(c.responde_a)
@@ -151,7 +158,7 @@ export function validarPedidoEmail(corpo: unknown): { pedido: PedidoEmail } | { 
         if (tamanho > LIMITE_ANEXOS) return { erro: 'Anexos grandes demais (até 7 MB no total).' }
       }
       return { pedido: {
-        acao: c.acao, ...listas, assunto, texto: corpoTexto, responde_a: respondeA, rascunho_uid: inteiro(c.rascunho_uid),
+        acao: c.acao, ...listas, assunto, texto: corpoTexto, ...(html ? { html } : {}), responde_a: respondeA, rascunho_uid: inteiro(c.rascunho_uid),
         ...(anexos.length ? { anexos } : {}),
       } }
     }
@@ -178,6 +185,8 @@ const quebrar76 = (s: string) => s.replace(/.{1,76}/g, '$&\r\n')
 
 export type Mensagem = {
   de: string; nomeDe: string; para: string | string[]; cc?: string[]; assunto: string; texto: string
+  /** com formatação: vai junto com o texto (multipart/alternative) */
+  html?: string | null
   data: Date; messageId: string; respondeA?: string | null; anexos?: AnexoEnvio[]
   /** só no rascunho guardado: Cco fica no cabeçalho para continuar depois (no envio nunca vai) */
   ccoRascunho?: string[]
@@ -190,6 +199,13 @@ const dd = (n: number) => String(n).padStart(2, '0')
 export const dataEmail = (d: Date) =>
   `${DIAS[d.getUTCDay()]}, ${dd(d.getUTCDate())} ${MESES[d.getUTCMonth()]} ${d.getUTCFullYear()} ` +
   `${dd(d.getUTCHours())}:${dd(d.getUTCMinutes())}:${dd(d.getUTCSeconds())} +0000`
+
+/** HTML do editor numa página simples, sem scripts, com a fonte padrão. */
+export function paginaEmail(html: string): string {
+  const limpo = html.replace(/<(script|style|iframe|object|embed)[\s\S]*?<\/\1>/gi, '').replace(/\son\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+  return '<!DOCTYPE html><html><head><meta charset="utf-8"></head><body>' +
+    `<div style="font-family: Arial, Helvetica, sans-serif; font-size: 14px; line-height: 1.4">${limpo}</div></body></html>`
+}
 
 /** Mensagem pronta (texto UTF-8 em base64, linhas com CRLF); com anexos vira multipart/mixed. */
 export function montarMensagem(m: Mensagem): string {
@@ -205,10 +221,16 @@ export function montarMensagem(m: Mensagem): string {
     ...(m.respondeA ? [`In-Reply-To: ${m.respondeA}`, `References: ${m.respondeA}`] : []),
     'MIME-Version: 1.0',
   ]
-  const texto = ['Content-Type: text/plain; charset=UTF-8', 'Content-Transfer-Encoding: base64', '',
-    quebrar76(base64Utf8(m.texto.replace(/\r?\n/g, '\r\n')))].join('\r\n')
-  if (!m.anexos?.length) return `${linhas.join('\r\n')}\r\n${texto}`
   const fronteira = `----=_PetMovel_${m.messageId.replace(/[^A-Za-z0-9]/g, '').slice(0, 30)}`
+  const parte = (tipo: string, conteudo: string) => [`Content-Type: ${tipo}; charset=UTF-8`, 'Content-Transfer-Encoding: base64', '',
+    quebrar76(base64Utf8(conteudo.replace(/\r?\n/g, '\r\n')))].join('\r\n')
+  const simples = parte('text/plain', m.texto)
+  // com formatação: texto e HTML lado a lado (multipart/alternative); quem não lê HTML vê o texto
+  const texto = m.html
+    ? `Content-Type: multipart/alternative; boundary="${fronteira}_alt"\r\n\r\n` +
+      `--${fronteira}_alt\r\n${simples}\r\n--${fronteira}_alt\r\n${parte('text/html', paginaEmail(m.html))}\r\n--${fronteira}_alt--\r\n`
+    : simples
+  if (!m.anexos?.length) return `${linhas.join('\r\n')}\r\n${texto}`
   const partes = [texto, ...m.anexos.map((a) => {
     const n = cabecalhoCodificado(a.nome)
     return [`Content-Type: ${a.tipo}; name="${n}"`, 'Content-Transfer-Encoding: base64',

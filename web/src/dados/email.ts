@@ -24,6 +24,8 @@ export type AnexoEnvio = { nome: string; tipo: string; base64: string }
 /** Destinatários: texto "a@x, b@y" ou lista. `rascunho_uid`: rascunho que este e-mail substitui (sai de Rascunhos). */
 export type Composicao = {
   para: string | string[]; cc?: string | string[]; cco?: string | string[]; assunto: string; texto: string
+  /** com formatação: vai junto com o texto (o e-mail leva os dois) */
+  html?: string | null
   responde_a?: string | null; anexos?: AnexoEnvio[]; rascunho_uid?: number | null
 }
 
