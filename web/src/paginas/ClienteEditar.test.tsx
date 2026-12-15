@@ -44,6 +44,14 @@ beforeEach(() => {
 })
 
 describe('ClienteEditar', () => {
+  it('U72: aberta pela Agenda, volta para o mesmo dia; endereço de volta estranho é ignorado', async () => {
+    const { unmount } = abrir('/admin/clientes/novo?voltar=%2Fadmin%3Fdia%3D2026-12-03')
+    expect((await screen.findAllByRole('link', { name: 'Voltar para a Agenda' }))[0]).toHaveAttribute('href', '/admin?dia=2026-12-03')
+    unmount()
+    abrir('/admin/clientes/novo?voltar=https%3A%2F%2Fmal.example')
+    expect(await screen.findByRole('link', { name: 'Voltar para clientes' })).toHaveAttribute('href', '/admin/clientes')
+  })
+
   it('cadastra cliente de condomínio com um contato em todos os papéis', async () => {
     const u = userEvent.setup()
     abrir()

@@ -333,6 +333,13 @@ describe('Planejamento ao vivo (T32)', () => {
     expect(mv.ajustarValor).not.toHaveBeenCalled()
   })
 
+  it('U72: o nome do cliente abre o cadastro, com volta para o mesmo dia da Agenda', async () => {
+    abrir()
+    const card = within(await screen.findByRole('listitem', { name: 'Swiss Park L 622 · Priscila' }))
+    const link = card.getByRole('link', { name: 'Swiss Park L 622 · Priscila' })
+    expect(link.getAttribute('href')).toMatch(/^\/admin\/clientes\/[^?]+\?voltar=%2Fadmin%3Fdia%3D\d{4}-\d{2}-\d{2}$/)
+  })
+
   it('U70: "Finalizar pelo Carlos" já traz o valor previsto e grava o que ele mudar', async () => {
     const u = userEvent.setup()
     m.finalizarPeloCarlos.mockResolvedValue()

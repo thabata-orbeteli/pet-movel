@@ -136,7 +136,11 @@ function Card({ a, posicao, total, mesmaParada, alerta, vans, acoes, valores }: 
       <div className="min-w-0 flex-1 flex flex-col gap-1">
         <p className={`font-semibold ${cancelado ? 'line-through' : ''}`}>
           {!cancelado && <span className="font-titulo font-bold mr-1">{posicao}.</span>}
-          {nome}
+          {/* U72 (Thábata 15/12): o nome abre o cadastro do cliente; "Voltar para a Agenda" volta para este dia */}
+          <Link to={`/admin/clientes/${a.cliente.id}?voltar=${encodeURIComponent(`/admin?dia=${a.data}`)}`}
+            className="underline decoration-borda underline-offset-2 hover:decoration-escuro" title="Abrir o cadastro do cliente">
+            {nome}
+          </Link>
         </p>
         {a.itens.length > 0 && <p className={`text-sm text-suave ${cancelado ? 'line-through' : ''}`}>{descreverItens(a.itens)}</p>}
         <div className="flex flex-wrap gap-1">

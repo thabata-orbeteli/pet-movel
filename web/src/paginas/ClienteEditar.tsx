@@ -1,6 +1,6 @@
 import CampoCidade from '../componentes/CampoCidade'
 import { useEffect, useState, type FormEvent } from 'react'
-import { Link, useNavigate, useParams } from 'react-router'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import Botao from '../componentes/Botao'
 import CampoCep from '../componentes/CampoCep'
 import CampoWhatsApp from '../componentes/CampoWhatsApp'
@@ -116,6 +116,10 @@ const TIPOS_ENDERECO = [
 export default function ClienteEditar() {
   const { id } = useParams()
   const navegar = useNavigate()
+  // U72: aberta pela Agenda (nome do cliente no cartão) volta para o mesmo dia da Agenda
+  const [busca] = useSearchParams()
+  const voltarAgenda = /^\/admin(\?dia=\d{4}-\d{2}-\d{2})?$/.test(busca.get('voltar') ?? '') ? busca.get('voltar')! : null
+  const voltarPara = voltarAgenda ?? '/admin/clientes'
   const condominios = useCarregar(listarCondominios)
   // U19: bairros onde já há cliente; bairro novo só gera aviso (sem trava)
   const enderecos = useCarregar(listarEnderecosClientes)
@@ -207,7 +211,7 @@ export default function ClienteEditar() {
   return (
     <main className="p-4 sm:p-6 max-w-3xl w-full mx-auto">
       <div className="flex items-center gap-2 mb-4">
-        <Link to="/admin/clientes" aria-label="Voltar para clientes" className="min-h-11 min-w-11 inline-flex items-center justify-center rounded-xl border border-borda bg-white text-escuro">
+        <Link to={voltarPara} aria-label={voltarAgenda ? 'Voltar para a Agenda' : 'Voltar para clientes'} className="min-h-11 min-w-11 inline-flex items-center justify-center rounded-xl border border-borda bg-white text-escuro">
           ‹
         </Link>
         <h1 className="text-3xl font-bold">{id ? cliente.nome || 'Cliente' : 'Novo cliente'}</h1>
@@ -426,7 +430,7 @@ export default function ClienteEditar() {
           </div>
         )}
         <div className="flex justify-end gap-2 sticky bottom-0 bg-fundo py-3">
-          <Link to="/admin/clientes" className="botao-secundario inline-flex items-center no-underline">Cancelar</Link>
+          <Link to={voltarPara} className="botao-secundario inline-flex items-center no-underline">{voltarAgenda ? 'Voltar para a Agenda' : 'Cancelar'}</Link>
           <Botao type="submit" disabled={salvando}>{salvando ? 'Salvando…' : 'Salvar cliente'}</Botao>
         </div>
       </form>
