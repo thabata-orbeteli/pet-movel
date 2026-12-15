@@ -9,8 +9,8 @@ import ContasBancarias from '../componentes/ContasBancarias'
 import ListaBusca from '../componentes/ListaBusca'
 import { listarClientesAtivos } from '../dados/planejamento'
 import {
-  apagarExtratoMes, baixaClienteExtrato, classificarExtrato, desfazerBaixaExtrato, extratoClientesMes, destinosSaque, extratoMes, extratoMeses, importarExtrato, ligarExtrato, listarContasBancarias, nfExtrato, oQueFoiExtrato,
-  type ClientesLinha, type ExtratoMes, type ItemSistema,
+  apagarExtratoMes, baixaClienteExtrato, classificarExtrato, desfazerBaixaExtrato, extratoClientesMes, destinosSaque, emAbertoComPix, extratoMes, extratoMeses, importarExtrato, ligarBaixaExtrato, ligarExtrato, listarContasBancarias, nfExtrato, oQueFoiExtrato,
+  type AbertoComPix, type CandidatoCliente, type ClientesLinha, type ExtratoMes, type ItemSistema,
 } from '../dados/extratoBanco'
 import {
   abaExtrato, diferenca, ROTULO_DESTINO, textoDestinos, textoParaOnde, lerExtratoAbas, rotuloTipo, TIPOS_ENTRADA, TIPOS_SAIDA, type DestinoSaque, type LinhaExtrato, type TipoDestino, type TipoLinha, type Vinculo,
@@ -26,7 +26,7 @@ const ddmm = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`
 const chaveItem = (i: Pick<Vinculo, 'tipo' | 'id'>) => `${i.tipo}:${i.id}`
 const SAIDAS_DO_SISTEMA: TipoLinha[] = ['fornecedor', 'prestador', 'cartao', 'outra_saida']
 
-type Filtro = 'todas' | 'pendentes' | 'conferencia'
+type Filtro = 'todas' | 'pendentes' | 'conferencia' | 'sem_cliente'
 
 export default function ExtratoBanco() {
   // abre no mês passado: o extrato é exportado no começo do mês seguinte
@@ -41,8 +41,9 @@ export default function ExtratoBanco() {
   const nomeConta = contas.find((c) => c.id === conta)?.nome ?? ''
   const { dados, erro, recarregar } = useCarregar(
     () => (conta
-      ? Promise.all([extratoMes(mesIso, conta), extratoMeses(ano, conta), extratoClientesMes(mesIso, conta)])
-        .then(([m, meses, clientes]) => ({ m, meses, clientes }))
+      ? extratoClientesMes(mesIso, conta)
+        .then((clientes) => Promise.all([extratoMes(mesIso, conta), extratoMeses(ano, conta), emAbertoComPix(conta)])
+          .then(([m, meses, abertos]) => ({ m, meses, clientes, abertos })))
       : new Promise<never>(() => {})), `${mesIso}|${conta}`)
   const [filtro, setFiltro] = useState<Filtro>('todas')
   const [aviso, setAviso] = useState<string | null>(null)
@@ -100,8 +101,11 @@ export default function ExtratoBanco() {
   const semBanco = linhas.filter((l) => l.valor < 0 && SAIDAS_DO_SISTEMA.includes(l.tipo) && !l.vinculos.length)
   const semSistema = (d?.sem_ligacao ?? []).filter((i) => i.no_mes)
   const diferentes = linhas.filter((l) => diferenca(l) !== 0)
+  // entradas de cliente ainda sem dono (U66): sem baixa ativa ligada
+  const semCliente = linhas.filter((l) => l.tipo === 'cliente' && !dados?.clientes.get(l.id)?.baixas.some((b) => !b.estornado))
   const visiveis = filtro === 'pendentes' ? linhas.filter((l) => l.pendente)
-    : filtro === 'conferencia' ? [...semBanco, ...diferentes.filter((l) => !semBanco.includes(l))] : linhas
+    : filtro === 'conferencia' ? [...semBanco, ...diferentes.filter((l) => !semBanco.includes(l))]
+    : filtro === 'sem_cliente' ? semCliente : linhas
   const outrosPendentes = (dados?.meses ?? []).filter((m) => m.mes !== mesIso && m.pendentes > 0)
 
   return (
@@ -148,6 +152,7 @@ export default function ExtratoBanco() {
       )}
 
       {!dados && conta && (erro ? <p role="alert" className="text-red-700 font-semibold">{erro}</p> : <p>Carregando…</p>)}
+      {dados?.abertos && <EmAbertoComPix a={dados.abertos} aoMudar={recarregar} aoErro={setAviso} />}
       {d && !linhas.length && <p>Nenhum extrato de {rotuloMes(mesIso)} no sistema.</p>}
       {d && linhas.length > 0 && (
         <>
@@ -169,13 +174,20 @@ export default function ExtratoBanco() {
 
           <div role="tablist" className="flex gap-2">
             {([['todas', `Todas (${linhas.length})`], ['pendentes', `NF pendente (${d.resumo.pendentes})`],
-              ['conferencia', `A conferir (${semBanco.length + diferentes.filter((l) => !semBanco.includes(l)).length})`]] as const)
+              ['conferencia', `A conferir (${semBanco.length + diferentes.filter((l) => !semBanco.includes(l)).length})`],
+              ['sem_cliente', `Entradas sem cliente (${semCliente.length})`]] as const)
               .map(([f, r]) => (
                 <Botao key={f} role="tab" aria-selected={filtro === f} variante={filtro === f ? 'principal' : 'secundario'}
                   onClick={() => setFiltro(f)}>{r}</Botao>
               ))}
           </div>
 
+          {filtro === 'sem_cliente' && (
+            <p className="text-sm text-suave">Pix e depósitos de clientes que ainda não foram atribuídos a ninguém. As sugestões
+              são só de clientes que ainda têm valor em aberto; quem já pagou não aparece. Nada recebe baixa sem você confirmar.
+              Valor menor que o em aberto vira pagamento parcial; maior vira crédito do cliente.</p>
+          )}
+          {filtro === 'sem_cliente' && !semCliente.length && <p>Todas as entradas de clientes do mês já têm dono.</p>}
           <ul className="flex flex-col divide-y">
             {visiveis.map((l) => (
               <LinhaBanco key={`${l.id}|${l.nf ?? ''}|${l.justificativa ?? ''}|${l.tipo}`} l={l} aberta={ligando === l.id} itens={d.sem_ligacao}
@@ -456,13 +468,20 @@ function DestinosSaque({ l, aoSalvar, aoErro }: { l: LinhaExtrato; aoSalvar: () 
 function BaixaCliente({ l, c, aoMudar, aoErro }: { l: LinhaExtrato; c: ClientesLinha; aoMudar: () => void; aoErro: (m: string) => void }) {
   const [aberta, setAberta] = useState(false)
   const feitas = c.baixas.filter((b) => !b.estornado)
+  const sug = c.sugestoes
   async function desfazer() {
     try { await desfazerBaixaExtrato(l.id); aoMudar() } catch (e) { aoErro((e as Error).message) }
+  }
+  async function ligar(pagamento: string) {
+    try { await ligarBaixaExtrato(l.id, pagamento); aoMudar() } catch (e) { aoErro((e as Error).message) }
+  }
+  async function darBaixa(cliente: string) {
+    try { await baixaClienteExtrato(l.id, [{ cliente_id: cliente, valor: l.valor }]); aoMudar() } catch (e) { aoErro((e as Error).message) }
   }
   if (feitas.length) {
     return (
       <div className="flex flex-wrap items-center gap-3">
-        <p className="text-sm">Baixa na fatura: {feitas.map((b) => `${b.cliente} ${formatarReais(b.valor)}`).join(' + ')}</p>
+        <p className="text-sm">Baixa na fatura: {feitas.map((b) => `${b.cliente} ${formatarReais(b.valor)}${b.ja_existia ? ' (baixa do comprovante)' : ''}`).join(' + ')}</p>
         <Botao variante="secundario" onClick={() => void desfazer()}>Desfazer baixa</Botao>
       </div>
     )
@@ -471,11 +490,75 @@ function BaixaCliente({ l, c, aoMudar, aoErro }: { l: LinhaExtrato; c: ClientesL
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-3">
         <p className="text-sm text-red-700">De qual cliente é? Ainda sem baixa na fatura.</p>
-        <Botao variante="secundario" onClick={() => setAberta(!aberta)}>{aberta ? 'Fechar' : 'Dar baixa na fatura'}</Botao>
+        <Botao variante="secundario" onClick={() => setAberta(!aberta)}>{aberta ? 'Fechar' : sug?.candidatos.length || sug?.ja_baixado.length ? 'Outro cliente' : 'Dar baixa na fatura'}</Botao>
       </div>
+      {sug?.ja_baixado.map((b) => (
+        <div key={b.pagamento_id} className="flex flex-wrap items-center gap-3 p-2 rounded bg-gray-100">
+          <p className="text-sm">Já tem baixa pelo comprovante: <b>{b.cliente}</b>, {formatarReais(l.valor)} em {ddmm(b.data)}. É este Pix?</p>
+          <Botao variante="secundario" onClick={() => void ligar(b.pagamento_id)}>É esta baixa</Botao>
+        </div>
+      ))}
+      {sug?.candidatos.map((k) => (
+        <div key={k.cliente_id} className="flex flex-wrap items-center gap-3 p-2 rounded bg-gray-100">
+          <span className={`text-sm font-semibold px-2 rounded ${k.nivel === 'provavel' ? 'bg-green-100' : 'bg-aviso'}`}>
+            {k.nivel === 'provavel' ? 'Provável' : 'Talvez'}</span>
+          <p className="text-sm grow"><b>{k.cliente}</b> · em aberto {formatarReais(k.em_aberto)} · {k.motivo}{textoSobra(l.valor, k)}</p>
+          <Botao variante="secundario" onClick={() => void darBaixa(k.cliente_id)}>Dar baixa</Botao>
+        </div>
+      ))}
       {aberta && <EditarBaixa l={l} sugerido={c.sugerido} aoSalvar={() => { setAberta(false); aoMudar() }} aoErro={aoErro} />}
     </div>
   )
+}
+
+/** Clientes em aberto × extrato (U66): o ponto de partida é quem ainda não tem baixa. Para cada um, os Pix sem dono
+ *  no extrato que podem ser dele; o Carlos dá baixa com o Pix (parcial vale; a mais vira crédito) ou ignora. */
+function EmAbertoComPix({ a, aoMudar, aoErro }: { a: { clientes: AbertoComPix[]; sem_pix: number }; aoMudar: () => void; aoErro: (m: string) => void }) {
+  const [ignorados, setIgnorados] = useState<Set<string>>(new Set())
+  const [salvando, setSalvando] = useState(false)
+  const lista = a.clientes
+    .map((c) => ({ ...c, pix: c.pix.filter((p) => !ignorados.has(`${c.cliente_id}|${p.linha_id}`)) }))
+    .filter((c) => c.pix.length)
+  async function darBaixa(c: AbertoComPix, p: AbertoComPix['pix'][number]) {
+    setSalvando(true)
+    try { await baixaClienteExtrato(p.linha_id, [{ cliente_id: c.cliente_id, valor: p.valor }]); aoMudar() }
+    catch (e) { aoErro((e as Error).message) }
+    finally { setSalvando(false) }
+  }
+  return (
+    <section aria-label="Clientes em aberto que podem ter pago" className="flex flex-col gap-2 p-3 rounded border-2 border-amarelo">
+      <h2 className="font-titulo font-bold text-xl uppercase">Clientes em aberto que podem ter pago ({lista.length})</h2>
+      <p className="text-sm text-suave">Só clientes sem baixa (com valor em aberto), olhando todos os extratos já subidos. Para cada
+        um, os Pix sem dono que podem ser dele. Confira antes de recobrar: dê baixa com o Pix ou, se não for, “Não é”.
+        {a.sem_pix > 0 && ` Outros ${a.sem_pix} clientes em aberto não têm nenhum Pix parecido no extrato.`}</p>
+      {!lista.length && <p>Nenhum Pix no extrato parece ser de cliente em aberto.</p>}
+      <ul className="flex flex-col divide-y">
+        {lista.map((c) => (
+          <li key={c.cliente_id} className="py-2 flex flex-col gap-1" aria-label={c.cliente}>
+            <p><b>{c.cliente}</b> · em aberto {formatarReais(c.em_aberto)}</p>
+            {c.pix.map((p) => (
+              <div key={p.linha_id} className="flex flex-wrap items-center gap-3 pl-3">
+                <span className={`text-sm font-semibold px-2 rounded ${p.nivel === 'provavel' ? 'bg-green-100' : 'bg-aviso'}`}>
+                  {p.nivel === 'provavel' ? 'Provável' : 'Talvez'}</span>
+                <p className="text-sm grow">Pode ter pago: Pix de <b>{p.nome ?? '—'}</b>, {formatarReais(p.valor)} em {ddmm(p.data)}
+                  {' '}· {p.motivo}{textoSobra(p.valor, c)}</p>
+                <Botao disabled={salvando} onClick={() => void darBaixa(c, p)}>Dar baixa com este Pix</Botao>
+                <Botao variante="secundario" onClick={() => setIgnorados(new Set(ignorados).add(`${c.cliente_id}|${p.linha_id}`))}>Não é</Botao>
+              </div>
+            ))}
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+/** Como fica a fatura se o Pix inteiro for deste cliente: parcial ou crédito. */
+function textoSobra(valor: number, k: Pick<CandidatoCliente, 'em_aberto'>): string {
+  const dif = Math.round((k.em_aberto - valor) * 100) / 100
+  if (dif > 0) return ` · fica ${formatarReais(dif)} em aberto (parcial)`
+  if (dif < 0) return ` · sobra ${formatarReais(-dif)} de crédito`
+  return ''
 }
 
 function EditarBaixa({ l, sugerido, aoSalvar, aoErro }: { l: LinhaExtrato; sugerido: string | null; aoSalvar: () => void; aoErro: (m: string) => void }) {
