@@ -512,6 +512,16 @@ export default function Planejamento() {
     }
   }, [doDia])
   const colunas = useMemo(() => (doDia ? agruparPorVan(doDia.vans, doDia.atendimentos) : []), [doDia])
+  // previsto dos atendimentos do dia ainda não finalizados, por van (faixa faturado × meta)
+  const aFinalizar = useMemo(() => {
+    const m = new Map<string, number>()
+    for (const a of doDia?.atendimentos ?? []) {
+      if (a.situacao === 'cancelado' || a.situacao === 'finalizado') continue
+      const soma = (valores.get(a.id) ?? []).reduce((t, v) => t + (v.valor ?? 0), 0)
+      m.set(a.van_id, (m.get(a.van_id) ?? 0) + soma)
+    }
+    return m
+  }, [doDia, valores])
   const avisos = useMemo(() => (doDia ? avisosDoDia(doDia) : []), [doDia])
 
   async function agir(f: () => Promise<void>) {
@@ -632,7 +642,7 @@ export default function Planejamento() {
         </div>
       )}
 
-      <CartaoOntemMeta />
+      <CartaoOntemMeta dia={data} aFinalizar={aFinalizar} />
 
       {aviso && (
         <p role="status" className="mx-4 sm:mx-6 mt-3 rounded-xl bg-aviso border border-amarelo p-3 font-semibold flex flex-wrap items-center gap-2">

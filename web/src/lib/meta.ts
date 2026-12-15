@@ -79,16 +79,16 @@ export function rotuloDia(data: string): string {
   return `${data.slice(8, 10)}/${data.slice(5, 7)} ${SEMANA[new Date(Date.UTC(a, m - 1, d)).getUTCDay()]}`
 }
 
-export type LinhaOntem = { van: string; faturado: number; meta: number | null; diferenca: number }
+export type LinhaOntem = { vanId: string; van: string; faturado: number; meta: number | null; diferenca: number }
 
-/** Cartão "Ontem: faturado × meta" do Planejamento: uma linha por van; dia fora do mês carregado = null. */
+/** Cartão "faturado × meta" da Agenda (do dia aberto, Thábata 15/12): uma linha por van; dia fora do mês carregado = null. */
 export function linhasOntem(m: MetaMes, ontem: string): { util: boolean; linhas: LinhaOntem[] } | null {
   const dia = m.dias.find((d) => d.data === ontem)
   if (!dia) return null
   const nomes = new Map(m.vans.map((v) => [v.van_id, v.nome]))
   return {
     util: dia.util,
-    linhas: dia.vans.map((c) => ({ van: nomes.get(c.van_id) ?? '—', faturado: c.faturado, meta: c.meta, diferenca: c.diferenca })),
+    linhas: dia.vans.map((c) => ({ vanId: c.van_id, van: nomes.get(c.van_id) ?? '—', faturado: c.faturado, meta: c.meta, diferenca: c.diferenca })),
   }
 }
 

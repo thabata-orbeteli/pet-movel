@@ -22,7 +22,7 @@ describe('meta do mês', () => {
   it('cartão Ontem: uma linha por van, com nome', () => {
     expect(linhasOntem(m, '2026-12-07')).toEqual({
       util: true,
-      linhas: [{ van: 'Van 1', faturado: 100, meta: 69.23, diferenca: 30.77 }, { van: 'Van 2', faturado: 0, meta: 69.23, diferenca: -69.23 }],
+      linhas: [{ vanId: expect.any(String), van: 'Van 1', faturado: 100, meta: 69.23, diferenca: 30.77 }, { vanId: expect.any(String), van: 'Van 2', faturado: 0, meta: 69.23, diferenca: -69.23 }],
     })
     expect(linhasOntem(m, '2026-12-25')?.util).toBe(false)
     expect(linhasOntem(m, '2026-11-30')).toBeNull()
