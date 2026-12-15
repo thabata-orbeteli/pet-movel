@@ -534,7 +534,8 @@ export default function Email() {
           {lista && lista.length === 0 && <p className="p-4 text-suave">{buscando || filtro !== 'todas' ? 'Nada encontrado.' : 'Pasta vazia.'}</p>}
           <ul>
             {lista?.map((m) => (
-              <li key={m.uid} className={`group relative border-b border-borda last:border-0 flex items-stretch ${aberta?.uid === m.uid ? 'bg-amarelo/20' : ''}`}>
+              <li key={m.uid} className={`group relative border-b border-borda last:border-0 border-l-4 flex items-stretch hover:bg-fundo ${
+                m.lido ? 'border-l-transparent' : 'border-l-azul bg-azul-fundo/40'} ${aberta?.uid === m.uid ? 'bg-amarelo/20' : ''}`}>
                 <label className="flex items-center px-3 min-w-11 cursor-pointer">
                   <input type="checkbox" className="size-5" aria-label={`Escolher: ${m.assunto || '(sem assunto)'}`}
                     checked={marcados.includes(m.uid)}
@@ -543,9 +544,18 @@ export default function Email() {
                 <button type="button" onClick={() => void abrir(m)} disabled={abrindo !== null}
                   className="flex-1 min-w-0 text-left py-3 pr-3 min-h-11 flex flex-col gap-0.5">
                   <span className="flex justify-between gap-2">
-                    <span className={`truncate ${m.lido ? '' : 'font-bold'}`}>{m.de.nome || m.de.email}</span>
+                    {/* passar o mouse no nome mostra o endereço (para ver se é spam sem abrir); no celular o endereço vem embaixo */}
+                    <span className="relative min-w-0 group/remetente" title={m.de.email}>
+                      <span className={`block truncate ${m.lido ? '' : 'font-bold text-azul'}`}>{m.de.nome || m.de.email}</span>
+                      {m.de.nome && (
+                        <span role="tooltip" className="hidden md:group-hover/remetente:block absolute left-0 top-full z-20 mt-1 whitespace-nowrap rounded-md bg-escuro px-2 py-1 text-xs font-normal text-white shadow-lg">
+                          {m.de.email}
+                        </span>
+                      )}
+                    </span>
                     <span className="text-sm text-suave shrink-0">{abrindo === m.uid ? 'Abrindo…' : quandoEmail(m.data)}</span>
                   </span>
+                  {m.de.nome && <span className="md:hidden truncate text-xs text-suave">{m.de.email}</span>}
                   <span className={`truncate text-sm ${m.lido ? 'text-suave' : 'font-semibold'}`}>
                     {m.sinalizada ? <span aria-label="sinalizada">🚩 </span> : null}{m.anexo ? '📎 ' : ''}{m.assunto || '(sem assunto)'}
                   </span>

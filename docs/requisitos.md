@@ -53,6 +53,7 @@ Substituir a planilha de agenda, o papel do caixa, o Pet Control e as planilhas 
 - **Respostas prontas (Tata 15/12):** textos que se repetem, com título (tabela resposta_pronta, só admin; título único). Botão "Respostas prontas" para cadastrar, editar e apagar; ao escrever, "Inserir resposta pronta" põe o texto onde está o cursor (sem cursor, antes da assinatura).
 - **Escrever com formatação (Tata 15/12):** a mensagem tem barra de formatação: negrito, itálico, sublinhado, lista com marcadores, lista numerada, 5 cores e tirar formatação (editor do próprio navegador, sem biblioteca). O e-mail sai com texto e HTML juntos (multipart/alternative), então quem não lê HTML vê o texto; rascunho com formatação reabre formatado (só as marcas permitidas, sem scripts nem imagens). Fora por enquanto: imagens no corpo, tabelas, tamanho de fonte.
 - **Ações rápidas na lista (Tata 15/12):** no computador, ao passar o mouse numa mensagem da lista aparecem É spam (ou Não é spam), Apagar, Marcar como lida/não lida e Sinalizar/Tirar sinal, sem abrir a mensagem; no celular, pelo botão ⋯ da linha. Na Lixeira não tem Apagar rápido (apagar ali é de vez e pede confirmação).
+- **Lista no estilo Outlook (Tata 15/12):** passar o mouse no nome do remetente mostra o endereço de e-mail (para reconhecer spam sem abrir); no celular o endereço aparece embaixo do nome. Não lidas com barrinha azul à esquerda, fundo levemente azul e remetente em negrito azul; bandeirinha e clipe de anexo na linha.
 - Não inclui a API paga do WhatsApp.
 
 ## Acessos

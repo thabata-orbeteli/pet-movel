@@ -395,6 +395,9 @@ describe('E-mail da empresa no app', () => {
     render(<Email />)
     const caixa = within(screen.getByRole('region', { name: 'Caixa de entrada' }))
     await caixa.findByText('Maria')
+    // passar o mouse no remetente mostra o endereço
+    expect(caixa.getByText('Maria').closest('[title]')).toHaveAttribute('title', 'maria@exemplo.com')
+    expect(caixa.getByRole('tooltip', { hidden: true })).toHaveTextContent('maria@exemplo.com')
     const rapidas = within(await caixa.findByRole('group', { name: 'Ações rápidas: Horário de sábado' }))
     await u.click(rapidas.getByRole('button', { name: 'É spam: Horário de sábado' }))
     expect(d.moverEmails).toHaveBeenCalledWith([9], 'INBOX', 'INBOX.Spam')
