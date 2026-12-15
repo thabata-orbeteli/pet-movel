@@ -328,6 +328,26 @@ describe('Planejamento ao vivo (T32)', () => {
     expect(card.getByRole('checkbox', { name: 'Thor · Banho' })).toBeChecked()
     await u.click(card.getByRole('button', { name: 'Confirmar' }))
     await waitFor(() => expect(m.finalizarPeloCarlos).toHaveBeenCalledWith('a1', ['a1-i']))
+    expect(mv.ajustarValor).not.toHaveBeenCalled()
+  })
+
+  it('U70: "Finalizar pelo Carlos" já traz o valor previsto e grava o que ele mudar', async () => {
+    const u = userEvent.setup()
+    m.finalizarPeloCarlos.mockResolvedValue()
+    mv.ajustarValor.mockResolvedValue()
+    mv.carregarValores.mockResolvedValue(new Map([['a1', [{ atendimento_id: 'a1', atendimento_item_id: 'a1-i', valor: 93, gravado: false,
+      ajustado: false, motivo: null, valor_original: 93 }]]]))
+    abrir()
+    const card = within(await screen.findByRole('listitem', { name: 'Swiss Park L 622 · Priscila' }))
+    await u.click(card.getByRole('button', { name: 'Mais' }))
+    await u.click(card.getByRole('button', { name: 'Finalizar pelo Carlos' }))
+    const campo = card.getByLabelText('Valor Thor · Banho')
+    expect(campo).toHaveValue('R$ 93,00')
+    await u.clear(campo)
+    await u.type(campo, '80')
+    await u.click(card.getByRole('button', { name: 'Confirmar' }))
+    await waitFor(() => expect(mv.ajustarValor).toHaveBeenCalledWith('a1-i', 80, 'Valor do dia, ajustado pelo Carlos ao finalizar'))
+    expect(m.finalizarPeloCarlos).toHaveBeenCalledWith('a1', ['a1-i'])
   })
 })
 

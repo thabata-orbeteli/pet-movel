@@ -8,6 +8,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import AtendimentoAvulso from '../componentes/AtendimentoAvulso'
 import Botao from '../componentes/Botao'
+import CampoDinheiro from '../componentes/CampoDinheiro'
 import CartaoOntemMeta from '../componentes/CartaoOntemMeta'
 import EditarDia from '../componentes/EditarDia'
 import ListaBusca from '../componentes/ListaBusca'
@@ -16,7 +17,7 @@ import {
   assinarDia, carregarDia, conferirAtendimento, finalizarPeloCarlos, atualizarContasAPagar, gerarAvisosVans, listarAvisos, marcarAvisoVisto, marcarNaoAtendido, moverAtendimento, mudarSituacao,
   projetarAgenda, salvarEscala, type AvisoBanco, type Dia,
 } from '../dados/planejamento'
-import { carregarValores } from '../dados/valores'
+import { ajustarValor, carregarValores } from '../dados/valores'
 import type { ValorItem } from '../lib/valores'
 import {
   ROTULO_ANDAMENTO, agruparPorVan, andamento, avisosDoDia, descreverCliente, descreverItens, formatarJanela, motivoAlerta, alertaMandarDescer,
@@ -33,7 +34,8 @@ type Acoes = {
   cancelar: (a: AtendimentoDia) => void
   reativar: (a: AtendimentoDia) => void
   editar: (a: AtendimentoDia) => void
-  finalizar: (a: AtendimentoDia, itensFeitos: string[]) => void
+  /** `valores`: valor digitado ao finalizar, por item (só os que mudaram do previsto; U70) */
+  finalizar: (a: AtendimentoDia, itensFeitos: string[], valores: { item: string; valor: number }[]) => void
   naoAtendido: (a: AtendimentoDia, motivo: string) => void
   conferido: (a: AtendimentoDia) => void
   /** valores mudaram (ajuste ou correção): recarrega */
@@ -79,6 +81,9 @@ function Card({ a, posicao, total, mesmaParada, alerta, vans, acoes, valores }: 
   const [opcoes, setOpcoes] = useState(false)
   const [finalizando, setFinalizando] = useState(false)
   const [feitos, setFeitos] = useState<Set<string>>(() => new Set())
+  // U70 (Thábata 15/12): o Carlos já acerta o valor de cada serviço ao finalizar (vem o previsto)
+  const [precos, setPrecos] = useState<Record<string, number | null>>({})
+  const previsto = (id: string) => valores?.find((v) => v.atendimento_item_id === id)?.valor ?? null
   const [motivo, setMotivo] = useState<string | null>(null)
   const [vanNova, setVanNova] = useState<string | null>(null)
   const [motivoVan, setMotivoVan] = useState('')
@@ -241,21 +246,39 @@ function Card({ a, posicao, total, mesmaParada, alerta, vans, acoes, valores }: 
                 <fieldset className="flex flex-col gap-1">
                   <legend className="text-sm font-semibold">Finalizar {peloResponsavel()}: o que foi feito?</legend>
                   {a.itens.map((i) => (
-                    <label key={i.id} className="min-h-11 flex items-center gap-2 text-sm">
-                      <input type="checkbox" className="size-5" checked={feitos.has(i.id)}
-                        onChange={() => setFeitos((f) => { const n = new Set(f); if (n.has(i.id)) n.delete(i.id); else n.add(i.id); return n })} />
-                      {i.pet.nome} · {i.servico.nome}
-                    </label>
+                    <div key={i.id} className="flex flex-wrap items-end gap-2">
+                      <label className="min-h-11 flex flex-1 items-center gap-2 text-sm">
+                        <input type="checkbox" className="size-5" checked={feitos.has(i.id)}
+                          onChange={() => setFeitos((f) => { const n = new Set(f); if (n.has(i.id)) n.delete(i.id); else n.add(i.id); return n })} />
+                        {i.pet.nome} · {i.servico.nome}
+                      </label>
+                      {feitos.has(i.id) && (
+                        <div className="w-32">
+                          <CampoDinheiro rotulo={`Valor ${i.pet.nome} · ${i.servico.nome}`} valor={precos[i.id] ?? null}
+                            onChange={(v) => setPrecos((p) => ({ ...p, [i.id]: v }))} />
+                        </div>
+                      )}
+                    </div>
                   ))}
+                  <p className="text-xs text-suave">O valor vem da tabela; mude só se este atendimento foi diferente (fica marcado "ajustado").</p>
                   <div className="flex gap-1">
-                    <Botao disabled={feitos.size === 0} onClick={() => { acoes.finalizar(a, [...feitos]); setFinalizando(false); setOpcoes(false) }}>
+                    <Botao disabled={feitos.size === 0} onClick={() => {
+                      const mudados = [...feitos]
+                        .filter((id) => precos[id] != null && !Number.isNaN(precos[id]) && precos[id] !== previsto(id))
+                        .map((id) => ({ item: id, valor: precos[id] as number }))
+                      acoes.finalizar(a, [...feitos], mudados); setFinalizando(false); setOpcoes(false)
+                    }}>
                       Confirmar
                     </Botao>
                     <Botao variante="secundario" onClick={() => setFinalizando(false)}>Voltar</Botao>
                   </div>
                 </fieldset>
               ) : (
-                <Botao variante="secundario" onClick={() => { setFeitos(new Set(a.itens.map((i) => i.id))); setFinalizando(true) }}>
+                <Botao variante="secundario" onClick={() => {
+                  setFeitos(new Set(a.itens.map((i) => i.id)))
+                  setPrecos(Object.fromEntries(a.itens.map((i) => [i.id, previsto(i.id)])))
+                  setFinalizando(true)
+                }}>
                   Finalizar {peloResponsavel()}
                 </Botao>
               )
@@ -501,7 +524,10 @@ export default function Planejamento() {
       setAviso(null)
       setEditando(a)
     },
-    finalizar: (a, itens) => void agir(() => finalizarPeloCarlos(a.id, itens)),
+    finalizar: (a, itens, novos) => void agir(async () => {
+      await finalizarPeloCarlos(a.id, itens)
+      for (const n of novos) await ajustarValor(n.item, n.valor, 'Valor do dia, ajustado pelo Carlos ao finalizar')
+    }),
     naoAtendido: (a, motivo) => void agir(() => marcarNaoAtendido(a.id, motivo)),
     conferido: (a) => void agir(() => conferirAtendimento(a.id)),
     valoresMudaram: recarregar,
