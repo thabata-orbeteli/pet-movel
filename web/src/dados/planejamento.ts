@@ -44,7 +44,7 @@ type AtendimentoBanco = Omit<AtendimentoDia, 'frequencia'> & {
 /** Tudo o que a tela do dia mostra, numa ida só. */
 export async function carregarDia(data: string): Promise<Dia> {
   const b = banco()
-  const [vans, atendimentos, escala, prestadores, disponibilidade, feriados, pedidos, empresa] = await Promise.all([
+  const [vans, atendimentos, escala, prestadores, disponibilidade, feriados, pedidos, empresa, mensais] = await Promise.all([
     b.from('van').select('id, nome').eq('ativa', true).order('nome'),
     buscarTudo((de, ate) =>
       b.from('atendimento').select(CAMPOS_ATENDIMENTO).eq('data', data).order('ordem').order('id').range(de, ate),
@@ -55,6 +55,8 @@ export async function carregarDia(data: string): Promise<Dia> {
     b.from('feriado').select('id, nome, abrangencia, cidade, meio_expediente').eq('data', data),
     b.from('pedido_encaixe').select('id', { count: 'exact', head: true }).eq('situacao', 'aberto'),
     b.from('empresa').select('minutos_espera_alerta').limit(1).maybeSingle(),
+    // mensais sem dia fixo na vez também contam no botão Pendências (Thábata 15/12); erro aqui não derruba o dia
+    b.rpc('mensais_a_encaixar'),
   ])
   if (pedidos.error) throw new Error(mensagemErro(pedidos.error))
   return {
@@ -71,7 +73,7 @@ export async function carregarDia(data: string): Promise<Dia> {
     prestadores: ok<PrestadorDia[]>(prestadores),
     disponibilidade: ok<DisponibilidadeDia[]>(disponibilidade),
     feriados: ok<FeriadoDia[]>(feriados),
-    pedidosAbertos: pedidos.count ?? 0,
+    pedidosAbertos: (pedidos.count ?? 0) + (Array.isArray(mensais.data) ? mensais.data.length : 0),
     minutosAlerta: (ok(empresa) as { minutos_espera_alerta: number } | null)?.minutos_espera_alerta ?? 10,
   }
 }
