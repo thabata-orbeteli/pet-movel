@@ -69,7 +69,7 @@ export default function EscreverEmail({ inicial, sugestoes, aoTerminar, aoCancel
   }
 
   return (
-    <section aria-label="Escrever e-mail" className="rounded-2xl border-2 border-amarelo bg-white p-4 flex flex-col gap-3">
+    <section aria-label="Escrever e-mail" className="print:hidden rounded-2xl border-2 border-amarelo bg-white p-4 flex flex-col gap-3">
       <h2 className="text-xl font-bold">{r.titulo}</h2>
       {erro && <p role="alert" className="text-erro font-semibold">{erro}</p>}
       <CampoEnderecos rotulo="Para" valor={r.para} onChange={(v) => muda({ para: v })} sugestoes={sugestoes} />

@@ -5,6 +5,7 @@ import { useEmpresa } from '../lib/empresa'
 import RespostasVan from '../componentes/RespostasVan'
 import { carregarPonto, mostrarAbaPonto } from '../dados/ponto'
 import { useHoje } from '../lib/useHoje'
+import { useNaoLidas, useVigiarNaoLidas } from '../lib/naoLidas'
 import type { Perfil } from '../lib/login'
 import { rotaInicial } from '../lib/login'
 
@@ -30,6 +31,8 @@ export function Inicio() {
 export function LayoutAdmin() {
   const { usuario, sair } = useSessao()
   const empresa = useEmpresa()
+  useVigiarNaoLidas(usuario?.perfil === 'admin')
+  const naoLidas = useNaoLidas()['INBOX'] ?? 0
   return (
     <div className="min-h-dvh bg-fundo text-escuro flex flex-col">
       <div className="bg-escuro text-amarelo px-4 sm:px-6 py-2 flex items-center justify-between gap-3">
@@ -53,7 +56,9 @@ export function LayoutAdmin() {
               }`
             }
           >
-            {rotulo}
+            {para === '/admin/email' && naoLidas > 0 ? (
+              <>{rotulo} <span className="ml-1 rounded-full bg-amarelo text-escuro text-sm px-2" aria-label={`${naoLidas} não lidas`}>{naoLidas}</span></>
+            ) : rotulo}
           </NavLink>
         ))}
       </nav>

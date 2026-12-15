@@ -36,6 +36,7 @@ export type Pasta = {
 export type ResumoEmail = {
   uid: number; de: { nome: string; email: string }; assunto: string; data: string | null; lido: boolean; tamanho: number
   anexo?: boolean
+  sinalizada?: boolean
 }
 export type AnexoLido = { indice: number; nome: string; tipo: string; tamanho: number }
 export type EmailLido = {
@@ -50,9 +51,10 @@ export const listarPastas = () => chamarEmail<{ pastas: Pasta[]; separador: stri
 export const criarPasta = (nome: string) => chamarEmail<{ ok: true; nome: string }>({ acao: 'criar_pasta', nome })
 
 /** 30 mais recentes da pasta (mais novas primeiro); `antesDe` = menor uid já mostrado; `busca` procura no remetente, assunto e texto. */
-export const listarEmails = (pasta = 'INBOX', opcoes: { antesDe?: number; busca?: string } = {}) =>
+export const listarEmails = (pasta = 'INBOX', opcoes: { antesDe?: number; busca?: string; filtro?: Filtro } = {}) =>
   chamarEmail<{ mensagens: ResumoEmail[]; total: number; mais: boolean }>({
     acao: 'listar', pasta, antes_de: opcoes.antesDe ?? null, busca: opcoes.busca?.trim() || null,
+    ...(opcoes.filtro && opcoes.filtro !== 'todas' ? { filtro: opcoes.filtro } : {}),
   })
 
 /** Abre uma mensagem (marca como lida na Locaweb). */
@@ -64,7 +66,12 @@ export const moverEmails = (uids: number[], pasta: string, destino: string) =>
 /** Vai para a Lixeira; quem já está na Lixeira é apagado de vez (`definitivo`). */
 export const apagarEmails = (uids: number[], pasta: string) =>
   chamarEmail<{ ok: true; definitivo: boolean }>({ acao: 'apagar', pasta, uids })
-export const marcarNaoLida = (uid: number, pasta: string) => chamarEmail<{ ok: true }>({ acao: 'nao_lida', pasta, uid })
+export type Marca = 'lida' | 'nao_lida' | 'sinalizada' | 'sem_sinal'
+/** Lida/não lida e bandeirinha (sinalizada), em uma ou várias. */
+export const marcarEmails = (uids: number[], pasta: string, marca: Marca) => chamarEmail<{ ok: true }>({ acao: 'marcar', pasta, uids, marca })
+/** Não lidas por pasta (nome IMAP → número). */
+export const contarNaoLidas = () => chamarEmail<{ nao_lidas: Record<string, number> }>({ acao: 'contagens' })
+export type Filtro = 'todas' | 'nao_lidas' | 'sinalizadas'
 export const renomearPasta = (pasta: string, nome: string) => chamarEmail<{ ok: true; nome: string }>({ acao: 'renomear_pasta', pasta, nome })
 /** Mensagens da pasta vão antes para a Lixeira. */
 export const apagarPasta = (pasta: string) => chamarEmail<{ ok: true; movidas_para_lixeira: number }>({ acao: 'apagar_pasta', pasta })

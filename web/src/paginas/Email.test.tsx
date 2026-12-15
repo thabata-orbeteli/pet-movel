@@ -318,5 +318,43 @@ describe('E-mail da empresa no app', () => {
     await u.click(spam.getByRole('button', { name: 'Não é spam' }))
     expect(d.moverEmails).toHaveBeenLastCalledWith([9], 'INBOX.Spam', 'INBOX')
   })
+
+  it('não lidas por pasta, filtro, selecionar todas, marcar lida/sinalizar em lote e imprimir', async () => {
+    d.contarNaoLidas.mockResolvedValue({ nao_lidas: { INBOX: 3, 'INBOX.Clientes': 1 } })
+    d.marcarEmails.mockResolvedValue({ ok: true })
+    const imprimir = vi.spyOn(window, 'print').mockImplementation(() => {})
+    const u = userEvent.setup()
+    render(<Email />)
+    const pastas = within(screen.getByRole('navigation', { name: 'Pastas' }))
+    expect(await pastas.findByLabelText('3 não lidas')).toBeInTheDocument()
+    expect(pastas.getByLabelText('1 não lidas')).toBeInTheDocument()
+
+    const caixa = within(screen.getByRole('region', { name: 'Caixa de entrada' }))
+    await caixa.findByText('Maria')
+    await u.click(caixa.getByRole('button', { name: 'Não lidas' }))
+    expect(d.listarEmails).toHaveBeenLastCalledWith('INBOX', { busca: '', filtro: 'nao_lidas' })
+    await u.click(caixa.getByRole('button', { name: 'Todas' }))
+    await caixa.findByText('Maria')
+
+    await u.click(caixa.getByRole('checkbox', { name: 'Selecionar todas' }))
+    const grupo = within(caixa.getByRole('group', { name: 'Escolhidas' }))
+    expect(grupo.getByText('2 escolhidas')).toBeInTheDocument()
+    await u.click(grupo.getByRole('button', { name: 'Marcar como lida' }))
+    expect(d.marcarEmails).toHaveBeenCalledWith([9, 7], 'INBOX', 'lida')
+    expect(await screen.findByRole('status')).toHaveTextContent('2 marcadas como lida.')
+
+    await u.click(caixa.getByRole('checkbox', { name: 'Escolher: Horário de sábado' }))
+    await u.click(within(caixa.getByRole('group', { name: 'Escolhidas' })).getByRole('button', { name: 'Sinalizar' }))
+    expect(d.marcarEmails).toHaveBeenLastCalledWith([9], 'INBOX', 'sinalizada')
+    expect(await caixa.findByLabelText('sinalizada')).toBeInTheDocument()
+
+    await u.click(caixa.getByRole('button', { name: /Maria/ }))
+    const msg = within(await screen.findByRole('article', { name: 'Mensagem' }))
+    await u.click(msg.getByRole('button', { name: 'Tirar sinal' }))
+    expect(d.marcarEmails).toHaveBeenLastCalledWith([9], 'INBOX', 'sem_sinal')
+    await u.click(msg.getByRole('button', { name: 'Imprimir' }))
+    expect(imprimir).toHaveBeenCalled()
+    imprimir.mockRestore()
+  })
 })
 

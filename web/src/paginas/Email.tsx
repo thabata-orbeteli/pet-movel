@@ -6,12 +6,13 @@ import EscreverEmail, { rascunhoVazio, type Rascunho } from '../componentes/Escr
 import ListaBusca from '../componentes/ListaBusca'
 import {
   apagarEmails, apagarPasta, baixarAnexo, carregarContatosApp, criarPasta, lerAssinatura, lerEmail, listarEmails,
-  listarContatosEmail, listarEnderecos, listarPastas, marcarNaoLida, moverEmails, renomearPasta, salvarAssinatura,
-  type ContatoEmail, type EmailLido, type Pasta, type ResumoEmail,
+  listarContatosEmail, listarEnderecos, listarPastas, marcarEmails, moverEmails, renomearPasta, salvarAssinatura,
+  type ContatoEmail, type EmailLido, type Filtro, type Marca, type Pasta, type ResumoEmail,
 } from '../dados/email'
 import {
   blocoAssinatura, paginaHtml, sugestoesDaAgenda, quandoEmail, rascunhoEncaminhar, rascunhoResposta, salvarArquivo, tamanhoArquivo,
 } from '../lib/caixaEmail'
+import { atualizarNaoLidas, useNaoLidas } from '../lib/naoLidas'
 
 const INBOX: Pasta = { nome: 'INBOX', rotulo: 'Caixa de entrada', especial: 'entrada', selecionavel: true }
 
@@ -23,7 +24,9 @@ export default function Email() {
   const [pastas, setPastas] = useState<Pasta[]>([INBOX])
   const [pasta, setPasta] = useState<Pasta>(INBOX)
   const [busca, setBusca] = useState('')
-  const [buscando, setBuscando] = useState('')       // termo que está valendo na lista
+  const [buscando, setBuscando] = useState('')
+  const [filtro, setFiltro] = useState<Filtro>('todas')
+  const naoLidas = useNaoLidas()       // termo que está valendo na lista
   const [lista, setLista] = useState<ResumoEmail[] | null>(null)
   const [mais, setMais] = useState(false)
   const [marcados, setMarcados] = useState<number[]>([])
@@ -56,10 +59,11 @@ export default function Email() {
   const carregarPastas = useCallback(async () => {
     try { setPastas((await listarPastas()).pastas.filter((p) => p.selecionavel)) } catch (e) { falhou(e) }
   }, [])
-  const carregar = useCallback(async (p: Pasta, termo: string) => {
+  const carregar = useCallback(async (p: Pasta, termo: string, f: Filtro = 'todas') => {
     setCarregando(true)
+    void atualizarNaoLidas()
     try {
-      const r = await listarEmails(p.nome, { busca: termo })
+      const r = await listarEmails(p.nome, { busca: termo, ...(f !== 'todas' ? { filtro: f } : {}) })
       setLista(r.mensagens)
       setMais(r.mais)
       setMarcados([])
@@ -87,10 +91,11 @@ export default function Email() {
     setChaveRascunho((k) => k + 1)
     setAviso(null)
   }
-  useEffect(() => { void carregar(pasta, buscando) }, [carregar, pasta, buscando])
+  useEffect(() => { void carregar(pasta, buscando, filtro) }, [carregar, pasta, buscando, filtro])
 
   function trocarPasta(p: Pasta) {
     setPasta(p)
+    setFiltro('todas')
     setNomePasta(null)
     setConfirmarApagarPasta(false)
     setBusca('')
@@ -105,7 +110,7 @@ export default function Email() {
     if (!lista?.length) return
     setCarregando(true)
     try {
-      const r = await listarEmails(pasta.nome, { antesDe: Math.min(...lista.map((m) => m.uid)), busca: buscando })
+      const r = await listarEmails(pasta.nome, { antesDe: Math.min(...lista.map((m) => m.uid)), busca: buscando, ...(filtro !== 'todas' ? { filtro } : {}) })
       setLista([...lista, ...r.mensagens])
       setMais(r.mais)
     } catch (e) {
@@ -311,6 +316,21 @@ export default function Email() {
     }, true)
   }
 
+  /** Lida/não lida e bandeirinha nas escolhidas (ou na aberta); a lista muda na hora. */
+  function marcar(marca: Marca, uids = alvo()) {
+    if (!uids.length) return
+    const muda: Partial<ResumoEmail> = marca === 'lida' ? { lido: true } : marca === 'nao_lida' ? { lido: false }
+      : { sinalizada: marca === 'sinalizada' }
+    const textos: Record<Marca, string> = { lida: 'lida', nao_lida: 'não lida', sinalizada: 'sinalizada', sem_sinal: 'sem sinal' }
+    void agir(uids, async () => {
+      await marcarEmails(uids, pasta.nome, marca)
+      setLista((l) => l?.map((x) => (uids.includes(x.uid) ? { ...x, ...muda } : x)) ?? l)
+      setMarcados([])
+      void atualizarNaoLidas()
+      return `${uids.length === 1 ? 'Marcada' : `${uids.length} marcadas`} como ${textos[marca]}.`
+    }, false)
+  }
+
   const opcoesMover = pastas.filter((p) => p.nome !== pasta.nome).map((p) => ({ valor: p.nome, rotulo: p.rotulo }))
   const acoes = (
     <div className="flex flex-wrap items-end gap-2">
@@ -321,6 +341,12 @@ export default function Email() {
       <Botao variante="secundario" disabled={ocupado} onClick={apagar}>
         {naLixeira ? (confirmarApagar ? 'Confirmar: apagar de vez' : 'Apagar de vez') : 'Apagar'}
       </Botao>
+      {marcados.length > 0 && (<>
+        <Botao variante="secundario" disabled={ocupado} onClick={() => marcar('lida')}>Marcar como lida</Botao>
+        <Botao variante="secundario" disabled={ocupado} onClick={() => marcar('nao_lida')}>Marcar como não lida</Botao>
+        <Botao variante="secundario" disabled={ocupado} onClick={() => marcar('sinalizada')}>Sinalizar</Botao>
+        <Botao variante="secundario" disabled={ocupado} onClick={() => marcar('sem_sinal')}>Tirar sinal</Botao>
+      </>)}
       {pastaSpam && pasta.especial !== 'lixeira' && pasta.especial !== 'enviados' && (
         <Botao variante="secundario" disabled={ocupado} onClick={spam}>{pasta.especial === 'spam' ? 'Não é spam' : 'É spam'}</Botao>
       )}
@@ -329,8 +355,8 @@ export default function Email() {
 
   return (
     <main className="p-4 flex flex-col gap-4 max-w-7xl w-full mx-auto">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="font-titulo font-bold text-3xl uppercase">E-mail</h1>
+      <div className="flex flex-wrap items-center justify-between gap-2 print:hidden">
+        <h1 className="font-titulo font-bold text-3xl uppercase print:hidden">E-mail</h1>
         <div className="flex gap-2">
           <Botao variante="secundario" disabled={carregando} onClick={() => { void carregar(pasta, buscando); void carregarPastas() }}>Atualizar</Botao>
           <Botao variante="secundario" onClick={() => setContatosAbertos(null)}>Contatos</Botao>
@@ -338,14 +364,14 @@ export default function Email() {
           <Botao onClick={() => { setAberta(null); escrever(rascunhoVazio(blocoAssinatura(assinatura))) }}>Escrever</Botao>
         </div>
       </div>
-      {erro && <p role="alert" className="text-erro font-bold">{erro}</p>}
-      {aviso && <p role="status" className="font-semibold">{aviso}</p>}
+      {erro && <p role="alert" className="text-erro font-bold print:hidden">{erro}</p>}
+      {aviso && <p role="status" className="font-semibold print:hidden">{aviso}</p>}
       {contatosAbertos !== false && (
-        <ContatosEmail key={contatosAbertos?.email ?? 'lista'} contatos={agenda} inicial={contatosAbertos}
-          aoMudar={async () => setAgenda(await listarContatosEmail())} aoFechar={() => setContatosAbertos(false)} />
+        <div className="print:hidden"><ContatosEmail key={contatosAbertos?.email ?? 'lista'} contatos={agenda} inicial={contatosAbertos}
+          aoMudar={async () => setAgenda(await listarContatosEmail())} aoFechar={() => setContatosAbertos(false)} /></div>
       )}
       {editandoAssinatura !== null && (
-        <form onSubmit={gravarAssinatura} aria-label="Assinatura" className="rounded-2xl border border-borda bg-white p-4 flex flex-col gap-2">
+        <form onSubmit={gravarAssinatura} aria-label="Assinatura" className="print:hidden rounded-2xl border border-borda bg-white p-4 flex flex-col gap-2">
           <label className="flex flex-col gap-1 font-semibold">
             Assinatura (vai no fim de todo e-mail escrito pelo app)
             <textarea className="campo min-h-24 font-texto" maxLength={1000} value={editandoAssinatura}
@@ -358,12 +384,15 @@ export default function Email() {
         </form>
       )}
 
-      <div className="grid lg:grid-cols-[13rem_minmax(0,2fr)_minmax(0,3fr)] gap-4 items-start">
-        <nav aria-label="Pastas" className="rounded-2xl border border-borda bg-white p-2 flex flex-col gap-1">
+      <div className="grid lg:grid-cols-[13rem_minmax(0,2fr)_minmax(0,3fr)] gap-4 items-start print:block">
+        <nav aria-label="Pastas" className="print:hidden rounded-2xl border border-borda bg-white p-2 flex flex-col gap-1">
           {pastas.map((p) => (
             <button key={p.nome} type="button" onClick={() => trocarPasta(p)} aria-current={p.nome === pasta.nome ? 'page' : undefined}
               className={`text-left rounded-xl px-3 min-h-11 ${p.nome === pasta.nome ? 'bg-amarelo font-bold' : ''}`}>
               {p.rotulo}
+              {(naoLidas[p.nome] ?? 0) > 0 && (
+                <span className="ml-2 rounded-full bg-escuro text-white text-sm px-2" aria-label={`${naoLidas[p.nome]} não lidas`}>{naoLidas[p.nome]}</span>
+              )}
             </button>
           ))}
           {novaPasta === null ? (
@@ -382,7 +411,7 @@ export default function Email() {
           )}
         </nav>
 
-        <section aria-label={pasta.rotulo} className="rounded-2xl border border-borda bg-white flex flex-col">
+        <section aria-label={pasta.rotulo} className="print:hidden rounded-2xl border border-borda bg-white flex flex-col">
           {pastaDoUsuario && (
             <div aria-label="Pasta" role="group" className="p-3 border-b border-borda flex flex-col gap-2">
               {nomePasta === null ? (
@@ -410,6 +439,20 @@ export default function Email() {
               value={busca} onChange={(e) => { setBusca(e.target.value); if (!e.target.value) setBuscando('') }} />
             <Botao type="submit" variante="secundario">Buscar</Botao>
           </form>
+          <div className="px-3 py-2 border-b border-borda flex flex-wrap items-center gap-2">
+            <label className="flex items-center gap-2 min-h-11 pr-2">
+              <input type="checkbox" className="size-5" aria-label="Selecionar todas"
+                checked={!!lista?.length && marcados.length === lista.length}
+                onChange={(e) => setMarcados(e.target.checked ? (lista ?? []).map((m) => m.uid) : [])} />
+              <span className="text-sm">Todas</span>
+            </label>
+            <div role="group" aria-label="Filtro" className="flex gap-1">
+              {([['todas', 'Todas'], ['nao_lidas', 'Não lidas'], ['sinalizadas', 'Sinalizadas']] as [Filtro, string][]).map(([v, r]) => (
+                <button key={v} type="button" aria-pressed={filtro === v} onClick={() => setFiltro(v)}
+                  className={`min-h-11 px-3 rounded-xl text-sm ${filtro === v ? 'bg-amarelo font-bold' : 'border border-borda'}`}>{r}</button>
+              ))}
+            </div>
+          </div>
           {marcados.length > 0 && (
             <div aria-label="Escolhidas" role="group" className="p-3 border-b border-borda flex flex-col gap-2 bg-aviso">
               <span className="text-sm font-semibold">{marcados.length} escolhida{marcados.length > 1 ? 's' : ''}</span>
@@ -417,7 +460,7 @@ export default function Email() {
             </div>
           )}
           {!lista && carregando && <p className="p-4 text-suave">Carregando…</p>}
-          {lista && lista.length === 0 && <p className="p-4 text-suave">{buscando ? 'Nada encontrado.' : 'Pasta vazia.'}</p>}
+          {lista && lista.length === 0 && <p className="p-4 text-suave">{buscando || filtro !== 'todas' ? 'Nada encontrado.' : 'Pasta vazia.'}</p>}
           <ul>
             {lista?.map((m) => (
               <li key={m.uid} className={`border-b border-borda last:border-0 flex items-stretch ${aberta?.uid === m.uid ? 'bg-amarelo/20' : ''}`}>
@@ -433,7 +476,7 @@ export default function Email() {
                     <span className="text-sm text-suave shrink-0">{abrindo === m.uid ? 'Abrindo…' : quandoEmail(m.data)}</span>
                   </span>
                   <span className={`truncate text-sm ${m.lido ? 'text-suave' : 'font-semibold'}`}>
-                    {m.anexo ? '📎 ' : ''}{m.assunto || '(sem assunto)'}
+                    {m.sinalizada ? <span aria-label="sinalizada">🚩 </span> : null}{m.anexo ? '📎 ' : ''}{m.assunto || '(sem assunto)'}
                   </span>
                 </button>
               </li>
@@ -461,7 +504,7 @@ export default function Email() {
                 {(aberta.cc?.length ?? 0) > 0 && <p className="text-sm text-suave">Cc {aberta.cc!.map((e) => e.nome || e.email).join(', ')}</p>}
               </div>
               {aberta.html && (
-                <div className="flex flex-wrap gap-2 text-sm">
+                <div className="flex flex-wrap gap-2 text-sm print:hidden">
                   <button type="button" className="underline min-h-11" onClick={() => setFormatado(!formatado)}>
                     {formatado ? 'Ver só o texto' : 'Ver formatado'}
                   </button>
@@ -485,24 +528,21 @@ export default function Email() {
                   ))}
                 </div>
               )}
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap gap-2 print:hidden">
                 <Botao onClick={() => void responder(false)}>Responder</Botao>
                 {((aberta.para_lista?.length ?? 0) + (aberta.cc?.length ?? 0)) > 1 && (
                   <Botao variante="secundario" onClick={() => void responder(true)}>Responder a todos</Botao>
                 )}
                 <Botao variante="secundario" disabled={ocupado} onClick={() => void encaminhar()}>Encaminhar</Botao>
-                <Botao variante="secundario" disabled={ocupado} onClick={() => {
-                  const uid = aberta.uid
-                  void agir([uid], async () => {
-                    await marcarNaoLida(uid, pasta.nome)
-                    setLista((l) => l?.map((x) => (x.uid === uid ? { ...x, lido: false } : x)) ?? l)
-                    return 'Marcada como não lida.'
-                  }, false)
-                }}>
-                  Marcar como não lida
-                </Botao>
+                <Botao variante="secundario" disabled={ocupado} onClick={() => marcar('nao_lida', [aberta.uid])}>Marcar como não lida</Botao>
+                {lista?.find((x) => x.uid === aberta.uid)?.sinalizada ? (
+                  <Botao variante="secundario" disabled={ocupado} onClick={() => marcar('sem_sinal', [aberta.uid])}>Tirar sinal</Botao>
+                ) : (
+                  <Botao variante="secundario" disabled={ocupado} onClick={() => marcar('sinalizada', [aberta.uid])}>Sinalizar</Botao>
+                )}
+                <Botao variante="secundario" onClick={() => window.print()}>Imprimir</Botao>
               </div>
-              {marcados.length === 0 && acoes}
+              {marcados.length === 0 && <div className="print:hidden">{acoes}</div>}
             </article>
           )}
 

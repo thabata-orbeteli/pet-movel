@@ -2,13 +2,13 @@
 // - testar: faz login no SMTP e no IMAP e devolve ok (para conferir a senha depois de cadastrada)
 // - enviar: manda um e-mail de texto pelo SMTP (465, TLS) e guarda uma cópia na pasta Enviados pelo IMAP (993)
 // - pastas / criar_pasta; listar (por pasta, com busca; sem marcar como lidas); ler (texto; marca lida); anexo (base64)
-// - mover, apagar (vai para a Lixeira; na Lixeira apaga de vez), nao_lida
+// - mover, apagar (vai para a Lixeira; na Lixeira apaga de vez), marcar (lida/não lida/sinalizada), contagens (não lidas)
 // Segredos (Supabase → Edge Functions → Secrets): EMAIL_USUARIO, EMAIL_SENHA; opcionais EMAIL_HOST
 // (padrão email-ssl.com.br) e EMAIL_NOME (nome do remetente; padrão: nome da empresa no cadastro).
 // A senha nunca vai para o navegador nem para o repositório.
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import {
-  apagarEmails, apagarPasta, apagarRascunho, baixarAnexo, coletarEnderecos, criarPasta, guardarRascunho, renomearPasta, guardarEnviado, Imap, lerEmail, listarCaixa, listarPastas, marcarNaoLida, moverEmails, smtp,
+  apagarEmails, apagarPasta, apagarRascunho, baixarAnexo, coletarEnderecos, criarPasta, guardarRascunho, renomearPasta, guardarEnviado, Imap, lerEmail, contarNaoLidas, listarCaixa, listarPastas, marcarEmails, moverEmails, smtp,
 } from '../_shared/correio.ts'
 import { erroAmigavel, montarMensagem, validarPedidoEmail } from '../_shared/email.ts'
 
@@ -83,7 +83,7 @@ Deno.serve(async (req) => {
       case 'criar_pasta': return resposta({ ok: true, nome: await criarPasta(host, usuario, senha, p.nome) })
       case 'renomear_pasta': return resposta({ ok: true, nome: await renomearPasta(host, usuario, senha, p.pasta, p.nome) })
       case 'apagar_pasta': return resposta({ ok: true, ...(await apagarPasta(host, usuario, senha, p.pasta)) })
-      case 'listar': return resposta(await listarCaixa(host, usuario, senha, p.pasta, p.busca, p.antes_de))
+      case 'listar': return resposta(await listarCaixa(host, usuario, senha, p.pasta, p.busca, p.antes_de, p.filtro))
       case 'ler': {
         const msg = await lerEmail(host, usuario, senha, p.pasta, p.uid)
         return msg ? resposta(msg) : resposta({ erro: 'Essa mensagem não está mais nesta pasta.' }, 404)
@@ -94,7 +94,8 @@ Deno.serve(async (req) => {
       }
       case 'mover': await moverEmails(host, usuario, senha, p.pasta, p.uids, p.destino); return resposta({ ok: true })
       case 'apagar': return resposta({ ok: true, ...(await apagarEmails(host, usuario, senha, p.pasta, p.uids)) })
-      case 'nao_lida': await marcarNaoLida(host, usuario, senha, p.pasta, p.uid); return resposta({ ok: true })
+      case 'marcar': await marcarEmails(host, usuario, senha, p.pasta, p.uids, p.marca); return resposta({ ok: true })
+      case 'contagens': return resposta(await contarNaoLidas(host, usuario, senha))
     }
   } catch (e) {
     console.error('email', p.acao, e instanceof Error ? e.message.replace(senha, '***') : e)

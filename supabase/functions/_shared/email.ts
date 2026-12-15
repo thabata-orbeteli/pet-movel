@@ -32,6 +32,9 @@ export function listaEnderecos(v: unknown): { ok: string[] } | { invalido: strin
   return { ok }
 }
 
+/** Filtro da lista: todas, só não lidas ou só sinalizadas (bandeirinha). */
+export type Filtro = 'todas' | 'nao_lidas' | 'sinalizadas'
+
 export type PedidoEmail =
   | { acao: 'testar' }
   | ({ acao: 'enviar' } & Composicao)
@@ -41,12 +44,13 @@ export type PedidoEmail =
   | { acao: 'criar_pasta'; nome: string }
   | { acao: 'renomear_pasta'; pasta: string; nome: string }
   | { acao: 'apagar_pasta'; pasta: string }
-  | { acao: 'listar'; pasta: string; busca?: string | null; antes_de?: number | null }
+  | { acao: 'listar'; pasta: string; busca?: string | null; antes_de?: number | null; filtro?: Filtro }
   | { acao: 'ler'; pasta: string; uid: number }
   | { acao: 'anexo'; pasta: string; uid: number; indice: number }
   | { acao: 'mover'; pasta: string; uids: number[]; destino: string }
   | { acao: 'apagar'; pasta: string; uids: number[] }
-  | { acao: 'nao_lida'; pasta: string; uid: number }
+  | { acao: 'marcar'; pasta: string; uids: number[]; marca: 'lida' | 'nao_lida' | 'sinalizada' | 'sem_sinal' }
+  | { acao: 'contagens' }
 
 /** Nome de pasta como o servidor devolveu no LIST: texto curto, sem quebra de linha nem caracteres de controle. */
 // deno-lint-ignore no-control-regex
@@ -57,7 +61,7 @@ export function validarPedidoEmail(corpo: unknown): { pedido: PedidoEmail } | { 
   const texto = (v: unknown) => (typeof v === 'string' ? v.trim() : '')
   const inteiro = (v: unknown) => (typeof v === 'number' && Number.isInteger(v) && v > 0 ? v : null)
   const pasta = c.pasta === undefined || c.pasta === null ? 'INBOX' : c.pasta
-  const precisaPasta = ['listar', 'ler', 'anexo', 'mover', 'apagar', 'nao_lida', 'renomear_pasta', 'apagar_pasta'].includes(String(c.acao))
+  const precisaPasta = ['listar', 'ler', 'anexo', 'mover', 'apagar', 'marcar', 'renomear_pasta', 'apagar_pasta'].includes(String(c.acao))
   if (precisaPasta && !pastaOk(pasta)) return { erro: 'Pasta inválida.' }
   const uids = Array.isArray(c.uids) && c.uids.length > 0 && c.uids.length <= 200 && c.uids.every((u) => inteiro(u))
     ? (c.uids as number[]) : null
@@ -81,13 +85,13 @@ export function validarPedidoEmail(corpo: unknown): { pedido: PedidoEmail } | { 
       return { pedido: { acao: 'apagar_pasta', pasta: pasta as string } }
     case 'listar': {
       const busca = texto(c.busca).replace(/[\r\n]+/g, ' ').slice(0, 100) || null
-      return { pedido: { acao: 'listar', pasta: pasta as string, busca, antes_de: inteiro(c.antes_de) } }
+      const filtro: Filtro = c.filtro === 'nao_lidas' || c.filtro === 'sinalizadas' ? c.filtro : 'todas'
+      return { pedido: { acao: 'listar', pasta: pasta as string, busca, antes_de: inteiro(c.antes_de), filtro } }
     }
-    case 'ler':
-    case 'nao_lida': {
+    case 'ler': {
       const uid = inteiro(c.uid)
       if (!uid) return { erro: 'Mensagem inválida.' }
-      return { pedido: { acao: c.acao, pasta: pasta as string, uid } }
+      return { pedido: { acao: 'ler', pasta: pasta as string, uid } }
     }
     case 'anexo': {
       const uid = inteiro(c.uid)
@@ -99,6 +103,12 @@ export function validarPedidoEmail(corpo: unknown): { pedido: PedidoEmail } | { 
       if (!uids) return { erro: 'Escolha as mensagens.' }
       if (!pastaOk(c.destino) || c.destino === pasta) return { erro: 'Escolha a pasta de destino.' }
       return { pedido: { acao: 'mover', pasta: pasta as string, uids, destino: c.destino } }
+    case 'marcar':
+      if (!uids) return { erro: 'Escolha as mensagens.' }
+      if (!['lida', 'nao_lida', 'sinalizada', 'sem_sinal'].includes(String(c.marca))) return { erro: 'Marca inválida.' }
+      return { pedido: { acao: 'marcar', pasta: pasta as string, uids, marca: c.marca as 'lida' } }
+    case 'contagens':
+      return { pedido: { acao: 'contagens' } }
     case 'apagar':
       if (!uids) return { erro: 'Escolha as mensagens.' }
       return { pedido: { acao: 'apagar', pasta: pasta as string, uids } }

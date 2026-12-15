@@ -133,6 +133,7 @@ export async function guardarEnviado(host: string, usuario: string, senha: strin
 export type ResumoEmail = {
   uid: number; de: { nome: string; email: string }; assunto: string; data: string | null; lido: boolean; tamanho: number
   anexo: boolean
+  sinalizada: boolean
 }
 
 const POR_PAGINA = 30
@@ -166,11 +167,13 @@ async function buscar(imap: Imap, faixa: string, busca: string | null | undefine
 }
 
 /** Mensagens de uma pasta (mais novas primeiro), sem marcar como lidas. `antesDe`: uid para paginar; `busca`: texto. */
-export const listarCaixa = (host: string, usuario: string, senha: string, pasta: string, busca?: string | null, antesDe?: number | null) =>
+export const listarCaixa = (host: string, usuario: string, senha: string, pasta: string, busca?: string | null, antesDe?: number | null,
+  filtro: 'todas' | 'nao_lidas' | 'sinalizadas' = 'todas') =>
   comImap(host, usuario, senha, async (imap) => {
     const sel = await imap.comando(`EXAMINE ${aspasImap(pasta)}`)
     const total = Number(/\* (\d+) EXISTS/.exec(sel)?.[1] ?? 0)
-    const uids = total === 0 ? [] : await buscar(imap, antesDe ? `UID 1:${antesDe - 1}` : 'ALL', busca)
+    const criterio = filtro === 'nao_lidas' ? ' UNSEEN' : filtro === 'sinalizadas' ? ' FLAGGED' : ''
+    const uids = total === 0 ? [] : await buscar(imap, `${antesDe ? `UID 1:${antesDe - 1}` : 'ALL'}${criterio}`, busca)
     const pagina = uids.slice(0, POR_PAGINA)
     if (pagina.length === 0) return { mensagens: [] as ResumoEmail[], total, mais: false }
     const r = await imap.comando(`UID FETCH ${pagina.join(',')} (UID FLAGS RFC822.SIZE BODY.PEEK[HEADER.FIELDS (FROM SUBJECT DATE CONTENT-TYPE)])`)
@@ -184,6 +187,7 @@ export const listarCaixa = (host: string, usuario: string, senha: string, pasta:
         data: data && !isNaN(data.getTime()) ? data.toISOString() : null,
         lido: flags.some((f) => typeof f === 'string' && f.toLowerCase() === '\\seen'), tamanho: Number(it['RFC822.SIZE'] ?? 0),
         anexo: /multipart\/mixed/i.test(cab['content-type'] ?? ''),
+        sinalizada: flags.some((f) => typeof f === 'string' && f.toLowerCase() === '\\flagged'),
       }
     }).sort((a, b) => b.uid - a.uid)
     return { mensagens, total, mais: uids.length > POR_PAGINA }
@@ -211,10 +215,31 @@ export const baixarAnexo = (host: string, usuario: string, senha: string, pasta:
     return corpo === null ? null : extrairAnexo(corpo, indice)
   })
 
-export const marcarNaoLida = (host: string, usuario: string, senha: string, pasta: string, uid: number) =>
+const FLAGS: Record<'lida' | 'nao_lida' | 'sinalizada' | 'sem_sinal', string> = {
+  lida: '+FLAGS.SILENT (\\Seen)', nao_lida: '-FLAGS.SILENT (\\Seen)',
+  sinalizada: '+FLAGS.SILENT (\\Flagged)', sem_sinal: '-FLAGS.SILENT (\\Flagged)',
+}
+
+/** Marca como lida/não lida ou põe/tira a bandeirinha (\Flagged, a mesma do Outlook e do webmail). */
+export const marcarEmails = (host: string, usuario: string, senha: string, pasta: string, uids: number[],
+  marca: keyof typeof FLAGS) =>
   comImap(host, usuario, senha, async (imap) => {
     await imap.comando(`SELECT ${aspasImap(pasta)}`)
-    await imap.comando(`UID STORE ${uid} -FLAGS.SILENT (\\Seen)`)
+    await imap.comando(`UID STORE ${uids.join(',')} ${FLAGS[marca]}`)
+  })
+
+/** Não lidas de cada pasta (STATUS UNSEEN), para os números ao lado das pastas e no menu. */
+export const contarNaoLidas = (host: string, usuario: string, senha: string) =>
+  comImap(host, usuario, senha, async (imap) => {
+    const { pastas } = lerPastas(await imap.comando('LIST "" "*"'))
+    const naoLidas: Record<string, number> = {}
+    for (const p of pastas.filter((x) => x.selecionavel && x.especial !== 'lixeira' && x.especial !== 'enviados')) {
+      try {
+        const r = await imap.comando(`STATUS ${aspasImap(p.nome)} (UNSEEN)`)
+        naoLidas[p.nome] = Number(/UNSEEN (\d+)/i.exec(r)?.[1] ?? 0)
+      } catch { /* pasta sem STATUS: fica sem número */ }
+    }
+    return { nao_lidas: naoLidas }
   })
 
 /** Move com MOVE (RFC 6851) quando o servidor tem; senão copia, marca como apagada e limpa só essas (UIDPLUS). */
