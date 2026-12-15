@@ -501,7 +501,7 @@ Referência visual em `docs/telas/`.
 ## Depois do sistema atual
 
 - **Próxima fase:** emissão automática da nota fiscal por cliente e da nota sem tomador (o cadastro e o cálculo já existem, U35); lembretes automáticos pela API do WhatsApp; cobrança de falta e cancelamento; Pix com confirmação automática; pacote mensal para o contador; portal do cliente; aniversariantes.
-- **Futuro:** sugestão de encaixe por proximidade (CEP) e otimização de rota; duração estimada por serviço e porte; agendamento pelo cliente; produto para outros pet móveis; anexar o PDF da NF na conta a pagar ou despesa (Thábata 15/12: depois).
+- **Futuro:** sugestão de encaixe por proximidade (CEP) e otimização de rota; duração estimada por serviço e porte; agendamento pelo cliente; produto para outros pet móveis. Anexar o PDF da NF: descartado (Thábata 15/12).
 
 ## Riscos
 
