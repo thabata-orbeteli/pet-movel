@@ -11,7 +11,7 @@ import {
   type ContatoEmail, type EmailLido, type Filtro, type Marca, type Pasta, type RespostaPronta, type ResumoEmail,
 } from '../dados/email'
 import {
-  blocoAssinatura, paginaHtml, sugestoesDaAgenda, quandoEmail, rascunhoEncaminhar, rascunhoResposta, salvarArquivo, tamanhoArquivo,
+  blocoAssinatura, paginaHtml, sugestoesDaAgenda, quandoEmail, rascunhoEncaminhar, rascunhoResposta, salvarArquivo, seloAnexo, tamanhoArquivo,
 } from '../lib/caixaEmail'
 import { atualizarNaoLidas, useNaoLidas } from '../lib/naoLidas'
 
@@ -48,6 +48,7 @@ export default function Email() {
   const [assinatura, setAssinatura] = useState<string | null>(null)
   const [respostas, setRespostas] = useState<RespostaPronta[]>([])
   const [respostasAbertas, setRespostasAbertas] = useState(false)
+  const [baixandoTodos, setBaixandoTodos] = useState(false)
   const [editandoAssinatura, setEditandoAssinatura] = useState<string | null>(null)
   const [formatado, setFormatado] = useState(true)
   const [imagens, setImagens] = useState(false)
@@ -268,6 +269,22 @@ export default function Email() {
       salvarArquivo(a.nome, a.tipo, a.base64)
     } catch (e) {
       falhou(e)
+    }
+  }
+
+  async function baixarTodos() {
+    if (!aberta) return
+    setBaixandoTodos(true)
+    try {
+      // um por vez: o navegador pode pedir para permitir vários downloads
+      for (const a of aberta.anexos) {
+        const arq = await baixarAnexo(aberta.uid, a.indice, pasta.nome)
+        salvarArquivo(arq.nome, arq.tipo, arq.base64)
+      }
+    } catch (e) {
+      falhou(e)
+    } finally {
+      setBaixandoTodos(false)
     }
   }
 
@@ -497,6 +514,20 @@ export default function Email() {
         <div className="flex flex-col gap-4">
           {aberta && !rascunho && (
             <article aria-label="Mensagem" className="rounded-2xl border border-borda bg-white p-4 flex flex-col gap-3">
+              <div role="toolbar" aria-label="Ações da mensagem" className="flex flex-wrap gap-2 border-b border-borda pb-3 print:hidden">
+                <Botao className="text-sm px-3" onClick={() => void responder(false)}>Responder</Botao>
+                {((aberta.para_lista?.length ?? 0) + (aberta.cc?.length ?? 0)) > 1 && (
+                  <Botao variante="secundario" className="text-sm px-3" onClick={() => void responder(true)}>Responder a todos</Botao>
+                )}
+                <Botao variante="secundario" className="text-sm px-3" disabled={ocupado} onClick={() => void encaminhar()}>Encaminhar</Botao>
+                <Botao variante="secundario" className="text-sm px-3" disabled={ocupado} onClick={() => marcar('nao_lida', [aberta.uid])}>Marcar como não lida</Botao>
+                {lista?.find((x) => x.uid === aberta.uid)?.sinalizada ? (
+                  <Botao variante="secundario" className="text-sm px-3" disabled={ocupado} onClick={() => marcar('sem_sinal', [aberta.uid])}>Tirar sinal</Botao>
+                ) : (
+                  <Botao variante="secundario" className="text-sm px-3" disabled={ocupado} onClick={() => marcar('sinalizada', [aberta.uid])}>Sinalizar</Botao>
+                )}
+                <Botao variante="secundario" className="text-sm px-3" onClick={() => window.print()}>Imprimir</Botao>
+              </div>
               <div>
                 <h2 className="text-xl font-bold">{aberta.assunto || '(sem assunto)'}</h2>
                 <p className="text-sm text-suave">
@@ -512,6 +543,39 @@ export default function Email() {
                 )}
                 {(aberta.cc?.length ?? 0) > 0 && <p className="text-sm text-suave">Cc {aberta.cc!.map((e) => e.nome || e.email).join(', ')}</p>}
               </div>
+              {aberta.anexos.length > 0 && (
+                <section aria-label="Anexos" className="rounded-xl bg-fundo p-2 flex flex-col gap-2 print:hidden">
+                  <div className="flex items-center justify-between gap-2 px-1">
+                    <span className="text-sm font-semibold">
+                      📎 {aberta.anexos.length} {aberta.anexos.length === 1 ? 'anexo' : 'anexos'} · {tamanhoArquivo(aberta.anexos.reduce((t, a) => t + a.tamanho, 0))}
+                    </span>
+                    {aberta.anexos.length > 1 && (
+                      <button type="button" className="text-sm underline min-h-11 px-1" disabled={baixandoTodos} onClick={() => void baixarTodos()}>
+                        {baixandoTodos ? 'Baixando…' : 'Baixar todos'}
+                      </button>
+                    )}
+                  </div>
+                  <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                    {aberta.anexos.map((a) => {
+                      const selo = seloAnexo(a.nome, a.tipo)
+                      return (
+                        <li key={a.indice}>
+                          <button type="button" aria-label={`Baixar ${a.nome} (${tamanhoArquivo(a.tamanho)})`} title={`Baixar ${a.nome}`}
+                            onClick={() => void baixar(a.indice)}
+                            className="w-full min-h-11 flex items-center gap-2 rounded-lg border border-borda bg-white px-2 py-1.5 text-left hover:border-escuro">
+                            <span aria-hidden className={`${selo.cor} text-white text-[10px] font-bold rounded px-1.5 py-1 shrink-0 w-10 text-center`}>{selo.texto}</span>
+                            <span className="min-w-0 flex-1">
+                              <span className="block truncate text-sm font-semibold">{a.nome}</span>
+                              <span className="block text-xs text-suave">{tamanhoArquivo(a.tamanho)}</span>
+                            </span>
+                            <span aria-hidden className="text-suave shrink-0">⬇</span>
+                          </button>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                </section>
+              )}
               {aberta.html && (
                 <div className="flex flex-wrap gap-2 text-sm print:hidden">
                   <button type="button" className="underline min-h-11" onClick={() => setFormatado(!formatado)}>
@@ -528,29 +592,6 @@ export default function Email() {
               ) : (
                 <div className="whitespace-pre-wrap break-words font-texto">{aberta.texto || '(mensagem sem texto)'}</div>
               )}
-              {aberta.anexos.length > 0 && (
-                <div aria-label="Anexos" role="group" className="flex flex-wrap gap-2">
-                  {aberta.anexos.map((a) => (
-                    <Botao key={a.indice} variante="secundario" onClick={() => void baixar(a.indice)}>
-                      Baixar {a.nome} ({tamanhoArquivo(a.tamanho)})
-                    </Botao>
-                  ))}
-                </div>
-              )}
-              <div className="flex flex-wrap gap-2 print:hidden">
-                <Botao onClick={() => void responder(false)}>Responder</Botao>
-                {((aberta.para_lista?.length ?? 0) + (aberta.cc?.length ?? 0)) > 1 && (
-                  <Botao variante="secundario" onClick={() => void responder(true)}>Responder a todos</Botao>
-                )}
-                <Botao variante="secundario" disabled={ocupado} onClick={() => void encaminhar()}>Encaminhar</Botao>
-                <Botao variante="secundario" disabled={ocupado} onClick={() => marcar('nao_lida', [aberta.uid])}>Marcar como não lida</Botao>
-                {lista?.find((x) => x.uid === aberta.uid)?.sinalizada ? (
-                  <Botao variante="secundario" disabled={ocupado} onClick={() => marcar('sem_sinal', [aberta.uid])}>Tirar sinal</Botao>
-                ) : (
-                  <Botao variante="secundario" disabled={ocupado} onClick={() => marcar('sinalizada', [aberta.uid])}>Sinalizar</Botao>
-                )}
-                <Botao variante="secundario" onClick={() => window.print()}>Imprimir</Botao>
-              </div>
               {marcados.length === 0 && <div className="print:hidden">{acoes}</div>}
             </article>
           )}

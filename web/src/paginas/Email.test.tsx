@@ -52,7 +52,8 @@ describe('E-mail da empresa no app', () => {
     const msg = within(await screen.findByRole('article', { name: 'Mensagem' }))
     expect(d.lerEmail).toHaveBeenCalledWith(9, 'INBOX')
     expect(msg.getByText('Tem horário sábado?')).toBeInTheDocument()
-    expect(msg.getByRole('button', { name: 'Baixar foto.jpg (2 KB)' })).toBeInTheDocument()
+    expect(within(msg.getByRole('region', { name: 'Anexos' })).getByRole('button', { name: 'Baixar foto.jpg (2 KB)' })).toBeInTheDocument()
+    expect(msg.getByRole('toolbar', { name: 'Ações da mensagem' })).toBeInTheDocument()
 
     await u.click(msg.getByRole('button', { name: 'Responder' }))
     const form = within(screen.getByRole('region', { name: 'Escrever e-mail' }))

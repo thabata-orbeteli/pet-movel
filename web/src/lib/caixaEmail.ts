@@ -119,3 +119,15 @@ export function sugestoesDaAgenda(contatos: ContatoEmail[]): Sugestao[] {
     ...contatos.map((c) => ({ nome: c.nome, email: c.email, origem: c.grupo ?? 'contato' })),
   ]
 }
+
+/** Selo do anexo (PDF, XML, imagem…) pela extensão ou pelo tipo, com a cor do selo. */
+export function seloAnexo(nome: string, tipo: string): { texto: string; cor: string } {
+  const ext = /\.([a-z0-9]{1,5})$/i.exec(nome)?.[1]?.toLowerCase() ?? ''
+  if (ext === 'pdf' || tipo === 'application/pdf') return { texto: 'PDF', cor: 'bg-red-600' }
+  if (ext === 'xml' || /xml/.test(tipo)) return { texto: 'XML', cor: 'bg-orange-600' }
+  if (/^(jpe?g|png|gif|webp|heic|bmp)$/.test(ext) || tipo.startsWith('image/')) return { texto: 'IMG', cor: 'bg-violet-600' }
+  if (/^(docx?|odt|rtf)$/.test(ext)) return { texto: 'DOC', cor: 'bg-blue-600' }
+  if (/^(xlsx?|ods|csv)$/.test(ext)) return { texto: ext === 'csv' ? 'CSV' : 'XLS', cor: 'bg-green-700' }
+  if (/^(zip|rar|7z)$/.test(ext)) return { texto: 'ZIP', cor: 'bg-gray-600' }
+  return { texto: ext ? ext.slice(0, 4).toUpperCase() : 'ARQ', cor: 'bg-gray-500' }
+}
