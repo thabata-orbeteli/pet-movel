@@ -138,7 +138,7 @@ function Card({ a, posicao, total, mesmaParada, alerta, vans, acoes, valores }: 
           {!cancelado && <span className="font-titulo font-bold mr-1">{posicao}.</span>}
           {/* U72 (Thábata 15/12): o nome abre o cadastro do cliente; "Voltar para a Agenda" volta para este dia */}
           <Link to={`/admin/clientes/${a.cliente.id}?voltar=${encodeURIComponent(`/admin?dia=${a.data}`)}`}
-            className="underline decoration-borda underline-offset-2 hover:decoration-escuro" title="Abrir o cadastro do cliente">
+            className="underline decoration-amarelo decoration-2 underline-offset-4 hover:decoration-escuro" title="Abrir o cadastro do cliente">
             {nome}
           </Link>
         </p>
