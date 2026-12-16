@@ -128,3 +128,22 @@ export async function listarHistoricoParcelas(): Promise<LinhaHistorico[]> {
 export async function importarHistoricoParcelas(linhas: LinhaHistorico[]): Promise<number> {
   return ok<number>(await banco().rpc('importar_historico_parcelas', { p_linhas: linhas }))
 }
+
+/** Fatura do cartão pela metade (Thábata 16/12): guardada para continuar depois, por ela ou pelo Carlos. */
+export type RascunhoFatura = {
+  id: string; cartao_id: string; mes: string; vencimento: string | null
+  estado: Record<string, unknown>; linhas: number; faltam: number; updated_at: string
+}
+export async function listarRascunhosFatura(): Promise<RascunhoFatura[]> {
+  return ok<RascunhoFatura[]>(await banco().from('fatura_cartao_rascunho')
+    .select('id, cartao_id, mes, vencimento, estado, linhas, faltam, updated_at').order('mes', { ascending: false }))
+}
+export async function guardarRascunhoFatura(r: Omit<RascunhoFatura, 'id' | 'updated_at'>) {
+  const achado = ok<{ id: string }[]>(await banco().from('fatura_cartao_rascunho').select('id')
+    .eq('cartao_id', r.cartao_id).eq('mes', r.mes))
+  if (achado.length) ok(await banco().from('fatura_cartao_rascunho').update(r).eq('id', achado[0].id))
+  else ok(await banco().from('fatura_cartao_rascunho').insert(r))
+}
+export async function apagarRascunhoFatura(cartaoId: string, mes: string) {
+  ok(await banco().from('fatura_cartao_rascunho').delete().eq('cartao_id', cartaoId).eq('mes', mes))
+}

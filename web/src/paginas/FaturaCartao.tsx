@@ -12,7 +12,7 @@ import { criarCategoriaGasto, listarCategoriasGasto, listarVans } from '../dados
 import { listarFornecedores } from '../dados/contasPagar'
 import { textoSemNf } from '../lib/contasPagar'
 import {
-  apagarFaturaCartao, comprasDaFatura, historicoDespesas, importarFaturaCartao, importarHistoricoParcelas, listarCartoes,
+  apagarFaturaCartao, apagarRascunhoFatura, comprasDaFatura, guardarRascunhoFatura, listarRascunhosFatura, historicoDespesas, importarFaturaCartao, importarHistoricoParcelas, listarCartoes,
   listarFaturasCartao, listarHistoricoParcelas, parcelasAnteriores, type LinhaEnvio,
 } from '../dados/faturaCartao'
 import { acharCategoria, separarGrupo, SEPARADOR } from '../lib/categorias'
@@ -29,12 +29,12 @@ const NOVO = 'novo:'
 const ddmm = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`
 
 async function carregar() {
-  const [fornecedores, categorias, vans, historico, faturas, cartoes, parcelas, antigas] = await Promise.all([
+  const [fornecedores, categorias, vans, historico, faturas, cartoes, parcelas, antigas, rascunhos] = await Promise.all([
     listarFornecedores(), listarCategoriasGasto(), listarVans(), historicoDespesas(), listarFaturasCartao(), listarCartoes(),
-    parcelasAnteriores(), listarHistoricoParcelas(),
+    parcelasAnteriores(), listarHistoricoParcelas(), listarRascunhosFatura(),
   ])
   return {
-    fornecedores, historico, faturas, cartoes, parcelas, antigas: antigas ?? [],
+    fornecedores, historico, faturas, cartoes, parcelas, antigas: antigas ?? [], rascunhos: rascunhos ?? [],
     // nas listas, "Grupo › Nome" (D-162)
     categorias: categorias.filter((c) => c.ativa && c.uso !== 'van' && c.codigo !== 'das').map((c) => ({ ...c, nome: c.rotulo })),
     todasCategorias: categorias.map((c) => ({ ...c, nome: c.rotulo })),
@@ -60,6 +60,9 @@ type Linha = {
   daParcela: boolean
 }
 
+/** Linha que ainda falta completar: sem categoria, sem van (ou valor por van errado) ou divisão por fornecedor errada. */
+const faltaNaLinha = (l: Linha) => !l.categoria || !!problemaVan(l, l.valor) || !!problemaPartes(l.partes, l.valor, l.van)
+
 const arquivoContador = (mes: string) => `Fatura_cartao_${mes.slice(5, 7)}-${mes.slice(0, 4)}.xlsx`
 
 export default function FaturaCartao() {
@@ -82,6 +85,7 @@ export default function FaturaCartao() {
   const [msgHistorico, setMsgHistorico] = useState<string | null>(null)
   // categoria criada na conferência ("Grupo › Nome") entra na lista na hora (D-162)
   const [catsCriadas, setCatsCriadas] = useState<Opcao[]>([])
+  const [msgRascunho, setMsgRascunho] = useState<string | null>(null)
   async function criarCategoria(texto: string, i: number) {
     const { grupo, nome } = separarGrupo(texto)
     if (!nome) return
@@ -128,6 +132,34 @@ export default function FaturaCartao() {
     { valor: VAN_POR_VALOR, rotulo: 'Valor por van' },
   ]
   const semVan: EscolhaVan = { van: null, porVan: {} }
+  // categoria que divide entre todas as vans (laços, tarifas do banco…): sem van escolhida, já vem "Todas" (Thábata 16/12)
+  const dividirTodas = new Set(d.categorias.filter((c) => c.dividir_todas).map((c) => c.id))
+  const comVanPadrao = (l: Linha): Linha => (!l.van && !l.partes && l.categoria && dividirTodas.has(l.categoria)
+    ? { ...l, van: VAN_TODAS, porVan: {} } : l)
+
+  /** Guarda a conferência pela metade para continuar depois (ela ou o Carlos). */
+  async function guardar() {
+    if (!linhas) return
+    setAviso(null); setMsgRascunho(null)
+    if (!cartaoId) { setAviso('Escolha o cartão'); return }
+    const faltam = linhas.filter(faltaNaLinha).length
+    try {
+      await guardarRascunhoFatura({ cartao_id: cartaoId, mes: mesIso, vencimento: vencimento || null, linhas: linhas.length, faltam,
+        estado: { linhas, cnpjs, cnpjForn } })
+      setMsgRascunho(faltam ? `Guardado. Ainda faltam ${faltam} de ${linhas.length} linhas.` : 'Guardado. Todas as linhas estão completas: já dá para salvar a fatura.')
+      recarregar()
+    } catch (e) {
+      setAviso((e as Error).message)
+    }
+  }
+
+  function continuar(r: (typeof d.rascunhos)[number]) {
+    const e = r.estado as { linhas?: Linha[]; cnpjs?: Record<string, string>; cnpjForn?: Record<string, string> }
+    setAviso(null); setSalva(null); setMsgRascunho(null); setConfirmar(false)
+    setCartao(r.cartao_id); setMes(r.mes.slice(0, 7)); setVencimento(r.vencimento)
+    setLinhas((e.linhas ?? []).map(comVanPadrao)); setCnpjs(e.cnpjs ?? {}); setCnpjForn(e.cnpjForn ?? {})
+    setJaExiste(d.faturas.some((f) => f.mes === r.mes && f.cartao_id === r.cartao_id))
+  }
 
   async function ler(arquivo: File | undefined) {
     setAviso(null); setSalva(null); setLinhas(null); setConfirmar(false)
@@ -139,7 +171,7 @@ export default function FaturaCartao() {
       const vanOk = new Set(d.vans.map((v) => v.id))
       const novosCnpj: Record<string, string> = {}
       const porForn: Record<string, string> = {}
-      setLinhas(compras.map((c) => {
+      setLinhas(compras.map((c): Linha => {
         const s = sugerir(c.descricao, d.historico, d.fornecedores, d.categorias)
         // 1º o que veio preenchido na planilha
         if (c.fornecedor || c.nf || c.categoria || c.van) {
@@ -202,7 +234,7 @@ export default function FaturaCartao() {
           }
         }
         return { data: c.data, descricao: c.descricao, valor: c.valor, cd: c.cd, fornecedor: s.fornecedor_id, categoria: s.categoria_id, nf: '', ...semVan, daParcela: false }
-      }))
+      }).map(comVanPadrao))
       setCnpjs(novosCnpj)
       setCnpjForn(porForn)
       setJaExiste(d.faturas.some((f) => f.mes === mesIso && f.cartao_id === cartaoId))
@@ -277,6 +309,8 @@ export default function FaturaCartao() {
     setSalvando(true)
     try {
       await importarFaturaCartao(mesIso, vencimento, envio, jaExiste && confirmar, cartaoId)
+      try { await apagarRascunhoFatura(cartaoId, mesIso) } catch (e) { console.error('apagar rascunho falhou', e) }
+      setMsgRascunho(null)
       setSalva({ mes: mesIso, linhas: paraContador(linhas) })
       setLinhas(null); setCnpjs({}); setCnpjForn({}); setConfirmar(false)
       recarregar()
@@ -326,6 +360,20 @@ export default function FaturaCartao() {
         fatura; o total vira a conta a pagar em <Link className="underline" to="/admin/contas-a-pagar">Contas a pagar</Link>.</p>
       {aviso && <p role="alert" className="text-red-700 font-semibold">{aviso}</p>}
 
+      {d.rascunhos.length > 0 && (
+        <section aria-label="Faturas pela metade" className="p-3 rounded bg-yellow-100 border border-yellow-400 flex flex-col gap-2">
+          <h2 className="font-titulo font-bold text-xl uppercase">Faturas pela metade</h2>
+          {d.rascunhos.map((r) => (
+            <div key={r.id} className="flex flex-wrap items-center gap-3">
+              <span className="font-semibold">{nomeCartao(r.cartao_id)} · {rotuloMes(r.mes)}:</span>
+              <span>{r.faltam ? `faltam ${r.faltam} de ${r.linhas} linhas` : `${r.linhas} linhas completas, falta salvar`}</span>
+              <span className="text-sm text-suave">guardada em {ddmm(r.updated_at.slice(0, 10))}</span>
+              <Botao variante="secundario" onClick={() => continuar(r)}>Continuar</Botao>
+            </div>
+          ))}
+        </section>
+      )}
+
       <CartoesEmpresa cartoes={d.cartoes} aoSalvar={recarregar} />
 
       <section aria-label="Importar" className="flex flex-wrap items-end gap-3">
@@ -358,6 +406,9 @@ export default function FaturaCartao() {
       {linhas && (
         <section aria-label="Conferência" className="flex flex-col gap-3">
           <h2 className="font-titulo font-bold text-xl uppercase">Conferência · {rotuloMes(mesIso)} ({linhas.length} linhas)</h2>
+          {linhas.some(faltaNaLinha) && (
+            <p className="text-sm font-semibold text-red-700">Faltam {linhas.filter(faltaNaLinha).length} linhas (categoria ou van). Dá para guardar e continuar depois.</p>
+          )}
           <p className="font-semibold">Total D {formatarReais(totD)} − Total C {formatarReais(totC)} = {formatarReais(totalFatura(linhas))}</p>
           <ul className="flex flex-col divide-y">
             {linhas.map((l, i) => {
@@ -377,7 +428,7 @@ export default function FaturaCartao() {
                       <ListaBusca rotulo="Fornecedor" opcoes={opFornecedor} valor={l.fornecedor}
                         onChange={(v) => mudar(i, { fornecedor: v })} onCriar={(t) => mudar(i, { fornecedor: NOVO + t.trim().slice(0, 120) })} />
                     )}
-                    <ListaBusca rotulo="Categoria" obrigatorio opcoes={opCategoria} valor={l.categoria} onChange={(v) => mudar(i, { categoria: v })}
+                    <ListaBusca rotulo="Categoria" obrigatorio opcoes={opCategoria} valor={l.categoria} onChange={(v) => mudar(i, comVanPadrao({ ...l, categoria: v }))}
                       onCriar={(t) => void criarCategoria(t, i)} />
                     <ListaBusca rotulo="Van" obrigatorio opcoes={opVan} valor={l.van}
                       onChange={(v) => mudar(i, { van: v, porVan: v === VAN_POR_VALOR ? l.porVan : {} })} />
@@ -472,8 +523,10 @@ export default function FaturaCartao() {
               A fatura do {nomeCartao(cartaoId)} de {rotuloMes(mesIso)} já foi importada. Importar de novo mesmo assim
             </label>
           )}
-          <div className="flex gap-2">
+          {msgRascunho && <p role="status" className="font-semibold">{msgRascunho}</p>}
+          <div className="flex flex-wrap gap-2">
             <Botao onClick={salvar} disabled={salvando}>Salvar fatura</Botao>
+            <Botao variante="secundario" onClick={guardar} disabled={salvando}>Guardar e continuar depois</Botao>
             <Botao variante="secundario" onClick={() => setLinhas(null)}>Cancelar</Botao>
           </div>
         </section>

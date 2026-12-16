@@ -268,6 +268,10 @@ where empresa_id = '00000000-0000-0000-0000-000000000001' and conta_id is null;
 
 -- Categorias em grupos (0143, D-162): a lista acima vira a de grupos, como nas empresas que já existiam
 select priv.categorias_grupos('00000000-0000-0000-0000-000000000001');
+-- compra destas categorias já vem dividida entre todas as vans na fatura do cartão (Thábata 16/12)
+update public.categoria_gasto set dividir_todas = true
+where empresa_id = '00000000-0000-0000-0000-000000000001'
+  and (grupo = 'Financeiro' or (grupo = 'Insumos' and nome = 'Laços, bandanas, gravatas e adesivos'));
 update public.fornecedor set sem_nf_texto = 'Relatório' where usa_recibo and sem_nf_texto is null;
 
 -- Categoria do plano de saúde dos sócios (migration 0148 só alcança empresas que já existiam)

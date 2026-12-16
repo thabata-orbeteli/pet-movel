@@ -83,10 +83,12 @@ export type CategoriaGasto = {
   id: string; nome: string; ordem: number; ativa: boolean; uso: UsoCategoria; codigo: string | null
   /** grupo (ex.: "Vans") e o rótulo "Grupo › Nome" que aparece nas listas (D-162) */
   grupo: string | null; rotulo: string
+  /** compra desta categoria já vem com "Todas as vans" na fatura do cartão (Thábata 16/12) */
+  dividir_todas?: boolean
 }
 
 export const listarCategoriasGasto = async () =>
-  ok<CategoriaGasto[]>(await banco().from('categoria_gasto').select('id, nome, ordem, ativa, uso, codigo, grupo, rotulo').order('ordem').order('rotulo'))
+  ok<CategoriaGasto[]>(await banco().from('categoria_gasto').select('id, nome, ordem, ativa, uso, codigo, grupo, rotulo, dividir_todas').order('ordem').order('rotulo'))
 export const criarCategoriaGasto = async (nome: string, ordem: number, uso: UsoCategoria = 'ambos', grupo: string | null = null) =>
   ok<{ id: string }>(await banco().from('categoria_gasto').insert({ nome, ordem, uso, grupo }).select('id').single()).id
 export const mudarGrupoCategoriaGasto = async (id: string, grupo: string | null) =>
@@ -95,6 +97,8 @@ export const mudarUsoCategoriaGasto = async (id: string, uso: UsoCategoria) =>
   void ok(await banco().from('categoria_gasto').update({ uso }).eq('id', id))
 export const renomearCategoriaGasto = async (id: string, nome: string) =>
   void ok(await banco().from('categoria_gasto').update({ nome }).eq('id', id))
+export const dividirTodasCategoriaGasto = async (id: string, dividir_todas: boolean) =>
+  void ok(await banco().from('categoria_gasto').update({ dividir_todas }).eq('id', id))
 export const ativarCategoriaGasto = async (id: string, ativa: boolean) =>
   void ok(await banco().from('categoria_gasto').update({ ativa }).eq('id', id))
 /** Grava a ordem 1..n na sequência recebida (ids na ordem desejada). */

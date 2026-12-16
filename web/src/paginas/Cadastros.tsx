@@ -410,6 +410,13 @@ function SecaoCategorias() {
                       {!c.codigo && <span className="flex flex-wrap gap-2">
                         <EscolherUso valor={c.uso} rotulo={`Onde ${c.rotulo} aparece`}
                           mudar={(u) => rodar(() => dados.mudarUsoCategoriaGasto(c.id, u))} />
+                        {c.uso !== 'van' && (
+                          <label className="flex items-center gap-1 text-sm" title="Na fatura do cartão, a compra já vem dividida entre todas as vans">
+                            <input type="checkbox" checked={!!c.dividir_todas} aria-label={`Dividir ${c.rotulo} entre todas as vans`}
+                              onChange={(e) => rodar(() => dados.dividirTodasCategoriaGasto(c.id, e.target.checked))} />
+                            Todas as vans
+                          </label>
+                        )}
                         <Botao variante="secundario" disabled={i === 0} aria-label={`Subir ${c.rotulo}`} onClick={() => mover(doGrupo, i, -1)}>↑</Botao>
                         <Botao variante="secundario" disabled={i === doGrupo.length - 1} aria-label={`Descer ${c.rotulo}`} onClick={() => mover(doGrupo, i, 1)}>↓</Botao>
                         <Botao variante="secundario" aria-label={`Renomear ${c.rotulo}`}

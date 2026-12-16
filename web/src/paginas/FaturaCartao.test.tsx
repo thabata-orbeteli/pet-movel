@@ -13,7 +13,9 @@ vi.mock('../dados/contasPagar', () => ({
 vi.mock('../dados/cadastros', () => ({
   listarCategoriasGasto: () => Promise.resolve(['Vans › Combustível', 'Vans › Peças e equipamentos', 'Insumos › Produtos',
     'Insumos › Água e limpeza', 'Vans › Estacionamento']
-    .map((rotulo, i) => ({ id: `c${i}`, nome: rotulo.split(' › ')[1], grupo: rotulo.split(' › ')[0], rotulo, ordem: i, ativa: true, uso: 'mes', codigo: null }))),
+    .map((rotulo, i) => ({ id: `c${i}`, nome: rotulo.split(' › ')[1], grupo: rotulo.split(' › ')[0], rotulo, ordem: i, ativa: true, uso: 'mes', codigo: null }))
+    .concat([{ id: 'c9', nome: 'Tarifas', grupo: 'Financeiro', rotulo: 'Financeiro › Tarifas', ordem: 9, ativa: true, uso: 'mes', codigo: null,
+      dividir_todas: true } as never])),
   criarCategoriaGasto: () => Promise.resolve('nova'),
   listarVans: () => Promise.resolve([
     { id: 'v1', nome: 'Van 1', placa: null, ativa: true, vencimento_licenciamento: null },
@@ -181,5 +183,42 @@ describe('Fatura do cartão (U24)', () => {
     expect(linhas).toHaveLength(8)
     expect(linhas[0]).toMatchObject({ descricao: 'POSTO BOA VIAGEM', fornecedor_id: 'f1', nf: '11', valor: 150, categoria_id: 'c0' })
     expect(linhas[1]).toMatchObject({ descricao: 'POSTO BOA VIAGEM', fornecedor_id: null, fornecedor_nome: 'Vendedor Exemplo', nf: '77', valor: 100, categoria_id: 'c0' })
+  })
+
+  it('categoria que divide entre todas as vans já vem com "Todas" (Thábata 16/12)', async () => {
+    await subir()
+    const li = screen.getAllByRole('listitem').find((x) => within(x).queryByText('POSTO BOA VIAGEM'))!
+    expect(within(li).getByText('escolha a van')).toBeInTheDocument()
+    await userEvent.click(within(li).getByLabelText('Categoria'))
+    await userEvent.click(within(li).getByRole('option', { name: 'Financeiro › Tarifas' }))
+    expect(within(li).queryByText('escolha a van')).not.toBeInTheDocument()
+  })
+
+  it('guarda pela metade e continua depois, com aviso do que falta (Thábata 16/12)', async () => {
+    await subir()
+    expect(screen.getByText(/Faltam \d+ linhas \(categoria ou van\)/)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar e continuar depois' }))
+    expect(m.guardarRascunhoFatura).toHaveBeenCalledTimes(1)
+    const r = m.guardarRascunhoFatura.mock.calls[0][0]
+    expect(r).toMatchObject({ cartao_id: 'k1', mes: '2026-11-01', vencimento: '2026-12-10', linhas: 7 })
+    expect(r.faltam).toBeGreaterThan(0)
+    expect(m.importarFaturaCartao).not.toHaveBeenCalled()
+    expect(await screen.findByRole('status')).toHaveTextContent(`Ainda faltam ${r.faltam} de 7 linhas`)
+  })
+
+  it('fatura pela metade aparece no topo e "Continuar" volta a conferência; salvar apaga o rascunho', async () => {
+    m.listarRascunhosFatura.mockResolvedValue([{ id: 'r1', cartao_id: 'k1', mes: '2026-11-01', vencimento: '2026-12-10', linhas: 1, faltam: 1,
+      updated_at: '2026-12-16T03:00:00Z', estado: { linhas: [{ data: '2026-11-05', descricao: 'TARIFA AVULSA', valor: 10, cd: 'D', fornecedor: null,
+        nf: '', categoria: null, van: null, porVan: {}, daParcela: false }], cnpjs: {}, cnpjForn: {} } }])
+    render(<MemoryRouter><FaturaCartao /></MemoryRouter>)
+    const banner = await screen.findByRole('region', { name: 'Faturas pela metade' })
+    expect(banner).toHaveTextContent('faltam 1 de 1 linhas')
+    await userEvent.click(within(banner).getByRole('button', { name: 'Continuar' }))
+    const li = screen.getAllByRole('listitem').find((x) => within(x).queryByText('TARIFA AVULSA'))!
+    await userEvent.click(within(li).getByLabelText('Categoria'))
+    await userEvent.click(within(li).getByRole('option', { name: 'Financeiro › Tarifas' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar fatura' }))
+    expect(m.importarFaturaCartao).toHaveBeenCalledWith('2026-11-01', '2026-12-10', [expect.objectContaining({ descricao: 'TARIFA AVULSA', categoria_id: 'c9' })], false, 'k1')
+    expect(m.apagarRascunhoFatura).toHaveBeenCalledWith('k1', '2026-11-01')
   })
 })

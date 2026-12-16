@@ -21,7 +21,7 @@ insert into teste.lista values
   ('van_nao_le', 'prestador_comissao'), ('van_nao_le', 'disponibilidade'), ('van_nao_le', 'tabela_preco'),
   ('van_nao_le', 'preco_servico'), ('van_nao_le', 'preco_raca'), ('van_nao_le', 'preco_cliente'),
   ('van_nao_le', 'mes_financeiro'), ('van_nao_le', 'meta_mes'), ('van_nao_le', 'fatura_ajuste'), ('van_nao_le', 'multa_van'),
-  ('van_nao_le', 'fornecedor'), ('van_nao_le', 'conta_fixa'), ('van_nao_le', 'fatura_cartao'), ('van_nao_le', 'socio'), ('van_nao_le', 'retirada_socio_mes'), ('van_nao_le', 'recibo_distribuicao'), ('van_nao_le', 'retirada_mes'), ('van_nao_le', 'saldo_conta'), ('van_nao_le', 'cartao'), ('van_nao_le', 'parcela_historico'), ('van_nao_le', 'extrato_linha'), ('van_nao_le', 'extrato_regra'), ('van_nao_le', 'extrato_vinculo'), ('van_nao_le', 'extrato_saque_destino'), ('van_nao_le', 'extrato_cliente'), ('van_nao_le', 'conta_bancaria'),
+  ('van_nao_le', 'fornecedor'), ('van_nao_le', 'conta_fixa'), ('van_nao_le', 'fatura_cartao'), ('van_nao_le', 'socio'), ('van_nao_le', 'retirada_socio_mes'), ('van_nao_le', 'recibo_distribuicao'), ('van_nao_le', 'retirada_mes'), ('van_nao_le', 'saldo_conta'), ('van_nao_le', 'cartao'), ('van_nao_le', 'parcela_historico'), ('van_nao_le', 'extrato_linha'), ('van_nao_le', 'extrato_regra'), ('van_nao_le', 'extrato_vinculo'), ('van_nao_le', 'extrato_saque_destino'), ('van_nao_le', 'extrato_cliente'), ('van_nao_le', 'conta_bancaria'), ('van_nao_le', 'fatura_cartao_rascunho'),
   ('van_nao_le', 'mes_financeiro_van'), ('van_nao_le', 'log_alteracao'), ('van_nao_le', 'bairro_atendido'), ('van_nao_le', 'preco_cliente_vigencia'), ('van_nao_le', 'cliente_nf'), ('van_nao_le', 'viagem_cliente'), ('van_nao_le', 'cliente_mensal'), ('van_nao_le', 'contato_email'), ('van_nao_le', 'resposta_pronta'), ('van_nao_le', 'predio_ignorado'),
   ('van_le', 'atendimento'), ('van_le', 'atendimento_item'), ('van_le', 'escala'), ('van_le', 'endereco_cliente'),
   ('van_nao_le', 'recorrencia'), ('van_nao_le', 'recorrencia_item'), ('van_nao_le', 'pedido_encaixe'),
@@ -261,6 +261,9 @@ values ('00000000-0000-0000-0000-000000000001', 'e7000000-0000-0000-0000-0000000
 insert into extrato_regra (empresa_id, pessoa, tipo) values ('00000000-0000-0000-0000-000000000001', '|X', 'cliente');
 insert into extrato_saque_destino (empresa_id, linha_id, tipo, texto, valor) values ('00000000-0000-0000-0000-000000000001', 'e7000000-0000-0000-0000-000000000001', 'outro', 'Teste', 10);
 insert into extrato_cliente (empresa_id, linha_id, cliente_id, pagamento_id, valor) select p.empresa_id, 'e7000000-0000-0000-0000-000000000001', f.cliente_id, p.id, 20 from pagamento p join fatura f on f.id = p.fatura_id where p.fatura_id = 'fa000000-0000-0000-0000-000000000001' limit 1;
+-- Fatura do cartão pela metade: só o admin vê
+insert into fatura_cartao_rascunho (empresa_id, cartao_id, mes, estado)
+select empresa_id, id, '2026-11-01', '{}' from cartao where empresa_id = '00000000-0000-0000-0000-000000000001' limit 1;
 -- Reservas de férias: só o admin vê
 insert into reserva (id, empresa_id, prestador_id, valor_mensal, mes_inicio)
 select 'de000000-0000-0000-0000-000000000001', empresa_id, id, 100, '2026-12-01' from prestador
