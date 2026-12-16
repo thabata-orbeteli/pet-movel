@@ -213,6 +213,7 @@ Substituir a planilha de agenda, o papel do caixa, o Pet Control e as planilhas 
 ## Prestadores e pagamento semanal
 
 - **Cadastro:** função (banhista, tosador, motorista); forma de pagamento (diária ou hora) e valor; comissões liberadas (com valor próprio opcional por pessoa); WhatsApp, chave Pix e observações (só o administrador vê); ativo ou inativo.
+- **Dono na escala (Thábata 16/12):** o Carlos às vezes dirige. Ele entra como prestador (função motorista) com a marca **"Dono da empresa, sem custo"**: aparece na lista de Motorista da escala e nos relatórios de dias e pets, mas não tem valor nem comissões no cadastro, não gera diária, vale (o que ele pega é retirada) nem linha no pagamento semanal.
 - **Prestadores atuais:**
 
 | Prestador | Função | Pagamento |

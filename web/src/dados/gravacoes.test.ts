@@ -4,7 +4,7 @@ const rpc = vi.fn()
 const from = vi.fn()
 vi.mock('../lib/supabase', () => ({ supabase: { rpc: (...a: unknown[]) => rpc(...a), from: (...a: unknown[]) => from(...a) } }))
 
-const { criarAvulso, mudarSituacao, salvarEscala } = await import('./planejamento')
+const { criarAvulso, moverAtendimento, mudarSituacao, salvarEscala } = await import('./planejamento')
 const { encaixarFixo, encaixarUmaVez } = await import('./encaixe')
 
 const itens = [{ pet_id: 'p1', servico_id: 's1' }]
@@ -35,6 +35,12 @@ describe('gravações do planejamento: uma chamada só ao banco (R25)', () => {
     })
     expect(rpc).toHaveBeenLastCalledWith('encaixar_pedido', expect.objectContaining({ p_pedido: 'pd2', p_tipo: 'fixo', p_itens: itens }))
     expect(rpc).toHaveBeenCalledTimes(2)
+  })
+
+  it('trocar de van "no fim da lista" manda posição que cabe em int (bug 16/12)', async () => {
+    rpc.mockResolvedValue({ data: null, error: null })
+    await moverAtendimento('a1', 'v1', Number.MAX_SAFE_INTEGER, 'motivo')
+    expect(rpc).toHaveBeenCalledWith('mover_atendimento', { p_atendimento: 'a1', p_van: 'v1', p_posicao: 2147483647, p_motivo: 'motivo' })
   })
 
   it('escala', async () => {

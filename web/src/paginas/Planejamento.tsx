@@ -31,7 +31,7 @@ import { oResponsavel, peloResponsavel } from '../lib/empresa'
 type Acoes = {
   mover: (a: AtendimentoDia, vanId: string, posicaoNaTela: number) => void
   /** finalizado para outra van, com motivo (R68) */
-  trocarVanFinalizado: (a: AtendimentoDia, vanId: string, motivo: string) => void
+  trocarVanFinalizado: (a: AtendimentoDia, vanId: string, motivo: string) => Promise<string | null>
   cancelar: (a: AtendimentoDia) => void
   reativar: (a: AtendimentoDia) => void
   editar: (a: AtendimentoDia) => void
@@ -95,6 +95,7 @@ function Card({ a, posicao, total, mesmaParada, alerta, vans, acoes, valores }: 
   const [motivo, setMotivo] = useState<string | null>(null)
   const [vanNova, setVanNova] = useState<string | null>(null)
   const [motivoVan, setMotivoVan] = useState('')
+  const [erroVan, setErroVan] = useState<string | null>(null)
   const nome = descreverCliente(a.cliente)
   const janela = formatarJanela(a.janela_inicio, a.janela_fim)
   const and = andamento(a)
@@ -214,14 +215,18 @@ function Card({ a, posicao, total, mesmaParada, alerta, vans, acoes, valores }: 
                       Motivo da troca
                       <input className="campo" maxLength={200} value={motivoVan} onChange={(e) => setMotivoVan(e.target.value)} />
                     </label>
-                    <Botao disabled={!motivoVan.trim()} onClick={() => {
-                      acoes.trocarVanFinalizado(a, vanNova, motivoVan.trim())
+                    <Botao disabled={!motivoVan.trim()} onClick={async () => {
+                      setErroVan(null)
+                      const falha = await acoes.trocarVanFinalizado(a, vanNova, motivoVan.trim())
+                      // o erro aparece aqui, junto do botão (no alto da tela ninguém via)
+                      if (falha) { setErroVan(falha); return }
                       setVanNova(null)
                       setMotivoVan('')
                       setOpcoes(false)
                     }}>Trocar de van</Botao>
                   </>
                 )}
+                {erroVan && <p role="alert" className="text-sm font-bold text-erro">Não trocou de van: {erroVan}</p>}
               </div>
             )}
             {cancelado ? (
@@ -546,7 +551,16 @@ export default function Planejamento() {
       setDia({ ...doDia, atendimentos: moverLocal(doDia.atendimentos, a.id, vanId, pos) })
       void agir(() => moverAtendimento(a.id, vanId, pos))
     },
-    trocarVanFinalizado: (a, vanId, motivo) => void agir(() => moverAtendimento(a.id, vanId, Number.MAX_SAFE_INTEGER, motivo)),
+    trocarVanFinalizado: async (a, vanId, motivo) => {
+      try {
+        await moverAtendimento(a.id, vanId, Number.MAX_SAFE_INTEGER, motivo)
+        return null
+      } catch (x) {
+        return (x as Error).message
+      } finally {
+        recarregar()
+      }
+    },
     cancelar: (a) => void agir(() => mudarSituacao(a.id, 'cancelado')),
     reativar: (a) => void agir(() => mudarSituacao(a.id, 'agendado')),
     editar: (a) => {

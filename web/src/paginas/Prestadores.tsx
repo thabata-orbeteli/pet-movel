@@ -54,7 +54,9 @@ export default function Prestadores() {
                 {!p.ativo && <span className="ml-2 text-sm text-suave">(inativo)</span>}
                 <span className="block text-sm text-suave">
                   {rotuloFuncao(p.funcao)} ·{' '}
-                  {v
+                  {p.sem_custo
+                    ? 'Dono, sem custo'
+                    : v
                     ? `${formatarReais(v.valor)} ${p.forma_pagamento === 'hora' ? 'por hora' : 'por diária'}`
                     : proximo
                       ? `${formatarReais(proximo.valor)} a partir de ${formatarData(proximo.vigencia_inicio)}`

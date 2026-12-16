@@ -452,4 +452,21 @@ describe('Etiqueta "conferir" (R38)', () => {
     await u.click(within(renata).getByRole('button', { name: 'Trocar de van' }))
     expect(m.moverAtendimento).toHaveBeenCalledWith('a2', 'v2', Number.MAX_SAFE_INTEGER, 'van quebrou')
   })
+
+  it('troca de van recusada: o motivo aparece no próprio cartão (16/12)', async () => {
+    const u = userEvent.setup()
+    m.carregarDia.mockResolvedValue(dia({
+      atendimentos: [at('a2', 'v1', 1, cli('Renata', '131'), { situacao: 'finalizado', hora_finalizado: '2026-12-01T13:00:00Z' })],
+    }))
+    mv.carregarValores.mockResolvedValue(new Map())
+    m.moverAtendimento.mockRejectedValueOnce(new Error('Van inválida'))
+    abrir()
+    const renata = await screen.findByRole('listitem', { name: 'Swiss Park L 131 · Renata' })
+    await u.click(within(renata).getByRole('button', { name: 'Mais' }))
+    await u.click(within(renata).getByRole('combobox', { name: 'Trocar de van' }))
+    await u.click(within(renata).getByRole('option', { name: /Van 2/ }))
+    await u.type(within(renata).getByLabelText('Motivo da troca'), 'x')
+    await u.click(within(renata).getByRole('button', { name: 'Trocar de van' }))
+    expect(await within(renata).findByText('Não trocou de van: Van inválida')).toBeInTheDocument()
+  })
 })

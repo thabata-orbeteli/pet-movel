@@ -107,7 +107,9 @@ export async function projetarAgenda(): Promise<number> {
 /** Arrastar: põe o atendimento na posição (1 = primeiro) da van, renumerando as duas listas. */
 /** `motivo`: obrigatório para trocar de van um atendimento finalizado (R68) */
 export async function moverAtendimento(id: string, vanId: string, posicao: number, motivo?: string) {
-  ok(await banco().rpc('mover_atendimento', { p_atendimento: id, p_van: vanId, p_posicao: posicao, p_motivo: motivo ?? null }))
+  // p_posicao é int no banco: "fim da lista" (Number.MAX_SAFE_INTEGER) estourava e a troca não acontecia
+  const pos = Math.max(1, Math.min(Math.trunc(posicao), 2147483647))
+  ok(await banco().rpc('mover_atendimento', { p_atendimento: id, p_van: vanId, p_posicao: pos, p_motivo: motivo ?? null }))
 }
 
 export type MudancasDia = {

@@ -41,6 +41,17 @@ beforeEach(() => {
 })
 
 describe('PrestadorEditar', () => {
+  it('dono sem custo: marca e some Valor e Comissões (16/12)', async () => {
+    const u = userEvent.setup()
+    m.buscarPrestador.mockResolvedValue({ prestador: { ...existente, nome: 'Carlos', funcao: 'motorista', forma_pagamento: 'diaria' }, valores: [], comissoes: [] })
+    abrir('/admin/prestadores/p1')
+    expect(await screen.findByRole('heading', { name: 'Valor' })).toBeInTheDocument()
+    await u.click(screen.getByRole('checkbox', { name: /Dono da empresa, sem custo/ }))
+    expect(screen.queryByRole('heading', { name: 'Valor' })).not.toBeInTheDocument()
+    await u.click(screen.getByRole('button', { name: 'Salvar prestador' }))
+    await waitFor(() => expect(m.salvarPrestador).toHaveBeenCalledWith(expect.objectContaining({ nome: 'Carlos', sem_custo: true }), 'p1'))
+  })
+
   it('salva um cadastro novo', async () => {
     const u = userEvent.setup()
     m.buscarPrestador.mockReturnValue(new Promise(() => {})) // após salvar, a tela abre o cadastro novo

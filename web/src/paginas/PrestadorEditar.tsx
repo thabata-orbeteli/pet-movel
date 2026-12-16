@@ -424,6 +424,13 @@ export default function PrestadorEditar() {
             <input type="checkbox" className="size-5" checked={p.ativo} onChange={(e) => muda('ativo')(e.target.checked)} />
             Prestador ativo
           </label>
+          <label className="flex items-start gap-2 min-h-11">
+            <input type="checkbox" className="size-5 mt-0.5" checked={!!p.sem_custo} onChange={(e) => muda('sem_custo')(e.target.checked)} />
+            <span>
+              Dono da empresa, sem custo
+              <span className="block text-sm text-suave">Entra na escala, mas não gera diária, comissão, vale nem pagamento semanal.</span>
+            </span>
+          </label>
         </section>
 
         <Erro erros={erros} />
@@ -436,8 +443,8 @@ export default function PrestadorEditar() {
 
       {id ? (
         <>
-          <SecaoValor prestadorId={id} forma={p.forma_pagamento} />
-          {p.funcao !== 'motorista' && <SecaoComissoes prestadorId={id} />}
+          {!p.sem_custo && <SecaoValor prestadorId={id} forma={p.forma_pagamento} />}
+          {!p.sem_custo && p.funcao !== 'motorista' && <SecaoComissoes prestadorId={id} />}
           <SecaoDisponibilidade prestadorId={id} />
         </>
       ) : (
