@@ -49,6 +49,15 @@ export async function trocarQuinzena(id: string, aPartir: string): Promise<strin
   return ok<string>(await banco().rpc('trocar_quinzena', { p_recorrencia: id, p_a_partir: aPartir }))
 }
 
+/**
+ * Dados reais desde (empresa.dados_reais_desde; Thábata 16/12): a agenda fixa aceita "Nova posição" e "Encerrar"
+ * a partir dessa data, mesmo já passada. Sem a data (ou erro): null = só de hoje em diante.
+ */
+export async function dadosReaisDesde(): Promise<string | null> {
+  const r = await banco().from('empresa').select('dados_reais_desde').limit(1).maybeSingle()
+  return (r.data as { dados_reais_desde: string | null } | null)?.dados_reais_desde ?? null
+}
+
 /** Sem visitas a partir da data; os dias que ninguém alterou saem do planejamento. */
 export async function encerrarPosicao(id: string, aPartir: string): Promise<void> {
   ok(await banco().rpc('encerrar_recorrencia', { p_recorrencia: id, p_a_partir: aPartir }))

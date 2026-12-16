@@ -36,9 +36,13 @@ export function mensagemErro(e: ErroBanco, contexto?: ContextoErro): string {
       return 'O aplicativo está desatualizado. Atualize o aplicativo (feche e abra de novo) e toque em "Tentar de novo".'
     case '22023':
     case 'P0001':
+    case 'P0002':
+    case '23P01':
+    case '40001':
       // Nossas funções do banco levantam estas exceções já com texto em português.
       return e.message?.trim() || GENERICA
     default:
-      return GENERICA
+      // código junto, para a Thábata mandar no print e dar para achar a causa (16/12)
+      return e.code ? `Não foi possível salvar (erro ${e.code}). Tente de novo.` : GENERICA
   }
 }

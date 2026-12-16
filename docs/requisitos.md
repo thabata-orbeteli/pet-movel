@@ -500,6 +500,8 @@ O Carlos passa dezembro inteiro para o sistema (agenda, cobrança, escala e reci
 - **Preço de dezembro:** tabela de 2026 (P/M/G passada pelo Carlos) com vigência de 01/12/2026, só para dezembro; a de 2027 o Carlos cria em Preços → "+ Nova tabela" (U69). Valor diferente se ajusta ao finalizar e, marcado "Usar este valor nas próximas vezes" (vem marcado), vira preço próprio daquele pet para aquele serviço (U71). Como preço próprio vale mais que a tabela, ao criar a tabela de 2027 o Carlos reajusta esses clientes em "Reajustar preços próprios" (a tela lembra).
 - **Clientes:** entram como estão hoje (a padronização dos nomes continua em paralelo; o que já está completo não muda). **Os clientes antigos do Pet Control (última compra antes de 01/01/2025, 1.925) não são migrados** (Thábata 15/12); se algum aparecer, o Carlos cadastra na hora.
 - **Fase de testes continua** (para seguir limpando clientes um por um), mas com os dados reais "Apagar todos os lançamentos" fica travado (`empresa.dados_reais_desde`, U68).
+- **Agenda fixa em dezembro (Thábata 16/12):** "Nova posição" e "Encerrar" aceitam data a partir de 01/12/2026 (início dos dados reais), mesmo já passada. Posição nova em data passada monta também os dias que já foram (agendados, para o Carlos finalizar); encerrar em data passada tira os dias que ninguém mexeu. "Mudar" e "Trocar quinzena" continuam de hoje em diante.
+- **Erros do banco sem tradução** aparecem como "Não foi possível salvar (erro CÓDIGO)", para dar para achar a causa pelo print.
 
 ## Cronograma
 

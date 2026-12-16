@@ -30,6 +30,7 @@ const encerrada: Posicao = {
 beforeEach(() => {
   vi.resetAllMocks()
   a.listarPosicoes.mockResolvedValue([vigente, encerrada])
+  a.dadosReaisDesde.mockResolvedValue(null)
   a.criarPosicao.mockResolvedValue('r2')
   a.mudarPosicao.mockResolvedValue('r3')
   a.trocarQuinzena.mockResolvedValue('r4')
@@ -152,6 +153,22 @@ describe('Agenda fixa na ficha do cliente', () => {
     await u.click(within(form).getByRole('button', { name: 'Encerrar posição' }))
     await waitFor(() => expect(a.encerrarPosicao).toHaveBeenCalledWith('r1', somarDias(hoje, 3)))
     expect(await screen.findByRole('status')).toHaveTextContent('Posição encerrada')
+  })
+
+  it('com dados reais desde uma data passada, encerra nessa data (16/12)', async () => {
+    const u = userEvent.setup()
+    a.dadosReaisDesde.mockResolvedValue(somarDias(hoje, -10))
+    abrir()
+    await u.click(within(await posicao()).getByRole('button', { name: 'Encerrar' }))
+    const form = await screen.findByRole('form', { name: 'Encerrar posição' })
+    const data = within(form).getByLabelText('Sem visitas a partir de')
+    await waitFor(() => expect(data).toHaveAttribute('min', somarDias(hoje, -10)))
+    fireEvent.change(data, { target: { value: somarDias(hoje, -12) } })
+    await u.click(within(form).getByRole('button', { name: 'Encerrar posição' }))
+    expect(await within(form).findByRole('alert')).toHaveTextContent('A data não pode ser no passado.')
+    fireEvent.change(data, { target: { value: somarDias(hoje, -5) } })
+    await u.click(within(form).getByRole('button', { name: 'Encerrar posição' }))
+    await waitFor(() => expect(a.encerrarPosicao).toHaveBeenCalledWith('r1', somarDias(hoje, -5)))
   })
 })
 

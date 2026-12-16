@@ -28,7 +28,8 @@ describe('mensagemErro', () => {
   })
 
   it('nunca devolve texto cru em inglês', () => {
-    expect(mensagemErro({ code: 'XX000', message: 'internal error' })).toBe('Não foi possível salvar. Tente de novo.')
+    expect(mensagemErro({ code: 'XX000', message: 'internal error' })).toBe('Não foi possível salvar (erro XX000). Tente de novo.')
+    expect(mensagemErro({ code: 'P0002', message: 'Cliente não encontrado' })).toBe('Cliente não encontrado')
     expect(mensagemErro(null)).toBe('Não foi possível salvar. Tente de novo.')
   })
 })

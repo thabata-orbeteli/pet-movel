@@ -3,7 +3,7 @@ import Botao from './Botao'
 import { useCarregar } from './Carregavel'
 import ListaBusca from './ListaBusca'
 import {
-  buscarMensal, criarPosicao, desligarMensal, encerrarPosicao, ligarMensal, listarPosicoes, mudarPosicao, trocarQuinzena,
+  buscarMensal, criarPosicao, dadosReaisDesde, desligarMensal, encerrarPosicao, ligarMensal, listarPosicoes, mudarPosicao, trocarQuinzena,
 } from '../dados/agendaFixa'
 import { listarVans } from '../dados/encaixe'
 import { listarPetsCliente, listarServicosAtivos } from '../dados/planejamento'
@@ -18,6 +18,17 @@ import {
 import { HORARIOS_JANELA, formatarHora } from '../lib/planejamento'
 import { formatarData } from '../lib/precos'
 import { hojeISO } from '../lib/prestadores'
+
+/** Primeira data aceita em "Nova posição" e "Encerrar": hoje, ou o início dos dados reais (dezembro/2026) se for antes. */
+function useMinimo(hoje: string): string {
+  const [desde, setDesde] = useState<string | null>(null)
+  useEffect(() => {
+    let vivo = true
+    dadosReaisDesde().then((d) => vivo && setDesde(d), () => {})
+    return () => { vivo = false }
+  }, [])
+  return desde && desde < hoje ? desde : hoje
+}
 
 type Linha = { chave: number; pet: string | null; servico: string | null }
 let seq = 0
@@ -34,6 +45,8 @@ function FormPosicao({ clienteId, velha, onFeito, onFechar }: {
   onFechar: () => void
 }) {
   const hoje = hojeISO()
+  // posição nova pode começar em dia passado desde os dados reais; mudar continua de hoje em diante
+  const minimo = useMinimo(hoje)
   const vans = useCarregar(listarVans)
   const servicos = useCarregar(listarServicosAtivos)
   const pets = useCarregar(() => listarPetsCliente(clienteId), clienteId)
@@ -67,7 +80,7 @@ function FormPosicao({ clienteId, velha, onFeito, onFechar }: {
   function escolherDiaSemana(v: string | null) {
     const n = v ? Number(v) : null
     setDiaSemana(n)
-    if (n && !velha) setData((d) => proximoDiaDaSemana(d < hoje ? hoje : d, n))
+    if (n && !velha) setData((d) => proximoDiaDaSemana(d < minimo ? minimo : d, n))
   }
 
   async function enviar(e: FormEvent) {
@@ -78,7 +91,7 @@ function FormPosicao({ clienteId, velha, onFeito, onFechar }: {
         quinzena: frequencia === 'quinzenal' ? quinzena : null,
         semanaDoMes: frequencia === 'mensal' ? semana : null,
         diaSemana, posicao: posicao.trim() ? Number(posicao) : null,
-      }, hoje) ?? (velha ? validarAPartir(data, hoje, velha) : null)
+      }, velha ? hoje : minimo) ?? (velha ? validarAPartir(data, hoje, velha) : null)
     if (msg) return setErro(msg)
     const campos: CamposPosicao = {
       frequencia: frequencia!,
@@ -169,7 +182,7 @@ function FormPosicao({ clienteId, velha, onFeito, onFechar }: {
 
       <div className="flex flex-col gap-1 sm:max-w-xs">
         <label htmlFor={`data-${velha?.id ?? 'nova'}`} className="font-semibold">{velha ? 'Vale a partir de' : 'A partir de'}</label>
-        <input id={`data-${velha?.id ?? 'nova'}`} type="date" className="campo" min={velha ? primeiraData(velha, hoje) : hoje}
+        <input id={`data-${velha?.id ?? 'nova'}`} type="date" className="campo" min={velha ? primeiraData(velha, hoje) : minimo}
           value={data} onChange={(e) => setData(e.target.value)} />
       </div>
 
@@ -190,6 +203,9 @@ function FormData({ p, acao, onFeito, onFechar }: {
   onFechar: () => void
 }) {
   const hoje = hojeISO()
+  // encerrar aceita dia passado desde os dados reais (tira os dias que ninguém mexeu); quinzena, só de hoje em diante
+  const minimoDados = useMinimo(hoje)
+  const minimo = acao === 'encerrar' ? minimoDados : hoje
   const [data, setData] = useState(primeiraData(p, hoje))
   const [erro, setErro] = useState<string | null>(null)
   const [salvando, setSalvando] = useState(false)
@@ -198,7 +214,7 @@ function FormData({ p, acao, onFeito, onFechar }: {
 
   async function enviar(e: FormEvent) {
     e.preventDefault()
-    const msg = validarAPartir(data, hoje, p)
+    const msg = validarAPartir(data, minimo, p)
     if (msg) return setErro(msg)
     setSalvando(true)
     setErro(null)
@@ -222,7 +238,7 @@ function FormData({ p, acao, onFeito, onFechar }: {
       {erro && <p role="alert" className="text-erro font-semibold">{erro}</p>}
       <div className="flex flex-col gap-1 sm:max-w-xs">
         <label htmlFor={`${acao}-${p.id}`} className="font-semibold">{acao === 'quinzena' ? 'A partir de' : 'Sem visitas a partir de'}</label>
-        <input id={`${acao}-${p.id}`} type="date" className="campo" min={primeiraData(p, hoje)} value={data}
+        <input id={`${acao}-${p.id}`} type="date" className="campo" min={primeiraData(p, minimo)} value={data}
           onChange={(e) => setData(e.target.value)} />
       </div>
       <p className="text-sm text-suave">Os dias que você já mexeu na Agenda (só naquele dia) ficam como estão.</p>
