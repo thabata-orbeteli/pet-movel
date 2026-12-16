@@ -98,11 +98,65 @@ function Pagar({ c, varia, semNf = false, aoPagar, aoVoltar }:
   )
 }
 
+/**
+ * Marcar várias como pagas de uma vez (Thábata 16/12): data e forma uma vez só; NF fica para depois, sem aviso.
+ * Conta de valor variável vai com o valor previsto (corrigir depois em Despesas, se mudou).
+ */
+function PagarVarias({ contas, aoPagar, aoVoltar }: { contas: Conta[]; aoPagar: () => void; aoVoltar: () => void }) {
+  const [data, setData] = useState(hojeSP())
+  const [forma, setForma] = useState<FormaPagamento | null>(null)
+  const [erro, setErro] = useState<string | null>(null)
+  const [salvando, setSalvando] = useState(false)
+  const temFatura = contas.some((c) => c.fatura)
+  async function pagar() {
+    if (!data) { setErro('Diga a data do pagamento'); return }
+    if (!forma) { setErro('Escolha a forma de pagamento'); return }
+    setErro(null)
+    setSalvando(true)
+    const falhas: string[] = []
+    for (const c of contas) {
+      try {
+        if (c.fatura) await pagarFaturaCartao(c.id, data, forma)
+        else await marcarContaPaga(c.id, data, forma, null, null)
+      } catch (e) {
+        falhas.push(`${c.descricao ?? 'Conta'}: ${(e as Error).message}`)
+      }
+    }
+    setSalvando(false)
+    if (falhas.length) { setErro(`Não deu para pagar: ${falhas.join('; ')}`); return }
+    aoPagar()
+  }
+  return (
+    <div className="flex flex-col gap-3 p-3 bg-gray-50 rounded" role="group" aria-label="Pagar as escolhidas">
+      <p className="font-semibold">{contas.length === 1 ? '1 conta escolhida' : `${contas.length} contas escolhidas`} ·{' '}
+        {formatarReais(contas.reduce((t, c) => t + c.valor, 0))}</p>
+      <label className="flex flex-col gap-1">
+        <span className="font-semibold">Pagas em</span>
+        <input type="date" className="campo" value={data} onChange={(e) => setData(e.target.value)} />
+      </label>
+      <ListaBusca rotulo="Forma de pagamento" obrigatorio valor={forma}
+        opcoes={temFatura ? FORMAS.filter((f) => f.valor !== 'cartao') : FORMAS}
+        onChange={(v) => setForma(v as FormaPagamento | null)} />
+      <p className="text-sm text-suave">A NF pode ser preenchida depois, em Despesas.</p>
+      {erro && <p role="alert" className="text-red-700 font-semibold">{erro}</p>}
+      <div className="flex gap-2">
+        <Botao onClick={pagar} disabled={salvando}>Confirmar pagamento</Botao>
+        <Botao variante="secundario" onClick={aoVoltar}>Voltar</Botao>
+      </div>
+    </div>
+  )
+}
+
 export default function ContasPagar() {
   const hoje = hojeSP()
   const { dados, erro, recarregar } = useCarregar(carregar)
   const [pagando, setPagando] = useState<string | null>(null)
-  useEffect(() => { setPagando(null) }, [dados])
+  const [escolhidas, setEscolhidas] = useState<Set<string>>(new Set())
+  const [pagandoVarias, setPagandoVarias] = useState(false)
+  useEffect(() => { setPagando(null); setEscolhidas(new Set()); setPagandoVarias(false) }, [dados])
+  function alternar(id: string) {
+    setEscolhidas((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n })
+  }
   const grupos = dados ? agruparContas(dados.contas, hoje) : null
 
   function lista(titulo: string, contas: Conta[], vermelho = false) {
@@ -115,6 +169,8 @@ export default function ContasPagar() {
             {contas.map((c) => (
               <li key={c.id} className="py-2 flex flex-col gap-2">
                 <div className={`flex flex-wrap items-center gap-3 ${vermelho ? 'text-red-700' : ''}`}>
+                  <input type="checkbox" className="w-6 h-6" checked={escolhidas.has(c.id)} onChange={() => alternar(c.id)}
+                    aria-label={`Escolher ${c.descricao ?? dados.categoria.get(c.categoria_id ?? '') ?? 'conta'}`} />
                   <span className="font-semibold w-14">{ddmm(c.vencimento)}</span>
                   <span className="font-semibold">{c.descricao ?? dados.categoria.get(c.categoria_id ?? '') ?? 'Conta'}</span>
                   <span className="text-sm">{dados.fornecedor.get(c.fornecedor_id ?? '') ?? ''}</span>
@@ -146,6 +202,15 @@ export default function ContasPagar() {
       {dados && grupos && (
         <>
           <p className="text-xl font-bold">A pagar neste mês: {formatarReais(totalDoMes(dados.contas, hoje))}</p>
+          {escolhidas.size > 0 && !pagandoVarias && (
+            <Botao className="self-start" onClick={() => setPagandoVarias(true)}>
+              {escolhidas.size === 1 ? 'Marcar a escolhida como paga' : `Marcar as ${escolhidas.size} escolhidas como pagas`}
+            </Botao>
+          )}
+          {pagandoVarias && (
+            <PagarVarias contas={dados.contas.filter((c) => escolhidas.has(c.id))}
+              aoVoltar={() => setPagandoVarias(false)} aoPagar={recarregar} />
+          )}
           {lista('Vencidas', grupos.vencidas, true)}
           {lista('Desta semana', grupos.semana)}
           {lista('Próximas', grupos.proximas)}

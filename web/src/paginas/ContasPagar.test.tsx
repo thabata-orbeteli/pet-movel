@@ -93,4 +93,22 @@ describe('Contas a pagar (U23)', () => {
     expect(mc.pagarFaturaCartao).toHaveBeenCalledWith('fc1', '2026-12-09', 'boleto')
     expect(m.marcarContaPaga).not.toHaveBeenCalled()
   })
+
+  it('marca várias como pagas de uma vez, com data e forma uma vez só (Thábata 16/12)', async () => {
+    mc.listarFaturasAPagar.mockResolvedValue([
+      { id: 'fc1', mes: '2026-11-01', vencimento: '2026-12-10', total: 964.8, pago_em: null, forma_pagamento: null, cartao_id: 'k1' },
+    ])
+    const u = userEvent.setup()
+    render(<MemoryRouter><ContasPagar /></MemoryRouter>)
+    await screen.findByText('Luz')
+    await u.click(screen.getByRole('checkbox', { name: 'Escolher Luz' }))
+    await u.click(screen.getByRole('checkbox', { name: 'Escolher Fatura do cartão novembro de 2026' }))
+    await u.click(screen.getByRole('button', { name: 'Marcar as 2 escolhidas como pagas' }))
+    await u.click(screen.getByLabelText(/Forma de pagamento/))
+    expect(screen.queryByRole('option', { name: 'Cartão' })).not.toBeInTheDocument()
+    await u.click(screen.getByRole('option', { name: 'Pix' }))
+    await u.click(screen.getByRole('button', { name: 'Confirmar pagamento' }))
+    expect(m.marcarContaPaga).toHaveBeenCalledWith('Luz', '2026-12-09', 'pix', null, null)
+    expect(mc.pagarFaturaCartao).toHaveBeenCalledWith('fc1', '2026-12-09', 'pix')
+  })
 })
