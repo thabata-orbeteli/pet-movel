@@ -124,8 +124,8 @@ export function clienteNoEndereco<C extends ClienteComEndereco>(
   return c
 }
 
-/** Nome do lugar quando não é o endereço do cadastro ("Creche", "Endereço só deste dia"); null = o de sempre. */
+/** Nome do lugar quando não é o endereço do cadastro ("Creche", "Outro endereço: Rua X"); null = o de sempre. */
 export function nomeDoLocal(endereco: { nome: string } | null | undefined, avulso: string | null | undefined): string | null {
-  if (avulso?.trim()) return 'Endereço só deste dia'
+  if (avulso?.trim()) return `Outro endereço: ${avulso.trim()}`
   return endereco?.nome ?? null
 }

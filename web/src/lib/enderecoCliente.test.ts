@@ -46,7 +46,7 @@ describe('nomeDoLocal e escolha', () => {
   it('nome do lugar', () => {
     expect(nomeDoLocal(null, null)).toBeNull()
     expect(nomeDoLocal({ nome: 'Creche' }, null)).toBe('Creche')
-    expect(nomeDoLocal(null, 'Rua X')).toBe('Endereço só deste dia')
+    expect(nomeDoLocal(null, 'Rua X')).toBe('Outro endereço: Rua X')
   })
   it('compara escolhas ignorando espaços', () => {
     expect(mesmaEscolha({ endereco_id: null, endereco_avulso: ' ' }, { endereco_id: null, endereco_avulso: null })).toBe(true)

@@ -196,8 +196,16 @@ function Cartao({ a, parada, contatos, aEnviar, naoAceito, zonaAEnviar, zonaPedi
 
       {!cancelado && (
         <>
-          {a.local && <p className="text-sm font-bold text-amarelo-escuro">Hoje não é no endereço de sempre: {a.local}</p>}
-          <p className="text-sm">{endereco(c) || 'Endereço não cadastrado'}</p>
+          {a.local ? (
+            // Thábata 16/12: endereço diferente só neste dia tem que saltar aos olhos da equipe
+            <div role="alert" className="rounded-xl border-2 border-amarelo bg-aviso p-3">
+              <p className="font-bold">⚠️ Hoje NÃO é no endereço de sempre</p>
+              <p className="font-bold">{endereco(c) || a.local}</p>
+              {!a.local.startsWith('Outro endereço') && <p className="text-sm">{a.local}</p>}
+            </div>
+          ) : (
+            <p className="text-sm">{endereco(c) || 'Endereço não cadastrado'}</p>
+          )}
           <div className="flex gap-2">
             <a className={`${BOTAO} border border-escuro`} href={linkGps(c)} target="_blank" rel="noopener">GPS</a>
           </div>
