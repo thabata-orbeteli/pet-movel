@@ -16,7 +16,7 @@ import PetForm from '../componentes/PetForm'
 import PrecosCliente from '../componentes/PrecosCliente'
 import ListaBusca from '../componentes/ListaBusca'
 import {
-  buscarCliente, buscarNfCliente, clientesParecidos, emAbertoCliente, juntarClientes, listarBairrosAtendidos, listarCondominios,
+  buscarCliente, buscarNfCliente, clientesParecidos, emAbertoCliente, anteciparFatura, juntarClientes, listarBairrosAtendidos, listarCondominios,
   listarEnderecosClientes, salvarCliente, salvarNfCliente, type Cliente, type ClienteParecido,
 } from '../dados/clientes'
 import { listarClientesAtivos } from '../dados/planejamento'
@@ -163,22 +163,40 @@ function Recolher({ titulo, aberto = false, children }: { titulo: string; aberto
 /** Thábata 16/12: logo no alto da ficha, quanto o cliente deve e o botão de dar baixa. */
 function EmAbertoNoTopo({ clienteId }: { clienteId: string }) {
   const aberto = useCarregar(useCallback(() => emAbertoCliente(clienteId), [clienteId]))
-  if (aberto.erro || aberto.dados === null || aberto.dados === undefined) {
-    return aberto.dados === null ? <p className="mb-4 text-sm text-suave">Sem fatura ainda.</p> : null
+  const navegar = useNavigate()
+  const [erro, setErro] = useState<string | null>(null)
+  const [ocupado, setOcupado] = useState(false)
+  // Thábata 16/12: cobrança antecipada (viagem, pet faleceu, quer adiantar) = só o que já foi feito no mês
+  async function cobrarAgora() {
+    if (!window.confirm('Cobrar agora o que já foi feito neste mês? A cobrança vai para a fila de envio.')) return
+    setOcupado(true)
+    setErro(null)
+    try {
+      await anteciparFatura(clienteId)
+      const hoje = new Date()
+      navegar(`/admin/cobrancas?mes=${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}`)
+    } catch (x) {
+      setErro((x as Error).message)
+      setOcupado(false)
+    }
   }
   const a = aberto.dados
+  if (aberto.erro || a === undefined) return null
+  const deve = !!a && a.valor > 0
   return (
-    <div className={`mb-4 rounded-2xl border p-3 flex flex-wrap items-center justify-between gap-2 ${a.valor > 0 ? 'border-erro bg-erro-fundo' : 'border-borda bg-verde-claro'}`}>
+    <div className={`mb-4 rounded-2xl border p-3 flex flex-wrap items-center justify-between gap-2 ${deve ? 'border-erro bg-erro-fundo' : 'border-borda bg-verde-claro'}`}>
       <p className="font-titulo text-2xl font-bold">
-        {a.valor > 0 ? `Em aberto: ${formatarReais(a.valor)}` : a.valor < 0 ? `Crédito: ${formatarReais(-a.valor)}` : 'Em dia'}
-        <span className="block font-sans text-sm font-normal text-suave">até a fatura de {a.mes.slice(5, 7)}/{a.mes.slice(0, 4)}</span>
+        {!a ? 'Sem fatura ainda' : a.valor > 0 ? `Em aberto: ${formatarReais(a.valor)}` : a.valor < 0 ? `Crédito: ${formatarReais(-a.valor)}` : 'Em dia'}
+        {a && <span className="block font-sans text-sm font-normal text-suave">até a fatura de {a.mes.slice(5, 7)}/{a.mes.slice(0, 4)}</span>}
       </p>
-      <div className="flex gap-2">
-        <Link to={`/admin/faturas/${a.faturaId}`} className="botao-secundario inline-flex items-center no-underline">Ver fatura</Link>
-        {a.valor > 0 && (
+      <div className="flex flex-wrap gap-2">
+        {a && <Link to={`/admin/faturas/${a.faturaId}`} className="botao-secundario inline-flex items-center no-underline">Ver fatura</Link>}
+        {deve && a && (
           <Link to={`/admin/faturas/${a.faturaId}?baixa=1`} className="botao-principal inline-flex items-center no-underline">Dar baixa</Link>
         )}
+        <Botao variante="secundario" disabled={ocupado} onClick={() => void cobrarAgora()}>Cobrar agora</Botao>
       </div>
+      {erro && <p role="alert" className="w-full text-erro font-semibold">{erro}</p>}
     </div>
   )
 }

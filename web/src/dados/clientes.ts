@@ -291,3 +291,10 @@ export async function emAbertoCliente(clienteId: string): Promise<{ faturaId: st
   const valor = Number((r.data as Record<string, number> | null)?.[f.id] ?? 0)
   return { faturaId: f.id, mes: f.mes, valor: Math.round(valor * 100) / 100 }
 }
+
+/** Cobrança antecipada (0195): fatura do mês em andamento só com o que já foi feito. Devolve o id da fatura. */
+export async function anteciparFatura(clienteId: string): Promise<string> {
+  const { data, error } = await banco().rpc('antecipar_fatura', { p_cliente: clienteId })
+  if (error) throw new Error(mensagemErro(error))
+  return data as string
+}

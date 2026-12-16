@@ -519,7 +519,7 @@ O Carlos passa dezembro inteiro para o sistema (agenda, cobrança, escala e reci
 - **Cliente repetido:** antes de criar, o app mostra clientes com o mesmo nome e unidade/endereço ou o mesmo WhatsApp e pede um segundo toque. "Juntar outro cadastro neste" (ficha do cliente) leva tudo do repetido (pets de mesmo nome viram um, contatos, agenda fixa, agendamentos, atendimentos, preços, faturas) e apaga o repetido; no dia que os dois tinham, fica o que alguém mexeu (migration 0192). Repetidos exatos já existentes: SQL migracao/duplicados_1_previa.sql e duplicados_2_juntar.sql.
 - **Escolher endereço do atendimento** mostra o endereço do cadastro por extenso.
 - **Fechamento:** faturas em cartões, com busca e o total em aberto do que está na tela.
-- **Em aberto (perguntar à Thábata):** cobrança antecipada de cliente mensal (viagem, pet faleceu, quer adiantar): só o que já foi feito, ou também os agendamentos do resto do mês?
+- **Cobrança antecipada (Thábata 16/12):** cliente que quer pagar antes (viagem, pet faleceu, adiantar) recebe a cobrança do mês em andamento só com o que já foi feito: "Cobrar agora" no alto da ficha cria a fatura do mês para ele (`fatura.antecipada_ate` = hoje; agendamentos depois disso não bloqueiam) e abre a fila de envio. Atendimento de até hoje ainda aberto precisa ser finalizado ou cancelado antes. Se ele ainda for atendido no mês, o valor entra na mesma fatura, que pede reenvio (migration 0195).
 
 ## Cronograma
 
