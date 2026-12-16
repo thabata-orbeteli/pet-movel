@@ -14,7 +14,8 @@ import EditarDia from '../componentes/EditarDia'
 import ListaBusca from '../componentes/ListaBusca'
 import ValoresAtendimento, { EtiquetasValor } from '../componentes/ValoresAtendimento'
 import {
-  assinarDia, carregarDia, conferirAtendimento, finalizarPeloCarlos, atualizarContasAPagar, gerarAvisosVans, listarAvisos, marcarAvisoVisto, marcarNaoAtendido, moverAtendimento, mudarSituacao,
+  assinarDia, carregarDia, conferirAtendimento, finalizarPeloCarlos, itemDoAtendimento, listarPetsCliente, listarServicosAtivos, precoDoDia,
+  atualizarContasAPagar, gerarAvisosVans, listarAvisos, marcarAvisoVisto, marcarNaoAtendido, moverAtendimento, mudarSituacao,
   projetarAgenda, salvarEscala, type AvisoBanco, type Dia,
 } from '../dados/planejamento'
 import { excluirRegistro, removerFotos } from '../dados/faseTestes'
@@ -30,6 +31,9 @@ import {
 import { hojeISO, rotuloFuncao } from '../lib/prestadores'
 import { oResponsavel } from '../lib/empresa'
 
+/** Serviço a mais lançado pelo Carlos no "Finalizar" (Thábata 16/12): valor da tabela, que ele pode mudar. */
+type ServicoAMais = { pet: { id: string; nome: string }; servico: { id: string; nome: string }; valor: number | null; tabela: number | null }
+
 type Acoes = {
   mover: (a: AtendimentoDia, vanId: string, posicaoNaTela: number) => void
   /** finalizado para outra van, com motivo (R68) */
@@ -44,7 +48,8 @@ type Acoes = {
    * daquele pet para aquele serviço nas próximas vezes (U71).
    */
   finalizar: (a: AtendimentoDia, itensFeitos: string[],
-              valores: { item: string; valor: number; guardar: boolean; pet: string; servico: string }[]) => void
+              valores: { item: string; valor: number; guardar: boolean; pet: string; servico: string }[],
+              aMais: ServicoAMais[]) => void
   naoAtendido: (a: AtendimentoDia, motivo: string) => void
   conferido: (a: AtendimentoDia) => void
   /** valores mudaram (ajuste ou correção): recarrega */
@@ -94,6 +99,46 @@ function Card({ a, posicao, total, mesmaParada, alerta, vans, acoes, valores }: 
   const [precos, setPrecos] = useState<Record<string, number | null>>({})
   const mudou = (id: string) => precos[id] != null && !Number.isNaN(precos[id]) && precos[id] !== previsto(id)
   const previsto = (id: string) => valores?.find((v) => v.atendimento_item_id === id)?.valor ?? null
+  // serviço a mais no Finalizar (Thábata 16/12): pet do cliente + serviço, com o valor da tabela
+  const [aMais, setAMais] = useState<ServicoAMais[]>([])
+  const [adicionando, setAdicionando] = useState(false)
+  const [petsCliente, setPetsCliente] = useState<{ id: string; nome: string }[] | null>(null)
+  const [servicos, setServicos] = useState<{ id: string; nome: string }[] | null>(null)
+  const [novoPet, setNovoPet] = useState<string | null>(null)
+  const [erroAMais, setErroAMais] = useState<string | null>(null)
+  async function abrirAdicionar() {
+    setErroAMais(null)
+    setAdicionando(true)
+    try {
+      const [p, sv] = await Promise.all([petsCliente ?? listarPetsCliente(a.cliente.id), servicos ?? listarServicosAtivos()])
+      setPetsCliente(p)
+      setServicos(sv)
+      if (p.length === 1) setNovoPet(p[0].id)
+    } catch (x) {
+      setErroAMais((x as Error).message)
+    }
+  }
+  async function adicionar(servicoId: string | null) {
+    const pet = petsCliente?.find((p) => p.id === novoPet)
+    const servico = servicos?.find((sv) => sv.id === servicoId)
+    if (!pet || !servico) return
+    setErroAMais(null)
+    // já está no atendimento: só marca como feito
+    const ja = a.itens.find((i) => i.pet.id === pet.id && i.servico.id === servico.id)
+    if (ja) {
+      setFeitos((f) => new Set(f).add(ja.id))
+    } else if (!aMais.some((x) => x.pet.id === pet.id && x.servico.id === servico.id)) {
+      let tabela: number | null = null
+      try {
+        tabela = await precoDoDia(pet.id, servico.id, a.data)
+      } catch {
+        tabela = null   // sem preço: o Carlos digita
+      }
+      setAMais((l) => [...l, { pet, servico, valor: tabela, tabela }])
+    }
+    setAdicionando(false)
+    setNovoPet(null)
+  }
   const [motivo, setMotivo] = useState<string | null>(null)
   const [perguntaCancelar, setPerguntaCancelar] = useState(false)
   const [vanNova, setVanNova] = useState<string | null>(null)
@@ -259,7 +304,7 @@ function Card({ a, posicao, total, mesmaParada, alerta, vans, acoes, valores }: 
             ) : a.situacao === 'agendado' ? (
               <>
                 {a.data >= hojeISO() && (
-                  <Botao variante="secundario" onClick={() => { setOpcoes(false); acoes.editar(a) }}>Reagendar ou editar este dia</Botao>
+                  <Botao variante="secundario" onClick={() => { setOpcoes(false); acoes.editar(a) }}>Reagendar ou editar</Botao>
                 )}
                 {/* Thábata 16/12: ao cancelar, perguntar se quer reagendar (o cancelado fica no histórico) */}
                 {perguntaCancelar ? (
@@ -284,7 +329,7 @@ function Card({ a, posicao, total, mesmaParada, alerta, vans, acoes, valores }: 
                     </div>
                   </div>
                 ) : (
-                  <Botao variante="secundario" className="text-erro border-erro" onClick={() => setPerguntaCancelar(true)}>Cancelar este dia</Botao>
+                  <Botao variante="secundario" className="text-erro border-erro" onClick={() => setPerguntaCancelar(true)}>Cancelar</Botao>
                 )}
               </>
             ) : a.situacao === 'em_andamento' ? (
@@ -326,13 +371,44 @@ function Card({ a, posicao, total, mesmaParada, alerta, vans, acoes, valores }: 
                       )}
                     </div>
                   ))}
-                  <p className="text-xs text-suave">O valor vem da tabela. Mudou? O valor novo fica para as próximas vezes deste pet (Thábata 16/12).</p>
+                  {aMais.map((x, n) => (
+                    <div key={`${x.pet.id}|${x.servico.id}`} className="flex flex-wrap items-end gap-2">
+                      <p className="min-h-11 flex flex-1 items-center text-sm">
+                        <span><span className="font-semibold">A mais:</span> {x.pet.nome} · {x.servico.nome}</span>
+                      </p>
+                      <div className="w-32">
+                        <CampoDinheiro rotulo={`Valor ${x.pet.nome} · ${x.servico.nome}`} valor={x.valor}
+                          onChange={(v) => setAMais((l) => l.map((y, k) => (k === n ? { ...y, valor: v } : y)))} />
+                      </div>
+                      <Botao variante="secundario" className="text-sm" aria-label={`Tirar ${x.pet.nome} · ${x.servico.nome}`}
+                        onClick={() => setAMais((l) => l.filter((_, k) => k !== n))}>
+                        Tirar
+                      </Botao>
+                    </div>
+                  ))}
+                  {adicionando ? (
+                    <div role="group" aria-label="Adicionar serviço" className="flex flex-col gap-2 rounded-xl border border-borda p-2">
+                      <ListaBusca rotulo="Pet" opcoes={(petsCliente ?? []).map((p) => ({ valor: p.id, rotulo: p.nome }))}
+                        valor={novoPet} onChange={setNovoPet} placeholder={petsCliente ? 'Escolha o pet' : 'Carregando…'} />
+                      {novoPet && (
+                        <ListaBusca rotulo="Serviço" opcoes={(servicos ?? []).map((sv) => ({ valor: sv.id, rotulo: sv.nome }))}
+                          valor={null} onChange={(v) => void adicionar(v)} placeholder="Escolha o serviço" />
+                      )}
+                      <Botao variante="secundario" className="self-start" onClick={() => { setAdicionando(false); setNovoPet(null) }}>
+                        Não adicionar
+                      </Botao>
+                    </div>
+                  ) : (
+                    <Botao variante="secundario" className="self-start" onClick={() => void abrirAdicionar()}>+ Adicionar serviço</Botao>
+                  )}
+                  {erroAMais && <p role="alert" className="text-sm text-erro">{erroAMais}</p>}
+                  <p className="text-xs text-suave">O valor vem da tabela. Mudou? O valor novo fica para as próximas vezes deste pet.</p>
                   <div className="flex gap-1">
-                    <Botao disabled={feitos.size === 0} onClick={() => {
+                    <Botao disabled={feitos.size === 0 && aMais.length === 0} onClick={() => {
                       const mudados = a.itens
                         .filter((i) => feitos.has(i.id) && mudou(i.id))
                         .map((i) => ({ item: i.id, valor: precos[i.id] as number, guardar: true, pet: i.pet.id, servico: i.servico.id }))
-                      acoes.finalizar(a, [...feitos], mudados); setFinalizando(false); setOpcoes(false)
+                      acoes.finalizar(a, [...feitos], mudados, aMais); setFinalizando(false); setOpcoes(false); setAMais([])
                     }}>
                       Confirmar
                     </Botao>
@@ -343,6 +419,8 @@ function Card({ a, posicao, total, mesmaParada, alerta, vans, acoes, valores }: 
                 <Botao variante="secundario" onClick={() => {
                   setFeitos(new Set(a.itens.map((i) => i.id)))
                   setPrecos(Object.fromEntries(a.itens.map((i) => [i.id, previsto(i.id)])))
+                  setAMais([])
+                  setAdicionando(false)
                   setFinalizando(true)
                 }}>
                   Finalizar
@@ -634,11 +712,18 @@ export default function Planejamento() {
       setAviso(null)
       setEditando(a)
     },
-    finalizar: (a, itens, novos) => void agir(async () => {
-      await finalizarPeloCarlos(a.id, itens)
+    finalizar: (a, itens, novos, aMais) => void agir(async () => {
+      await finalizarPeloCarlos(a.id, itens, aMais.map((x) => ({ pet_id: x.pet.id, servico_id: x.servico.id })))
       for (const n of novos) {
         await ajustarValor(n.item, n.valor, 'Valor do dia, mudado ao finalizar')
         if (n.guardar) await salvarPrecoProprio(a.cliente.id, n.pet, n.servico, n.valor)
+      }
+      // a mais com valor diferente da tabela: ajusta o do dia e vira o preço do pet (mesma regra do U71)
+      for (const x of aMais) {
+        if (x.valor == null || Number.isNaN(x.valor) || x.valor === x.tabela) continue
+        const item = await itemDoAtendimento(a.id, x.pet.id, x.servico.id)
+        if (item) await ajustarValor(item, x.valor, 'Valor do dia, mudado ao finalizar')
+        await salvarPrecoProprio(a.cliente.id, x.pet.id, x.servico.id, x.valor)
       }
     }),
     naoAtendido: (a, motivo) => void agir(() => marcarNaoAtendido(a.id, motivo)),

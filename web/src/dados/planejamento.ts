@@ -259,11 +259,26 @@ export async function conferirAtendimento(atendimentoId: string): Promise<void> 
 }
 
 /** O Carlos finaliza depois ("esqueceu"): a mesma função da van, com a hora de agora. */
-export async function finalizarPeloCarlos(atendimentoId: string, itensFeitos: string[]): Promise<void> {
+export async function finalizarPeloCarlos(
+  atendimentoId: string, itensFeitos: string[], aMais: { pet_id: string; servico_id: string }[] = [],
+): Promise<void> {
   ok(await banco().rpc('finalizar_atendimento', {
     p_id: crypto.randomUUID(), p_atendimento: atendimentoId, p_hora_celular: new Date().toISOString(),
-    p_itens_feitos: itensFeitos,
+    p_itens_feitos: itensFeitos, p_a_mais: aMais,
   }))
+}
+
+/** Preço do pet e serviço na data (preço próprio, da raça ou da tabela), para o serviço a mais do "Finalizar". */
+export async function precoDoDia(petId: string, servicoId: string, data: string): Promise<number | null> {
+  const v = ok<number | string | null>(await banco().rpc('preco_vigente', { p_pet: petId, p_servico: servicoId, p_data: data }))
+  return v == null ? null : Number(v)
+}
+
+/** Linha do serviço no atendimento (o "a mais" só ganha id depois de finalizado). */
+export async function itemDoAtendimento(atendimentoId: string, petId: string, servicoId: string): Promise<string | null> {
+  const r = ok<{ id: string }[]>(await banco().from('atendimento_item').select('id')
+    .eq('atendimento_id', atendimentoId).eq('pet_id', petId).eq('servico_id', servicoId).limit(1))
+  return r[0]?.id ?? null
 }
 
 /** Atendimento que já começou e não aconteceu: o Carlos cancela com motivo (horas e toques da van ficam). */
