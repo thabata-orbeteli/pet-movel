@@ -6,6 +6,8 @@ export type PagamentoFatura = {
   valor: number
   data: string
   origem: 'carlos' | 'van'
+  /** baixa do Carlos: Pix ou Dinheiro (Thábata 16/12); antigas sem forma */
+  forma?: 'pix' | 'dinheiro' | null
   obs: string | null
   conferido_em: string | null
   estornado_em: string | null

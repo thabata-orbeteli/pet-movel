@@ -52,7 +52,7 @@ export type DadosFatura = {
 export async function carregarFatura(id: string): Promise<DadosFatura> {
   const b = banco()
   const f = ok(await b.from('fatura')
-    .select('id, mes, total, ajustes, saldo_anterior, situacao, bloqueada, sem_preco, enviada_em, total_enviado, saldo_anterior_enviado, reenviar, token, cliente_id, cliente!fatura_cliente_id_fkey(nome), pagamento!pagamento_fatura_id_fkey(id, valor, data, origem, obs, conferido_em, estornado_em, estorno_motivo)')
+    .select('id, mes, total, ajustes, saldo_anterior, situacao, bloqueada, sem_preco, enviada_em, total_enviado, saldo_anterior_enviado, reenviar, token, cliente_id, cliente!fatura_cliente_id_fkey(nome), pagamento!pagamento_fatura_id_fkey(id, valor, data, origem, forma, obs, conferido_em, estornado_em, estorno_motivo)')
     .eq('id', id).maybeSingle()) as unknown as FaturaCliente | null
   if (!f) throw new Error('Fatura não encontrada.')
   const fatura: FaturaCliente = {
@@ -99,9 +99,9 @@ export async function ajustarFatura(clienteId: string, mes: string, valor: numbe
   ok(await banco().rpc('ajustar_fatura', { p_cliente: clienteId, p_mes: mes, p_valor: valor, p_motivo: motivo }))
 }
 
-/** "Dar baixa": pagamento do Carlos, já conferido (só na fatura mais recente do cliente). */
-export async function darBaixa(faturaId: string, valor: number, data: string, obs: string | null): Promise<void> {
-  ok(await banco().rpc('registrar_pagamento', { p_fatura: faturaId, p_valor: valor, p_data: data, p_obs: obs }))
+/** "Dar baixa": pagamento do Carlos, já conferido (só na fatura mais recente do cliente); Pix ou Dinheiro. */
+export async function darBaixa(faturaId: string, valor: number, data: string, obs: string | null, forma: 'pix' | 'dinheiro'): Promise<void> {
+  ok(await banco().rpc('registrar_pagamento', { p_fatura: faturaId, p_valor: valor, p_data: data, p_obs: obs, p_forma: forma }))
 }
 export async function confirmarPagamento(id: string): Promise<void> {
   ok(await banco().rpc('confirmar_pagamento', { p_pagamento: id }))

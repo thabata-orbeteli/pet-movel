@@ -31,7 +31,7 @@ function Pagamento({ p, aoMudar, setErro }: { p: PagamentoFatura; aoMudar: () =>
       className={`rounded-xl border border-borda p-3 flex flex-col gap-2 ${p.estornado_em ? 'opacity-60' : ''}`}>
       <div className="flex flex-wrap justify-between gap-2">
         <span className={p.estornado_em ? 'line-through' : 'font-semibold'}>
-          {formatarReais(p.valor)} · {dataCurta(p.data)} · {p.origem === 'van' ? 'recebido na van' : `baixa ${doResponsavel()}`}
+          {formatarReais(p.valor)} · {dataCurta(p.data)} · {p.origem === 'van' ? 'recebido na van' : `baixa ${doResponsavel()}${p.forma ? ` · ${p.forma === 'pix' ? 'Pix' : 'dinheiro'}` : ''}`}
         </span>
         <span className="text-sm">{estado}</span>
       </div>
@@ -66,6 +66,8 @@ export default function FaturaCliente() {
   const [valor, setValor] = useState<number | null>(null)
   const [data, setData] = useState(() => hojeSP())
   const [obs, setObs] = useState('')
+  // Thábata 16/12: como o cliente pagou (Pix vai para a conciliação com o extrato; dinheiro não)
+  const [forma, setForma] = useState<'pix' | 'dinheiro' | null>(null)
   const [ocupado, setOcupado] = useState(false)
   const [copiado, setCopiado] = useState(false)
 
@@ -92,10 +94,11 @@ export default function FaturaCliente() {
 
   async function salvarBaixa() {
     if (valor === null || valor <= 0) { setErro('Diga o valor recebido.'); return }
+    if (!forma) { setErro('Diga como o cliente pagou: Pix ou Dinheiro.'); return }
     setOcupado(true)
     try {
-      await darBaixa(f.id, valor, data, obs.trim() || null)
-      setErro(null); setBaixa(false); setValor(null); setObs('')
+      await darBaixa(f.id, valor, data, obs.trim() || null, forma)
+      setErro(null); setBaixa(false); setValor(null); setObs(''); setForma(null)
       await carregar()
     } catch (e) {
       setErro((e as Error).message)
@@ -176,6 +179,16 @@ export default function FaturaCliente() {
         ) : (
           <div role="group" aria-label="Dar baixa" className="rounded-xl border-2 border-amarelo bg-white p-3 flex flex-col gap-2">
             <CampoDinheiro rotulo="Valor recebido" valor={valor} onChange={setValor} />
+            <fieldset className="flex flex-col gap-1">
+              <legend className="font-semibold">Como pagou?</legend>
+              <div className="flex gap-2">
+                {(['pix', 'dinheiro'] as const).map((x) => (
+                  <Botao key={x} variante={forma === x ? 'principal' : 'secundario'} aria-pressed={forma === x} onClick={() => setForma(x)}>
+                    {x === 'pix' ? 'Pix' : 'Dinheiro'}
+                  </Botao>
+                ))}
+              </div>
+            </fieldset>
             <label className="flex flex-col gap-1">
               <span className="font-semibold">Data do pagamento</span>
               <input type="date" className="campo" value={data} max={hojeSP()} onChange={(e) => setData(e.target.value)} />
