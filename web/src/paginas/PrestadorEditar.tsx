@@ -325,12 +325,14 @@ export default function PrestadorEditar() {
   const [erros, setErros] = useState<string[]>([])
   const [salvando, setSalvando] = useState(false)
   const [salvo, setSalvo] = useState(false)
+  const [semCustoAntes, setSemCustoAntes] = useState(false)
 
   useEffect(() => {
     if (!id) return
     buscarPrestador(id).then(
       (r) => {
         setP(r.prestador)
+        setSemCustoAntes(!!r.prestador.sem_custo)
         setCarregando(false)
       },
       (e: Error) => {
@@ -424,13 +426,14 @@ export default function PrestadorEditar() {
             <input type="checkbox" className="size-5" checked={p.ativo} onChange={(e) => muda('ativo')(e.target.checked)} />
             Prestador ativo
           </label>
-          <label className="flex items-start gap-2 min-h-11">
+          {/* Thábata 16/12: o dono agora se marca em Acessos ("Pode trabalhar na van como"); aqui só desmarca quem já tinha */}
+          {semCustoAntes && <label className="flex items-start gap-2 min-h-11">
             <input type="checkbox" className="size-5 mt-0.5" checked={!!p.sem_custo} onChange={(e) => muda('sem_custo')(e.target.checked)} />
             <span>
               Dono da empresa, sem custo
               <span className="block text-sm text-suave">Entra na escala, mas não gera diária, comissão, vale nem pagamento semanal.</span>
             </span>
-          </label>
+          </label>}
         </section>
 
         <Erro erros={erros} />

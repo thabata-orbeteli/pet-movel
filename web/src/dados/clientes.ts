@@ -67,13 +67,15 @@ export type ClienteResumo = {
   /** true quando o cliente não tem nenhum contato cadastrado (veio da migração). */
   sem_contato: boolean
   condominio: { nome: string; bairro: string | null } | null
+  /** nomes dos pets (a busca acha o cliente pelo pet; Thábata 16/12) */
+  pets?: { nome: string }[] | null
 }
 
 export async function listarClientes(): Promise<ClienteResumo[]> {
   const { data, error } = await buscarTudo((de, ate) =>
     banco()
       .from('cliente')
-      .select('id, nome, torre, apto, bairro, ativo, completar_endereco, condominio!cliente_condominio_id_fkey(nome, bairro), contato!contato_cliente_id_fkey(count)')
+      .select('id, nome, torre, apto, bairro, ativo, completar_endereco, condominio!cliente_condominio_id_fkey(nome, bairro), contato!contato_cliente_id_fkey(count), pets:pet!pet_cliente_id_fkey(nome)')
       .order('nome')
       .order('id')
       .range(de, ate),

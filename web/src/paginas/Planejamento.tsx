@@ -421,12 +421,13 @@ function Escala({ dia, van, onTrocar }: { dia: Dia; van: Van; onTrocar: (papel: 
       {lugares.map(({ papel, rotulo }) => {
         const atual = dia.escala.find((s) => s.van_id === van.id && papelDaFuncao(s.funcao) === papel)
         const opcoes = dia.prestadores
-          .filter((p) => papelDaFuncao(p.funcao) === papel)
+          // administrador que trabalha na van (0191): entra nas funções marcadas em Acessos
+          .filter((p) => (p.funcoes?.length ? p.funcoes.some((f) => papelDaFuncao(f) === papel) : papelDaFuncao(p.funcao) === papel))
           .map((p) => {
             const outra = dia.escala.find((s) => s.prestador_id === p.id && s.van_id !== van.id)
             const naoVem = dia.disponibilidade.some((d) => d.prestador_id === p.id && !d.vem)
             const detalhe = [
-              rotuloFuncao(p.funcao),
+              p.funcoes?.length ? 'sem custo' : rotuloFuncao(p.funcao),
               outra && `está na ${dia.vans.find((v) => v.id === outra.van_id)?.nome ?? 'outra van'}`,
               naoVem && 'marcou que não vem',
             ].filter(Boolean).join(' · ')

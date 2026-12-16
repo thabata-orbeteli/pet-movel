@@ -4,7 +4,7 @@ import Botao from '../componentes/Botao'
 import { useCarregar } from '../componentes/Carregavel'
 import ListaBusca from '../componentes/ListaBusca'
 import * as dados from '../dados/cadastros'
-import type { UsuarioAcesso } from '../dados/cadastros'
+import type { FuncaoVan, UsuarioAcesso } from '../dados/cadastros'
 import { validarSenha } from '../lib/feriados'
 import { loginParaEmail } from '../lib/login'
 import { oResponsavel, nomeResponsavel } from '../lib/empresa'
@@ -138,10 +138,54 @@ function TrocarSenha({ u, onFeito, onCancelar }: { u: UsuarioAcesso; onFeito: ()
   )
 }
 
+const FUNCOES_VAN: { valor: FuncaoVan; rotulo: string }[] = [
+  { valor: 'banhista', rotulo: 'Banhista' },
+  { valor: 'tosador', rotulo: 'Tosador' },
+  { valor: 'motorista', rotulo: 'Motorista' },
+]
+
+/**
+ * Thábata 16/12: o dono (administrador) pode assumir papéis na van. Marcado aqui, ele aparece na escala da
+ * Agenda nas funções marcadas, sem custo (sem diária, vale, comissão nem pagamento semanal).
+ */
+function TrabalhoNaVan({ u, funcoes, onMudou }: { u: UsuarioAcesso; funcoes: FuncaoVan[]; onMudou: () => void }) {
+  const [salvando, setSalvando] = useState(false)
+  const [erro, setErro] = useState<string | null>(null)
+  async function alternar(f: FuncaoVan) {
+    const novas = funcoes.includes(f) ? funcoes.filter((x) => x !== f) : [...funcoes, f]
+    setSalvando(true)
+    setErro(null)
+    try {
+      await dados.definirTrabalhoAdmin(u.id, novas)
+      onMudou()
+    } catch (e) {
+      setErro((e as Error).message)
+    } finally {
+      setSalvando(false)
+    }
+  }
+  return (
+    <fieldset className="mt-2 flex flex-col gap-1">
+      <legend className="text-sm font-semibold">Pode trabalhar na van como (sem custo)</legend>
+      <div className="flex flex-wrap gap-x-4">
+        {FUNCOES_VAN.map((f) => (
+          <label key={f.valor} className="min-h-11 flex items-center gap-2">
+            <input type="checkbox" className="size-5" disabled={salvando} checked={funcoes.includes(f.valor)}
+              onChange={() => alternar(f.valor)} aria-label={`${u.nome} pode trabalhar como ${f.rotulo.toLowerCase()}`} />
+            {f.rotulo}
+          </label>
+        ))}
+      </div>
+      {erro && <p role="alert" className="text-sm font-bold text-erro">Não salvou: {erro}</p>}
+    </fieldset>
+  )
+}
+
 export default function Acessos() {
   const { usuario: eu } = useSessao()
   const usuarios = useCarregar(dados.listarUsuarios)
   const vans = useCarregar(dados.listarVans)
+  const trabalho = useCarregar(dados.listarTrabalhoAdmin)
   const [criando, setCriando] = useState<'admin' | 'van' | null>(null)
   const [trocando, setTrocando] = useState<string | null>(null)
   const [aviso, setAviso] = useState<string | null>(null)
@@ -185,6 +229,10 @@ export default function Acessos() {
             )}
           </span>
         </div>
+        {u.perfil === 'admin' && u.ativo && trabalho.dados && (
+          <TrabalhoNaVan u={u} onMudou={trabalho.recarregar}
+            funcoes={trabalho.dados.find((t) => t.usuario_id === u.id && t.ativo)?.funcoes ?? []} />
+        )}
         {trocando === u.id && (
           <TrocarSenha u={u}
             onFeito={() => { setTrocando(null); setAviso(`Senha de ${u.nome} trocada. ${avisoSenha(u)}`) }}

@@ -250,7 +250,7 @@ export async function listasLancamentoCarlos(): Promise<{ categorias: Opcao[]; p
   const b = banco()
   const [cat, pes] = await Promise.all([
     b.from('categoria_gasto').select('id, nome:rotulo').eq('ativa', true).neq('uso', 'mes').order('ordem').order('rotulo'),
-    b.from('prestador').select('id, nome').eq('ativo', true).order('nome'),
+    b.from('prestador').select('id, nome').eq('ativo', true).eq('sem_custo', false).order('nome'),
   ])
   return { categorias: ok<Opcao[]>(cat), pessoas: ok<Opcao[]>(pes) }
 }

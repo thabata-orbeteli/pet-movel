@@ -200,3 +200,17 @@ export async function salvarSocio(f: SocioForm, id?: string): Promise<void> {
   const b = banco().from('socio')
   ok(id ? await b.update(f).eq('id', id) : await b.insert(f))
 }
+
+// ---------------------------------------------------------------- administrador que trabalha na van (0191)
+
+export type FuncaoVan = 'banhista' | 'tosador' | 'motorista'
+export type TrabalhoAdmin = { usuario_id: string; funcoes: FuncaoVan[] | null; ativo: boolean }
+
+/** Funções na van de cada administrador (o cadastro de prestador escondido, sem custo, ligado ao login). */
+export const listarTrabalhoAdmin = async () =>
+  ok<TrabalhoAdmin[]>(await banco().from('prestador').select('usuario_id, funcoes, ativo').not('usuario_id', 'is', null))
+
+/** Marca o que o administrador pode fazer na van (lista vazia = não trabalha na van). */
+export async function definirTrabalhoAdmin(usuarioId: string, funcoes: FuncaoVan[]) {
+  ok(await banco().rpc('definir_trabalho_admin', { p_usuario: usuarioId, p_funcoes: funcoes }))
+}

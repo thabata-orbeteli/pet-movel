@@ -5,6 +5,8 @@ import { useCarregar } from '../componentes/Carregavel'
 import { descreverLocal, listarClientes } from '../dados/clientes'
 import { normalizar } from '../lib/formatos'
 
+const nomesPets = (c: { pets?: { nome: string }[] | null }) => (c.pets ?? []).map((p) => p.nome).join(', ')
+
 export default function Clientes() {
   const { dados, erro, recarregar } = useCarregar(listarClientes)
   const [busca, setBusca] = useState('')
@@ -14,7 +16,7 @@ export default function Clientes() {
   const lista = (dados ?? [])
     .filter((c) => inativos || c.ativo)
     .filter((c) => !soPendencia || c.completar_endereco || c.sem_contato)
-    .filter((c) => normalizar(`${c.nome} ${descreverLocal(c)}`).includes(normalizar(busca)))
+    .filter((c) => normalizar(`${c.nome} ${descreverLocal(c)} ${nomesPets(c)}`).includes(normalizar(busca)))
 
   return (
     <main className="p-4 sm:p-6 flex flex-col gap-4 max-w-3xl w-full mx-auto">
@@ -25,16 +27,22 @@ export default function Clientes() {
         </Link>
       </div>
       <AvisoPredios onMudou={recarregar} />
-      <input className="campo" placeholder="Buscar por nome, condomínio ou bairro" value={busca}
-        onChange={(e) => setBusca(e.target.value)} aria-label="Buscar cliente" />
-      <label className="flex items-center gap-2 min-h-11">
-        <input type="checkbox" className="size-5" checked={inativos} onChange={(e) => setInativos(e.target.checked)} />
-        Mostrar inativos
-      </label>
-      <label className="flex items-center gap-2 min-h-11">
-        <input type="checkbox" className="size-5" checked={soPendencia} onChange={(e) => setSoPendencia(e.target.checked)} />
-        Só com pendência
-      </label>
+      {/* busca e filtros ficam parados no alto; só a lista anda (Thábata 16/12) */}
+      <div className="sticky top-0 z-10 bg-fundo py-2 flex flex-col gap-1">
+        <input className="campo" placeholder="Buscar por nome, pet, condomínio ou bairro" value={busca}
+          onChange={(e) => setBusca(e.target.value)} aria-label="Buscar cliente" />
+        <div className="flex flex-wrap gap-x-4">
+          <label className="flex items-center gap-2 min-h-11">
+            <input type="checkbox" className="size-5" checked={inativos} onChange={(e) => setInativos(e.target.checked)} />
+            Mostrar inativos
+          </label>
+          <label className="flex items-center gap-2 min-h-11">
+            <input type="checkbox" className="size-5" checked={soPendencia} onChange={(e) => setSoPendencia(e.target.checked)} />
+            Só com pendência
+          </label>
+          {dados && <span className="min-h-11 flex items-center text-sm text-suave">{lista.length} {lista.length === 1 ? 'cliente' : 'clientes'}</span>}
+        </div>
+      </div>
       {erro && <p role="alert" className="text-erro">{erro}</p>}
       {!dados && !erro && <p className="text-suave">Carregando…</p>}
       <ul className="bg-white rounded-2xl border border-borda divide-y divide-borda">
@@ -46,6 +54,7 @@ export default function Clientes() {
               {c.completar_endereco && <span className="ml-2 text-sm text-erro">completar endereço</span>}
               {c.sem_contato && <span className="ml-2 text-sm text-erro">sem contato</span>}
               <span className="block text-sm text-suave">{descreverLocal(c)}</span>
+              {nomesPets(c) && <span className="block text-sm text-suave">Pets: {nomesPets(c)}</span>}
             </Link>
           </li>
         ))}

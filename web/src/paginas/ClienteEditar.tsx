@@ -141,7 +141,9 @@ export default function ClienteEditar() {
   const bairrosManuais = useCarregar(listarBairrosAtendidos) // U53: condomínios e bairros cadastrados à mão também contam
   const [cliente, setCliente] = useState<Cliente>(clienteVazio)
   const [tipo, setTipo] = useState<TipoEndereco>('condominio')
-  const [contatos, setContatos] = useState<Contato[]>(() => [contatoVazio(novaChave())])
+  // Thábata 16/12: cliente novo já vem com o Contato 1 fazendo os 3 papéis (o Carlos desmarca se precisar)
+  const [contatos, setContatos] = useState<Contato[]>(() =>
+    id ? [contatoVazio(novaChave())] : ajustarPrincipais([{ ...contatoVazio(novaChave()), paga: true, agenda: true, leva_busca: true }]))
   const [carregando, setCarregando] = useState(!!id)
   const [novoCondominio, setNovoCondominio] = useState<string | null>(null)
   const [erros, setErros] = useState<string[]>([])
@@ -238,7 +240,12 @@ export default function ClienteEditar() {
       <form onSubmit={enviar} className="flex flex-col gap-4">
         <section className="bg-white rounded-2xl border border-borda p-4 flex flex-col gap-3">
           <h2 className="text-xl font-bold">Cliente</h2>
-          <Texto rotulo="Nome" valor={cliente.nome} onChange={(v) => muda('nome')(v ?? '')} />
+          <Texto rotulo="Nome" valor={cliente.nome} onChange={(v) => {
+            const novo = v ?? ''
+            // o nome do cliente vai junto para o Contato 1 enquanto ninguém mudou o nome dele (Thábata 16/12)
+            if (!id) setContatos((l) => l.map((c, i) => (i === 0 && c.nome === cliente.nome ? { ...c, nome: novo } : c)))
+            muda('nome')(novo)
+          }} />
           <ListaBusca
             rotulo="Forma de cobrança"
             opcoes={[{ valor: 'plano', rotulo: 'Mensal (fatura)' }, { valor: 'na_hora', rotulo: 'No dia' }]}

@@ -16,9 +16,21 @@ beforeEach(() => {
     { id: 'u1', login: 'VAN 01', nome: 'Van 1', perfil: 'van', van_id: 'v1', ativo: true },
   ])
   m.listarVans.mockResolvedValue([{ id: 'v1', nome: 'Van 1', placa: null, ativa: true, vencimento_licenciamento: null }])
+  m.listarTrabalhoAdmin.mockResolvedValue([{ usuario_id: 'a1', funcoes: ['motorista'], ativo: true }])
+  m.definirTrabalhoAdmin.mockResolvedValue()
 })
 
 describe('Acessos', () => {
+  it('administrador marca o que pode fazer na van (Thábata 16/12)', async () => {
+    const u = userEvent.setup()
+    render(<Acessos />)
+    const motorista = await screen.findByRole('checkbox', { name: 'Carlos pode trabalhar como motorista' })
+    expect(motorista).toBeChecked()
+    expect(screen.queryByRole('checkbox', { name: /Van 1 pode/ })).not.toBeInTheDocument()
+    await u.click(screen.getByRole('checkbox', { name: 'Carlos pode trabalhar como banhista' }))
+    await waitFor(() => expect(m.definirTrabalhoAdmin).toHaveBeenCalledWith('a1', ['motorista', 'banhista']))
+  })
+
   it('não oferece desativar o próprio usuário', async () => {
     render(<Acessos />)
     await screen.findByText('Thábata')

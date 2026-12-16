@@ -13,7 +13,7 @@ import {
   DIAS_DA_SEMANA, FREQUENCIAS, QUINZENAS, SEMANAS_DO_MES, esperaLonga, proximoDiaDaSemana, rotuloEspera, validarEncaixe,
   type EntradaEncaixe, type FrequenciaFixa, type Quinzena, type TipoEncaixe,
 } from '../lib/encaixe'
-import { HORARIOS_JANELA, formatarHora, localDoCliente } from '../lib/planejamento'
+import { HORARIOS_JANELA, formatarHora, localDoCliente, detalheCliente } from '../lib/planejamento'
 import { formatarData } from '../lib/precos'
 import { ENDERECO_PRINCIPAL, validarEscolha, type EscolhaEndereco } from '../lib/enderecoCliente'
 import { hojeISO } from '../lib/prestadores'
@@ -57,8 +57,8 @@ function NovoPedido({ onCriado }: { onCriado: () => void }) {
       <ListaBusca
         rotulo="Cliente"
         obrigatorio
-        placeholder="Nome ou condomínio"
-        opcoes={(clientes.dados ?? []).map((c) => ({ valor: c.id, rotulo: c.nome, detalhe: localDoCliente(c) }))}
+        placeholder="Nome, pet ou condomínio"
+        opcoes={(clientes.dados ?? []).map((c) => ({ valor: c.id, rotulo: c.nome, detalhe: detalheCliente(c) }))}
         valor={cliente}
         onChange={setCliente}
       />

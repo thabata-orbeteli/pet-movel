@@ -4,7 +4,7 @@ import { useCarregar } from './Carregavel'
 import EscolherEndereco from './EscolherEndereco'
 import ListaBusca from './ListaBusca'
 import { criarAvulso, listarClientesAtivos, listarPetsCliente, listarServicosAtivos } from '../dados/planejamento'
-import { HORARIOS_JANELA, formatarHora, localDoCliente, validarJanela, type Van } from '../lib/planejamento'
+import { HORARIOS_JANELA, formatarHora, detalheCliente, validarJanela, type Van } from '../lib/planejamento'
 import { formatarData } from '../lib/precos'
 import { ENDERECO_PRINCIPAL, validarEscolha, type EscolhaEndereco } from '../lib/enderecoCliente'
 
@@ -93,8 +93,8 @@ export default function AtendimentoAvulso({ data, vans, jaNoDia, onCriado, onFec
         <ListaBusca
           rotulo="Cliente"
           obrigatorio
-          placeholder="Nome ou condomínio"
-          opcoes={(clientes.dados ?? []).map((c) => ({ valor: c.id, rotulo: c.nome, detalhe: localDoCliente(c) }))}
+          placeholder="Nome, pet ou condomínio"
+          opcoes={(clientes.dados ?? []).map((c) => ({ valor: c.id, rotulo: c.nome, detalhe: detalheCliente(c) }))}
           valor={cliente}
           onChange={(v) => { setCliente(v); setEndereco(ENDERECO_PRINCIPAL); setAvulsoAberto(false) }}
         />

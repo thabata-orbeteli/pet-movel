@@ -41,15 +41,23 @@ beforeEach(() => {
 })
 
 describe('PrestadorEditar', () => {
-  it('dono sem custo: marca e some Valor e Comissões (16/12)', async () => {
+  it('dono sem custo: só aparece para quem já estava marcado, e dá para desmarcar (16/12)', async () => {
     const u = userEvent.setup()
-    m.buscarPrestador.mockResolvedValue({ prestador: { ...existente, nome: 'Carlos', funcao: 'motorista', forma_pagamento: 'diaria' }, valores: [], comissoes: [] })
+    m.buscarPrestador.mockResolvedValue({ prestador: { ...existente, nome: 'Carlos', funcao: 'motorista', forma_pagamento: 'diaria', sem_custo: true }, valores: [], comissoes: [] })
+    abrir('/admin/prestadores/p1')
+    const caixa = await screen.findByRole('checkbox', { name: /Dono da empresa, sem custo/ })
+    expect(screen.queryByRole('heading', { name: 'Valor' })).not.toBeInTheDocument()
+    await u.click(caixa)
+    expect(await screen.findByRole('heading', { name: 'Valor' })).toBeInTheDocument()
+    await u.click(screen.getByRole('button', { name: 'Salvar prestador' }))
+    await waitFor(() => expect(m.salvarPrestador).toHaveBeenCalledWith(expect.objectContaining({ nome: 'Carlos', sem_custo: false }), 'p1'))
+  })
+
+  it('prestador comum não tem a caixa de dono (agora fica em Acessos)', async () => {
+    m.buscarPrestador.mockResolvedValue({ prestador: { ...existente }, valores: [], comissoes: [] })
     abrir('/admin/prestadores/p1')
     expect(await screen.findByRole('heading', { name: 'Valor' })).toBeInTheDocument()
-    await u.click(screen.getByRole('checkbox', { name: /Dono da empresa, sem custo/ }))
-    expect(screen.queryByRole('heading', { name: 'Valor' })).not.toBeInTheDocument()
-    await u.click(screen.getByRole('button', { name: 'Salvar prestador' }))
-    await waitFor(() => expect(m.salvarPrestador).toHaveBeenCalledWith(expect.objectContaining({ nome: 'Carlos', sem_custo: true }), 'p1'))
+    expect(screen.queryByRole('checkbox', { name: /Dono da empresa/ })).not.toBeInTheDocument()
   })
 
   it('salva um cadastro novo', async () => {

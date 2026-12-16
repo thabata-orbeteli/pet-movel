@@ -69,7 +69,7 @@ export type AtendimentoDia = {
 }
 export type Van = { id: string; nome: string }
 export type EscalaDia = { id: string; van_id: string; prestador_id: string; funcao: Funcao; confirmado_em: string | null }
-export type PrestadorDia = { id: string; nome: string; funcao: Funcao }
+export type PrestadorDia = { id: string; nome: string; funcao: Funcao; funcoes?: Funcao[] | null }
 export type DisponibilidadeDia = { prestador_id: string; vem: boolean; comentario: string | null }
 export type FeriadoDia = { id: string; nome: string; abrangencia: Abrangencia; cidade: string | null; meio_expediente?: boolean }
 
@@ -421,6 +421,12 @@ export function avisosDoDia(e: EntradaAvisos): Aviso[] {
 }
 
 /** Onde o cliente mora, para a lista suspensa: "Condomínio · torre apto · bairro", ou o bairro, ou "Casa". */
+/** Local do cliente e os pets, para a lista de escolher cliente (Thábata 16/12: busca também pelo pet). */
+export function detalheCliente(c: Parameters<typeof localDoCliente>[0] & { pets?: { nome: string }[] | null }): string {
+  const pets = (c.pets ?? []).map((p) => p.nome).join(', ')
+  return [localDoCliente(c), pets && `Pets: ${pets}`].filter(Boolean).join(' · ')
+}
+
 export function localDoCliente(c: {
   torre: string | null
   apto: string | null

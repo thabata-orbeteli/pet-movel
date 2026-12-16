@@ -38,6 +38,8 @@ export async function listarPrestadores(): Promise<PrestadorResumo[]> {
     (await banco()
       .from('prestador')
       .select(`id, ${CAMPOS}, valores:prestador_valor!prestador_valor_prestador_id_fkey(id, valor, vigencia_inicio)`)
+      // administrador que trabalha na van fica em Acessos, não na lista de prestadores (0191)
+      .is('usuario_id', null)
       .order('nome')) as never,
   )
   return dados.map((p) => ({

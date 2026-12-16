@@ -50,7 +50,7 @@ export async function carregarDia(data: string): Promise<Dia> {
       b.from('atendimento').select(CAMPOS_ATENDIMENTO).eq('data', data).order('ordem').order('id').range(de, ate),
     ),
     b.from('escala').select('id, van_id, prestador_id, funcao, confirmado_em').eq('data', data),
-    b.from('prestador').select('id, nome, funcao').eq('ativo', true).order('nome'),
+    b.from('prestador').select('id, nome, funcao, funcoes').eq('ativo', true).order('nome'),
     b.from('disponibilidade').select('prestador_id, vem, comentario').eq('data', data),
     b.from('feriado').select('id, nome, abrangencia, cidade, meio_expediente').eq('data', data),
     b.from('pedido_encaixe').select('id', { count: 'exact', head: true }).eq('situacao', 'aberto'),
@@ -174,13 +174,15 @@ export type ClienteOpcao = {
   apto: string | null
   bairro: string | null
   condominio: { nome: string; bairro: string | null } | null
+  /** nomes dos pets: a busca acha o cliente pelo pet e ajuda a separar clientes de mesmo nome (Thábata 16/12) */
+  pets?: { nome: string }[] | null
 }
 
 export async function listarClientesAtivos(): Promise<ClienteOpcao[]> {
   const { data, error } = await buscarTudo((de, ate) =>
     banco()
       .from('cliente')
-      .select('id, nome, torre, apto, bairro, condominio!cliente_condominio_id_fkey(nome, bairro)')
+      .select('id, nome, torre, apto, bairro, condominio!cliente_condominio_id_fkey(nome, bairro), pets:pet!pet_cliente_id_fkey(nome)')
       .eq('ativo', true)
       .order('nome')
       .order('id')
