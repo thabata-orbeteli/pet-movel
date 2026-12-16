@@ -61,6 +61,24 @@ describe('ValoresAtendimento', () => {
     expect(onMudou).toHaveBeenCalled()
   })
 
+  it('mesmo valor com a caixa marcada: grava só para as próximas vezes, sem motivo (16/12)', async () => {
+    const u = userEvent.setup()
+    render(<ValoresAtendimento a={at()} valores={[valor('i1', 95)]} onMudou={() => {}} />)
+    await u.click(screen.getByRole('button', { name: 'Ajustar valor' }))
+    await u.click(screen.getByRole('button', { name: 'Salvar valor' }))
+    expect(d.ajustarValor).not.toHaveBeenCalled()
+    expect(pr.salvarPrecoProprio).toHaveBeenCalledWith('c', 'p-Thor', 's-Banho', 95)
+  })
+
+  it('"Para todos os pets deste cliente" grava o preço sem pet (16/12)', async () => {
+    const u = userEvent.setup()
+    render(<ValoresAtendimento a={at()} valores={[valor('i1', 95)]} onMudou={() => {}} />)
+    await u.click(screen.getByRole('button', { name: 'Ajustar valor' }))
+    await u.click(screen.getByRole('checkbox', { name: 'Para todos os pets deste cliente' }))
+    await u.click(screen.getByRole('button', { name: 'Salvar valor' }))
+    expect(pr.salvarPrecoProprio).toHaveBeenCalledWith('c', null, 's-Banho', 95)
+  })
+
   it('ajuste só deste dia: desmarcar "Usar este valor nas próximas vezes" não grava o preço (16/12)', async () => {
     const u = userEvent.setup()
     render(<ValoresAtendimento a={at()} valores={[valor('i1', 50)]} onMudou={() => {}} />)

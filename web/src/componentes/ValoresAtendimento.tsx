@@ -42,16 +42,20 @@ function Ajuste({ item, proximas, onFeito, onVoltar }: {
   const semPreco = item.valor == null
   const [valor, setValor] = useState<number | null>(item.valor)
   const [guardar, setGuardar] = useState(true)
+  // vale para todos os pets do cliente (preço próprio sem pet); o preço de um pet específico continua valendo antes
+  const [todos, setTodos] = useState(false)
   const [motivo, setMotivo] = useState(semPreco ? 'Sem preço cadastrado' : '')
   const [erro, setErro] = useState<string | null>(null)
   const [salvando, setSalvando] = useState(false)
-  const pode = valor != null && !Number.isNaN(valor) && motivo.trim() !== '' && !salvando
+  // mesmo valor de hoje com a caixa marcada: só grava para as próximas vezes, sem motivo (Thábata 16/12)
+  const soProximas = !semPreco && valor === item.valor && !!proximas && guardar
+  const pode = valor != null && !Number.isNaN(valor) && (motivo.trim() !== '' || soProximas) && !salvando
   async function salvar() {
     if (!pode || valor == null) return
     setSalvando(true)
     try {
-      await ajustarValor(item.atendimento_item_id, valor, motivo.trim())
-      if (proximas && guardar) await salvarPrecoProprio(proximas.cliente, proximas.pet, proximas.servico, valor)
+      if (!soProximas || motivo.trim()) await ajustarValor(item.atendimento_item_id, valor, motivo.trim() || 'Valor do dia')
+      if (proximas && guardar) await salvarPrecoProprio(proximas.cliente, todos ? null : proximas.pet, proximas.servico, valor)
       onFeito()
     } catch (e) {
       setErro((e as Error).message)
@@ -65,11 +69,17 @@ function Ajuste({ item, proximas, onFeito, onVoltar }: {
         <span className="font-semibold">Motivo do ajuste</span>
         <input className="campo" value={motivo} onChange={(e) => setMotivo(e.target.value)} />
       </label>
-      {!motivo.trim() && <p className="text-xs text-suave">Diga o motivo para salvar.</p>}
+      {!motivo.trim() && !soProximas && <p className="text-xs text-suave">Diga o motivo para salvar.</p>}
       {proximas && (
         <label className="min-h-11 flex items-center gap-2 text-sm">
           <input type="checkbox" className="size-5" checked={guardar} onChange={(e) => setGuardar(e.target.checked)} />
           Usar este valor nas próximas vezes
+        </label>
+      )}
+      {proximas && guardar && (
+        <label className="min-h-11 flex items-center gap-2 text-sm">
+          <input type="checkbox" className="size-5" checked={todos} onChange={(e) => setTodos(e.target.checked)} />
+          Para todos os pets deste cliente
         </label>
       )}
       {erro && <p role="alert" className="text-sm text-erro">{erro}</p>}
