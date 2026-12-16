@@ -30,6 +30,7 @@ import {
   type AtendimentoDia, type Papel, type Van,
 } from '../lib/planejamento'
 import { hojeISO, rotuloFuncao } from '../lib/prestadores'
+import { nivelAviso, textoSino } from '../lib/sino'
 import { oResponsavel } from '../lib/empresa'
 
 /** Serviço a mais lançado pelo Carlos no "Finalizar" (Thábata 16/12): valor da tabela, que ele pode mudar. */
@@ -468,22 +469,45 @@ function Sino({ versao }: { versao: unknown }) {
       setErro((e as Error).message)
     }
   }
+  async function todosVistos(lista: AvisoBanco[]) {
+    try {
+      for (const a of lista) await marcarAvisoVisto(a.id)
+      const ids = new Set(lista.map((a) => a.id))
+      setAvisos((l) => l.filter((a) => !ids.has(a.id)))
+    } catch (e) {
+      setErro((e as Error).message)
+    }
+  }
+  const agora = avisos.filter((a) => nivelAviso(a.tipo) === 'agora')
+  const quandoDer = avisos.filter((a) => nivelAviso(a.tipo) === 'quando_der')
+  const grupo = (titulo: string, lista: AvisoBanco[], vazio: string) => (
+    <section aria-label={titulo} className="flex flex-col gap-2">
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="font-titulo font-bold uppercase">{titulo}{lista.length ? ` (${lista.length})` : ''}</h3>
+        {lista.length > 1 && (
+          <button type="button" className="min-h-11 px-2 text-sm underline" onClick={() => void todosVistos(lista)}>Marcar todos como vistos</button>
+        )}
+      </div>
+      {lista.length === 0 && <p className="text-sm text-suave">{vazio}</p>}
+      {lista.map((a) => (
+        <div key={a.id} className="border-b border-borda pb-2 flex flex-col gap-1">
+          <p className="text-sm">{a.texto}</p>
+          <Botao variante="secundario" className="self-start text-sm" onClick={() => void visto(a.id)}>Marcar como visto</Botao>
+        </div>
+      ))}
+    </section>
+  )
   return (
     <div className="relative">
       <Botao variante="secundario" aria-expanded={aberto} onClick={() => setAberto(!aberto)}
-        className={avisos.length ? 'border-erro text-erro' : ''}>
-        🔔 {avisos.length === 1 ? '1 aviso' : `${avisos.length} avisos`}
+        className={agora.length ? 'border-erro text-erro' : ''}>
+        {textoSino(agora.length, quandoDer.length)}
       </Botao>
       {aberto && (
-        <section aria-label="Avisos para conferir" className="absolute right-0 z-20 mt-1 w-80 max-w-[90vw] rounded-xl border border-borda bg-white p-3 shadow-lg flex flex-col gap-2">
+        <section aria-label="Avisos para conferir" className="absolute right-0 z-20 mt-1 w-80 max-w-[90vw] max-h-[75vh] overflow-y-auto rounded-xl border border-borda bg-white p-3 shadow-lg flex flex-col gap-3">
           {erro && <p role="alert" className="text-sm text-erro">{erro}</p>}
-          {avisos.length === 0 && <p className="text-sm text-suave">Nenhum aviso para conferir.</p>}
-          {avisos.map((a) => (
-            <div key={a.id} className="border-b border-borda pb-2 flex flex-col gap-1">
-              <p className="text-sm">{a.texto}</p>
-              <Botao variante="secundario" className="self-start text-sm" onClick={() => void visto(a.id)}>Marcar como visto</Botao>
-            </div>
-          ))}
+          {grupo('Agora', agora, 'Nada pedindo ação agora.')}
+          {grupo('Quando der', quandoDer, 'Nada para ver.')}
         </section>
       )}
     </div>

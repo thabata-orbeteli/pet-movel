@@ -331,13 +331,30 @@ describe('Planejamento ao vivo (T32)', () => {
     ])
     m.marcarAvisoVisto.mockResolvedValue()
     abrir()
-    await u.click(await screen.findByRole('button', { name: '🔔 2 avisos' }))
+    await u.click(await screen.findByRole('button', { name: '🔔 2 agora' }))
     const caixa = within(screen.getByRole('region', { name: 'Avisos para conferir' }))
-    expect(caixa.getByText(/foi cancelado/)).toBeInTheDocument()
+    expect(within(caixa.getByRole('region', { name: 'Agora' })).getByText(/foi cancelado/)).toBeInTheDocument()
     await u.click(caixa.getAllByRole('button', { name: 'Marcar como visto' })[0])
     expect(m.marcarAvisoVisto).toHaveBeenCalledWith('av1')
     await waitFor(() => expect(caixa.queryByText(/foi cancelado/)).not.toBeInTheDocument())
-    expect(screen.getByRole('button', { name: '🔔 1 aviso' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '🔔 1 agora' })).toBeInTheDocument()
+  })
+
+  it('sino em dois níveis: licenciamento e anotação do pet ficam em "Quando der" (item 15)', async () => {
+    const u = userEvent.setup()
+    m.listarAvisos.mockResolvedValue([
+      { id: 'a1', tipo: 'zona_azul', texto: 'Van 1 pede zona azul', data: DATA, created_at: '' },
+      { id: 'a2', tipo: 'licenciamento_mes', texto: 'Licenciamento da Van 2 vence este mês', data: DATA, created_at: '' },
+      { id: 'a3', tipo: 'nota_pet', texto: 'Anotação nova do Thor', data: DATA, created_at: '' },
+    ])
+    m.marcarAvisoVisto.mockResolvedValue()
+    abrir()
+    await u.click(await screen.findByRole('button', { name: '🔔 1 agora · 2 quando der' }))
+    const depois = within(screen.getByRole('region', { name: 'Quando der' }))
+    expect(depois.getByText(/Licenciamento/)).toBeInTheDocument()
+    await u.click(depois.getByRole('button', { name: 'Marcar todos como vistos' }))
+    await waitFor(() => expect(m.marcarAvisoVisto).toHaveBeenCalledTimes(2))
+    expect(await screen.findByRole('button', { name: '🔔 1 agora' })).toBeInTheDocument()
   })
 
   it('espera passou do tempo do Carlos: card acende com o motivo calculado na tela', async () => {
