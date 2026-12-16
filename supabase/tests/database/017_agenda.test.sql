@@ -56,9 +56,9 @@ insert into recorrencia_item (recorrencia_id, pet_id, servico_id)
 values ('d0000000-0000-0000-0000-000000000001', 'b0000000-0000-0000-0000-000000000002', (select banho from _v));
 
 select ok(
-  recorrencia_cai_em(row(null, null, null, 'quinzenal', 'AC', null, 2, null, 99, null, null, '2026-01-01', null, null, null)::recorrencia, '2026-12-08')
-  and not recorrencia_cai_em(row(null, null, null, 'quinzenal', 'AC', null, 2, null, 99, null, null, '2026-01-01', null, null, null)::recorrencia, '2026-12-15')
-  and recorrencia_cai_em(row(null, null, null, 'quinzenal', 'AC', null, 2, null, 99, null, null, '2026-01-01', null, null, null)::recorrencia, '2026-12-22'),
+  recorrencia_cai_em(row(null, null, null, 'quinzenal', 'AC', null, 2, null, 99, null, null, '2026-01-01', null, null, null, null, null)::recorrencia, '2026-12-08')
+  and not recorrencia_cai_em(row(null, null, null, 'quinzenal', 'AC', null, 2, null, 99, null, null, '2026-01-01', null, null, null, null, null)::recorrencia, '2026-12-15')
+  and recorrencia_cai_em(row(null, null, null, 'quinzenal', 'AC', null, 2, null, 99, null, null, '2026-01-01', null, null, null, null, null)::recorrencia, '2026-12-22'),
   'quinzenal A+C cai nas terças das semanas A e C'
 );
 select throws_ok(
@@ -72,13 +72,13 @@ select throws_ok(
   '23514', null, 'quinzenal precisa de A+C ou B+D'
 );
 select ok(
-  recorrencia_cai_em(row(null, null, null, 'mensal', null, 2, 2, null, 99, null, null, '2026-01-01', null, null, null)::recorrencia, '2026-12-08')
-  and not recorrencia_cai_em(row(null, null, null, 'mensal', null, 2, 2, null, 99, null, null, '2026-01-01', null, null, null)::recorrencia, '2026-12-01'),
+  recorrencia_cai_em(row(null, null, null, 'mensal', null, 2, 2, null, 99, null, null, '2026-01-01', null, null, null, null, null)::recorrencia, '2026-12-08')
+  and not recorrencia_cai_em(row(null, null, null, 'mensal', null, 2, 2, null, 99, null, null, '2026-01-01', null, null, null, null, null)::recorrencia, '2026-12-01'),
   'mensal "2ª terça": 08/12/2026 sim, 01/12/2026 não'
 );
 select ok(
-  recorrencia_cai_em(row(null, null, null, 'mensal', null, -1, 6, null, 99, null, null, '2026-01-01', null, null, null)::recorrencia, '2026-12-26')
-  and not recorrencia_cai_em(row(null, null, null, 'mensal', null, -1, 6, null, 99, null, null, '2026-01-01', null, null, null)::recorrencia, '2026-12-19'),
+  recorrencia_cai_em(row(null, null, null, 'mensal', null, -1, 6, null, 99, null, null, '2026-01-01', null, null, null, null, null)::recorrencia, '2026-12-26')
+  and not recorrencia_cai_em(row(null, null, null, 'mensal', null, -1, 6, null, 99, null, null, '2026-01-01', null, null, null, null, null)::recorrencia, '2026-12-19'),
   'mensal "último sábado": 26/12/2026'
 );
 

@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as agenda from '../dados/agendaFixa'
 import * as encaixe from '../dados/encaixe'
+import * as enderecos from '../dados/enderecos'
 import * as planejamento from '../dados/planejamento'
 import type { Posicao } from '../lib/agendaFixa'
 import { somarDias } from '../lib/planejamento'
@@ -11,15 +12,18 @@ import AgendaFixa from './AgendaFixa'
 
 vi.mock('../dados/agendaFixa')
 vi.mock('../dados/encaixe')
+vi.mock('../dados/enderecos')
 vi.mock('../dados/planejamento')
 const a = vi.mocked(agenda)
 const e = vi.mocked(encaixe)
 const p = vi.mocked(planejamento)
+const en = vi.mocked(enderecos)
 
 const hoje = hojeISO()
 const vigente: Posicao = {
   id: 'r1', frequencia: 'quinzenal', quinzena: 'AC', semana_do_mes: null, dia_semana: 2, van_id: 'v1', posicao: 3,
   janela_inicio: null, janela_fim: null, vigencia_inicio: somarDias(hoje, -30), vigencia_fim: null, van: { nome: 'Van 1' },
+  endereco_id: null, endereco_avulso: null, endereco: null,
   itens: [{ pet_id: 'pet1', servico_id: 's1', pet: { nome: 'Thor' }, servico: { nome: 'Banho' } }],
 }
 const encerrada: Posicao = {
@@ -41,6 +45,11 @@ beforeEach(() => {
   e.listarVans.mockResolvedValue([{ id: 'v1', nome: 'Van 1' }, { id: 'v2', nome: 'Van 2' }])
   p.listarPetsCliente.mockResolvedValue([{ id: 'pet1', nome: 'Thor', porte: 'P' }])
   p.listarServicosAtivos.mockResolvedValue([{ id: 's1', nome: 'Banho' }, { id: 's2', nome: 'Tosa' }])
+  en.enderecoDoCadastro.mockResolvedValue('Rua de Casa, 1')
+  en.listarEnderecosExtras.mockResolvedValue([{
+    id: 'e1', cliente_id: 'c1', nome: 'Escritório', condominio_id: null, torre: null, apto: null, cep: null,
+    rua: 'Rua do Escritório', numero: '10', bairro: 'Centro', cidade: 'Santo André', recado_equipe: null, ativo: true,
+  }])
 })
 
 const abrir = () => render(<AgendaFixa clienteId="c1" />)
@@ -81,7 +90,7 @@ describe('Agenda fixa na ficha do cliente', () => {
     await waitFor(() =>
       expect(a.criarPosicao).toHaveBeenCalledWith('c1', {
         frequencia: 'semanal', quinzena: null, semana_do_mes: null, dia_semana: 4, van_id: 'v2', posicao: 99,
-        janela_inicio: null, janela_fim: null,
+        janela_inicio: null, janela_fim: null, endereco_id: null, endereco_avulso: null,
       }, somarDias(hoje, 7), [{ pet_id: 'pet1', servico_id: 's1' }]),
     )
     expect(await screen.findByRole('status')).toHaveTextContent('Posição criada')
@@ -119,6 +128,33 @@ describe('Agenda fixa na ficha do cliente', () => {
     await waitFor(() => expect(a.mudarPosicao).toHaveBeenCalledWith('r1', somarDias(hoje, 14), { van_id: 'v2' }, null))
     expect(await screen.findByRole('status')).toHaveTextContent('Posição mudada a partir de')
     expect(a.listarPosicoes).toHaveBeenCalledTimes(2)
+  })
+
+  it('muda o endereço da posição (Thábata 16/12: cliente atendido sempre em outro endereço)', async () => {
+    const u = userEvent.setup()
+    abrir()
+    await u.click(within(await posicao()).getByRole('button', { name: 'Mudar' }))
+    await u.click(within(screen.getByRole('group', { name: 'O que muda?' })).getByRole('button', { name: 'Endereço' }))
+    const form = await screen.findByRole('form', { name: 'Mudar o endereço' })
+    expect(within(form).queryByLabelText(/Dia da semana/)).not.toBeInTheDocument()
+    await escolher('Endereço', 'Escritório', form)
+    expect(within(form).getByLabelText('Antes e depois')).toHaveTextContent(/Fica:.*em Escritório/)
+    fireEvent.change(within(form).getByLabelText('Vale a partir de'), { target: { value: somarDias(hoje, 7) } })
+    await u.click(within(form).getByRole('button', { name: 'Confirmar' }))
+    await waitFor(() => expect(a.mudarPosicao).toHaveBeenCalledWith('r1', somarDias(hoje, 7),
+      { endereco_id: 'e1', endereco_avulso: null }, null))
+  })
+
+  it('endereço digitado vazio é recusado', async () => {
+    const u = userEvent.setup()
+    abrir()
+    await u.click(within(await posicao()).getByRole('button', { name: 'Mudar' }))
+    await u.click(within(screen.getByRole('group', { name: 'O que muda?' })).getByRole('button', { name: 'Endereço' }))
+    const form = await screen.findByRole('form', { name: 'Mudar o endereço' })
+    await escolher('Endereço', 'Digitar outro endereço', form)
+    await u.click(within(form).getByRole('button', { name: 'Confirmar' }))
+    expect(await within(form).findByRole('alert')).toHaveTextContent('Digite o endereço.')
+    expect(a.mudarPosicao).not.toHaveBeenCalled()
   })
 
   it('mostra o erro do banco ao mudar', async () => {

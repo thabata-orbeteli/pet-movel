@@ -9,8 +9,10 @@ const PRINCIPAL = 'principal'
 const AVULSO = 'avulso'
 
 /** `avulsoAberto`: a opção "só deste dia" está escolhida (mesmo com o texto ainda vazio). */
-export default function EscolherEndereco({ clienteId, valor, avulsoAberto, onChange }: {
+export default function EscolherEndereco({ clienteId, valor, avulsoAberto, onChange, paraSempre = false }: {
   clienteId: string
+  /** agenda fixa: o endereço digitado vale para todos os dias da posição, não só um */
+  paraSempre?: boolean
   valor: EscolhaEndereco
   avulsoAberto: boolean
   onChange: (v: EscolhaEndereco, avulsoAberto: boolean) => void
@@ -28,7 +30,7 @@ export default function EscolherEndereco({ clienteId, valor, avulsoAberto, onCha
       : { valor: PRINCIPAL, rotulo: 'Endereço do cadastro' },
     ...lista.map((e) => ({ valor: e.id, rotulo: e.nome, detalhe: resumoEnderecoExtra(e) })),
     ...escolhido,
-    { valor: AVULSO, rotulo: 'Outro endereço, só neste dia' },
+    { valor: AVULSO, rotulo: paraSempre ? 'Digitar outro endereço' : 'Outro endereço, só neste dia' },
   ]
   const atual = avulsoAberto || valor.endereco_avulso ? AVULSO : valor.endereco_id ?? PRINCIPAL
 
@@ -44,7 +46,7 @@ export default function EscolherEndereco({ clienteId, valor, avulsoAberto, onCha
       <ListaBusca rotulo="Endereço" obrigatorio opcoes={opcoes} valor={atual} onChange={escolher} />
       {atual === AVULSO && (
         <label className="flex flex-col gap-1 font-semibold">
-          Endereço deste dia
+          {paraSempre ? 'Endereço' : 'Endereço deste dia'}
           <input className="campo" maxLength={300} value={valor.endereco_avulso ?? ''}
             placeholder="Rua, número, bairro, cidade"
             onChange={(e) => onChange({ endereco_id: null, endereco_avulso: e.target.value || null }, true)} />

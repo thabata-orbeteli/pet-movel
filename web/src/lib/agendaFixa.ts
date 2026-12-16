@@ -22,6 +22,10 @@ export type Posicao = {
   janela_fim: string | null
   vigencia_inicio: string
   vigencia_fim: string | null
+  /** Thábata 16/12: endereço da posição. Os dois nulos = o endereço do cadastro. */
+  endereco_id: string | null
+  endereco_avulso: string | null
+  endereco: { nome: string } | null
   van: { nome: string } | null
   itens: ItemPosicao[]
 }
@@ -36,6 +40,8 @@ export type CamposPosicao = {
   posicao: number
   janela_inicio: string | null
   janela_fim: string | null
+  endereco_id: string | null
+  endereco_avulso: string | null
 }
 
 export type Itens = { pet_id: string; servico_id: string }[]
@@ -60,12 +66,20 @@ export function descreverFrequencia(p: Pick<Posicao, 'frequencia' | 'quinzena' |
   return 'Semanal'
 }
 
-/** "Quinzenal · semanas A e C · terça · Van 1 · 3º da lista · 9h–11h". */
+/** Onde a posição é atendida, quando não é o endereço do cadastro ("em Escritório", "em Rua X, 10"); null = o de sempre. */
+export function descreverEnderecoPosicao(p: Pick<Posicao, 'endereco_id' | 'endereco_avulso' | 'endereco'>): string | null {
+  if (p.endereco_avulso?.trim()) return `em ${p.endereco_avulso.trim()}`
+  if (p.endereco_id) return `em ${p.endereco?.nome ?? 'outro endereço'}`
+  return null
+}
+
+/** "Quinzenal · semanas A e C · terça · Van 1 · 3º da lista · 9h–11h · em Escritório". */
 export function descreverPosicao(p: Posicao): string {
   const dia = DIAS_DA_SEMANA.find((d) => d.valor === p.dia_semana)?.rotulo.toLowerCase()
   const ordem = p.posicao >= 99 ? 'no fim da lista' : `${p.posicao}º da lista`
   // R62: a van da posição-padrão é só sugestão (o Carlos troca no planejamento, só naquele dia)
-  return [descreverFrequencia(p), dia, p.van?.nome && `${p.van.nome} sugerida`, ordem, formatarJanela(p.janela_inicio, p.janela_fim)]
+  return [descreverFrequencia(p), dia, p.van?.nome && `${p.van.nome} sugerida`, ordem, formatarJanela(p.janela_inicio, p.janela_fim),
+    descreverEnderecoPosicao(p)]
     .filter(Boolean)
     .join(' · ')
 }
@@ -118,6 +132,12 @@ export function mudancas(velha: Posicao, nova: CamposPosicao): Partial<CamposPos
     const antes = c.startsWith('janela') ? hhmm(velha[c] as string | null) : velha[c]
     const depois = c.startsWith('janela') ? hhmm(nova[c] as string | null) : nova[c]
     if (antes !== depois) saida[c] = depois
+  }
+  // endereço vai sempre em par (o banco troca os dois juntos)
+  const avulso = (v: string | null | undefined) => v?.trim() || null
+  if ((velha.endereco_id ?? null) !== (nova.endereco_id ?? null) || avulso(velha.endereco_avulso) !== avulso(nova.endereco_avulso)) {
+    saida.endereco_id = nova.endereco_id ?? null
+    saida.endereco_avulso = avulso(nova.endereco_avulso)
   }
   return saida as Partial<CamposPosicao>
 }

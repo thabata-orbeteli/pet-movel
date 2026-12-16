@@ -7,6 +7,7 @@ import {
 const base: Posicao = {
   id: 'r1', frequencia: 'quinzenal', quinzena: 'AC', semana_do_mes: null, dia_semana: 2, van_id: 'v1', posicao: 3,
   janela_inicio: '09:00:00', janela_fim: '11:00:00', vigencia_inicio: '2026-12-07', vigencia_fim: null,
+  endereco_id: null, endereco_avulso: null, endereco: null,
   van: { nome: 'Van 1' },
   itens: [
     { pet_id: 'p1', servico_id: 's1', pet: { nome: 'Thor' }, servico: { nome: 'Banho' } },
@@ -53,11 +54,25 @@ describe('agenda fixa', () => {
   it('manda só o que mudou (hora do banco e do formulário iguais)', () => {
     const campos = {
       frequencia: 'quinzenal' as const, quinzena: 'AC' as const, semana_do_mes: null, dia_semana: 2, van_id: 'v1',
-      posicao: 3, janela_inicio: '09:00', janela_fim: '11:00',
+      posicao: 3, janela_inicio: '09:00', janela_fim: '11:00', endereco_id: null, endereco_avulso: null as string | null,
     }
     expect(mudancas(base, campos)).toEqual({})
     expect(mudancas(base, { ...campos, van_id: 'v2', posicao: 99, janela_inicio: null, janela_fim: null }))
       .toEqual({ van_id: 'v2', posicao: 99, janela_inicio: null, janela_fim: null })
+  })
+
+  it('endereço: vai em par quando muda e aparece no texto da posição', () => {
+    const campos = {
+      frequencia: 'quinzenal' as const, quinzena: 'AC' as const, semana_do_mes: null, dia_semana: 2, van_id: 'v1',
+      posicao: 3, janela_inicio: '09:00', janela_fim: '11:00', endereco_id: null, endereco_avulso: '  ' as string | null,
+    }
+    expect(mudancas(base, campos)).toEqual({})
+    expect(mudancas(base, { ...campos, endereco_id: 'e1', endereco_avulso: null })).toEqual({ endereco_id: 'e1', endereco_avulso: null })
+    expect(mudancas({ ...base, endereco_id: 'e1' }, { ...campos, endereco_avulso: ' Rua X, 10 ' }))
+      .toEqual({ endereco_id: null, endereco_avulso: 'Rua X, 10' })
+    expect(descreverPosicao(base)).not.toContain(' em ')
+    expect(descreverPosicao({ ...base, endereco_id: 'e1', endereco: { nome: 'Escritório' } })).toMatch(/· em Escritório$/)
+    expect(descreverPosicao({ ...base, endereco_avulso: 'Rua X, 10' })).toMatch(/· em Rua X, 10$/)
   })
 
   it('itens mudaram sem ligar para ordem e repetidos', () => {

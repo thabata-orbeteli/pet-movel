@@ -1,11 +1,13 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import Botao from './Botao'
+import EscolherEndereco from './EscolherEndereco'
 import { useCarregar } from './Carregavel'
 import ListaBusca from './ListaBusca'
 import {
   buscarMensal, criarPosicao, dadosReaisDesde, desligarMensal, encerrarPosicao, ligarMensal, listarPosicoes, mudarPosicao, trocarQuinzena,
 } from '../dados/agendaFixa'
 import { listarVans } from '../dados/encaixe'
+import { listarEnderecosExtras } from '../dados/enderecos'
 import { listarPetsCliente, listarServicosAtivos } from '../dados/planejamento'
 import {
   descreverItens, descreverPeriodo, descreverPosicao, itensMudaram, mudancas, primeiraData, situacaoPosicao, validarAPartir,
@@ -18,6 +20,7 @@ import {
 import { HORARIOS_JANELA, formatarHora } from '../lib/planejamento'
 import { formatarData } from '../lib/precos'
 import { hojeISO } from '../lib/prestadores'
+import type { EscolhaEndereco } from '../lib/enderecoCliente'
 
 /** Primeira data aceita em "Nova posição" e "Encerrar": hoje, ou o início dos dados reais (dezembro/2026) se for antes. */
 function useMinimo(hoje: string): string {
@@ -38,7 +41,7 @@ const hhmm = (v: string | null) => (v ? v.slice(0, 5) : null)
 // ---------------------------------------------------------------- formulário (criar ou mudar "para sempre")
 
 /** Item 13 (Thábata 16/12): no "Mudar", o Carlos escolhe o que muda e a tela mostra só aquele campo. */
-type Parte = 'dia' | 'van' | 'itens' | 'tudo'
+type Parte = 'dia' | 'van' | 'itens' | 'endereco' | 'tudo'
 
 function FormPosicao({ clienteId, velha, parte = 'tudo', onFeito, onFechar }: {
   clienteId: string
@@ -54,6 +57,7 @@ function FormPosicao({ clienteId, velha, parte = 'tudo', onFeito, onFechar }: {
   const vans = useCarregar(listarVans)
   const servicos = useCarregar(listarServicosAtivos)
   const pets = useCarregar(() => listarPetsCliente(clienteId), clienteId)
+  const extras = useCarregar(() => listarEnderecosExtras(clienteId), clienteId)
   const [data, setData] = useState(velha ? primeiraData(velha, hoje) : hoje)
   const [frequencia, setFrequencia] = useState<FrequenciaFixa | null>(velha?.frequencia ?? null)
   const [quinzena, setQuinzena] = useState<Quinzena | null>(velha?.quinzena ?? null)
@@ -63,6 +67,11 @@ function FormPosicao({ clienteId, velha, parte = 'tudo', onFeito, onFechar }: {
   const [posicao, setPosicao] = useState(velha && velha.posicao < 99 ? String(velha.posicao) : '')
   const [inicio, setInicio] = useState<string | null>(hhmm(velha?.janela_inicio ?? null))
   const [fim, setFim] = useState<string | null>(hhmm(velha?.janela_fim ?? null))
+  // Thábata 16/12: cliente atendido sempre em outro endereço (escritório, creche…)
+  const [endereco, setEndereco] = useState<EscolhaEndereco>({
+    endereco_id: velha?.endereco_id ?? null, endereco_avulso: velha?.endereco_avulso ?? null,
+  })
+  const [avulsoAberto, setAvulsoAberto] = useState(!!velha?.endereco_avulso)
   const [linhas, setLinhas] = useState<Linha[]>(() =>
     velha?.itens.length
       ? velha.itens.map((i) => ({ chave: ++seq, pet: i.pet_id, servico: i.servico_id }))
@@ -97,6 +106,7 @@ function FormPosicao({ clienteId, velha, parte = 'tudo', onFeito, onFechar }: {
         diaSemana, posicao: posicao.trim() ? Number(posicao) : null,
       }, minimo) ?? (velha ? validarAPartir(data, minimo, velha) : null)
     if (msg) return setErro(msg)
+    if (avulsoAberto && !endereco.endereco_avulso?.trim()) return setErro('Digite o endereço.')
     const campos: CamposPosicao = {
       frequencia: frequencia!,
       quinzena: frequencia === 'quinzenal' ? quinzena : null,
@@ -106,6 +116,8 @@ function FormPosicao({ clienteId, velha, parte = 'tudo', onFeito, onFechar }: {
       posicao: posicao.trim() ? Number(posicao) : 99,
       janela_inicio: inicio,
       janela_fim: fim,
+      endereco_id: endereco.endereco_id ?? null,
+      endereco_avulso: endereco.endereco_avulso?.trim() || null,
     }
     const itens = linhas.filter((l) => l.pet && l.servico).map((l) => ({ pet_id: l.pet!, servico_id: l.servico! }))
     setSalvando(true)
@@ -131,11 +143,14 @@ function FormPosicao({ clienteId, velha, parte = 'tudo', onFeito, onFechar }: {
   const erroCarga = vans.erro ?? servicos.erro ?? pets.erro
   const ver = (q: Parte) => !velha || parte === 'tudo' || parte === q
   const titulo = !velha ? 'Nova posição' : TITULO_PARTE[parte]
+  const nomeEndereco = (extras.dados ?? []).find((e) => e.id === endereco.endereco_id)?.nome ?? velha?.endereco?.nome
   // "Antes / Fica": a posição como ficaria, no mesmo texto da lista
   const fica: Posicao | null = velha && diaSemana && van && frequencia ? {
     ...velha, frequencia, dia_semana: diaSemana, van_id: van,
     quinzena: frequencia === 'quinzenal' ? quinzena : null, semana_do_mes: frequencia === 'mensal' ? semana : null,
     posicao: posicao.trim() ? Number(posicao) : 99, janela_inicio: inicio, janela_fim: fim,
+    endereco_id: endereco.endereco_id ?? null, endereco_avulso: endereco.endereco_avulso?.trim() || null,
+    endereco: endereco.endereco_id ? { nome: nomeEndereco ?? 'outro endereço' } : null,
     van: { nome: (vans.dados ?? []).find((v) => v.id === van)?.nome ?? velha.van?.nome ?? '' },
   } : null
   return (
@@ -195,6 +210,15 @@ function FormPosicao({ clienteId, velha, parte = 'tudo', onFeito, onFechar }: {
         </div>
       </fieldset>}
 
+      {ver('endereco') && <div className="sm:max-w-md">
+        <EscolherEndereco clienteId={clienteId} valor={endereco} avulsoAberto={avulsoAberto} paraSempre
+          onChange={(v, aberto) => { setEndereco(v); setAvulsoAberto(aberto) }} />
+        {parte === 'endereco' && (
+          <p className="text-sm text-suave mt-1">Vale para todos os dias desta posição. Se for um lugar fixo (escritório, creche),
+            cadastre em "Outros endereços" na ficha: a van vê o condomínio e o GPS certinho.</p>
+        )}
+      </div>}
+
       {(!velha || parte === 'tudo') && <div className="grid grid-cols-2 gap-3 sm:max-w-md">
         <ListaBusca rotulo="Janela: das (opcional)" opcoes={opcoesHora(HORARIOS_JANELA.slice(0, -1))} valor={inicio} onChange={setInicio} />
         <ListaBusca rotulo="até" opcoes={opcoesHora(HORARIOS_JANELA.slice(1))} valor={fim} onChange={setFim} />
@@ -222,7 +246,8 @@ function FormPosicao({ clienteId, velha, parte = 'tudo', onFeito, onFechar }: {
 }
 
 const TITULO_PARTE: Record<Parte, string> = {
-  dia: 'Mudar o dia da semana', van: 'Mudar a van', itens: 'Mudar pets ou serviços', tudo: 'Mudar outra coisa',
+  dia: 'Mudar o dia da semana', van: 'Mudar a van', itens: 'Mudar pets ou serviços', endereco: 'Mudar o endereço',
+  tudo: 'Mudar outra coisa',
 }
 
 // ---------------------------------------------------------------- trocar quinzena / encerrar (só a data)
@@ -423,6 +448,7 @@ export default function AgendaFixa({ clienteId, destacar }: { clienteId: string;
                     )}
                     <Botao variante="secundario" onClick={() => abrir({ tipo: 'mudar', id: p.id, parte: 'van' })}>Van</Botao>
                     <Botao variante="secundario" onClick={() => abrir({ tipo: 'mudar', id: p.id, parte: 'itens' })}>Pets ou serviços</Botao>
+                    <Botao variante="secundario" onClick={() => abrir({ tipo: 'mudar', id: p.id, parte: 'endereco' })}>Endereço</Botao>
                     <Botao variante="secundario" onClick={() => abrir({ tipo: 'mudar', id: p.id, parte: 'tudo' })}>Outra coisa (frequência, horário)</Botao>
                   </div>
                   <Botao variante="secundario" className="self-end" onClick={() => setAberto(null)}>Voltar</Botao>
