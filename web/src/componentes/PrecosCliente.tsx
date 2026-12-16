@@ -60,7 +60,7 @@ export default function PrecosCliente({ clienteId }: { clienteId: string }) {
 
   return (
     <section aria-labelledby="titulo-precos" className="bg-white rounded-2xl border border-borda p-4 flex flex-col gap-3">
-      <h2 id="titulo-precos" className="text-xl font-bold">Preços deste cliente</h2>
+      <h2 id="titulo-precos" className="sr-only">Preços</h2>
       <p className="text-sm text-suave">
         Só o que é diferente da tabela. Preço do pet vale antes do preço do cliente. Mudar vale para o que ainda não foi
         finalizado; não muda no reajuste da tabela (só em Preços › Reajuste › Reajustar preços próprios). A equipe não vê

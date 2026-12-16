@@ -18,13 +18,15 @@ const hhmm = (v: string | null) => (v ? v.slice(0, 5) : null)
 const ehDomingo = (iso: string) => new Date(`${iso}T12:00:00Z`).getUTCDay() === 0
 
 /** "Editar este dia": só este atendimento muda; a posição-padrão do cliente fica como está. */
-export default function EditarDia({ a, vans, onFeito, onFechar }: {
+export default function EditarDia({ a, vans, onFeito, onFechar, desde }: {
   a: AtendimentoDia
   vans: Van[]
   onFeito: (novaData: string | null) => void
   onFechar: () => void
+  /** primeiro dia aceito (hoje ou o início dos dados reais) */
+  desde?: string
 }) {
-  const hoje = hojeISO()
+  const hoje = desde ?? hojeISO()
   const pets = useCarregar(() => listarPetsCliente(a.cliente.id), a.cliente.id)
   const servicos = useCarregar(listarServicosAtivos)
   const [data, setData] = useState(a.data)

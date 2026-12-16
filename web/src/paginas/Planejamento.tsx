@@ -1,3 +1,4 @@
+import { dadosReaisDesde } from '../dados/agendaFixa'
 import {
   DndContext, KeyboardSensor, PointerSensor, TouchSensor, closestCorners, useDroppable, useSensor, useSensors,
   type Announcements, type DragEndEvent,
@@ -54,6 +55,8 @@ type Acoes = {
   conferido: (a: AtendimentoDia) => void
   /** valores mudaram (ajuste ou correção): recarrega */
   valoresMudaram: () => void
+  /** primeiro dia que "Editar este dia" aceita: hoje, ou o início dos dados reais (Thábata 16/12, item 2) */
+  editarDesde: string
 }
 
 const ETIQUETA = 'text-xs font-semibold px-2 py-0.5 rounded-full'
@@ -303,7 +306,7 @@ function Card({ a, posicao, total, mesmaParada, alerta, vans, acoes, valores }: 
               <Botao variante="secundario" onClick={() => acoes.reativar(a)}>Reativar</Botao>
             ) : a.situacao === 'agendado' ? (
               <>
-                {a.data >= hojeISO() && (
+                {a.data >= acoes.editarDesde && (
                   <Botao variante="secundario" onClick={() => { setOpcoes(false); acoes.editar(a) }}>Reagendar ou editar</Botao>
                 )}
                 {/* Thábata 16/12: ao cancelar, perguntar se quer reagendar (o cancelado fica no histórico) */}
@@ -311,7 +314,7 @@ function Card({ a, posicao, total, mesmaParada, alerta, vans, acoes, valores }: 
                   <div role="group" aria-label={`Cancelar ${nome}`} className="flex flex-col gap-1 rounded-xl border border-erro p-2">
                     <p className="font-semibold">Gostaria de reagendar?</p>
                     <div className="flex flex-wrap gap-1">
-                      {a.data >= hojeISO() && (
+                      {a.data >= acoes.editarDesde && (
                         <Botao onClick={() => { setPerguntaCancelar(false); setOpcoes(false); acoes.editar(a) }}>
                           {a.frequencia ? 'Sim, só este dia' : 'Sim, escolher outro dia'}
                         </Botao>
@@ -602,6 +605,13 @@ function itensNoDia(atendimentos: AtendimentoDia[]): Map<string, Map<string, str
 export default function Planejamento() {
   const [params, setParams] = useSearchParams()
   const hoje = hojeISO()
+  // dados reais desde (01/12): "Editar este dia" vale também nos dias passados desde essa data
+  const [desde, setDesde] = useState<string | null>(null)
+  useEffect(() => {
+    let vivo = true
+    Promise.resolve().then(dadosReaisDesde).then((d) => { if (vivo) setDesde(d) }, () => {})
+    return () => { vivo = false }
+  }, [])
   const data = /^\d{4}-\d{2}-\d{2}$/.test(params.get('dia') ?? '') ? params.get('dia')! : hoje
   const [dia, setDia] = useState<Dia | null>(null)
   // relógio da tela: o alerta de espera é calculado aqui, não gravado
@@ -681,6 +691,7 @@ export default function Planejamento() {
   }
 
   const acoes: Acoes = {
+    editarDesde: desde && desde < hoje ? desde : hoje,
     mover: (a, vanId, posicaoNaTela) => {
       if (!doDia) return
       if (a.situacao === 'finalizado' && vanId !== a.van_id) {
@@ -822,6 +833,7 @@ export default function Planejamento() {
             key={editando.id}
             a={editando}
             vans={doDia.vans}
+            desde={acoes.editarDesde}
             onFechar={() => setEditando(null)}
             onFeito={(novaData) => {
               if (novaData) {

@@ -622,7 +622,7 @@ export default function ClienteEditar() {
         onPetSalvo={voltarAgenda && busca.get('pet') ? () => navegar(voltarAgenda) : undefined} /> : (
         <p className="mt-4 text-suave">Salve o cliente para cadastrar os pets.</p>
       )}
-      {id && <Recolher titulo="Preço especial"><PrecosCliente clienteId={id} /></Recolher>}
+      {id && <Recolher titulo="Preços"><PrecosCliente clienteId={id} /></Recolher>}
       {id && <Recolher titulo="Outros endereços"><EnderecosCliente clienteId={id} /></Recolher>}
       {id && <AgendaFixa clienteId={id} destacar={busca.get('secao') === 'agenda-fixa'} />}
       {id && <Recolher titulo="Viagens"><ViagensCliente clienteId={id} /></Recolher>}
