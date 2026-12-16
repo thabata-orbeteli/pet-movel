@@ -7,11 +7,13 @@ import * as dadosValores from '../dados/valores'
 import { somarDias, type AtendimentoDia, type ClienteDia } from '../lib/planejamento'
 import { hojeISO } from '../lib/prestadores'
 import * as dadosPrecos from '../dados/precos'
+import * as dadosTestes from '../dados/faseTestes'
 import Planejamento from './Planejamento'
 
 vi.mock('../dados/planejamento')
 vi.mock('../dados/valores')
 vi.mock('../dados/precos')
+vi.mock('../dados/faseTestes')
 // U64: cliente sem outros endereços (a lista de endereço do dia só mostra o do cadastro)
 vi.mock('../dados/enderecos', () => ({ listarEnderecosExtras: async () => [] }))
 const m = vi.mocked(dados)
@@ -175,6 +177,44 @@ describe('Planejamento', () => {
         itens: [{ pet_id: 'toby', servico_id: 'banho' }], endereco_id: null, endereco_avulso: null,
       }),
     )
+  })
+
+  it('avulso para cliente que já está no dia pergunta antes (16/12)', async () => {
+    const u = userEvent.setup()
+    m.listarClientesAtivos.mockResolvedValue([
+      { id: 'c-Renata', nome: 'Renata', torre: 'L', apto: '131', bairro: null, condominio: { nome: 'Swiss Park', bairro: 'Centro' } },
+    ])
+    m.listarServicosAtivos.mockResolvedValue([{ id: 'banho', nome: 'Banho' }])
+    m.listarPetsCliente.mockResolvedValue([{ id: 'thor', nome: 'Thor', porte: 'P' }])
+    m.criarAvulso.mockResolvedValue('novo')
+    const confirmar = vi.spyOn(window, 'confirm').mockReturnValueOnce(false).mockReturnValueOnce(true)
+    abrir()
+    await u.click(await screen.findByRole('button', { name: '+ Atendimento avulso' }))
+    const form = screen.getByRole('form', { name: 'Atendimento avulso' })
+    await u.type(within(form).getByRole('combobox', { name: 'Cliente' }), 'renata')
+    await u.click(await within(form).findByRole('option', { name: /Renata/ }))
+    await waitFor(() => expect(within(form).getByRole('combobox', { name: 'Pet 1' })).toHaveValue('Thor (P)'))
+    await u.click(within(form).getByRole('button', { name: 'Incluir no dia' }))
+    expect(confirmar).toHaveBeenCalledWith('Este cliente já tem atendimento neste dia. Tem certeza que quer agendar de novo?')
+    expect(m.criarAvulso).not.toHaveBeenCalled()
+    await u.click(within(form).getByRole('button', { name: 'Incluir no dia' }))
+    await waitFor(() => expect(m.criarAvulso).toHaveBeenCalled())
+    confirmar.mockRestore()
+  })
+
+  it('avulso lançado por engano: "Excluir" pede confirmação e exclui de vez (16/12)', async () => {
+    const u = userEvent.setup()
+    m.carregarDia.mockResolvedValue(dia({
+      atendimentos: [at('a9', 'v1', 1, cli('Danielle', '493'), { frequencia: null, origem: 'manual' })],
+    }))
+    vi.mocked(dadosTestes).excluirRegistro.mockResolvedValue([])
+    const confirmar = vi.spyOn(window, 'confirm').mockReturnValue(true)
+    abrir()
+    const card = await screen.findByRole('listitem', { name: 'Swiss Park L 493 · Danielle' })
+    await u.click(within(card).getByRole('button', { name: 'Mais' }))
+    await u.click(within(card).getByRole('button', { name: 'Excluir avulso (lançado por engano)' }))
+    await waitFor(() => expect(vi.mocked(dadosTestes).excluirRegistro).toHaveBeenCalledWith('atendimento', 'a9'))
+    confirmar.mockRestore()
   })
 
   it('trocar o profissional grava a escala da van', async () => {

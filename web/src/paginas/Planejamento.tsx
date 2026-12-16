@@ -17,6 +17,8 @@ import {
   assinarDia, carregarDia, conferirAtendimento, finalizarPeloCarlos, atualizarContasAPagar, gerarAvisosVans, listarAvisos, marcarAvisoVisto, marcarNaoAtendido, moverAtendimento, mudarSituacao,
   projetarAgenda, salvarEscala, type AvisoBanco, type Dia,
 } from '../dados/planejamento'
+import { excluirRegistro, removerFotos } from '../dados/faseTestes'
+import { contarFotos } from '../lib/fotosFaseTestes'
 import { salvarPrecoProprio } from '../dados/precos'
 import { ajustarValor, carregarValores } from '../dados/valores'
 import type { ValorItem } from '../lib/valores'
@@ -32,6 +34,8 @@ type Acoes = {
   mover: (a: AtendimentoDia, vanId: string, posicaoNaTela: number) => void
   /** finalizado para outra van, com motivo (R68) */
   trocarVanFinalizado: (a: AtendimentoDia, vanId: string, motivo: string) => Promise<string | null>
+  /** avulso/encaixe lançado por engano (ex.: repetido): exclui de vez, na fase de testes (Thábata 16/12) */
+  excluirAvulso: (a: AtendimentoDia) => void
   cancelar: (a: AtendimentoDia) => void
   reativar: (a: AtendimentoDia) => void
   editar: (a: AtendimentoDia) => void
@@ -228,6 +232,14 @@ function Card({ a, posicao, total, mesmaParada, alerta, vans, acoes, valores }: 
                 )}
                 {erroVan && <p role="alert" className="text-sm font-bold text-erro">Não trocou de van: {erroVan}</p>}
               </div>
+            )}
+            {!a.frequencia && (
+              <Botao variante="secundario" className="text-erro border-erro" onClick={() => {
+                if (window.confirm(`Excluir de vez este ${frequencia} de ${nome}? Some da agenda, da fatura e das comissões.`)) {
+                  setOpcoes(false)
+                  acoes.excluirAvulso(a)
+                }
+              }}>Excluir {frequencia} (lançado por engano)</Botao>
             )}
             {cancelado ? (
               <Botao variante="secundario" onClick={() => acoes.reativar(a)}>Reativar</Botao>
@@ -561,6 +573,10 @@ export default function Planejamento() {
         recarregar()
       }
     },
+    excluirAvulso: (a) => void agir(async () => {
+      const r = await excluirRegistro('atendimento', a.id)
+      if (contarFotos(r) > 0) await removerFotos(r)
+    }),
     cancelar: (a) => void agir(() => mudarSituacao(a.id, 'cancelado')),
     reativar: (a) => void agir(() => mudarSituacao(a.id, 'agendado')),
     editar: (a) => {
@@ -688,6 +704,7 @@ export default function Planejamento() {
           <AtendimentoAvulso
             data={data}
             vans={doDia.vans}
+            jaNoDia={new Set(doDia.atendimentos.filter((x) => x.situacao !== 'cancelado').map((x) => x.cliente.id))}
             onFechar={() => setAvulso(false)}
             onCriado={() => {
               setAvulso(false)

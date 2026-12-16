@@ -501,6 +501,7 @@ O Carlos passa dezembro inteiro para o sistema (agenda, cobrança, escala e reci
 - **Clientes:** entram como estão hoje (a padronização dos nomes continua em paralelo; o que já está completo não muda). **Os clientes antigos do Pet Control (última compra antes de 01/01/2025, 1.925) não são migrados** (Thábata 15/12); se algum aparecer, o Carlos cadastra na hora.
 - **Fase de testes continua** (para seguir limpando clientes um por um), mas com os dados reais "Apagar todos os lançamentos" fica travado (`empresa.dados_reais_desde`, U68).
 - **Agenda fixa em dezembro (Thábata 16/12):** "Nova posição" e "Encerrar" aceitam data a partir de 01/12/2026 (início dos dados reais), mesmo já passada. Posição nova em data passada monta também os dias que já foram (agendados, para o Carlos finalizar); encerrar em data passada tira os dias que ninguém mexeu. "Mudar" e "Trocar quinzena" continuam de hoje em diante.
+- **Avulso repetido (Thábata 16/12):** ao incluir avulso para cliente que já tem atendimento (não cancelado) no dia, o app pergunta "Este cliente já tem atendimento neste dia. Tem certeza que quer agendar de novo?". Avulso ou encaixe lançado por engano: em Mais, "Excluir avulso (lançado por engano)", com confirmação; exclui de vez (motor da fase de testes, junto com valores, comissões e fotos).
 - **Erros do banco sem tradução** aparecem como "Não foi possível salvar (erro CÓDIGO)", para dar para achar a causa pelo print.
 
 ## Cronograma

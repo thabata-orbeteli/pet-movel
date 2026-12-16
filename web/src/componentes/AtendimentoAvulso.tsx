@@ -12,9 +12,11 @@ type Linha = { chave: number; pet: string | null; servico: string | null }
 let seq = 0
 
 /** Formulário do atendimento avulso: entra no fim da lista da van escolhida. */
-export default function AtendimentoAvulso({ data, vans, onCriado, onFechar }: {
+export default function AtendimentoAvulso({ data, vans, jaNoDia, onCriado, onFechar }: {
   data: string
   vans: Van[]
+  /** clientes que já têm atendimento (não cancelado) neste dia: pergunta antes de agendar de novo (Thábata 16/12) */
+  jaNoDia?: ReadonlySet<string>
   onCriado: () => void
   onFechar: () => void
 }) {
@@ -62,6 +64,8 @@ export default function AtendimentoAvulso({ data, vans, onCriado, onFechar }: {
     if (msgJanela) return setErro(msgJanela)
     const msgEndereco = validarEscolha(endereco, avulsoAberto)
     if (msgEndereco) return setErro(msgEndereco)
+    if (jaNoDia?.has(cliente)
+        && !window.confirm('Este cliente já tem atendimento neste dia. Tem certeza que quer agendar de novo?')) return
     setSalvando(true)
     try {
       await criarAvulso({
