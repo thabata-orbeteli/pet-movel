@@ -131,6 +131,17 @@ export function linkMaps(c: ClienteVan): string {
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(consulta(c))}`
 }
 
+/**
+ * Um botão só de GPS (Thábata 16/12): no Android, `geo:` faz o celular perguntar qual app de mapa usar (Waze,
+ * Google Maps...) e pode lembrar a escolha; no iPhone abre o Mapas da Apple; no computador, o Google Maps.
+ */
+export function linkGps(c: ClienteVan, agente: string = typeof navigator === 'undefined' ? '' : navigator.userAgent): string {
+  const q = encodeURIComponent(consulta(c))
+  if (/android/i.test(agente)) return `geo:0,0?q=${q}`
+  if (/iphone|ipad|ipod/i.test(agente)) return `https://maps.apple.com/?q=${q}`
+  return linkMaps(c)
+}
+
 /** "09:00 às 11:00" (sem segundos). */
 export function janela(a: Pick<AtendimentoVan, 'janela_inicio' | 'janela_fim'>): string | null {
   if (!a.janela_inicio || !a.janela_fim) return null

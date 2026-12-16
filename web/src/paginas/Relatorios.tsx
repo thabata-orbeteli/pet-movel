@@ -368,6 +368,11 @@ const COLUNAS_PRESTADOR: [ColunaPrestador, string][] = [
   ['problemas', 'Recados de problema'],
 ]
 
+/** Só quem dá banho e tosa (Thábata 16/12); o motorista aparece em Duplas. */
+function soQuemDaBanho(linhas: Dados['prestadores']): Dados['prestadores'] {
+  return linhas.filter((l) => l.funcao !== 'motorista')
+}
+
 function Prestadores({ linhas }: { linhas: Dados['prestadores'] }) {
   const [coluna, setColuna] = useState<ColunaPrestador>('nome')
   const [crescente, setCrescente] = useState(true)
@@ -633,8 +638,8 @@ export default function Relatorios() {
           </Secao>
           <Pagamentos mes={mes} />
           <NotasFiscais mes={mes} />
-          <Secao titulo="Prestadores" planilha={{ mes: rotuloMes(mes), abas: () => abasPrestadores(atual.prestadores) }}>
-            <Prestadores linhas={atual.prestadores} />
+          <Secao titulo="Prestadores" planilha={{ mes: rotuloMes(mes), abas: () => abasPrestadores(soQuemDaBanho(atual.prestadores)) }}>
+            <Prestadores linhas={soQuemDaBanho(atual.prestadores)} />
           </Secao>
           <Secao titulo="Duplas" planilha={{ mes: rotuloMes(mes), abas: () => abasDuplas(atual.duplas) }}>
             <Duplas linhas={atual.duplas} />

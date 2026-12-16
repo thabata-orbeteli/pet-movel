@@ -9,7 +9,7 @@ O app abre no celular da van, já logado. Não mostra preço, comissão nem tele
 
 ## Em cada cliente
 
-1. A lista está na ordem do dia. O endereço abre no Waze ou no Maps.
+1. A lista está na ordem do dia. O botão GPS abre o endereço no app de mapa do celular (na primeira vez, escolha o app e marque "Sempre").
 2. Um **botão grande** muda de nome a cada toque: **No local** → **Iniciado** → **Finalizado** → **Entregue**. Só o **Finalizado** é obrigatório.
 3. No condomínio com vários clientes seguidos, o **No local** vale para todos de uma vez.
 4. Cliente não trouxe o pet ou não veio buscar: **Avisar o Carlos**, com o motivo.

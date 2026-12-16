@@ -68,6 +68,7 @@ function cheio(mes = '2026-12-01'): dados.Relatorios {
     prestadores: [
       prest({ nome: 'Angela', dias: 2, atendimentos: 3, pets: 4, pets_por_dia: 2, tempo_servico_min: 55, tempo_servico_n: 2, tosas: 1, problemas: 1 }),
       prest({ nome: 'Rui', funcao: 'motorista', dias: 3, atendimentos: 3, pets: 6, pets_por_dia: 2 }),
+      prest({ prestador_id: 'z', nome: 'Zeca', funcao: 'tosador', dias: 3, atendimentos: 3, pets: 6, pets_por_dia: 2 }),
     ],
     duplas: [{
       motorista_id: 'r', motorista: 'Rui', profissionais: ['a'], profissional: 'Angela', dias: 2, atendimentos: 3, pets: 4,
@@ -154,17 +155,17 @@ describe('tela Relatórios (T77)', () => {
     expect(aba.linhas).toEqual([['Domo', 'Domo Life', 2], ['Domo', 'Domo Prime', 1], ['', 'Swiss Park', 2]])
   })
 
-  it('prestadores: tempo "em N de M", motorista sem tempo e ordenação por coluna', async () => {
+  it('prestadores: tempo "em N de M", sem motorista (só em Duplas) e ordenação por coluna', async () => {
     const u = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
     abrir()
     const tabela = within(await screen.findByRole('table', { name: 'Prestadores' }))
     expect(tabela.getByRole('row', { name: /Angela/ })).toHaveTextContent('55 min (em 2 de 3)')
-    expect(tabela.getAllByRole('row').map((r) => r.querySelector('th')?.textContent)).toEqual(expect.arrayContaining(['Angela', 'Rui']))
+    expect(tabela.queryByRole('row', { name: /Rui/ })).not.toBeInTheDocument()
     await u.click(tabela.getByRole('button', { name: 'Dias' }))
     const nomes = () => tabela.getAllByRole('row').slice(1).map((r) => r.querySelector('th')?.textContent)
-    expect(nomes()).toEqual(['Rui', 'Angela'])
+    expect(nomes()).toEqual(['Zeca', 'Angela'])
     await u.click(tabela.getByRole('button', { name: /Dias/ }))
-    expect(nomes()).toEqual(['Angela', 'Rui'])
+    expect(nomes()).toEqual(['Angela', 'Zeca'])
   })
 
   it('duplas: profissional + motorista, avisos e faturamento por dia', async () => {

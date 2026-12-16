@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { aplicarPendentes, podeMandarDescer, esperaAtual, proximoToque, andamento, contatosDoCliente, endereco, janela, linkMaps, linkWaze, paradas, petsDoAtendimento, unidade,
+import { aplicarPendentes, podeMandarDescer, esperaAtual, proximoToque, andamento, contatosDoCliente, endereco, janela, linkGps, linkMaps, linkWaze, paradas, petsDoAtendimento, unidade,
   type AtendimentoVan, type ClienteVan } from './van'
 
 const cond = (id: string) => ({ id, nome: `Cond ${id}`, rua: 'Rua A', numero: '10', bairro: 'Centro', cidade: 'Santo André' })
@@ -28,6 +28,10 @@ describe('regras do app da van', () => {
     expect(unidade(cliente('2', null))).toBeNull()
     expect(linkWaze(cliente('2', null))).toBe('https://waze.com/ul?q=Rua%20das%20Flores%2C%2088%2C%20Jardim%2C%20Santo%20Andr%C3%A9&navigate=yes')
     expect(linkMaps(cliente('1', 'X'))).toContain('query=Rua%20A%2C%2010%2C%20Centro')
+    // um botão só de GPS: Android pergunta o app; iPhone abre o Mapas; computador, o Google Maps
+    expect(linkGps(cliente('1', 'X'), 'Mozilla/5.0 (Linux; Android 13)')).toMatch(/^geo:0,0\?q=Rua%20A%2C%2010%2C%20Centro/)
+    expect(linkGps(cliente('1', 'X'), 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0)')).toContain('maps.apple.com/?q=Rua%20A')
+    expect(linkGps(cliente('1', 'X'), 'Mozilla/5.0 (Windows NT 10.0)')).toContain('google.com/maps')
   })
 
   it('janela sem segundos; contatos com o principal primeiro; pets agrupados', () => {

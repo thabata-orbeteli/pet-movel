@@ -9,7 +9,7 @@ import { filaDaVan, type Acao } from '../lib/fila'
 import { formatarReais } from '../lib/formatos'
 import {
   MANDAR_DESCER_MS, NOME_TOQUE, andamento, aplicarPendentes, podeMandarDescer, contatosDoCliente, endereco, esperaAtual, horaCurta, janela,
-  linkMaps, linkWaze, paradas, petsDoAtendimento, proximoToque, quemE, unidade,
+  linkGps, paradas, petsDoAtendimento, proximoToque, quemE, unidade,
   type AtendimentoVan, type ContatoVan, type EscalaVan, type ListaDia, type PessoaEquipe, type PetVan, type ServicoVan, type Toque,
 } from '../lib/van'
 import { oResponsavel, OResponsavel } from '../lib/empresa'
@@ -173,8 +173,7 @@ function Cartao({ a, parada, contatos, aEnviar, naoAceito, zonaAEnviar, zonaPedi
           {a.local && <p className="text-sm font-bold text-amarelo-escuro">Hoje não é no endereço de sempre: {a.local}</p>}
           <p className="text-sm">{endereco(c) || 'Endereço não cadastrado'}</p>
           <div className="flex gap-2">
-            <a className={`${BOTAO} border border-escuro`} href={linkWaze(c)} target="_blank" rel="noopener">Waze</a>
-            <a className={`${BOTAO} border border-escuro`} href={linkMaps(c)} target="_blank" rel="noopener">Maps</a>
+            <a className={`${BOTAO} border border-escuro`} href={linkGps(c)} target="_blank" rel="noopener">GPS</a>
           </div>
           {c.demora_descer && podeMandarDescer(a) && <p className="text-sm font-bold text-amarelo-escuro">Costuma demorar para descer</p>}
           {podeMandarDescer(a) && <MandarDescer a={a} aEnviar={descerAEnviar} acoes={acoes} />}
