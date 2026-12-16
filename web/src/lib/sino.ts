@@ -13,7 +13,7 @@ const QUANDO_DER = new Set([
 ])
 
 export function nivelAviso(tipo: string): NivelAviso {
-  if (QUANDO_DER.has(tipo) || tipo.startsWith('licenciamento') || tipo.startsWith('multa') || tipo.startsWith('conta_')) return 'quando_der'
+  if (QUANDO_DER.has(tipo) || tipo.startsWith('parece_') || tipo.startsWith('licenciamento') || tipo.startsWith('multa') || tipo.startsWith('conta_')) return 'quando_der'
   return 'agora'
 }
 

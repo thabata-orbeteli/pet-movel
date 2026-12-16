@@ -15,7 +15,7 @@ import EditarDia from '../componentes/EditarDia'
 import ListaBusca from '../componentes/ListaBusca'
 import ValoresAtendimento, { EtiquetasValor } from '../componentes/ValoresAtendimento'
 import {
-  assinarDia, carregarDia, conferirAtendimento, finalizarPeloCarlos, itemDoAtendimento, listarPetsCliente, listarServicosAtivos, precoDoDia,
+  assinarDia, carregarDia, conferirAtendimento, finalizarPeloCarlos, gerarAvisosPareceErro, itemDoAtendimento, listarPetsCliente, listarServicosAtivos, precoDoDia,
   atualizarContasAPagar, gerarAvisosVans, listarAvisos, marcarAvisoVisto, marcarNaoAtendido, moverAtendimento, mudarSituacao,
   projetarAgenda, salvarEscala, type AvisoBanco, type Dia,
 } from '../dados/planejamento'
@@ -455,6 +455,11 @@ function Sino({ versao }: { versao: unknown }) {
       (n) => { if (n) carregar() },
       (e: unknown) => console.error('gerar_avisos_vans falhou', e),
     )
+    // o que parece erro, para o Carlos decidir (Thábata 16/12)
+    Promise.resolve(gerarAvisosPareceErro()).then(
+      (n) => { if (n) carregar() },
+      (e: unknown) => console.error('gerar_avisos_parece_erro falhou', e),
+    )
     // contas fixas do mês e avisos de contas a pagar (U23)
     Promise.resolve(atualizarContasAPagar()).then(
       (n) => { if (n) carregar() },
@@ -492,7 +497,16 @@ function Sino({ versao }: { versao: unknown }) {
       {lista.map((a) => (
         <div key={a.id} className="border-b border-borda pb-2 flex flex-col gap-1">
           <p className="text-sm">{a.texto}</p>
-          <Botao variante="secundario" className="self-start text-sm" onClick={() => void visto(a.id)}>Marcar como visto</Botao>
+          <div className="flex flex-wrap gap-2">
+            {a.link && (
+              <Link to={a.link} className="min-h-11 px-3 rounded-xl border-2 border-borda bg-white text-sm font-semibold no-underline inline-flex items-center">
+                Abrir
+              </Link>
+            )}
+            <Botao variante="secundario" className="text-sm" onClick={() => void visto(a.id)}>
+              {a.tipo.startsWith('parece_') ? 'Está certo' : 'Marcar como visto'}
+            </Botao>
+          </div>
         </div>
       ))}
     </section>

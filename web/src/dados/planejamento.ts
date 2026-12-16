@@ -230,7 +230,13 @@ export function assinarDia(data: string, aoMudar: () => void, atrasoMs = 400): (
 
 // ---------------------------------------------------------------- avisos (sino) e finalizar pelo Carlos
 
-export type AvisoBanco = { id: string; tipo: string; texto: string; data: string | null; created_at: string }
+/** `link`: tela que o aviso abre (avisos do que parece erro, Thábata 16/12) */
+export type AvisoBanco = { id: string; tipo: string; texto: string; data: string | null; created_at: string; link?: string | null }
+
+/** O que parece erro (cliente repetido, 2x no dia, dia sem finalizar, valor estranho, cadastro incompleto, fatura parada). */
+export async function gerarAvisosPareceErro(): Promise<number> {
+  return ok<number>(await banco().rpc('gerar_avisos_parece_erro'))
+}
 
 /** Licenciamento e multas das vans: cria os avisos dos marcos já alcançados (não duplica). */
 export async function gerarAvisosVans(): Promise<number> {
@@ -244,7 +250,7 @@ export async function atualizarContasAPagar(): Promise<number> {
 
 /** Avisos ainda não vistos (conflitos, escala diferente, sem preço…), mais novos primeiro. */
 export async function listarAvisos(): Promise<AvisoBanco[]> {
-  return ok<AvisoBanco[]>(await banco().from('aviso').select('id, tipo, texto, data, created_at')
+  return ok<AvisoBanco[]>(await banco().from('aviso').select('id, tipo, texto, data, created_at, link')
     .is('resolvido_em', null).order('created_at', { ascending: false }).limit(100))
 }
 

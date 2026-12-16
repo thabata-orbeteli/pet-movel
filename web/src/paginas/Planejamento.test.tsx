@@ -73,6 +73,7 @@ beforeEach(() => {
   m.salvarEscala.mockResolvedValue()
   m.listarAvisos.mockResolvedValue([])
   m.gerarAvisosVans.mockResolvedValue(0)
+  m.gerarAvisosPareceErro.mockResolvedValue(0)
   m.atualizarContasAPagar.mockResolvedValue(0)
   mv.carregarValores.mockResolvedValue(new Map())
 })
@@ -220,6 +221,22 @@ describe('Planejamento', () => {
     await u.click(within(card).getByRole('button', { name: 'Excluir avulso (lançado por engano)' }))
     await waitFor(() => expect(vi.mocked(dadosTestes).excluirRegistro).toHaveBeenCalledWith('atendimento', 'a9'))
     confirmar.mockRestore()
+  })
+
+  it('o que parece erro: fica em "Quando der", abre a tela certa e "Está certo" marca como visto (Thábata 16/12)', async () => {
+    const u = userEvent.setup()
+    m.listarAvisos.mockResolvedValue([
+      { id: 'pe1', tipo: 'parece_cliente_repetido', texto: 'Cliente repetido? Ana e Ana Souza (mesmo endereço).', data: null, created_at: '',
+        link: '/admin/clientes/c1' },
+    ])
+    m.marcarAvisoVisto.mockResolvedValue()
+    abrir()
+    await u.click(await screen.findByRole('button', { name: '🔔 1 quando der' }))
+    const quandoDer = within(screen.getByRole('region', { name: 'Quando der' }))
+    expect(quandoDer.getByRole('link', { name: 'Abrir' })).toHaveAttribute('href', '/admin/clientes/c1')
+    await u.click(quandoDer.getByRole('button', { name: 'Está certo' }))
+    expect(m.marcarAvisoVisto).toHaveBeenCalledWith('pe1')
+    expect(m.gerarAvisosPareceErro).toHaveBeenCalled()
   })
 
   it('trocar o profissional grava a escala da van', async () => {
