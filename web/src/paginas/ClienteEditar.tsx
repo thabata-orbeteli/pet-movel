@@ -124,11 +124,27 @@ function SecaoPets({ clienteId, abrirPet, onPetSalvo }: {
 
 /** Tipo do endereço (U20): lista suspensa, como toda escolha (Thábata 09/12). */
 type TipoEndereco = 'condominio' | 'casa' | 'comercial'
-const TIPOS_ENDERECO = [
-  { valor: 'condominio', rotulo: 'Condomínio', detalhe: 'prédio, torre e apto' },
-  { valor: 'casa', rotulo: 'Casa ou prédio sem condomínio', detalhe: 'rua, número e apto, se tiver' },
-  { valor: 'comercial', rotulo: 'Comercial', detalhe: 'pet que fica numa empresa' },
-]
+/** Thábata 16/12: primeiro "Casa, prédio ou comercial?"; casa e prédio perguntam "É em condomínio?". */
+type Forma = 'casa' | 'predio' | 'comercial'
+
+/** Botões de escolha única (grandes, um toque). */
+function Escolha<T extends string>({ rotulo, opcoes, valor, onChange }: {
+  rotulo: string; opcoes: { valor: T; rotulo: string }[]; valor: T; onChange: (v: T) => void
+}) {
+  return (
+    <fieldset className="flex flex-col gap-1">
+      <legend className="font-semibold mb-1">{rotulo}</legend>
+      <div className="flex flex-wrap gap-2">
+        {opcoes.map((o) => (
+          <label key={o.valor} className={`min-h-11 px-4 inline-flex items-center gap-2 rounded-xl border cursor-pointer ${valor === o.valor ? 'border-escuro bg-amarelo font-semibold' : 'border-borda bg-white'}`}>
+            <input type="radio" className="sr-only" name={rotulo} checked={valor === o.valor} onChange={() => onChange(o.valor)} />
+            {o.rotulo}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  )
+}
 
 /** Junta um cadastro repetido neste (Thábata 16/12): tudo do outro vem para cá e o outro some. */
 function JuntarRepetido({ clienteId, nome }: { clienteId: string; nome: string }) {
@@ -188,7 +204,9 @@ export default function ClienteEditar() {
   const enderecos = useCarregar(listarEnderecosClientes)
   const bairrosManuais = useCarregar(listarBairrosAtendidos) // U53: condomínios e bairros cadastrados à mão também contam
   const [cliente, setCliente] = useState<Cliente>(clienteVazio)
-  const [tipo, setTipo] = useState<TipoEndereco>('condominio')
+  const [forma, setForma] = useState<Forma>('predio')
+  const [emCondominio, setEmCondominio] = useState(true)
+  const tipo: TipoEndereco = forma === 'comercial' ? 'comercial' : emCondominio ? 'condominio' : 'casa'
   // Thábata 16/12: cliente novo já vem com o Contato 1 fazendo os 3 papéis (o Carlos desmarca se precisar)
   const [contatos, setContatos] = useState<Contato[]>(() =>
     id ? [contatoVazio(novaChave())] : ajustarPrincipais([{ ...contatoVazio(novaChave()), paga: true, agenda: true, leva_busca: true }]))
@@ -206,7 +224,8 @@ export default function ClienteEditar() {
 
   const aplicar = (c: Cliente, lista: Contato[]) => {
     setCliente(c)
-    setTipo(c.condominio_id ? 'condominio' : c.empresa_nome ? 'comercial' : 'casa')
+    setForma(c.empresa_nome && !c.condominio_id ? 'comercial' : c.condominio_id || c.apto ? 'predio' : 'casa')
+    setEmCondominio(!!c.condominio_id)
     setContatos(lista.length ? lista : [contatoVazio(novaChave())])
     setPendencias({ endereco: !!c.completar_endereco, contatos: lista.length === 0 })
   }
@@ -306,6 +325,8 @@ export default function ClienteEditar() {
             if (!id) setContatos((l) => l.map((c, i) => (i === 0 && c.nome === cliente.nome ? { ...c, nome: novo } : c)))
             muda('nome')(novo)
           }} />
+          <Texto rotulo="Como chamar (opcional)" valor={cliente.tratamento ?? null} onChange={(v) => muda('tratamento')(v)} />
+          <p className="-mt-2 text-sm text-suave">Ex.: Dona Lola, Sr. Rafael. Vai no "Olá, …" da cobrança.</p>
           <ListaBusca
             rotulo="Forma de cobrança"
             opcoes={[{ valor: 'plano', rotulo: 'Mensal (fatura)' }, { valor: 'na_hora', rotulo: 'No dia' }]}
@@ -323,12 +344,12 @@ export default function ClienteEditar() {
 
         <section className="bg-white rounded-2xl border border-borda p-4 flex flex-col gap-3">
           <h2 className="text-xl font-bold">Endereço</h2>
-          <ListaBusca
-            rotulo="Tipo de endereço"
-            opcoes={TIPOS_ENDERECO}
-            valor={tipo}
-            onChange={(v) => v && setTipo(v as TipoEndereco)}
-          />
+          <Escolha rotulo="Casa, prédio ou comercial?" valor={forma} onChange={setForma}
+            opcoes={[{ valor: 'casa', rotulo: 'Casa' }, { valor: 'predio', rotulo: 'Prédio' }, { valor: 'comercial', rotulo: 'Comercial' }]} />
+          {forma !== 'comercial' && (
+            <Escolha rotulo="É em condomínio?" valor={emCondominio ? 'sim' : 'nao'} onChange={(v) => setEmCondominio(v === 'sim')}
+              opcoes={[{ valor: 'sim', rotulo: 'Sim' }, { valor: 'nao', rotulo: 'Não' }]} />
+          )}
           {tipo === 'comercial' && (
             <Texto rotulo="Nome da empresa" valor={cliente.empresa_nome ?? null} onChange={muda('empresa_nome')} />
           )}
@@ -381,8 +402,9 @@ export default function ClienteEditar() {
                 <Texto rotulo="Número" valor={cliente.numero} onChange={muda('numero')} inputMode="numeric" />
               </div>
               {tipo === 'casa' && (
-                <Texto rotulo="Apto ou complemento (opcional)" valor={cliente.apto} onChange={muda('apto')}
-                  placeholder="apto 4, bloco B…" />
+                forma === 'predio'
+                  ? <Texto rotulo="Apto e bloco" valor={cliente.apto} onChange={muda('apto')} placeholder="apto 42, bloco B" />
+                  : <Texto rotulo="Complemento (opcional)" valor={cliente.apto} onChange={muda('apto')} placeholder="fundos, casa 2…" />
               )}
               <div className="grid grid-cols-2 gap-3">
                 <Texto rotulo="Bairro" valor={cliente.bairro} onChange={muda('bairro')} />

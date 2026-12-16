@@ -106,7 +106,7 @@ describe('ClienteEditar', () => {
     await u.click(await screen.findByRole('option', { name: /Villa Casas/ }))
     expect(screen.queryByLabelText('Torre')).not.toBeInTheDocument()
     expect(screen.getByLabelText('Quadra')).toBeInTheDocument()
-    expect(screen.getByLabelText('Casa')).not.toHaveAttribute('inputmode', 'numeric')
+    expect(screen.getByRole('textbox', { name: 'Casa' })).not.toHaveAttribute('inputmode', 'numeric')
   })
 
   it('bairro sem nenhum cliente: só avisa, sem travar (U19)', async () => {
@@ -121,8 +121,8 @@ describe('ClienteEditar', () => {
   it('não salva e mostra o que falta', async () => {
     const u = userEvent.setup()
     abrir()
-    await u.click(screen.getByRole('combobox', { name: 'Tipo de endereço' }))
-    await u.click(await screen.findByRole('option', { name: /^Casa/ }))
+    await u.click(screen.getByRole('radio', { name: 'Casa' }))
+    await u.click(screen.getByRole('radio', { name: 'Não' }))
     await u.click(screen.getByRole('button', { name: 'Salvar cliente' }))
     const alerta = await screen.findByRole('alert')
     expect(alerta).toHaveTextContent('Informe o nome do cliente.')
@@ -130,11 +130,22 @@ describe('ClienteEditar', () => {
     expect(m.salvarCliente).not.toHaveBeenCalled()
   })
 
+  it('prédio sem condomínio: rua, número e apto, sem criar condomínio (Thábata 16/12)', async () => {
+    const u = userEvent.setup()
+    abrir()
+    expect(screen.getByRole('radio', { name: 'Prédio' })).toBeChecked()
+    expect(screen.getByRole('combobox', { name: 'Condomínio' })).toBeInTheDocument()
+    await u.click(screen.getByRole('radio', { name: 'Não' }))
+    expect(screen.queryByRole('combobox', { name: 'Condomínio' })).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Apto e bloco')).toBeInTheDocument()
+    await u.click(screen.getByRole('radio', { name: 'Casa' }))
+    expect(screen.getByLabelText('Complemento (opcional)')).toBeInTheDocument()
+  })
+
   it('endereço comercial pede o nome da empresa', async () => {
     const u = userEvent.setup()
     abrir()
-    await u.click(screen.getByRole('combobox', { name: 'Tipo de endereço' }))
-    await u.click(await screen.findByRole('option', { name: /Comercial/ }))
+    await u.click(screen.getByRole('radio', { name: 'Comercial' }))
     expect(screen.getByLabelText('Nome da empresa')).toBeInTheDocument()
     await u.click(screen.getByRole('button', { name: 'Salvar cliente' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Informe o nome da empresa.')

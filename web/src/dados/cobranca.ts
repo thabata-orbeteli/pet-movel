@@ -14,6 +14,8 @@ function ok<T>(r: { data: T | null; error: { code?: string; message?: string } |
 }
 
 export type FaturaCobranca = FaturaParaEnvio & {
+  /** como chamar o cliente (ex.: Dona Lola); vazio = primeiro nome de quem paga (Thábata 16/12) */
+  tratamento?: string | null
   total: number
   saldoAnterior: number
   token: string
@@ -26,7 +28,7 @@ type LinhaFatura = {
   id: string; cliente_id: string; mes: string; total: number; saldo_anterior: number; bloqueada: boolean; sem_preco: number
   enviada_em: string | null; reenviar: boolean; token: string
   ajustes: { motivo: string; valor: number; created_at: string }[]
-  cliente: { nome: string; contato: { nome: string; whatsapp: string; email: string | null; principal_paga: boolean }[] } | null
+  cliente: { nome: string; tratamento?: string | null; contato: { nome: string; whatsapp: string; email: string | null; principal_paga: boolean }[] } | null
 }
 type LinhaAtend = { data: string; cliente_id: string; ordem: number; itens: { feito: boolean | null; pet: { nome: string } | null; servico: { nome: string } | null; valor: { valor: number | null } | null }[] }
 
@@ -38,7 +40,7 @@ export async function carregarCobranca(mes: string): Promise<DadosCobranca> {
   const b = banco()
   const [fs, at, em] = await Promise.all([
     buscarTudo((de, ate) => b.from('fatura')
-      .select('id, cliente_id, mes, total, saldo_anterior, bloqueada, sem_preco, enviada_em, reenviar, token, ajustes:fatura_ajuste!fatura_ajuste_fatura_id_fkey(motivo, valor, created_at), cliente!fatura_cliente_id_fkey(nome, contato!contato_cliente_id_fkey(nome, whatsapp, email, principal_paga))')
+      .select('id, cliente_id, mes, total, saldo_anterior, bloqueada, sem_preco, enviada_em, reenviar, token, ajustes:fatura_ajuste!fatura_ajuste_fatura_id_fkey(motivo, valor, created_at), cliente!fatura_cliente_id_fkey(nome, tratamento, contato!contato_cliente_id_fkey(nome, whatsapp, email, principal_paga))')
       .eq('mes', mes).order('id').range(de, ate)),
     buscarTudo((de, ate) => b.from('atendimento').select('data, cliente_id, ordem, itens:atendimento_item!atendimento_item_atendimento_id_fkey(feito, pet!atendimento_item_pet_id_fkey(nome), servico!atendimento_item_servico_id_fkey(nome), valor:atendimento_item_valor!atendimento_item_valor_atendimento_item_id_fkey(valor))')
       .eq('situacao', 'finalizado').gte('data', mes).lt('data', somarMeses(mes, 1)).order('data').order('ordem').order('id').range(de, ate)),
@@ -73,7 +75,7 @@ export async function carregarCobranca(mes: string): Promise<DadosCobranca> {
   const faturas = linhas.map((f): FaturaCobranca => {
     const principal = f.cliente?.contato.find((c) => c.principal_paga) ?? null
     return {
-      id: f.id, clienteId: f.cliente_id, cliente: f.cliente?.nome ?? '', mes: f.mes,
+      id: f.id, clienteId: f.cliente_id, cliente: f.cliente?.nome ?? '', tratamento: f.cliente?.tratamento ?? null, mes: f.mes,
       emAberto: Math.max(Math.round(Number(emAberto[f.id] ?? 0) * 100) / 100, 0),
       bloqueada: f.bloqueada, semPreco: Number(f.sem_preco ?? 0), enviada: !!f.enviada_em, reenviar: f.reenviar,
       pagador: principal ? { nome: principal.nome, whatsapp: principal.whatsapp, email: principal.email ?? null } : null,
