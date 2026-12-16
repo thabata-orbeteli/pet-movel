@@ -21,7 +21,7 @@ import {
 } from '../dados/planejamento'
 import { excluirRegistro, removerFotos } from '../dados/faseTestes'
 import { contarFotos } from '../lib/fotosFaseTestes'
-import { salvarPrecoProprio } from '../dados/precos'
+import { guardarPrecoPet } from '../dados/precos'
 import { ajustarValor, carregarValores } from '../dados/valores'
 import type { ValorItem } from '../lib/valores'
 import {
@@ -727,14 +727,14 @@ export default function Planejamento() {
       await finalizarPeloCarlos(a.id, itens, aMais.map((x) => ({ pet_id: x.pet.id, servico_id: x.servico.id })))
       for (const n of novos) {
         await ajustarValor(n.item, n.valor, 'Valor do dia, mudado ao finalizar')
-        if (n.guardar) await salvarPrecoProprio(a.cliente.id, n.pet, n.servico, n.valor)
+        if (n.guardar) await guardarPrecoPet(n.pet, n.servico, n.valor, a.data)
       }
       // a mais com valor diferente da tabela: ajusta o do dia e vira o preço do pet (mesma regra do U71)
       for (const x of aMais) {
         if (x.valor == null || Number.isNaN(x.valor) || x.valor === x.tabela) continue
         const item = await itemDoAtendimento(a.id, x.pet.id, x.servico.id)
         if (item) await ajustarValor(item, x.valor, 'Valor do dia, mudado ao finalizar')
-        await salvarPrecoProprio(a.cliente.id, x.pet.id, x.servico.id, x.valor)
+        await guardarPrecoPet(x.pet.id, x.servico.id, x.valor, a.data)
       }
     }),
     naoAtendido: (a, motivo) => void agir(() => marcarNaoAtendido(a.id, motivo)),

@@ -66,18 +66,18 @@ export default function ReajustePrecosProprios({ proprios, onFeito }: Props) {
   if (!clientes.length) return null
   return (
     <div className="flex flex-col gap-3 border-t border-borda pt-3">
-      <h3 className="font-semibold text-lg">Reajustar preços próprios</h3>
+      <h3 className="font-semibold text-lg">Reajustar preços dos pets</h3>
       <p className="text-sm text-suave">
         Atendimentos a partir da data usam o valor novo; os de antes continuam com o atual (finalizados nunca mudam).
       </p>
-      <form onSubmit={enviar} className="grid sm:grid-cols-3 gap-3 items-end" aria-label="Reajustar preços próprios">
+      <form onSubmit={enviar} className="grid sm:grid-cols-3 gap-3 items-end" aria-label="Reajustar preços dos pets">
         <label className="flex flex-col gap-1 font-semibold">
           A partir de
           <input type="date" className="campo" value={form.inicio}
             onChange={(e) => { setForm({ ...form, inicio: e.target.value }); setPrevia(null) }} />
         </label>
         <label className="flex flex-col gap-1 font-semibold">
-          Percentual dos preços próprios
+          Percentual dos preços dos pets
           <input className="campo text-right" inputMode="decimal" placeholder="0" value={form.percentual}
             onChange={(e) => { setForm({ ...form, percentual: e.target.value }); setPrevia(null) }} />
         </label>
@@ -103,7 +103,7 @@ export default function ReajustePrecosProprios({ proprios, onFeito }: Props) {
           <ul className="text-sm divide-y divide-borda" aria-label="Prévia do reajuste">
             {previa.map((l) => (
               <li key={l.preco_id} className="min-h-11 flex items-center justify-between gap-2">
-                <span>{l.cliente} · {l.pet ?? 'todos os pets'} · {l.servico}</span>
+                <span>{l.cliente} · {l.pet ?? 'pet'} · {l.servico}</span>
                 <span className="whitespace-nowrap">{formatarReais(Number(l.atual))} → <strong>{formatarReais(Number(l.novo))}</strong></span>
               </li>
             ))}

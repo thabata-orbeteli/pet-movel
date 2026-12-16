@@ -22,7 +22,7 @@ const valor = (id: string, v: number | null, extra: Partial<ValorItem> = {}): Va
   atendimento_id: 'a', atendimento_item_id: id, valor: v, gravado: true, ajustado: false, motivo: null, valor_original: v, ...extra,
 })
 const at = (extra: Partial<AtendimentoValores> = {}): AtendimentoValores => ({
-  id: 'a', situacao: 'finalizado', cliente: { id: 'c' },
+  id: 'a', situacao: 'finalizado', cliente: { id: 'c' }, data: '2026-12-10',
   itens: [item('i1', 'Thor', 'Banho'), item('i2', 'Thor', 'Hidratação'), item('i3', 'Lulu', 'Banho')],
   ...extra,
 })
@@ -55,7 +55,7 @@ describe('ValoresAtendimento', () => {
     await u.type(screen.getByLabelText(/Motivo do ajuste/), 'desconto de fim de ano')
     await u.click(salvar)
     expect(d.ajustarValor).toHaveBeenCalledWith('i1', 45, 'desconto de fim de ano')
-    expect(pr.salvarPrecoProprio).toHaveBeenCalledWith('c', 'p-Thor', 's-Banho', 45)
+    expect(pr.guardarPrecoPet).toHaveBeenCalledWith('p-Thor', 's-Banho', 45, '2026-12-10')
     expect(onMudou).toHaveBeenCalled()
   })
 
@@ -65,16 +65,15 @@ describe('ValoresAtendimento', () => {
     await u.click(screen.getByRole('button', { name: 'Alterar valor' }))
     await u.click(screen.getByRole('button', { name: 'Salvar valor' }))
     expect(d.ajustarValor).not.toHaveBeenCalled()
-    expect(pr.salvarPrecoProprio).toHaveBeenCalledWith('c', 'p-Thor', 's-Banho', 95)
+    expect(pr.guardarPrecoPet).toHaveBeenCalledWith('p-Thor', 's-Banho', 95, '2026-12-10')
   })
 
-  it('"Para todos os pets deste cliente" grava o preço sem pet (16/12)', async () => {
+  it('não há mais preço para todos os pets do cliente (130002): o valor vira preço do pet a partir do dia', async () => {
     const u = userEvent.setup()
     render(<ValoresAtendimento a={at()} valores={[valor('i1', 95)]} onMudou={() => {}} />)
     await u.click(screen.getByRole('button', { name: 'Alterar valor' }))
-    await u.click(screen.getByRole('checkbox', { name: 'Para todos os pets deste cliente' }))
-    await u.click(screen.getByRole('button', { name: 'Salvar valor' }))
-    expect(pr.salvarPrecoProprio).toHaveBeenCalledWith('c', null, 's-Banho', 95)
+    expect(screen.queryByRole('checkbox', { name: 'Para todos os pets deste cliente' })).not.toBeInTheDocument()
+    expect(screen.getByText('O valor novo vira o preço deste pet a partir deste dia.')).toBeInTheDocument()
   })
 
   it('sem motivo, salva com o texto padrão e guarda para as próximas vezes (Thábata 16/12)', async () => {
@@ -86,7 +85,7 @@ describe('ValoresAtendimento', () => {
     await u.type(campo, '60')
     await u.click(screen.getByRole('button', { name: 'Salvar valor' }))
     expect(d.ajustarValor).toHaveBeenCalledWith('i1', 60, 'Valor alterado')
-    expect(pr.salvarPrecoProprio).toHaveBeenCalledWith('c', 'p-Thor', 's-Banho', 60)
+    expect(pr.guardarPrecoPet).toHaveBeenCalledWith('p-Thor', 's-Banho', 60, '2026-12-10')
   })
 
   it('valor ajustado aparece com a etiqueta "ajustado", o motivo e o valor de antes', () => {

@@ -1,10 +1,10 @@
--- preco_vigente nas 4 ordens de prioridade, vigência e reajuste
+-- preco_vigente em 2 níveis (pet → tabela; 130002), vigência e reajuste
 begin;
 set client_min_messages = warning;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(18);
+select plan(17);
 
 insert into auth.users (id, email) values ('a0000000-0000-0000-0000-000000000001', 'admin@teste.local');
 insert into auth.sessions (id, user_id)
@@ -44,26 +44,22 @@ from (values ('P'::porte, 85.00), ('M', 100.00), ('G', 130.00)) x(p, v);
 select is(pg_temp.preco('b0000000-0000-0000-0000-000000000001', '2026-12-02'), 85.00, '4. tabela por espécie e porte');
 select is(pg_temp.preco('b0000000-0000-0000-0000-000000000001', '2025-12-31'), null::numeric, 'antes da primeira tabela não há preço');
 
-insert into preco_raca (raca_id, servico_id, valor, vigencia_inicio)
-values ((select id from _ids where chave = 'shih'), (select id from _ids where chave = 'banho'), 90, '2026-06-01');
-select is(pg_temp.preco('b0000000-0000-0000-0000-000000000001', '2026-12-02'), 90.00, '3. preço exclusivo da raça vence a tabela');
-select is(pg_temp.preco('b0000000-0000-0000-0000-000000000001', '2026-05-31'), 85.00, 'preço de raça só vale a partir da vigência');
-
--- Encerrar o preço da raça em 01/09: volta a valer a tabela
-insert into preco_raca (raca_id, servico_id, valor, vigencia_inicio)
-values ((select id from _ids where chave = 'shih'), (select id from _ids where chave = 'banho'), null, '2026-09-01');
-select is(pg_temp.preco('b0000000-0000-0000-0000-000000000001', '2026-08-31'), 90.00, 'antes do encerramento vale o preço da raça');
-select is(pg_temp.preco('b0000000-0000-0000-0000-000000000001', '2026-12-02'), 85.00, 'preço de raça encerrado: volta a tabela');
-delete from preco_raca where valor is null;
-
-insert into preco_cliente (cliente_id, servico_id, valor)
-values ('c1000000-0000-0000-0000-000000000001', (select id from _ids where chave = 'banho'), 75);
-select is(pg_temp.preco('b0000000-0000-0000-0000-000000000002', '2026-12-02'), 75.00, '2. preço do cliente vence a raça');
+-- 130002: dois níveis só (preço do pet → tabela); preço de raça e preço do cliente saíram
+select throws_ok($$insert into preco_raca (raca_id, servico_id, valor, vigencia_inicio)
+  values ((select id from _ids where chave = 'shih'), (select id from _ids where chave = 'banho'), 90, '2026-06-01')$$,
+  '23514', null, 'preço de raça não é mais aceito');
+select throws_ok($$insert into preco_cliente (cliente_id, servico_id, valor)
+  values ('c1000000-0000-0000-0000-000000000001', (select id from _ids where chave = 'banho'), 75)$$,
+  '23514', null, 'preço do cliente (sem pet) não é mais aceito');
+select is(pg_temp.preco('b0000000-0000-0000-0000-000000000001', '2026-05-31'), 85.00, 'sem preço do pet: tabela');
 
 insert into preco_cliente (cliente_id, pet_id, servico_id, valor)
 values ('c1000000-0000-0000-0000-000000000001', 'b0000000-0000-0000-0000-000000000001', (select id from _ids where chave = 'banho'), 70);
-select is(pg_temp.preco('b0000000-0000-0000-0000-000000000001', '2026-12-02'), 70.00, '1. preço do pet vence o do cliente');
-select is(pg_temp.preco('b0000000-0000-0000-0000-000000000002', '2026-12-02'), 75.00, 'o outro pet continua com o preço do cliente');
+select is(pg_temp.preco('b0000000-0000-0000-0000-000000000001', '2026-12-02'), 70.00, '1. preço do pet vence a tabela');
+select is(pg_temp.preco('b0000000-0000-0000-0000-000000000002', '2026-12-02'), 85.00, 'o outro pet continua com a tabela');
+update preco_cliente set desde = '2026-12-10';
+select is(pg_temp.preco('b0000000-0000-0000-0000-000000000001', '2026-12-09'), 85.00, 'antes do "desde" do preço do pet: tabela');
+select is(pg_temp.preco('b0000000-0000-0000-0000-000000000001', '2026-12-10'), 70.00, 'a partir do "desde": preço do pet');
 
 -- Reajuste de 10% daqui a 30 dias (datas relativas: o teste não vence)
 create temporary table _d as select current_date + 30 as inicio;
@@ -76,13 +72,10 @@ select is(
     where tp.vigencia_inicio = (select inicio from _d)),
   array[93.50, 110.00, 143.00]::numeric[], 'tabela nova copiada com +10%'
 );
-select is(pg_temp.preco('b0000000-0000-0000-0000-000000000001', (select inicio + 1 from _d)), 99.00, 'preço de raça também sobe 10% na data');
-select is(pg_temp.preco('b0000000-0000-0000-0000-000000000001', (select inicio - 1 from _d)), 90.00, 'até a data, vale o preço antigo');
-
-select is((select count(*)::int from preco_raca where valor is null), 0, 'reajuste não cria preço de raça vazio');
+select is(pg_temp.preco('b0000000-0000-0000-0000-000000000001', (select inicio + 1 from _d)), 93.50, 'na data, vale a tabela nova');
+select is(pg_temp.preco('b0000000-0000-0000-0000-000000000001', (select inicio - 1 from _d)), 85.00, 'até a data, vale a tabela antiga');
 
 -- Preço apagado na tabela nova não volta da tabela antiga
-delete from preco_raca;
 delete from preco_servico ps using tabela_preco tp
  where tp.id = ps.tabela_preco_id and tp.vigencia_inicio = (select inicio from _d) and ps.porte = 'P';
 select is(pg_temp.preco('b0000000-0000-0000-0000-000000000001', (select inicio + 31 from _d)), null::numeric,

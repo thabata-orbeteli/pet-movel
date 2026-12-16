@@ -85,8 +85,8 @@ describe('montarHistorico', () => {
       linha({ tabela: 'cliente', campo: 'updated_at', quando: '2026-12-02T19:00:00Z' }),
     ], nomes)
     expect(r.map((e) => e.frase)).toEqual([
-      'Carlos alterou o Preço próprio: Valor de R$ 80,00 para R$ 90,00',
-      'Carlos criou o Preço próprio de Banho: R$ 80,00 (Rex)',
+      'Carlos alterou o Preço do pet: Valor de R$ 80,00 para R$ 90,00',
+      'Carlos criou o Preço do pet de Banho: R$ 80,00 (Rex)',
     ])
   })
 

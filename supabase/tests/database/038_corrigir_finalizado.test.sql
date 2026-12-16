@@ -33,15 +33,17 @@ insert into preco_servico (empresa_id, tabela_preco_id, servico_id, especie_id, 
 select emp, '7a000000-0000-0000-0000-000000000001', s, cao, 'P', v from _v,
   (values ((select banho from _v), 50), ((select tosa from _v), 80), ((select hidra from _v), 20)) x(s, v);
 insert into raca (id, empresa_id, especie_id, nome, porte_padrao) select 'ac000000-0000-0000-0000-000000000001', emp, cao, 'Poodle T', 'P' from _v;
-insert into preco_raca (empresa_id, raca_id, servico_id, valor, vigencia_inicio)
-select emp, 'ac000000-0000-0000-0000-000000000001', banho, 60, '2026-01-01' from _v;
 insert into cliente (id, empresa_id, nome, cep) select 'c1000000-0000-0000-0000-000000000001', emp, 'Cliente X', '09010000' from _v;
 insert into pet (id, empresa_id, cliente_id, nome, especie_id, raca_id, porte)
 select ('be000000-0000-0000-0000-00000000000' || n)::uuid, emp, 'c1000000-0000-0000-0000-000000000001', nome, cao, raca, 'P'
 from _v, (values (1, 'Rex', 'ac000000-0000-0000-0000-000000000001'::uuid), (2, 'Bob', null), (3, 'Tom', null)) x(n, nome, raca);
 insert into preco_cliente (empresa_id, cliente_id, pet_id, servico_id, valor)
+-- 130002: o preço da raça (60) e o preço do cliente (hidratação 15) viraram preço de cada pet
 select emp, 'c1000000-0000-0000-0000-000000000001'::uuid, 'be000000-0000-0000-0000-000000000002'::uuid, banho, 40 from _v union all
-select emp, 'c1000000-0000-0000-0000-000000000001', null, hidra, 15 from _v;
+select emp, 'c1000000-0000-0000-0000-000000000001', 'be000000-0000-0000-0000-000000000001', banho, 60 from _v union all
+select emp, 'c1000000-0000-0000-0000-000000000001', 'be000000-0000-0000-0000-000000000001', hidra, 15 from _v union all
+select emp, 'c1000000-0000-0000-0000-000000000001', 'be000000-0000-0000-0000-000000000002', hidra, 15 from _v union all
+select emp, 'c1000000-0000-0000-0000-000000000001', 'be000000-0000-0000-0000-000000000003', hidra, 15 from _v;
 
 -- F: finalizado na Van 1 em 02/12 com o Bispo: Tom banho (50) e Tom hidratação (15, comissão 5)
 insert into escala (empresa_id, data, van_id, prestador_id, funcao) select emp, '2026-12-02', van1, bispo, 'tosador' from _v;

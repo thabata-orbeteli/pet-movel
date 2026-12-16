@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { listarPetsCliente, listarServicosAtivos } from '../dados/planejamento'
-import { salvarPrecoProprio } from '../dados/precos'
+import { guardarPrecoPet } from '../dados/precos'
 import { ajustarValor, corrigirServicos } from '../dados/valores'
 import { formatarReais } from '../lib/formatos'
 import { resumirValores, type ValorItem } from '../lib/valores'
@@ -13,6 +13,7 @@ const ETIQUETA = 'text-xs font-semibold px-2 py-0.5 rounded-full'
 
 export type AtendimentoValores = {
   id: string
+  data: string
   situacao: Situacao
   cliente: { id: string }
   itens: ItemDia[]
@@ -35,7 +36,7 @@ export function EtiquetasValor({ valores }: { valores: ValorItem[] | undefined }
 function Ajuste({ item, proximas, onFeito, onVoltar }: {
   item: ValorItem
   /** cliente, pet e serviço do item: "Usar este valor nas próximas vezes" grava o preço próprio (16/12) */
-  proximas?: { cliente: string; pet: string; servico: string }
+  proximas?: { pet: string; servico: string; data: string }
   onFeito: () => void
   onVoltar: () => void
 }) {
@@ -43,8 +44,6 @@ function Ajuste({ item, proximas, onFeito, onVoltar }: {
   const [valor, setValor] = useState<number | null>(item.valor)
   // Thábata 16/12: o valor alterado já fica para as próximas vezes, sem caixa nem pergunta
   const guardar = true
-  // vale para todos os pets do cliente (preço próprio sem pet); o preço de um pet específico continua valendo antes
-  const [todos, setTodos] = useState(false)
   const [motivo, setMotivo] = useState(semPreco ? 'Sem preço cadastrado' : '')
   const [erro, setErro] = useState<string | null>(null)
   const [salvando, setSalvando] = useState(false)
@@ -56,7 +55,8 @@ function Ajuste({ item, proximas, onFeito, onVoltar }: {
     setSalvando(true)
     try {
       if (!soProximas || motivo.trim()) await ajustarValor(item.atendimento_item_id, valor, motivo.trim() || 'Valor alterado')
-      if (proximas && guardar) await salvarPrecoProprio(proximas.cliente, todos ? null : proximas.pet, proximas.servico, valor)
+      // 130002: vira o preço do pet a partir do dia deste atendimento
+      if (proximas && guardar) await guardarPrecoPet(proximas.pet, proximas.servico, valor, proximas.data)
       onFeito()
     } catch (e) {
       setErro((e as Error).message)
@@ -70,12 +70,7 @@ function Ajuste({ item, proximas, onFeito, onVoltar }: {
         <span className="font-semibold">Motivo do ajuste (opcional)</span>
         <input className="campo" value={motivo} onChange={(e) => setMotivo(e.target.value)} />
       </label>
-      {proximas && guardar && (
-        <label className="min-h-11 flex items-center gap-2 text-sm">
-          <input type="checkbox" className="size-5" checked={todos} onChange={(e) => setTodos(e.target.checked)} />
-          Para todos os pets deste cliente
-        </label>
-      )}
+      {proximas && guardar && <p className="text-xs text-suave">O valor novo vira o preço deste pet a partir deste dia.</p>}
       {erro && <p role="alert" className="text-sm text-erro">{erro}</p>}
       <div className="flex gap-1">
         <Botao disabled={!pode} onClick={() => void salvar()}>Salvar valor</Botao>
@@ -202,7 +197,7 @@ export default function ValoresAtendimento({ a, valores, onMudou }: {
   }
   const proximasDe = (id: string) => {
     const i = a.itens.find((x) => x.id === id)
-    return i ? { cliente: a.cliente.id, pet: i.pet.id, servico: i.servico.id } : undefined
+    return i ? { pet: i.pet.id, servico: i.servico.id, data: a.data } : undefined
   }
 
   return (

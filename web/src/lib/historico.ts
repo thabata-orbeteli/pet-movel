@@ -35,7 +35,7 @@ const TABELAS: Record<string, string> = {
   cliente: 'Cliente',
   contato: 'Contato',
   pet: 'Pet',
-  preco_cliente: 'Preço próprio',
+  preco_cliente: 'Preço do pet',
 }
 
 const ESCONDIDOS = new Set(['id', 'empresa_id', 'created_at', 'updated_at', 'cliente_id'])

@@ -7,45 +7,51 @@ import PrecosCliente from './PrecosCliente'
 
 vi.mock('../dados/precos')
 vi.mock('../dados/pets')
+vi.mock('../lib/van', async (orig) => ({ ...(await orig<typeof import('../lib/van')>()), hojeSP: () => '2026-12-16' }))
 const m = vi.mocked(dados)
 
 beforeEach(() => {
   vi.resetAllMocks()
-  vi.mocked(pets.listarPets).mockResolvedValue([])
+  vi.mocked(pets.listarPets).mockResolvedValue([{ id: 'thor', nome: 'Thor' }, { id: 'lulu', nome: 'Lulu' }] as never)
   m.listarServicos.mockResolvedValue([{ id: 'banho', nome: 'Banho', descricao: null, ordem: 1, ativo: true }])
   m.listarPrecosProprios.mockResolvedValue([{
-    id: 'p1', servico_id: 'banho', valor: 70,
-    vigencias: [{ id: 'v1', valor: 75.25, vigencia_inicio: '2999-01-01' }, { id: 'v0', valor: 72, vigencia_inicio: '2000-01-01' }], cliente_id: 'c1', pet_id: null,
-    cliente: { nome: 'Ana' }, pet: null, servico: { nome: 'Banho' },
+    id: 'p1', servico_id: 'banho', valor: 70, desde: null,
+    vigencias: [{ id: 'v1', valor: 75.25, vigencia_inicio: '2999-01-01' }, { id: 'v0', valor: 72, vigencia_inicio: '2000-01-01' }], cliente_id: 'c1', pet_id: 'thor',
+    cliente: { nome: 'Ana' }, pet: { nome: 'Thor' }, servico: { nome: 'Banho' },
+  }, {
+    id: 'p2', servico_id: 'banho', valor: 60, desde: '2026-12-20', vigencias: [], cliente_id: 'c1', pet_id: 'lulu',
+    cliente: { nome: 'Ana' }, pet: { nome: 'Lulu' }, servico: { nome: 'Banho' },
   }])
+  m.guardarPrecoPet.mockResolvedValue()
 })
 
-describe('PrecosCliente (U57/U59)', () => {
-  it('com reajuste por vir, mostra os dois valores e pergunta qual muda', async () => {
-    const u = userEvent.setup()
+describe('Preços dos pets na ficha (130002)', () => {
+  it('mostra o valor de hoje, o marcado para depois e o que começa mais tarde', async () => {
     render(<PrecosCliente clienteId="c1" />)
     expect(await screen.findByText(/a partir de 01\/01\/2999/)).toBeInTheDocument()
-    await u.type(screen.getByRole('combobox', { name: 'Serviço' }), 'ban')
-    await u.click(await screen.findByRole('option', { name: /Banho/ }))
-    await u.type(screen.getByLabelText('Valor'), '72')
-    await u.click(screen.getByRole('button', { name: 'Gravar preço' }))
-    await u.click(await screen.findByRole('button', { name: 'O de 01/01/2999 em diante' }))
-    await waitFor(() => expect(m.mudarValorProprio).toHaveBeenCalledWith('p1', 'v1', 72))
-    expect(m.salvarPrecoProprio).not.toHaveBeenCalled()
+    expect(screen.getByText('72,00', { exact: false })).toBeInTheDocument()
+    expect(screen.getByText(/segue a tabela até 20\/12\/2026/)).toBeInTheDocument()
   })
 
-  it('o de hoje muda a vigência em vigor; dá para apagar uma data futura', async () => {
+  it('grava o preço de um pet a partir do dia escolhido (padrão hoje); não há "todos os pets"', async () => {
     const u = userEvent.setup()
     render(<PrecosCliente clienteId="c1" />)
-    m.apagarVigenciaProprio.mockResolvedValue()
-    expect(await screen.findByText(/72,00/)).toBeInTheDocument()
-    await u.click(screen.getByRole('button', { name: 'Apagar o valor de 01/01/2999' }))
-    await waitFor(() => expect(m.apagarVigenciaProprio).toHaveBeenCalledWith('v1'))
+    await screen.findByText(/a partir de 01\/01\/2999/)
+    await u.type(screen.getByRole('combobox', { name: 'Pet' }), 'lu')
+    expect(screen.queryByRole('option', { name: /Todos os pets/ })).not.toBeInTheDocument()
+    await u.click(await screen.findByRole('option', { name: /Lulu/ }))
     await u.type(screen.getByRole('combobox', { name: 'Serviço' }), 'ban')
     await u.click(await screen.findByRole('option', { name: /Banho/ }))
     await u.type(screen.getByLabelText('Valor'), '73')
     await u.click(screen.getByRole('button', { name: 'Gravar preço' }))
-    await u.click(await screen.findByRole('button', { name: 'O de hoje' }))
-    await waitFor(() => expect(m.mudarValorProprio).toHaveBeenCalledWith('p1', 'v0', 73))
+    await waitFor(() => expect(m.guardarPrecoPet).toHaveBeenCalledWith('lulu', 'banho', 73, '2026-12-16'))
+  })
+
+  it('dá para apagar um valor marcado para depois', async () => {
+    const u = userEvent.setup()
+    m.apagarVigenciaProprio.mockResolvedValue()
+    render(<PrecosCliente clienteId="c1" />)
+    await u.click(await screen.findByRole('button', { name: 'Apagar o valor de 01/01/2999' }))
+    await waitFor(() => expect(m.apagarVigenciaProprio).toHaveBeenCalledWith('v1'))
   })
 })

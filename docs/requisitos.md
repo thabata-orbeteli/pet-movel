@@ -149,9 +149,9 @@ Substituir a planilha de agenda, o papel do caixa, o Pet Control e as planilhas 
 - **Preço por pet.** A fatura soma os pets do cliente.
 - **Tabela:** serviço × espécie × porte (P, M, G). Serviços: banho (já inclui a tosa higiênica), tosa da raça, hidratação, trimming, stripping, desembolo e corte de unhas (Thábata 11/12; sem comissão ligada, D-161). A tosa da raça é um serviço separado, cobrado somado ao banho; a tosa higiênica já está incluída no banho (Thábata 11/12).
 - **Novos serviços:** o Carlos cria serviços na tela de preços, com preço por espécie e porte e, se quiser, uma comissão ligada. Serviço que não é mais usado é desativado, sem perder o histórico.
-- **Raças:** cada raça tem espécie e porte-padrão. Uma raça pode ter preço exclusivo para um serviço. Lista com os nomes oficiais (CBKC/FCI para cães, FIFe/TICA para gatos) e o nome popular entre parênteses; raças com tamanhos oficiais diferentes têm uma linha por tamanho (Poodle Toy/Anão/Médio/Gigante, Spitz Alemão Anão a Lobo, Schnauzer Miniatura/Standard/Gigante, Dachshund, Bull Terrier, Collie); lista em `docs/racas.md` (Thábata 15/12, U66).
+- **Raças:** cada raça tem espécie e porte-padrão. A raça sugere o porte do pet novo; não tem preço próprio (Thábata 16/12, item 16). Lista com os nomes oficiais (CBKC/FCI para cães, FIFe/TICA para gatos) e o nome popular entre parênteses; raças com tamanhos oficiais diferentes têm uma linha por tamanho (Poodle Toy/Anão/Médio/Gigante, Spitz Alemão Anão a Lobo, Schnauzer Miniatura/Standard/Gigante, Dachshund, Bull Terrier, Collie); lista em `docs/racas.md` (Thábata 15/12, U66).
 - **Preço próprio do cliente:** por serviço, para todos os pets dele ou para um pet específico. Sem vigência: mudar vale para o que ainda não foi finalizado.
-- **Ordem do preço:** preço do pet → preço do cliente → preço exclusivo da raça → tabela por espécie e porte.
+- **Preço em 2 níveis (Thábata 16/12, item 16):** preço do pet → tabela por espécie e porte (P/M/G). O preço do pet vale a partir de um dia: quando o Carlos muda o valor num atendimento, o valor novo vira o preço do pet daquele dia em diante (antes vale o que já valia; o finalizado não muda). Os antigos "preço do cliente" (todos os pets) e "preço exclusivo da raça" viraram preço de cada pet, com o mesmo valor. O reajuste por percentual dos preços dos pets continua (Preços › Reajuste).
 - **Antes de finalizar:** Agenda, ficha e fechamento mostram o valor previsto pelo preço vigente na data.
 - **Valor gravado:** ao finalizar, o valor fica gravado no atendimento. Reajuste depois não muda o passado.
 - **Nova tabela** (Thábata 15/12, U69): em Preços, "+ Nova tabela" pede nome e o dia em que começa a valer (qualquer dia no futuro, ex.: meio de janeiro) e cria a tabela já com os valores da tabela em vigor, escolhida na grade para o Carlos digitar os valores novos. Até a data, vale a tabela atual (aviso amarelo na grade). É o caminho da tabela de 2027; o reajuste por percentual continua abaixo.
@@ -551,7 +551,7 @@ O Carlos passa dezembro inteiro para o sistema (agenda, cobrança, escala e reci
 
 ## Pendências com o Carlos
 
-- Tabela de preços real e raças com preço exclusivo.
+- Tabela de preços real.
 - Conferir a lista de raças (`docs/racas.md`).
 - Exportação do Pet Control e quantidade de clientes ativos.
 - Quantos clientes mensais existem.

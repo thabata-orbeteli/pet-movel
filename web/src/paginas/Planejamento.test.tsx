@@ -415,7 +415,7 @@ describe('Planejamento ao vivo (T32)', () => {
     await u.click(card.getByRole('button', { name: 'Confirmar' }))
     await waitFor(() => expect(mv.ajustarValor).toHaveBeenCalledWith('a1-i', 80, 'Valor do dia, mudado ao finalizar'))
     expect(m.finalizarPeloCarlos).toHaveBeenCalledWith('a1', ['a1-i'], [])
-    await waitFor(() => expect(vi.mocked(dadosPrecos).salvarPrecoProprio).toHaveBeenCalledWith(expect.any(String), 'a1-p', 's', 80))
+    await waitFor(() => expect(vi.mocked(dadosPrecos).guardarPrecoPet).toHaveBeenCalledWith('a1-p', 's', 80, expect.any(String)))
   })
 })
 
@@ -444,7 +444,7 @@ describe('Finalizar com serviço a mais (Thábata 16/12)', () => {
     await u.click(card.getByRole('button', { name: 'Confirmar' }))
     await waitFor(() => expect(m.finalizarPeloCarlos).toHaveBeenCalledWith('a1', ['a1-i'], [{ pet_id: 'a1-p', servico_id: 'h' }]))
     await waitFor(() => expect(mv.ajustarValor).toHaveBeenCalledWith('novo-i', 30, 'Valor do dia, mudado ao finalizar'))
-    expect(vi.mocked(dadosPrecos).salvarPrecoProprio).toHaveBeenCalledWith(expect.any(String), 'a1-p', 'h', 30)
+    expect(vi.mocked(dadosPrecos).guardarPrecoPet).toHaveBeenCalledWith('a1-p', 'h', 30, expect.any(String))
   })
 
   it('serviço que já está no dia só fica marcado; "Tirar" desfaz o a mais', async () => {

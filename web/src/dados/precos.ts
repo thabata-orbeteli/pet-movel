@@ -26,6 +26,8 @@ export type PrecoRaca = { id: string; raca_id: string; servico_id: string; valor
 export type VigenciaPreco = { id: string; valor: number; vigencia_inicio: string }
 export type PrecoProprio = {
   id: string; servico_id: string; valor: number; cliente_id: string; pet_id: string | null
+  /** 130002: primeiro dia em que vale (vazio = sempre) */
+  desde?: string | null
   /** U59: valores a partir de uma data (reajuste dos preços próprios); antes da primeira vale `valor` */
   vigencias?: VigenciaPreco[]
   cliente: { nome: string }; pet: { nome: string } | null; servico: { nome: string }
@@ -131,20 +133,19 @@ export async function listarPrecosProprios(clienteId?: string) {
     (await buscarTudo((de, ate) => {
       let q = banco()
         .from('preco_cliente')
-        .select('id, servico_id, valor, vigencias:preco_cliente_vigencia!preco_cliente_vigencia_preco_cliente_id_fkey(id, valor, vigencia_inicio), cliente_id, pet_id, cliente!preco_cliente_cliente_id_fkey(nome), pet!preco_cliente_pet_id_fkey(nome), servico!preco_cliente_servico_id_fkey(nome)')
+        .select('id, servico_id, valor, desde, vigencias:preco_cliente_vigencia!preco_cliente_vigencia_preco_cliente_id_fkey(id, valor, vigencia_inicio), cliente_id, pet_id, cliente!preco_cliente_cliente_id_fkey(nome), pet!preco_cliente_pet_id_fkey(nome), servico!preco_cliente_servico_id_fkey(nome)')
       if (clienteId) q = q.eq('cliente_id', clienteId)
       return q.order('id').range(de, ate)
     })) as never,
   )
 }
 
-/** Grava um preço próprio novo (preço que já existe muda com mudarValorProprio). */
-export async function salvarPrecoProprio(clienteId: string, petId: string | null, servicoId: string, valor: number) {
-  ok(
-    await banco()
-      .from('preco_cliente')
-      .upsert({ cliente_id: clienteId, pet_id: petId, servico_id: servicoId, valor }, { onConflict: 'cliente_id,pet_id,servico_id' }),
-  )
+/**
+ * Preço do pet a partir de um dia (130002, Thábata 16/12): o valor novo vale desse dia em diante; antes, o que já
+ * valia. Mesmo valor que já vale no dia: nada muda. Valores marcados para depois (reajuste) continuam.
+ */
+export async function guardarPrecoPet(petId: string, servicoId: string, valor: number, desde: string) {
+  ok(await banco().rpc('guardar_preco_pet', { p_pet: petId, p_servico: servicoId, p_valor: valor, p_desde: desde }))
 }
 
 /** U59: muda o valor de um preço próprio: o de uma vigência (id) ou, sem vigência, o valor inicial do preço. */

@@ -7,15 +7,14 @@ import ListaBusca from '../componentes/ListaBusca'
 import ReajustePrecosProprios from '../componentes/ReajustePrecosProprios'
 import TiposComissao from '../componentes/TiposComissao'
 import {
-  apagarPrecoRaca, criarRaca, criarReajuste, criarServico, listarEspecies, listarPrecosProprios, listarPrecosRaca,
+  criarRaca, criarReajuste, criarServico, listarEspecies, listarPrecosProprios,
   listarPrecosServico, listarRacas, listarServicos, listarTabelas, listarTiposComissao, mudarComissao, mudarPorteRaca,
-  mudarServico, salvarPrecoRaca, salvarPrecoServico,
+  mudarServico, salvarPrecoServico,
 } from '../dados/precos'
 import { formatarReais, lerReais } from '../lib/formatos'
-import { PORTES, formatarData, montarGrade, precoRacaVigente, tabelaVigente, valorProprioNaData, vigenciasFuturas, type Porte } from '../lib/precos'
+import { PORTES, formatarData, montarGrade, tabelaVigente, valorProprioNaData, vigenciasFuturas, type Porte } from '../lib/precos'
 
 const hoje = () => new Date().toLocaleDateString('sv-SE') // AAAA-MM-DD local
-const amanha = () => new Date(Date.now() + 86_400_000).toLocaleDateString('sv-SE')
 
 /** Campo de preço da grade: grava ao sair do campo. */
 function CelulaPreco({ valor, rotulo, onSalvar }: { valor?: number; rotulo: string; onSalvar: (v: number | null) => Promise<void> }) {
@@ -56,7 +55,6 @@ export default function Precos() {
   const especies = useCarregar(listarEspecies)
   const racas = useCarregar(listarRacas)
   const comissoes = useCarregar(listarTiposComissao)
-  const precosRaca = useCarregar(listarPrecosRaca)
   const proprios = useCarregar(() => listarPrecosProprios())
 
   const [tabelaId, setTabelaId] = useState<string | null>(null)
@@ -97,22 +95,6 @@ export default function Precos() {
     }
   }
 
-  // ---------------------------------------------------------------- preço de raça
-  const [pr, setPr] = useState<{ raca: string | null; servico: string | null; valor: number | null; inicio: string }>({
-    raca: null, servico: null, valor: null, inicio: hoje(),
-  })
-  async function enviarPrecoRaca(e: FormEvent) {
-    e.preventDefault()
-    if (!pr.raca || !pr.servico || pr.valor == null) return setErro('Escolha raça, serviço e valor.')
-    try {
-      await salvarPrecoRaca(pr.raca, pr.servico, pr.valor, pr.inicio)
-      setPr({ raca: null, servico: null, valor: null, inicio: hoje() })
-      setErro(null)
-      precosRaca.recarregar()
-    } catch (x) {
-      setErro((x as Error).message)
-    }
-  }
   const [novaRaca, setNovaRaca] = useState<{ nome: string; porte: Porte | null } | null>(null)
   async function enviarRaca(e: FormEvent) {
     e.preventDefault()
@@ -140,7 +122,6 @@ export default function Precos() {
       setMsgReajuste('Tabela nova criada. Confira e ajuste os valores por serviço abaixo.')
       setReajuste({ nome: '', inicio: '', percentual: '' })
       tabelas.recarregar()
-      precosRaca.recarregar()
       setTabelaId(id)
     } catch (x) {
       setMsgReajuste((x as Error).message)
@@ -159,26 +140,18 @@ export default function Precos() {
     if (tabelas.dados?.length && novaTabela.inicio <= hoje()) return setMsgNova('A data de início precisa ser no futuro.')
     try {
       const id = await criarReajuste(novaTabela.nome.trim() || `Tabela ${formatarData(novaTabela.inicio)}`, novaTabela.inicio, 0)
-      setMsgNova(`Tabela nova criada, valendo a partir de ${formatarData(novaTabela.inicio)}. Ela começou com os valores de hoje: digite os novos valores na grade abaixo. Até essa data, vale a tabela atual. Clientes com preço próprio não mudam com a tabela: para eles, use "Reajustar preços próprios" no fim da tela.`)
+      setMsgNova(`Tabela nova criada, valendo a partir de ${formatarData(novaTabela.inicio)}. Ela começou com os valores de hoje: digite os novos valores na grade abaixo. Até essa data, vale a tabela atual. Pets com preço próprio não mudam com a tabela: para eles, use "Reajustar preços dos pets" no fim da tela.`)
       setNovaTabela(null)
       tabelas.recarregar()
-      precosRaca.recarregar()
       setTabelaId(id)
     } catch (x) {
       setMsgNova((x as Error).message)
     }
   }
 
-  const nomeServico = (id: string) => servicos.dados?.find((s) => s.id === id)?.nome ?? ''
-  const nomeRaca = (id: string) => racas.dados?.find((r) => r.id === id)?.nome ?? ''
   const racasDaEspecie = (racas.dados ?? []).filter((r) => r.especie_id === especieAtual)
-  const precosRacaHoje = precoRacaVigente(
-    precosRaca.dados ?? [],
-    tabela?.vigencia_inicio && tabela.vigencia_inicio > hoje() ? tabela.vigencia_inicio : hoje(),
-  ).filter((p) => p.valor != null)
-  const futuros = (precosRaca.dados ?? []).filter((p) => p.vigencia_inicio > hoje())
   const carregando = [servicos, tabelas, especies, racas, comissoes].some((c) => c.carregando)
-  const erroCarga = [servicos, tabelas, especies, racas, comissoes, precosRaca].find((c) => c.erro)?.erro
+  const erroCarga = [servicos, tabelas, especies, racas, comissoes].find((c) => c.erro)?.erro
 
   return (
     <main className="p-4 sm:p-6 flex flex-col gap-4 max-w-5xl w-full mx-auto">
@@ -330,31 +303,17 @@ export default function Precos() {
 
       {/* ------------------------------------------------------------ raças */}
       <section className="bg-white rounded-2xl border border-borda p-4 flex flex-col gap-3">
-        <h2 className="text-xl font-bold">Raças e preço exclusivo</h2>
+        <h2 className="text-xl font-bold">Raças</h2>
         <p className="text-sm text-suave">
-          Ordem do preço: preço do pet → preço do cliente → preço exclusivo da raça → tabela por espécie e porte.
+          O preço vem do pet (na ficha do cliente, seção Preços) ou, sem ele, da tabela por espécie e porte. A raça só
+          sugere o porte do pet novo.
         </p>
         <ul className="divide-y divide-borda">
           {racasDaEspecie.map((r) => {
-            const exclusivos = precosRacaHoje.filter((p) => p.raca_id === r.id)
             return (
               <li key={r.id} className="py-2 flex flex-wrap items-center justify-between gap-2">
                 <span>
                   <span className="font-semibold">{r.nome}</span>
-                  {exclusivos.map((p) => (
-                    <span key={p.id} className="block text-sm text-suave">
-                      {nomeServico(p.servico_id)}: {formatarReais(Number(p.valor))} desde {formatarData(p.vigencia_inicio)}
-                      <button
-                        type="button"
-                        className="ml-2 min-h-11 px-2 text-erro underline"
-                        onClick={() =>
-                          salvarPrecoRaca(p.raca_id, p.servico_id, null, amanha()).then(precosRaca.recarregar, (x: Error) => setErro(x.message))
-                        }
-                      >
-                        encerrar a partir de amanhã
-                      </button>
-                    </span>
-                  ))}
                 </span>
                 <span className="w-36">
                   <ListaBusca
@@ -391,32 +350,6 @@ export default function Precos() {
           <Botao variante="secundario" className="self-start" onClick={() => setNovaRaca({ nome: '', porte: null })}>+ Raça</Botao>
         )}
 
-        <form onSubmit={enviarPrecoRaca} className="rounded-xl border border-borda p-3 grid sm:grid-cols-4 gap-3 items-end" aria-label="Preço exclusivo de raça">
-          <ListaBusca rotulo="Raça" opcoes={racasDaEspecie.map((r) => ({ valor: r.id, rotulo: r.nome }))} valor={pr.raca} onChange={(v) => setPr({ ...pr, raca: v })} />
-          <ListaBusca rotulo="Serviço" opcoes={(servicos.dados ?? []).filter((s) => s.ativo).map((s) => ({ valor: s.id, rotulo: s.nome }))} valor={pr.servico} onChange={(v) => setPr({ ...pr, servico: v })} />
-          <CampoDinheiro rotulo="Valor" valor={pr.valor} onChange={(v) => setPr({ ...pr, valor: v })} />
-          <label className="flex flex-col gap-1 font-semibold">
-            A partir de
-            <input type="date" className="campo" value={pr.inicio} onChange={(e) => setPr({ ...pr, inicio: e.target.value })} />
-          </label>
-          <Botao type="submit" className="sm:col-span-4 justify-self-end">Gravar preço da raça</Botao>
-        </form>
-        {futuros.length > 0 && (
-          <div className="text-sm">
-            <p className="font-semibold">Preços de raça programados</p>
-            <ul>
-              {futuros.map((p) => (
-                <li key={p.id} className="flex items-center gap-2">
-                  {nomeRaca(p.raca_id)} · {nomeServico(p.servico_id)}:{' '}
-                  {p.valor == null ? 'volta para a tabela' : formatarReais(Number(p.valor))} a partir de {formatarData(p.vigencia_inicio)}
-                  <button type="button" className="min-h-11 px-2 text-erro underline" onClick={() => apagarPrecoRaca(p.id).then(precosRaca.recarregar)}>
-                    remover
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
       </section>
 
       {/* ------------------------------------------------------------ reajuste */}
@@ -424,7 +357,7 @@ export default function Precos() {
         <h2 className="text-xl font-bold">Reajuste</h2>
         <p className="text-sm text-suave">
           Cria uma tabela nova com data de início, copiando a tabela em vigor com o percentual (use 0% para mudar valor por
-          serviço depois). Os preços exclusivos de raça sobem junto. Até a data, vale a tabela atual.
+          serviço depois). Até a data, vale a tabela atual. Os preços dos pets sobem pelo "Reajustar preços dos pets" logo abaixo.
         </p>
         <form onSubmit={enviarReajuste} className="grid sm:grid-cols-4 gap-3 items-end" aria-label="Criar reajuste">
           <label className="flex flex-col gap-1 font-semibold">
@@ -444,13 +377,14 @@ export default function Precos() {
         </form>
         {msgReajuste && <p role="status" className="font-semibold">{msgReajuste}</p>}
         <div>
-          <p className="font-semibold">Preços próprios (não mudam no reajuste da tabela; use "Reajustar preços próprios" abaixo)</p>
-          {proprios.dados?.length === 0 && <p className="text-sm text-suave">Nenhum cliente com preço próprio.</p>}
+          <p className="font-semibold">Preços dos pets (não mudam no reajuste da tabela; use "Reajustar preços dos pets" abaixo)</p>
+          {proprios.dados?.length === 0 && <p className="text-sm text-suave">Nenhum pet com preço diferente da tabela.</p>}
           <ul className="text-sm">
             {(proprios.dados ?? []).map((p) => (
               <li key={p.id} className="min-h-11 flex items-center">
                 <Link to={`/admin/clientes/${p.cliente_id}`}>{p.cliente.nome}</Link>
                 {p.pet && <span>&nbsp;· {p.pet.nome}</span>}
+                {p.desde && p.desde > hoje() && <span className="text-suave">&nbsp;(a partir de {formatarData(p.desde)})</span>}
                 <span>&nbsp;· {p.servico.nome}: {formatarReais(valorProprioNaData(p, hoje()))}</span>
                 {vigenciasFuturas(p, hoje()).map((v) => (
                   <span key={v.id} className="text-suave">&nbsp;→ {formatarReais(Number(v.valor))} a partir de {formatarData(v.vigencia_inicio)}</span>

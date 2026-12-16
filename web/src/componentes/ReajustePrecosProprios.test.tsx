@@ -25,7 +25,7 @@ describe('ReajustePrecosProprios (U57)', () => {
     expect(screen.getByText('Clientes (2 de 2 marcados)')).toBeInTheDocument()
     await u.click(screen.getByRole('checkbox', { name: 'Bia' }))
     await u.type(screen.getByLabelText('A partir de'), '2027-01-01')
-    await u.type(screen.getByLabelText('Percentual dos preços próprios'), '7,5')
+    await u.type(screen.getByLabelText('Percentual dos preços dos pets'), '7,5')
     await u.click(screen.getByRole('button', { name: 'Ver prévia' }))
     await waitFor(() => expect(m.reajustarPrecosProprios).toHaveBeenCalledWith('2027-01-01', 7.5, ['c1'], false))
     expect(await screen.findByRole('list', { name: 'Prévia do reajuste' })).toHaveTextContent(/R\$\s70,00 → R\$\s75,25/)

@@ -32,7 +32,8 @@ insert into pet (id, empresa_id, cliente_id, nome, especie_id, porte)
 select ('be000000-0000-0000-0000-00000000000' || n)::uuid, emp, ('c1000000-0000-0000-0000-00000000000' || n)::uuid, 'Pet ' || n, cao, 'P'
 from _v, generate_series(1, 2) n;
 insert into preco_cliente (id, empresa_id, cliente_id, pet_id, servico_id, valor)
-select ('9c000000-0000-0000-0000-00000000000' || n)::uuid, emp, ('c1000000-0000-0000-0000-00000000000' || n)::uuid, null, banho, 70
+select ('9c000000-0000-0000-0000-00000000000' || n)::uuid, emp, ('c1000000-0000-0000-0000-00000000000' || n)::uuid,
+       ('be000000-0000-0000-0000-00000000000' || n)::uuid, banho, 70
 from _v, generate_series(1, 2) n;
 
 -- atendimento finalizado no futuro (depois da data) com o valor já gravado
@@ -89,12 +90,13 @@ select throws_ok($$select * from reajustar_precos_proprios(priv.hoje(), 5, array
 select throws_ok($$select * from reajustar_precos_proprios(priv.hoje() + 3, null, array['c1000000-0000-0000-0000-000000000002'::uuid])$$,
                  '22023', null, 'percentual vazio: recusa');
 
--- preço do pet
+-- outro serviço do mesmo pet (130002: todo preço próprio é de um pet)
 insert into preco_cliente (empresa_id, cliente_id, pet_id, servico_id, valor)
-select emp, 'c1000000-0000-0000-0000-000000000002', 'be000000-0000-0000-0000-000000000002', banho, 50 from _v;
-select is((select array_agg(coalesce(pet, '-') || ':' || novo order by pet nulls first)
+select emp, 'c1000000-0000-0000-0000-000000000002', 'be000000-0000-0000-0000-000000000002',
+       (select id from servico where nome like 'Tosa%' order by nome limit 1), 50 from _v;
+select is((select array_agg(coalesce(pet, '-') || ':' || novo order by novo)
              from reajustar_precos_proprios((select inicio from _v), 10, array['c1000000-0000-0000-0000-000000000002'::uuid])),
-          array['-:77.00', 'Pet 2:55.00'], 'prévia inclui o preço do pet');
+          array['Pet 2:55.00', 'Pet 2:77.00'], 'prévia inclui os preços de cada serviço do pet');
 
 -- equipe da van
 set local role authenticated;

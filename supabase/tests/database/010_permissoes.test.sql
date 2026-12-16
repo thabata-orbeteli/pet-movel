@@ -114,12 +114,9 @@ insert into preco_servico (empresa_id, tabela_preco_id, servico_id, especie_id, 
 select s.empresa_id, 'd0000000-0000-0000-0000-000000000001', s.id, e.id, 'M', 80
 from servico s join especie e on e.empresa_id = s.empresa_id and e.nome = 'Cão'
 where s.empresa_id = '00000000-0000-0000-0000-000000000001' and s.nome = 'Banho';
-insert into preco_raca (empresa_id, raca_id, servico_id, valor, vigencia_inicio)
-select r.empresa_id, r.id, s.id, 90, '2026-01-01'
-from raca r join servico s on s.empresa_id = r.empresa_id and s.nome = 'Banho'
-where r.empresa_id = '00000000-0000-0000-0000-000000000001' order by r.nome limit 1;
-insert into preco_cliente (empresa_id, cliente_id, servico_id, valor)
-select empresa_id, 'c1000000-0000-0000-0000-000000000001', id, 120 from servico
+-- 130002: preço de raça saiu (a tabela fica vazia); todo preço próprio é de um pet
+insert into preco_cliente (empresa_id, cliente_id, pet_id, servico_id, valor)
+select empresa_id, 'c1000000-0000-0000-0000-000000000001', 'b0000000-0000-0000-0000-000000000001', id, 120 from servico
 where empresa_id = '00000000-0000-0000-0000-000000000001' and nome = 'Tosa da raça';
 insert into mes_financeiro (id, empresa_id, mes)
 values ('e0000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000001', '2026-12-01');
@@ -363,7 +360,8 @@ set local role authenticated;
 set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000001","session_id":"e0000000-0000-0000-0000-000000000001"}';
 
 select is(
-  (select array_agg(tabela order by 1) from teste.lista where teste.contar(tabela) = 0),
+  -- preco_raca: saiu em 130002 (sempre vazia)
+  (select array_agg(tabela order by 1) from teste.lista where tabela <> 'preco_raca' and teste.contar(tabela) = 0),
   null,
   'admin vê linhas em todas as tabelas'
 );
