@@ -65,3 +65,15 @@ export async function salvarPet(pet: Pet): Promise<string> {
   if (error) throw new Error(mensagemErro(error))
   return (data as { id: string }).id
 }
+
+/** Quanto passa do pet que sai para o que fica (Thábata 16/12, junto com o "Apagar pet" temporário). */
+export async function previaJuntarPets(fica: string, sai: string): Promise<{ atendimentos: number; agenda_fixa: number; precos: number }> {
+  const { data, error } = await banco().rpc('previa_juntar_pets', { p_fica: fica, p_sai: sai })
+  if (error) throw new Error(mensagemErro(error))
+  return data
+}
+/** Passa atendimentos, agenda fixa e preços do pet que sai para o que fica e apaga o que sai. */
+export async function juntarPets(fica: string, sai: string): Promise<void> {
+  const { error } = await banco().rpc('juntar_pets', { p_fica: fica, p_sai: sai })
+  if (error) throw new Error(mensagemErro(error))
+}
