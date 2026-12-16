@@ -5,7 +5,7 @@ set client_min_messages = warning;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(7);
+select plan(10);
 
 insert into auth.users (id, email) values ('a0000000-0000-0000-0000-000000000001', 'admin@teste.local');
 insert into auth.sessions (id, user_id) values ('e0000000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000001');
@@ -50,6 +50,15 @@ select lives_ok($$select public.encerrar_recorrencia((select id from recorrencia
                 'encerrar em data passada (depois dos dados reais) é aceito');
 select is((select count(*)::int from atendimento where cliente_id = 'c1000000-0000-0000-0000-000000000001'), 1,
           'fica só o primeiro dia; os outros, que ninguém mexeu, saem');
+
+-- 0194: "Mudar o dia" (aqui, trocar de van) a partir de um dia que já passou
+select lives_ok($$select pg_temp.criar((select ini from _v))$$, 'posição nova de novo');
+select lives_ok($$select public.alterar_recorrencia((select id from recorrencia where vigencia_fim is null order by created_at desc limit 1),
+                   (select ini from _v) + 7, jsonb_build_object('van_id', (select id from van where nome = 'Van 2')))$$,
+                'mudar a partir de um dia passado (depois dos dados reais) é aceito');
+select is((select count(*)::int from atendimento a join van v on v.id = a.van_id
+           where a.cliente_id = 'c1000000-0000-0000-0000-000000000001' and a.data >= (select ini from _v) + 7 and v.nome = 'Van 1'), 0,
+          'os dias desde a mudança, inclusive os que já passaram, vão para a van nova');
 
 select * from finish();
 rollback;

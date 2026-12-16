@@ -516,6 +516,24 @@ function SecaoEmpresa() {
           <input className="campo" maxLength={40} value={v.nome_responsavel ?? ''} onChange={muda('nome_responsavel')} />
           <span className="text-sm text-suave">Aparece nos textos do app (ex.: "Avisar o Carlos") e na assinatura do lembrete. Vazio = "o administrador".</span>
         </label>
+        <fieldset className="flex flex-col gap-1">
+          <legend className="font-semibold">Dias de trabalho</legend>
+          <div className="flex flex-wrap gap-x-4">
+            {(['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'] as const).map((d, i) => {
+              const dias = v.dias_trabalho ?? [1, 2, 3, 4, 5, 6]
+              return (
+                <label key={d} className="min-h-11 flex items-center gap-2">
+                  <input type="checkbox" className="size-5" checked={dias.includes(i + 1)} onChange={(e) => {
+                    setF({ ...v, dias_trabalho: e.target.checked ? [...dias, i + 1] : dias.filter((x) => x !== i + 1) })
+                    setSalvo(false)
+                  }} />
+                  {d}
+                </label>
+              )
+            })}
+          </div>
+          <span className="text-sm text-suave">Fora destes dias não aparece ponto pendente.</span>
+        </fieldset>
         {campo('chave_pix', 'Chave Pix (vai na cobrança e na página da fatura)')}
         {campo('whatsapp', 'WhatsApp da empresa', { inputMode: 'tel' })}
         {campo('email', 'E-mail', { inputMode: 'email' })}

@@ -45,7 +45,7 @@ function FormPosicao({ clienteId, velha, onFeito, onFechar }: {
   onFechar: () => void
 }) {
   const hoje = hojeISO()
-  // posição nova pode começar em dia passado desde os dados reais; mudar continua de hoje em diante
+  // posição nova e "Mudar o dia" aceitam dia passado desde os dados reais (Thábata 16/12: rastreabilidade)
   const minimo = useMinimo(hoje)
   const vans = useCarregar(listarVans)
   const servicos = useCarregar(listarServicosAtivos)
@@ -91,7 +91,7 @@ function FormPosicao({ clienteId, velha, onFeito, onFechar }: {
         quinzena: frequencia === 'quinzenal' ? quinzena : null,
         semanaDoMes: frequencia === 'mensal' ? semana : null,
         diaSemana, posicao: posicao.trim() ? Number(posicao) : null,
-      }, velha ? hoje : minimo) ?? (velha ? validarAPartir(data, hoje, velha) : null)
+      }, minimo) ?? (velha ? validarAPartir(data, minimo, velha) : null)
     if (msg) return setErro(msg)
     const campos: CamposPosicao = {
       frequencia: frequencia!,
@@ -189,7 +189,7 @@ function FormPosicao({ clienteId, velha, onFeito, onFechar }: {
 
       <div className="flex flex-col gap-1 sm:max-w-xs">
         <label htmlFor={`data-${velha?.id ?? 'nova'}`} className="font-semibold">{velha ? 'Vale a partir de' : 'A partir de'}</label>
-        <input id={`data-${velha?.id ?? 'nova'}`} type="date" className="campo" min={velha ? primeiraData(velha, hoje) : minimo}
+        <input id={`data-${velha?.id ?? 'nova'}`} type="date" className="campo" min={velha ? primeiraData(velha, minimo) : minimo}
           value={data} onChange={(e) => setData(e.target.value)} />
       </div>
 
@@ -210,9 +210,8 @@ function FormData({ p, acao, onFeito, onFechar }: {
   onFechar: () => void
 }) {
   const hoje = hojeISO()
-  // encerrar aceita dia passado desde os dados reais (tira os dias que ninguém mexeu); quinzena, só de hoje em diante
-  const minimoDados = useMinimo(hoje)
-  const minimo = acao === 'encerrar' ? minimoDados : hoje
+  // encerrar e trocar quinzena aceitam dia passado desde os dados reais (refaz os dias que ninguém mexeu)
+  const minimo = useMinimo(hoje)
   const [data, setData] = useState(primeiraData(p, hoje))
   const [erro, setErro] = useState<string | null>(null)
   const [salvando, setSalvando] = useState(false)

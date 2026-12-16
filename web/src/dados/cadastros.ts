@@ -164,8 +164,10 @@ export type DadosEmpresa = {
   recibo_numero_inicial: number | null
   /** U41: nome usado nos textos da tela ("Avisar o Carlos"); vazio = "o administrador" */
   nome_responsavel?: string | null
+  /** dias da semana de trabalho (1 = segunda … 7 = domingo); fora deles não há ponto pendente (Thábata 16/12) */
+  dias_trabalho?: number[] | null
 }
-const CAMPOS_EMPRESA = 'chave_pix, whatsapp, email, site, texto_lembrete, razao_social, cnpj, endereco, cidade_recibo, recibo_numero_inicial, nome_responsavel'
+const CAMPOS_EMPRESA = 'chave_pix, whatsapp, email, site, texto_lembrete, razao_social, cnpj, endereco, cidade_recibo, recibo_numero_inicial, nome_responsavel, dias_trabalho'
 
 export async function lerEmpresa(): Promise<DadosEmpresa | null> {
   return ok<DadosEmpresa | null>(await banco().from('empresa').select(CAMPOS_EMPRESA).limit(1).maybeSingle())
@@ -182,6 +184,7 @@ export async function salvarEmpresa(d: DadosEmpresa): Promise<void> {
     texto_lembrete: limpo(d.texto_lembrete),
     razao_social: limpo(d.razao_social), cnpj: limpo(d.cnpj), endereco: limpo(d.endereco), cidade_recibo: limpo(d.cidade_recibo),
     recibo_numero_inicial: d.recibo_numero_inicial, nome_responsavel: limpo(d.nome_responsavel ?? null),
+    ...(d.dias_trabalho ? { dias_trabalho: [...d.dias_trabalho].sort() } : {}),
   }).eq('id', atual.id))
   definirEmpresa({ ...empresaAtual(), nome_responsavel: limpo(d.nome_responsavel ?? null) })
 }
