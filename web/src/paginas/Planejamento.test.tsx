@@ -230,6 +230,16 @@ describe('Planejamento', () => {
     await u.click(within(van1).getByRole('option', { name: /Angélica/ }))
     await waitFor(() => expect(m.salvarEscala).toHaveBeenCalledWith(DATA, 'v1', 'banho', 'p4'))
   })
+
+  it('quem marcou "não vem" no dia não aparece nas opções das outras vans (Thábata 16/12)', async () => {
+    const u = userEvent.setup()
+    abrir()
+    // Leonardo marcou que não vem; está escalado na Van 1, então lá continua aparecendo
+    const van2 = await screen.findByRole('region', { name: 'Van 2' })
+    await u.click(within(van2).getByRole('combobox', { name: 'Profissional' }))
+    expect(within(van2).queryByRole('option', { name: /Leonardo/ })).not.toBeInTheDocument()
+    expect(within(van2).getByRole('option', { name: /Angélica/ })).toBeInTheDocument()
+  })
 })
 
 describe('Editar este dia', () => {

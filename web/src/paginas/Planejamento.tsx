@@ -528,6 +528,8 @@ function Escala({ dia, van, onTrocar }: { dia: Dia; van: Van; onTrocar: (papel: 
         const opcoes = dia.prestadores
           // administrador que trabalha na van (0191): entra nas funções marcadas em Acessos
           .filter((p) => (p.funcoes?.length ? p.funcoes.some((f) => papelDaFuncao(f) === papel) : papelDaFuncao(p.funcao) === papel))
+          // Thábata 16/12: quem marcou "não vem" no dia some da lista (só fica se já estiver escalado aqui)
+          .filter((p) => p.id === atual?.prestador_id || !dia.disponibilidade.some((d) => d.prestador_id === p.id && !d.vem))
           .map((p) => {
             const outra = dia.escala.find((s) => s.prestador_id === p.id && s.van_id !== van.id)
             const naoVem = dia.disponibilidade.some((d) => d.prestador_id === p.id && !d.vem)
