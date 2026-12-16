@@ -221,4 +221,18 @@ describe('Caixas do dia (admin)', () => {
     const fechado = within(await screen.findByRole('region', { name: 'Van 1' }))
     expect(fechado.queryByRole('button', { name: /^Apagar/ })).not.toBeInTheDocument()
   })
+
+  it('gasto sem comprovante avisa que não vai para o contador; "+ Nota" grava o número (Thábata 16/12)', async () => {
+    const u = userEvent.setup()
+    const lista = caixas()
+    lista[0].movimentos.push({ id: 'm9', tipo: 'gasto', valor: 5, hora: '2026-12-03T15:00:00Z', descricao: 'Almoço', foto: null, nf: null, aposFechamento: false })
+    d.carregarCaixasDoDia.mockResolvedValue(lista)
+    d.notaGastoCaixa.mockResolvedValue()
+    vi.spyOn(window, 'prompt').mockReturnValue('4521')
+    render(<CaixasDoDia />)
+    const v1 = within(await screen.findByRole('region', { name: 'Van 1' }))
+    expect(v1.getByText(/sem comprovante \(não vai para o contador\)/)).toBeInTheDocument()
+    await u.click(v1.getByRole('button', { name: 'Nota de Almoço' }))
+    await waitFor(() => expect(d.notaGastoCaixa).toHaveBeenCalledWith('m9', '4521'))
+  })
 })

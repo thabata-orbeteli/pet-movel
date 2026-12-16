@@ -6,7 +6,7 @@ import { Link } from 'react-router'
 import { confirmarPagamento, listarAConferir, type PagamentoAConferir } from '../dados/fatura'
 import {
   apagarLancamentoCaixa, carregarCaixasDoDia, fecharCaixa, lancarDinheiroCarlos, lancarNoCaixa, linkFoto, listasLancamentoCarlos,
-  reabrirCaixa, type CaixaAdmin, type MovimentoAdmin, type Opcao,
+  notaGastoCaixa, reabrirCaixa, type CaixaAdmin, type MovimentoAdmin, type Opcao,
 } from '../dados/caixa'
 import { listarClientesAtivos, type ClienteOpcao } from '../dados/planejamento'
 import { localDoCliente } from '../lib/planejamento'
@@ -257,14 +257,31 @@ function CaixaDaVan({ c, data, listas, aoMudar }: { c: CaixaAdmin; data: string;
     }
   }
 
+  async function nota(m: MovimentoAdmin) {
+    const nf = window.prompt('Número da nota (deixe vazio para tirar)', m.nf ?? '')
+    if (nf === null) return
+    setErro(null)
+    try {
+      await notaGastoCaixa(m.id, nf)
+      aoMudar()
+    } catch (e) {
+      setErro((e as Error).message)
+    }
+  }
+
   const linha = (m: MovimentoAdmin) => (
     <li key={m.id} className="py-2 flex items-center justify-between gap-2">
       <div>
         <p>{m.descricao}</p>
-        <p className="text-sm text-suave">{horaCurta(m.hora)}</p>
+        <p className="text-sm text-suave">{horaCurta(m.hora)}
+          {m.tipo === 'gasto' && (m.nf ? ` · nota ${m.nf}` : !m.foto ? ' · sem comprovante (não vai para o contador)' : '')}</p>
       </div>
       <div className="flex items-center gap-2">
         {m.foto && <Botao variante="secundario" className="text-sm" onClick={() => void verFoto(m.foto!)}>Ver cupom</Botao>}
+        {m.tipo === 'gasto' && (
+          <Botao variante="secundario" className="text-sm" aria-label={`Nota de ${m.descricao}`} onClick={() => void nota(m)}>
+            {m.nf ? 'Nota' : '+ Nota'}</Botao>
+        )}
         {!cx.fechado_em && m.tipo !== 'vale' && (
           <Botao variante="secundario" className="text-sm text-erro border-erro" aria-label={`Apagar ${m.descricao}`}
             onClick={() => void apagar(m)}>Apagar</Botao>

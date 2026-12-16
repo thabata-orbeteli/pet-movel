@@ -138,6 +138,8 @@ export function assinarCaixa(vanId: string, aoMudar: () => void): () => void {
 
 export type MovimentoAdmin = {
   id: string; tipo: TipoMovimento; valor: number; hora: string; descricao: string; foto: string | null
+  /** número da nota digitado pelo admin (gasto); com foto ou nota, o gasto vai para o contador */
+  nf?: string | null
   /** chegou com o caixa já fechado: fora do saldo conferido até reabrir */
   aposFechamento: boolean
 }
@@ -153,7 +155,7 @@ export type CaixaAdmin = {
 
 type MovAdminBanco = {
   id: string; tipo: MovimentoAdmin['tipo']; valor: number; hora_celular: string; descricao: string | null; foto: string | null
-  apos_fechamento: boolean; recebimento_de: 'avulso' | 'fatura' | null; caixa_van_id: string
+  nf: string | null; apos_fechamento: boolean; recebimento_de: 'avulso' | 'fatura' | null; caixa_van_id: string
   categoria: { nome: string } | null; cliente: { nome: string } | null; prestador: { nome: string } | null
 }
 
@@ -171,7 +173,7 @@ export async function carregarCaixasDoDia(data: string): Promise<CaixaAdmin[]> {
   const ids = lista.map((c) => c.id)
   const movs = ids.length
     ? ok(await b.from('movimento_caixa')
-      .select('id, tipo, valor, hora_celular, descricao, foto, apos_fechamento, recebimento_de, caixa_van_id, categoria:categoria_gasto!movimento_caixa_categoria_gasto_id_fkey(nome:rotulo), cliente!movimento_caixa_cliente_id_fkey(nome), prestador!movimento_caixa_prestador_id_fkey(nome)')
+      .select('id, tipo, valor, hora_celular, descricao, foto, nf, apos_fechamento, recebimento_de, caixa_van_id, categoria:categoria_gasto!movimento_caixa_categoria_gasto_id_fkey(nome:rotulo), cliente!movimento_caixa_cliente_id_fkey(nome), prestador!movimento_caixa_prestador_id_fkey(nome)')
       .in('caixa_van_id', ids).order('hora_celular')) as unknown as MovAdminBanco[]
     : []
   return ok<{ id: string; nome: string }[]>(vans).map((v) => {
@@ -183,7 +185,7 @@ export async function carregarCaixasDoDia(data: string): Promise<CaixaAdmin[]> {
         reaberto_em: c.reaberto_em, motivo_reabertura: c.motivo_reabertura,
         equipe_conferiu_em: c.equipe_conferiu_em, equipe_contado: num(c.equipe_contado), equipe_saldo_calculado: num(c.equipe_saldo_calculado) },
       movimentos: movs.filter((m) => c && m.caixa_van_id === c.id).map((m) => ({
-        id: m.id, tipo: m.tipo, valor: Number(m.valor), hora: m.hora_celular, foto: m.foto, aposFechamento: m.apos_fechamento,
+        id: m.id, tipo: m.tipo, valor: Number(m.valor), hora: m.hora_celular, foto: m.foto, nf: m.nf ?? null, aposFechamento: m.apos_fechamento,
         descricao: m.tipo === 'gasto'
           ? [m.categoria?.nome ?? 'Gasto', m.descricao].filter(Boolean).join(' · ')
           : m.tipo === 'recebimento'
@@ -194,6 +196,11 @@ export async function carregarCaixasDoDia(data: string): Promise<CaixaAdmin[]> {
       })),
     }
   })
+}
+
+/** Número da nota de um gasto do caixa (só admin; vazio tira). Com foto ou nota, o gasto vai para o contador. */
+export async function notaGastoCaixa(movimentoId: string, nf: string): Promise<void> {
+  ok(await banco().rpc('nota_gasto_caixa', { p_movimento: movimentoId, p_nf: nf }))
 }
 
 /** Link temporário (1 hora) para ver a foto do cupom. */
