@@ -1,5 +1,5 @@
 import CampoCidade from '../componentes/CampoCidade'
-import { useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import Botao from '../componentes/Botao'
 import CampoCep from '../componentes/CampoCep'
@@ -16,13 +16,14 @@ import PetForm from '../componentes/PetForm'
 import PrecosCliente from '../componentes/PrecosCliente'
 import ListaBusca from '../componentes/ListaBusca'
 import {
-  buscarCliente, buscarNfCliente, clientesParecidos, juntarClientes, listarBairrosAtendidos, listarCondominios,
+  buscarCliente, buscarNfCliente, clientesParecidos, emAbertoCliente, juntarClientes, listarBairrosAtendidos, listarCondominios,
   listarEnderecosClientes, salvarCliente, salvarNfCliente, type Cliente, type ClienteParecido,
 } from '../dados/clientes'
 import { listarClientesAtivos } from '../dados/planejamento'
 import { detalheCliente } from '../lib/planejamento'
 import { erroDocumento, mascararDocumento, nfVazia, tipoDocumento, type NotaFiscalCliente } from '../lib/notaFiscal'
 import { agruparAreas, bairroNovo } from '../lib/areas'
+import { formatarReais } from '../lib/formatos'
 import { listarEspecies, listarPets, listarRacas, type PetCadastrado } from '../dados/pets'
 import { rotulosUnidade } from '../lib/condominio'
 import { ehIdoso } from '../lib/pets'
@@ -143,6 +144,29 @@ function Escolha<T extends string>({ rotulo, opcoes, valor, onChange }: {
         ))}
       </div>
     </fieldset>
+  )
+}
+
+/** Thábata 16/12: logo no alto da ficha, quanto o cliente deve e o botão de dar baixa. */
+function EmAbertoNoTopo({ clienteId }: { clienteId: string }) {
+  const aberto = useCarregar(useCallback(() => emAbertoCliente(clienteId), [clienteId]))
+  if (aberto.erro || aberto.dados === null || aberto.dados === undefined) {
+    return aberto.dados === null ? <p className="mb-4 text-sm text-suave">Sem fatura ainda.</p> : null
+  }
+  const a = aberto.dados
+  return (
+    <div className={`mb-4 rounded-2xl border p-3 flex flex-wrap items-center justify-between gap-2 ${a.valor > 0 ? 'border-erro bg-erro-fundo' : 'border-borda bg-verde-claro'}`}>
+      <p className="font-titulo text-2xl font-bold">
+        {a.valor > 0 ? `Em aberto: ${formatarReais(a.valor)}` : a.valor < 0 ? `Crédito: ${formatarReais(-a.valor)}` : 'Em dia'}
+        <span className="block font-sans text-sm font-normal text-suave">até a fatura de {a.mes.slice(5, 7)}/{a.mes.slice(0, 4)}</span>
+      </p>
+      <div className="flex gap-2">
+        <Link to={`/admin/faturas/${a.faturaId}`} className="botao-secundario inline-flex items-center no-underline">Ver fatura</Link>
+        {a.valor > 0 && (
+          <Link to={`/admin/faturas/${a.faturaId}?baixa=1`} className="botao-principal inline-flex items-center no-underline">Dar baixa</Link>
+        )}
+      </div>
+    </div>
   )
 }
 
@@ -315,6 +339,7 @@ export default function ClienteEditar() {
         </Link>
         <h1 className="text-3xl font-bold">{id ? cliente.nome || 'Cliente' : 'Novo cliente'}</h1>
       </div>
+      {id && <EmAbertoNoTopo clienteId={id} />}
 
       <form onSubmit={enviar} className="flex flex-col gap-4">
         <section className="bg-white rounded-2xl border border-borda p-4 flex flex-col gap-3">

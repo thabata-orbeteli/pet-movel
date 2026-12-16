@@ -42,3 +42,19 @@ export async function salvarEnderecoExtra(e: EnderecoExtraNovo): Promise<void> {
 export async function removerEnderecoExtra(id: string): Promise<void> {
   ok(await banco().from('endereco_cliente').update({ ativo: false }).eq('id', id))
 }
+
+/** Endereço do cadastro do cliente, em uma linha ("Domo Home · T4 101" ou "Rua X, 12 · apto 4 · Centro"). */
+export async function enderecoDoCadastro(clienteId: string): Promise<string | null> {
+  type Linha = {
+    torre: string | null; apto: string | null; rua: string | null; numero: string | null; bairro: string | null
+    condominio: { nome: string } | null
+  }
+  const c = ok(await banco().from('cliente')
+    .select('torre, apto, rua, numero, bairro, condominio:condominio!cliente_condominio_id_fkey(nome)')
+    .eq('id', clienteId).maybeSingle()) as unknown as Linha | null
+  if (!c) return null
+  const texto = c.condominio
+    ? [c.condominio.nome, [c.torre, c.apto].filter(Boolean).join(' ')]
+    : [[c.rua, c.numero].filter(Boolean).join(', '), c.apto && `apto ${c.apto}`, c.bairro]
+  return texto.filter(Boolean).join(' · ') || null
+}

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link, useParams } from 'react-router'
+import { Link, useParams, useSearchParams } from 'react-router'
 import AjustesFatura from '../componentes/AjustesFatura'
 import Botao from '../componentes/Botao'
 import CampoDinheiro from '../componentes/CampoDinheiro'
@@ -77,6 +77,12 @@ export default function FaturaCliente() {
     }
   }, [id])
   useEffect(() => { void carregar() }, [carregar])
+  // vindo do "Dar baixa" da ficha do cliente: já abre a baixa com o valor em aberto (Thábata 16/12)
+  const [params] = useSearchParams()
+  const pedeBaixa = params.get('baixa') === '1'
+  useEffect(() => {
+    if (pedeBaixa && dados && dados.maisRecente && dados.emAberto > 0) { setBaixa(true); setValor(dados.emAberto) }
+  }, [pedeBaixa, dados])
 
   if (!dados) return <main className="p-4">{erro ? <p role="alert" className="text-erro font-bold">{erro}</p> : 'Carregando…'}</main>
   const f = dados.fatura

@@ -2,7 +2,7 @@
 // (cadastrado na ficha, em "Outros endereços") ou um endereço digitado só para este dia.
 import { useCarregar } from './Carregavel'
 import ListaBusca from './ListaBusca'
-import { listarEnderecosExtras } from '../dados/enderecos'
+import { enderecoDoCadastro, listarEnderecosExtras } from '../dados/enderecos'
 import { resumoEnderecoExtra, type EscolhaEndereco } from '../lib/enderecoCliente'
 
 const PRINCIPAL = 'principal'
@@ -16,12 +16,16 @@ export default function EscolherEndereco({ clienteId, valor, avulsoAberto, onCha
   onChange: (v: EscolhaEndereco, avulsoAberto: boolean) => void
 }) {
   const extras = useCarregar(() => listarEnderecosExtras(clienteId), clienteId)
+  // Thábata 16/12: mostra o endereço de verdade, com "do cadastro" pequeno embaixo
+  const principal = useCarregar(() => enderecoDoCadastro(clienteId).catch(() => null), clienteId)
   const lista = extras.dados ?? []
   // endereço já escolhido e depois removido da ficha continua aparecendo como opção
   const escolhido = valor.endereco_id && !lista.some((e) => e.id === valor.endereco_id)
     ? [{ valor: valor.endereco_id, rotulo: 'Endereço removido da ficha' }] : []
   const opcoes = [
-    { valor: PRINCIPAL, rotulo: 'Endereço do cadastro' },
+    principal.dados
+      ? { valor: PRINCIPAL, rotulo: principal.dados, detalhe: 'endereço do cadastro' }
+      : { valor: PRINCIPAL, rotulo: 'Endereço do cadastro' },
     ...lista.map((e) => ({ valor: e.id, rotulo: e.nome, detalhe: resumoEnderecoExtra(e) })),
     ...escolhido,
     { valor: AVULSO, rotulo: 'Outro endereço, só neste dia' },

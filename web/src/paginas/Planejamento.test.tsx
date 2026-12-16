@@ -15,7 +15,7 @@ vi.mock('../dados/valores')
 vi.mock('../dados/precos')
 vi.mock('../dados/faseTestes')
 // U64: cliente sem outros endereços (a lista de endereço do dia só mostra o do cadastro)
-vi.mock('../dados/enderecos', () => ({ listarEnderecosExtras: async () => [] }))
+vi.mock('../dados/enderecos', () => ({ listarEnderecosExtras: async () => [], enderecoDoCadastro: async () => null }))
 const m = vi.mocked(dados)
 const mv = vi.mocked(dadosValores)
 
