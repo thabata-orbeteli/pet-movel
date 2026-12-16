@@ -263,13 +263,13 @@ function FormEncaixe({ pedido, mensal = false, onFeito, onFechar }: {
         {linhas.map((l, i) => (
           <div key={l.chave} className="grid grid-cols-[1fr_1fr_auto] gap-2 items-end">
             <ListaBusca
-              rotulo={`Pet ${i + 1}`}
+              rotulo={`Pet ${i + 1}`} rotuloVisivel="Pet"
               opcoes={pets.map((p) => ({ valor: p.id, rotulo: p.porte ? `${p.nome} (${p.porte})` : p.nome }))}
               valor={l.pet}
               onChange={(v) => mudarLinha(l.chave, 'pet', v)}
             />
             <ListaBusca
-              rotulo={`Serviço ${i + 1}`}
+              rotulo={`Serviço ${i + 1}`} rotuloVisivel="Serviço"
               opcoes={(servicos.dados ?? []).map((s) => ({ valor: s.id, rotulo: s.nome }))}
               valor={l.servico}
               onChange={(v) => mudarLinha(l.chave, 'servico', v)}
@@ -284,9 +284,17 @@ function FormEncaixe({ pedido, mensal = false, onFeito, onFechar }: {
             </Botao>
           </div>
         ))}
-        <Botao variante="secundario" className="self-start" onClick={() => setLinhas((ls) => [...ls, { chave: ++seq, pet: null, servico: null }])}>
-          + Pet ou serviço
-        </Botao>
+        <div className="flex flex-wrap gap-2">
+          {linhas.some((l) => l.pet) && (
+            <Botao variante="secundario"
+              onClick={() => setLinhas((ls) => [...ls, { chave: ++seq, pet: [...ls].reverse().find((l) => l.pet)?.pet ?? null, servico: null }])}>
+              + Serviço no mesmo pet
+            </Botao>
+          )}
+          <Botao variante="secundario" onClick={() => setLinhas((ls) => [...ls, { chave: ++seq, pet: null, servico: null }])}>
+            + Outro pet
+          </Botao>
+        </div>
       </fieldset>
 
       <div className="grid grid-cols-2 gap-3 sm:max-w-md">

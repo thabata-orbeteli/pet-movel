@@ -46,7 +46,7 @@ select emp, '7a000000-0000-0000-0000-000000000001', hidra, cao, 'P', 20 from _v;
 
 insert into cliente (id, empresa_id, nome, cep, forma_cobranca)
 select ('c1000000-0000-0000-0000-00000000000' || n)::uuid, emp, nome, '09010000', f::forma_cobranca
-from _v, (values (1, 'Paga no dia', 'na_hora'), (2, 'Plano', 'plano'), (3, 'Outro', 'plano')) x(n, nome, f);
+from _v, (values (1, 'Paga No Dia', 'na_hora'), (2, 'Plano', 'plano'), (3, 'Outro', 'plano')) x(n, nome, f);
 insert into pet (id, empresa_id, cliente_id, nome, especie_id, porte)
 select ('be000000-0000-0000-0000-00000000000' || n)::uuid, emp, ('c1000000-0000-0000-0000-00000000000' || c)::uuid, nome, cao, 'P'
 from _v, (values (1, 1, 'Rex'), (2, 1, 'Bob'), (3, 2, 'Tom'), (4, 3, 'Zed')) x(n, c, nome);
@@ -110,7 +110,7 @@ select ok(not has_function_privilege('anon', 'public.finalizar_atendimento(uuid,
 -- Problema também cai no sino (Thábata 04/12), um aviso por atendimento
 select is((select count(*)::int from aviso where tipo = 'problema' and atendimento_id = 'a1000000-0000-0000-0000-000000000001'), 1,
           'problema vira aviso no sino (a repetição não duplica)');
-select ok((select texto like 'Problema · Van 1 · Paga no dia em %: Cão mordeu o banhista' from aviso
+select ok((select texto like 'Problema · Van 1 · Paga No Dia em %: Cão mordeu o banhista' from aviso
              where tipo = 'problema' and atendimento_id = 'a1000000-0000-0000-0000-000000000001'),
           'aviso com van, cliente, dia e recado');
 select is((select count(*)::int from aviso where tipo = 'problema'), 3,

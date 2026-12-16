@@ -40,6 +40,8 @@ insert into ponto (empresa_id, prestador_id, data, van_id, entrada)
 select '00000000-0000-0000-0000-000000000001', bispo, anteontem, van1, pg_temp.h(anteontem, '08:00') from _v;
 insert into escala (empresa_id, data, van_id, prestador_id, funcao)
 select '00000000-0000-0000-0000-000000000001', d3, van1, bispo, 'tosador' from _v;
+-- datas relativas podem cair no domingo: aqui a empresa trabalha os 7 dias
+update empresa set dias_trabalho = '{1,2,3,4,5,6,7}' where id = '00000000-0000-0000-0000-000000000001';
 
 -- ================================================================ van
 set local role authenticated;

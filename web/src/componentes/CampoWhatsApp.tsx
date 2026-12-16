@@ -20,15 +20,17 @@ export default function CampoWhatsApp({ valor, onChange, rotulo = 'WhatsApp' }: 
         {rotulo}
       </label>
       <div className="flex items-center gap-2">
-        <span className="text-suave" aria-hidden="true">
-          +55
-        </span>
+        {!texto.startsWith('+') && (
+          <span className="text-suave" aria-hidden="true">
+            +55
+          </span>
+        )}
         <input
           id={id}
           className="campo flex-1"
           type="tel"
           inputMode="tel"
-          autoComplete="tel-national"
+          autoComplete="tel"
           placeholder="(11) 99999-8888"
           value={texto}
           aria-invalid={invalido}
@@ -41,6 +43,7 @@ export default function CampoWhatsApp({ valor, onChange, rotulo = 'WhatsApp' }: 
         />
       </div>
       {invalido && <p className="text-sm text-erro">Número incompleto: DDD + número.</p>}
+      <p className="text-xs text-suave">Fora do Brasil: comece com + e o código do país (ex.: +1 305 555 0100).</p>
     </div>
   )
 }

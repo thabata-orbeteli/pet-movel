@@ -12,13 +12,15 @@ type Props = {
   /** Se informado, oferece "Cadastrar “texto”" quando nada bate. */
   onCriar?: (texto: string) => void
   obrigatorio?: boolean
+  /** texto que aparece no rótulo, quando difere do nome acessível (ex.: "Pet 1" na linha 2 do mesmo pet) */
+  rotuloVisivel?: string
 }
 
 /**
  * Lista suspensa com busca (padrão combobox da WAI-ARIA).
  * Busca sem acento e sem maiúsculas no rótulo e no detalhe (ex.: nome e bairro do condomínio).
  */
-export default function ListaBusca({ rotulo, opcoes, valor, onChange, placeholder, onCriar, obrigatorio }: Props) {
+export default function ListaBusca({ rotulo, opcoes, valor, onChange, placeholder, onCriar, obrigatorio, rotuloVisivel }: Props) {
   const id = useId()
   const idLista = `${id}-lista`
   const selecionada = opcoes.find((o) => o.valor === valor) ?? null
@@ -69,7 +71,9 @@ export default function ListaBusca({ rotulo, opcoes, valor, onChange, placeholde
   return (
     <div className="relative flex flex-col gap-1">
       <label htmlFor={id} className="font-semibold">
-        {rotulo}
+        {rotuloVisivel && rotuloVisivel !== rotulo ? (
+          <><span aria-hidden="true">{rotuloVisivel}</span><span className="sr-only">{rotulo}</span></>
+        ) : rotulo}
       </label>
       <div className="flex gap-2">
         <input

@@ -41,20 +41,21 @@ function Ajuste({ item, proximas, onFeito, onVoltar }: {
 }) {
   const semPreco = item.valor == null
   const [valor, setValor] = useState<number | null>(item.valor)
-  const [guardar, setGuardar] = useState(true)
+  // Thábata 16/12: o valor alterado já fica para as próximas vezes, sem caixa nem pergunta
+  const guardar = true
   // vale para todos os pets do cliente (preço próprio sem pet); o preço de um pet específico continua valendo antes
   const [todos, setTodos] = useState(false)
   const [motivo, setMotivo] = useState(semPreco ? 'Sem preço cadastrado' : '')
   const [erro, setErro] = useState<string | null>(null)
   const [salvando, setSalvando] = useState(false)
-  // mesmo valor de hoje com a caixa marcada: só grava para as próximas vezes, sem motivo (Thábata 16/12)
+  // mesmo valor de hoje: só grava para as próximas vezes. Motivo é opcional (o Carlos é o dono; Thábata 16/12)
   const soProximas = !semPreco && valor === item.valor && !!proximas && guardar
-  const pode = valor != null && !Number.isNaN(valor) && (motivo.trim() !== '' || soProximas) && !salvando
+  const pode = valor != null && !Number.isNaN(valor) && !salvando
   async function salvar() {
     if (!pode || valor == null) return
     setSalvando(true)
     try {
-      if (!soProximas || motivo.trim()) await ajustarValor(item.atendimento_item_id, valor, motivo.trim() || 'Valor do dia')
+      if (!soProximas || motivo.trim()) await ajustarValor(item.atendimento_item_id, valor, motivo.trim() || 'Valor alterado')
       if (proximas && guardar) await salvarPrecoProprio(proximas.cliente, todos ? null : proximas.pet, proximas.servico, valor)
       onFeito()
     } catch (e) {
@@ -66,16 +67,9 @@ function Ajuste({ item, proximas, onFeito, onVoltar }: {
     <div className="flex flex-col gap-1 rounded-lg border border-borda p-2">
       <CampoDinheiro rotulo={semPreco ? 'Valor do serviço' : 'Novo valor'} valor={valor} onChange={setValor} />
       <label className="flex flex-col gap-1 text-sm">
-        <span className="font-semibold">Motivo do ajuste</span>
+        <span className="font-semibold">Motivo do ajuste (opcional)</span>
         <input className="campo" value={motivo} onChange={(e) => setMotivo(e.target.value)} />
       </label>
-      {!motivo.trim() && !soProximas && <p className="text-xs text-suave">Diga o motivo para salvar.</p>}
-      {proximas && (
-        <label className="min-h-11 flex items-center gap-2 text-sm">
-          <input type="checkbox" className="size-5" checked={guardar} onChange={(e) => setGuardar(e.target.checked)} />
-          Usar este valor nas próximas vezes
-        </label>
-      )}
       {proximas && guardar && (
         <label className="min-h-11 flex items-center gap-2 text-sm">
           <input type="checkbox" className="size-5" checked={todos} onChange={(e) => setTodos(e.target.checked)} />
@@ -105,7 +99,7 @@ function Correcao({ a, onFeito, onVoltar }: { a: AtendimentoValores; onFeito: ()
 
   const pets = [...new Map(a.itens.map((i) => [i.pet.id, i.pet.nome])).entries()]
   const petsAtendidos = new Set([...a.itens.filter((i) => feitos.has(i.id)).map((i) => i.pet.id), ...aMais.map((x) => x.pet_id)])
-  const pode = motivo.trim() !== '' && (feitos.size > 0 || aMais.length > 0) && !salvando
+  const pode = (feitos.size > 0 || aMais.length > 0) && !salvando // motivo opcional (Thábata 16/12)
 
   function alternar<T>(s: Set<T>, v: T) {
     const n = new Set(s)
@@ -136,7 +130,7 @@ function Correcao({ a, onFeito, onVoltar }: { a: AtendimentoValores; onFeito: ()
     setSalvando(true)
     try {
       await corrigirServicos(a.id, [...feitos], aMais.map(({ pet_id, servico_id }) => ({ pet_id, servico_id })),
-        [...g].filter((p) => petsAtendidos.has(p)), motivo.trim())
+        [...g].filter((p) => petsAtendidos.has(p)), motivo.trim() || 'Serviços corrigidos')
       onFeito()
     } catch (e) {
       setErro((e as Error).message)
@@ -173,11 +167,11 @@ function Correcao({ a, onFeito, onVoltar }: { a: AtendimentoValores; onFeito: ()
       {pets.filter(([id]) => petsAtendidos.has(id)).map(([id, nome]) => (
         <label key={id} className="min-h-11 flex items-center gap-2 text-sm">
           <input type="checkbox" className="size-5" checked={g.has(id)} onChange={() => setG((s) => alternar(s, id))} />
-          {nome} é G (muito grande)
+          {nome}: G
         </label>
       ))}
       <label className="flex flex-col gap-1 text-sm">
-        <span className="font-semibold">Motivo da correção</span>
+        <span className="font-semibold">Motivo da correção (opcional)</span>
         <input className="campo" value={motivo} onChange={(e) => setMotivo(e.target.value)} />
       </label>
       {erro && <p role="alert" className="text-sm text-erro">{erro}</p>}
@@ -227,7 +221,7 @@ export default function ValoresAtendimento({ a, valores, onMudou }: {
                 )}
                 {v.gravado && ajustando !== v.atendimento_item_id && (
                   <Botao variante="secundario" className="text-sm" onClick={() => { setCorrigindo(false); setAjustando(v.atendimento_item_id) }}>
-                    {v.valor == null ? 'Preencher valor' : 'Ajustar valor'}
+                    {v.valor == null ? 'Preencher valor' : 'Alterar valor'}
                   </Botao>
                 )}
               </div>

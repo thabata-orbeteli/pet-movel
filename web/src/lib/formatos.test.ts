@@ -26,8 +26,14 @@ describe('WhatsApp', () => {
     expect(whatsappParaBanco(digitado)).toBe(banco)
   })
 
-  it.each(['', '9999-8888', '123', '+1 415 555 0100'])('"%s" é recusado', (digitado) => {
+  it.each(['', '9999-8888', '123', '+1 41', '+0 415 555 0100'])('"%s" é recusado', (digitado) => {
     expect(whatsappParaBanco(digitado)).toBeNull()
+  })
+
+  it('número de fora do Brasil (16/12): "+" e o código do país', () => {
+    expect(whatsappParaBanco('+1 415 555 0100')).toBe('+14155550100')
+    expect(whatsappParaBanco('+351 912 345 678')).toBe('+351912345678')
+    expect(formatarWhatsApp('+1 415 555 0100')).toBe('+14155550100')
   })
 
   it('formata para exibir', () => {

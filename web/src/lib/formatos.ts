@@ -20,11 +20,16 @@ export function formatarCep(texto: string): string {
 // ---------------------------------------------------------------- WhatsApp (banco: +55DDDnúmero)
 /**
  * Aceita "(11) 99999-8888", "11999998888", "+55 11 99999-8888", "011 99999-8888".
- * Devolve "+5511999998888", ou null se não for um número brasileiro válido.
+ * Devolve "+5511999998888", ou null se não for um número brasileiro válido. Número de outro país começa com "+"
+ * e o código do país ("+1 305 555 0100" → "+13055550100").
  */
 export function whatsappParaBanco(texto: string): string | null {
   const t = texto.trim()
-  if (t.startsWith('+') && !t.replace(/\s/g, '').startsWith('+55')) return null // outro país
+  // outro país (cliente que mora fora; Thábata 16/12): "+" + código do país + número, 8 a 15 dígitos
+  if (t.startsWith('+') && !t.replace(/\s/g, '').startsWith('+55')) {
+    const i = soDigitos(t)
+    return /^[1-9]\d{7,14}$/.test(i) ? `+${i}` : null
+  }
   let d = soDigitos(t)
   if (d.startsWith('0')) d = d.replace(/^0+/, '')
   if ((d.length === 12 || d.length === 13) && d.startsWith('55')) d = d.slice(2)
@@ -35,6 +40,11 @@ export function whatsappParaBanco(texto: string): string | null {
 
 /** "+5511999998888" → "(11) 99999-8888". Também formata o que estiver sendo digitado. */
 export function formatarWhatsApp(texto: string): string {
+  // número de fora do Brasil: fica "+" e os dígitos, como foi digitado
+  const t = texto.trim()
+  if (t.startsWith('+') && !t.replace(/\s/g, '').startsWith('+55') && t.replace(/\s/g, '').length >= 3) {
+    return `+${soDigitos(t).slice(0, 15)}`
+  }
   let d = soDigitos(texto)
   if (texto.trim().startsWith('+55') || (d.startsWith('55') && d.length > 11)) d = d.slice(2)
   d = d.slice(0, 11)

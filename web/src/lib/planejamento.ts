@@ -161,15 +161,20 @@ export function cidadeDoAtendimento(a: { cliente: Pick<ClienteDia, 'cidade' | 'c
   return a.cliente.condominio?.cidade ?? a.cliente.cidade ?? null
 }
 
-/** "Thor (P): Banho, Tosa da raça · Lulu (P): Banho" — um grupo por pet, na ordem em que aparecem. */
-export function descreverItens(itens: ItemDia[]): string {
+/** Um grupo por pet, na ordem em que aparecem: rótulo "Thor (P)" e os serviços. */
+export function gruposItens(itens: ItemDia[]): { petId: string; rotulo: string; servicos: string }[] {
   const porPet = new Map<string, { rotulo: string; servicos: string[] }>()
   for (const i of itens) {
     const g = porPet.get(i.pet.id) ?? { rotulo: i.pet.porte ? `${i.pet.nome} (${i.pet.porte})` : i.pet.nome, servicos: [] }
     g.servicos.push(i.origem === 'a_mais' ? `${i.servico.nome} (a mais)` : i.servico.nome)
     porPet.set(i.pet.id, g)
   }
-  return [...porPet.values()].map((g) => `${g.rotulo}: ${g.servicos.join(', ')}`).join(' · ')
+  return [...porPet.entries()].map(([petId, g]) => ({ petId, rotulo: g.rotulo, servicos: g.servicos.join(', ') }))
+}
+
+/** "Thor (P): Banho, Tosa da raça · Lulu (P): Banho" — um grupo por pet, na ordem em que aparecem. */
+export function descreverItens(itens: ItemDia[]): string {
+  return gruposItens(itens).map((g) => `${g.rotulo}: ${g.servicos}`).join(' · ')
 }
 
 // ---------------------------------------------------------------- listas por van
@@ -268,7 +273,8 @@ export const ROTULO_ANDAMENTO: Record<Andamento, string> = {
 export function andamento(a: AtendimentoDia): { etapa: Andamento; hora: string | null } {
   if (a.situacao === 'cancelado') return { etapa: 'cancelado', hora: null }
   if (a.hora_entregue) return { etapa: 'entregue', hora: a.hora_entregue }
-  if (a.hora_finalizado) return { etapa: 'finalizado', hora: a.hora_finalizado }
+  // finalizado sem "No local" nem "Iniciado" = lançado pelo Carlos depois (fora do horário): sem a hora (Thábata 16/12)
+  if (a.hora_finalizado) return { etapa: 'finalizado', hora: a.hora_iniciado || a.hora_no_local ? a.hora_finalizado : null }
   if (a.hora_iniciado) return { etapa: 'iniciado', hora: a.hora_iniciado }
   if (a.hora_no_local) return { etapa: 'no_local', hora: a.hora_no_local }
   if (a.hora_a_caminho) return { etapa: 'a_caminho', hora: a.hora_a_caminho }
@@ -424,3 +430,4 @@ export function localDoCliente(c: {
   if (c.condominio) return [c.condominio.nome, [c.torre, c.apto].filter(Boolean).join(' '), c.condominio.bairro].filter(Boolean).join(' · ')
   return c.bairro ?? 'Casa'
 }
+

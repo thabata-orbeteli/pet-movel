@@ -53,12 +53,27 @@ function Texto({ rotulo, valor, onChange, ...resto }: {
   )
 }
 
-function SecaoPets({ clienteId }: { clienteId: string }) {
+function SecaoPets({ clienteId, abrirPet, onPetSalvo }: {
+  clienteId: string
+  /** pet aberto já em edição (clique no nome do pet na Agenda; Thábata 16/12) */
+  abrirPet?: string | null
+  onPetSalvo?: () => void
+}) {
   const pets = useCarregar(() => listarPets(clienteId))
   const especies = useCarregar(listarEspecies)
   const racas = useCarregar(listarRacas)
   // undefined = formulário fechado; null = pet novo; objeto = editando
   const [editando, setEditando] = useState<PetCadastrado | null | undefined>(undefined)
+  const [abriu, setAbriu] = useState(false)
+  useEffect(() => {
+    if (abriu || !abrirPet || !pets.dados) return
+    const p = pets.dados.find((x) => x.id === abrirPet)
+    if (p) {
+      setEditando(p)
+      setTimeout(() => document.getElementById('titulo-pets')?.scrollIntoView?.({ behavior: 'smooth' }), 0)
+    }
+    setAbriu(true)
+  }, [abrirPet, abriu, pets.dados])
 
   const nomeRaca = (id: string | null) => racas.dados?.find((r) => r.id === id)?.nome
   const erro = pets.erro ?? especies.erro ?? racas.erro
@@ -92,7 +107,7 @@ function SecaoPets({ clienteId }: { clienteId: string }) {
           pet={editando ?? undefined}
           especies={especies.dados!}
           racas={racas.dados!}
-          onSalvo={() => { setEditando(undefined); pets.recarregar() }}
+          onSalvo={() => { setEditando(undefined); pets.recarregar(); onPetSalvo?.() }}
           onCancelar={() => setEditando(undefined)}
         />
       )}
@@ -109,7 +124,7 @@ function SecaoPets({ clienteId }: { clienteId: string }) {
 type TipoEndereco = 'condominio' | 'casa' | 'comercial'
 const TIPOS_ENDERECO = [
   { valor: 'condominio', rotulo: 'Condomínio', detalhe: 'prédio, torre e apto' },
-  { valor: 'casa', rotulo: 'Casa' },
+  { valor: 'casa', rotulo: 'Casa ou prédio sem condomínio', detalhe: 'rua, número e apto, se tiver' },
   { valor: 'comercial', rotulo: 'Comercial', detalhe: 'pet que fica numa empresa' },
 ]
 
@@ -184,7 +199,8 @@ export default function ClienteEditar() {
       const dados: Cliente =
         tipo === 'condominio'
           ? { ...cliente, cep: null, rua: null, numero: null, bairro: null, cidade: null, empresa_nome: null }
-          : { ...cliente, condominio_id: null, torre: null, apto: null,
+          // prédio baixo sem condomínio (Thábata 16/12): o apto fica com o endereço da rua
+          : { ...cliente, condominio_id: null, torre: null, apto: tipo === 'casa' ? cliente.apto?.trim() || null : null,
               empresa_nome: tipo === 'comercial' ? cliente.empresa_nome?.trim() || null : null }
       // Cliente com pendência: contato em branco não vai; CEP vazio vai como nulo (já estava sem CEP)
       const contatosEnviados = pendencias?.contatos ? contatos.filter((c) => !contatoEmBranco(c)) : contatos
@@ -193,6 +209,8 @@ export default function ClienteEditar() {
       // (um CPF/CNPJ inválido escondido pelo "não" não vai, para não travar o cadastro)
       await salvarNfCliente(novoId, !nf.emite_nf && erroDocumento(nf.nf_documento) ? { ...nf, nf_documento: null } : nf, nfExiste)
       if (nf.emite_nf || nfExiste) setNfExiste(true)
+      // aberto pela Agenda: salvou, volta para o dia em que estava (Thábata 16/12)
+      if (voltarAgenda) return navegar(voltarAgenda)
       navegar(`/admin/clientes/${novoId}`, { replace: true })
       if (id) {
         setErros([])
@@ -295,6 +313,10 @@ export default function ClienteEditar() {
                 <Texto rotulo="Rua" valor={cliente.rua} onChange={muda('rua')} />
                 <Texto rotulo="Número" valor={cliente.numero} onChange={muda('numero')} inputMode="numeric" />
               </div>
+              {tipo === 'casa' && (
+                <Texto rotulo="Apto ou complemento (opcional)" valor={cliente.apto} onChange={muda('apto')}
+                  placeholder="apto 4, bloco B…" />
+              )}
               <div className="grid grid-cols-2 gap-3">
                 <Texto rotulo="Bairro" valor={cliente.bairro} onChange={muda('bairro')} />
                 <CampoCidade valor={cliente.cidade} onChange={(c) => setCliente((x) => ({ ...x, cidade: c }))} />
@@ -435,10 +457,11 @@ export default function ClienteEditar() {
         </div>
       </form>
 
-      {id && <PrecosCliente clienteId={id} />}
-      {id ? <SecaoPets clienteId={id} /> : (
+      {id ? <SecaoPets clienteId={id} abrirPet={busca.get('pet')}
+        onPetSalvo={voltarAgenda && busca.get('pet') ? () => navegar(voltarAgenda) : undefined} /> : (
         <p className="mt-4 text-suave">Salve o cliente para cadastrar os pets.</p>
       )}
+      {id && <PrecosCliente clienteId={id} />}
       {id && <EnderecosCliente clienteId={id} />}
       {id && <AgendaFixa clienteId={id} />}
       {id && <ViagensCliente clienteId={id} />}

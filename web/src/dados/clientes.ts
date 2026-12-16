@@ -147,7 +147,7 @@ export function descreverLocal(c: Pick<ClienteResumo, 'torre' | 'apto' | 'bairro
     const unidade = [c.torre && `Torre ${c.torre}`, c.apto && `apto ${c.apto}`].filter(Boolean).join(', ')
     return [c.condominio.nome, unidade, c.condominio.bairro].filter(Boolean).join(' · ')
   }
-  return c.bairro ?? 'Casa'
+  return [c.bairro ?? 'Casa', c.apto && `apto ${c.apto}`].filter(Boolean).join(' · ')
 }
 
 /** Endereço de cada cliente ativo (do condomínio ou da casa), para a lista de bairros atendidos (U19). */

@@ -106,10 +106,10 @@ export default function EditarDia({ a, vans, onFeito, onFechar }: {
         <legend className="font-semibold">Pets e serviços</legend>
         {linhas.map((l, i) => (
           <div key={l.chave} className="grid grid-cols-[1fr_1fr_auto] gap-2 items-end">
-            <ListaBusca rotulo={`Pet ${i + 1}`}
+            <ListaBusca rotulo={`Pet ${i + 1}`} rotuloVisivel="Pet"
               opcoes={(pets.dados ?? []).map((p) => ({ valor: p.id, rotulo: p.porte ? `${p.nome} (${p.porte})` : p.nome }))}
               valor={l.pet} onChange={(v) => mudarLinha(l.chave, 'pet', v)} />
-            <ListaBusca rotulo={`Serviço ${i + 1}`} opcoes={(servicos.dados ?? []).map((s) => ({ valor: s.id, rotulo: s.nome }))}
+            <ListaBusca rotulo={`Serviço ${i + 1}`} rotuloVisivel="Serviço" opcoes={(servicos.dados ?? []).map((s) => ({ valor: s.id, rotulo: s.nome }))}
               valor={l.servico} onChange={(v) => mudarLinha(l.chave, 'servico', v)} />
             <Botao variante="secundario" aria-label={`Tirar a linha ${i + 1}`} disabled={linhas.length === 1}
               onClick={() => setLinhas((ls) => ls.filter((x) => x.chave !== l.chave))}>
@@ -117,10 +117,17 @@ export default function EditarDia({ a, vans, onFeito, onFechar }: {
             </Botao>
           </div>
         ))}
-        <Botao variante="secundario" className="self-start"
-          onClick={() => setLinhas((ls) => [...ls, { chave: ++seq, pet: null, servico: null }])}>
-          + Pet ou serviço
-        </Botao>
+        <div className="flex flex-wrap gap-2">
+          {linhas.some((l) => l.pet) && (
+            <Botao variante="secundario"
+              onClick={() => setLinhas((ls) => [...ls, { chave: ++seq, pet: [...ls].reverse().find((l) => l.pet)?.pet ?? null, servico: null }])}>
+              + Serviço no mesmo pet
+            </Botao>
+          )}
+          <Botao variante="secundario" onClick={() => setLinhas((ls) => [...ls, { chave: ++seq, pet: null, servico: null }])}>
+            + Outro pet
+          </Botao>
+        </div>
       </fieldset>
       <div className="grid grid-cols-2 gap-3 sm:max-w-md">
         <ListaBusca rotulo="Janela: das (opcional)" opcoes={opcoesHora(HORARIOS_JANELA.slice(0, -1))} valor={inicio} onChange={setInicio} />

@@ -376,11 +376,11 @@ select is(
 select is(teste.contar('empresa'), 1::bigint, 'admin vê só a própria empresa');
 
 select is(
-  teste.tentar($$insert into cliente (nome, cep) values ('Novo pelo admin', '09750002')$$),
+  teste.tentar($$insert into cliente (nome, cep) values ('Novo Pelo Admin', '09750002')$$),
   'ok', 'admin cadastra cliente sem informar empresa_id'
 );
 select is(
-  (select empresa_id from cliente where nome = 'Novo pelo admin'),
+  (select empresa_id from cliente where nome = 'Novo Pelo Admin'),
   '00000000-0000-0000-0000-000000000001'::uuid,
   'empresa_id é preenchido com a empresa do admin'
 );
@@ -393,7 +393,7 @@ select is(
   1::bigint, 'admin altera prestador'
 );
 select is(
-  teste.afetadas($$delete from cliente where nome = 'Novo pelo admin'$$),
+  teste.afetadas($$delete from cliente where nome = 'Novo Pelo Admin'$$),
   1::bigint, 'admin apaga cliente'
 );
 select is(

@@ -112,7 +112,7 @@ export function endereco(c: ClienteVan): string {
 
 /** Onde é dentro do condomínio (torre e apto, ou quadra e casa), ou a empresa do endereço comercial. */
 export function unidade(c: ClienteVan): string | null {
-  if (!c.condominio) return c.empresa_nome ? `Empresa ${c.empresa_nome}` : null
+  if (!c.condominio) return c.empresa_nome ? `Empresa ${c.empresa_nome}` : c.apto ? `Apto ${c.apto}` : null
   const r = rotulosUnidade(c.condominio.tipo)
   const partes = [c.torre && `${r.torre} ${c.torre}`, c.apto && `${r.apto} ${c.apto}`].filter(Boolean)
   return partes.length ? partes.join(' · ') : null

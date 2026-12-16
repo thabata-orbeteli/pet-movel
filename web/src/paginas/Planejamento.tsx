@@ -23,12 +23,12 @@ import { salvarPrecoProprio } from '../dados/precos'
 import { ajustarValor, carregarValores } from '../dados/valores'
 import type { ValorItem } from '../lib/valores'
 import {
-  ROTULO_ANDAMENTO, agruparPorVan, andamento, avisosDoDia, descreverCliente, descreverItens, formatarJanela, motivoAlerta, alertaMandarDescer,
+  ROTULO_ANDAMENTO, agruparPorVan, andamento, avisosDoDia, descreverCliente, formatarJanela, gruposItens, motivoAlerta, alertaMandarDescer,
   horaCurta, moverLocal, numerarParadas, papelDaFuncao, posicaoNoBanco, semanaCiclo, somarDias, tituloDia, totalPets,
   type AtendimentoDia, type Papel, type Van,
 } from '../lib/planejamento'
 import { hojeISO, rotuloFuncao } from '../lib/prestadores'
-import { oResponsavel, peloResponsavel } from '../lib/empresa'
+import { oResponsavel } from '../lib/empresa'
 
 type Acoes = {
   mover: (a: AtendimentoDia, vanId: string, posicaoNaTela: number) => void
@@ -92,8 +92,6 @@ function Card({ a, posicao, total, mesmaParada, alerta, vans, acoes, valores }: 
   const [feitos, setFeitos] = useState<Set<string>>(() => new Set())
   // U70 (Thábata 15/12): o Carlos já acerta o valor de cada serviço ao finalizar (vem o previsto)
   const [precos, setPrecos] = useState<Record<string, number | null>>({})
-  // U71 (Thábata 15/12): valor diferente vale para as próximas vezes (marcado; o Carlos desmarca se foi só hoje)
-  const [naoGuardar, setNaoGuardar] = useState<Set<string>>(() => new Set())
   const mudou = (id: string) => precos[id] != null && !Number.isNaN(precos[id]) && precos[id] !== previsto(id)
   const previsto = (id: string) => valores?.find((v) => v.atendimento_item_id === id)?.valor ?? null
   const [motivo, setMotivo] = useState<string | null>(null)
@@ -147,7 +145,20 @@ function Card({ a, posicao, total, mesmaParada, alerta, vans, acoes, valores }: 
             {nome}
           </Link>
         </p>
-        {a.itens.length > 0 && <p className={`text-sm text-suave ${cancelado ? 'line-through' : ''}`}>{descreverItens(a.itens)}</p>}
+        {a.itens.length > 0 && (
+          <p className={`text-sm text-suave ${cancelado ? 'line-through' : ''}`}>
+            {/* Thábata 16/12: o nome do pet abre o cadastro dele (ajustar "Pet 1", raça); ao salvar, volta para este dia */}
+            {gruposItens(a.itens).map((g, i) => (
+              <span key={g.petId}>
+                {i > 0 && ' · '}
+                <Link to={`/admin/clientes/${a.cliente.id}?voltar=${encodeURIComponent(`/admin?dia=${a.data}`)}&pet=${g.petId}`}
+                  className="underline decoration-borda underline-offset-2 hover:decoration-escuro text-suave" title="Editar o pet">
+                  {g.rotulo}
+                </Link>: {g.servicos}
+              </span>
+            ))}
+          </p>
+        )}
         <div className="flex flex-wrap gap-1">
           {mesmaParada && <span className={`${ETIQUETA} bg-escuro text-amarelo`}>mesma parada</span>}
           {a.local && <span className={`${ETIQUETA} bg-aviso text-escuro`}>📍 {a.local}</span>}
@@ -216,12 +227,13 @@ function Card({ a, posicao, total, mesmaParada, alerta, vans, acoes, valores }: 
                 {vanNova && (
                   <>
                     <label className="flex flex-col gap-1 text-sm">
-                      Motivo da troca
+                      Motivo da troca (opcional)
                       <input className="campo" maxLength={200} value={motivoVan} onChange={(e) => setMotivoVan(e.target.value)} />
                     </label>
-                    <Botao disabled={!motivoVan.trim()} onClick={async () => {
+                    <Botao onClick={async () => {
                       setErroVan(null)
-                      const falha = await acoes.trocarVanFinalizado(a, vanNova, motivoVan.trim())
+                      // motivo opcional para o Carlos (Thábata 16/12); o banco guarda um texto padrão
+                      const falha = await acoes.trocarVanFinalizado(a, vanNova, motivoVan.trim() || 'Trocado na Agenda')
                       // o erro aparece aqui, junto do botão (no alto da tela ninguém via)
                       if (falha) { setErroVan(falha); return }
                       setVanNova(null)
@@ -273,7 +285,7 @@ function Card({ a, posicao, total, mesmaParada, alerta, vans, acoes, valores }: 
             {!cancelado && a.situacao !== 'finalizado' && a.data <= hojeISO() && (
               finalizando ? (
                 <fieldset className="flex flex-col gap-1">
-                  <legend className="text-sm font-semibold">Finalizar {peloResponsavel()}: o que foi feito?</legend>
+                  <legend className="text-sm font-semibold">Finalizar: o que foi feito?</legend>
                   {a.itens.map((i) => (
                     <div key={i.id} className="flex flex-wrap items-end gap-2">
                       <label className="min-h-11 flex flex-1 items-center gap-2 text-sm">
@@ -287,21 +299,14 @@ function Card({ a, posicao, total, mesmaParada, alerta, vans, acoes, valores }: 
                             onChange={(v) => setPrecos((p) => ({ ...p, [i.id]: v }))} />
                         </div>
                       )}
-                      {feitos.has(i.id) && mudou(i.id) && (
-                        <label className="min-h-11 w-full flex items-center gap-2 text-sm">
-                          <input type="checkbox" className="size-5" checked={!naoGuardar.has(i.id)}
-                            onChange={() => setNaoGuardar((f) => { const n = new Set(f); if (n.has(i.id)) n.delete(i.id); else n.add(i.id); return n })} />
-                          Usar este valor nas próximas vezes ({i.pet.nome} · {i.servico.nome})
-                        </label>
-                      )}
                     </div>
                   ))}
-                  <p className="text-xs text-suave">O valor vem da tabela; mude só se este atendimento foi diferente (fica marcado "ajustado").</p>
+                  <p className="text-xs text-suave">O valor vem da tabela. Mudou? O valor novo fica para as próximas vezes deste pet (Thábata 16/12).</p>
                   <div className="flex gap-1">
                     <Botao disabled={feitos.size === 0} onClick={() => {
                       const mudados = a.itens
                         .filter((i) => feitos.has(i.id) && mudou(i.id))
-                        .map((i) => ({ item: i.id, valor: precos[i.id] as number, guardar: !naoGuardar.has(i.id), pet: i.pet.id, servico: i.servico.id }))
+                        .map((i) => ({ item: i.id, valor: precos[i.id] as number, guardar: true, pet: i.pet.id, servico: i.servico.id }))
                       acoes.finalizar(a, [...feitos], mudados); setFinalizando(false); setOpcoes(false)
                     }}>
                       Confirmar
@@ -313,10 +318,9 @@ function Card({ a, posicao, total, mesmaParada, alerta, vans, acoes, valores }: 
                 <Botao variante="secundario" onClick={() => {
                   setFeitos(new Set(a.itens.map((i) => i.id)))
                   setPrecos(Object.fromEntries(a.itens.map((i) => [i.id, previsto(i.id)])))
-                  setNaoGuardar(new Set())
                   setFinalizando(true)
                 }}>
-                  Finalizar {peloResponsavel()}
+                  Finalizar
                 </Botao>
               )
             )}
@@ -587,7 +591,7 @@ export default function Planejamento() {
     finalizar: (a, itens, novos) => void agir(async () => {
       await finalizarPeloCarlos(a.id, itens)
       for (const n of novos) {
-        await ajustarValor(n.item, n.valor, 'Valor do dia, ajustado pelo Carlos ao finalizar')
+        await ajustarValor(n.item, n.valor, 'Valor do dia, mudado ao finalizar')
         if (n.guardar) await salvarPrecoProprio(a.cliente.id, n.pet, n.servico, n.valor)
       }
     }),
