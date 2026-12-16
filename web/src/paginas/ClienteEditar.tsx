@@ -1,4 +1,5 @@
 import CampoCidade from '../componentes/CampoCidade'
+import { rotuloVoltar, voltarSeguro } from '../lib/voltar'
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import Botao from '../componentes/Botao'
@@ -252,8 +253,21 @@ export default function ClienteEditar() {
   const navegar = useNavigate()
   // U72: aberta pela Agenda (nome do cliente no cartão) volta para o mesmo dia da Agenda
   const [busca] = useSearchParams()
-  const voltarAgenda = /^\/admin(\?dia=\d{4}-\d{2}-\d{2})?$/.test(busca.get('voltar') ?? '') ? busca.get('voltar')! : null
+  // Thábata 16/12: aberta de qualquer tela (nome do cliente ou do pet) volta para ela, ao salvar ou no "Voltar"
+  const voltarAgenda = voltarSeguro(busca.get('voltar'))
   const voltarPara = voltarAgenda ?? '/admin/clientes'
+  const rotuloVolta = voltarAgenda ? rotuloVoltar(voltarAgenda) : null
+  // volta pelo histórico quando dá (o "voltar" do navegador continua certo); senão, abre a tela de origem
+  const voltar = () => {
+    if (!voltarAgenda) return
+    if (((window.history.state as { idx?: number } | null)?.idx ?? 0) > 0) navegar(-1)
+    else navegar(voltarAgenda, { replace: true })
+  }
+  const aoClicarVoltar = (e: { preventDefault: () => void }) => {
+    if (!voltarAgenda) return
+    e.preventDefault()
+    voltar()
+  }
   const condominios = useCarregar(listarCondominios)
   // U19: bairros onde já há cliente; bairro novo só gera aviso (sem trava)
   const enderecos = useCarregar(listarEnderecosClientes)
@@ -346,7 +360,7 @@ export default function ClienteEditar() {
       await salvarNfCliente(novoId, !nf.emite_nf && erroDocumento(nf.nf_documento) ? { ...nf, nf_documento: null } : nf, nfExiste)
       if (nf.emite_nf || nfExiste) setNfExiste(true)
       // aberto pela Agenda: salvou, volta para o dia em que estava (Thábata 16/12)
-      if (voltarAgenda) return navegar(voltarAgenda)
+      if (voltarAgenda) return voltar()
       navegar(`/admin/clientes/${novoId}`, { replace: true })
       if (id) {
         setErros([])
@@ -365,7 +379,7 @@ export default function ClienteEditar() {
   return (
     <main className="p-4 sm:p-6 max-w-3xl w-full mx-auto">
       <div className="flex items-center gap-2 mb-4">
-        <Link to={voltarPara} aria-label={voltarAgenda ? 'Voltar para a Agenda' : 'Voltar para clientes'} className="min-h-11 min-w-11 inline-flex items-center justify-center rounded-xl border border-borda bg-white text-escuro">
+        <Link to={voltarPara} onClick={aoClicarVoltar} aria-label={rotuloVolta ?? 'Voltar para clientes'} className="min-h-11 min-w-11 inline-flex items-center justify-center rounded-xl border border-borda bg-white text-escuro">
           ‹
         </Link>
         <h1 className="text-3xl font-bold">{id ? cliente.nome || 'Cliente' : 'Novo cliente'}</h1>
@@ -612,14 +626,14 @@ export default function ClienteEditar() {
           </div>
         )}
         <div className="flex justify-end gap-2 sticky bottom-0 bg-fundo py-3">
-          <Link to={voltarPara} className="botao-secundario inline-flex items-center no-underline">{voltarAgenda ? 'Voltar para a Agenda' : 'Cancelar'}</Link>
+          <Link to={voltarPara} onClick={aoClicarVoltar} className="botao-secundario inline-flex items-center no-underline">{rotuloVolta ?? 'Cancelar'}</Link>
           <Botao type="submit" disabled={salvando}>{salvando ? 'Salvando…' : 'Salvar cliente'}</Botao>
         </div>
       </form>
       </Recolher>
 
       {id ? <SecaoPets clienteId={id} abrirPet={busca.get('pet')}
-        onPetSalvo={voltarAgenda && busca.get('pet') ? () => navegar(voltarAgenda) : undefined} /> : (
+        onPetSalvo={voltarAgenda && busca.get('pet') ? voltar : undefined} /> : (
         <p className="mt-4 text-suave">Salve o cliente para cadastrar os pets.</p>
       )}
       {id && <Recolher titulo="Preços"><PrecosCliente clienteId={id} /></Recolher>}

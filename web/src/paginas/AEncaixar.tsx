@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
+import LinkCadastro from '../componentes/LinkCadastro'
 import { Link } from 'react-router'
 import Botao from '../componentes/Botao'
 import { useCarregar } from '../componentes/Carregavel'
@@ -347,7 +348,7 @@ function Mensais({ onAviso, onErro }: {
       {lista.map((m) => (
         <article key={m.id} aria-label={`Mensal ${m.cliente.nome}`} className="bg-white rounded-xl border border-borda p-4">
           <div className="flex flex-wrap justify-between gap-2 items-baseline">
-            <h3 className="font-semibold">{m.cliente.nome}</h3>
+            <h3 className="font-semibold"><LinkCadastro clienteId={m.cliente_id}>{m.cliente.nome}</LinkCadastro></h3>
             <span className={`text-sm font-semibold ${m.atrasado ? 'text-erro' : 'text-suave'}`}>
               {m.atrasado ? `Atrasado: era para ${nomeDoMes(m.vence)}` : `Para ${nomeDoMes(m.vence)}`}
             </span>
@@ -444,7 +445,7 @@ export default function AEncaixar() {
         {lista.map((p) => (
           <article key={p.id} aria-label={`Pedido de ${p.cliente.nome}`} className="bg-white rounded-xl border border-borda p-4">
             <div className="flex flex-wrap justify-between gap-2 items-baseline">
-              <h3 className="font-semibold">{p.cliente.nome}</h3>
+              <h3 className="font-semibold"><LinkCadastro clienteId={p.cliente_id}>{p.cliente.nome}</LinkCadastro></h3>
               <span className={`text-sm font-semibold ${esperaLonga(p.data_pedido, hoje) ? 'text-erro' : 'text-suave'}`}>
                 {rotuloEspera(p.data_pedido, hoje)}
               </span>

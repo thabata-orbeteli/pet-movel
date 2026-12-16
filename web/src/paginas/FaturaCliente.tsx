@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import LinkCadastro from '../componentes/LinkCadastro'
 import { Link, useParams, useSearchParams } from 'react-router'
 import AjustesFatura from '../componentes/AjustesFatura'
 import Botao from '../componentes/Botao'
@@ -115,7 +116,7 @@ export default function FaturaCliente() {
       <Link to={`/admin/fechamento?mes=${f.mes.slice(0, 7)}`} className="underline min-h-11 inline-flex items-center">← Fechamento de {mesNome}</Link>
       <div>
         <p className="text-sm text-suave">Fatura de {mesNome}</p>
-        <h1 className="font-titulo font-bold text-3xl uppercase">{f.cliente?.nome}</h1>
+        <h1 className="font-titulo font-bold text-3xl uppercase"><LinkCadastro clienteId={f.cliente_id}>{f.cliente?.nome}</LinkCadastro></h1>
         <p className="flex flex-wrap gap-2 mt-1">
           <span className="px-2 py-1 rounded-full text-sm font-semibold bg-white border border-borda">
             {f.bloqueada ? 'bloqueada' : ROTULO_SITUACAO[f.situacao]}
@@ -139,7 +140,7 @@ export default function FaturaCliente() {
             <ul>
               {d.linhas.map((l) => (
                 <li key={l.itemId} className="flex justify-between gap-2">
-                  <span>{l.pet} · {l.servico.toLowerCase()}{l.ajustado ? ' (ajustado)' : ''}</span>
+                  <span>{l.petId ? <LinkCadastro clienteId={f.cliente_id} petId={l.petId} className="underline decoration-borda underline-offset-2 hover:decoration-escuro">{l.pet}</LinkCadastro> : l.pet} · {l.servico.toLowerCase()}{l.ajustado ? ' (ajustado)' : ''}</span>
                   <span className={l.valor === null ? 'text-erro' : ''}>{l.valor === null ? 'sem preço' : formatarReais(l.valor)}</span>
                 </li>
               ))}

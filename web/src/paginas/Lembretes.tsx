@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import LinkCadastro from '../componentes/LinkCadastro'
 import { Link, useSearchParams } from 'react-router'
 import { useCarregar } from '../componentes/Carregavel'
 import { carregarLembretes, proximoDiaDosLembretes } from '../dados/lembretes'
@@ -143,7 +144,7 @@ export default function Lembretes() {
                 {doDia.pendencias.map((p) => (
                   <li key={p.clienteId} className="rounded-xl bg-aviso px-3 py-2 flex flex-wrap justify-between gap-2">
                     <span><strong>{p.clienteNome}</strong>: {p.motivo}</span>
-                    <Link to={`/admin/clientes/${p.clienteId}`} className="min-h-11 inline-flex items-center">Abrir cadastro</Link>
+                    <LinkCadastro clienteId={p.clienteId} className="min-h-11 inline-flex items-center underline">Abrir cadastro</LinkCadastro>
                   </li>
                 ))}
               </ul>

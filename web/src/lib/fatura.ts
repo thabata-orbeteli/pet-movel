@@ -18,9 +18,9 @@ export type AtendimentoBruto = {
   id: string
   data: string
   situacao: string
-  itens: { id: string; feito: boolean | null; pet: { nome: string } | null; servico: { nome: string } | null }[]
+  itens: { id: string; feito: boolean | null; pet: { id?: string; nome: string } | null; servico: { nome: string } | null }[]
 }
-export type LinhaServico = { itemId: string; pet: string; servico: string; valor: number | null; ajustado: boolean }
+export type LinhaServico = { itemId: string; petId?: string; pet: string; servico: string; valor: number | null; ajustado: boolean }
 export type DiaFatura = { atendimentoId: string; data: string; linhas: LinhaServico[] }
 
 /** Só finalizados e só os serviços que contam (feito diferente de "não"), com o valor gravado. */
@@ -34,7 +34,7 @@ export function montarAtendimentos(atendimentos: AtendimentoBruto[], valores: Ma
         data: a.data,
         linhas: a.itens.filter((i) => i.feito !== false).map((i) => {
           const x = v.find((y) => y.atendimento_item_id === i.id)
-          return { itemId: i.id, pet: i.pet?.nome ?? '', servico: i.servico?.nome ?? '', valor: x?.valor ?? null, ajustado: !!x?.ajustado }
+          return { itemId: i.id, ...(i.pet?.id ? { petId: i.pet.id } : {}), pet: i.pet?.nome ?? '', servico: i.servico?.nome ?? '', valor: x?.valor ?? null, ajustado: !!x?.ajustado }
         }),
       }
     })

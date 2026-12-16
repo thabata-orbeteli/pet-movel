@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
-import { Link } from 'react-router'
+import LinkCadastro from '../componentes/LinkCadastro'
 import Botao from '../componentes/Botao'
 import CampoDinheiro from '../componentes/CampoDinheiro'
 import { useCarregar } from '../componentes/Carregavel'
@@ -384,7 +384,7 @@ export default function Precos() {
           <ul className="text-sm">
             {(proprios.dados ?? []).map((p) => (
               <li key={p.id} className="min-h-11 flex items-center">
-                <Link to={`/admin/clientes/${p.cliente_id}`}>{p.cliente.nome}</Link>
+                <LinkCadastro clienteId={p.cliente_id}>{p.cliente.nome}</LinkCadastro>
                 {p.pet && <span>&nbsp;· {p.pet.nome}</span>}
                 {p.desde && p.desde > hoje() && <span className="text-suave">&nbsp;(a partir de {formatarData(p.desde)})</span>}
                 <span>&nbsp;· {p.servico.nome}: {formatarReais(valorProprioNaData(p, hoje()))}</span>
