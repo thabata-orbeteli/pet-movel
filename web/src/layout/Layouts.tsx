@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { NavLink, Navigate, Outlet, useLocation } from 'react-router'
+import { Link, NavLink, Navigate, Outlet, useLocation } from 'react-router'
 import { useSessao } from '../auth/sessao'
 import { useEmpresa } from '../lib/empresa'
 import RespostasVan from '../componentes/RespostasVan'
@@ -44,46 +44,99 @@ export function LayoutAdmin() {
           </button>
         </span>
       </div>
-      <nav aria-label="Menu" className="bg-white border-b border-borda px-2 sm:px-4 flex gap-1 overflow-x-auto">
-        {MENU_ADMIN.map(([para, rotulo]) => (
-          <NavLink
-            key={para}
-            to={para}
-            end={para === '/admin'}
-            className={({ isActive }) =>
-              `min-h-11 px-3 inline-flex items-center whitespace-nowrap font-semibold no-underline border-b-4 ${
-                isActive ? 'border-amarelo text-escuro' : 'border-transparent text-suave'
-              }`
-            }
-          >
-            {para === '/admin/email' && naoLidas > 0 ? (
-              <>{rotulo} <span className="ml-1 rounded-full bg-amarelo text-escuro text-sm px-2" aria-label={`${naoLidas} não lidas`}>{naoLidas}</span></>
-            ) : rotulo}
-          </NavLink>
-        ))}
-      </nav>
+      <MenuAdmin naoLidas={naoLidas} />
       <Outlet />
     </div>
   )
 }
 
-const MENU_ADMIN: [string, string][] = [
+type ItemMenu = [para: string, rotulo: string]
+type GrupoMenu = { rotulo: string; itens: ItemMenu[] }
+
+/**
+ * Menu do admin (Thábata 16/12, item 3): o do dia a dia fica à vista, com acesso direto a Relatórios e à Previsão
+ * de despesas; o resto entra em três grupos. Nada some: só muda de lugar.
+ */
+export const MENU_ADMIN: (ItemMenu | GrupoMenu)[] = [
+  ['/admin/painel', 'Painel'],
   ['/admin', 'Agenda'],
   ['/admin/encaixar', 'Pendências'],
   ['/admin/caixas', 'Caixas'],
-  ['/admin/pedidos', 'Pedidos da equipe'],
-  ['/admin/fechamento', 'Fechamento'],
-  ['/admin/despesas', 'Despesas'],
-  ['/admin/contas-a-pagar', 'Contas a pagar'],
-  ['/admin/relatorios', 'Relatórios'],
   ['/admin/clientes', 'Clientes'],
-  ['/admin/condominios', 'Condomínios'],
-  ['/admin/precos', 'Preços'],
-  ['/admin/prestadores', 'Prestadores'],
+  ['/admin/relatorios', 'Relatórios'],
+  ['/admin/relatorios?aba=previsao', 'Previsão'],
+  { rotulo: 'Financeiro', itens: [['/admin/fechamento', 'Fechamento e cobrança'], ['/admin/despesas', 'Despesas'], ['/admin/contas-a-pagar', 'Contas a pagar']] },
+  { rotulo: 'Equipe', itens: [['/admin/prestadores', 'Prestadores'], ['/admin/prestadores/pagamento', 'Pagamento semanal'], ['/admin/pedidos', 'Pedidos da equipe']] },
+  { rotulo: 'Configurações', itens: [['/admin/precos', 'Preços'], ['/admin/condominios', 'Condomínios'], ['/admin/cadastros', 'Cadastros'], ['/admin/acessos', 'Acessos']] },
   ['/admin/email', 'E-mail'],
-  ['/admin/cadastros', 'Cadastros'],
-  ['/admin/acessos', 'Acessos'],
 ]
+
+/** Se o item do menu é a tela aberta (a Previsão é uma aba dos Relatórios, pela query). */
+export function itemAtivo(para: string, pathname: string, search: string): boolean {
+  const [caminho, query] = para.split('?')
+  const previsao = new URLSearchParams(search).get('aba') === 'previsao'
+  if (caminho === '/admin/relatorios') return pathname === caminho && (query ? previsao : !previsao)
+  if (caminho === '/admin') return pathname === '/admin' || pathname === '/admin/semana'
+  if (caminho === '/admin/prestadores') return pathname.startsWith(caminho) && !pathname.startsWith('/admin/prestadores/pagamento')
+  return pathname === caminho || pathname.startsWith(`${caminho}/`)
+}
+
+const CLASSE_ITEM = 'min-h-11 px-3 inline-flex items-center whitespace-nowrap font-semibold no-underline border-b-4'
+
+function MenuAdmin({ naoLidas }: { naoLidas: number }) {
+  const { pathname, search } = useLocation()
+  const [aberto, setAberto] = useState<string | null>(null)
+  useEffect(() => setAberto(null), [pathname, search])
+  useEffect(() => {
+    if (!aberto) return
+    const fechar = (e: MouseEvent | KeyboardEvent) => {
+      if (e instanceof KeyboardEvent ? e.key === 'Escape' : !(e.target as Element).closest?.('[data-grupo-menu]')) setAberto(null)
+    }
+    document.addEventListener('mousedown', fechar)
+    document.addEventListener('keydown', fechar)
+    return () => { document.removeEventListener('mousedown', fechar); document.removeEventListener('keydown', fechar) }
+  }, [aberto])
+  const classe = (ativo: boolean) => `${CLASSE_ITEM} ${ativo ? 'border-amarelo text-escuro' : 'border-transparent text-suave'}`
+  return (
+    <nav aria-label="Menu" className="bg-white border-b border-borda px-2 sm:px-4 flex flex-wrap gap-x-1">
+      {MENU_ADMIN.map((m) => {
+        if (Array.isArray(m)) {
+          const [para, rotulo] = m
+          return (
+            <Link key={para} to={para} className={classe(itemAtivo(para, pathname, search))}
+              aria-current={itemAtivo(para, pathname, search) ? 'page' : undefined}>
+              {para === '/admin/email' && naoLidas > 0 ? (
+                <>{rotulo} <span className="ml-1 rounded-full bg-amarelo text-escuro text-sm px-2" aria-label={`${naoLidas} não lidas`}>{naoLidas}</span></>
+              ) : rotulo}
+            </Link>
+          )
+        }
+        const ativo = m.itens.some(([para]) => itemAtivo(para, pathname, search))
+        const estaAberto = aberto === m.rotulo
+        return (
+          <div key={m.rotulo} className="relative" data-grupo-menu>
+            <button type="button" aria-expanded={estaAberto} className={classe(ativo)}
+              onClick={() => setAberto(estaAberto ? null : m.rotulo)}>
+              {m.rotulo} <span aria-hidden="true" className="ml-1">▾</span>
+            </button>
+            {estaAberto && (
+              <ul className="absolute z-30 left-0 top-full min-w-56 bg-white border border-borda rounded-xl shadow-lg py-1">
+                {m.itens.map(([para, rotulo]) => (
+                  <li key={para}>
+                    <Link to={para} aria-current={itemAtivo(para, pathname, search) ? 'page' : undefined}
+                      className={`min-h-11 px-4 flex items-center no-underline font-semibold ${itemAtivo(para, pathname, search) ? 'bg-amarelo text-escuro' : 'text-escuro hover:bg-fundo'}`}>
+                      {rotulo}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )
+      })}
+    </nav>
+  )
+}
 
 /** Se a aba Ponto aparece: confere a escala de hoje ao abrir, ao trocar de aba e quando o dia vira. */
 function useAbaPonto(): boolean {

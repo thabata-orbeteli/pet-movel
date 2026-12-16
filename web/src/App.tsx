@@ -13,6 +13,7 @@ import ContasPagar from './paginas/ContasPagar'
 import FaturaCartao from './paginas/FaturaCartao'
 import ExtratoBanco from './paginas/ExtratoBanco'
 import Relatorios from './paginas/Relatorios'
+import Painel from './paginas/Painel'
 import CaixasDoDia from './paginas/CaixasDoDia'
 import Fechamento from './paginas/Fechamento'
 import FaturaCliente from './paginas/FaturaCliente'
@@ -47,6 +48,7 @@ export function Rotas() {
       <Route element={<Protegida perfil="admin" />}>
         <Route element={<LayoutAdmin />}>
           <Route path="/admin" element={<Planejamento />} />
+          <Route path="/admin/painel" element={<Painel />} />
           <Route path="/admin/semana" element={<PlanejamentoSemana />} />
           <Route path="/admin/encaixar" element={<AEncaixar />} />
           <Route path="/admin/caixas" element={<CaixasDoDia />} />
