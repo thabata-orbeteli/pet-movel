@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { useCarregar } from '../componentes/Carregavel'
 import { carregarPainel, type Painel as Dados } from '../dados/painel'
 import { inicioMes, rotuloMes, somarMeses } from '../lib/fechamento'
+import { moduloLigado, useEmpresa } from '../lib/empresa'
 import { formatarReais } from '../lib/formatos'
 import { DIAS_SEMANA, destaques, resumoContas, variacaoPct } from '../lib/painel'
 import { hojeSP } from '../lib/van'
@@ -182,6 +183,7 @@ function Equipe({ d }: { d: Dados }) {
 }
 
 export default function Painel() {
+  const financeiro = moduloLigado('financeiro', useEmpresa())
   const hoje = hojeSP()
   const [mes, setMes] = useState(inicioMes(hoje))
   const { dados, erro, recarregar } = useCarregar(() => carregarPainel(mes), mes)
@@ -215,7 +217,7 @@ export default function Painel() {
       </div>
       <nav aria-label="Atalhos" className="flex flex-wrap gap-2">
         <Link className="botao-secundario min-h-11 inline-flex items-center no-underline" to={`/admin/relatorios?mes=${mes.slice(0, 7)}`}>Relatórios de {rotuloMes(mes).split(' ')[0]}</Link>
-        <Link className="botao-secundario min-h-11 inline-flex items-center no-underline" to={`/admin/relatorios?mes=${mes.slice(0, 7)}&aba=previsao`}>Previsão de despesas</Link>
+        {financeiro && <Link className="botao-secundario min-h-11 inline-flex items-center no-underline" to={`/admin/relatorios?mes=${mes.slice(0, 7)}&aba=previsao`}>Previsão de despesas</Link>}
         <Link className="botao-secundario min-h-11 inline-flex items-center no-underline" to={`/admin/relatorios?mes=${somarMeses(mes, -1).slice(0, 7)}`}>Mês passado</Link>
       </nav>
       {erro && <p role="alert" className="text-erro font-semibold">{erro}</p>}
@@ -233,7 +235,7 @@ export default function Painel() {
           )}
           <div className="grid gap-4 md:grid-cols-2">
             {mes === inicioMes(hoje) && <Hoje d={d} />}
-            <Contas d={d} hoje={hoje} />
+            {financeiro && <Contas d={d} hoje={hoje} />}
             <Mes d={d} />
             <Dinheiro d={d} />
             <Vans d={d} />

@@ -8,7 +8,21 @@ export const NOME_PADRAO: string = import.meta.env.VITE_NOME_EMPRESA?.trim() || 
 export const RESPONSAVEL_PADRAO: string = import.meta.env.VITE_NOME_RESPONSAVEL?.trim() || 'Carlos'
 
 /** nome_responsavel: ausente = ainda não leu o banco (vale o padrão); nulo ou vazio = "o administrador". */
-export type NomesEmpresa = { nome: string; razao_social: string | null; nome_responsavel?: string | null }
+export type NomesEmpresa = { nome: string; razao_social: string | null; nome_responsavel?: string | null; modulos?: Modulo[] | null }
+
+/** Módulos que ligam e desligam (200200); o núcleo não entra aqui. Ausente = tudo ligado. */
+export type Modulo = 'financeiro' | 'email' | 'ponto' | 'pedidos_rotina'
+export const MODULOS: [Modulo, string, string][] = [
+  ['financeiro', 'Financeiro', 'Despesas, Contas a pagar, Previsão, fatura do cartão e extrato do banco'],
+  ['email', 'E-mail', 'Caixa de e-mail dentro do app'],
+  ['ponto', 'Ponto por hora', 'Aba Ponto no app da van para quem recebe por hora'],
+  ['pedidos_rotina', 'Pedidos e Rotina da equipe', 'Abas Pedidos e Rotina no app da van'],
+]
+
+/** Se o módulo está ligado (sem a informação do banco, vale ligado: nada some por engano). */
+export function moduloLigado(m: Modulo, e: NomesEmpresa = atual): boolean {
+  return !e.modulos || e.modulos.includes(m)
+}
 
 const CHAVE = 'pet-movel-empresa'
 const PADRAO: NomesEmpresa = { nome: NOME_PADRAO, razao_social: null, nome_responsavel: RESPONSAVEL_PADRAO }
@@ -20,6 +34,7 @@ function lerGuardado(): NomesEmpresa {
     return {
       nome: e.nome, razao_social: e.razao_social ?? null,
       nome_responsavel: e.nome_responsavel === undefined ? RESPONSAVEL_PADRAO : e.nome_responsavel,
+      modulos: Array.isArray(e.modulos) ? e.modulos : null,
     }
   } catch {
     return PADRAO
@@ -45,6 +60,7 @@ export function definirEmpresa(e: NomesEmpresa | null): void {
     ? {
         nome, razao_social: e?.razao_social?.trim() || null,
         nome_responsavel: e?.nome_responsavel === undefined ? RESPONSAVEL_PADRAO : e.nome_responsavel?.trim() || null,
+        modulos: Array.isArray(e?.modulos) ? e.modulos : null,
       }
     : PADRAO
   try {

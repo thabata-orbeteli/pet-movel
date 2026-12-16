@@ -33,7 +33,7 @@ async function buscarAcesso(id: string): Promise<{ usuario: Usuario | null; recu
 async function atualizarEmpresa(): Promise<void> {
   if (!supabase) return
   try {
-    const { data } = await supabase.from('empresa').select('nome, razao_social, nome_responsavel').limit(1).maybeSingle()
+    const { data } = await supabase.from('empresa').select('nome, razao_social, nome_responsavel, modulos').limit(1).maybeSingle()
     if (data) definirEmpresa(data as NomesEmpresa)
   } catch { /* sem sinal */ }
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { MENU_ADMIN, itemAtivo } from './Layouts'
+import { MENU_ADMIN, itemAtivo, menuDaEmpresa } from './Layouts'
 
 const todos = MENU_ADMIN.flatMap((m) => (Array.isArray(m) ? [m] : m.itens)).map(([para]) => para)
 
@@ -24,5 +24,19 @@ describe('Menu do admin agrupado (item 3)', () => {
     expect(itemAtivo('/admin/prestadores', '/admin/prestadores/pagamento', '')).toBe(false)
     expect(itemAtivo('/admin/prestadores', '/admin/prestadores/123', '')).toBe(true)
     expect(itemAtivo('/admin/clientes', '/admin/clientes/abc', '')).toBe(true)
+  })
+})
+
+describe('Módulos por empresa (item 9)', () => {
+  const rotulos = (e: Parameters<typeof menuDaEmpresa>[0]) =>
+    menuDaEmpresa(e).flatMap((m) => (Array.isArray(m) ? [m[1]] : [m.rotulo, ...m.itens.map(([, r]) => r)]))
+  it('sem a informação do banco, tudo aparece', () => {
+    expect(rotulos({ nome: 'X', razao_social: null })).toEqual(expect.arrayContaining(['Previsão', 'Despesas', 'E-mail', 'Pedidos da equipe']))
+  })
+  it('módulo desligado some do menu; o núcleo fica', () => {
+    const r = rotulos({ nome: 'X', razao_social: null, modulos: [] })
+    expect(r).not.toEqual(expect.arrayContaining(['Previsão']))
+    for (const fora of ['Despesas', 'Contas a pagar', 'E-mail', 'Pedidos da equipe']) expect(r).not.toContain(fora)
+    for (const fica of ['Painel', 'Agenda', 'Caixas', 'Clientes', 'Relatórios', 'Fechamento e cobrança', 'Pagamento semanal']) expect(r).toContain(fica)
   })
 })

@@ -1,7 +1,7 @@
 import { supabase } from '../lib/supabase'
 import type { Feriado, FeriadoForm } from '../lib/feriados'
 import { mensagemErro } from './clientes'
-import { definirEmpresa, empresaAtual } from '../lib/empresa'
+import { definirEmpresa, empresaAtual, type Modulo } from '../lib/empresa'
 
 function banco() {
   if (!supabase) throw new Error('O sistema ainda não está ligado ao banco.')
@@ -170,8 +170,10 @@ export type DadosEmpresa = {
   nome_responsavel?: string | null
   /** dias da semana de trabalho (1 = segunda … 7 = domingo); fora deles não há ponto pendente (Thábata 16/12) */
   dias_trabalho?: number[] | null
+  /** 200200: módulos ligados */
+  modulos?: Modulo[] | null
 }
-const CAMPOS_EMPRESA = 'chave_pix, whatsapp, email, site, texto_lembrete, razao_social, cnpj, endereco, cidade_recibo, recibo_numero_inicial, nome_responsavel, dias_trabalho'
+const CAMPOS_EMPRESA = 'chave_pix, whatsapp, email, site, texto_lembrete, razao_social, cnpj, endereco, cidade_recibo, recibo_numero_inicial, nome_responsavel, dias_trabalho, modulos'
 
 export async function lerEmpresa(): Promise<DadosEmpresa | null> {
   return ok<DadosEmpresa | null>(await banco().from('empresa').select(CAMPOS_EMPRESA).limit(1).maybeSingle())
@@ -189,8 +191,9 @@ export async function salvarEmpresa(d: DadosEmpresa): Promise<void> {
     razao_social: limpo(d.razao_social), cnpj: limpo(d.cnpj), endereco: limpo(d.endereco), cidade_recibo: limpo(d.cidade_recibo),
     recibo_numero_inicial: d.recibo_numero_inicial, nome_responsavel: limpo(d.nome_responsavel ?? null),
     ...(d.dias_trabalho ? { dias_trabalho: [...d.dias_trabalho].sort() } : {}),
+    ...(d.modulos ? { modulos: [...d.modulos].sort() } : {}),
   }).eq('id', atual.id))
-  definirEmpresa({ ...empresaAtual(), nome_responsavel: limpo(d.nome_responsavel ?? null) })
+  definirEmpresa({ ...empresaAtual(), nome_responsavel: limpo(d.nome_responsavel ?? null), ...(d.modulos ? { modulos: d.modulos } : {}) })
 }
 
 // ---------------------------------------------------------------- sócios (U33; só o admin)

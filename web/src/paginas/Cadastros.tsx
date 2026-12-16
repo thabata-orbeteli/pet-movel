@@ -24,7 +24,7 @@ import {
 import { agruparAreas, chaveArea, descreverOrigem } from '../lib/areas'
 import CampoCep from '../componentes/CampoCep'
 import CampoCidade from '../componentes/CampoCidade'
-import { oResponsavel } from '../lib/empresa'
+import { MODULOS, oResponsavel } from '../lib/empresa'
 
 /** Executa uma ação e mostra o erro na seção, sem quebrar a tela. */
 function useAcao(depois: () => void) {
@@ -540,6 +540,22 @@ function SecaoEmpresa() {
             })}
           </div>
           <span className="text-sm text-suave">Fora destes dias não aparece ponto pendente.</span>
+        </fieldset>
+        <fieldset className="flex flex-col gap-1">
+          <legend className="font-semibold">Módulos</legend>
+          <span className="text-sm text-suave">Agenda, clientes, app da van, caixa, cobrança e pagamento da equipe estão sempre ligados. Desligar só tira do menu: nada é apagado.</span>
+          {MODULOS.map(([m, rotulo, detalhe]) => {
+            const lig = v.modulos ?? MODULOS.map(([x]) => x)
+            return (
+              <label key={m} className="min-h-11 flex items-center gap-2">
+                <input type="checkbox" className="size-5" checked={lig.includes(m)} onChange={(e) => {
+                  setF({ ...v, modulos: e.target.checked ? [...lig, m] : lig.filter((x) => x !== m) })
+                  setSalvo(false)
+                }} />
+                <span><span className="font-semibold">{rotulo}</span> <span className="text-sm text-suave">· {detalhe}</span></span>
+              </label>
+            )
+          })}
         </fieldset>
         {campo('chave_pix', 'Chave Pix (vai na cobrança e na página da fatura)')}
         {campo('whatsapp', 'WhatsApp da empresa', { inputMode: 'tel' })}

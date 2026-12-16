@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, NavLink, Navigate, Outlet, useLocation } from 'react-router'
 import { useSessao } from '../auth/sessao'
-import { useEmpresa } from '../lib/empresa'
+import { moduloLigado, useEmpresa, type Modulo, type NomesEmpresa } from '../lib/empresa'
 import RespostasVan from '../componentes/RespostasVan'
 import { carregarPonto, mostrarAbaPonto } from '../dados/ponto'
 import { useHoje } from '../lib/useHoje'
@@ -44,7 +44,7 @@ export function LayoutAdmin() {
           </button>
         </span>
       </div>
-      <MenuAdmin naoLidas={naoLidas} />
+      <MenuAdmin naoLidas={naoLidas} empresa={empresa} />
       <Outlet />
     </div>
   )
@@ -71,6 +71,25 @@ export const MENU_ADMIN: (ItemMenu | GrupoMenu)[] = [
   ['/admin/email', 'E-mail'],
 ]
 
+/** Telas de cada módulo que liga e desliga (200200); as outras são do núcleo e sempre aparecem. */
+const MODULO_DA_TELA: Record<string, Modulo> = {
+  '/admin/relatorios?aba=previsao': 'financeiro',
+  '/admin/despesas': 'financeiro',
+  '/admin/contas-a-pagar': 'financeiro',
+  '/admin/pedidos': 'pedidos_rotina',
+  '/admin/email': 'email',
+}
+
+/** Menu do admin só com os módulos ligados; grupo que fica vazio some. */
+export function menuDaEmpresa(e: NomesEmpresa): (ItemMenu | GrupoMenu)[] {
+  const ligado = ([para]: ItemMenu) => !MODULO_DA_TELA[para] || moduloLigado(MODULO_DA_TELA[para], e)
+  return MENU_ADMIN.flatMap((m): (ItemMenu | GrupoMenu)[] => {
+    if (Array.isArray(m)) return ligado(m) ? [m] : []
+    const itens = m.itens.filter(ligado)
+    return itens.length ? [{ ...m, itens }] : []
+  })
+}
+
 /** Se o item do menu é a tela aberta (a Previsão é uma aba dos Relatórios, pela query). */
 export function itemAtivo(para: string, pathname: string, search: string): boolean {
   const [caminho, query] = para.split('?')
@@ -83,7 +102,7 @@ export function itemAtivo(para: string, pathname: string, search: string): boole
 
 const CLASSE_ITEM = 'min-h-11 px-3 inline-flex items-center whitespace-nowrap font-semibold no-underline border-b-4'
 
-function MenuAdmin({ naoLidas }: { naoLidas: number }) {
+function MenuAdmin({ naoLidas, empresa }: { naoLidas: number; empresa: NomesEmpresa }) {
   const { pathname, search } = useLocation()
   const [aberto, setAberto] = useState<string | null>(null)
   useEffect(() => setAberto(null), [pathname, search])
@@ -99,7 +118,7 @@ function MenuAdmin({ naoLidas }: { naoLidas: number }) {
   const classe = (ativo: boolean) => `${CLASSE_ITEM} ${ativo ? 'border-amarelo text-escuro' : 'border-transparent text-suave'}`
   return (
     <nav aria-label="Menu" className="bg-white border-b border-borda px-2 sm:px-4 flex flex-wrap gap-x-1">
-      {MENU_ADMIN.map((m) => {
+      {menuDaEmpresa(empresa).map((m) => {
         if (Array.isArray(m)) {
           const [para, rotulo] = m
           return (
@@ -157,7 +176,10 @@ function useAbaPonto(): boolean {
 export function LayoutVan() {
   const { usuario } = useSessao()
   const abaPonto = useAbaPonto()
-  const abas = [['/van', 'Hoje'], ['/van/caixa', 'Caixa'], ['/van/pedidos', 'Pedidos'], ['/van/rotina', 'Rotina'], ...(abaPonto ? [['/van/ponto', 'Ponto']] : [])]
+  const empresa = useEmpresa()
+  const rotina = moduloLigado('pedidos_rotina', empresa)
+  const abas = [['/van', 'Hoje'], ['/van/caixa', 'Caixa'], ...(rotina ? [['/van/pedidos', 'Pedidos'], ['/van/rotina', 'Rotina']] : []),
+    ...(abaPonto && moduloLigado('ponto', empresa) ? [['/van/ponto', 'Ponto']] : [])]
   return (
     <div className="min-h-dvh bg-fundo text-escuro flex flex-col">
       <header className="bg-escuro text-white px-4 py-2 flex items-center justify-between gap-2">
