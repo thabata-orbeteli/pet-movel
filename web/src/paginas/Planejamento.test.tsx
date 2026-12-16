@@ -133,6 +133,9 @@ describe('Planejamento', () => {
     const card = await screen.findByRole('listitem', { name: 'Swiss Park L 131 · Renata' })
     await u.click(within(card).getByRole('button', { name: 'Mais' }))
     await u.click(within(card).getByRole('button', { name: 'Cancelar este dia' }))
+    expect(within(card).getByText('Gostaria de reagendar?')).toBeInTheDocument()
+    expect(m.mudarSituacao).not.toHaveBeenCalled()
+    await u.click(within(card).getByRole('button', { name: 'Não, só cancelar' }))
     await waitFor(() => expect(m.mudarSituacao).toHaveBeenCalledWith('a2', 'cancelado'))
   })
 
@@ -247,11 +250,23 @@ describe('Editar este dia', () => {
     abrirFuturo()
     const card = await screen.findByRole('listitem', { name: 'Swiss Park L 622 · Priscila' })
     await u.click(within(card).getByRole('button', { name: 'Mais' }))
-    await u.click(within(card).getByRole('button', { name: 'Editar este dia' }))
+    await u.click(within(card).getByRole('button', { name: 'Reagendar ou editar este dia' }))
     const form = await screen.findByRole('form', { name: 'Editar este dia' })
     await waitFor(() => expect(within(form).getByRole('combobox', { name: 'Pet 1' })).toHaveValue('Thor (P)'))
     return { u, form }
   }
+
+  it('cancelar pergunta se quer reagendar; "Sim" abre a escolha do dia sem cancelar', async () => {
+    const u = userEvent.setup()
+    abrirFuturo()
+    const card = await screen.findByRole('listitem', { name: 'Swiss Park L 622 · Priscila' })
+    await u.click(within(card).getByRole('button', { name: 'Mais' }))
+    await u.click(within(card).getByRole('button', { name: 'Cancelar este dia' }))
+    expect(within(card).getByRole('link', { name: /mudar a agenda fixa/ })).toHaveAttribute('href', expect.stringContaining('secao=agenda-fixa'))
+    await u.click(within(card).getByRole('button', { name: 'Sim, só este dia' }))
+    expect(await screen.findByRole('form', { name: 'Editar este dia' })).toBeInTheDocument()
+    expect(m.mudarSituacao).not.toHaveBeenCalled()
+  })
 
   it('reagenda para outro dia, chama a função e recarrega', async () => {
     const { u, form } = await abrirForm()

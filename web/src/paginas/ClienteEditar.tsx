@@ -463,7 +463,7 @@ export default function ClienteEditar() {
       )}
       {id && <PrecosCliente clienteId={id} />}
       {id && <EnderecosCliente clienteId={id} />}
-      {id && <AgendaFixa clienteId={id} />}
+      {id && <AgendaFixa clienteId={id} destacar={busca.get('secao') === 'agenda-fixa'} />}
       {id && <ViagensCliente clienteId={id} />}
       {id && <AtendimentosCliente clienteId={id} />}
       {id && <SaldoAnterior clienteId={id} />}

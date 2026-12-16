@@ -333,7 +333,11 @@ function MensalSemDia({ clienteId }: { clienteId: string }) {
 
 type Aberto = { tipo: 'nova' } | { tipo: 'mudar' | 'quinzena' | 'encerrar'; id: string } | null
 
-export default function AgendaFixa({ clienteId }: { clienteId: string }) {
+export default function AgendaFixa({ clienteId, destacar }: { clienteId: string; destacar?: boolean }) {
+  // vindo do "Cancelar → reagendar → mudar a agenda fixa" da Agenda: rola até aqui (Thábata 16/12)
+  useEffect(() => {
+    if (destacar) setTimeout(() => document.getElementById('titulo-agenda-fixa')?.scrollIntoView?.({ behavior: 'smooth' }), 0)
+  }, [destacar])
   const hoje = hojeISO()
   const posicoes = useCarregar(() => listarPosicoes(clienteId), clienteId)
   const [aberto, setAberto] = useState<Aberto>(null)

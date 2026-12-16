@@ -95,6 +95,7 @@ function Card({ a, posicao, total, mesmaParada, alerta, vans, acoes, valores }: 
   const mudou = (id: string) => precos[id] != null && !Number.isNaN(precos[id]) && precos[id] !== previsto(id)
   const previsto = (id: string) => valores?.find((v) => v.atendimento_item_id === id)?.valor ?? null
   const [motivo, setMotivo] = useState<string | null>(null)
+  const [perguntaCancelar, setPerguntaCancelar] = useState(false)
   const [vanNova, setVanNova] = useState<string | null>(null)
   const [motivoVan, setMotivoVan] = useState('')
   const [erroVan, setErroVan] = useState<string | null>(null)
@@ -258,9 +259,33 @@ function Card({ a, posicao, total, mesmaParada, alerta, vans, acoes, valores }: 
             ) : a.situacao === 'agendado' ? (
               <>
                 {a.data >= hojeISO() && (
-                  <Botao variante="secundario" onClick={() => { setOpcoes(false); acoes.editar(a) }}>Editar este dia</Botao>
+                  <Botao variante="secundario" onClick={() => { setOpcoes(false); acoes.editar(a) }}>Reagendar ou editar este dia</Botao>
                 )}
-                <Botao variante="secundario" className="text-erro border-erro" onClick={() => acoes.cancelar(a)}>Cancelar este dia</Botao>
+                {/* Thábata 16/12: ao cancelar, perguntar se quer reagendar (o cancelado fica no histórico) */}
+                {perguntaCancelar ? (
+                  <div role="group" aria-label={`Cancelar ${nome}`} className="flex flex-col gap-1 rounded-xl border border-erro p-2">
+                    <p className="font-semibold">Gostaria de reagendar?</p>
+                    <div className="flex flex-wrap gap-1">
+                      {a.data >= hojeISO() && (
+                        <Botao onClick={() => { setPerguntaCancelar(false); setOpcoes(false); acoes.editar(a) }}>
+                          {a.frequencia ? 'Sim, só este dia' : 'Sim, escolher outro dia'}
+                        </Botao>
+                      )}
+                      {a.frequencia && (
+                        <Link className="botao-secundario inline-flex items-center no-underline"
+                          to={`/admin/clientes/${a.cliente.id}?voltar=${encodeURIComponent(`/admin?dia=${a.data}`)}&secao=agenda-fixa`}>
+                          Sim, mudar a agenda fixa (dia ou frequência)
+                        </Link>
+                      )}
+                      <Botao variante="secundario" className="text-erro border-erro" onClick={() => { setPerguntaCancelar(false); acoes.cancelar(a) }}>
+                        Não, só cancelar
+                      </Botao>
+                      <Botao variante="secundario" onClick={() => setPerguntaCancelar(false)}>Voltar</Botao>
+                    </div>
+                  </div>
+                ) : (
+                  <Botao variante="secundario" className="text-erro border-erro" onClick={() => setPerguntaCancelar(true)}>Cancelar este dia</Botao>
+                )}
               </>
             ) : a.situacao === 'em_andamento' ? (
               motivo === null ? (
@@ -464,11 +489,19 @@ function Coluna({ dia, van, lista, acoes, onTrocarEscala, agora, valores }: {
             />
           ))}
           {ativos.length === 0 && <li className="text-suave p-2">Nenhum atendimento. Arraste um card para cá.</li>}
-          {cancelados.map((a) => (
-            <Card key={a.id} a={a} posicao={0} total={0} mesmaParada={false} alerta={null} vans={dia.vans} acoes={acoes} valores={undefined} />
-          ))}
         </ol>
       </SortableContext>
+      {/* Thábata 16/12: cancelados saem da lista do dia e ficam recolhidos no fim da van (histórico mantido) */}
+      {cancelados.length > 0 && (
+        <details className="px-2 pb-2">
+          <summary className="min-h-11 flex items-center cursor-pointer text-suave font-semibold">Cancelados ({cancelados.length})</summary>
+          <ol className="list-none m-0 p-0 flex flex-col gap-2">
+            {cancelados.map((a) => (
+              <Card key={a.id} a={a} posicao={0} total={0} mesmaParada={false} alerta={null} vans={dia.vans} acoes={acoes} valores={undefined} />
+            ))}
+          </ol>
+        </details>
+      )}
     </section>
   )
 }
