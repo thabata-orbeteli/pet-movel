@@ -507,6 +507,18 @@ function Coluna({ dia, van, lista, acoes, onTrocarEscala, agora, valores }: {
   )
 }
 
+/** O que cada cliente já tem no dia (não cancelado): cliente → "pet|serviço" → "Pet: Serviço" (Thábata 16/12). */
+function itensNoDia(atendimentos: AtendimentoDia[]): Map<string, Map<string, string>> {
+  const m = new Map<string, Map<string, string>>()
+  for (const a of atendimentos) {
+    if (a.situacao === 'cancelado') continue
+    const doCliente = m.get(a.cliente.id) ?? new Map<string, string>()
+    for (const i of a.itens) doCliente.set(`${i.pet.id}|${i.servico.id}`, `${i.pet.nome}: ${i.servico.nome}`)
+    m.set(a.cliente.id, doCliente)
+  }
+  return m
+}
+
 // ---------------------------------------------------------------- página
 
 export default function Planejamento() {
@@ -742,7 +754,7 @@ export default function Planejamento() {
           <AtendimentoAvulso
             data={data}
             vans={doDia.vans}
-            jaNoDia={new Set(doDia.atendimentos.filter((x) => x.situacao !== 'cancelado').map((x) => x.cliente.id))}
+            jaNoDia={itensNoDia(doDia.atendimentos)}
             onFechar={() => setAvulso(false)}
             onCriado={() => {
               setAvulso(false)

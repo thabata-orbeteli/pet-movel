@@ -250,3 +250,25 @@ export async function cadastrarPredio(clientes: string[], destino: { condominioI
   if (error) throw new Error(mensagemErro(error))
   return data as string
 }
+
+// ---------------------------------------------------------------- repetidos (0192, Thábata 16/12)
+
+export type ClienteParecido = { id: string; nome: string; motivo: string }
+
+/** Clientes que parecem o mesmo de um cadastro novo (mesmo nome e unidade/endereço, ou mesmo WhatsApp). */
+export async function clientesParecidos(c: {
+  nome: string; condominio_id: string | null; torre: string | null; apto: string | null; rua: string | null; numero: string | null
+}, whatsapps: string[]): Promise<ClienteParecido[]> {
+  const { data, error } = await banco().rpc('clientes_parecidos', {
+    p_nome: c.nome, p_condominio: c.condominio_id, p_torre: c.torre, p_apto: c.apto, p_rua: c.rua, p_numero: c.numero,
+    p_whatsapps: whatsapps,
+  })
+  if (error) throw new Error(mensagemErro(error))
+  return (data ?? []) as ClienteParecido[]
+}
+
+/** Junta o cliente repetido (sai) no que fica: pets, contatos, agenda, atendimentos, preços, faturas. */
+export async function juntarClientes(fica: string, sai: string): Promise<void> {
+  const { error } = await banco().rpc('juntar_clientes', { p_fica: fica, p_sai: sai })
+  if (error) throw new Error(mensagemErro(error))
+}

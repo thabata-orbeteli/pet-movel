@@ -15,8 +15,11 @@ let seq = 0
 export default function AtendimentoAvulso({ data, vans, jaNoDia, onCriado, onFechar }: {
   data: string
   vans: Van[]
-  /** clientes que já têm atendimento (não cancelado) neste dia: pergunta antes de agendar de novo (Thábata 16/12) */
-  jaNoDia?: ReadonlySet<string>
+  /**
+   * o que cada cliente já tem no dia (não cancelado), por cliente: "pet|serviço" → "Pet: Serviço" (Thábata 16/12).
+   * Mesmo pet e mesmo serviço: pergunta antes. Mesmo cliente com outro pet ou serviço: só avisa (banho de manhã, tosa depois).
+   */
+  jaNoDia?: ReadonlyMap<string, ReadonlyMap<string, string>>
   onCriado: () => void
   onFechar: () => void
 }) {
@@ -64,8 +67,9 @@ export default function AtendimentoAvulso({ data, vans, jaNoDia, onCriado, onFec
     if (msgJanela) return setErro(msgJanela)
     const msgEndereco = validarEscolha(endereco, avulsoAberto)
     if (msgEndereco) return setErro(msgEndereco)
-    if (jaNoDia?.has(cliente)
-        && !window.confirm('Este cliente já tem atendimento neste dia. Tem certeza que quer agendar de novo?')) return
+    const repetidos = itens.map((l) => jaNoDia?.get(cliente)?.get(`${l.pet}|${l.servico}`)).filter((x): x is string => !!x)
+    if (repetidos.length
+        && !window.confirm(`${repetidos.join(', ')} já está agendado neste dia. Tem certeza que quer agendar de novo?`)) return
     setSalvando(true)
     try {
       await criarAvulso({
@@ -103,6 +107,11 @@ export default function AtendimentoAvulso({ data, vans, jaNoDia, onCriado, onFec
       {cliente && (
         <EscolherEndereco clienteId={cliente} valor={endereco} avulsoAberto={avulsoAberto}
           onChange={(v, aberto) => { setEndereco(v); setAvulsoAberto(aberto) }} />
+      )}
+      {cliente && jaNoDia?.get(cliente) && (
+        <p role="status" className="text-sm rounded-xl bg-aviso p-2">
+          Este cliente já está neste dia: {[...jaNoDia.get(cliente)!.values()].join(', ')}. Tudo bem se for outro pet, outro serviço ou outra visita.
+        </p>
       )}
       {cliente && (
         <fieldset className="flex flex-col gap-2">

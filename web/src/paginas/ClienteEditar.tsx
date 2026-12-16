@@ -16,9 +16,11 @@ import PetForm from '../componentes/PetForm'
 import PrecosCliente from '../componentes/PrecosCliente'
 import ListaBusca from '../componentes/ListaBusca'
 import {
-  buscarCliente, buscarNfCliente, listarBairrosAtendidos, listarCondominios, listarEnderecosClientes, salvarCliente,
-  salvarNfCliente, type Cliente,
+  buscarCliente, buscarNfCliente, clientesParecidos, juntarClientes, listarBairrosAtendidos, listarCondominios,
+  listarEnderecosClientes, salvarCliente, salvarNfCliente, type Cliente, type ClienteParecido,
 } from '../dados/clientes'
+import { listarClientesAtivos } from '../dados/planejamento'
+import { detalheCliente } from '../lib/planejamento'
 import { erroDocumento, mascararDocumento, nfVazia, tipoDocumento, type NotaFiscalCliente } from '../lib/notaFiscal'
 import { agruparAreas, bairroNovo } from '../lib/areas'
 import { listarEspecies, listarPets, listarRacas, type PetCadastrado } from '../dados/pets'
@@ -128,6 +130,52 @@ const TIPOS_ENDERECO = [
   { valor: 'comercial', rotulo: 'Comercial', detalhe: 'pet que fica numa empresa' },
 ]
 
+/** Junta um cadastro repetido neste (Thábata 16/12): tudo do outro vem para cá e o outro some. */
+function JuntarRepetido({ clienteId, nome }: { clienteId: string; nome: string }) {
+  const [aberto, setAberto] = useState(false)
+  const clientes = useCarregar(listarClientesAtivos)
+  const [outro, setOutro] = useState<string | null>(null)
+  const [erro, setErro] = useState<string | null>(null)
+  const [juntando, setJuntando] = useState(false)
+  const escolhido = clientes.dados?.find((c) => c.id === outro)
+  async function juntar() {
+    if (!escolhido) return
+    if (!window.confirm(`Trazer para ${nome} tudo de ${escolhido.nome} (pets, contatos, agenda, atendimentos, preços) e apagar o cadastro repetido?`)) return
+    setJuntando(true)
+    setErro(null)
+    try {
+      await juntarClientes(clienteId, escolhido.id)
+      window.location.reload()
+    } catch (x) {
+      setErro((x as Error).message)
+      setJuntando(false)
+    }
+  }
+  return (
+    <section className="bg-white rounded-2xl border border-borda p-4 flex flex-col gap-3 mt-4" aria-labelledby="titulo-juntar">
+      <h2 id="titulo-juntar" className="text-xl font-bold">Cadastro repetido?</h2>
+      {!aberto ? (
+        <Botao variante="secundario" className="self-start" onClick={() => setAberto(true)}>Juntar outro cadastro neste</Botao>
+      ) : (
+        <>
+          <ListaBusca rotulo="Cadastro repetido" placeholder="Nome, pet ou condomínio"
+            opcoes={(clientes.dados ?? []).filter((c) => c.id !== clienteId).map((c) => ({ valor: c.id, rotulo: c.nome, detalhe: detalheCliente(c) }))}
+            valor={outro} onChange={setOutro} />
+          <p className="text-sm text-suave">
+            Tudo do cadastro escolhido vem para este: pets (de mesmo nome viram um só), contatos, agenda fixa, agendamentos,
+            atendimentos, preços e faturas. Depois o repetido é apagado.
+          </p>
+          {erro && <p role="alert" className="text-erro font-semibold">{erro}</p>}
+          <div className="flex gap-2">
+            <Botao disabled={!escolhido || juntando} onClick={juntar}>{juntando ? 'Juntando…' : 'Juntar'}</Botao>
+            <Botao variante="secundario" onClick={() => { setAberto(false); setOutro(null) }}>Voltar</Botao>
+          </div>
+        </>
+      )}
+    </section>
+  )
+}
+
 export default function ClienteEditar() {
   const { id } = useParams()
   const navegar = useNavigate()
@@ -153,6 +201,8 @@ export default function ClienteEditar() {
   // U60: nota fiscal (tabela à parte, só o admin); nfExiste = o cliente já tem a linha no banco
   const [nf, setNf] = useState<NotaFiscalCliente>(nfVazia)
   const [nfExiste, setNfExiste] = useState(false)
+  // Thábata 16/12: antes de criar, pergunta se já não existe (mesmo nome e unidade, ou mesmo WhatsApp)
+  const [parecidos, setParecidos] = useState<ClienteParecido[] | null>(null)
 
   const aplicar = (c: Cliente, lista: Contato[]) => {
     setCliente(c)
@@ -206,6 +256,16 @@ export default function ClienteEditar() {
               empresa_nome: tipo === 'comercial' ? cliente.empresa_nome?.trim() || null : null }
       // Cliente com pendência: contato em branco não vai; CEP vazio vai como nulo (já estava sem CEP)
       const contatosEnviados = pendencias?.contatos ? contatos.filter((c) => !contatoEmBranco(c)) : contatos
+      if (!id && parecidos === null) {
+        let achados: ClienteParecido[] = []
+        try {
+          achados = (await clientesParecidos(dados, contatosEnviados.map((c) => c.whatsapp).filter((w): w is string => !!w))) ?? []
+        } catch {
+          achados = [] // a conferência não pode travar o cadastro
+        }
+        setParecidos(achados)
+        if (achados.length) return
+      }
       const novoId = await salvarCliente({ ...dados, nome: dados.nome.trim(), cep: dados.cep || null }, contatosEnviados)
       // Com "não", o CPF/CNPJ e o nome ficam guardados (voltam se marcar "sim" de novo)
       // (um CPF/CNPJ inválido escondido pelo "não" não vai, para não travar o cadastro)
@@ -458,6 +518,19 @@ export default function ClienteEditar() {
             </ul>
           </div>
         )}
+        {parecidos && parecidos.length > 0 && (
+          <div role="alert" className="rounded-xl bg-aviso border border-amarelo p-3 flex flex-col gap-2">
+            <p className="font-semibold">Este cliente já parece cadastrado:</p>
+            <ul className="flex flex-col gap-1">
+              {parecidos.map((p) => (
+                <li key={p.id}>
+                  <Link to={`/admin/clientes/${p.id}`}>{p.nome}</Link> <span className="text-sm text-suave">({p.motivo})</span>
+                </li>
+              ))}
+            </ul>
+            <p className="text-sm">Se for a mesma pessoa, abra o cadastro dela. Se for outra, toque em "Salvar cliente" de novo.</p>
+          </div>
+        )}
         <div className="flex justify-end gap-2 sticky bottom-0 bg-fundo py-3">
           <Link to={voltarPara} className="botao-secundario inline-flex items-center no-underline">{voltarAgenda ? 'Voltar para a Agenda' : 'Cancelar'}</Link>
           <Botao type="submit" disabled={salvando}>{salvando ? 'Salvando…' : 'Salvar cliente'}</Botao>
@@ -475,6 +548,7 @@ export default function ClienteEditar() {
       {id && <AtendimentosCliente clienteId={id} />}
       {id && <SaldoAnterior clienteId={id} />}
       {id && <HistoricoCliente clienteId={id} />}
+      {id && <JuntarRepetido clienteId={id} nome={cliente.nome} />}
     </main>
   )
 }

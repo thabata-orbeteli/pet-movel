@@ -14,6 +14,7 @@ vi.mock('../dados/clientes', async (original) => ({
   listarBairrosAtendidos: vi.fn(),
   buscarNfCliente: vi.fn(),
   salvarNfCliente: vi.fn(),
+  clientesParecidos: vi.fn(),
 }))
 
 const m = vi.mocked(dados)
@@ -36,6 +37,7 @@ beforeEach(() => {
     { id: 'c2', nome: 'Villa Casas', cep: '09020000', rua: 'Rua B', numero: '10', bairro: 'Vila Assunção', cidade: 'Santo André', complexo: null, tipo: 'casas', completar_endereco: false },
   ])
   m.salvarCliente.mockResolvedValue('novo-id')
+  m.clientesParecidos.mockResolvedValue([])
   m.buscarNfCliente.mockResolvedValue(null)
   m.salvarNfCliente.mockResolvedValue(undefined)
   m.listarBairrosAtendidos.mockResolvedValue([])
@@ -77,6 +79,24 @@ describe('ClienteEditar', () => {
       nome: 'Priscila', whatsapp: '+5511988881234', paga: true, agenda: true, leva_busca: true,
       principal_paga: true, principal_agenda: true, principal_leva_busca: true,
     })
+  })
+
+  it('cliente que parece já cadastrado: avisa antes e salva no segundo toque (Thábata 16/12)', async () => {
+    const u = userEvent.setup()
+    m.clientesParecidos.mockResolvedValue([{ id: 'c9', nome: 'Thais', motivo: 'mesmo nome e mesmo endereço' }])
+    abrir()
+    await u.type(screen.getAllByLabelText('Nome')[0], 'Thais')
+    await u.type(screen.getByRole('combobox', { name: 'Condomínio' }), 'swiss')
+    await u.click(await screen.findByRole('option', { name: /Swiss Park/ }))
+    await u.type(screen.getByLabelText('Torre'), 'T4')
+    await u.type(screen.getByLabelText('Apto'), '101')
+    await u.type(screen.getByLabelText('WhatsApp'), '11988881234')
+    await u.click(screen.getByRole('button', { name: 'Salvar cliente' }))
+    expect(await screen.findByText('Este cliente já parece cadastrado:')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Thais' })).toHaveAttribute('href', '/admin/clientes/c9')
+    expect(m.salvarCliente).not.toHaveBeenCalled()
+    await u.click(screen.getByRole('button', { name: 'Salvar cliente' }))
+    await waitFor(() => expect(m.salvarCliente).toHaveBeenCalled())
   })
 
   it('U54: condomínio de casas mostra Quadra e Casa, com teclado normal', async () => {
