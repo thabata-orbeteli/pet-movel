@@ -198,14 +198,12 @@ describe('Despesas do mês (T72)', () => {
     expect(d.salvarLancamento).toHaveBeenCalledWith(expect.objectContaining({ p_tipo: 'receita', p_categoria: null, p_descricao: 'Petlove' }))
   })
 
-  it('apagar pede motivo; parcela pode apagar as seguintes', async () => {
+  it('apagar com motivo opcional; parcela pode apagar as seguintes', async () => {
     const u = userEvent.setup()
     abrir()
     await u.click(await screen.findByRole('button', { name: 'Apagar Notebook 10/12' }))
     const a = within(screen.getByRole('group', { name: 'Apagar Notebook' }))
-    await u.click(a.getByRole('button', { name: 'Confirmar' }))
-    expect(a.getByRole('alert')).toHaveTextContent('Diga o motivo')
-    await u.type(a.getByLabelText('Motivo'), 'cancelei a compra')
+    await u.type(a.getByLabelText('Motivo (opcional)'), 'cancelei a compra')
     await u.click(a.getByLabelText('Apagar esta e as seguintes'))
     await u.click(a.getByRole('button', { name: 'Confirmar' }))
     expect(d.apagarLancamento).toHaveBeenCalledWith('l2', 'cancelei a compra', true)

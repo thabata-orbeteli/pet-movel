@@ -235,10 +235,9 @@ function CaixaDaVan({ c, data, listas, aoMudar }: { c: CaixaAdmin; data: string;
   }
 
   async function reabrir() {
-    if (!motivo.trim()) { setErro('Diga o motivo para reabrir.'); return }
     setErro(null)
     try {
-      await reabrirCaixa(cx.id, motivo.trim())
+      await reabrirCaixa(cx.id, motivo.trim() || 'Reaberto pelo administrador')
       setReabrindo(false)
       setMotivo('')
       aoMudar()
@@ -315,7 +314,7 @@ function CaixaDaVan({ c, data, listas, aoMudar }: { c: CaixaAdmin; data: string;
       {cx.fechado_em ? (reabrindo ? (
         <div className="flex flex-col gap-2 border-t border-borda pt-3">
           <label className="flex flex-col gap-1">
-            <span className="font-semibold">Motivo para reabrir</span>
+            <span className="font-semibold">Motivo para reabrir (opcional)</span>
             <input className="campo" value={motivo} onChange={(e) => setMotivo(e.target.value)} />
           </label>
           <div className="flex gap-2">

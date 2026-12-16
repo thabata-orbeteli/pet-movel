@@ -45,11 +45,11 @@ function Pagamento({ p, aoMudar, setErro }: { p: PagamentoFatura; aoMudar: () =>
       {estornando && (
         <div className="flex flex-col gap-2">
           <label className="flex flex-col gap-1">
-            <span className="font-semibold">Motivo do estorno</span>
+            <span className="font-semibold">Motivo do estorno (opcional)</span>
             <input className="campo" value={motivo} maxLength={300} onChange={(e) => setMotivo(e.target.value)} />
           </label>
           <div className="flex gap-2">
-            <Botao disabled={ocupado || !motivo.trim()} onClick={() => void agir(() => estornarPagamento(p.id, motivo.trim()))}>Estornar este pagamento</Botao>
+            <Botao disabled={ocupado} onClick={() => void agir(() => estornarPagamento(p.id, motivo.trim() || 'Estornado pelo administrador'))}>Estornar este pagamento</Botao>
             <Botao variante="secundario" onClick={() => { setEstornando(false); setMotivo('') }}>Voltar</Botao>
           </div>
         </div>

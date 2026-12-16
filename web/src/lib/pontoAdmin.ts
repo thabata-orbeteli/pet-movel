@@ -31,8 +31,8 @@ export type FormCorrecao = { entrada: string; saida_almoco: string; volta_almoco
  */
 export function montarCorrecao(data: string, f: FormCorrecao):
   { erro: string } | { entrada: string | null; saida_almoco: string | null; volta_almoco: string | null; saida: string | null; motivo: string } {
-  const motivo = f.motivo.trim()
-  if (!motivo) return { erro: 'Diga o motivo da correção.' }
+  // motivo opcional para o admin (Thábata 16/12)
+  const motivo = f.motivo.trim() || 'Corrigido pelo administrador'
   const entrada = horaParaIso(data, f.entrada)
   const saida = horaParaIso(data, f.saida)
   if (f.semAlmoco) {

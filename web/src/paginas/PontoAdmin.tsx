@@ -59,7 +59,7 @@ function Corrigir({ prestadorId, nome, data, dia, aoSalvar, aoVoltar }: {
         Não fez almoço (não desconta 1 hora)
       </label>
       <label className="flex flex-col gap-1">
-        <span className="text-sm font-semibold">Motivo</span>
+        <span className="text-sm font-semibold">Motivo (opcional)</span>
         <input className="campo" value={f.motivo} onChange={(e) => setF({ ...f, motivo: e.target.value })} />
       </label>
       {erro && <p role="alert" className="text-erro font-semibold">{erro}</p>}

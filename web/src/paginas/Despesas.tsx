@@ -202,9 +202,8 @@ function Apagar({ l, aoApagar, aoVoltar }: { l: Lancamento; aoApagar: () => void
   const [seguintes, setSeguintes] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
   async function apagar() {
-    if (!motivo.trim()) { setErro('Diga o motivo'); return }
     try {
-      await apagarLancamento(l.id, motivo.trim(), seguintes)
+      await apagarLancamento(l.id, motivo.trim() || 'Apagado pelo administrador', seguintes)
       aoApagar()
     } catch (e) {
       setErro((e as Error).message)
@@ -213,7 +212,7 @@ function Apagar({ l, aoApagar, aoVoltar }: { l: Lancamento; aoApagar: () => void
   return (
     <div className="flex flex-col gap-2 p-2 bg-gray-50" role="group" aria-label={`Apagar ${l.descricao ?? 'lançamento'}`}>
       <label className="flex flex-col gap-1">
-        <span className="text-sm font-semibold">Motivo</span>
+        <span className="text-sm font-semibold">Motivo (opcional)</span>
         <input className="campo" value={motivo} maxLength={300} onChange={(e) => setMotivo(e.target.value)} />
       </label>
       {l.parcela_total && (

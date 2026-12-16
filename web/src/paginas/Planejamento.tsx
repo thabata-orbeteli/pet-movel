@@ -295,11 +295,11 @@ function Card({ a, posicao, total, mesmaParada, alerta, vans, acoes, valores }: 
               ) : (
                 <div className="flex flex-col gap-1">
                   <label className="flex flex-col gap-1 text-sm">
-                    <span className="font-semibold">Motivo (não atendido)</span>
+                    <span className="font-semibold">Motivo (opcional)</span>
                     <input className="campo" value={motivo} onChange={(e) => setMotivo(e.target.value)} />
                   </label>
                   <div className="flex gap-1">
-                    <Botao disabled={!motivo.trim()} onClick={() => { acoes.naoAtendido(a, motivo.trim()); setMotivo(null); setOpcoes(false) }}>
+                    <Botao onClick={() => { acoes.naoAtendido(a, motivo.trim() || 'Não atendido'); setMotivo(null); setOpcoes(false) }}>
                       Confirmar não atendido
                     </Botao>
                     <Botao variante="secundario" onClick={() => setMotivo(null)}>Voltar</Botao>
@@ -606,7 +606,7 @@ export default function Planejamento() {
     mover: (a, vanId, posicaoNaTela) => {
       if (!doDia) return
       if (a.situacao === 'finalizado' && vanId !== a.van_id) {
-        setErro('Atendimento finalizado: para trocar de van, use "Mais" e diga o motivo.')
+        setErro('Atendimento finalizado: para trocar de van, use "Mais" › Trocar de van.')
         return
       }
       const pos = posicaoNoBanco(doDia.atendimentos.filter((x) => x.van_id === vanId), a.id, posicaoNaTela)

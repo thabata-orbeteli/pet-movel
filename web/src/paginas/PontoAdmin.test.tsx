@@ -58,12 +58,8 @@ describe('Ponto do Carlos (R42)', () => {
     const f = within(p.getByRole('group', { name: 'Corrigir José Bispo ter 01/12' }))
     expect(f.getByLabelText('Entrada')).toHaveValue('08:00')
     await u.type(f.getByLabelText('Saída'), '17:00')
-    await u.click(f.getByRole('button', { name: 'Salvar correção' }))
-    expect(f.getByRole('alert')).toHaveTextContent('Diga o motivo da correção.')
-    expect(d.corrigirPonto).not.toHaveBeenCalled()
-
     await u.click(f.getByRole('checkbox', { name: /Não fez almoço/ }))
-    await u.type(f.getByLabelText('Motivo'), 'esqueceu a saída')
+    await u.type(f.getByLabelText('Motivo (opcional)'), 'esqueceu a saída')
     await u.click(f.getByRole('button', { name: 'Salvar correção' }))
     await waitFor(() => expect(d.corrigirPonto).toHaveBeenCalledWith('p1', '2026-12-01', {
       entrada: '2026-12-01T08:00:00-03:00', saida_almoco: '2026-12-01T17:00:00-03:00', volta_almoco: '2026-12-01T17:00:00-03:00',

@@ -49,12 +49,11 @@ function FormExtra({ linha, aoSalvar, aoVoltar, semana }: {
   const [salvando, setSalvando] = useState(false)
   async function salvar() {
     const v = valor ?? 0
-    if (v > 0 && !motivo.trim()) { setErro('Diga o motivo do extra.'); return }
     if (v > 0 && !van) { setErro('Escolha a van do extra.'); return }
     setErro(null)
     setSalvando(true)
     try {
-      await definirExtra(linha.prestador_id, semana, v, motivo.trim(), v > 0 ? van : null)
+      await definirExtra(linha.prestador_id, semana, v, motivo.trim() || (v > 0 ? 'Extra' : ''), v > 0 ? van : null)
     } catch (e) {
       setErro((e as Error).message)
       setSalvando(false)
@@ -66,7 +65,7 @@ function FormExtra({ linha, aoSalvar, aoVoltar, semana }: {
     <div role="group" aria-label={`Extra de ${linha.nome}`} className="flex flex-col gap-2 rounded-xl border border-borda p-3 bg-fundo">
       <CampoDinheiro rotulo="Valor do extra" valor={valor} onChange={setValor} />
       <label className="flex flex-col gap-1">
-        <span className="font-semibold">Motivo</span>
+        <span className="font-semibold">Motivo (opcional)</span>
         <input className="campo" value={motivo} maxLength={300} onChange={(e) => setMotivo(e.target.value)} />
       </label>
       <CampoVan valor={van} onChange={setVan} />
@@ -87,11 +86,10 @@ function FormDesmarcar({ linha, semana, aoSalvar, aoVoltar }: {
   const [erro, setErro] = useState<string | null>(null)
   const [salvando, setSalvando] = useState(false)
   async function salvar() {
-    if (!motivo.trim()) { setErro('Diga o motivo.'); return }
     setErro(null)
     setSalvando(true)
     try {
-      await desmarcarPago(linha.prestador_id, semana, motivo.trim())
+      await desmarcarPago(linha.prestador_id, semana, motivo.trim() || 'Desmarcado pelo administrador')
     } catch (e) {
       setErro((e as Error).message)
       setSalvando(false)
@@ -102,7 +100,7 @@ function FormDesmarcar({ linha, semana, aoSalvar, aoVoltar }: {
   return (
     <div role="group" aria-label={`Desmarcar pago de ${linha.nome}`} className="flex flex-col gap-2 rounded-xl border border-borda p-3 bg-fundo">
       <label className="flex flex-col gap-1">
-        <span className="font-semibold">Motivo para desmarcar</span>
+        <span className="font-semibold">Motivo para desmarcar (opcional)</span>
         <input className="campo" value={motivo} maxLength={300} onChange={(e) => setMotivo(e.target.value)} />
       </label>
       {erro && <p role="alert" className="text-erro font-semibold">{erro}</p>}
@@ -228,11 +226,10 @@ function FormApagarVale({ v, aoSalvar, aoVoltar }: { v: ValeSemana; aoSalvar: ()
   const [erro, setErro] = useState<string | null>(null)
   const [salvando, setSalvando] = useState(false)
   async function salvar() {
-    if (!motivo.trim()) { setErro('Diga o motivo.'); return }
     setErro(null)
     setSalvando(true)
     try {
-      await apagarVale(v.id, motivo.trim())
+      await apagarVale(v.id, motivo.trim() || 'Apagado pelo administrador')
     } catch (e) {
       setErro((e as Error).message)
       setSalvando(false)
@@ -243,7 +240,7 @@ function FormApagarVale({ v, aoSalvar, aoVoltar }: { v: ValeSemana; aoSalvar: ()
   return (
     <div role="group" aria-label={`Apagar vale de ${rotuloDia(v.data)}`} className="flex flex-col gap-2 rounded-xl border border-borda p-3 bg-fundo">
       <label className="flex flex-col gap-1">
-        <span className="font-semibold">Motivo para apagar</span>
+        <span className="font-semibold">Motivo para apagar (opcional)</span>
         <input className="campo" value={motivo} maxLength={300} onChange={(e) => setMotivo(e.target.value)} />
       </label>
       {erro && <p role="alert" className="text-erro font-semibold">{erro}</p>}

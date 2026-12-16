@@ -307,9 +307,8 @@ export default function FaturaCartao() {
   }
 
   async function apagar(id: string) {
-    if (!motivo.trim()) { setAviso('Diga o motivo'); return }
     try {
-      await apagarFaturaCartao(id, motivo.trim())
+      await apagarFaturaCartao(id, motivo.trim() || 'Apagada pelo administrador')
       setApagando(null); setMotivo('')
       recarregar()
     } catch (e) {
@@ -510,7 +509,7 @@ export default function FaturaCartao() {
                 {apagando === f.id && (
                   <div className="flex flex-wrap items-end gap-2">
                     <label className="flex flex-col gap-1">
-                      <span className="font-semibold">Motivo</span>
+                      <span className="font-semibold">Motivo (opcional)</span>
                       <input className="campo" maxLength={300} value={motivo} onChange={(e) => setMotivo(e.target.value)} />
                     </label>
                     <Botao onClick={() => apagar(f.id)}>Apagar a fatura e as compras</Botao>

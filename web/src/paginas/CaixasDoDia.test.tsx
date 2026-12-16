@@ -150,12 +150,13 @@ describe('Caixas do dia (admin)', () => {
 
     await u.click(v1.getByRole('button', { name: 'Reabrir' }))
     await u.click(v1.getByRole('button', { name: 'Reabrir o caixa' }))
-    expect(v1.getByRole('alert')).toHaveTextContent('Diga o motivo para reabrir.')
-    expect(d.reabrirCaixa).not.toHaveBeenCalled()
-    await u.type(v1.getByLabelText('Motivo para reabrir'), 'vale chegou depois')
+    // motivo opcional para o admin (Thábata 16/12): sem motivo vai um texto padrão
+    await waitFor(() => expect(d.reabrirCaixa).toHaveBeenCalledWith('cx1', 'Reaberto pelo administrador'))
+    await u.click(v1.getByRole('button', { name: 'Reabrir' }))
+    await u.type(v1.getByLabelText('Motivo para reabrir (opcional)'), 'vale chegou depois')
     await u.click(v1.getByRole('button', { name: 'Reabrir o caixa' }))
     await waitFor(() => expect(d.reabrirCaixa).toHaveBeenCalledWith('cx1', 'vale chegou depois'))
-    expect(d.carregarCaixasDoDia).toHaveBeenCalledTimes(2)
+    expect(d.carregarCaixasDoDia).toHaveBeenCalledTimes(3)
   })
 
   it('"A conferir": recebimentos da van com link para a fatura e "Confirmar"', async () => {

@@ -182,17 +182,14 @@ describe('tela Pagamento semanal (T59)', () => {
     expect(await a.findByRole('alert')).toHaveTextContent('O valor mudou')
   })
 
-  it('extra pede motivo', async () => {
+  it('extra com motivo opcional', async () => {
     const u = userEvent.setup()
     abrir()
     const j = within(await screen.findByRole('listitem', { name: 'José Bispo' }))
     await u.click(j.getByRole('button', { name: '+ Extra' }))
     const f = within(j.getByRole('group', { name: 'Extra de José Bispo' }))
     await u.type(f.getByLabelText('Valor do extra'), '30')
-    await u.click(f.getByRole('button', { name: 'Salvar extra' }))
-    expect(f.getByRole('alert')).toHaveTextContent('Diga o motivo do extra.')
-    expect(d.definirExtra).not.toHaveBeenCalled()
-    await u.type(f.getByLabelText('Motivo'), 'feriado')
+    await u.type(f.getByLabelText('Motivo (opcional)'), 'feriado')
     await u.click(f.getByRole('button', { name: 'Salvar extra' }))
     expect(f.getByRole('alert')).toHaveTextContent('Escolha a van do extra.')
     await u.click(f.getByRole('combobox', { name: 'Van' }))
@@ -201,17 +198,14 @@ describe('tela Pagamento semanal (T59)', () => {
     expect(d.definirExtra).toHaveBeenCalledWith('j', '2026-11-30', 30, 'feriado', 'v2')
   })
 
-  it('desmarcar pago pede motivo', async () => {
+  it('desmarcar pago sem motivo usa texto padrão', async () => {
     const u = userEvent.setup()
     abrir()
     const l = within(await screen.findByRole('listitem', { name: 'Leonardo' }))
     await u.click(l.getByRole('button', { name: 'Desmarcar' }))
     const f = within(l.getByRole('group', { name: 'Desmarcar pago de Leonardo' }))
     await u.click(f.getByRole('button', { name: 'Desmarcar pago' }))
-    expect(f.getByRole('alert')).toHaveTextContent('Diga o motivo.')
-    await u.type(f.getByLabelText('Motivo para desmarcar'), 'pago errado')
-    await u.click(f.getByRole('button', { name: 'Desmarcar pago' }))
-    expect(d.desmarcarPago).toHaveBeenCalledWith('l', '2026-11-30', 'pago errado')
+    expect(d.desmarcarPago).toHaveBeenCalledWith('l', '2026-11-30', 'Desmarcado pelo administrador')
   })
 
   it('marcar todos: confirma e mostra quem ficou de fora e por quê', async () => {
@@ -340,14 +334,14 @@ describe('comissões e vales na tela da semana (T60)', () => {
     await u.click(s.getByRole('button', { name: '+ Extra' }))
     const f = within(s.getByRole('group', { name: 'Extra de Márcia' }))
     await u.type(f.getByLabelText('Valor do extra'), '30')
-    await u.type(f.getByLabelText('Motivo'), 'cobriu folga')
+    await u.type(f.getByLabelText('Motivo (opcional)'), 'cobriu folga')
     await u.click(f.getByRole('combobox', { name: 'Van' }))
     await u.click(await f.findByRole('option', { name: 'Van 2' }))
     await u.click(f.getByRole('button', { name: /Salvar/ }))
     expect(d.definirExtra).toHaveBeenCalledWith('m', '2026-11-30', 30, 'cobriu folga', 'v2')
   })
 
-  it('apagar vale pede motivo', async () => {
+  it('apagar vale com motivo opcional', async () => {
     const u = userEvent.setup()
     abrir()
     const a = within(await screen.findByRole('listitem', { name: 'Angélica' }))
@@ -355,9 +349,7 @@ describe('comissões e vales na tela da semana (T60)', () => {
     expect(a.getByRole('list', { name: 'Vales de Angélica' })).toHaveTextContent('ter 01/12 · R$ 50,00 · caixa da van')
     await u.click(a.getByRole('button', { name: 'Apagar vale de ter 01/12' }))
     const f = within(a.getByRole('group', { name: 'Apagar vale de ter 01/12' }))
-    await u.click(f.getByRole('button', { name: 'Apagar vale' }))
-    expect(f.getByRole('alert')).toHaveTextContent('Diga o motivo.')
-    await u.type(f.getByLabelText('Motivo para apagar'), 'pessoa errada')
+    await u.type(f.getByLabelText('Motivo para apagar (opcional)'), 'pessoa errada')
     await u.click(f.getByRole('button', { name: 'Apagar vale' }))
     expect(d.apagarVale).toHaveBeenCalledWith('v1', 'pessoa errada')
   })

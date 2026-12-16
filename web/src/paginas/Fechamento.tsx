@@ -178,11 +178,11 @@ export default function Fechamento() {
                 ) : (
                   <div className="flex flex-col gap-2">
                     <label className="flex flex-col gap-1">
-                      <span className="font-semibold">Motivo da reabertura</span>
+                      <span className="font-semibold">Motivo da reabertura (opcional)</span>
                       <input className="campo" value={motivo} maxLength={300} onChange={(e) => setMotivo(e.target.value)} />
                     </label>
                     <div className="flex gap-2">
-                      <Botao disabled={ocupado || !motivo.trim()} onClick={() => void agir(() => reabrirMes(mes, motivo.trim()))}>Reabrir o mês</Botao>
+                      <Botao disabled={ocupado} onClick={() => void agir(() => reabrirMes(mes, motivo.trim() || 'Reaberto pelo administrador'))}>Reabrir o mês</Botao>
                       <Botao variante="secundario" onClick={() => { setReabrindo(false); setMotivo('') }}>Voltar</Botao>
                     </div>
                   </div>

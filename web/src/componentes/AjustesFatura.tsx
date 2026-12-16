@@ -22,10 +22,9 @@ export default function AjustesFatura({ clienteId, mes, ajustes, fechado, aoMuda
 
   async function guardar() {
     if (valor === null || valor <= 0) { setErro('Diga o valor do ajuste.'); return }
-    if (!motivo.trim()) { setErro('Diga o motivo do ajuste.'); return }
     setOcupado(true)
     try {
-      await ajustarFatura(clienteId, mes, desconto ? -valor : valor, motivo.trim())
+      await ajustarFatura(clienteId, mes, desconto ? -valor : valor, motivo.trim() || (desconto ? 'Desconto' : 'Acréscimo'))
       setErro(null); setAberto(false); setValor(null); setMotivo(''); setDesconto(false)
       await aoMudar()
     } catch (e) {
@@ -62,7 +61,7 @@ export default function AjustesFatura({ clienteId, mes, ajustes, fechado, aoMuda
             É desconto (diminui a fatura)
           </label>
           <label className="flex flex-col gap-1">
-            <span className="font-semibold">Motivo</span>
+            <span className="font-semibold">Motivo (o cliente vê; opcional)</span>
             <input className="campo" value={motivo} maxLength={300} placeholder="saldo de dezembro"
               onChange={(e) => setMotivo(e.target.value)} />
           </label>
