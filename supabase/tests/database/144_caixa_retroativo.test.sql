@@ -5,7 +5,7 @@ set client_min_messages = warning;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(31);
+select plan(32);
 
 insert into auth.users (id, email) values
   ('a0000000-0000-0000-0000-000000000001', 'admin@teste.local'),
@@ -88,8 +88,11 @@ select is(lancar_no_caixa(pg_temp.m(6), (select van1 from _v), (select dia2 from
           'aplicado', 'gasto no dia seguinte');
 select is(lancar_no_caixa(pg_temp.m(7), (select van1 from _v), (select dia from _v), 'gasto', 5, (select gasolina from _v)),
           'aplicado', 'mais um gasto no dia anterior');
-select is((select count(*)::int from aviso where tipo = 'caixa_seguinte_desatualizado' and data = (select dia from _v)), 1,
-          'avisa que o saldo inicial do dia seguinte ficou desatualizado');
+select is((select count(*)::int from aviso where tipo = 'caixa_seguinte_desatualizado' and data = (select dia from _v)), 0,
+          'dia seguinte aberto não precisa de aviso (1002)');
+select is((select saldo_inicial from caixa_van where van_id = (select van1 from _v) and data = (select dia2 from _v)),
+          (select round(greatest(saldo_caixa(id), 0), 2) from caixa_van where van_id = (select van1 from _v) and data = (select dia from _v)),
+          'o dia seguinte se ajusta sozinho ao que sobrou do anterior (1002)');
 
 -- ================================================================ apagar o que digitou errado
 select lives_ok($$select apagar_lancamento_caixa(pg_temp.m(3))$$, 'apaga o recebimento');

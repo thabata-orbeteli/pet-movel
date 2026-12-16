@@ -5,7 +5,7 @@ set client_min_messages = warning;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(12);
+select plan(13);
 
 insert into auth.users (id, email) values
   ('a0000000-0000-0000-0000-000000000001', 'admin@teste.local'),
@@ -62,9 +62,12 @@ set local role authenticated;
 set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000002","session_id":"e0000000-0000-0000-0000-000000000002"}';
 select is(registrar_gasto('ee000000-0000-0000-0000-000000000003', 5, (select gasolina from _v), now() - interval '1 day'), 'aplicado', 'outro gasto atrasado');
 reset role;
+-- 1002 (Thábata 16/12): o caixa seguinte, aberto, se ajusta sozinho; sem aviso
 select is((select count(*)::int from aviso where tipo = 'caixa_seguinte_desatualizado' and van_id = (select van1 from _v)
-           and data = priv.hoje() - 1 and texto like '%o saldo inicial de % não conta esse movimento%'), 1,
-          'movimento em dia que já tem caixa depois avisa o Carlos (sem repetir)');
+           and data = priv.hoje() - 1), 0, 'movimento em dia que já tem caixa depois (aberto) não avisa');
+select is((select saldo_inicial from caixa_van where van_id = (select van1 from _v) and data = priv.hoje()),
+          (select round(greatest(saldo_caixa(id), 0), 2) from caixa_van where van_id = (select van1 from _v) and data = priv.hoje() - 1),
+          'o caixa de hoje começa com o que sobrou de ontem, já contando o gasto atrasado');
 
 -- primeiro caixa da van: começa com 0
 insert into auth.users (id, email) values ('a0000000-0000-0000-0000-000000000009', 'van03@teste.local');
