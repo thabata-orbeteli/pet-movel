@@ -8,7 +8,7 @@ import { carregarFechamento, fecharMes, reabrirMes, type DadosFechamento } from 
 import {
   FILTROS, filtrar, inicioMes, montarLinhas, numerosDoMes, rotuloMes, somarMeses, type Filtro, type LinhaFatura,
 } from '../lib/fechamento'
-import { formatarReais } from '../lib/formatos'
+import { formatarReais, normalizar } from '../lib/formatos'
 import { hojeSP } from '../lib/van'
 
 const COR: Record<string, string> = {
@@ -75,6 +75,9 @@ export default function Fechamento() {
   const linhas = useMemo(() => dados ? montarLinhas(dados.faturas, dados.atendimentos, dados.emAberto) : [], [dados])
   const n = useMemo(() => numerosDoMes(linhas), [linhas])
   const mostradas = filtrar(linhas, filtro)
+  const [busca, setBusca] = useState('')
+  const visiveis = mostradas.filter((l) => normalizar(`${l.cliente} ${l.quemPaga}`).includes(normalizar(busca)))
+  const totalVisivel = visiveis.reduce((t, l) => t + Math.max(l.saldo, 0), 0)
   const r = dados?.resumo
   const mesAnterior = rotuloMes(somarMeses(mes, -1)).split(' ')[0]
   const terminou = somarMeses(mes, 1) <= hojeSP()
@@ -206,33 +209,31 @@ export default function Fechamento() {
             ))}
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full text-left bg-white rounded-xl">
-              <thead>
-                <tr className="text-sm text-suave">
-                  <th className="p-2">Cliente</th><th className="p-2">Quem paga</th><th className="p-2">Atend.</th>
-                  <th className="p-2">Total</th><th className="p-2">Em aberto</th><th className="p-2">Situação</th>
-                </tr>
-              </thead>
-              <tbody>
-                {mostradas.map((l: LinhaFatura) => (
-                  <tr key={l.id} className="border-t border-borda">
-                    <td className="p-2"><Link className="underline" to={`/admin/faturas/${l.id}`}>{l.cliente}</Link></td>
-                    <td className="p-2">{l.quemPaga}</td>
-                    <td className="p-2">{l.atendimentos}</td>
-                    <td className="p-2 whitespace-nowrap">{formatarReais(l.total)}</td>
-                    <td className="p-2 whitespace-nowrap">{formatarReais(l.saldo)}</td>
-                    <td className="p-2">
-                      <span className={`px-2 py-1 rounded-full text-sm font-semibold ${COR[l.rotulo] ?? ''}`}>{l.rotulo}</span>
-                      {l.reenviar && <span className="ml-1 px-2 py-1 rounded-full text-sm font-semibold bg-aviso">reenviar</span>}
-                      {l.semPreco > 0 && <span className="ml-1 text-sm text-erro">sem preço</span>}
-                    </td>
-                  </tr>
-                ))}
-                {mostradas.length === 0 && <tr><td className="p-2 text-suave" colSpan={6}>Nenhuma fatura.</td></tr>}
-              </tbody>
-            </table>
+          {/* Thábata 16/12: a tabela comprida virou cartões, com busca e o total do que está na tela */}
+          <div className="flex flex-wrap items-center gap-3">
+            <input className="campo flex-1 min-w-48" placeholder="Buscar cliente ou quem paga" value={busca}
+              onChange={(e) => setBusca(e.target.value)} aria-label="Buscar fatura" />
+            <p className="text-sm text-suave" aria-live="polite">
+              {visiveis.length} {visiveis.length === 1 ? 'fatura' : 'faturas'} · em aberto <strong className="text-escuro">{formatarReais(totalVisivel)}</strong>
+            </p>
           </div>
+          <ul aria-label="Faturas" className="list-none m-0 p-0 grid gap-2 sm:grid-cols-2">
+            {visiveis.map((l: LinhaFatura) => (
+              <li key={l.id} className={`rounded-xl border bg-white p-3 flex flex-col gap-1 ${l.saldo > 0 ? 'border-l-4 border-l-erro border-borda' : 'border-borda'}`}>
+                <div className="flex items-start justify-between gap-2">
+                  <Link className="font-semibold text-escuro" to={`/admin/faturas/${l.id}`}>{l.cliente}</Link>
+                  <span className={`font-titulo text-xl font-bold whitespace-nowrap ${l.saldo > 0 ? 'text-erro' : 'text-verde'}`}>{formatarReais(l.saldo)}</span>
+                </div>
+                <p className="text-sm text-suave">{l.quemPaga} · {l.atendimentos} atend. · total {formatarReais(l.total)}</p>
+                <p className="flex flex-wrap gap-1">
+                  <span className={`px-2 py-0.5 rounded-full text-sm font-semibold ${COR[l.rotulo] ?? ''}`}>{l.rotulo}</span>
+                  {l.reenviar && <span className="px-2 py-0.5 rounded-full text-sm font-semibold bg-aviso">reenviar</span>}
+                  {l.semPreco > 0 && <span className="text-sm text-erro">sem preço</span>}
+                </p>
+              </li>
+            ))}
+            {visiveis.length === 0 && <li className="p-2 text-suave">Nenhuma fatura.</li>}
+          </ul>
         </>
       )}
     </main>

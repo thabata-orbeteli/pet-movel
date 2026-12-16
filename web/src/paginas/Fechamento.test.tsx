@@ -40,12 +40,12 @@ describe('Fechamento e cobrança', () => {
     expect(await screen.findByRole('heading', { name: 'Fechamento de novembro de 2026' })).toBeInTheDocument()
     expect(d.carregarFechamento).toHaveBeenCalledWith('2026-11-01', '2026-12-01')
     expect(within(screen.getByRole('group', { name: 'A cobrar no mês' })).getByText('R$ 200,00')).toBeInTheDocument()
-    const linhas = screen.getAllByRole('row').slice(1).map((r) => r.textContent)
+    const linhas = within(screen.getByRole('list', { name: 'Faturas' })).getAllByRole('listitem').map((r) => r.textContent)
     expect(linhas[0]).toMatch(/Paula.*Pagador Paula.*enviada.*reenviar/)
-    expect(linhas[1]).toMatch(/Priscila.*Pagador Priscila.*4.*R\$ 100,00.*pronta/)
+    expect(linhas[1]).toMatch(/Priscila.*Pagador Priscila.*4 atend.*R\$ 100,00.*pronta/)
     expect(linhas[2]).toMatch(/Renata.*2.*paga/)
     await userEvent.click(screen.getByRole('button', { name: 'Pagas · 1' }))
-    expect(screen.getAllByRole('row')).toHaveLength(2)
+    expect(within(screen.getByRole('list', { name: 'Faturas' })).getAllByRole('listitem')).toHaveLength(1)
   })
 
   it('pendência impede fechar e mostra por quê, com link para o dia', async () => {

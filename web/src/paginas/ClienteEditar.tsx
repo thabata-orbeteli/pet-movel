@@ -1,5 +1,5 @@
 import CampoCidade from '../componentes/CampoCidade'
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import Botao from '../componentes/Botao'
 import CampoCep from '../componentes/CampoCep'
@@ -144,6 +144,19 @@ function Escolha<T extends string>({ rotulo, opcoes, valor, onChange }: {
         ))}
       </div>
     </fieldset>
+  )
+}
+
+/** Parte da ficha que abre e fecha com um toque (Thábata 16/12: a ficha estava comprida demais). */
+function Recolher({ titulo, aberto = false, children }: { titulo: string; aberto?: boolean; children: ReactNode }) {
+  return (
+    <details open={aberto || undefined} className="mt-4 group">
+      <summary className="min-h-11 flex items-center justify-between gap-2 cursor-pointer rounded-2xl border border-borda bg-white px-4 py-2 font-titulo text-xl font-bold">
+        {titulo}
+        <span aria-hidden="true" className="text-suave group-open:rotate-180 transition-transform">▾</span>
+      </summary>
+      {children}
+    </details>
   )
 }
 
@@ -341,6 +354,8 @@ export default function ClienteEditar() {
       </div>
       {id && <EmAbertoNoTopo clienteId={id} />}
 
+      {/* Thábata 16/12: ficha comprida demais; cliente já salvo abre com o cadastro recolhido */}
+      <Recolher titulo="Dados do cliente, endereço e contatos" aberto={!id || erros.length > 0}>
       <form onSubmit={enviar} className="flex flex-col gap-4">
         <section className="bg-white rounded-2xl border border-borda p-4 flex flex-col gap-3">
           <h2 className="text-xl font-bold">Cliente</h2>
@@ -583,19 +598,20 @@ export default function ClienteEditar() {
           <Botao type="submit" disabled={salvando}>{salvando ? 'Salvando…' : 'Salvar cliente'}</Botao>
         </div>
       </form>
+      </Recolher>
 
       {id ? <SecaoPets clienteId={id} abrirPet={busca.get('pet')}
         onPetSalvo={voltarAgenda && busca.get('pet') ? () => navegar(voltarAgenda) : undefined} /> : (
         <p className="mt-4 text-suave">Salve o cliente para cadastrar os pets.</p>
       )}
-      {id && <PrecosCliente clienteId={id} />}
-      {id && <EnderecosCliente clienteId={id} />}
+      {id && <Recolher titulo="Preço especial"><PrecosCliente clienteId={id} /></Recolher>}
+      {id && <Recolher titulo="Outros endereços"><EnderecosCliente clienteId={id} /></Recolher>}
       {id && <AgendaFixa clienteId={id} destacar={busca.get('secao') === 'agenda-fixa'} />}
-      {id && <ViagensCliente clienteId={id} />}
-      {id && <AtendimentosCliente clienteId={id} />}
-      {id && <SaldoAnterior clienteId={id} />}
-      {id && <HistoricoCliente clienteId={id} />}
-      {id && <JuntarRepetido clienteId={id} nome={cliente.nome} />}
+      {id && <Recolher titulo="Viagens"><ViagensCliente clienteId={id} /></Recolher>}
+      {id && <Recolher titulo="Atendimentos"><AtendimentosCliente clienteId={id} /></Recolher>}
+      {id && <Recolher titulo="Saldo de antes do sistema"><SaldoAnterior clienteId={id} /></Recolher>}
+      {id && <Recolher titulo="Histórico de alterações"><HistoricoCliente clienteId={id} /></Recolher>}
+      {id && <Recolher titulo="Cadastro repetido?"><JuntarRepetido clienteId={id} nome={cliente.nome} /></Recolher>}
     </main>
   )
 }
