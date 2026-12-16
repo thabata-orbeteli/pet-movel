@@ -147,7 +147,7 @@ function PagarVarias({ contas, aoPagar, aoVoltar }: { contas: Conta[]; aoPagar: 
   )
 }
 
-export default function ContasPagar() {
+export default function ContasPagar({ embutida = false }: { embutida?: boolean }) {
   const hoje = hojeSP()
   const { dados, erro, recarregar } = useCarregar(carregar)
   const [pagando, setPagando] = useState<string | null>(null)
@@ -191,9 +191,9 @@ export default function ContasPagar() {
   }
 
   return (
-    <main className="p-4 flex flex-col gap-4 max-w-4xl">
+    <div className={`flex flex-col gap-4 max-w-4xl ${embutida ? '' : 'p-4'}`}>
       <h1 className="font-titulo font-bold text-3xl uppercase">Contas a pagar</h1>
-      <p className="text-sm text-suave">Para lançar uma conta, use <Link className="underline" to="/admin/despesas">Despesas</Link> com
+      <p className="text-sm text-suave">Para lançar uma conta, use a aba <Link className="underline" to="/admin/despesas">Do mês</Link> (+ Despesa) com
         vencimento. Fornecedores e contas fixas ficam em <Link className="underline" to="/admin/cadastros">Cadastros</Link>.</p>
       <Link className="botao-secundario self-start underline font-semibold" to="/admin/fatura-cartao">Importar fatura do cartão</Link>
       <Link className="botao-secundario self-start underline font-semibold" to="/admin/extrato-banco">Extrato do banco (contador)</Link>
@@ -216,6 +216,6 @@ export default function ContasPagar() {
           {lista('Próximas', grupos.proximas)}
         </>
       )}
-    </main>
+    </div>
   )
 }

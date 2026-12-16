@@ -65,7 +65,7 @@ export const MENU_ADMIN: (ItemMenu | GrupoMenu)[] = [
   ['/admin/clientes', 'Clientes'],
   ['/admin/relatorios', 'Relatórios'],
   ['/admin/relatorios?aba=previsao', 'Previsão'],
-  { rotulo: 'Financeiro', itens: [['/admin/fechamento', 'Fechamento e cobrança'], ['/admin/despesas', 'Despesas'], ['/admin/contas-a-pagar', 'Contas a pagar']] },
+  { rotulo: 'Financeiro', itens: [['/admin/fechamento', 'Fechamento e cobrança'], ['/admin/despesas', 'Despesas e contas a pagar']] },
   { rotulo: 'Equipe', itens: [['/admin/prestadores', 'Prestadores'], ['/admin/prestadores/pagamento', 'Pagamento semanal'], ['/admin/pedidos', 'Pedidos da equipe']] },
   { rotulo: 'Configurações', itens: [['/admin/precos', 'Preços'], ['/admin/condominios', 'Condomínios'], ['/admin/cadastros', 'Cadastros'], ['/admin/acessos', 'Acessos']] },
   ['/admin/email', 'E-mail'],

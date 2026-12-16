@@ -2,6 +2,7 @@ import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
 import { separarGrupo, SEPARADOR } from '../lib/categorias'
 import { criarCategoriaGasto } from '../dados/cadastros'
 import { Link, useSearchParams } from 'react-router'
+import ContasPagar from './ContasPagar'
 import Botao from '../componentes/Botao'
 import BotaoPlanilha from '../componentes/BotaoPlanilha'
 import CampoDinheiro from '../componentes/CampoDinheiro'
@@ -230,7 +231,7 @@ function Apagar({ l, aoApagar, aoVoltar }: { l: Lancamento; aoApagar: () => void
   )
 }
 
-export default function Despesas() {
+function DespesasDoMes() {
   const [params, setParams] = useSearchParams()
   const mesAtual = inicioMes(hojeSP())
   const pedido = params.get('mes') ?? ''
@@ -266,7 +267,7 @@ export default function Despesas() {
   }, [d])
 
   return (
-    <main className="p-4 flex flex-col gap-4 max-w-6xl">
+    <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-end gap-4 justify-between">
         <div>
           <p className="text-sm text-suave">Mês de referência</p>
@@ -380,6 +381,37 @@ export default function Despesas() {
           )}
         </>
       )}
+    </div>
+  )
+}
+
+/**
+ * Item 14 (Thábata 16/12): Despesas e Contas a pagar numa tela só, em duas abas, sem juntar as listas.
+ * "Do mês" = lançamentos e totais do mês; "A pagar" = contas por vencimento, com o pagar várias de uma vez.
+ * A aba fica no endereço (?aba=a-pagar), e /admin/contas-a-pagar leva direto para ela.
+ */
+export default function Despesas() {
+  const [params, setParams] = useSearchParams()
+  const aPagar = params.get('aba') === 'a-pagar'
+  function trocar(paraAPagar: boolean) {
+    const p: Record<string, string> = {}
+    const mes = params.get('mes')
+    if (mes) p.mes = mes
+    if (paraAPagar) p.aba = 'a-pagar'
+    setParams(p)
+  }
+  return (
+    <main className="p-4 flex flex-col gap-4 max-w-6xl">
+      <div role="tablist" aria-label="Abas das despesas" className="flex gap-2">
+        {([['Do mês', false], ['A pagar', true]] as const).map(([rotulo, ehAPagar]) => (
+          <button key={rotulo} type="button" role="tab" aria-selected={aPagar === ehAPagar}
+            className={`min-h-11 px-4 rounded-xl border-2 font-semibold ${aPagar === ehAPagar ? 'border-escuro bg-amarelo' : 'border-borda bg-white'}`}
+            onClick={() => trocar(ehAPagar)}>
+            {rotulo}
+          </button>
+        ))}
+      </div>
+      {aPagar ? <ContasPagar embutida /> : <DespesasDoMes />}
     </main>
   )
 }

@@ -114,7 +114,7 @@ export default function ExtratoBanco() {
       <h1 className="font-titulo font-bold text-3xl uppercase">Extrato do banco</h1>
       <p className="text-sm text-suave">Suba o extrato da Caixa (.xlsx). Cada linha fica no mês da Data Movimento (o Pix do dia
         31 que a Caixa lança no mês seguinte volta para o mês certo quando você sobe o próximo extrato) e a mesma linha não entra
-        duas vezes. O que já foi lançado em <Link className="underline" to="/admin/contas-a-pagar">Contas a pagar</Link>,
+        duas vezes. O que já foi lançado em <Link className="underline" to="/admin/despesas?aba=a-pagar">Despesas › A pagar</Link>,
         no pagamento dos prestadores e na fatura do cartão é ligado sozinho e traz a NF.</p>
       {aviso && <p role="alert" className="text-red-700 font-semibold">{aviso}</p>}
 

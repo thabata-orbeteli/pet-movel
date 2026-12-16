@@ -127,7 +127,7 @@ function Contas({ d, hoje }: { d: Dados; hoje: string }) {
         {pv && <Numero rotulo={`Contas de ${rotuloMes(pv.mes).split(' ')[0]}`} valor={formatarReais(pv.contas_total)} detalhe="já conhecidas" />}
         {pv && <Numero rotulo={`Faturamento previsto de ${rotuloMes(pv.mes).split(' ')[0]}`} valor={formatarReais(pv.faturamento.total)} detalhe="pela agenda" />}
       </dl>
-      <Link className="underline text-sm" to="/admin/contas-a-pagar">Abrir Contas a pagar</Link>
+      <Link className="underline text-sm" to="/admin/despesas?aba=a-pagar">Abrir contas a pagar</Link>
     </Cartao>
   )
 }

@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -7,6 +7,7 @@ import * as cartao from '../dados/faturaCartao'
 import ContasPagar from './ContasPagar'
 
 vi.mock('../dados/contasPagar')
+vi.mock('../dados/despesas')
 vi.mock('../dados/faturaCartao')
 vi.mock('../dados/cadastros', () => ({
   listarCategoriasGasto: () => Promise.resolve([{ id: 'c1', nome: 'Contador', ordem: 1, ativa: true, uso: 'mes', codigo: null }]),
@@ -110,5 +111,20 @@ describe('Contas a pagar (U23)', () => {
     await u.click(screen.getByRole('button', { name: 'Confirmar pagamento' }))
     expect(m.marcarContaPaga).toHaveBeenCalledWith('Luz', '2026-12-09', 'pix', null, null)
     expect(mc.pagarFaturaCartao).toHaveBeenCalledWith('fc1', '2026-12-09', 'pix')
+  })
+})
+
+describe('Despesas e contas a pagar numa tela só (item 14)', () => {
+  it('a aba "A pagar" mostra as contas; "Do mês" volta para os lançamentos', async () => {
+    const { default: Despesas } = await import('./Despesas')
+    const desp = await import('../dados/despesas')
+    vi.mocked(desp.carregarDespesas).mockResolvedValue({ vans: [], categorias: [], fechado: false, lancamentos: [], fornecedores: [], gastosCaixa: [] })
+    render(<MemoryRouter initialEntries={['/admin/despesas?aba=a-pagar']}><Despesas /></MemoryRouter>)
+    expect(screen.getByRole('tab', { name: 'A pagar' })).toHaveAttribute('aria-selected', 'true')
+    expect(await screen.findByText('A pagar neste mês: R$ 200,00')).toBeInTheDocument()
+    expect(desp.carregarDespesas).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('tab', { name: 'Do mês' }))
+    expect(await screen.findByText('Nenhum lançamento neste mês.')).toBeInTheDocument()
+    expect(screen.queryByText(/A pagar neste mês/)).not.toBeInTheDocument()
   })
 })
