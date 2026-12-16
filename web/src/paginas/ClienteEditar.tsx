@@ -16,6 +16,7 @@ import HistoricoCliente from '../componentes/HistoricoCliente'
 import PetForm from '../componentes/PetForm'
 import PrecosCliente from '../componentes/PrecosCliente'
 import ListaBusca from '../componentes/ListaBusca'
+import ApagarPetTemporario from '../componentes/ApagarPetTemporario'
 import {
   buscarCliente, buscarNfCliente, clientesParecidos, emAbertoCliente, anteciparFatura, juntarClientes, listarBairrosAtendidos, listarCondominios,
   listarEnderecosClientes, salvarCliente, salvarNfCliente, type Cliente, type ClienteParecido,
@@ -244,6 +245,7 @@ function JuntarRepetido({ clienteId, nome }: { clienteId: string; nome: string }
           </div>
         </>
       )}
+      <ApagarPetTemporario clienteId={clienteId} />
     </section>
   )
 }
