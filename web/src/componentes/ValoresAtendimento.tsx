@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { listarPetsCliente, listarServicosAtivos } from '../dados/planejamento'
+import { salvarPrecoProprio } from '../dados/precos'
 import { ajustarValor, corrigirServicos } from '../dados/valores'
 import { formatarReais } from '../lib/formatos'
 import { resumirValores, type ValorItem } from '../lib/valores'
@@ -31,9 +32,16 @@ export function EtiquetasValor({ valores }: { valores: ValorItem[] | undefined }
 }
 
 /** Ajustar o valor de um serviço já gravado ou preencher o "sem preço" (motivo obrigatório). */
-function Ajuste({ item, onFeito, onVoltar }: { item: ValorItem; onFeito: () => void; onVoltar: () => void }) {
+function Ajuste({ item, proximas, onFeito, onVoltar }: {
+  item: ValorItem
+  /** cliente, pet e serviço do item: "Usar este valor nas próximas vezes" grava o preço próprio (16/12) */
+  proximas?: { cliente: string; pet: string; servico: string }
+  onFeito: () => void
+  onVoltar: () => void
+}) {
   const semPreco = item.valor == null
   const [valor, setValor] = useState<number | null>(item.valor)
+  const [guardar, setGuardar] = useState(true)
   const [motivo, setMotivo] = useState(semPreco ? 'Sem preço cadastrado' : '')
   const [erro, setErro] = useState<string | null>(null)
   const [salvando, setSalvando] = useState(false)
@@ -43,6 +51,7 @@ function Ajuste({ item, onFeito, onVoltar }: { item: ValorItem; onFeito: () => v
     setSalvando(true)
     try {
       await ajustarValor(item.atendimento_item_id, valor, motivo.trim())
+      if (proximas && guardar) await salvarPrecoProprio(proximas.cliente, proximas.pet, proximas.servico, valor)
       onFeito()
     } catch (e) {
       setErro((e as Error).message)
@@ -57,6 +66,12 @@ function Ajuste({ item, onFeito, onVoltar }: { item: ValorItem; onFeito: () => v
         <input className="campo" value={motivo} onChange={(e) => setMotivo(e.target.value)} />
       </label>
       {!motivo.trim() && <p className="text-xs text-suave">Diga o motivo para salvar.</p>}
+      {proximas && (
+        <label className="min-h-11 flex items-center gap-2 text-sm">
+          <input type="checkbox" className="size-5" checked={guardar} onChange={(e) => setGuardar(e.target.checked)} />
+          Usar este valor nas próximas vezes
+        </label>
+      )}
       {erro && <p role="alert" className="text-sm text-erro">{erro}</p>}
       <div className="flex gap-1">
         <Botao disabled={!pode} onClick={() => void salvar()}>Salvar valor</Botao>
@@ -181,6 +196,10 @@ export default function ValoresAtendimento({ a, valores, onMudou }: {
     const i = a.itens.find((x) => x.id === id)
     return i ? `${i.pet.nome} · ${i.servico.nome}` : 'Serviço'
   }
+  const proximasDe = (id: string) => {
+    const i = a.itens.find((x) => x.id === id)
+    return i ? { cliente: a.cliente.id, pet: i.pet.id, servico: i.servico.id } : undefined
+  }
 
   return (
     <div className="flex flex-col gap-1" aria-label="Valores">
@@ -208,7 +227,7 @@ export default function ValoresAtendimento({ a, valores, onMudou }: {
                 </span>
               )}
               {ajustando === v.atendimento_item_id && (
-                <Ajuste item={v} onVoltar={() => setAjustando(null)} onFeito={() => { setAjustando(null); onMudou() }} />
+                <Ajuste item={v} proximas={proximasDe(v.atendimento_item_id)} onVoltar={() => setAjustando(null)} onFeito={() => { setAjustando(null); onMudou() }} />
               )}
             </li>
           ))}

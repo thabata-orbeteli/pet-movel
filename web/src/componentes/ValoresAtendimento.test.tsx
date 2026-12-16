@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as dadosPlan from '../dados/planejamento'
+import * as dadosPrecos from '../dados/precos'
 import * as dados from '../dados/valores'
 import type { ItemDia } from '../lib/planejamento'
 import type { ValorItem } from '../lib/valores'
@@ -9,6 +10,8 @@ import ValoresAtendimento, { EtiquetasValor, type AtendimentoValores } from './V
 
 vi.mock('../dados/valores')
 vi.mock('../dados/planejamento')
+vi.mock('../dados/precos')
+const pr = vi.mocked(dadosPrecos)
 const d = vi.mocked(dados)
 const p = vi.mocked(dadosPlan)
 
@@ -54,7 +57,19 @@ describe('ValoresAtendimento', () => {
     await u.type(screen.getByLabelText('Motivo do ajuste'), 'desconto de fim de ano')
     await u.click(salvar)
     expect(d.ajustarValor).toHaveBeenCalledWith('i1', 45, 'desconto de fim de ano')
+    expect(pr.salvarPrecoProprio).toHaveBeenCalledWith('c', 'p-Thor', 's-Banho', 45)
     expect(onMudou).toHaveBeenCalled()
+  })
+
+  it('ajuste só deste dia: desmarcar "Usar este valor nas próximas vezes" não grava o preço (16/12)', async () => {
+    const u = userEvent.setup()
+    render(<ValoresAtendimento a={at()} valores={[valor('i1', 50)]} onMudou={() => {}} />)
+    await u.click(screen.getByRole('button', { name: 'Ajustar valor' }))
+    await u.type(screen.getByLabelText('Motivo do ajuste'), 'cortesia')
+    await u.click(screen.getByRole('checkbox', { name: 'Usar este valor nas próximas vezes' }))
+    await u.click(screen.getByRole('button', { name: 'Salvar valor' }))
+    expect(d.ajustarValor).toHaveBeenCalled()
+    expect(pr.salvarPrecoProprio).not.toHaveBeenCalled()
   })
 
   it('valor ajustado aparece com a etiqueta "ajustado", o motivo e o valor de antes', () => {
