@@ -58,8 +58,23 @@ describe('Fechamento e cobrança', () => {
       .toHaveTextContent('2 atendimentos ainda não foram finalizados; 1 serviço está sem preço')
     expect(screen.getByRole('button', { name: 'Fechar o mês' })).toBeDisabled()
     expect(screen.getByRole('link', { name: /28\/11 · Van 2 · Sérgio/ })).toHaveAttribute('href', '/admin?dia=2026-11-28')
-    expect(screen.getByText(/previsto R\$ 50,00 \(1 serviço sem preço\)/)).toBeInTheDocument()
-    expect(screen.getByText('Previsto das pendências: R$ 80,00')).toBeInTheDocument()
+    // Thábata 16/12: só o que já aconteceu, por dia, sem previsão; a lista fica recolhida
+    expect(screen.getByRole('link', { name: '28/11: 1' })).toHaveAttribute('href', '/admin?dia=2026-11-28')
+    expect(screen.queryByText(/previsto/i)).not.toBeInTheDocument()
+  })
+
+  it('pendência de hoje em diante (ainda vai acontecer) não aparece no aviso', async () => {
+    const hoje = new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' })
+    d.carregarFechamento.mockResolvedValue(base({}, {
+      pendentes: [{ id: 'a1', data: '2026-11-28', situacao: 'agendado', cliente: 'Sérgio', van: 'Van 2' },
+        { id: 'a3', data: '2999-01-01', situacao: 'agendado', cliente: 'Futuro', van: 'Van 1' },
+        { id: 'a4', data: hoje, situacao: 'agendado', cliente: 'Hoje', van: 'Van 1' }],
+    }))
+    abrir()
+    expect(await screen.findByRole('region', { name: 'Antes de enviar' }))
+      .toHaveTextContent('1 atendimento de dia que já passou ainda não foi finalizado')
+    expect(screen.queryByRole('link', { name: /Futuro/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /Hoje/ })).not.toBeInTheDocument()
   })
 
   it('sem pendência fecha e recarrega', async () => {

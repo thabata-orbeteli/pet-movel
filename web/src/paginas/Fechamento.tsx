@@ -81,6 +81,13 @@ export default function Fechamento() {
   const r = dados?.resumo
   const mesAnterior = rotuloMes(somarMeses(mes, -1)).split(' ')[0]
   const terminou = somarMeses(mes, 1) <= hojeSP()
+  // pendências que já aconteceram: dias que passaram (os de hoje em diante ainda vão acontecer)
+  const passados = useMemo(() => (r?.pendentes ?? []).filter((p) => p.data < hojeSP() || p.situacao !== 'agendado'), [r])
+  const passadosPorDia = useMemo(() => {
+    const m = new Map<string, number>()
+    for (const p of passados) m.set(p.data, (m.get(p.data) ?? 0) + 1)
+    return [...m.entries()].sort(([a], [b]) => a.localeCompare(b))
+  }, [passados])
   const motivosNaoFecha: string[] = []
   if (r && r.pendentes.length > 0) {
     motivosNaoFecha.push(r.pendentes.length === 1 ? '1 atendimento ainda não foi finalizado' : `${r.pendentes.length} atendimentos ainda não foram finalizados`)
@@ -141,30 +148,38 @@ export default function Fechamento() {
               detalhe={`${n.clientesAnterior} ${n.clientesAnterior === 1 ? 'cliente' : 'clientes'}`} />
           </div>
 
-          {(r.pendentes.length > 0 || r.sem_preco > 0) && (
+          {(passados.length > 0 || r.sem_preco > 0) && (
             <section aria-label="Antes de enviar" className="rounded-xl bg-aviso p-3 flex flex-col gap-2">
               <p className="font-bold">
                 Antes de enviar:
-                {r.pendentes.length > 0 && ` ${r.pendentes.length === 1 ? '1 atendimento ainda não foi finalizado' : `${r.pendentes.length} atendimentos ainda não foram finalizados`}. A fatura desses clientes fica bloqueada até você conferir.`}
+                {passados.length > 0 && ` ${passados.length === 1 ? '1 atendimento de dia que já passou ainda não foi finalizado' : `${passados.length} atendimentos de dias que já passaram ainda não foram finalizados`}.`}
                 {r.sem_preco > 0 && ` ${r.sem_preco === 1 ? '1 serviço finalizado está' : `${r.sem_preco} serviços finalizados estão`} sem preço.`}
               </p>
-              {r.pendentes.length > 0 && (
-                <ul className="flex flex-col gap-1">
-                  {r.pendentes.map((p) => (
-                    <li key={p.id}>
-                      <Link className="underline min-h-11 inline-flex items-center" to={`/admin?dia=${p.data}`}>
-                        {dataCurta(p.data)} · {p.van} · {p.cliente} ({p.situacao === 'agendado' ? 'agendado' : 'em andamento'})
+              {/* Thábata 16/12: só o que já aconteceu (sem previsão), por dia; a lista fica recolhida */}
+              {passadosPorDia.length > 0 && (
+                <ul className="flex flex-wrap gap-2">
+                  {passadosPorDia.map(([dia, qtd]) => (
+                    <li key={dia}>
+                      <Link className="underline min-h-11 inline-flex items-center" to={`/admin?dia=${dia}`}>
+                        {dataCurta(dia)}: {qtd}
                       </Link>
-                      {p.previsto !== undefined && (
-                        <span className="text-sm"> · previsto {formatarReais(p.previsto)}
-                          {p.previsto_sem_preco ? ` (${p.previsto_sem_preco === 1 ? '1 serviço sem preço' : `${p.previsto_sem_preco} serviços sem preço`})` : ''}</span>
-                      )}
                     </li>
                   ))}
-                  {r.previsto_pendentes !== undefined && r.pendentes.length > 1 && (
-                    <li className="font-semibold">Previsto das pendências: {formatarReais(r.previsto_pendentes)}</li>
-                  )}
                 </ul>
+              )}
+              {passados.length > 0 && (
+                <details>
+                  <summary className="min-h-11 flex items-center cursor-pointer font-semibold">Ver lista</summary>
+                  <ul className="flex flex-col gap-1">
+                    {passados.map((p) => (
+                      <li key={p.id}>
+                        <Link className="underline min-h-11 inline-flex items-center" to={`/admin?dia=${p.data}`}>
+                          {dataCurta(p.data)} · {p.van} · {p.cliente} ({p.situacao === 'agendado' ? 'agendado' : 'em andamento'})
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </details>
               )}
             </section>
           )}
