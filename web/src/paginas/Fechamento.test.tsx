@@ -29,12 +29,19 @@ const base = (extra: Partial<dados.DadosFechamento> = {}, resumo: Partial<dados.
   emAberto: {},
   ...extra,
 })
-const abrir = () => render(<MemoryRouter initialEntries={['/admin/fechamento']}><Fechamento /></MemoryRouter>)
+const abrir = (url = '/admin/fechamento?mes=2026-11') => render(<MemoryRouter initialEntries={[url]}><Fechamento /></MemoryRouter>)
 
 beforeEach(() => vi.resetAllMocks())
 
 describe('Fechamento e cobrança', () => {
-  it('abre no mês anterior com números, tabela e situações com rótulo', async () => {
+  it('sem mês na URL, abre no mês atual (Thábata 16/12)', async () => {
+    d.carregarFechamento.mockResolvedValue(base({}, { mes: '2026-12-01' }))
+    abrir('/admin/fechamento')
+    expect(await screen.findByRole('heading', { name: 'Fechamento de dezembro de 2026' })).toBeInTheDocument()
+    expect(d.carregarFechamento).toHaveBeenCalledWith('2026-12-01', '2026-12-01')
+  })
+
+  it('mês escolhido: números, tabela e situações com rótulo', async () => {
     d.carregarFechamento.mockResolvedValue(base())
     abrir()
     expect(await screen.findByRole('heading', { name: 'Fechamento de novembro de 2026' })).toBeInTheDocument()

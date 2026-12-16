@@ -54,7 +54,7 @@ export default function Fechamento() {
   const [params, setParams] = useSearchParams()
   const mesAtual = inicioMes(hojeSP())
   const pedido = params.get('mes') ?? ''
-  const mes = /^\d{4}-\d{2}$/.test(pedido) ? `${pedido}-01` : somarMeses(mesAtual, -1)
+  const mes = /^\d{4}-\d{2}$/.test(pedido) ? `${pedido}-01` : mesAtual   // Thábata 16/12: abre no mês atual
   const [dados, setDados] = useState<DadosFechamento | null>(null)
   const [erro, setErro] = useState<string | null>(null)
   const [filtro, setFiltro] = useState<Filtro>('todas')
