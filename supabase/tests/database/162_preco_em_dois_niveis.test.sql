@@ -5,7 +5,7 @@ set client_min_messages = warning;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(10);
+select plan(13);
 
 insert into auth.users (id, email) values
   ('a0000000-0000-0000-0000-000000000001', 'admin@teste.local'),
@@ -60,6 +60,16 @@ select is(array[pg_temp.p('2026-12-10'), pg_temp.p('2026-12-20')], array[120, 11
 
 select throws_ok($$select guardar_preco_pet('b0000000-0000-0000-0000-000000000001', (select banho from _v), -1, '2026-12-10')$$,
   '22023', null, 'valor negativo é recusado');
+
+-- 200400: reajuste da tabela sobe os preços dos pets junto; o que o Carlos anotou para a data fica
+select criar_reajuste('Tabela 2099', '2099-01-01', 10);
+select is(pg_temp.p('2099-01-02'), 121::numeric, 'reajuste da tabela: preço do pet sobe 10% (110 → 121)');
+select guardar_preco_pet('b0000000-0000-0000-0000-000000000001', (select banho from _v), 125, '2099-02-01');
+select criar_reajuste('Tabela 2100', '2099-02-01', 50);
+select is(pg_temp.p('2099-02-02'), 125::numeric, 'valor anotado pelo Carlos na data prevalece sobre o reajuste');
+select criar_reajuste('Tabela digitada', '2099-03-01', 0);
+select is((select count(*)::int from preco_cliente_vigencia where vigencia_inicio = '2099-03-01'), 0,
+  'tabela nova com 0% não mexe nos preços dos pets');
 
 reset role;
 set local role authenticated;

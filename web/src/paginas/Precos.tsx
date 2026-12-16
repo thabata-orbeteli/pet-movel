@@ -119,7 +119,9 @@ export default function Precos() {
     if (tabelas.dados?.length && reajuste.inicio <= hoje()) return setMsgReajuste('A data de início precisa ser no futuro.')
     try {
       const id = await criarReajuste(reajuste.nome.trim() || `Reajuste ${formatarData(reajuste.inicio)}`, reajuste.inicio, pct)
-      setMsgReajuste('Tabela nova criada. Confira e ajuste os valores por serviço abaixo.')
+      setMsgReajuste(pct !== 0
+        ? `Tabela nova criada. Os preços dos pets também sobem ${String(pct).replace('.', ',')}% na mesma data; o valor que o Carlos mudar depois no atendimento vale por cima. Confira os valores por serviço abaixo.`
+        : 'Tabela nova criada. Confira e ajuste os valores por serviço abaixo.')
       setReajuste({ nome: '', inicio: '', percentual: '' })
       tabelas.recarregar()
       setTabelaId(id)
@@ -140,7 +142,7 @@ export default function Precos() {
     if (tabelas.dados?.length && novaTabela.inicio <= hoje()) return setMsgNova('A data de início precisa ser no futuro.')
     try {
       const id = await criarReajuste(novaTabela.nome.trim() || `Tabela ${formatarData(novaTabela.inicio)}`, novaTabela.inicio, 0)
-      setMsgNova(`Tabela nova criada, valendo a partir de ${formatarData(novaTabela.inicio)}. Ela começou com os valores de hoje: digite os novos valores na grade abaixo. Até essa data, vale a tabela atual. Pets com preço próprio não mudam com a tabela: para eles, use "Reajustar preços dos pets" no fim da tela.`)
+      setMsgNova(`Tabela nova criada, valendo a partir de ${formatarData(novaTabela.inicio)}. Ela começou com os valores de hoje: digite os novos valores na grade abaixo. Até essa data, vale a tabela atual. Com 0%, os preços dos pets não mudam: para eles, use "Reajustar preços dos pets" no fim da tela.`)
       setNovaTabela(null)
       tabelas.recarregar()
       setTabelaId(id)
@@ -357,7 +359,7 @@ export default function Precos() {
         <h2 className="text-xl font-bold">Reajuste</h2>
         <p className="text-sm text-suave">
           Cria uma tabela nova com data de início, copiando a tabela em vigor com o percentual (use 0% para mudar valor por
-          serviço depois). Até a data, vale a tabela atual. Os preços dos pets sobem pelo "Reajustar preços dos pets" logo abaixo.
+          serviço depois). Até a data, vale a tabela atual. Os preços dos pets sobem o mesmo percentual na mesma data; um valor já anotado para essa data, ou mudado depois no atendimento, prevalece.
         </p>
         <form onSubmit={enviarReajuste} className="grid sm:grid-cols-4 gap-3 items-end" aria-label="Criar reajuste">
           <label className="flex flex-col gap-1 font-semibold">
@@ -377,7 +379,7 @@ export default function Precos() {
         </form>
         {msgReajuste && <p role="status" className="font-semibold">{msgReajuste}</p>}
         <div>
-          <p className="font-semibold">Preços dos pets (não mudam no reajuste da tabela; use "Reajustar preços dos pets" abaixo)</p>
+          <p className="font-semibold">Preços dos pets (sobem junto no reajuste com %; o que for anotado depois vale por cima)</p>
           {proprios.dados?.length === 0 && <p className="text-sm text-suave">Nenhum pet com preço diferente da tabela.</p>}
           <ul className="text-sm">
             {(proprios.dados ?? []).map((p) => (
