@@ -71,42 +71,73 @@ function guardarPedidosZona(p: Record<string, number>) {
 }
 
 /**
- * U48: "Pode mandar descer" (botão próprio, separado do "Avisar o Carlos"): um toque avisa o Carlos, que liga
- * para o cliente. Destacado quando o cliente costuma demorar. Depois do envio, "avisado às 10:32" por 15 min.
+ * Botão "Suporte" (Thábata 16/12, item 11): um botão só no lugar de "Pode mandar descer", "Pedir zona azul" e
+ * "Avisar o Carlos". As opções vão pela fila (funcionam sem sinal); o que for urgente, a equipe liga para o Carlos.
  */
-function MandarDescer({ a, aEnviar, acoes }: { a: AtendimentoVan; aEnviar: boolean; acoes: Acoes }) {
-  if (aEnviar) return <p role="status" className="text-sm font-bold text-amarelo-escuro">Pode mandar descer: aviso a enviar</p>
+function Suporte({ a, descerAEnviar, zonaAEnviar, zonaPedidaEm, acoes }: {
+  a: AtendimentoVan; descerAEnviar: boolean; zonaAEnviar: boolean; zonaPedidaEm: number | undefined; acoes: Acoes
+}) {
+  const [aberto, setAberto] = useState(false)
+  const [outro, setOutro] = useState<string | null>(null)
+  const [enviado, setEnviado] = useState<string | null>(null)
   const em = a.mandar_descer_em
-  const recente = !!em && Date.now() - new Date(em).getTime() < MANDAR_DESCER_MS
+  const descerRecente = !!em && Date.now() - new Date(em).getTime() < MANDAR_DESCER_MS
+  const zonaRecente = zonaPedidaEm !== undefined && Date.now() - zonaPedidaEm < ZONA_AZUL_MS
+  const podeDescer = podeMandarDescer(a) && !descerRecente && !descerAEnviar
+  const podeZona = a.situacao !== 'finalizado' && !zonaRecente && !zonaAEnviar
+  const espera = esperaAtual(a)
+  const demora = espera ?? 'Cliente demorando'
+  const destacar = podeDescer && a.cliente.demora_descer
+  function avisar(motivo: string) {
+    acoes.avisar(a, motivo)
+    setEnviado(motivo)
+    setOutro(null)
+    setAberto(false)
+  }
+  const opcao = `${BOTAO} w-full justify-start border-2 border-escuro`
   return (
     <div className="flex flex-col gap-1">
-      {em && <p role="status" className="text-sm font-bold">✓ Pode mandar descer: avisado às {horaCurta(em)}</p>}
-      {!recente && (
-        <button type="button" onClick={() => acoes.mandarDescer(a)}
-          className={`${BOTAO} self-start ${a.cliente.demora_descer ? 'bg-amarelo border-2 border-escuro' : 'border-2 border-escuro'}`}>
-          Pode mandar descer
-        </button>
+      {descerAEnviar && <p role="status" className="text-sm font-bold text-amarelo-escuro">Pode mandar descer: aviso a enviar</p>}
+      {em && !descerAEnviar && <p role="status" className="text-sm font-bold">✓ Pode mandar descer: avisado às {horaCurta(em)}</p>}
+      {zonaAEnviar && <p role="status" className="text-sm font-bold text-amarelo-escuro">Zona azul: pedido a enviar</p>}
+      {!zonaAEnviar && zonaRecente && <p role="status" className="text-sm font-bold">✓ Zona azul: pedido enviado às {horaCurta(new Date(zonaPedidaEm!).toISOString())}</p>}
+      {enviado && <p role="status" className="text-sm font-bold">✓ {OResponsavel()} foi avisado: {enviado.toLocaleLowerCase('pt-BR')}</p>}
+      <button type="button" aria-expanded={aberto} onClick={() => { setAberto(!aberto); setOutro(null) }}
+        className={`${BOTAO} self-start ${destacar || espera ? 'bg-amarelo border-2 border-escuro' : 'border-2 border-escuro'}`}>
+        Suporte
+      </button>
+      {aberto && (
+        <div role="group" aria-label="Suporte" className="rounded-lg border border-borda bg-fundo p-2 flex flex-col gap-2">
+          {podeDescer && (
+            <button type="button" className={opcao} onClick={() => { acoes.mandarDescer(a); setAberto(false) }}>Pode mandar descer</button>
+          )}
+          <button type="button" className={opcao} onClick={() => avisar(demora)}>{demora}</button>
+          {a.situacao === 'finalizado' && !espera && (
+            <button type="button" className={opcao} onClick={() => avisar('Ninguém para receber o pet')}>Ninguém para receber o pet</button>
+          )}
+          {podeZona && (
+            <button type="button" className={opcao} onClick={() => { acoes.pedirZonaAzul(a); setAberto(false) }}>Pedir zona azul</button>
+          )}
+          {outro === null ? (
+            <button type="button" className={opcao} onClick={() => setOutro('')}>Outro problema</button>
+          ) : (
+            <form className="flex flex-col gap-2" onSubmit={(e) => { e.preventDefault(); if (outro.trim()) avisar(outro.trim()) }}>
+              <label className="flex flex-col gap-1 text-sm font-bold">
+                O que aconteceu?
+                <input className="campo" maxLength={200} value={outro} onChange={(e) => setOutro(e.target.value)} autoFocus />
+              </label>
+              <button type="submit" disabled={!outro.trim()} className={`${BOTAO} bg-amarelo text-escuro disabled:opacity-50`}>Enviar para {oResponsavel()}</button>
+            </form>
+          )}
+          <p className="text-xs text-suave">Se for urgente, ligue para {oResponsavel()}.</p>
+        </div>
       )}
     </div>
   )
 }
 
-/** Botão "Pedir zona azul": um toque manda aviso ao sino do Carlos (pela fila, funciona sem sinal). */
-function ZonaAzul({ a, aEnviar, pedidoEm, acoes }: { a: AtendimentoVan; aEnviar: boolean; pedidoEm: number | undefined; acoes: Acoes }) {
-  if (aEnviar) return <p role="status" className="text-sm font-bold text-amarelo-escuro">Zona azul: pedido a enviar</p>
-  if (pedidoEm !== undefined && Date.now() - pedidoEm < ZONA_AZUL_MS) {
-    return <p role="status" className="text-sm font-bold">✓ Zona azul: pedido enviado às {horaCurta(new Date(pedidoEm).toISOString())}</p>
-  }
-  return (
-    <button type="button" className={`${BOTAO} self-start border-2 border-escuro`} onClick={() => acoes.pedirZonaAzul(a)}>
-      Pedir zona azul
-    </button>
-  )
-}
-
 function Toques({ a, acoes }: { a: AtendimentoVan; acoes: Acoes }) {
   const prox = proximoToque(a)
-  const espera = esperaAtual(a)
   const horas: [string, string | null][] = [
     ['No local', a.hora_no_local], ['Iniciado', a.hora_iniciado], ['Finalizado', a.hora_finalizado], ['Entregue', a.hora_entregue],
   ]
@@ -128,11 +159,6 @@ function Toques({ a, acoes }: { a: AtendimentoVan; acoes: Acoes }) {
       {(prox === 'no_local' || prox === 'iniciado') && (
         <button type="button" className={`${BOTAO} border border-escuro`} onClick={() => acoes.abrirFinalizar(a)}>
           Pular para Finalizado
-        </button>
-      )}
-      {espera && (
-        <button type="button" className={`${BOTAO} border-2 border-erro text-erro`} onClick={() => acoes.avisar(a, espera)}>
-          Avisar {oResponsavel()} ({espera.toLocaleLowerCase('pt-BR')})
         </button>
       )}
     </div>
@@ -176,8 +202,7 @@ function Cartao({ a, parada, contatos, aEnviar, naoAceito, zonaAEnviar, zonaPedi
             <a className={`${BOTAO} border border-escuro`} href={linkGps(c)} target="_blank" rel="noopener">GPS</a>
           </div>
           {c.demora_descer && podeMandarDescer(a) && <p className="text-sm font-bold text-amarelo-escuro">Costuma demorar para descer</p>}
-          {podeMandarDescer(a) && <MandarDescer a={a} aEnviar={descerAEnviar} acoes={acoes} />}
-          {a.situacao !== 'finalizado' && <ZonaAzul a={a} aEnviar={zonaAEnviar} pedidoEm={zonaPedidaEm} acoes={acoes} />}
+          <Suporte a={a} descerAEnviar={descerAEnviar} zonaAEnviar={zonaAEnviar} zonaPedidaEm={zonaPedidaEm} acoes={acoes} />
           {(jan || c.restricao_horario) && (
             <p className="text-sm"><strong>Horário:</strong> {[jan, c.restricao_horario].filter(Boolean).join(' · ')}</p>
           )}

@@ -12,8 +12,8 @@ O app abre no celular da van, já logado. Não mostra preço, comissão nem tele
 1. A lista está na ordem do dia. O botão GPS abre o endereço no app de mapa do celular (na primeira vez, escolha o app e marque "Sempre").
 2. Um **botão grande** muda de nome a cada toque: **No local** → **Iniciado** → **Finalizado** → **Entregue**. Só o **Finalizado** é obrigatório.
 3. No condomínio com vários clientes seguidos, o **No local** vale para todos de uma vez.
-4. Cliente não trouxe o pet ou não veio buscar: **Avisar o Carlos**, com o motivo.
-5. Lugar com zona azul: toque **Pedir zona azul** no cliente; o Carlos recebe o pedido e ativa (um toque basta, mesmo sem sinal).
+4. Precisa do Carlos? Toque **Suporte** no cliente e escolha: **Pode mandar descer**, **Cliente demorando** (ou "não trouxe o pet" / "não veio buscar"), **Pedir zona azul** ou **Outro problema** (escreva o que aconteceu). Funciona sem sinal. Se for urgente, ligue para o Carlos.
+5. O botão Suporte fica amarelo quando o cliente costuma demorar ou quando vocês estão esperando.
 6. **Finalizado**: confirme os serviços feitos, acrescente o que foi feito a mais, marque **G** se o cão era muito grande e deixe um recado se precisar. Algo errado com o pet ou o cliente? Toque **Problema** no recado.
 7. Cliente que paga na hora: a tela mostra o total a cobrar. Registre em **Caixa → Recebi**.
 
