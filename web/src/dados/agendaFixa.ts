@@ -76,6 +76,13 @@ export async function registrarViagem(clienteId: string, ida: string, volta: str
   }))
 }
 
+/** Datas dos agendados que a viagem vai cancelar (ida até a véspera da volta), para mostrar antes de anotar. */
+export async function agendadosNaViagem(clienteId: string, ida: string, volta: string): Promise<string[]> {
+  const linhas = ok<{ data: string }[]>(await banco().from('atendimento').select('data')
+    .eq('cliente_id', clienteId).eq('situacao', 'agendado').gte('data', ida).lt('data', volta).order('data'))
+  return linhas.map((l) => l.data)
+}
+
 /** Apaga a viagem e devolve os dias à agenda. Devolve quantos dias voltaram. */
 export async function removerViagem(id: string): Promise<number> {
   return ok<number>(await banco().rpc('remover_viagem', { p_viagem: id }))

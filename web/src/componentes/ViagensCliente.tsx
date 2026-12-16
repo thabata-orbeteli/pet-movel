@@ -1,9 +1,9 @@
 // U62: viagem do cliente fixo. O Carlos anota ida e volta; os agendados da ida até a véspera da volta são cancelados
 // (a vaga fica livre) e a agenda fixa não cria dias nesse período. Remover devolve os dias.
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import Botao from './Botao'
 import { useCarregar } from './Carregavel'
-import { listarViagens, registrarViagem, removerViagem } from '../dados/agendaFixa'
+import { agendadosNaViagem, listarViagens, registrarViagem, removerViagem } from '../dados/agendaFixa'
 import { formatarData } from '../lib/precos'
 import { hojeISO } from '../lib/prestadores'
 import { textoCancelados, validarViagem, viagensAtuais } from '../lib/viagem'
@@ -21,6 +21,16 @@ export default function ViagensCliente({ clienteId }: { clienteId: string }) {
   const [salvando, setSalvando] = useState(false)
 
   const lista = viagensAtuais(viagens.dados ?? [], hoje)
+
+  // QA 16/12: antes de anotar, mostra quais agendados a viagem vai cancelar
+  const [vaiCancelar, setVaiCancelar] = useState<string[] | null>(null)
+  useEffect(() => {
+    setVaiCancelar(null)
+    if (!aberto || !ida || !volta || volta <= ida) return
+    let vivo = true
+    agendadosNaViagem(clienteId, ida, volta).then((d) => vivo && setVaiCancelar(d), () => {})
+    return () => { vivo = false }
+  }, [aberto, clienteId, ida, volta])
 
   async function anotar(e: FormEvent) {
     e.preventDefault()
@@ -108,6 +118,12 @@ export default function ViagensCliente({ clienteId }: { clienteId: string }) {
             Observação (opcional)
             <input className="campo" maxLength={200} value={obs} onChange={(e) => setObs(e.target.value)} />
           </label>
+          {vaiCancelar && (
+            <p role="note" className={vaiCancelar.length ? 'rounded-xl bg-aviso p-2 font-semibold' : 'text-sm text-suave'}>
+              {vaiCancelar.length === 0 ? 'Nenhum atendimento agendado nesse período.'
+                : `Vai cancelar ${vaiCancelar.length === 1 ? '1 atendimento' : `${vaiCancelar.length} atendimentos`}: ${vaiCancelar.map((d) => formatarData(d).slice(0, 5)).join(', ')}.`}
+            </p>
+          )}
           <div className="flex gap-2 justify-end">
             <Botao variante="secundario" onClick={() => { setAberto(false); setErro(null) }}>Voltar</Botao>
             <Botao type="submit" disabled={salvando}>{salvando ? 'Salvando…' : 'Anotar viagem'}</Botao>

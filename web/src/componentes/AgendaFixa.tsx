@@ -37,10 +37,14 @@ const hhmm = (v: string | null) => (v ? v.slice(0, 5) : null)
 
 // ---------------------------------------------------------------- formulário (criar ou mudar "para sempre")
 
-function FormPosicao({ clienteId, velha, onFeito, onFechar }: {
+/** Item 13 (Thábata 16/12): no "Mudar", o Carlos escolhe o que muda e a tela mostra só aquele campo. */
+type Parte = 'dia' | 'van' | 'itens' | 'tudo'
+
+function FormPosicao({ clienteId, velha, parte = 'tudo', onFeito, onFechar }: {
   clienteId: string
   /** undefined = posição nova */
   velha?: Posicao
+  parte?: Parte
   onFeito: (texto: string) => void
   onFechar: () => void
 }) {
@@ -125,35 +129,44 @@ function FormPosicao({ clienteId, velha, onFeito, onFechar }: {
   }
 
   const erroCarga = vans.erro ?? servicos.erro ?? pets.erro
+  const ver = (q: Parte) => !velha || parte === 'tudo' || parte === q
+  const titulo = !velha ? 'Nova posição' : TITULO_PARTE[parte]
+  // "Antes / Fica": a posição como ficaria, no mesmo texto da lista
+  const fica: Posicao | null = velha && diaSemana && van && frequencia ? {
+    ...velha, frequencia, dia_semana: diaSemana, van_id: van,
+    quinzena: frequencia === 'quinzenal' ? quinzena : null, semana_do_mes: frequencia === 'mensal' ? semana : null,
+    posicao: posicao.trim() ? Number(posicao) : 99, janela_inicio: inicio, janela_fim: fim,
+    van: { nome: (vans.dados ?? []).find((v) => v.id === van)?.nome ?? velha.van?.nome ?? '' },
+  } : null
   return (
-    <form noValidate onSubmit={enviar} aria-label={velha ? 'Mudar o dia da posição' : 'Nova posição'}
+    <form noValidate onSubmit={enviar} aria-label={velha ? titulo : 'Nova posição'}
       className="rounded-xl border-2 border-amarelo p-3 flex flex-col gap-3">
-      <h3 className="text-lg font-bold">{velha ? 'Mudar o dia' : 'Nova posição'}</h3>
+      <h3 className="text-lg font-bold">{titulo}</h3>
       {(erro || erroCarga) && <p role="alert" className="text-erro font-semibold">{erro ?? erroCarga}</p>}
       <div className="grid sm:grid-cols-2 gap-3">
-        <ListaBusca rotulo="Frequência" obrigatorio opcoes={FREQUENCIAS} valor={frequencia}
-          onChange={(v) => setFrequencia(v as FrequenciaFixa | null)} />
-        {frequencia === 'quinzenal' && (
+        {(!velha || parte === 'tudo') && <ListaBusca rotulo="Frequência" obrigatorio opcoes={FREQUENCIAS} valor={frequencia}
+          onChange={(v) => setFrequencia(v as FrequenciaFixa | null)} />}
+        {(!velha || parte === 'tudo') && frequencia === 'quinzenal' && (
           <ListaBusca rotulo="Quinzena" obrigatorio opcoes={QUINZENAS} valor={quinzena} onChange={(v) => setQuinzena(v as Quinzena | null)} />
         )}
-        {frequencia === 'mensal' && (
+        {(!velha || parte === 'tudo') && frequencia === 'mensal' && (
           <ListaBusca rotulo="Semana do mês" obrigatorio
             opcoes={SEMANAS_DO_MES.map((s) => ({ valor: String(s.valor), rotulo: s.rotulo }))}
             valor={semana == null ? null : String(semana)} onChange={(v) => setSemana(v == null ? null : Number(v))} />
         )}
-        <ListaBusca rotulo="Dia da semana" obrigatorio
+        {ver('dia') && <ListaBusca rotulo="Dia da semana" obrigatorio
           opcoes={DIAS_DA_SEMANA.map((d) => ({ valor: String(d.valor), rotulo: d.rotulo }))}
-          valor={diaSemana == null ? null : String(diaSemana)} onChange={escolherDiaSemana} />
-        <ListaBusca rotulo="Van sugerida" obrigatorio opcoes={(vans.dados ?? []).map((v) => ({ valor: v.id, rotulo: v.nome }))}
-          valor={van} onChange={setVan} />
-        <div className="flex flex-col gap-1">
+          valor={diaSemana == null ? null : String(diaSemana)} onChange={escolherDiaSemana} />}
+        {ver('van') && <ListaBusca rotulo="Van sugerida" obrigatorio opcoes={(vans.dados ?? []).map((v) => ({ valor: v.id, rotulo: v.nome }))}
+          valor={van} onChange={setVan} />}
+        {(ver('van') || ver('dia')) && <div className="flex flex-col gap-1">
           <label htmlFor={`pos-${velha?.id ?? 'nova'}`} className="font-semibold">Posição na lista (opcional)</label>
           <input id={`pos-${velha?.id ?? 'nova'}`} type="number" inputMode="numeric" min={1} className="campo"
             placeholder="Em branco = no fim" value={posicao} onChange={(e) => setPosicao(e.target.value)} />
-        </div>
+        </div>}
       </div>
 
-      <fieldset className="flex flex-col gap-2">
+      {ver('itens') && <fieldset className="flex flex-col gap-2">
         <legend className="font-semibold">Pets e serviços</legend>
         {pets.dados?.length === 0 && <p className="text-sm text-suave">Este cliente não tem pet ativo cadastrado.</p>}
         {linhas.map((l, i) => (
@@ -180,12 +193,12 @@ function FormPosicao({ clienteId, velha, onFeito, onFechar }: {
             + Outro pet
           </Botao>
         </div>
-      </fieldset>
+      </fieldset>}
 
-      <div className="grid grid-cols-2 gap-3 sm:max-w-md">
+      {(!velha || parte === 'tudo') && <div className="grid grid-cols-2 gap-3 sm:max-w-md">
         <ListaBusca rotulo="Janela: das (opcional)" opcoes={opcoesHora(HORARIOS_JANELA.slice(0, -1))} valor={inicio} onChange={setInicio} />
         <ListaBusca rotulo="até" opcoes={opcoesHora(HORARIOS_JANELA.slice(1))} valor={fim} onChange={setFim} />
-      </div>
+      </div>}
 
       <div className="flex flex-col gap-1 sm:max-w-xs">
         <label htmlFor={`data-${velha?.id ?? 'nova'}`} className="font-semibold">{velha ? 'Vale a partir de' : 'A partir de'}</label>
@@ -193,12 +206,23 @@ function FormPosicao({ clienteId, velha, onFeito, onFechar }: {
           value={data} onChange={(e) => setData(e.target.value)} />
       </div>
 
+      {velha && fica && parte !== 'itens' && (
+        <div className="text-sm rounded-xl bg-fundo p-2" aria-label="Antes e depois">
+          <p><span className="font-semibold">Antes:</span> {descreverPosicao(velha)}</p>
+          <p><span className="font-semibold">Fica:</span> {descreverPosicao(fica)}{data ? `, a partir de ${formatarData(data)}` : ''}</p>
+        </div>
+      )}
+
       <div className="flex gap-2 justify-end">
         <Botao variante="secundario" onClick={onFechar}>Voltar</Botao>
-        <Botao type="submit" disabled={salvando}>{salvando ? 'Salvando…' : velha ? 'Mudar o dia' : 'Criar posição'}</Botao>
+        <Botao type="submit" disabled={salvando}>{salvando ? 'Salvando…' : velha ? 'Confirmar' : 'Criar posição'}</Botao>
       </div>
     </form>
   )
+}
+
+const TITULO_PARTE: Record<Parte, string> = {
+  dia: 'Mudar o dia da semana', van: 'Mudar a van', itens: 'Mudar pets ou serviços', tudo: 'Mudar outra coisa',
 }
 
 // ---------------------------------------------------------------- trocar quinzena / encerrar (só a data)
@@ -242,6 +266,7 @@ function FormData({ p, acao, onFeito, onFechar }: {
   return (
     <form noValidate onSubmit={enviar} aria-label={rotulo} className="mt-2 rounded-xl border-2 border-amarelo p-3 flex flex-col gap-3">
       {erro && <p role="alert" className="text-erro font-semibold">{erro}</p>}
+      {acao === 'quinzena' && <p className="font-semibold">Passa para as {outra}.</p>}
       <div className="flex flex-col gap-1 sm:max-w-xs">
         <label htmlFor={`${acao}-${p.id}`} className="font-semibold">{acao === 'quinzena' ? 'A partir de' : 'Sem visitas a partir de'}</label>
         <input id={`${acao}-${p.id}`} type="date" className="campo" min={primeiraData(p, minimo)} value={data}
@@ -258,7 +283,7 @@ function FormData({ p, acao, onFeito, onFechar }: {
 
 // ---------------------------------------------------------------- mensal sem dia fixo (U63)
 
-function MensalSemDia({ clienteId }: { clienteId: string }) {
+function MensalSemDia({ clienteId, temPosicao }: { clienteId: string; temPosicao: boolean }) {
   const hoje = hojeISO()
   const mensal = useCarregar(() => buscarMensal(clienteId), clienteId)
   const [abrindo, setAbrindo] = useState(false)
@@ -310,6 +335,12 @@ function MensalSemDia({ clienteId }: { clienteId: string }) {
             <input id={`mensal-${clienteId}`} type="date" className="campo" value={inicio} onChange={(e) => setInicio(e.target.value)} />
           </div>
           <p className="text-sm text-suave">Depois, volta para a lista no mês seguinte ao de cada banho.</p>
+          {temPosicao && (
+            <p role="note" className="rounded-xl bg-aviso p-2 text-sm font-semibold">
+              Este cliente tem agenda fixa. Enquanto ela existir, ele não aparece em Pendências (sempre há uma próxima data marcada).
+              Se ele passou a mensal, encerre a posição na agenda fixa acima.
+            </p>
+          )}
           <div className="flex gap-2 justify-end">
             <Botao variante="secundario" onClick={() => setAbrindo(false)}>Voltar</Botao>
             <Botao type="submit" disabled={salvando}>{salvando ? 'Salvando…' : 'Passar a mensal'}</Botao>
@@ -330,7 +361,7 @@ function MensalSemDia({ clienteId }: { clienteId: string }) {
 
 // ---------------------------------------------------------------- seção
 
-type Aberto = { tipo: 'nova' } | { tipo: 'mudar' | 'quinzena' | 'encerrar'; id: string } | null
+type Aberto = { tipo: 'nova' } | { tipo: 'escolher' | 'quinzena' | 'encerrar'; id: string } | { tipo: 'mudar'; id: string; parte: Parte } | null
 
 export default function AgendaFixa({ clienteId, destacar }: { clienteId: string; destacar?: boolean }) {
   // vindo do "Cancelar → reagendar → mudar a agenda fixa" da Agenda: rola até aqui (Thábata 16/12)
@@ -367,6 +398,7 @@ export default function AgendaFixa({ clienteId, destacar }: { clienteId: string;
         {ativas.map((p) => {
           const situacao = situacaoPosicao(p, hoje)
           const este = aberto && aberto.tipo !== 'nova' && aberto.id === p.id ? aberto.tipo : null
+          const parte = aberto?.tipo === 'mudar' ? aberto.parte : 'tudo'
           return (
             <li key={p.id} aria-label={`Posição ${descreverPosicao(p)}`} className="rounded-xl border border-borda p-3 bg-fundo">
               <p className="font-semibold">{descreverPosicao(p)}</p>
@@ -377,16 +409,28 @@ export default function AgendaFixa({ clienteId, destacar }: { clienteId: string;
               {p.itens.length > 0 && <p className="text-sm">{descreverItens(p.itens)}</p>}
               {!este && (
                 <div className="flex flex-wrap gap-2 mt-2">
-                  <Botao variante="secundario" onClick={() => abrir({ tipo: 'mudar', id: p.id })}>Mudar o dia</Botao>
-                  {p.frequencia === 'quinzenal' && (
-                    <Botao variante="secundario" onClick={() => abrir({ tipo: 'quinzena', id: p.id })}>Trocar quinzena</Botao>
-                  )}
+                  <Botao variante="secundario" onClick={() => abrir({ tipo: 'escolher', id: p.id })}>Mudar</Botao>
                   <Botao variante="secundario" onClick={() => abrir({ tipo: 'encerrar', id: p.id })}>Encerrar</Botao>
+                </div>
+              )}
+              {este === 'escolher' && (
+                <div role="group" aria-label="O que muda?" className="mt-2 rounded-xl border-2 border-amarelo p-3 flex flex-col gap-2">
+                  <p className="font-semibold">O que muda?</p>
+                  <div className="flex flex-wrap gap-2">
+                    <Botao variante="secundario" onClick={() => abrir({ tipo: 'mudar', id: p.id, parte: 'dia' })}>Dia da semana</Botao>
+                    {p.frequencia === 'quinzenal' && (
+                      <Botao variante="secundario" onClick={() => abrir({ tipo: 'quinzena', id: p.id })}>Quinzena</Botao>
+                    )}
+                    <Botao variante="secundario" onClick={() => abrir({ tipo: 'mudar', id: p.id, parte: 'van' })}>Van</Botao>
+                    <Botao variante="secundario" onClick={() => abrir({ tipo: 'mudar', id: p.id, parte: 'itens' })}>Pets ou serviços</Botao>
+                    <Botao variante="secundario" onClick={() => abrir({ tipo: 'mudar', id: p.id, parte: 'tudo' })}>Outra coisa (frequência, horário)</Botao>
+                  </div>
+                  <Botao variante="secundario" className="self-end" onClick={() => setAberto(null)}>Voltar</Botao>
                 </div>
               )}
               {este === 'mudar' && (
                 <div className="mt-2">
-                  <FormPosicao clienteId={clienteId} velha={p} onFeito={feito} onFechar={() => setAberto(null)} />
+                  <FormPosicao key={parte} clienteId={clienteId} velha={p} parte={parte} onFeito={feito} onFechar={() => setAberto(null)} />
                 </div>
               )}
               {(este === 'quinzena' || este === 'encerrar') && (
@@ -403,7 +447,7 @@ export default function AgendaFixa({ clienteId, destacar }: { clienteId: string;
         <Botao variante="secundario" className="self-start" onClick={() => abrir({ tipo: 'nova' })}>+ Nova posição</Botao>
       )}
 
-      <MensalSemDia clienteId={clienteId} />
+      <MensalSemDia clienteId={clienteId} temPosicao={ativas.length > 0} />
 
       {encerradas.length > 0 && (
         <div>

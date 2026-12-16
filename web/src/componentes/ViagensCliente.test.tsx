@@ -18,6 +18,7 @@ beforeEach(() => {
     { id: 'v0', ida: somarDias(hoje, -40), volta: somarDias(hoje, -30), observacao: null },
   ])
   a.registrarViagem.mockResolvedValue(2)
+  a.agendadosNaViagem.mockResolvedValue([])
   a.removerViagem.mockResolvedValue(2)
 })
 
@@ -55,5 +56,17 @@ describe('ViagensCliente', () => {
     await u.click(screen.getByRole('button', { name: 'Remover' }))
     await waitFor(() => expect(a.removerViagem).toHaveBeenCalledWith('v1'))
     expect(await screen.findByRole('status')).toHaveTextContent('2 dias voltaram para a agenda')
+  })
+
+  it('antes de anotar, mostra quais agendados a viagem vai cancelar (QA 16/12)', async () => {
+    a.agendadosNaViagem.mockResolvedValue(['2026-12-02', '2026-12-09'])
+    const u = userEvent.setup()
+    render(<ViagensCliente clienteId="c1" />)
+    await u.click(await screen.findByRole('button', { name: '+ Anotar viagem' }))
+    const f = screen.getByRole('form', { name: 'Anotar viagem' })
+    fireEvent.change(within(f).getByLabelText('Ida'), { target: { value: somarDias(hoje, 25) } })
+    fireEvent.change(within(f).getByLabelText('Volta'), { target: { value: somarDias(hoje, 30) } })
+    expect(await within(f).findByRole('note')).toHaveTextContent('Vai cancelar 2 atendimentos: 02/12, 09/12.')
+    expect(a.agendadosNaViagem).toHaveBeenCalledWith('c1', somarDias(hoje, 25), somarDias(hoje, 30))
   })
 })

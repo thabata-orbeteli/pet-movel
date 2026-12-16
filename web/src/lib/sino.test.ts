@@ -8,7 +8,7 @@ describe('sino em dois níveis', () => {
   })
   it('texto do botão', () => {
     expect(textoSino(0, 0)).toBe('🔔 Nenhum aviso')
-    expect(textoSino(2, 3)).toBe('🔔 2 agora · 3 quando der')
-    expect(textoSino(0, 1)).toBe('🔔 1 quando der')
+    expect(textoSino(2, 3)).toBe('🔔 2 prioridade · 3 podem esperar')
+    expect(textoSino(0, 1)).toBe('🔔 1 pode esperar')
   })
 })

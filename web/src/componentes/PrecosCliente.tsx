@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { apagarPrecoProprio, apagarVigenciaProprio, guardarPrecoPet, listarPrecosProprios, listarServicos } from '../dados/precos'
+import { dadosReaisDesde } from '../dados/agendaFixa'
 import { listarPets } from '../dados/pets'
 import { formatarReais } from '../lib/formatos'
 import { formatarData, valorProprioNaData, vigenciasFuturas } from '../lib/precos'
@@ -18,6 +19,8 @@ export default function PrecosCliente({ clienteId }: { clienteId: string }) {
   const servicos = useCarregar(listarServicos)
   const pets = useCarregar(() => listarPets(clienteId))
   const hoje = hojeSP()
+  // QA 16/12: preço do pet não vale antes do início dos dados reais (01/12/2026)
+  const inicio = useCarregar(dadosReaisDesde).dados ?? null
   const [novo, setNovo] = useState<{ pet: string | null; servico: string | null; valor: number | null; desde: string }>({
     pet: null, servico: null, valor: null, desde: hoje,
   })
@@ -28,6 +31,7 @@ export default function PrecosCliente({ clienteId }: { clienteId: string }) {
   async function enviar(e: FormEvent) {
     e.preventDefault()
     if (!pet || !novo.servico || novo.valor == null || !novo.desde) return setErro('Escolha o pet, o serviço, o valor e a data.')
+    if (inicio && novo.desde < inicio) return setErro(`A data não pode ser antes de ${formatarData(inicio)}, quando começaram os dados do app.`)
     try {
       await guardarPrecoPet(pet, novo.servico, novo.valor, novo.desde)
       setNovo({ pet: null, servico: null, valor: null, desde: hoje })
@@ -76,7 +80,7 @@ export default function PrecosCliente({ clienteId }: { clienteId: string }) {
         ))}
         {precos.dados?.length === 0 && <li className="py-2 text-suave">Segue a tabela.</li>}
       </ul>
-      <form onSubmit={enviar} className="grid sm:grid-cols-4 gap-3 items-end" aria-label="Novo preço do pet">
+      <form noValidate onSubmit={enviar} className="grid sm:grid-cols-4 gap-3 items-end" aria-label="Novo preço do pet">
         <ListaBusca
           rotulo="Pet"
           obrigatorio
@@ -93,7 +97,7 @@ export default function PrecosCliente({ clienteId }: { clienteId: string }) {
         <CampoDinheiro rotulo="Valor" valor={novo.valor} onChange={(v) => setNovo({ ...novo, valor: v })} />
         <label className="flex flex-col gap-1 font-semibold">
           A partir de
-          <input type="date" className="campo" value={novo.desde} onChange={(e) => setNovo({ ...novo, desde: e.target.value })} />
+          <input type="date" className="campo" min={inicio ?? undefined} value={novo.desde} onChange={(e) => setNovo({ ...novo, desde: e.target.value })} />
         </label>
         {erro && <p role="alert" className="sm:col-span-4 text-erro font-semibold">{erro}</p>}
         <Botao type="submit" className="sm:col-span-4 justify-self-end">Gravar preço</Botao>

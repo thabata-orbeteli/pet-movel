@@ -1,7 +1,7 @@
 /**
- * Sino em dois níveis (Thábata 16/12, item 15): "Agora" é o que pede ação no dia (alertas das vans, valor
- * diferente, caixa que não bateu, conflito); "Quando der" é o que só precisa ser visto (licenciamento, multas,
- * contas a vencer, anotação do pet, rotina, pedidos da equipe, comissões). Tipo novo cai em "Agora", para não
+ * Sino em dois níveis (Thábata 16/12, item 15): "Prioridade" é o que pede ação no dia (alertas das vans, valor
+ * diferente, caixa que não bateu, conflito); "Pode esperar" é o que só precisa ser visto (licenciamento, multas,
+ * contas a vencer, anotação do pet, rotina, pedidos da equipe, comissões). Tipo novo cai em "Prioridade", para não
  * esconder nada importante.
  */
 export type NivelAviso = 'agora' | 'quando_der'
@@ -17,8 +17,8 @@ export function nivelAviso(tipo: string): NivelAviso {
   return 'agora'
 }
 
-/** Texto do botão do sino: "🔔 2 agora · 3 quando der", "🔔 1 agora", "🔔 3 quando der" ou "🔔 Nenhum aviso". */
+/** Texto do botão do sino: "🔔 2 prioridade · 3 podem esperar", "🔔 1 prioridade", "🔔 1 pode esperar" ou "🔔 Nenhum aviso". */
 export function textoSino(agora: number, quandoDer: number): string {
-  const partes = [agora && `${agora} agora`, quandoDer && `${quandoDer} quando der`].filter(Boolean)
+  const partes = [agora && `${agora} prioridade`, quandoDer && `${quandoDer} ${quandoDer === 1 ? 'pode' : 'podem'} esperar`].filter(Boolean)
   return `🔔 ${partes.length ? partes.join(' · ') : 'Nenhum aviso'}`
 }

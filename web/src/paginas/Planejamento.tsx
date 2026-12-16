@@ -520,8 +520,8 @@ function Sino({ versao }: { versao: unknown }) {
       {aberto && (
         <section aria-label="Avisos para conferir" className="absolute right-0 z-20 mt-1 w-80 max-w-[90vw] max-h-[75vh] overflow-y-auto rounded-xl border border-borda bg-white p-3 shadow-lg flex flex-col gap-3">
           {erro && <p role="alert" className="text-sm text-erro">{erro}</p>}
-          {grupo('Agora', agora, 'Nada pedindo ação agora.')}
-          {grupo('Quando der', quandoDer, 'Nada para ver.')}
+          {grupo('Prioridade', agora, 'Nada com prioridade.')}
+          {grupo('Pode esperar', quandoDer, 'Nada para ver.')}
         </section>
       )}
     </div>
