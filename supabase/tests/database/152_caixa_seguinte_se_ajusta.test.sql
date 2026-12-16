@@ -4,7 +4,7 @@ set client_min_messages = warning;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(6);
+select plan(8);
 
 insert into auth.users (id, email) values ('a0000000-0000-0000-0000-000000000001', 'admin@teste.local');
 insert into auth.sessions (id, user_id) values ('e0000000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000001');
@@ -46,6 +46,17 @@ select is((select saldo_inicial from caixa_van where data = (select d3 from _v) 
 reset role;
 select is((select count(*)::int from aviso where tipo = 'caixa_seguinte_desatualizado' and data = (select d1 from _v)), 0,
           'o seguinte imediato (dia 2) está aberto: se ajustou, sem aviso');
+
+-- 200300: reabrir o dia 3 refaz o saldo inicial dele (o dia 2 mudou depois que ele foi fechado) e o do dia 4
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000001","session_id":"e0000000-0000-0000-0000-000000000001"}';
+select reabrir_caixa((select id from caixa_van where data = (select d3 from _v) and van_id = (select van1 from _v)), 'conferir');
+select is((select saldo_inicial from caixa_van where data = (select d3 from _v) and van_id = (select van1 from _v)),
+          (select saldo_caixa(id) from caixa_van where data = (select d2 from _v) and van_id = (select van1 from _v)),
+          'reaberto: começa com o que sobrou do dia 2 de agora');
+select is((select saldo_inicial from caixa_van where data = (select d4 from _v) and van_id = (select van1 from _v)),
+          (select saldo_caixa(id) from caixa_van where data = (select d3 from _v) and van_id = (select van1 from _v)),
+          'o dia 4 segue o dia 3 reaberto');
 
 select * from finish();
 rollback;

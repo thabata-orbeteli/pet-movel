@@ -9,7 +9,7 @@ export type NivelAviso = 'agora' | 'quando_der'
 const QUANDO_DER = new Set([
   'nota_pet', 'rotina_nao_fiz', 'rotina_sem_resposta', 'pedido_equipe', 'comissao_conferir', 'comissao_sem_liberacao',
   'comissoes_refeitas', 'fatura_reenviar', 'cartao_importar', 'ponto_conferir', 'semana_negativa', 'reposicao',
-  'conta_vence', 'conta_tres_dias', 'multa_vence', 'multa_semana', 'licenciamento_mes', 'licenciamento_semana',
+  'conta_vence', 'conta_tres_dias', 'caixa_anterior_aberto', 'multa_vence', 'multa_semana', 'licenciamento_mes', 'licenciamento_semana',
 ])
 
 export function nivelAviso(tipo: string): NivelAviso {
