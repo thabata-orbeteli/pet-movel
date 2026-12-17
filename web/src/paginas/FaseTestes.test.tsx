@@ -20,6 +20,7 @@ beforeEach(() => {
     { tabela: 'atendimento', rotulo: 'Atendimento', lancamento: true },
   ])
   m.listarRegistros.mockResolvedValue([{ id: 'c1', descricao: 'Maria Teste' }, { id: 'c2', descricao: 'João Teste' }])
+  m.enderecosClientes.mockResolvedValue({})
   m.previaExclusao.mockResolvedValue([
     { tabela: 'cliente', rotulo: 'Cliente', quantidade: 1, bucket: null, fotos: [] },
     { tabela: 'atendimento', rotulo: 'Atendimento', quantidade: 3, bucket: null, fotos: [] },
@@ -56,6 +57,23 @@ describe('Fase de testes', () => {
     await waitFor(() => expect(m.excluirRegistro).toHaveBeenCalledWith('cliente', 'c1'))
     expect(await screen.findByText('Excluído: 1 × Cliente, 3 × Atendimento.')).toBeInTheDocument()
     expect(m.removerFotos).not.toHaveBeenCalled()
+  })
+
+  it('cliente: mostra o endereço embaixo do nome e acha pelo número da casa', async () => {
+    const u = userEvent.setup()
+    m.enderecosClientes.mockResolvedValue({ c1: 'Swiss Park · Casa 441', c2: 'Rua das Flores, 12' })
+    abrir()
+    await u.click(await screen.findByLabelText('Tipo'))
+    await u.click(await screen.findByRole('option', { name: /Cliente/ }))
+    await waitFor(() => expect(m.enderecosClientes).toHaveBeenCalled())
+    await u.type(screen.getByLabelText('Cliente'), '441')
+    const opcoes = await screen.findAllByRole('option')
+    expect(opcoes).toHaveLength(1)
+    expect(opcoes[0]).toHaveTextContent('Maria Teste')
+    expect(opcoes[0]).toHaveTextContent('Swiss Park · Casa 441')
+    await u.click(opcoes[0])
+    await u.click(screen.getByRole('button', { name: 'Excluir' }))
+    expect(await screen.findByText('Excluir “Maria Teste” (Swiss Park · Casa 441)?')).toBeInTheDocument()
   })
 
   it('com fotos: a prévia mostra "e N fotos", exclui, tira as fotos e avisa as que não saíram', async () => {

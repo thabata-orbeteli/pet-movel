@@ -1,5 +1,7 @@
 import { supabase } from '../lib/supabase'
 import { mensagemErro } from '../lib/erros'
+import { buscarTudo } from '../lib/paginar'
+import { rotulosUnidade, type TipoCondominio } from '../lib/condominio'
 import { lotesDeFotos, removerEmLotes, type ComFotos } from '../lib/fotosFaseTestes'
 
 /** Fase de testes (U15): excluir cadastros e lançamentos enquanto empresa.modo_teste estiver ligado. */
@@ -26,6 +28,32 @@ export const lerModoTeste = async () => {
 export const listarTipos = async () => ok<TipoExcluivel[]>(await banco().rpc('modo_teste_tipos'))
 export const listarRegistros = async (tabela: string) =>
   ok<RegistroExcluivel[]>(await banco().rpc('modo_teste_registros', { p_tabela: tabela }))
+
+type ClienteEndereco = {
+  id: string; torre: string | null; apto: string | null; rua: string | null; numero: string | null; bairro: string | null
+  condominio: { nome: string; tipo: TipoCondominio | null } | null
+}
+
+/** Endereço de uma linha para achar o cliente na exclusão: "Swiss Park · Casa 441" ou "Rua X, 12 · apto 4 · Centro". */
+export function textoEnderecoCliente(c: Omit<ClienteEndereco, 'id'>): string {
+  const ruaNumero = [c.rua, c.numero].filter(Boolean).join(', ')
+  if (c.condominio) {
+    const r = rotulosUnidade(c.condominio.tipo)
+    return [c.condominio.nome, c.torre && `${r.torre} ${c.torre}`, c.apto && `${r.apto} ${c.apto}`, ruaNumero]
+      .filter(Boolean).join(' · ')
+  }
+  return [ruaNumero, c.apto && `apto ${c.apto}`, c.bairro].filter(Boolean).join(' · ')
+}
+
+/** Endereço de cada cliente (id → texto), para mostrar e buscar na lista de exclusão. */
+export async function enderecosClientes(): Promise<Record<string, string>> {
+  const b = banco()
+  const r = await buscarTudo((de, ate) => b.from('cliente')
+    .select('id, torre, apto, rua, numero, bairro, condominio:condominio!cliente_condominio_id_fkey(nome, tipo)')
+    .order('id').range(de, ate))
+  const linhas = ok(r) as unknown as ClienteEndereco[]
+  return Object.fromEntries(linhas.map((c) => [c.id, textoEnderecoCliente(c)]))
+}
 export const previaExclusao = async (tabela: string, id: string) =>
   ok<ItemPrevia[]>(await banco().rpc('previa_exclusao', { p_tabela: tabela, p_id: id }))
 export const excluirRegistro = async (tabela: string, id: string) =>

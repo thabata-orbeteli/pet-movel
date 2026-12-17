@@ -58,6 +58,9 @@ function ExcluirUm({ aoExcluir }: { aoExcluir: () => void }) {
   const [versao, setVersao] = useState(0)
   const { dados: registros, erro: erroRegs } = useCarregar(
     () => (tabela ? dados.listarRegistros(tabela) : Promise.resolve([])), `${tabela}-${versao}`)
+  // cliente: mostra o endereço embaixo do nome e deixa buscar por ele (ex.: "441")
+  const { dados: enderecos } = useCarregar(
+    () => (tabela === 'cliente' ? dados.enderecosClientes() : Promise.resolve({} as Record<string, string>)), `${tabela}-${versao}`)
   const [id, setId] = useState<string | null>(null)
   const [previa, setPrevia] = useState<ItemPrevia[] | null>(null)
   const [erro, setErro] = useState<string | null>(null)
@@ -67,6 +70,7 @@ function ExcluirUm({ aoExcluir }: { aoExcluir: () => void }) {
 
   const rotuloTipo = tipos?.find((t) => t.tabela === tabela)?.rotulo ?? ''
   const descricao = registros?.find((r) => r.id === id)?.descricao ?? ''
+  const enderecoEscolhido = id ? enderecos?.[id] : undefined
 
   function limpar() { setPrevia(null); setErro(null) }
 
@@ -100,15 +104,16 @@ function ExcluirUm({ aoExcluir }: { aoExcluir: () => void }) {
         onChange={(v) => { setTabela(v); setId(null); limpar(); setFeito(null) }} />
       {tabela && (
         <ListaBusca rotulo={rotuloTipo || 'Registro'} obrigatorio valor={id}
-          placeholder={registros && registros.length === 0 ? 'Nenhum registro' : 'Digite para buscar'}
-          opcoes={(registros ?? []).map((r) => ({ valor: r.id, rotulo: r.descricao }))}
+          placeholder={registros && registros.length === 0 ? 'Nenhum registro'
+            : tabela === 'cliente' ? 'Digite o nome ou o endereço' : 'Digite para buscar'}
+          opcoes={(registros ?? []).map((r) => ({ valor: r.id, rotulo: r.descricao, detalhe: enderecos?.[r.id] || undefined }))}
           onChange={(v) => { setId(v); limpar() }} />
       )}
       {(erroTipos || erroRegs) && <p role="alert" className="text-erro">{erroTipos ?? erroRegs}</p>}
       {id && !previa && <Botao disabled={rodando} onClick={verPrevia}>Excluir</Botao>}
       {previa && (
         <div className="bg-fundo rounded-xl p-3 flex flex-col gap-2" role="group" aria-label="Confirmar exclusão">
-          <p className="font-semibold">Excluir “{descricao}”?</p>
+          <p className="font-semibold">Excluir “{descricao}”{enderecoEscolhido ? ` (${enderecoEscolhido})` : ''}?</p>
           <p>Vai junto, sem volta:</p>
           <ul className="list-disc pl-6">
             {previa.map((p) => <li key={p.tabela}>{p.quantidade} × {p.rotulo}</li>)}
