@@ -382,6 +382,7 @@ Regras que as sessões decidiram sozinhas e a Thábata aprovou. O número entre 
 - **Serviço sem preço:** finaliza mesmo assim, com valor vazio e aviso ao Carlos, que preenche pelo ajuste (com motivo). Fatura com serviço sem preço fica "em conferência" (D-032, D-059).
 - **Comissão:** calculada uma vez ao finalizar. Ninguém de banho e tosa na escala, ou duas pessoas com a mesma comissão, fica pendente com o valor padrão para o Carlos decidir (D-032).
 - **Corrigir atendimento finalizado:** só o Carlos, com motivo. Serviço que passa a contar ganha o preço da data; o desmarcado deixa de contar; as comissões automáticas são refeitas (D-056).
+- **Cancelar finalizado** (Thábata 18/12): na Agenda, "Mais › Cancelar finalizado", só o Carlos, com motivo (vem "Finalizado por engano"). O atendimento vira cancelado: sai da fatura (fatura já enviada fica para reenviar), as comissões dele saem e a hora do Finalizado sai (fica no histórico); os toques da van ficam. Mês fechado recusa. Se a semana de pagamento já foi paga com a comissão dele, cancela assim mesmo e avisa para descontar no ajuste da próxima semana. "Reativar" volta para em andamento (ou agendado, se a van não tocou nada) e finalizar de novo refaz as comissões pela escala.
 
 ### Caixa da van e vales
 

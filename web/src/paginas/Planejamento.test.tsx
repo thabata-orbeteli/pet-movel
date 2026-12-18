@@ -536,6 +536,48 @@ describe('Não atendido (R31)', () => {
   })
 })
 
+describe('Cancelar finalizado (Thábata 18/12)', () => {
+  it('finalizado: "Cancelar finalizado" com motivo chama o banco; agendado não tem o botão', async () => {
+    const u = userEvent.setup()
+    m.cancelarFinalizado.mockResolvedValue(null)
+    m.carregarDia.mockResolvedValue(dia({
+      atendimentos: [
+        at('a1', 'v1', 1, cli('Priscila', '622')),
+        at('a2', 'v1', 2, cli('Renata', '131'), { situacao: 'finalizado', hora_finalizado: '2026-12-01T13:00:00Z' }),
+      ],
+    }))
+    mv.carregarValores.mockResolvedValue(new Map())
+    abrir()
+    const priscila = within(await screen.findByRole('listitem', { name: 'Swiss Park L 622 · Priscila' }))
+    await u.click(priscila.getByRole('button', { name: 'Mais' }))
+    expect(priscila.queryByRole('button', { name: 'Cancelar finalizado' })).not.toBeInTheDocument()
+    const renata = within(screen.getByRole('listitem', { name: 'Swiss Park L 131 · Renata' }))
+    await u.click(renata.getByRole('button', { name: 'Mais' }))
+    await u.click(renata.getByRole('button', { name: 'Cancelar finalizado' }))
+    const campo = renata.getByRole('textbox', { name: 'Motivo' })
+    expect(campo).toHaveValue('Finalizado por engano')
+    await u.clear(campo)
+    await u.type(campo, 'Banho não aconteceu')
+    await u.click(renata.getByRole('button', { name: 'Confirmar cancelamento' }))
+    await waitFor(() => expect(m.cancelarFinalizado).toHaveBeenCalledWith('a2', 'Banho não aconteceu'))
+  })
+
+  it('recusado (ex.: mês fechado): o motivo aparece no próprio cartão', async () => {
+    const u = userEvent.setup()
+    m.cancelarFinalizado.mockRejectedValueOnce(new Error('Mês fechado'))
+    m.carregarDia.mockResolvedValue(dia({
+      atendimentos: [at('a2', 'v1', 1, cli('Renata', '131'), { situacao: 'finalizado', hora_finalizado: '2026-12-01T13:00:00Z' })],
+    }))
+    mv.carregarValores.mockResolvedValue(new Map())
+    abrir()
+    const renata = within(await screen.findByRole('listitem', { name: 'Swiss Park L 131 · Renata' }))
+    await u.click(renata.getByRole('button', { name: 'Mais' }))
+    await u.click(renata.getByRole('button', { name: 'Cancelar finalizado' }))
+    await u.click(renata.getByRole('button', { name: 'Confirmar cancelamento' }))
+    expect(await renata.findByText('Não cancelou: Mês fechado')).toBeInTheDocument()
+  })
+})
+
 describe('Etiqueta "conferir" (R38)', () => {
   it('"Conferido" no card chama o banco; sem a etiqueta não há botão', async () => {
     const u = userEvent.setup()

@@ -291,3 +291,11 @@ export async function itemDoAtendimento(atendimentoId: string, petId: string, se
 export async function marcarNaoAtendido(atendimentoId: string, motivo: string): Promise<void> {
   ok(await banco().rpc('marcar_nao_atendido', { p_atendimento: atendimentoId, p_motivo: motivo }))
 }
+
+/**
+ * Cancela um atendimento já finalizado (Thábata 18/12), com motivo: sai da fatura e das comissões.
+ * Devolve um aviso quando a comissão dele já foi paga na semana (o Carlos desconta no ajuste), senão null.
+ */
+export async function cancelarFinalizado(atendimentoId: string, motivo: string): Promise<string | null> {
+  return ok(await banco().rpc('cancelar_finalizado', { p_atendimento: atendimentoId, p_motivo: motivo })) as string | null
+}

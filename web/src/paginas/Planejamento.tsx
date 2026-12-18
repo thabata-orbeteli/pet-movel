@@ -15,7 +15,7 @@ import EditarDia from '../componentes/EditarDia'
 import ListaBusca from '../componentes/ListaBusca'
 import ValoresAtendimento, { EtiquetasValor } from '../componentes/ValoresAtendimento'
 import {
-  assinarDia, carregarDia, conferirAtendimento, finalizarPeloCarlos, gerarAvisosPareceErro, itemDoAtendimento, listarPetsCliente, listarServicosAtivos, precoDoDia,
+  assinarDia, cancelarFinalizado, carregarDia, conferirAtendimento, finalizarPeloCarlos, gerarAvisosPareceErro, itemDoAtendimento, listarPetsCliente, listarServicosAtivos, precoDoDia,
   atualizarContasAPagar, gerarAvisosVans, listarAvisos, marcarAvisoVisto, marcarNaoAtendido, moverAtendimento, mudarSituacao,
   projetarAgenda, salvarEscala, type AvisoBanco, type Dia,
 } from '../dados/planejamento'
@@ -40,6 +40,8 @@ type Acoes = {
   mover: (a: AtendimentoDia, vanId: string, posicaoNaTela: number) => void
   /** finalizado para outra van, com motivo (R68) */
   trocarVanFinalizado: (a: AtendimentoDia, vanId: string, motivo: string) => Promise<string | null>
+  /** finalizado por engano ou que não aconteceu (Thábata 18/12): cancela com motivo; devolve o erro, se houver */
+  cancelarFinalizado: (a: AtendimentoDia, motivo: string) => Promise<string | null>
   /** avulso/encaixe lançado por engano (ex.: repetido): exclui de vez, na fase de testes (Thábata 16/12) */
   excluirAvulso: (a: AtendimentoDia) => void
   cancelar: (a: AtendimentoDia) => void
@@ -148,6 +150,8 @@ function Card({ a, posicao, total, mesmaParada, alerta, vans, acoes, valores }: 
   const [vanNova, setVanNova] = useState<string | null>(null)
   const [motivoVan, setMotivoVan] = useState('')
   const [erroVan, setErroVan] = useState<string | null>(null)
+  const [motivoCancFin, setMotivoCancFin] = useState<string | null>(null)
+  const [erroCancFin, setErroCancFin] = useState<string | null>(null)
   const nome = descreverCliente(a.cliente)
   const janela = formatarJanela(a.janela_inicio, a.janela_fim)
   const and = andamento(a)
@@ -294,6 +298,32 @@ function Card({ a, posicao, total, mesmaParada, alerta, vans, acoes, valores }: 
                 )}
                 {erroVan && <p role="alert" className="text-sm font-bold text-erro">Não trocou de van: {erroVan}</p>}
               </div>
+            )}
+            {a.situacao === 'finalizado' && (
+              motivoCancFin === null ? (
+                <Botao variante="secundario" className="text-erro border-erro" onClick={() => setMotivoCancFin('Finalizado por engano')}>
+                  Cancelar finalizado
+                </Botao>
+              ) : (
+                <div role="group" aria-label={`Cancelar finalizado de ${nome}`} className="flex flex-col gap-1 rounded-xl border border-erro p-2">
+                  <p className="text-sm">Sai da fatura e das comissões. Dá para voltar com "Reativar" e finalizar de novo.</p>
+                  <label className="flex flex-col gap-1 text-sm">
+                    <span className="font-semibold">Motivo</span>
+                    <input className="campo" maxLength={300} value={motivoCancFin} onChange={(e) => setMotivoCancFin(e.target.value)} />
+                  </label>
+                  <div className="flex flex-wrap gap-1">
+                    <Botao variante="secundario" className="text-erro border-erro font-bold" onClick={async () => {
+                      setErroCancFin(null)
+                      const falha = await acoes.cancelarFinalizado(a, motivoCancFin.trim() || 'Finalizado por engano')
+                      if (falha) { setErroCancFin(falha); return }
+                      setMotivoCancFin(null)
+                      setOpcoes(false)
+                    }}>Confirmar cancelamento</Botao>
+                    <Botao variante="secundario" onClick={() => { setMotivoCancFin(null); setErroCancFin(null) }}>Voltar</Botao>
+                  </div>
+                  {erroCancFin && <p role="alert" className="text-sm font-bold text-erro">Não cancelou: {erroCancFin}</p>}
+                </div>
+              )
             )}
             {!a.frequencia && (
               <Botao variante="secundario" className="text-erro border-erro" onClick={() => {
@@ -745,6 +775,18 @@ export default function Planejamento() {
     trocarVanFinalizado: async (a, vanId, motivo) => {
       try {
         await moverAtendimento(a.id, vanId, Number.MAX_SAFE_INTEGER, motivo)
+        return null
+      } catch (x) {
+        return (x as Error).message
+      } finally {
+        recarregar()
+      }
+    },
+    cancelarFinalizado: async (a, motivo) => {
+      try {
+        const aviso = await cancelarFinalizado(a.id, motivo)
+        // semana já paga com a comissão dele: o aviso fica no alto da Agenda
+        setErro(aviso)
         return null
       } catch (x) {
         return (x as Error).message
