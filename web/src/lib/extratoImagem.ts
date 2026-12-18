@@ -20,7 +20,7 @@ export type ModeloExtrato = {
   periodo: string
   horas: { linhas: LinhaHoras[]; total: string; valor: number; nota: string } | null
   comissoes: { tipos: string[]; linhas: LinhaComissoes[]; totais: number[]; valor: number; nota: string } | null
-  /** G do mês (último sábado), acertos de semanas pagas, ajuste e extra, nesta ordem */
+  /** G, acertos de semanas pagas, ajuste e extra, nesta ordem */
   outros: ValorRotulado[]
   vales: { linhas: ValorRotulado[]; total: number } | null
   resumo: ValorRotulado[]
@@ -102,7 +102,7 @@ export function montarModeloExtrato(l: LinhaSemana, comissoes: ComissaoExtrato[]
     }
   }
 
-  // comissões da semana (sem o G, que vai no último sábado do mês), dia a dia por tipo
+  // comissões da semana (sem o G, que vai numa linha própria), dia a dia por tipo
   const minhas = comissoes.filter((c) => c.prestador_id === l.prestador_id && !c.pendente && !c.g && c.valor > 0
     && c.data >= de && c.data <= ate)
   let blocoComissoes: ModeloExtrato['comissoes'] = null
@@ -148,7 +148,7 @@ export function montarModeloExtrato(l: LinhaSemana, comissoes: ComissaoExtrato[]
   const semana = (centavos(l.valor_horas) + centavos(l.valor_diarias)) / 100
   const totalComissoes = (centavos(l.comissoes) + centavos(l.comissoes_g ?? 0)) / 100
   const resumo: ValorRotulado[] = [{ rotulo: 'Semana', valor: semana }, { rotulo: 'Comissões', valor: totalComissoes }]
-  for (const o of outros) if (!o.rotulo.startsWith('G de')) resumo.push(o)
+  for (const o of outros) if (!o.rotulo.startsWith('G:')) resumo.push(o)
   resumo.push({ rotulo: 'Vales', valor: -l.vales || 0 })
 
   return {

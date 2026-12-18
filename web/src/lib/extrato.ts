@@ -13,7 +13,7 @@ const sinal = (v: number) => `${v < 0 ? '− ' : '+ '}${reais(Math.abs(v))}`
 /**
  * Texto do extrato da semana (de domingo `de` a sábado `ate`), só com as linhas que têm valor (R66, D-077):
  * "Olá, {nome}!" / "*Pagamento da prestação de serviço* · semana de dd/mm a dd/mm" / diárias com os dias /
- * comissões semanais / G do mês / acertos / extra / vales um por dia / total / "*nome da empresa*".
+ * comissões semanais / G / acertos / extra / vales um por dia / total / "*nome da empresa*".
  * PROVISÓRIA: quem recebe por hora (José Bispo) ainda sai com "Horas: …"; a tabela por dia aguarda a planilha dele.
  */
 export function textoExtrato(l: LinhaSemana, de: string, ate: string): string {

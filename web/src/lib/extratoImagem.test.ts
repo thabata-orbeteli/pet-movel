@@ -96,7 +96,7 @@ describe('extrato em imagem de quem recebe por hora (R69)', () => {
     expect(m.vales).toBeNull()
   })
 
-  it('último sábado do mês: G, acerto, extra e comissões com o G no resumo; dia pendente marcado', () => {
+  it('G, acerto, extra e comissões com o G no resumo; dia pendente marcado', () => {
     const l = linhaExtrato({
       prestador_id: 'bispo', nome: 'José Bispo', forma_pagamento: 'hora', minutos: 480, valor_horas: 155.04, comissoes: 25,
       comissoes_g: 90, g: { mes: '2026-11-01', quantidade: 9, valor: 90 }, ajuste_semanas: [{ semana: '2026-11-16', valor: -5 }],
@@ -109,7 +109,7 @@ describe('extrato em imagem de quem recebe por hora (R69)', () => {
     expect(m.horas?.linhas[1]).toEqual({ dia: 'Ter 24/11', entrada: '08:00', saida: '–', horas: 'pendente' })
     expect(m.horas?.nota).toContain('Dia pendente')
     expect(m.outros).toEqual([
-      { rotulo: 'G de novembro: 9 × R$ 10,00', valor: 90 },
+      { rotulo: 'G: 9 × R$ 10,00', valor: 90 },
       { rotulo: 'Acerto da semana de 15/11', valor: -5 },
       { rotulo: 'Extra (feriado)', valor: 20 },
     ])

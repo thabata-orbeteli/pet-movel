@@ -128,17 +128,14 @@ describe('tela Pagamento semanal (T59)', () => {
     expect(a.getByText('Van avisou diferença na escala')).toBeInTheDocument()
   })
 
-  it('G do mês numa linha própria na semana do último sábado (R65)', async () => {
+  it('G numa linha própria na semana em que foi feito', async () => {
     d.carregarSemana.mockResolvedValue(dadosSemana([linha({
       prestador_id: 'a', nome: 'Angélica', comissoes: 5, comissoes_g: 20, g: { mes: '2026-12-01', quantidade: 2, valor: 20 },
       total: 25, base: 25,
     })], [{ ...daAngelica, tipo: 'G', g: true }]))
-    const u = userEvent.setup()
     abrir()
     const a = within(await screen.findByRole('listitem', { name: 'Angélica' }))
-    expect(a.getByText('comissões R$ 5,00 · G de dezembro: 2 × R$ 10,00 = R$ 20,00')).toBeInTheDocument()
-    await u.click(a.getByRole('button', { name: 'Dia a dia' }))
-    expect(a.getByText('(G: pago na semana do último sábado do mês)')).toBeInTheDocument()
+    expect(a.getByText('comissões R$ 5,00 · G: 2 × R$ 10,00 = R$ 20,00')).toBeInTheDocument()
   })
 
   it('detalhe dia a dia', async () => {

@@ -378,7 +378,7 @@ function Linha({ l, semana, de, ate, pagoPor, comissoes, vales, banhoTosa, edita
             if (d.ponto_pendente) itens.push('ponto pendente (fora do total)')
             else if (d.minutos || d.valor_horas) itens.push(`${formatarDuracao(d.minutos)} ${formatarReais(d.valor_horas)}`)
             if (d.comissoes) itens.push(`comissões ${formatarReais(d.comissoes)}`)
-            if (d.comissoes_g) itens.push(`G do mês ${formatarReais(d.comissoes_g)}`)
+            if (d.comissoes_g) itens.push(`G ${formatarReais(d.comissoes_g)}`)
             if (d.vales) itens.push(`vale − ${formatarReais(d.vales)}`)
             if (d.sem_valor) itens.push('sem valor cadastrado')
             if (d.van_avisou_diferenca) itens.push('van avisou diferença')
@@ -401,7 +401,6 @@ function Linha({ l, semana, de, ate, pagoPor, comissoes, vales, banhoTosa, edita
                   <span>
                     {descreverComissao(c)} · {c.valor === 0 ? 'sem comissão' : formatarReais(c.valor)}
                     {c.definida_pelo_carlos && <span className="text-suave"> (definida {peloResponsavel()})</span>}
-                    {c.g && <span className="text-suave"> (G: pago na semana do último sábado do mês)</span>}
                   </span>
                   {editando !== `comissao|${c.id}` && (
                     <Botao variante="secundario" className="text-sm" aria-label={`Mudar comissão ${c.tipo} de ${c.pet}`}

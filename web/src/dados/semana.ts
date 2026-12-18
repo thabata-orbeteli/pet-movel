@@ -23,7 +23,7 @@ export type ComissaoSemana = {
   van: string
   pet: string
   tipo: string
-  /** G: pago uma vez por mês, na semana do último sábado (R65) */
+  /** G: numa linha própria; desde 30/11/2026 pago na própria semana (antes: último sábado do mês, R65) */
   g: boolean
 }
 export type ValeSemana = { id: string; prestador_id: string; data: string; valor: number; origem: 'caixa' | 'carlos'; obs: string | null }
@@ -33,7 +33,7 @@ export type DadosSemana = {
   resumo: ResumoSemana
   /** prestador → nome de quem marcou o pago */
   pagoPor: Record<string, string>
-  /** comissões dos atendimentos finalizados da semana (pendentes e de cada pessoa) e, na semana do último sábado, os G do mês */
+  /** comissões dos atendimentos finalizados da semana (pendentes e de cada pessoa) (com os G da semana) */
   comissoes: ComissaoSemana[]
   /** vales que valem (não apagados) da semana */
   vales: ValeSemana[]
@@ -65,7 +65,7 @@ export async function carregarSemana(semana: string): Promise<DadosSemana> {
       .eq('semana', semana).not('pago_em', 'is', null),
     b.from('comissao')
       .select('id, valor, pendente, definida_pelo_carlos, prestador_id, pet!comissao_pet_id_fkey(nome), tipo:tipo_comissao!comissao_tipo_comissao_id_fkey(nome, marcada_pela_equipe), atendimento!comissao_atendimento_id_fkey!inner(data, situacao, cliente!atendimento_cliente_id_fkey(nome), van!atendimento_van_id_fkey(nome))')
-      // desde 6 semanas antes: os G do mês (pagos no último sábado; R65)
+      // desde 6 semanas antes: G antigos pagos no último sábado do mês (R65, até 29/11/2026)
       .eq('atendimento.situacao', 'finalizado').gte('atendimento.data', somarDiasData(de, -42)).lte('atendimento.data', ate),
     b.from('vale').select('id, prestador_id, data, valor, origem, obs').is('apagado_em', null)
       .gte('data', de).lte('data', ate).order('data'),

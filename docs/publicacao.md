@@ -204,9 +204,9 @@ Faça depois do roteiro 7, com o computador logado como `admin` e o celular como
 | 15 | Ponto (ou Pagamento semanal) | Corrigir o ponto de um dia da semana **já paga** | A semana paga não muda; a diferença aparece como "Correção da semana paga de dd/mm" na semana em andamento da pessoa. |
 | 16 | Pagamento semanal | **Marcar todos como pagos** → **Confirmar** | Diz quantas pessoas foram pagas e lista quem ficou de fora e por quê. |
 | 17 | Pagamento semanal | **Desmarcar** um pago (com motivo) | A linha volta a ficar aberta; sem motivo não desmarca. Marque de novo no fim. |
-| 18 | Pagamento semanal | **Enviar extrato da semana a cada um** | Um por vez: nome, texto "Olá, {nome}!" / "*Pagamento da prestação de serviço* · semana de dd/mm a dd/mm" com as diárias e os dias, comissões, G do mês (só na semana do último sábado), acertos, extra e um vale por linha, **Abrir no WhatsApp** (abre o WhatsApp da pessoa) e **Enviei · próximo**. Quem não tem WhatsApp no cadastro aparece em **Pendências**. Teste mandando para você (ponha o seu WhatsApp num prestador de teste). |
+| 18 | Pagamento semanal | **Enviar extrato da semana a cada um** | Um por vez: nome, texto "Olá, {nome}!" / "*Pagamento da prestação de serviço* · semana de dd/mm a dd/mm" com as diárias e os dias, comissões, G da semana, acertos, extra e um vale por linha, **Abrir no WhatsApp** (abre o WhatsApp da pessoa) e **Enviei · próximo**. Quem não tem WhatsApp no cadastro aparece em **Pendências**. Teste mandando para você (ponha o seu WhatsApp num prestador de teste). |
 
-| 19 | Pagamento semanal | Ver uma semana que **não** é a do último sábado do mês e depois a semana do último sábado (ex.: 20/12 a 26/12) | Nas semanas comuns, o G não entra (o G marcado aparece na lista de comissões com "(G: pago na semana do último sábado do mês)"). Na semana do último sábado, a pessoa tem a linha "G de dezembro: N × R$ 10,00 = R$ …" com todos os G do mês. |
+| 19 | Pagamento semanal | Ver uma semana com G marcado (desde 30/11/2026) | O G entra na própria semana, numa linha "G: N × R$ 10,00" no total e no extrato (Thábata 18/12; antes ia para o último sábado do mês) |
 
 Se algo não sair como na coluna da direita, anote o número do passo e o que apareceu (de preferência com um print) para virar tarefa.
 

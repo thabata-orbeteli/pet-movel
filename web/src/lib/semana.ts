@@ -72,9 +72,14 @@ export function segundaDe(data: string): string {
   return somarDiasData(data, dow === 0 ? 1 : 1 - dow)
 }
 
-/** Sábado em que o G de um atendimento é pago: o último sábado do mês do sábado da semana (R65), igual a `priv.pagamento_g`. */
+/**
+ * Sábado em que o G de um atendimento é pago, igual a `priv.pagamento_g`: desde a semana de 30/11/2026, o sábado
+ * da própria semana (Thábata 18/12); antes, o último sábado do mês do sábado da semana (R65).
+ */
 export function pagamentoG(data: string): string {
-  const sabado = somarDiasData(segundaDe(data), 5)
+  const segunda = segundaDe(data)
+  const sabado = somarDiasData(segunda, 5)
+  if (segunda >= '2026-11-30') return sabado
   const [a, m] = sabado.split('-').map(Number)
   const ultimo = new Date(Date.UTC(a, m, 0)) // último dia do mês
   const volta = (ultimo.getUTCDay() + 1) % 7 // sábado = 6 → 0
@@ -90,15 +95,11 @@ export function somarLinha(l: LinhaSemana): number {
     + centavos(l.extra) + centavos(l.ajuste) + centavos(l.ajuste_auto)) / 100
 }
 
-const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro',
-  'novembro', 'dezembro']
-
-/** "G de dezembro: 2 × R$ 10,00 = R$ 20,00" (valores diferentes: "G de dezembro: 3 = R$ 25,00"). */
+/** "G: 2 × R$ 10,00 = R$ 20,00" (valores diferentes: "G: 3 = R$ 25,00"). Pago na própria semana (Thábata 18/12). */
 export function rotuloG(g: GMes, reais: (v: number) => string): string {
-  const mes = MESES[Number(g.mes.slice(5, 7)) - 1]
   const unit = g.quantidade > 0 ? Math.round((g.valor * 100) / g.quantidade) / 100 : 0
   const igual = g.quantidade > 0 && Math.round(unit * 100) * g.quantidade === Math.round(g.valor * 100)
-  return igual ? `G de ${mes}: ${g.quantidade} × ${reais(unit)} = ${reais(g.valor)}` : `G de ${mes}: ${g.quantidade} = ${reais(g.valor)}`
+  return igual ? `G: ${g.quantidade} × ${reais(unit)} = ${reais(g.valor)}` : `G: ${g.quantidade} = ${reais(g.valor)}`
 }
 
 /** Soma dos totais da semana (quanto sai no sábado). */

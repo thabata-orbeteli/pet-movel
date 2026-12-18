@@ -32,12 +32,12 @@ describe('texto do extrato (R66)', () => {
     ].join('\n\n'))
   })
 
-  it('G do mês na semana do último sábado (R65), sem o bloco dia a dia', () => {
+  it('G numa linha própria, sem o bloco dia a dia', () => {
     const t = textoExtrato(linhaExtrato({
       nome: 'Angélica', comissoes: 5, comissoes_g: 20, g: { mes: '2026-12-01', quantidade: 2, valor: 20 }, total: 25,
       dias: [dia('2026-12-21', { comissoes: 5 }), dia('2026-12-26', { comissoes_g: 20, qtd_g: 2 })],
     }), '2026-12-20', '2026-12-26')
-    expect(t).toContain('Comissões: R$ 5,00\nG de dezembro: 2 × R$ 10,00 = R$ 20,00')
+    expect(t).toContain('Comissões: R$ 5,00\nG: 2 × R$ 10,00 = R$ 20,00')
     expect(t).not.toContain('Dia a dia')
     expect(t).not.toContain('sáb')
   })
