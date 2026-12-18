@@ -114,3 +114,13 @@ export function abasDespesas(d: {
     },
   ]
 }
+
+/**
+ * Mês em que a despesa conta (Thábata 18/12): o do vencimento; paga antes, o do pagamento; sem vencimento, o do
+ * "paga em" (vazio = a data do lançamento). O banco aplica a mesma regra (migration 20261218200000).
+ */
+export function mesDaDespesa(data: string, vencimento: string | null, pagoEm: string | null): string {
+  const pago = pagoEm || (vencimento ? null : data)
+  const menor = [pago, vencimento].filter((x): x is string => !!x).sort()[0] ?? data
+  return `${menor.slice(0, 7)}-01`
+}

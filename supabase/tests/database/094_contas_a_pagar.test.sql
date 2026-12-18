@@ -138,7 +138,7 @@ set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000001","s
 select salvar_lancamento(null, (select hoje from _v), (select mes from _v), (select contador from _v), 'Não paga', 1000, 'todas');
 select definir_pagamento_lancamento((select id from lancamento_financeiro where descricao = 'Não paga'),
   (select hoje + 10 from _v), null, null, null, null);
--- produtos de novembro pagos agora: contam no mês de referência, mas saem do caixa pela data do pagamento
+-- produtos de novembro pagos agora: saem do caixa pela data do pagamento (e contam no mês do pagamento, 18/12)
 select salvar_lancamento(null, (select (mes - interval '1 month')::date + 20 from _v), (select (mes - interval '1 month')::date from _v),
                          (select contador from _v), 'Do mês passado', 500, 'todas');
 select definir_pagamento_lancamento((select id from lancamento_financeiro where descricao = 'Do mês passado'),

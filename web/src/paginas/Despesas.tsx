@@ -11,7 +11,7 @@ import {
   apagarLancamento, carregarDespesas, definirFaturamentoReferencia, salvarLancamento, type DespesasDoMes, type Lancamento,
 } from '../dados/despesas'
 import {
-  abasDespesas, montarEnvio, PEDE_REFERENCIA, ROTULO_DIVISAO, rotuloParcela, somarPorVan, type Divisao, type FormLancamento,
+  abasDespesas, mesDaDespesa, montarEnvio, PEDE_REFERENCIA, ROTULO_DIVISAO, rotuloParcela, somarPorVan, type Divisao, type FormLancamento,
 } from '../lib/despesas'
 import { inicioMes, rotuloMes, somarMeses } from '../lib/fechamento'
 import { formatarReais } from '../lib/formatos'
@@ -33,7 +33,7 @@ function formVazio(mes: string): FormLancamento {
 }
 
 function NovoLancamento({ mes, d, aoSalvar, aoVoltar }: {
-  mes: string; d: DespesasDoMes; aoSalvar: () => void; aoVoltar: () => void
+  mes: string; d: DespesasDoMes; aoSalvar: (foiPara: string | null) => void; aoVoltar: () => void
 }) {
   const [f, setF] = useState<FormLancamento>(() => formVazio(mes))
   const [erro, setErro] = useState<string | null>(null)
@@ -80,7 +80,10 @@ function NovoLancamento({ mes, d, aoSalvar, aoVoltar }: {
           fornecedor: pg.fornecedor, nf: pg.nf.trim() || null,
         })
       }
-      aoSalvar()
+      // a despesa conta no mês do vencimento, ou no do pagamento se for paga antes (o banco aplica a regra;
+      // aqui só avisa quando ela não fica no mês da tela). Mês de destino fechado: o banco a deixa neste mês.
+      const foiPara = f.tipo === 'despesa' ? mesDaDespesa(f.data, pg.vencimento || null, pg.pagoEm || null) : mes
+      aoSalvar(foiPara !== mes ? foiPara : null)
     } catch (e) {
       const msg = (e as Error).message
       if (msg === PEDE_REFERENCIA && !referencia) setReferencia({})
@@ -173,6 +176,7 @@ function NovoLancamento({ mes, d, aoSalvar, aoVoltar }: {
             <span className="font-semibold">Número da NF (opcional)</span>
             <input className="campo" value={pg.nf} maxLength={200} title="Mais de uma NF: separe por vírgula" onChange={(e) => setPg({ ...pg, nf: e.target.value })} />
           </label>
+          <p className="text-sm text-suave sm:col-span-2">A conta entra no mês do vencimento; se for paga antes, no mês do pagamento.</p>
         </div>
       )}
 
@@ -240,6 +244,7 @@ function DespesasDoMes() {
   const [erro, setErro] = useState<string | null>(null)
   const [novo, setNovo] = useState(false)
   const [apagando, setApagando] = useState<string | null>(null)
+  const [foiPara, setFoiPara] = useState<string | null>(null)
 
   const carregar = useCallback(async () => {
     try {
@@ -249,7 +254,7 @@ function DespesasDoMes() {
       setErro((e as Error).message)
     }
   }, [mes])
-  useEffect(() => { setD(null); setNovo(false); setApagando(null); void carregar() }, [carregar])
+  useEffect(() => { setD(null); setNovo(false); setApagando(null); setFoiPara(null); void carregar() }, [carregar])
 
   const nomeCategoria = useMemo(() => new Map((d?.categorias ?? []).map((c) => [c.id, c.nome])), [d])
   const vansColunas = useMemo(() => {
@@ -287,9 +292,15 @@ function DespesasDoMes() {
           {d.fechado ? (
             <p className="border-2 border-amarelo rounded p-3 font-semibold">Mês fechado: só leitura. Para alterar algo, reabra o mês no Fechamento.</p>
           ) : novo ? (
-            <NovoLancamento mes={mes} d={d} aoVoltar={() => setNovo(false)} aoSalvar={() => { setNovo(false); void carregar() }} />
+            <NovoLancamento mes={mes} d={d} aoVoltar={() => setNovo(false)} aoSalvar={(para) => { setNovo(false); setFoiPara(para); void carregar() }} />
           ) : (
             <div><Botao onClick={() => setNovo(true)}>+ Despesa</Botao></div>
+          )}
+          {foiPara && (
+            <p role="status" className="border-2 border-amarelo rounded p-3 font-semibold">
+              Lançada em {rotuloMes(foiPara)}: a conta entra no mês do vencimento (ou no mês do pagamento, se for paga antes).{' '}
+              <Link className="underline" to={`?mes=${foiPara.slice(0, 7)}`}>Ver {rotuloMes(foiPara)}</Link>
+            </p>
           )}
           <BotaoPlanilha relatorio="Despesas" mes={rotuloMes(mes)} abas={() => abasDespesas(d)} />
 
