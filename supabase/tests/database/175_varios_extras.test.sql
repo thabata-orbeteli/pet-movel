@@ -54,7 +54,9 @@ select lives_ok($$select adicionar_extra((select p from _v), (select w from _v),
                 'segundo extra (sem van: fica a da semana)');
 select is((select count(*)::int from semana_extra), 2, 'dois extras na semana');
 select is((pg_temp.linha() ->> 'extra')::numeric, 175.5::numeric, 'extra da semana = soma dos dois');
-select is(pg_temp.linha() ->> 'motivo_extra', 'Diária de 30/11; Frete do secador', 'motivos juntos');
+-- os dois extras nascem na mesma transação (mesmo created_at): a ordem entre eles é a do id, que é sorteado
+select ok(pg_temp.linha() ->> 'motivo_extra' in ('Diária de 30/11; Frete do secador', 'Frete do secador; Diária de 30/11'),
+          'motivos juntos');
 select is((pg_temp.linha() ->> 'total')::numeric, 325.5::numeric, 'total = diária + extras');
 select is((select van_id from semana_pagamento, _v where prestador_id = _v.p), (select van2 from _v), 'van escolhida fica para a semana');
 
