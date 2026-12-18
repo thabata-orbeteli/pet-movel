@@ -1,6 +1,6 @@
 import { mensagemErro } from '../lib/erros'
 import { somarDiasData } from '../lib/pontoAdmin'
-import { pagamentoG, type ResumoSemana } from '../lib/semana'
+import { pagamentoG, type ExtraSemana, type ResumoSemana } from '../lib/semana'
 import { supabase } from '../lib/supabase'
 
 function banco() {
@@ -59,7 +59,7 @@ export async function carregarSemana(semana: string): Promise<DadosSemana> {
   const b = banco()
   const de = somarDiasData(semana, -1)
   const ate = somarDiasData(semana, 5)
-  const [r, sp, cm, vl, pr] = await Promise.all([
+  const [r, sp, cm, vl, pr, ex] = await Promise.all([
     b.rpc('resumo_semana', { p_semana: semana }),
     b.from('semana_pagamento').select('prestador_id, pagador:usuario!semana_pagamento_pago_por_fkey(nome)')
       .eq('semana', semana).not('pago_em', 'is', null),
@@ -70,6 +70,7 @@ export async function carregarSemana(semana: string): Promise<DadosSemana> {
     b.from('vale').select('id, prestador_id, data, valor, origem, obs').is('apagado_em', null)
       .gte('data', de).lte('data', ate).order('data'),
     b.from('prestador').select('id, nome, funcao, ativo, sem_custo').order('nome').order('id'),
+    b.from('semana_pagamento').select('prestador_id, van_id, extras:semana_extra!semana_extra_semana_pagamento_id_fkey(id, valor, motivo, created_at)').eq('semana', semana),
   ])
   const pagoPor: Record<string, string> = {}
   for (const l of ok(sp) as unknown as LinhaPago[]) if (l.pagador) pagoPor[l.prestador_id] = l.pagador.nome
@@ -82,8 +83,18 @@ export async function carregarSemana(semana: string): Promise<DadosSemana> {
     .sort((a, b2) => a.data.localeCompare(b2.data) || a.cliente.localeCompare(b2.cliente))
   const vales = (ok(vl) as ValeSemana[]).map((v) => ({ ...v, valor: Number(v.valor) }))
   const prestadores = ok(pr) as (Omit<PessoaBanhoTosa, 'funcao'> & { funcao: PessoaBanhoTosa['funcao'] | 'motorista'; sem_custo?: boolean })[]
+  // extras um a um (vários por pessoa; Thábata 18/12/2026) e a van deles
+  type LinhaExtras = { prestador_id: string; van_id: string | null; extras: (ExtraSemana & { created_at: string })[] }
+  const porPessoa = new Map((ok(ex) as unknown as LinhaExtras[]).map((x) => [x.prestador_id, x]))
+  const resumo = ok(r) as ResumoSemana
+  resumo.pessoas = resumo.pessoas.map((p) => {
+    const x = porPessoa.get(p.prestador_id)
+    const extras = (x?.extras ?? []).slice().sort((a, b2) => a.created_at.localeCompare(b2.created_at) || a.id.localeCompare(b2.id))
+      .map((e) => ({ id: e.id, valor: Number(e.valor), motivo: e.motivo }))
+    return { ...p, extras, van_extra: x?.van_id ?? null }
+  })
   return {
-    resumo: ok(r) as ResumoSemana, pagoPor, comissoes, vales,
+    resumo, pagoPor, comissoes, vales,
     banhoTosa: prestadores.filter((p): p is PessoaBanhoTosa => p.funcao !== 'motorista'),
     ativos: prestadores.filter((p) => p.ativo && !p.sem_custo).map((p) => ({ id: p.id, nome: p.nome })),
   }
@@ -108,7 +119,17 @@ export async function apagarVale(vale: string, motivo: string): Promise<void> {
   ok(await banco().rpc('apagar_vale', { p_vale: vale, p_motivo: motivo }))
 }
 
-/** `van`: onde o extra entra no resultado (R55); obrigatória quando há extra. */
+/** Lança mais um extra (valor e motivo). `van`: onde os extras da semana entram no resultado (R55). */
+export async function adicionarExtra(prestador: string, semana: string, valor: number, motivo: string, van: string): Promise<void> {
+  ok(await banco().rpc('adicionar_extra', { p_prestador: prestador, p_semana: semana, p_valor: valor, p_motivo: motivo, p_van: van }))
+}
+
+/** Tira um extra (semana em aberto). */
+export async function removerExtra(extra: string): Promise<void> {
+  ok(await banco().rpc('remover_extra', { p_extra: extra }))
+}
+
+/** Troca todos os extras da semana por um só (0 = tira todos). `van`: obrigatória quando há extra. */
 export async function definirExtra(prestador: string, semana: string, valor: number, motivo: string, van: string | null): Promise<void> {
   ok(await banco().rpc('definir_extra', { p_prestador: prestador, p_semana: semana, p_valor: valor, p_motivo: motivo, p_van: van }))
 }

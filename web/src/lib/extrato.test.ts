@@ -32,6 +32,14 @@ describe('texto do extrato (R66)', () => {
     ].join('\n\n'))
   })
 
+  it('vários extras: um por linha, com o motivo de cada um', () => {
+    const t = textoExtrato(linhaExtrato({
+      nome: 'Angélica', extra: 170, motivo_extra: 'Diária de 30/11; Frete', total: 170,
+      extras: [{ id: 'e1', valor: 150, motivo: 'Diária de 30/11' }, { id: 'e2', valor: 20, motivo: 'Frete' }],
+    }), '2026-11-29', '2026-12-05')
+    expect(t).toContain('Extra: R$ 150,00 (Diária de 30/11)\nExtra: R$ 20,00 (Frete)')
+  })
+
   it('G numa linha própria, sem o bloco dia a dia', () => {
     const t = textoExtrato(linhaExtrato({
       nome: 'Angélica', comissoes: 5, comissoes_g: 20, g: { mes: '2026-12-01', quantidade: 2, valor: 20 }, total: 25,

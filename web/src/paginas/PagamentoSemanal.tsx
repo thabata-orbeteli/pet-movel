@@ -6,14 +6,14 @@ import CampoDinheiro from '../componentes/CampoDinheiro'
 import EnvioExtratos from '../componentes/EnvioExtratos'
 import ListaBusca from '../componentes/ListaBusca'
 import {
-  apagarVale, carregarSemana, definirComissao, definirExtra, desmarcarPago, lancarVale, listarVansAtivas, marcarPago, marcarTodosPagos,
+  adicionarExtra, apagarVale, carregarSemana, definirComissao, desmarcarPago, lancarVale, listarVansAtivas, marcarPago, marcarTodosPagos, removerExtra,
   type ComissaoSemana, type DadosSemana, type PessoaBanhoTosa, type ResultadoTodos, type ValeSemana,
 } from '../dados/semana'
 import { formatarReais } from '../lib/formatos'
 import { formatarDuracao } from '../lib/ponto'
 import { somarDiasData } from '../lib/pontoAdmin'
 import { rotuloFuncao } from '../lib/prestadores'
-import { motivoNaoPagar, rotuloAjusteSemana, rotuloG, segundaDe, totalSemana, type LinhaSemana } from '../lib/semana'
+import { extrasDaLinha, motivoNaoPagar, rotuloAjusteSemana, rotuloG, segundaDe, totalSemana, type LinhaSemana } from '../lib/semana'
 import { hojeSP } from '../lib/van'
 import { peloResponsavel } from '../lib/empresa'
 
@@ -39,21 +39,24 @@ function CampoVan({ valor, onChange }: { valor: string | null; onChange: (v: str
   return <ListaBusca rotulo="Van" opcoes={(vans ?? []).map((v) => ({ valor: v.id, rotulo: v.nome }))} valor={valor} onChange={onChange} />
 }
 
+/** Lança mais um extra (vários por pessoa na semana; Thábata 18/12/2026). */
 function FormExtra({ linha, aoSalvar, aoVoltar, semana }: {
-  linha: Pessoa & Partial<Pick<LinhaSemana, 'extra' | 'motivo_extra'>>; semana: string; aoSalvar: () => void; aoVoltar: () => void
+  linha: Pessoa & Partial<Pick<LinhaSemana, 'extra' | 'van_extra'>>; semana: string; aoSalvar: () => void; aoVoltar: () => void
 }) {
-  const [valor, setValor] = useState<number | null>(linha.extra || null)
-  const [motivo, setMotivo] = useState(linha.motivo_extra ?? '')
-  const [van, setVan] = useState<string | null>(null)
+  const [valor, setValor] = useState<number | null>(null)
+  const [motivo, setMotivo] = useState('')
+  const [van, setVan] = useState<string | null>(linha.van_extra ?? null)
   const [erro, setErro] = useState<string | null>(null)
   const [salvando, setSalvando] = useState(false)
+  const outrosExtras = (linha.extra ?? 0) > 0
   async function salvar() {
     const v = valor ?? 0
-    if (v > 0 && !van) { setErro('Escolha a van do extra.'); return }
+    if (v <= 0) { setErro('Digite o valor do extra.'); return }
+    if (!van) { setErro('Escolha a van do extra.'); return }
     setErro(null)
     setSalvando(true)
     try {
-      await definirExtra(linha.prestador_id, semana, v, motivo.trim() || (v > 0 ? 'Extra' : ''), v > 0 ? van : null)
+      await adicionarExtra(linha.prestador_id, semana, v, motivo.trim() || 'Extra', van)
     } catch (e) {
       setErro((e as Error).message)
       setSalvando(false)
@@ -66,16 +69,52 @@ function FormExtra({ linha, aoSalvar, aoVoltar, semana }: {
       <CampoDinheiro rotulo="Valor do extra" valor={valor} onChange={setValor} />
       <label className="flex flex-col gap-1">
         <span className="font-semibold">Motivo (opcional)</span>
-        <input className="campo" value={motivo} maxLength={300} onChange={(e) => setMotivo(e.target.value)} />
+        <input className="campo" value={motivo} maxLength={300} placeholder="Ex.: Diária de 30/11" onChange={(e) => setMotivo(e.target.value)} />
       </label>
       <CampoVan valor={van} onChange={setVan} />
-      <p className="text-sm text-suave">Para tirar o extra, deixe o valor vazio. Desconto é lançado como vale.</p>
+      <p className="text-sm text-suave">
+        {outrosExtras ? 'Soma com os extras que já estão na semana. A van vale para todos os extras da pessoa nesta semana. ' : ''}
+        Desconto é lançado como vale.
+      </p>
       {erro && <p role="alert" className="text-erro font-semibold">{erro}</p>}
       <div className="flex gap-2">
         <Botao disabled={salvando} onClick={() => void salvar()}>Salvar extra</Botao>
         <Botao variante="secundario" onClick={aoVoltar}>Voltar</Botao>
       </div>
     </div>
+  )
+}
+
+/** Um extra da semana, com "Tirar" enquanto a semana está em aberto. */
+function ItemExtra({ id, valor, motivo, nome, podeTirar, aoTirar }: {
+  id: string | null; valor: number; motivo: string | null; nome: string; podeTirar: boolean; aoTirar: () => void
+}) {
+  const [erro, setErro] = useState<string | null>(null)
+  const [tirando, setTirando] = useState(false)
+  async function tirar() {
+    if (!id) return
+    setErro(null)
+    setTirando(true)
+    try {
+      await removerExtra(id)
+    } catch (e) {
+      setErro((e as Error).message)
+      setTirando(false)
+      return
+    }
+    aoTirar()
+  }
+  return (
+    <li className="flex flex-wrap items-center gap-2 text-sm">
+      <span>Extra {formatarReais(valor)}{motivo ? ` · ${motivo}` : ''}</span>
+      {podeTirar && id && (
+        <Botao variante="secundario" className="text-sm" disabled={tirando} aria-label={`Tirar extra ${motivo ?? ''} de ${nome}`.replace(/\s+/g, ' ')}
+          onClick={() => void tirar()}>
+          Tirar
+        </Botao>
+      )}
+      {erro && <span role="alert" className="text-erro font-semibold">{erro}</span>}
+    </li>
   )
 }
 
@@ -298,7 +337,13 @@ function Linha({ l, semana, de, ate, pagoPor, comissoes, vales, banhoTosa, edita
         <p className="text-xl font-bold" aria-label={`Total de ${l.nome}`}>{formatarReais(l.total)}</p>
       </div>
 
-      {l.extra > 0 && l.motivo_extra && <p className="text-sm text-suave">Extra: {l.motivo_extra}</p>}
+      {l.extra > 0 && (
+        <ul aria-label={`Extras de ${l.nome}`} className="flex flex-col gap-1">
+          {(l.extras && l.extras.length > 0 ? l.extras : extrasDaLinha(l).map((e) => ({ ...e, id: null }))).map((e, i) => (
+            <ItemExtra key={e.id ?? i} id={e.id} valor={e.valor} motivo={e.motivo} nome={l.nome} podeTirar={!l.congelado} aoTirar={recarregar} />
+          ))}
+        </ul>
+      )}
       {l.ajuste !== 0 && <p className="text-sm">Ajuste {comSinal(l.ajuste)}{l.motivo_ajuste ? ` · ${l.motivo_ajuste}` : ''}</p>}
       {/* correção que se anula (ganho e vale iguais) não aparece; o ganho dela conta na NF e no resultado (S03) */}
       {l.ajuste_semanas.filter((a) => a.valor !== 0).map((a) => (
@@ -347,7 +392,7 @@ function Linha({ l, semana, de, ate, pagoPor, comissoes, vales, banhoTosa, edita
           <>
             {editando !== chaveExtra && (
               <Botao variante="secundario" className="text-sm" onClick={() => setEditando(chaveExtra)}>
-                {l.extra ? 'Mudar extra' : '+ Extra'}
+                + Extra
               </Botao>
             )}
             <Botao disabled={!!naoPagar || pagando} aria-label={`Marcar ${l.nome} como pago`} onClick={() => void pagar()}>

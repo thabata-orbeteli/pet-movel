@@ -30,7 +30,7 @@ insert into teste.lista values
   ('van_le', 'caixa_van'), ('van_le', 'movimento_caixa'), ('van_le', 'pedido_equipe'), ('van_le', 'pedido_equipe_reforco'),
   ('van_le', 'rotina_tarefa'), ('van_le', 'rotina_registro'),
   ('van_nao_le', 'ponto'), ('van_nao_le', 'ponto_marcacao'),
-  ('van_nao_le', 'fatura'), ('van_nao_le', 'pagamento'), ('van_nao_le', 'mes_reabertura'), ('van_nao_le', 'semana_pagamento'), ('van_nao_le', 'vale'),
+  ('van_nao_le', 'fatura'), ('van_nao_le', 'pagamento'), ('van_nao_le', 'mes_reabertura'), ('van_nao_le', 'semana_pagamento'), ('van_nao_le', 'semana_extra'), ('van_nao_le', 'vale'),
   ('van_nao_le', 'lancamento_financeiro'), ('van_nao_le', 'lancamento_rateio'),
   ('van_nao_le', 'reserva'), ('van_nao_le', 'reserva_van'), ('van_nao_le', 'reserva_movimento');
 grant select on teste.lista to anon, authenticated;
@@ -240,6 +240,8 @@ insert into parcela_historico (empresa_id, data, descricao, nf) values ('0000000
 -- Semana de pagamento: só o admin vê
 insert into semana_pagamento (empresa_id, prestador_id, semana)
 select empresa_id, id, '2026-11-30' from prestador where empresa_id = '00000000-0000-0000-0000-000000000001' limit 1;
+insert into semana_extra (empresa_id, semana_pagamento_id, valor, motivo)
+select empresa_id, id, 10, 'Extra' from semana_pagamento where empresa_id = '00000000-0000-0000-0000-000000000001' limit 1;
 insert into vale (empresa_id, prestador_id, data, valor, origem)
 select empresa_id, id, '2026-11-30', 10, 'carlos' from prestador where empresa_id = '00000000-0000-0000-0000-000000000001' limit 1;
 -- Despesas do mês: só o admin vê

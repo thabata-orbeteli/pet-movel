@@ -77,7 +77,8 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'], now: new Date('2026-12-03T15:00:00Z') })
   d.carregarSemana.mockResolvedValue(dadosSemana([angelica, jose, leonardo]))
   d.marcarPago.mockResolvedValue()
-  d.definirExtra.mockResolvedValue()
+  d.adicionarExtra.mockResolvedValue()
+  d.removerExtra.mockResolvedValue()
   d.desmarcarPago.mockResolvedValue()
   d.definirComissao.mockResolvedValue()
   d.lancarVale.mockResolvedValue()
@@ -123,7 +124,7 @@ describe('tela Pagamento semanal (T59)', () => {
     const a = within(screen.getByRole('listitem', { name: 'Angélica' }))
     expect(a.getByLabelText('Total de Angélica')).toHaveTextContent('R$ 470,00')
     expect(a.getByText('3 diárias R$ 450,00 · comissões R$ 40,00 · extra R$ 20,00 · vales − R$ 50,00')).toBeInTheDocument()
-    expect(a.getByText('Extra: ficou até mais tarde')).toBeInTheDocument()
+    expect(a.getByText('Extra R$ 20,00 · ficou até mais tarde')).toBeInTheDocument()
     expect(a.getByText('Correção da semana paga de 22/11: + R$ 10,00')).toBeInTheDocument()
     expect(a.getByText('Van avisou diferença na escala')).toBeInTheDocument()
   })
@@ -192,7 +193,28 @@ describe('tela Pagamento semanal (T59)', () => {
     await u.click(f.getByRole('combobox', { name: 'Van' }))
     await u.click(await f.findByRole('option', { name: 'Van 2' }))
     await u.click(f.getByRole('button', { name: 'Salvar extra' }))
-    expect(d.definirExtra).toHaveBeenCalledWith('j', '2026-11-30', 30, 'feriado', 'v2')
+    expect(d.adicionarExtra).toHaveBeenCalledWith('j', '2026-11-30', 30, 'feriado', 'v2')
+  })
+
+  it('vários extras na mesma pessoa: cada um numa linha, com Tirar; + Extra soma mais um na van da semana', async () => {
+    const u = userEvent.setup()
+    d.carregarSemana.mockResolvedValue(dadosSemana([linha({
+      ...angelica, extra: 170, motivo_extra: 'Diária de 30/11; Frete', total: 620, van_extra: 'v1',
+      extras: [{ id: 'e1', valor: 150, motivo: 'Diária de 30/11' }, { id: 'e2', valor: 20, motivo: 'Frete' }],
+    }), jose, leonardo]))
+    abrir()
+    const a = within(await screen.findByRole('listitem', { name: 'Angélica' }))
+    const lista = within(a.getByRole('list', { name: 'Extras de Angélica' }))
+    expect(lista.getByText('Extra R$ 150,00 · Diária de 30/11')).toBeInTheDocument()
+    expect(lista.getByText('Extra R$ 20,00 · Frete')).toBeInTheDocument()
+    await u.click(lista.getByRole('button', { name: 'Tirar extra Frete de Angélica' }))
+    expect(d.removerExtra).toHaveBeenCalledWith('e2')
+    await u.click(a.getByRole('button', { name: '+ Extra' }))
+    const f = within(a.getByRole('group', { name: 'Extra de Angélica' }))
+    await u.type(f.getByLabelText('Valor do extra'), '15')
+    await u.type(f.getByLabelText('Motivo (opcional)'), 'Lanche')
+    await u.click(f.getByRole('button', { name: 'Salvar extra' }))
+    expect(d.adicionarExtra).toHaveBeenCalledWith('a', '2026-11-30', 15, 'Lanche', 'v1')
   })
 
   it('desmarcar pago sem motivo usa texto padrão', async () => {
@@ -321,7 +343,7 @@ describe('comissões e vales na tela da semana (T60)', () => {
     expect(screen.queryByRole('region', { name: 'Vale ou extra para outra pessoa' })).not.toBeInTheDocument()
   })
 
-  it('extra para quem ainda não está na semana chama definir_extra (R53)', async () => {
+  it('extra para quem ainda não está na semana chama adicionar_extra (R53)', async () => {
     const u = userEvent.setup()
     abrir()
     await u.click(await screen.findByRole('button', { name: '+ Vale ou extra para outra pessoa' }))
@@ -335,7 +357,7 @@ describe('comissões e vales na tela da semana (T60)', () => {
     await u.click(f.getByRole('combobox', { name: 'Van' }))
     await u.click(await f.findByRole('option', { name: 'Van 2' }))
     await u.click(f.getByRole('button', { name: /Salvar/ }))
-    expect(d.definirExtra).toHaveBeenCalledWith('m', '2026-11-30', 30, 'cobriu folga', 'v2')
+    expect(d.adicionarExtra).toHaveBeenCalledWith('m', '2026-11-30', 30, 'cobriu folga', 'v2')
   })
 
   it('apagar vale com motivo opcional', async () => {

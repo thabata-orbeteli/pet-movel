@@ -24,6 +24,9 @@ export type GMes = { mes: string; quantidade: number; valor: number }
 /** ganho: parte de ganho da correção (diárias, horas, comissões, G), que conta na NF e no resultado (S03) */
 export type AjusteSemana = { semana: string; valor: number; saldo?: number; ganho?: number }
 
+/** Um extra lançado na semana (vários por pessoa; Thábata 18/12/2026) */
+export type ExtraSemana = { id: string; valor: number; motivo: string }
+
 export type LinhaSemana = {
   prestador_id: string
   nome: string
@@ -40,8 +43,14 @@ export type LinhaSemana = {
   g?: GMes | null
   vales: number
   base: number
+  /** soma dos extras da semana */
   extra: number
+  /** motivos dos extras juntos ("; ") */
   motivo_extra: string | null
+  /** cada extra (preenchido por carregarSemana); sem a lista, vale extra + motivo_extra */
+  extras?: ExtraSemana[]
+  /** van onde os extras da semana entram no resultado (preenchida por carregarSemana) */
+  van_extra?: string | null
   ajuste: number
   motivo_ajuste: string | null
   ajuste_auto: number
@@ -100,6 +109,12 @@ export function rotuloG(g: GMes, reais: (v: number) => string): string {
   const unit = g.quantidade > 0 ? Math.round((g.valor * 100) / g.quantidade) / 100 : 0
   const igual = g.quantidade > 0 && Math.round(unit * 100) * g.quantidade === Math.round(g.valor * 100)
   return igual ? `G: ${g.quantidade} × ${reais(unit)} = ${reais(g.valor)}` : `G: ${g.quantidade} = ${reais(g.valor)}`
+}
+
+/** Extras para mostrar um por linha: a lista, ou o extra somado com os motivos juntos (dados antigos). */
+export function extrasDaLinha(l: LinhaSemana): { valor: number; motivo: string | null }[] {
+  if (l.extras && l.extras.length > 0) return l.extras
+  return l.extra ? [{ valor: l.extra, motivo: l.motivo_extra }] : []
 }
 
 /** Soma dos totais da semana (quanto sai no sábado). */
