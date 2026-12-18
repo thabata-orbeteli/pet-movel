@@ -73,13 +73,13 @@ export function segundaDe(data: string): string {
 }
 
 /**
- * Sábado em que o G de um atendimento é pago, igual a `priv.pagamento_g`: desde a semana de 30/11/2026, o sábado
- * da própria semana (Thábata 18/12); antes, o último sábado do mês do sábado da semana (R65).
+ * Dia em que o G de um atendimento entra no pagamento, igual a `priv.pagamento_g`: desde a semana de 30/11/2026,
+ * o próprio dia do atendimento (pago na mesma semana, Thábata 18/12); antes, o último sábado do mês (R65).
  */
 export function pagamentoG(data: string): string {
   const segunda = segundaDe(data)
   const sabado = somarDiasData(segunda, 5)
-  if (segunda >= '2026-11-30') return sabado
+  if (segunda >= '2026-11-30') return data
   const [a, m] = sabado.split('-').map(Number)
   const ultimo = new Date(Date.UTC(a, m, 0)) // último dia do mês
   const volta = (ultimo.getUTCDay() + 1) % 7 // sábado = 6 → 0

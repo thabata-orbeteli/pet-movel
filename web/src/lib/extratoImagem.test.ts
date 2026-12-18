@@ -120,6 +120,22 @@ describe('extrato em imagem de quem recebe por hora (R69)', () => {
     expect(m.aReceber).toBe(285.04)
   })
 
+  it('desde 30/11/2026: o G entra nas comissões, no dia em que foi feito, sem linha própria', () => {
+    const l = linhaExtrato({
+      prestador_id: 'ang', nome: 'Angélica', forma_pagamento: 'hora', comissoes: 25, comissoes_g: 20,
+      g: { mes: '2026-12-01', quantidade: 2, valor: 20 }, total: 45,
+      dias: [dia('2026-12-01', { comissoes: 25, comissoes_g: 10 }), dia('2026-12-03', { comissoes_g: 10 })],
+    })
+    const c = (data: string, tipo: string, valor: number, g = false): ComissaoExtrato =>
+      ({ prestador_id: 'ang', data, tipo, valor, pendente: false, g })
+    const m = montarModeloExtrato(l, [c('2026-12-01', 'Tosa', 25), c('2026-12-01', 'G', 10, true), c('2026-12-03', 'G', 10, true)],
+      [], '2026-11-29', '2026-12-05')
+    expect(m.comissoes?.linhas.map((x) => [x.dia, x.valor])).toEqual([['Ter 01/12', 35], ['Qui 03/12', 10]])
+    expect(m.comissoes?.valor).toBe(45)
+    expect(m.outros).toEqual([])
+    expect(m.resumo).toContainEqual({ rotulo: 'Comissões', valor: 45 })
+  })
+
   it('domingo trabalhado entra no período; semana negativa avisa o desconto na próxima', () => {
     const l = linhaExtrato({
       nome: 'José Bispo', forma_pagamento: 'hora', minutos: 60, valor_horas: 19.38, vales: 100, total: 0, saldo_seguinte: -80.62,

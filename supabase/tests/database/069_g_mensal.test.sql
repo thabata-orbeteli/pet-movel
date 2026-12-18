@@ -23,11 +23,11 @@ create temporary table _v as select
 grant select on _v to authenticated;
 
 -- ================================================================ datas
--- Desde a semana de 30/11/2026 (Thábata 18/12): o G é pago no sábado da própria semana
-select is(priv.pagamento_g('2026-11-30'), '2026-12-05'::date, 'semana de 29/11 a 05/12 → sábado 05/12');
+-- Desde a semana de 30/11/2026 (Thábata 18/12): o G é pago na própria semana, no dia em que foi feito
+select is(priv.pagamento_g('2026-11-30'), '2026-11-30'::date, 'desde a semana de 30/11: o G fica no próprio dia');
 select is(priv.pagamento_g('2026-12-05'), '2026-12-05'::date, 'sábado 05/12 também');
-select is(priv.pagamento_g('2026-12-31'), '2027-01-02'::date, 'semana de 27/12 a 02/01 → sábado 02/01');
-select is(priv.pagamento_g('2026-11-29'), '2026-12-05'::date, 'domingo 29/11 conta na semana seguinte');
+select is(priv.pagamento_g('2026-12-31'), '2026-12-31'::date, '31/12 no próprio dia (semana de 27/12 a 02/01)');
+select is(priv.pagamento_g('2026-11-29'), '2026-11-29'::date, 'domingo 29/11 no próprio dia (conta na semana de 30/11)');
 -- Antes disso continua a regra antiga (R65: último sábado do mês), para não mexer em semanas pagas
 select is(priv.pagamento_g('2026-11-28'), '2026-11-28'::date, 'semana de 22/11 a 28/11 → o próprio sábado 28/11');
 select is(priv.pagamento_g('2026-11-10'), '2026-11-28'::date, 'novembro (regra antiga): último sábado do mês');
@@ -66,8 +66,8 @@ select ok((select (pg_temp.p('2026-11-30') ->> 'comissoes')::numeric = 5
               and (pg_temp.p('2026-11-30') -> 'g' ->> 'quantidade')::int = 2),
           'semana de 29/11 a 05/12: hidratação (R$ 5) e os 2 G da semana (R$ 20)');
 select is((select (pg_temp.p('2026-11-30') ->> 'total')::numeric), 25::numeric, 'o G entra no total da própria semana');
-select is((select d ->> 'data' from jsonb_array_elements(pg_temp.p('2026-11-30') -> 'dias') d
-           where (d ->> 'comissoes_g')::numeric > 0), '2026-12-05', 'no dia a dia, o G fica no sábado da semana');
+select is((select string_agg(d ->> 'data', ',' order by d ->> 'data') from jsonb_array_elements(pg_temp.p('2026-11-30') -> 'dias') d
+           where (d ->> 'comissoes_g')::numeric > 0), '2026-11-30,2026-12-03', 'no dia a dia, cada G no dia em que foi feito');
 select is((select pg_temp.p('2026-12-07')), null, 'semana de 06/12 a 12/12 sem G');
 select is((select pg_temp.p('2026-12-21')), null, 'semana do último sábado de dezembro não junta mais G do mês');
 select is((select pg_temp.p('2026-12-28') -> 'g' ->> 'quantidade'), '1', 'G de 31/12 na semana de 27/12 a 02/01');

@@ -16,11 +16,10 @@ describe('linha do G', () => {
 })
 
 describe('sábado de pagamento do G', () => {
-  it('desde a semana de 30/11/2026: o sábado da própria semana (igual a priv.pagamento_g)', () => {
-    expect(pagamentoG('2026-11-30')).toBe('2026-12-05')
-    expect(pagamentoG('2026-11-29')).toBe('2026-12-05')
-    expect(pagamentoG('2026-12-31')).toBe('2027-01-02')
-    expect(pagamentoG('2026-12-27')).toBe('2027-01-02')
+  it('desde a semana de 30/11/2026: o próprio dia (igual a priv.pagamento_g)', () => {
+    expect(pagamentoG('2026-11-30')).toBe('2026-11-30')
+    expect(pagamentoG('2026-11-29')).toBe('2026-11-29')
+    expect(pagamentoG('2026-12-31')).toBe('2026-12-31')
   })
   it('antes: último sábado do mês (R65)', () => {
     expect(pagamentoG('2026-11-28')).toBe('2026-11-28')

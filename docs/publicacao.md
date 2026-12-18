@@ -206,7 +206,7 @@ Faça depois do roteiro 7, com o computador logado como `admin` e o celular como
 | 17 | Pagamento semanal | **Desmarcar** um pago (com motivo) | A linha volta a ficar aberta; sem motivo não desmarca. Marque de novo no fim. |
 | 18 | Pagamento semanal | **Enviar extrato da semana a cada um** | Um por vez: nome, texto "Olá, {nome}!" / "*Pagamento da prestação de serviço* · semana de dd/mm a dd/mm" com as diárias e os dias, comissões, G da semana, acertos, extra e um vale por linha, **Abrir no WhatsApp** (abre o WhatsApp da pessoa) e **Enviei · próximo**. Quem não tem WhatsApp no cadastro aparece em **Pendências**. Teste mandando para você (ponha o seu WhatsApp num prestador de teste). |
 
-| 19 | Pagamento semanal | Ver uma semana com G marcado (desde 30/11/2026) | O G entra na própria semana, numa linha "G: N × R$ 10,00" no total e no extrato (Thábata 18/12; antes ia para o último sábado do mês) |
+| 19 | Pagamento semanal | Ver uma semana com G marcado (desde 30/11/2026) | O G entra na própria semana, no dia em que foi feito, como as outras comissões (Thábata 18/12; antes ia para o último sábado do mês) |
 
 Se algo não sair como na coluna da direita, anote o número do passo e o que apareceu (de preferência com um print) para virar tarefa.
 

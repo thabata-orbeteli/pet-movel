@@ -5,7 +5,7 @@
  */
 import { formatarReais } from './formatos'
 import { nomeEmpresa } from './empresa'
-import { rotuloAjusteSemana, rotuloG, type LinhaSemana } from './semana'
+import { rotuloAjusteSemana, rotuloG, segundaDe, type LinhaSemana } from './semana'
 import { somarDiasData } from './pontoAdmin'
 
 export type ComissaoExtrato = { prestador_id: string | null; data: string; tipo: string; valor: number; pendente: boolean; g: boolean }
@@ -102,9 +102,12 @@ export function montarModeloExtrato(l: LinhaSemana, comissoes: ComissaoExtrato[]
     }
   }
 
-  // comissões da semana (sem o G, que vai numa linha própria), dia a dia por tipo
-  const minhas = comissoes.filter((c) => c.prestador_id === l.prestador_id && !c.pendente && !c.g && c.valor > 0
+  // comissões da semana, dia a dia por tipo. Desde 30/11/2026 o G entra junto, no dia em que foi feito
+  // (Thábata 18/12); antes, o G do mês ia numa linha própria (R65).
+  const gNoDia = segundaDe(ate) >= '2026-11-30'
+  const minhas = comissoes.filter((c) => c.prestador_id === l.prestador_id && !c.pendente && (!c.g || gNoDia) && c.valor > 0
     && c.data >= de && c.data <= ate)
+  const valorComissoes = gNoDia ? (centavos(l.comissoes) + centavos(l.comissoes_g ?? 0)) / 100 : l.comissoes
   let blocoComissoes: ModeloExtrato['comissoes'] = null
   if (minhas.length) {
     const qtdTipo = new Map<string, number>()
@@ -126,14 +129,14 @@ export function montarModeloExtrato(l: LinhaSemana, comissoes: ComissaoExtrato[]
     blocoComissoes = {
       tipos: tipos.map(curto), linhas, totais: tipos.map((t) => qtdTipo.get(t)!),
       // o valor é o do banco (`resumo_semana`); o dia a dia é só para conferir
-      valor: l.comissoes, nota,
+      valor: valorComissoes, nota,
     }
-  } else if (l.comissoes) {
-    blocoComissoes = { tipos: [], linhas: [], totais: [], valor: l.comissoes, nota: '' }
+  } else if (valorComissoes) {
+    blocoComissoes = { tipos: [], linhas: [], totais: [], valor: valorComissoes, nota: '' }
   }
 
   const outros: ValorRotulado[] = []
-  if (l.g && l.comissoes_g) outros.push({ rotulo: rotuloG(l.g, reais).replace(/ = .*$/, ''), valor: l.comissoes_g })
+  if (!gNoDia && l.g && l.comissoes_g) outros.push({ rotulo: rotuloG(l.g, reais).replace(/ = .*$/, ''), valor: l.comissoes_g })
   for (const a of l.ajuste_semanas.filter((x) => x.valor !== 0)) {
     outros.push({ rotulo: rotuloAjusteSemana(a, ddmm(somarDiasData(a.semana, -1))).replace('Correção da semana paga', 'Acerto da semana'), valor: a.valor })
   }
