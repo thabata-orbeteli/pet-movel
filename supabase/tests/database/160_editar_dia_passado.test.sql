@@ -16,7 +16,9 @@ insert into cliente (id, empresa_id, nome, cep) values
 create temporary table _v as select
   (select id from van where nome = 'Van 1') as van1,
   (select id from van where nome = 'Van 2') as van2,
-  priv.hoje() - 5 as passado, (select d::date from generate_series(priv.hoje() - 4, priv.hoje() - 1, '1 day') d
+  -- dia passado que não é domingo (domingo não tem atendimento; hoje - 5 cai num domingo às sextas)
+  (select d::date from generate_series(priv.hoje() - 7, priv.hoje() - 5, '1 day') d
+    where extract(isodow from d) < 7 order by d desc limit 1) as passado, (select d::date from generate_series(priv.hoje() - 4, priv.hoje() - 1, '1 day') d
     where extract(isodow from d) < 7 limit 1) as outro;
 grant select on _v to authenticated;
 
