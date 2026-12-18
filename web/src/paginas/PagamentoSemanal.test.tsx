@@ -149,6 +149,19 @@ describe('tela Pagamento semanal (T59)', () => {
     expect(dias.getByText(/vale − R\$ 50,00/)).toBeInTheDocument()
   })
 
+  it('diária de dia escalado que ainda não chegou aparece como prevista', async () => {
+    const u = userEvent.setup()
+    const sabado = { data: '2026-12-05', diaria: 150, minutos: 0, valor_horas: 0, ponto_pendente: false, comissoes: 0, vales: 0, sem_valor: false, van_avisou_diferenca: false }
+    d.carregarSemana.mockResolvedValue(dadosSemana([{ ...angelica, diarias: 4, valor_diarias: 600, total: 620, dias: [...angelica.dias, sabado] }]))
+    abrir()
+    const a = within(await screen.findByRole('listitem', { name: 'Angélica' }))
+    expect(a.getByText('1 diária prevista (05/12): ainda não trabalhou')).toBeInTheDocument()
+    await u.click(a.getByRole('button', { name: 'Dia a dia' }))
+    const dias = within(a.getByRole('list', { name: 'Dias de Angélica' }))
+    expect(dias.getByText(/diária R\$ 150,00 \(prevista\)/)).toBeInTheDocument()
+    expect(dias.getAllByText(/\(prevista\)/)).toHaveLength(1)
+  })
+
   it('ponto pendente: não paga e leva para a tela do ponto da semana', async () => {
     abrir()
     const j = within(await screen.findByRole('listitem', { name: 'José Bispo' }))

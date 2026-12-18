@@ -304,6 +304,9 @@ function Linha({ l, semana, de, ate, pagoPor, comissoes, vales, banhoTosa, edita
   const chaveDesmarcar = `desmarcar|${l.prestador_id}`
   const chaveVale = `vale|${l.prestador_id}`
   const fechar = () => { setEditando(null); recarregar() }
+  // diária de dia escalado que ainda não chegou (Thábata 18/12): conta no total como previsto
+  const hoje = hojeSP()
+  const previstos = l.congelado ? [] : l.dias.filter((d) => d.data > hoje && d.diaria)
 
   async function pagar() {
     setErro(null)
@@ -370,6 +373,11 @@ function Linha({ l, semana, de, ate, pagoPor, comissoes, vales, banhoTosa, edita
           </Link>
         )}
         {l.trabalhando_hoje && <span className="rounded-full bg-borda px-3 py-1">Trabalhando hoje</span>}
+        {previstos.length > 0 && (
+          <span className="rounded-full bg-borda px-3 py-1">
+            {previstos.length === 1 ? '1 diária prevista' : `${previstos.length} diárias previstas`} ({previstos.map((d) => dataCurta(d.data)).join(', ')}): ainda não trabalhou
+          </span>
+        )}
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
@@ -419,7 +427,7 @@ function Linha({ l, semana, de, ate, pagoPor, comissoes, vales, banhoTosa, edita
           {l.dias.length === 0 && <li className="py-1 text-suave">Nenhum dia na semana.</li>}
           {l.dias.map((d) => {
             const itens: string[] = []
-            if (d.diaria) itens.push(`diária ${formatarReais(d.diaria)}`)
+            if (d.diaria) itens.push(`diária ${formatarReais(d.diaria)}${!l.congelado && d.data > hoje ? ' (prevista)' : ''}`)
             if (d.ponto_pendente) itens.push('ponto pendente (fora do total)')
             else if (d.minutos || d.valor_horas) itens.push(`${formatarDuracao(d.minutos)} ${formatarReais(d.valor_horas)}`)
             if (d.comissoes) itens.push(`comissões ${formatarReais(d.comissoes)}`)
@@ -584,7 +592,7 @@ export default function PagamentoSemanal() {
         <Botao variante="secundario" aria-label="Semana seguinte" disabled={semana >= atual}
           onClick={() => setSemana(somarDiasData(semana, 7))}>→</Botao>
       </div>
-      <p className="text-sm text-suave">Diárias + horas + comissões + extra − vales. Domingo conta na semana seguinte. Semana paga fica congelada; correção depois entra como ajuste na semana em aberto.</p>
+      <p className="text-sm text-suave">Diárias + horas + comissões + extra − vales. Domingo conta na semana seguinte. Dia escalado que ainda não chegou já entra como diária prevista. Semana paga fica congelada; correção depois entra como ajuste na semana em aberto.</p>
 
       {erro && <p role="alert" className="text-erro font-semibold">{erro}</p>}
       {!dados && !erro && <p className="text-suave">Carregando…</p>}
