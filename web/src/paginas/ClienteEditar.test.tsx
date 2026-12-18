@@ -193,6 +193,30 @@ describe('ClienteEditar', () => {
     expect(contatos).toEqual([])
   })
 
+  it('cliente salvo sem contatos: Contato 1 já vem com o nome e os 3 papéis, só falta o WhatsApp (Thábata 18/12)', async () => {
+    const u = userEvent.setup()
+    m.buscarCliente.mockResolvedValueOnce({
+      cliente: {
+        id: 'm1', nome: 'Carla', condominio_id: null, torre: null, apto: null, cep: '09010000', rua: 'Rua A',
+        numero: '1', bairro: 'Centro', cidade: 'Santo André', restricao_horario: null, recado_equipe: null,
+        forma_cobranca: 'plano', cliente_desde: null, ativo: true,
+      },
+      contatos: [],
+    })
+    abrir('/admin/clientes/m1')
+    await screen.findByRole('heading', { name: 'Carla' })
+    expect(screen.getAllByLabelText('Nome')[1]).toHaveValue('Carla')
+    for (const p of ['Paga', 'Agenda', 'Leva e busca']) expect(screen.getByRole('checkbox', { name: new RegExp(p) })).toBeChecked()
+    await u.type(screen.getByLabelText('WhatsApp'), '11988881234')
+    await u.click(screen.getByRole('button', { name: 'Salvar cliente' }))
+
+    await waitFor(() => expect(m.salvarCliente).toHaveBeenCalled())
+    expect(m.salvarCliente.mock.calls[0][1]).toEqual([expect.objectContaining({
+      nome: 'Carla', whatsapp: '+5511988881234', paga: true, agenda: true, leva_busca: true,
+      principal_paga: true, principal_agenda: true, principal_leva_busca: true,
+    })])
+  })
+
   it('migrado com CEP digitado pela metade continua bloqueado', async () => {
     const u = userEvent.setup()
     m.buscarCliente.mockResolvedValueOnce({

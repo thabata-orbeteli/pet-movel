@@ -43,6 +43,10 @@ const clienteVazio: Cliente = {
 let sequencia = 0
 const novaChave = () => `novo-${++sequencia}`
 
+/** Contato 1 já com o nome do cliente e os 3 papéis (paga, agenda, leva e busca); falta só o WhatsApp. */
+const contatoSugerido = (chave: string, nome: string): Contato =>
+  ajustarPrincipais([{ ...contatoVazio(chave), nome, paga: true, agenda: true, leva_busca: true }])[0]
+
 function Texto({ rotulo, valor, onChange, ...resto }: {
   rotulo: string
   valor: string | null
@@ -279,8 +283,10 @@ export default function ClienteEditar() {
   const [emCondominio, setEmCondominio] = useState(true)
   const tipo: TipoEndereco = forma === 'comercial' ? 'comercial' : emCondominio ? 'condominio' : 'casa'
   // Thábata 16/12: cliente novo já vem com o Contato 1 fazendo os 3 papéis (o Carlos desmarca se precisar)
-  const [contatos, setContatos] = useState<Contato[]>(() =>
-    id ? [contatoVazio(novaChave())] : ajustarPrincipais([{ ...contatoVazio(novaChave()), paga: true, agenda: true, leva_busca: true }]))
+  // Thábata 18/12: vale também para o cliente salvo sem nenhum contato (os que vieram da migração)
+  const [contatos, setContatos] = useState<Contato[]>(() => id ? [contatoVazio(novaChave())] : [contatoSugerido(novaChave(), '')])
+  // chave do Contato 1 sugerido num cliente salvo sem contatos (null = não há sugestão)
+  const [sugerido, setSugerido] = useState<string | null>(null)
   const [carregando, setCarregando] = useState(!!id)
   const [novoCondominio, setNovoCondominio] = useState<string | null>(null)
   const [erros, setErros] = useState<string[]>([])
@@ -297,7 +303,9 @@ export default function ClienteEditar() {
     setCliente(c)
     setForma(c.empresa_nome && !c.condominio_id ? 'comercial' : c.condominio_id || c.apto ? 'predio' : 'casa')
     setEmCondominio(!!c.condominio_id)
-    setContatos(lista.length ? lista : [contatoVazio(novaChave())])
+    const chave = lista.length ? null : novaChave()
+    setContatos(chave ? [contatoSugerido(chave, c.nome)] : lista)
+    setSugerido(chave)
     setPendencias({ endereco: !!c.completar_endereco, contatos: lista.length === 0 })
   }
 
@@ -319,7 +327,11 @@ export default function ClienteEditar() {
 
   const muda = <K extends keyof Cliente>(campo: K) => (v: Cliente[K]) => setCliente((c) => ({ ...c, [campo]: v }))
   const dadosTela = { nome: cliente.nome, tipo, condominio_id: cliente.condominio_id, cep: cliente.cep ?? '', rua: cliente.rua ?? '', empresa_nome: cliente.empresa_nome ?? '' }
-  const falta = id ? faltaCompletar(dadosTela, contatos, pendencias) : []
+  // O Contato 1 sugerido sem WhatsApp ainda não foi preenchido: não vai e não trava o "Salvar" do cliente com pendência
+  const naoPreenchido = (c: Contato) =>
+    c.chave === sugerido && !c.whatsapp && !c.email?.trim() && (!c.nome.trim() || c.nome.trim() === cliente.nome.trim())
+  const contatosValidos = pendencias?.contatos ? contatos.filter((c) => !naoPreenchido(c)) : contatos
+  const falta = id ? faltaCompletar(dadosTela, contatosValidos, pendencias) : []
   const condominio = condominios.dados?.find((c) => c.id === cliente.condominio_id)
   const [bairroAtual, cidadeAtual] = tipo === 'condominio' ? [condominio?.bairro, condominio?.cidade] : [cliente.bairro, cliente.cidade]
   const avisoBairro = !!enderecos.dados && !!condominios.dados && !!bairrosManuais.dados &&
@@ -333,7 +345,7 @@ export default function ClienteEditar() {
   async function enviar(e: FormEvent) {
     e.preventDefault()
     const erroNf = nf.emite_nf ? erroDocumento(nf.nf_documento) : null
-    const encontrados = [...validarCliente(dadosTela, contatos, pendencias), ...(erroNf ? [erroNf] : [])]
+    const encontrados = [...validarCliente(dadosTela, contatosValidos, pendencias), ...(erroNf ? [erroNf] : [])]
     setErros(encontrados)
     if (encontrados.length) return
     setSalvando(true)
@@ -345,7 +357,7 @@ export default function ClienteEditar() {
           : { ...cliente, condominio_id: null, torre: null, apto: tipo === 'casa' ? cliente.apto?.trim() || null : null,
               empresa_nome: tipo === 'comercial' ? cliente.empresa_nome?.trim() || null : null }
       // Cliente com pendência: contato em branco não vai; CEP vazio vai como nulo (já estava sem CEP)
-      const contatosEnviados = pendencias?.contatos ? contatos.filter((c) => !contatoEmBranco(c)) : contatos
+      const contatosEnviados = pendencias?.contatos ? contatosValidos.filter((c) => !contatoEmBranco(c)) : contatos
       if (!id && parecidos === null) {
         let achados: ClienteParecido[] = []
         try {
@@ -396,7 +408,9 @@ export default function ClienteEditar() {
           <Texto rotulo="Nome" valor={cliente.nome} onChange={(v) => {
             const novo = v ?? ''
             // o nome do cliente vai junto para o Contato 1 enquanto ninguém mudou o nome dele (Thábata 16/12)
-            if (!id) setContatos((l) => l.map((c, i) => (i === 0 && c.nome === cliente.nome ? { ...c, nome: novo } : c)))
+            if (!id || sugerido) {
+              setContatos((l) => l.map((c, i) => (i === 0 && (!id || c.chave === sugerido) && c.nome === cliente.nome ? { ...c, nome: novo } : c)))
+            }
             muda('nome')(novo)
           }} />
           <Texto rotulo="Como chamar (opcional)" valor={cliente.tratamento ?? null} onChange={(v) => muda('tratamento')(v)} />
