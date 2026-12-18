@@ -166,7 +166,8 @@ export function gruposItens(itens: ItemDia[]): { petId: string; rotulo: string; 
   const porPet = new Map<string, { rotulo: string; servicos: string[] }>()
   for (const i of itens) {
     const g = porPet.get(i.pet.id) ?? { rotulo: i.pet.porte ? `${i.pet.nome} (${i.pet.porte})` : i.pet.nome, servicos: [] }
-    g.servicos.push(i.origem === 'a_mais' ? `${i.servico.nome} (a mais)` : i.servico.nome)
+    // Thábata 18/12: o que foi desmarcado na finalização aparece como "não feito" (e não conta nos totais)
+    g.servicos.push(i.feito === false ? `${i.servico.nome} (não feito)` : i.origem === 'a_mais' ? `${i.servico.nome} (a mais)` : i.servico.nome)
     porPet.set(i.pet.id, g)
   }
   return [...porPet.entries()].map(([petId, g]) => ({ petId, rotulo: g.rotulo, servicos: g.servicos.join(', ') }))
@@ -216,9 +217,17 @@ export function numerarParadas(listaDaVan: AtendimentoDia[]): Map<string, number
 }
 
 /** Total de pets (distintos) da van no dia, sem os cancelados. */
+/**
+ * Item que entra na contagem de pets: agendado (ainda não finalizado) ou feito. O que foi desmarcado na
+ * finalização (`feito = false`) não conta (Thábata 18/12: o João tem 3 cães, mas às vezes só 1 ou 2 são feitos).
+ */
+export function contaComoFeito(i: { feito?: boolean | null }): boolean {
+  return i.feito !== false
+}
+
 export function totalPets(listaDaVan: AtendimentoDia[]): number {
   const pets = new Set<string>()
-  for (const a of listaDaVan) if (a.situacao !== 'cancelado') for (const i of a.itens) pets.add(i.pet.id)
+  for (const a of listaDaVan) if (a.situacao !== 'cancelado') for (const i of a.itens) if (contaComoFeito(i)) pets.add(i.pet.id)
   return pets.size
 }
 

@@ -94,6 +94,18 @@ describe('listas por van', () => {
     expect(totalPets(l)).toBe(2)
   })
 
+  it('pet desmarcado na finalização não conta e aparece como não feito (João: 3 cães, só 1 feito)', () => {
+    const l = [at({ situacao: 'finalizado', itens: [
+      { ...item('Rex', 'Banho'), feito: true },
+      { ...item('Bob', 'Banho'), feito: false },
+      { ...item('Mel', 'Banho'), feito: false },
+    ] })]
+    expect(totalPets(l)).toBe(1)
+    expect(descreverItens(l[0].itens)).toBe('Rex (P): Banho · Bob (P): Banho (não feito) · Mel (P): Banho (não feito)')
+    // agendado (feito nulo) conta
+    expect(totalPets([at({ itens: [{ ...item('Rex', 'Banho'), feito: null }, item('Bob', 'Banho')] })])).toBe(2)
+  })
+
   it('posição no banco pula os cancelados que estão no meio da ordem', () => {
     const a = at({ id: 'a', ordem: 1 })
     const x = at({ id: 'x', ordem: 2, situacao: 'cancelado' })

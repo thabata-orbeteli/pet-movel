@@ -86,7 +86,7 @@ export async function carregarSemana(segunda: string): Promise<Semana> {
     b.from('van').select('id, nome').eq('ativa', true).order('nome'),
     buscarTudo((de, ate) =>
       b.from('atendimento')
-        .select('id, data, van_id, situacao, cliente!atendimento_cliente_id_fkey(cidade, condominio!cliente_condominio_id_fkey(id, nome, bairro, cidade, tipo)), itens:atendimento_item!atendimento_item_atendimento_id_fkey(pet_id)')
+        .select('id, data, van_id, situacao, cliente!atendimento_cliente_id_fkey(cidade, condominio!cliente_condominio_id_fkey(id, nome, bairro, cidade, tipo)), itens:atendimento_item!atendimento_item_atendimento_id_fkey(pet_id, feito)')
         .gte('data', segunda).lte('data', sabado).order('id').range(de, ate),
     ),
     b.from('feriado').select('id, data, nome, abrangencia, cidade, meio_expediente').gte('data', segunda).lte('data', sabado),

@@ -1,5 +1,5 @@
 // U58 · Visão da semana no Planejamento: grade de segunda a sábado, uma linha por van ativa.
-import { avisosFeriado, somarDias, type AtendimentoDia, type ClienteDia, type FeriadoDia, type Van } from './planejamento'
+import { avisosFeriado, contaComoFeito, somarDias, type AtendimentoDia, type ClienteDia, type FeriadoDia, type Van } from './planejamento'
 
 export type AtendimentoSemana = {
   id: string
@@ -7,7 +7,7 @@ export type AtendimentoSemana = {
   van_id: string
   situacao: AtendimentoDia['situacao']
   cliente: Pick<ClienteDia, 'cidade' | 'condominio'>
-  itens: { pet_id: string }[]
+  itens: { pet_id: string; feito?: boolean | null }[]
 }
 export type FeriadoSemana = FeriadoDia & { data: string }
 export type Contagem = { clientes: number; pets: number }
@@ -25,10 +25,11 @@ export function diasDaSemana(segunda: string): string[] {
   return Array.from({ length: 6 }, (_, i) => somarDias(segunda, i))
 }
 
-/** Clientes = atendimentos não cancelados; pets contados por atendimento (pet repetido no mesmo atendimento conta 1). */
+/** Clientes = atendimentos não cancelados; pets contados por atendimento (pet repetido no mesmo atendimento conta 1;
+ * o que foi desmarcado na finalização não conta). */
 function contar(lista: AtendimentoSemana[]): Contagem {
   const ativos = lista.filter((a) => a.situacao !== 'cancelado')
-  return { clientes: ativos.length, pets: ativos.reduce((n, a) => n + new Set(a.itens.map((i) => i.pet_id)).size, 0) }
+  return { clientes: ativos.length, pets: ativos.reduce((n, a) => n + new Set(a.itens.filter(contaComoFeito).map((i) => i.pet_id)).size, 0) }
 }
 
 export function montarSemana(segunda: string, vans: Van[], atendimentos: AtendimentoSemana[], feriados: FeriadoSemana[]): Semana {

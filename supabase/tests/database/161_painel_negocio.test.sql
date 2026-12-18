@@ -4,7 +4,7 @@ set client_min_messages = warning;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(7);
+select plan(8);
 
 insert into auth.users (id, email) values
   ('a0000000-0000-0000-0000-000000000001', 'admin@teste.local'),
@@ -51,6 +51,15 @@ select is((select (j->'hoje'->'vans'->0->>'total')::int from _p), 2, 'hoje por v
 select is((select j->'regioes'->0->>'bairro' from _p), 'Centro', 'bairros: empate por nome');
 select is((select (j->'regioes' @> '[{"bairro":"Jardim","atendimentos":1,"pets":2}]') from _p), true,
   'bairro conta atendimentos e pets; cancelado fica fora');
+
+-- Thábata 18/12: pet desmarcado na finalização (feito = false) não conta nos pets
+reset role;
+update atendimento_item set feito = (pet_id = 'b0000000-0000-0000-0000-000000000001')
+where atendimento_id = 'd1000000-0000-0000-0000-000000000001';
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000001","session_id":"e0000000-0000-0000-0000-000000000001"}';
+select is((select (painel_negocio(priv.hoje())->'regioes' @> '[{"bairro":"Jardim","atendimentos":1,"pets":1}]')), true,
+  'pet não feito na finalização fica fora dos pets');
 
 reset role;
 set local role authenticated;

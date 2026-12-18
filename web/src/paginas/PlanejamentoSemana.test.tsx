@@ -68,3 +68,14 @@ describe('Visão da semana (U58)', () => {
     expect(await screen.findByText('Planejamento ?dia=2026-12-15')).toBeInTheDocument()
   })
 })
+
+describe('contagem de pets da semana', () => {
+  it('pet desmarcado na finalização não conta (Thábata 18/12)', () => {
+    const joao: AtendimentoSemana = {
+      ...at('j1', '2026-12-14', 'v1', []), situacao: 'finalizado',
+      itens: [{ pet_id: 'rex', feito: true }, { pet_id: 'bob', feito: false }, { pet_id: 'mel', feito: false }],
+    }
+    const s = montarSemana('2026-12-14', vans, [joao, at('a1', '2026-12-14', 'v1', ['p1', 'p2'])], [])
+    expect(s.linhas[0].celulas[0]).toEqual({ clientes: 2, pets: 3 })
+  })
+})
