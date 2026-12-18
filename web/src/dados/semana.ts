@@ -39,7 +39,7 @@ export type DadosSemana = {
   vales: ValeSemana[]
   /** quem pode receber comissão (banho e tosa) */
   banhoTosa: PessoaBanhoTosa[]
-  /** prestadores ativos (todas as funções), para lançar vale ou extra a quem ainda não está na semana */
+  /** prestadores ativos (todas as funções, menos o dono sem custo), para lançar vale ou extra a quem ainda não está na semana */
   ativos: { id: string; nome: string }[]
 }
 
@@ -69,7 +69,7 @@ export async function carregarSemana(semana: string): Promise<DadosSemana> {
       .eq('atendimento.situacao', 'finalizado').gte('atendimento.data', somarDiasData(de, -42)).lte('atendimento.data', ate),
     b.from('vale').select('id, prestador_id, data, valor, origem, obs').is('apagado_em', null)
       .gte('data', de).lte('data', ate).order('data'),
-    b.from('prestador').select('id, nome, funcao, ativo').order('nome').order('id'),
+    b.from('prestador').select('id, nome, funcao, ativo, sem_custo').order('nome').order('id'),
   ])
   const pagoPor: Record<string, string> = {}
   for (const l of ok(sp) as unknown as LinhaPago[]) if (l.pagador) pagoPor[l.prestador_id] = l.pagador.nome
@@ -81,11 +81,11 @@ export async function carregarSemana(semana: string): Promise<DadosSemana> {
   })).filter((c) => (c.data >= de && c.data <= ate) || (c.g && pagamentoG(c.data) >= de && pagamentoG(c.data) <= ate))
     .sort((a, b2) => a.data.localeCompare(b2.data) || a.cliente.localeCompare(b2.cliente))
   const vales = (ok(vl) as ValeSemana[]).map((v) => ({ ...v, valor: Number(v.valor) }))
-  const prestadores = ok(pr) as (Omit<PessoaBanhoTosa, 'funcao'> & { funcao: PessoaBanhoTosa['funcao'] | 'motorista' })[]
+  const prestadores = ok(pr) as (Omit<PessoaBanhoTosa, 'funcao'> & { funcao: PessoaBanhoTosa['funcao'] | 'motorista'; sem_custo?: boolean })[]
   return {
     resumo: ok(r) as ResumoSemana, pagoPor, comissoes, vales,
     banhoTosa: prestadores.filter((p): p is PessoaBanhoTosa => p.funcao !== 'motorista'),
-    ativos: prestadores.filter((p) => p.ativo).map((p) => ({ id: p.id, nome: p.nome })),
+    ativos: prestadores.filter((p) => p.ativo && !p.sem_custo).map((p) => ({ id: p.id, nome: p.nome })),
   }
 }
 
