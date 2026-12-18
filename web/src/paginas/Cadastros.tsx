@@ -465,8 +465,8 @@ function SecaoAlerta() {
     <section className={caixa} aria-labelledby="sec-alerta">
       <h2 id="sec-alerta" className="text-2xl font-bold">Alerta de espera</h2>
       <p className="text-sm text-suave">
-        O card da Agenda fica vermelho quando a equipe espera mais que isso: "No local" sem "Iniciado"
-        (cliente não trouxe o pet) ou "Finalizado" sem "Entregue" (cliente não veio buscar).
+        O card da Agenda fica vermelho quando a equipe espera mais que isso entre "No local" e "Iniciado"
+        (cliente não trouxe o pet). Atendimento finalizado não acende alerta por tempo.
       </p>
       <form onSubmit={salvar} className="flex flex-wrap items-end gap-2">
         <label className="flex flex-col gap-1">

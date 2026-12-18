@@ -235,10 +235,17 @@ describe('alerta de espera no planejamento ao vivo (T32)', () => {
     expect(motivoAlerta(a, [a], 15, Date.now())).toBeNull()
   })
 
-  it('Finalizado sem Entregue: cliente não veio buscar', () => {
+  it('Finalizado sem Entregue não acende alerta por tempo (Thábata 18/12)', () => {
     const a = base('a', 1, { hora_no_local: t('11:00'), hora_iniciado: t('11:05'), hora_finalizado: t('11:40'), situacao: 'finalizado' })
-    expect(motivoAlerta(a, [a], 10, ms('12:00'))).toBe('cliente não veio buscar há 20 min')
-    expect(motivoAlerta({ ...a, hora_entregue: t('11:55') }, [a], 10, ms('12:00'))).toBeNull()
+    expect(motivoAlerta(a, [a], 10, ms('12:00'))).toBeNull()
+    // finalizado pelo Carlos (sem toque da van) também não
+    const b = base('b', 1, { hora_no_local: t('11:00'), situacao: 'finalizado' })
+    expect(motivoAlerta(b, [b], 10, ms('12:00'))).toBeNull()
+  })
+
+  it('Finalizado com "Avisar o Carlos" da equipe ainda acende', () => {
+    const a = base('a', 1, { hora_finalizado: t('11:40'), situacao: 'finalizado', alerta_em: t('11:55'), alerta_motivo: 'Cliente não veio buscar' })
+    expect(motivoAlerta(a, [a], 10, ms('12:00'))).toBe('Cliente não veio buscar')
   })
 
   it('some quando a van toca o próximo atendimento', () => {
@@ -262,9 +269,9 @@ describe('alerta de espera no planejamento ao vivo (T32)', () => {
     expect(motivoAlerta(avisou, [avisou], 10, Date.now())).toBeNull()
   })
 
-  it('último do dia finalizado sem "Entregue" some 2 h depois do toque', () => {
-    const a = base('a', 1, { hora_no_local: t('09:00'), hora_iniciado: t('09:05'), hora_finalizado: t('10:01'), situacao: 'finalizado' })
-    expect(motivoAlerta(a, [a], 10, Date.now())).toBe('cliente não veio buscar há 119 min')
+  it('último do dia "No local" sem "Iniciado" some 2 h depois do toque', () => {
+    const a = base('a', 1, { hora_no_local: t('10:01') })
+    expect(motivoAlerta(a, [a], 10, Date.now())).toBe('cliente não trouxe o pet há 119 min')
     vi.advanceTimersByTime(60_000)
     expect(motivoAlerta(a, [a], 10, Date.now())).toBeNull()
   })
