@@ -517,11 +517,6 @@ export default function ClienteEditar() {
               placeholder="portaria, interfone, vaga…"
               onChange={(e) => muda('recado_equipe')(e.target.value || null)} />
           </label>
-          <label className="flex items-center gap-2 min-h-11 font-semibold">
-            <input type="checkbox" checked={cliente.demora_descer ?? false} onChange={(e) => muda('demora_descer')(e.target.checked)} />
-            Demora para descer
-            <span className="font-normal text-sm text-suave">(a van vê o aviso e o botão "Pode mandar descer" fica destacado)</span>
-          </label>
         </section>
 
         <section className="bg-white rounded-2xl border border-borda p-4 flex flex-col gap-3" aria-labelledby="titulo-nf">

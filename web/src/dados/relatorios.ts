@@ -1,5 +1,6 @@
 import type { RetiradaResumo } from '../lib/retirada'
 import { mensagemErro } from '../lib/erros'
+import { normalizarFeito, type FeitoNoMes } from '../lib/feitoNoMes'
 import { supabase } from '../lib/supabase'
 
 function banco() {
@@ -247,4 +248,9 @@ export type NotasFiscaisMes = { mes: string; total: number; notas: NotaCliente[]
 
 export async function carregarNotasFiscais(mes: string): Promise<NotasFiscaisMes> {
   return ok(await banco().rpc('notas_fiscais_mes', { p_mes: mes })) as NotasFiscaisMes
+}
+
+/** Quanto cada prestador fez no mês, semana a semana (Thábata 19/12/2026). Só admin. */
+export async function carregarFeitoNoMes(mes: string): Promise<FeitoNoMes> {
+  return normalizarFeito(ok(await banco().rpc('relatorio_prestadores_mes', { p_mes: mes })) as FeitoNoMes)
 }

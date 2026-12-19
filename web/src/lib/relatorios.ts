@@ -26,9 +26,30 @@ export function variacao(atual: number | null, anterior: number | null): Variaca
 export type ColunaPrestador = 'nome' | 'dias' | 'pets' | 'pets_por_dia' | 'intervalo_min' | 'espera_entregar_min'
   | 'espera_buscar_min' | 'tempo_servico_min' | 'tosas' | 'problemas'
 
-/** Ordena por uma coluna; vazios sempre no fim; empate pelo nome. */
+/**
+ * Quem veio menos que isso no mês fica no fim da classificação por pets por dia, marcado "poucos dias"
+ * (Thábata 19/12/2026: comparar pela proporção dos dias, sem que 1 ou 2 dias bons fiquem no topo).
+ */
+export const MIN_DIAS_CLASSIFICAR = 3
+export const poucosDias = (l: Pick<LinhaPrestador, 'dias'>) => l.dias < MIN_DIAS_CLASSIFICAR
+
+/** "4,5 por dia em 4 dias" (· poucos dias) */
+export function textoPorDia(l: Pick<LinhaPrestador, 'dias' | 'pets_por_dia'>): string {
+  if (l.pets_por_dia === null) return '—'
+  const n = l.pets_por_dia.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+  return `${n} por dia em ${l.dias} ${l.dias === 1 ? 'dia' : 'dias'}${poucosDias(l) ? ' · poucos dias' : ''}`
+}
+
+/** Classificação por pets por dia (maior primeiro); quem tem poucos dias vai para o fim; empate pelo nome. */
+export function classificarPorDia<T extends Pick<LinhaPrestador, 'dias' | 'pets_por_dia' | 'nome'>>(linhas: T[]): T[] {
+  return [...linhas].sort((a, b) => Number(poucosDias(a)) - Number(poucosDias(b))
+    || (b.pets_por_dia ?? -1) - (a.pets_por_dia ?? -1) || a.nome.localeCompare(b.nome, 'pt-BR'))
+}
+
+/** Ordena por uma coluna; vazios sempre no fim; empate pelo nome. Por "pets por dia", poucos dias sempre no fim. */
 export function ordenarPrestadores(linhas: LinhaPrestador[], coluna: ColunaPrestador, crescente: boolean): LinhaPrestador[] {
   return [...linhas].sort((a, b) => {
+    if (coluna === 'pets_por_dia' && poucosDias(a) !== poucosDias(b)) return poucosDias(a) ? 1 : -1
     if (coluna === 'nome') return (crescente ? 1 : -1) * a.nome.localeCompare(b.nome, 'pt-BR')
     const x = a[coluna]
     const y = b[coluna]

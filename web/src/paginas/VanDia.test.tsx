@@ -531,38 +531,15 @@ describe('App da van · ações não aceitas (R33)', () => {
   })
 })
 
-describe('App da van · pode mandar descer (U48)', () => {
-  it('botão próprio antes do No local; destacado quando o cliente demora; vai pela fila', async () => {
-    const u = userEvent.setup()
+describe('App da van · sem "Pode mandar descer" (Thábata 19/12)', () => {
+  it('o Suporte não oferece mais a opção, nem para quem demorava', async () => {
     const l = lista()
     l.atendimentos[0].cliente.demora_descer = true
     d.carregarDiaVan.mockResolvedValue(l)
     render(<MemoryRouter><VanDia /></MemoryRouter>)
     const b = within(await screen.findByRole('article', { name: 'Atendimento de Bruno' }))
-    expect(b.getByText('Costuma demorar para descer')).toBeInTheDocument()
-    expect(b.getByRole('button', { name: 'Suporte' })).toHaveClass('bg-amarelo')
-    // finalizado e cancelado não têm a opção
-    const m = within(screen.getByRole('article', { name: 'Atendimento de Márcia' }))
-    await u.click(m.getByRole('button', { name: 'Suporte' }))
-    expect(m.queryByRole('button', { name: 'Pode mandar descer' })).not.toBeInTheDocument()
-    await u.click(b.getByRole('button', { name: 'Suporte' }))
-    await u.click(b.getByRole('button', { name: 'Pode mandar descer' }))
-    await waitFor(() => expect(b.getByText('Pode mandar descer: aviso a enviar')).toBeInTheDocument())
-    const [a] = await fila.listar()
-    expect(a.args).toEqual({ p_id: a.id, p_atendimento: '1', p_tipo: 'mandar_descer', p_hora_celular: a.hora, p_dados: {} })
-    // não muda a situação do card
-    expect(b.queryByText(/em andamento/i)).not.toBeInTheDocument()
-  })
-
-  it('sem destaque para quem não demora; some depois do No local; "avisado às" por 15 min', async () => {
-    const l = lista()
-    l.atendimentos[0].mandar_descer_em = new Date(Date.now() - 5 * 60_000).toISOString()
-    d.carregarDiaVan.mockResolvedValue(l)
-    render(<MemoryRouter><VanDia /></MemoryRouter>)
-    const b = within(await screen.findByRole('article', { name: 'Atendimento de Bruno' }))
-    expect(b.getByText(/^✓ Pode mandar descer: avisado às \d\d:\d\d$/)).toBeInTheDocument()
+    expect(b.queryByText('Costuma demorar para descer')).not.toBeInTheDocument()
     await userEvent.setup().click(b.getByRole('button', { name: 'Suporte' }))
     expect(b.queryByRole('button', { name: 'Pode mandar descer' })).not.toBeInTheDocument()
-    expect(b.queryByText('Costuma demorar para descer')).not.toBeInTheDocument()
   })
 })

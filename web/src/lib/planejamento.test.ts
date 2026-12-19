@@ -290,15 +290,6 @@ describe('alerta de espera no planejamento ao vivo (T32)', () => {
   })
 })
 
-describe('alerta "Pode mandar descer" (U48)', () => {
-  it('aparece com a hora até o No local, separado do alerta de espera', async () => {
-    const { alertaMandarDescer } = await import('./planejamento')
-    const a = { situacao: 'agendado', hora_no_local: null, hora_finalizado: null, hora_entregue: null, mandar_descer_em: '2026-12-03T13:32:00Z' } as never
-    expect(alertaMandarDescer(a)).toBe('Pode mandar descer · 10:32')
-    expect(alertaMandarDescer({ ...(a as object), hora_no_local: '2026-12-03T13:40:00Z' } as never)).toBeNull()
-    expect(alertaMandarDescer({ ...(a as object), mandar_descer_em: null } as never)).toBeNull()
-  })
-})
 
 describe('dia sem trabalho (Thábata 19/12)', () => {
   const folga = { id: 'f', nome: 'Pós Natal', abrangencia: 'empresa' as const, cidade: null, meio_expediente: false }

@@ -103,7 +103,7 @@ export type Cliente = {
   recado_equipe: string | null
   /** como chamar na cobrança (ex.: Dona Lola); opcional (Thábata 16/12) */
   tratamento?: string | null
-  /** U48: "Demora para descer" (a van vê e destaca o "Pode mandar descer") */
+  /** U48: "Demora para descer" (sem uso desde 19/12: o "Pode mandar descer" saiu da van; coluna mantida) */
   demora_descer?: boolean
   forma_cobranca: FormaCobranca
   cliente_desde: string | null

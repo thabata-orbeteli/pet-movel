@@ -235,14 +235,6 @@ export function esperaDestacada(a: AtendimentoVan): boolean {
   return TOQUES_COMPLETOS || !a.hora_finalizado
 }
 
-/** U48: "Pode mandar descer" aparece no card de hoje antes do "No local"/"Iniciar" (não cancelado, não finalizado). */
-export function podeMandarDescer(a: AtendimentoVan): boolean {
-  return a.situacao !== 'cancelado' && a.situacao !== 'finalizado' && !a.hora_no_local && !a.hora_iniciado && !a.hora_finalizado && !a.hora_entregue
-}
-
-/** O mesmo atendimento não gera outro aviso por 15 minutos (o banco também segura). */
-export const MANDAR_DESCER_MS = 15 * 60_000
-
 /** Ação ainda guardada no celular, como a tela precisa dela. */
 export type Pendente = { funcao: string; args: Record<string, unknown> }
 
