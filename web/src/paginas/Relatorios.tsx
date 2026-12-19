@@ -1,6 +1,7 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import BotaoPlanilha from '../componentes/BotaoPlanilha'
+import Secao from '../componentes/SecaoRelatorio'
+import { ClientesDoParceiro, ReceitasParcerias } from '../componentes/RelatorioParcerias'
 import BotaoRecibo from '../componentes/BotaoRecibo'
 import IndicadoresPrevisao from '../componentes/IndicadoresPrevisao'
 import MetaDoMes from '../componentes/MetaDoMes'
@@ -12,7 +13,6 @@ import { carregarRetirada } from '../dados/retirada'
 import { carregarNotasFiscais, carregarPagamentosContador, carregarRelatorios, type LinhaResultado, type NumerosMes, type Relatorios as Dados } from '../dados/relatorios'
 import { inicioMes, rotuloMes, somarMeses } from '../lib/fechamento'
 import { formatarReais } from '../lib/formatos'
-import type { Aba } from '../lib/planilha'
 import {
   abasClientes, abasFluxo, abasNotasFiscais, abasPagamentos, linhasNotas, textoNotasFiscais, formatarCnpj, rotuloForma, abasNf, abasNumeros, linhasFluxo, abasPrestadores, abasProcedimentos, abasDuplas, nomeDupla, abasMultas, dataBr, dataHoraMulta, SITUACAO_MULTA, abasResultado, minutos, ordenarPrestadores, textoNf, variacao,
   type ColunaPrestador,
@@ -23,19 +23,6 @@ import { oResponsavel } from '../lib/empresa'
 
 const ddmm = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`
 const nomeMes = (mes: string) => rotuloMes(mes).split(' ')[0]
-
-function Secao({ titulo, children, planilha }: { titulo: string; children: ReactNode; planilha?: { mes: string; abas: () => Aba[] } }) {
-  const id = `sec-${titulo.toLowerCase().replace(/\W+/g, '-')}`
-  return (
-    <section aria-labelledby={id} className="bg-white rounded-2xl border border-borda p-4 flex flex-col gap-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id={id} className="font-titulo font-bold text-2xl uppercase">{titulo}</h2>
-        {planilha && <BotaoPlanilha relatorio={`Relatório ${titulo}`} mes={planilha.mes} abas={planilha.abas} />}
-      </div>
-      {children}
-    </section>
-  )
-}
 
 const COR_SINAL = { 1: 'text-verde', 0: 'text-suave', [-1]: 'text-erro' } as const
 
@@ -638,6 +625,7 @@ export default function Relatorios() {
           </Secao>
           <Pagamentos mes={mes} />
           <NotasFiscais mes={mes} />
+          <ReceitasParcerias mes={mes} />
           <Secao titulo="Prestadores" planilha={{ mes: rotuloMes(mes), abas: () => abasPrestadores(soQuemDaBanho(atual.prestadores)) }}>
             <Prestadores linhas={soQuemDaBanho(atual.prestadores)} />
           </Secao>
@@ -650,6 +638,7 @@ export default function Relatorios() {
           <Secao titulo="NF do mês" planilha={{ mes: rotuloMes(mes), abas: () => abasNf(atual.nf) }}>
             <NfDoMes n={atual.nf} mes={mes} />
           </Secao>
+          <ClientesDoParceiro mes={mes} />
         </>
       )}
     </main>

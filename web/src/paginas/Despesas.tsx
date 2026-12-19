@@ -18,6 +18,8 @@ import { formatarReais } from '../lib/formatos'
 import { hojeSP } from '../lib/van'
 import { definirPagamento } from '../dados/contasPagar'
 import { FORMAS, type FormaPagamento } from '../lib/contasPagar'
+import { useCarregar } from '../componentes/Carregavel'
+import { criarParceiro, definirReceitaParceria, listarParceiros } from '../dados/parcerias'
 
 type Pagamento = { vencimento: string; pagoEm: string; forma: FormaPagamento | null; fornecedor: string | null; nf: string }
 const pagamentoVazio: Pagamento = { vencimento: '', pagoEm: '', forma: null, fornecedor: null, nf: '' }
@@ -40,6 +42,20 @@ function NovoLancamento({ mes, d, aoSalvar, aoVoltar }: {
   const [salvando, setSalvando] = useState(false)
   const [referencia, setReferencia] = useState<Record<string, number | null> | null>(null)
   const [pg, setPg] = useState<Pagamento>(pagamentoVazio)
+  // receita de parceria (ex.: comissão da Petlove): parceiro e NF emitida para ele (Thábata 18/12)
+  const [parceria, setParceria] = useState<{ parceiro: string | null; nf: string }>({ parceiro: null, nf: '' })
+  const [versaoParceiros, setVersaoParceiros] = useState(0)
+  const { dados: parceiros } = useCarregar(listarParceiros, versaoParceiros)
+  async function novoParceiro(nome: string) {
+    if (!nome.trim()) return
+    try {
+      const id = await criarParceiro(nome)
+      setParceria((x) => ({ ...x, parceiro: id }))
+      setVersaoParceiros((v) => v + 1)
+    } catch (e) {
+      setErro((e as Error).message)
+    }
+  }
   const ativas = d.vans.filter((v) => v.ativa)
   const opcoesVan = ativas.map((v) => ({ valor: v.id, rotulo: v.nome }))
   // categoria criada aqui mesmo ("Grupo › Nome"; sem grupo, fica sem grupo) entra na lista na hora (D-162)
@@ -73,6 +89,9 @@ function NovoLancamento({ mes, d, aoSalvar, aoVoltar }: {
         }
       }
       const id = await salvarLancamento(envio)
+      if (f.tipo === 'receita' && (parceria.parceiro || parceria.nf.trim())) {
+        await definirReceitaParceria(id, parceria.parceiro, parceria.nf.trim() || null)
+      }
       // vencimento, paga em, forma, fornecedor e NF (U23); sem nada disso, a despesa fica paga na data
       if (f.tipo === 'despesa' && (pg.vencimento || pg.pagoEm || pg.forma || pg.fornecedor || pg.nf.trim())) {
         await definirPagamento(id, {
@@ -104,6 +123,18 @@ function NovoLancamento({ mes, d, aoSalvar, aoVoltar }: {
         <span className="font-semibold">Data</span>
         <input type="date" className="campo" value={f.data} onChange={(e) => setF({ ...f, data: e.target.value })} />
       </label>
+      {f.tipo === 'receita' && (
+        <div className="grid gap-3 sm:grid-cols-2" role="group" aria-label="Parceria">
+          <ListaBusca rotulo="Parceiro (opcional)" valor={parceria.parceiro} placeholder="Ex.: Petlove"
+            opcoes={(parceiros ?? []).filter((x) => x.ativo).map((x) => ({ valor: x.id, rotulo: x.nome }))}
+            onChange={(v) => setParceria({ ...parceria, parceiro: v })} onCriar={(t) => void novoParceiro(t)} />
+          <label className="flex flex-col gap-1">
+            <span className="font-semibold">NF emitida (opcional)</span>
+            <input className="campo" value={parceria.nf} maxLength={60} onChange={(e) => setParceria({ ...parceria, nf: e.target.value })} />
+            <span className="text-sm text-suave">Vazia: lance depois em Relatórios › Receitas de parcerias</span>
+          </label>
+        </div>
+      )}
       {f.tipo === 'despesa' && (
         <ListaBusca rotulo="Fornecedor (opcional)" valor={pg.fornecedor}
           opcoes={d.fornecedores.filter((x) => x.ativo).map((x) => ({ valor: x.id, rotulo: x.nome }))}

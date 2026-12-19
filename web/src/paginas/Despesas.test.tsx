@@ -4,12 +4,15 @@ import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as dados from '../dados/despesas'
 import * as contas from '../dados/contasPagar'
+import * as parcerias from '../dados/parcerias'
 import * as planilha from '../lib/planilha'
 import { montarEnvio, type FormLancamento } from '../lib/despesas'
 import Despesas from './Despesas'
 
 vi.mock('../dados/despesas')
 vi.mock('../dados/contasPagar')
+vi.mock('../dados/parcerias')
+const pa = vi.mocked(parcerias)
 vi.mock('../lib/planilha', async (orig) => ({ ...(await orig<typeof planilha>()), baixarPlanilha: vi.fn() }))
 const d = vi.mocked(dados)
 const cp = vi.mocked(contas)
@@ -46,6 +49,8 @@ beforeEach(() => {
   d.salvarLancamento.mockResolvedValue('novo')
   d.apagarLancamento.mockResolvedValue(1)
   d.definirFaturamentoReferencia.mockResolvedValue()
+  pa.listarParceiros.mockResolvedValue([{ id: 'p1', nome: 'Petlove', ativo: true }])
+  pa.definirReceitaParceria.mockResolvedValue()
 })
 afterEach(() => { vi.useRealTimers() })
 
@@ -196,6 +201,34 @@ describe('Despesas do mês (T72)', () => {
     await u.type(f.getByLabelText('Valor'), '80')
     await u.click(f.getByRole('button', { name: 'Salvar' }))
     expect(d.salvarLancamento).toHaveBeenCalledWith(expect.objectContaining({ p_tipo: 'receita', p_categoria: null, p_descricao: 'Petlove' }))
+  })
+
+  it('receita de parceria grava o parceiro e a NF', async () => {
+    const u = userEvent.setup()
+    abrir()
+    await u.click(await screen.findByRole('button', { name: '+ Despesa' }))
+    const f = within(screen.getByRole('group', { name: 'Novo lançamento' }))
+    await u.click(f.getByRole('combobox', { name: 'Tipo' }))
+    await u.click(await screen.findByRole('option', { name: 'Receita avulsa' }))
+    await u.click(f.getByRole('combobox', { name: 'Parceiro (opcional)' }))
+    await u.click(await screen.findByRole('option', { name: 'Petlove' }))
+    await u.type(f.getByLabelText(/NF emitida/), '321')
+    await u.type(f.getByLabelText('Valor'), '250')
+    await u.click(f.getByRole('button', { name: 'Salvar' }))
+    expect(pa.definirReceitaParceria).toHaveBeenCalledWith('novo', 'p1', '321')
+  })
+
+  it('receita sem parceiro nem NF não chama a parceria', async () => {
+    const u = userEvent.setup()
+    abrir()
+    await u.click(await screen.findByRole('button', { name: '+ Despesa' }))
+    const f = within(screen.getByRole('group', { name: 'Novo lançamento' }))
+    await u.click(f.getByRole('combobox', { name: 'Tipo' }))
+    await u.click(await screen.findByRole('option', { name: 'Receita avulsa' }))
+    await u.type(f.getByLabelText('Valor'), '80')
+    await u.click(f.getByRole('button', { name: 'Salvar' }))
+    expect(d.salvarLancamento).toHaveBeenCalled()
+    expect(pa.definirReceitaParceria).not.toHaveBeenCalled()
   })
 
   it('apagar com motivo opcional; parcela pode apagar as seguintes', async () => {

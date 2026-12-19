@@ -1,0 +1,86 @@
+import { mensagemErro } from '../lib/erros'
+import { somarMeses } from '../lib/fechamento'
+import { buscarTudo } from '../lib/paginar'
+import type { AtendimentoParceiro, ReceitaParceria } from '../lib/parcerias'
+import { supabase } from '../lib/supabase'
+
+function banco() {
+  if (!supabase) throw new Error('O sistema ainda não está ligado ao banco.')
+  return supabase
+}
+function ok<T>(r: { data: T | null; error: { code?: string; message?: string } | null }): T {
+  if (r.error) throw new Error(mensagemErro(r.error))
+  return r.data as T
+}
+
+export type Parceiro = { id: string; nome: string; ativo: boolean }
+
+export async function listarParceiros(): Promise<Parceiro[]> {
+  return ok(await banco().from('parceiro').select('id, nome, ativo').order('nome')) as Parceiro[]
+}
+
+export async function criarParceiro(nome: string): Promise<string> {
+  return ok<{ id: string }>(await banco().from('parceiro').insert({ nome: nome.trim() }).select('id').single()).id
+}
+
+/** Parceiro e NF de uma receita avulsa (depois do salvar_lancamento). NF vazia = ainda não emitida. */
+export async function definirReceitaParceria(lancamentoId: string, parceiroId: string | null, nf: string | null): Promise<void> {
+  ok(await banco().rpc('definir_receita_parceria', { p_id: lancamentoId, p_parceiro: parceiroId, p_nf: nf }))
+}
+
+/** Receitas de parceria do ano do mês (pelo mês de referência), para o relatório. */
+export async function carregarReceitasParcerias(mes: string): Promise<ReceitaParceria[]> {
+  const ano = mes.slice(0, 4)
+  type Linha = { id: string; data: string; mes: string; descricao: string | null; valor: number; nf: string | null; parceiro_id: string; parceiro: { nome: string } | null }
+  const r = ok(await banco().from('lancamento_financeiro')
+    .select('id, data, mes, descricao, valor, nf, parceiro_id, parceiro!lancamento_financeiro_parceiro_id_fkey(nome)')
+    .eq('tipo', 'receita').not('parceiro_id', 'is', null).is('apagado_em', null)
+    .gte('mes', `${ano}-01-01`).lt('mes', `${Number(ano) + 1}-01-01`).order('data')) as unknown as Linha[]
+  return r.map((l) => ({
+    id: l.id, data: l.data, mes: l.mes, parceiroId: l.parceiro_id, parceiro: l.parceiro?.nome ?? '', descricao: l.descricao,
+    valor: Number(l.valor), nf: l.nf,
+  }))
+}
+
+/** Clientes marcados como da parceria. */
+export async function listarClientesDoParceiro(parceiroId: string): Promise<{ id: string; nome: string }[]> {
+  type Linha = { cliente: { id: string; nome: string } | null }
+  const r = ok(await banco().from('cliente_parceiro').select('cliente!cliente_parceiro_cliente_id_fkey(id, nome)')
+    .eq('parceiro_id', parceiroId)) as unknown as Linha[]
+  return r.flatMap((l) => (l.cliente ? [l.cliente] : [])).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'))
+}
+
+/** Quais clientes já são de algum parceiro (um parceiro por cliente). */
+export async function clientesComParceiro(): Promise<Map<string, string>> {
+  const r = ok(await buscarTudo((de, ate) => banco().from('cliente_parceiro').select('cliente_id, parceiro_id').order('id').range(de, ate)))
+  return new Map((r as { cliente_id: string; parceiro_id: string }[]).map((l) => [l.cliente_id, l.parceiro_id]))
+}
+
+export async function marcarClienteDoParceiro(clienteId: string, parceiroId: string): Promise<void> {
+  ok(await banco().from('cliente_parceiro').insert({ cliente_id: clienteId, parceiro_id: parceiroId }))
+}
+
+export async function desmarcarClienteDoParceiro(clienteId: string, parceiroId: string): Promise<void> {
+  ok(await banco().from('cliente_parceiro').delete().eq('cliente_id', clienteId).eq('parceiro_id', parceiroId))
+}
+
+/** Atendimentos finalizados do mês e ajustes da fatura do mês dos clientes da lista. */
+export async function carregarAtendimentosClientes(clientes: string[], mes: string): Promise<{
+  atendimentos: AtendimentoParceiro[]; ajustes: Record<string, { motivo: string; valor: number }[]>
+}> {
+  if (!clientes.length) return { atendimentos: [], ajustes: {} }
+  const b = banco()
+  const [at, fa] = await Promise.all([
+    buscarTudo((de, ate) => b.from('atendimento').select('data, cliente_id, itens:atendimento_item!atendimento_item_atendimento_id_fkey(feito, pet!atendimento_item_pet_id_fkey(nome), servico!atendimento_item_servico_id_fkey(nome), valor:atendimento_item_valor!atendimento_item_valor_atendimento_item_id_fkey(valor))')
+      .eq('situacao', 'finalizado').in('cliente_id', clientes).gte('data', mes).lt('data', somarMeses(mes, 1))
+      .order('data').order('ordem').order('id').range(de, ate)),
+    b.from('fatura').select('cliente_id, ajustes:fatura_ajuste!fatura_ajuste_fatura_id_fkey(motivo, valor, created_at)')
+      .eq('mes', mes).in('cliente_id', clientes),
+  ])
+  const ajustes: Record<string, { motivo: string; valor: number }[]> = {}
+  for (const f of ok(fa) as unknown as { cliente_id: string; ajustes: { motivo: string; valor: number; created_at: string }[] }[]) {
+    const lista = [...(f.ajustes ?? [])].sort((x, y) => x.created_at.localeCompare(y.created_at))
+    if (lista.length) ajustes[f.cliente_id] = lista.map((a) => ({ motivo: a.motivo, valor: Number(a.valor) }))
+  }
+  return { atendimentos: ok(at) as unknown as AtendimentoParceiro[], ajustes }
+}

@@ -8,6 +8,9 @@ import { abasClientes, ordenarPrestadores, variacao } from '../lib/relatorios'
 import Relatorios from './Relatorios'
 
 vi.mock('../dados/relatorios')
+vi.mock('../dados/parcerias', () => ({
+  listarParceiros: async () => [], carregarReceitasParcerias: async () => [],
+}))
 vi.mock('../lib/planilha', async (orig) => ({ ...(await orig<typeof planilha>()), baixarPlanilha: vi.fn() }))
 const d = vi.mocked(dados)
 
@@ -228,7 +231,8 @@ describe('tela Relatórios (T77)', () => {
     // "Pagamentos para o contador" carrega sozinho: esperar por ele (senão a contagem depende de quem chega antes)
     await screen.findByRole('button', { name: 'Baixar planilha: Relatório Pagamentos para o contador' })
     await screen.findByRole('button', { name: 'Baixar planilha: Relatório Notas fiscais do mês' })
-    expect(screen.getAllByRole('button', { name: /^Baixar planilha/ })).toHaveLength(11)
+    await screen.findByRole('button', { name: 'Baixar planilha: Relatório Receitas de parcerias' })
+    expect(screen.getAllByRole('button', { name: /^Baixar planilha/ })).toHaveLength(12)
     await u.click(screen.getByRole('button', { name: 'Baixar planilha: Relatório Prestadores' }))
     const [arquivo, abas] = vi.mocked(planilha.baixarPlanilha).mock.calls[0]
     expect(arquivo).toBe('Relatório Prestadores dezembro de 2026.xlsx')
