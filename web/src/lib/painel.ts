@@ -63,3 +63,9 @@ export function textoDiaPassado(d: { sem_finalizar: number; sem_preco: number })
     d.sem_preco > 0 && (d.sem_preco === 1 ? '1 serviço sem preço' : `${d.sem_preco} serviços sem preço`),
   ].filter(Boolean).join(' · ')
 }
+
+/** Largura da barra em %: com `de`, é progresso (valor/de, 0 fica vazia); sem `de`, é proporcional ao maior valor da lista. */
+export function larguraBarra(valor: number, max: number, de?: number) {
+  if (de != null) return de > 0 ? Math.min(100, Math.max(0, (valor / de) * 100)) : 0
+  return Math.max(4, (valor / max) * 100)
+}

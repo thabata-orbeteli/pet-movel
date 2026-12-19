@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Painel } from '../dados/painel'
-import { destaques, resumoContas, variacaoPct, dataCurta, textoDiaPassado } from './painel'
+import { destaques, resumoContas, variacaoPct, dataCurta, textoDiaPassado, larguraBarra } from './painel'
 
 const conta = (vencimento: string, valor: number) => ({ id: vencimento + valor, vencimento, valor, descricao: null, categoria_id: null, fornecedor_id: null, conta_fixa_id: null, nf: null, mes: '2026-12-01' })
 
@@ -40,5 +40,18 @@ describe('Painel do negócio: pendências', () => {
     expect(textoDiaPassado({ sem_finalizar: 2, sem_preco: 1 })).toBe('2 sem finalizar · 1 serviço sem preço')
     expect(textoDiaPassado({ sem_finalizar: 0, sem_preco: 3 })).toBe('3 serviços sem preço')
     expect(dataCurta('2026-12-08')).toBe('08/12')
+  })
+})
+
+describe('larguraBarra', () => {
+  it('progresso da van usa o total dela, não o maior da lista', () => {
+    expect(larguraBarra(4, 4, 5)).toBe(80)
+    expect(larguraBarra(0, 4, 6)).toBe(0)
+    expect(larguraBarra(5, 5, 5)).toBe(100)
+    expect(larguraBarra(0, 1, 0)).toBe(0)
+  })
+  it('ranking continua proporcional ao maior, com mínimo visível', () => {
+    expect(larguraBarra(50, 100)).toBe(50)
+    expect(larguraBarra(1, 100)).toBe(4)
   })
 })

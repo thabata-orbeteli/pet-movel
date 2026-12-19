@@ -8,7 +8,7 @@ import { marcarAvisoVisto } from '../dados/planejamento'
 import { inicioMes, rotuloMes, somarMeses } from '../lib/fechamento'
 import { moduloLigado, useEmpresa } from '../lib/empresa'
 import { formatarReais } from '../lib/formatos'
-import { DIAS_SEMANA, dataCurta, destaques, resumoContas, textoDiaPassado, variacaoPct } from '../lib/painel'
+import { DIAS_SEMANA, dataCurta, destaques, larguraBarra, resumoContas, textoDiaPassado, variacaoPct } from '../lib/painel'
 import { classificarPorDia, textoPorDia } from '../lib/relatorios'
 import { nivelAviso } from '../lib/sino'
 import { horaCurta } from '../lib/planejamento'
@@ -40,8 +40,8 @@ function Numero({ rotulo, valor, detalhe, cor }: { rotulo: string; valor: string
   )
 }
 
-/** Lista com barra proporcional ao maior valor. */
-function Barras({ itens, rotulo }: { itens: { nome: string; valor: number; texto: string }[]; rotulo: string }) {
+/** Lista com barra proporcional ao maior valor (ou ao próprio total, quando o item traz `de`). */
+function Barras({ itens, rotulo }: { itens: { nome: string; valor: number; texto: string; de?: number }[]; rotulo: string }) {
   if (!itens.length) return <p className="text-suave">Ainda sem dados neste mês.</p>
   const max = Math.max(...itens.map((i) => i.valor), 1)
   return (
@@ -50,7 +50,7 @@ function Barras({ itens, rotulo }: { itens: { nome: string; valor: number; texto
         <li key={i.nome} className="flex flex-col gap-1">
           <span className="flex justify-between gap-2 text-sm"><span className="font-semibold">{i.nome}</span><span>{i.texto}</span></span>
           <span className="h-3 rounded-full bg-fundo overflow-hidden" aria-hidden="true">
-            <span className="block h-full rounded-full bg-amarelo" style={{ width: `${Math.max(4, (i.valor / max) * 100)}%` }} />
+            <span className="block h-full rounded-full bg-amarelo" style={{ width: `${larguraBarra(i.valor, max, i.de)}%` }} />
           </span>
         </li>
       ))}
@@ -72,7 +72,7 @@ function Hoje({ d }: { d: Dados }) {
         <Numero rotulo="Em andamento" valor={String(h.em_andamento)} />
         <Numero rotulo="Finalizados" valor={`${h.finalizados}/${total}`} cor="text-verde" />
       </dl>
-      <Barras rotulo="Andamento por van" itens={h.vans.map((v) => ({ nome: v.van, valor: v.finalizados, texto: `${v.finalizados} de ${v.total}` }))} />
+      <Barras rotulo="Andamento por van" itens={h.vans.map((v) => ({ nome: v.van, valor: v.finalizados, de: v.total, texto: `${v.finalizados} de ${v.total}` }))} />
       {h.cancelados > 0 && <p className="text-sm text-suave">{h.cancelados} cancelado(s) hoje.</p>}
     </Cartao>
   )
