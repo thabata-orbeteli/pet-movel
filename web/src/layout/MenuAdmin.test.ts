@@ -11,8 +11,8 @@ describe('Menu do admin (opção B, Tata 19/12)', () => {
       '/admin/cobrancas', '/admin/contabilidade', '/admin/prestadores/ponto', '/admin/prestadores/reservas'])
       expect(todos).toContain(para)
   })
-  it('4 telas do dia a dia à vista e 4 grupos', () => {
-    expect(PRINCIPAIS.map(([, r]) => r)).toEqual(['Agenda', 'Pendências', 'Clientes', 'Caixa das vans'])
+  it('5 telas do dia a dia à vista e 4 grupos', () => {
+    expect(PRINCIPAIS.map(([, r]) => r)).toEqual(['Painel', 'Agenda', 'Pendências', 'Clientes', 'Caixa das vans'])
     expect(GRUPOS.map((g) => g.rotulo)).toEqual(['Gestão', 'Financeiro', 'Equipe', 'Configurações'])
   })
   it('Previsão é a aba dos Relatórios: só um dos dois fica marcado', () => {
@@ -44,7 +44,7 @@ describe('Módulos por empresa (item 9)', () => {
   it('módulo desligado some do menu; o núcleo fica', () => {
     const r = rotulos({ nome: 'X', razao_social: null, modulos: [] })
     for (const fora of ['Previsão', 'Despesas', 'E-mail', 'Pedidos da equipe', 'Ponto', 'Contabilidade']) expect(r).not.toContain(fora)
-    for (const fica of ['Painel do negócio', 'Agenda', 'Caixa das vans', 'Clientes', 'Relatórios', 'Cobrança do mês', 'Enviar cobranças', 'Pagamento semanal', 'Reservas'])
+    for (const fica of ['Painel', 'Agenda', 'Caixa das vans', 'Clientes', 'Relatórios', 'Cobrança do mês', 'Enviar cobranças', 'Pagamento semanal', 'Reservas'])
       expect(r).toContain(fica)
   })
 })

@@ -15,7 +15,7 @@ function abrir(rota = '/admin/clientes') {
 }
 
 describe('LayoutAdmin com o menu novo (Tata 19/12)', () => {
-  it('barra de baixo: 4 telas + Mais, que abre os 4 grupos', async () => {
+  it('barra de baixo: 5 telas + Mais, que abre os 4 grupos', async () => {
     abrir()
     const barras = screen.getAllByRole('navigation', { name: 'Menu' })
     const barra = barras[barras.length - 1]

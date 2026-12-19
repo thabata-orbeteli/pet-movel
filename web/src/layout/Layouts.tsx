@@ -73,13 +73,14 @@ type ItemMenu = [para: string, rotulo: string]
 type GrupoMenu = { rotulo: string; itens: ItemMenu[] }
 
 /**
- * Menu do admin (Tata 19/12, proposta aceita "opção B"): as 4 telas do dia a dia ficam sempre à vista e o resto
+ * Menu do admin (Tata 19/12, proposta aceita "opção B"): as 5 telas do dia a dia (Painel primeiro) ficam sempre à vista e o resto
  * entra em 4 grupos. Tela larga (≥ 1024 px): tudo numa linha no topo, cada grupo abre uma lista. Tela estreita
- * (celular, tablet em pé): barra fixa embaixo com as 4 telas + "Mais", que abre os grupos. E-mail vai para o cabeçalho.
+ * (celular, tablet em pé): barra fixa embaixo com as 5 telas + "Mais", que abre os grupos. E-mail vai para o cabeçalho.
  * Os endereços não mudaram. Telas que só abriam por dentro de outras (Enviar cobranças, Ponto, Reservas) ganharam
  * lugar; Fatura do cartão e Extrato bancário são abas da Contabilidade (Tata 19/12); Semana e Lembretes continuam dentro da Agenda.
  */
 export const PRINCIPAIS: ItemMenu[] = [
+  ['/admin/painel', 'Painel'], // Tata 19/12: direto no menu, antes da Agenda (tela inicial)
   ['/admin', 'Agenda'],
   ['/admin/encaixar', 'Pendências'],
   ['/admin/clientes', 'Clientes'],
@@ -87,7 +88,7 @@ export const PRINCIPAIS: ItemMenu[] = [
 ]
 
 export const GRUPOS: GrupoMenu[] = [
-  { rotulo: 'Gestão', itens: [['/admin/painel', 'Painel do negócio'], ['/admin/relatorios', 'Relatórios'], ['/admin/relatorios?aba=cliente', 'Atendimentos por cliente'],
+  { rotulo: 'Gestão', itens: [['/admin/relatorios', 'Relatórios'], ['/admin/relatorios?aba=cliente', 'Atendimentos por cliente'],
     ['/admin/relatorios?aba=previsao', 'Previsão']] },
   { rotulo: 'Financeiro', itens: [['/admin/fechamento', 'Cobrança do mês'], ['/admin/cobrancas', 'Enviar cobranças'], ['/admin/despesas', 'Despesas'],
     ['/admin/contabilidade', 'Contabilidade']] },
@@ -142,6 +143,7 @@ export function itemAtivo(para: string, pathname: string, search: string): boole
 }
 
 const ICONES: Record<string, string> = {
+  '/admin/painel': 'M4 20V10M10 20V4M16 20v-7M22 20H2',
   '/admin': 'M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 10h18M8 3v4M16 3v4',
   '/admin/encaixar': 'M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01',
   '/admin/clientes': 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1-4 4-6 8-6s7 2 8 6',
@@ -224,7 +226,7 @@ function ItemGrupo({ para, rotulo }: { para: string; rotulo: string }) {
   )
 }
 
-/** Barra fixa embaixo, só em tela estreita (< 1024 px): 4 telas do dia a dia + "Mais" com os grupos. */
+/** Barra fixa embaixo, só em tela estreita (< 1024 px): 5 telas do dia a dia + "Mais" com os grupos. */
 function BarraAdmin({ empresa }: { empresa: NomesEmpresa }) {
   const { pathname, search } = useLocation()
   const [mais, setMais] = useState(false)
@@ -234,7 +236,7 @@ function BarraAdmin({ empresa }: { empresa: NomesEmpresa }) {
   const grupos = gruposDaEmpresa(empresa)
   const noMais = grupos.some((g) => g.itens.some(([para]) => itemAtivo(para, pathname, search)))
   const classe = (ativo: boolean) =>
-    `min-h-14 flex flex-col items-center justify-center gap-0.5 px-1 text-xs font-semibold leading-tight text-center no-underline ${ativo ? 'text-escuro! shadow-[inset_0_3px_0_var(--color-amarelo)]' : 'text-suave!'}`
+    `min-h-14 flex flex-col items-center justify-center gap-0.5 px-0.5 text-xs font-semibold leading-tight text-center no-underline ${ativo ? 'text-escuro! shadow-[inset_0_3px_0_var(--color-amarelo)]' : 'text-suave!'}`
   return (
     <div className="lg:hidden" data-menu-mais>
       {mais && (
@@ -253,7 +255,7 @@ function BarraAdmin({ empresa }: { empresa: NomesEmpresa }) {
           </nav>
         </>
       )}
-      <nav aria-label="Menu" className="fixed inset-x-0 bottom-0 z-40 bg-white border-t border-borda grid grid-cols-5 pb-[env(safe-area-inset-bottom)]">
+      <nav aria-label="Menu" className="fixed inset-x-0 bottom-0 z-40 bg-white border-t border-borda grid grid-cols-6 pb-[env(safe-area-inset-bottom)]">
         {PRINCIPAIS.map(([para, rotulo]) => {
           const ativo = !mais && itemAtivo(para, pathname, search)
           return (
