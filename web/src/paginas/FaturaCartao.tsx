@@ -9,10 +9,11 @@ import CampoDinheiro from '../componentes/CampoDinheiro'
 import { useCarregar } from '../componentes/Carregavel'
 import ListaBusca, { type Opcao } from '../componentes/ListaBusca'
 import { criarCategoriaGasto, listarCategoriasGasto, listarVans } from '../dados/cadastros'
+import { abasFaturaSalva, arquivoFaturaContador } from '../dados/contabilidade'
 import { listarFornecedores } from '../dados/contasPagar'
 import { textoSemNf } from '../lib/contasPagar'
 import {
-  apagarFaturaCartao, apagarRascunhoFatura, comprasDaFatura, guardarRascunhoFatura, listarRascunhosFatura, historicoDespesas, importarFaturaCartao, importarHistoricoParcelas, listarCartoes,
+  apagarFaturaCartao, apagarRascunhoFatura, guardarRascunhoFatura, listarRascunhosFatura, historicoDespesas, importarFaturaCartao, importarHistoricoParcelas, listarCartoes,
   listarFaturasCartao, listarHistoricoParcelas, parcelasAnteriores, type LinhaEnvio,
 } from '../dados/faturaCartao'
 import { acharCategoria, separarGrupo, SEPARADOR } from '../lib/categorias'
@@ -62,8 +63,6 @@ type Linha = {
 
 /** Linha que ainda falta completar: sem categoria, sem van (ou valor por van errado) ou divisão por fornecedor errada. */
 const faltaNaLinha = (l: Linha) => !l.categoria || !!problemaVan(l, l.valor) || !!problemaPartes(l.partes, l.valor, l.van)
-
-const arquivoContador = (mes: string) => `Fatura_cartao_${mes.slice(5, 7)}-${mes.slice(0, 4)}.xlsx`
 
 export default function FaturaCartao() {
   const { dados, erro, recarregar } = useCarregar(carregar)
@@ -324,17 +323,7 @@ export default function FaturaCartao() {
   async function baixarSalva(id: string, mesFatura: string) {
     setAviso(null)
     try {
-      const compras = await comprasDaFatura(id)
-      baixarPlanilha(arquivoContador(mesFatura), [abaContador(compras.map((c) => {
-        const f = d.fornecedores.find((x) => x.id === c.fornecedor_id)
-        return {
-          data: c.data, descricao: c.descricao ?? '', fornecedor: f?.nome ?? '', cnpj: c.cnpjs ?? f?.cnpj ?? '', nf: c.nf ?? textoSemNf(f),
-          categoria: d.todasCategorias.find((x) => x.id === c.categoria_id)?.nome ?? '',
-          van: c.divisao === 'todas' ? 'Todas' : c.rateio.length === 1 ? d.todasVans.find((v) => v.id === c.rateio[0].van_id)?.nome ?? ''
-            : textoVan({ van: VAN_POR_VALOR, porVan: Object.fromEntries(c.rateio.map((r) => [r.van_id, Math.abs(r.valor)])) }, d.todasVans),
-          valor: Math.abs(c.valor), cd: c.valor < 0 ? 'C' : 'D',
-        }
-      }))])
+      baixarPlanilha(arquivoFaturaContador(mesFatura), await abasFaturaSalva(id))
     } catch (e) {
       setAviso((e as Error).message)
     }
@@ -398,8 +387,8 @@ export default function FaturaCartao() {
       {salva && (
         <section aria-label="Fatura salva" className="p-3 bg-green-50 rounded flex flex-wrap items-center gap-3">
           <span className="font-semibold">Fatura de {rotuloMes(salva.mes)} salva: {formatarReais(totalFatura(salva.linhas))}.</span>
-          <Botao variante="secundario" onClick={() => baixarPlanilha(arquivoContador(salva.mes), [abaContador(salva.linhas)])}>
-            Baixar planilha para o contador</Botao>
+          <Botao variante="secundario" onClick={() => baixarPlanilha(arquivoFaturaContador(salva.mes), [abaContador(salva.linhas)])}>
+            Baixar para o contador</Botao>
         </section>
       )}
 
@@ -556,7 +545,7 @@ export default function FaturaCartao() {
                   <span className="text-sm">vence {ddmm(f.vencimento)}</span>
                   <span className="text-sm">{f.pago_em ? `paga em ${ddmm(f.pago_em)}` : 'a pagar'}</span>
                   <span className="ml-auto font-semibold">{formatarReais(f.total)}</span>
-                  <Botao variante="secundario" onClick={() => baixarSalva(f.id, f.mes)}>Baixar .xlsx</Botao>
+                  <Botao variante="secundario" onClick={() => baixarSalva(f.id, f.mes)}>Baixar para o contador</Botao>
                   {!f.pago_em && apagando !== f.id && <Botao variante="secundario" onClick={() => setApagando(f.id)}>Apagar</Botao>}
                 </div>
                 {apagando === f.id && (

@@ -7,6 +7,7 @@ import Botao from '../componentes/Botao'
 import { useCarregar } from '../componentes/Carregavel'
 import ContasBancarias from '../componentes/ContasBancarias'
 import ListaBusca from '../componentes/ListaBusca'
+import { abasExtratosAno } from '../dados/contabilidade'
 import { listarClientesAtivos } from '../dados/planejamento'
 import { carregarNotasFiscais } from '../dados/relatorios'
 import {
@@ -14,7 +15,7 @@ import {
   type AbertoComPix, type CandidatoCliente, type ClientesLinha, type ExtratoMes, type ItemSistema,
 } from '../dados/extratoBanco'
 import {
-  abaExtrato, diferenca, ROTULO_DESTINO, textoDestinos, textoParaOnde, lerExtratoAbas, rotuloTipo, TIPOS_ENTRADA, TIPOS_SAIDA, type DestinoSaque, type LinhaExtrato, type TipoDestino, type TipoLinha, type Vinculo,
+  diferenca, ROTULO_DESTINO, textoDestinos, textoParaOnde, lerExtratoAbas, rotuloTipo, TIPOS_ENTRADA, TIPOS_SAIDA, type DestinoSaque, type LinhaExtrato, type TipoDestino, type TipoLinha, type Vinculo,
 } from '../lib/extratoBanco'
 import { lerAbas } from '../lib/faturaCartao'
 import { inicioMes, rotuloMes, somarMeses } from '../lib/fechamento'
@@ -78,10 +79,8 @@ export default function ExtratoBanco() {
   async function baixarAno() {
     setAviso(null)
     try {
-      const meses = await extratoMeses(ano, conta)
-      if (!meses.length) { setAviso(`Nenhum extrato de ${ano} no sistema`); return }
-      const abas = []
-      for (const m of meses) abas.push(abaExtrato(m.mes, (await extratoMes(m.mes, conta)).linhas))
+      const abas = await abasExtratosAno(ano, conta)
+      if (!abas.length) { setAviso(`Nenhum extrato de ${ano} no sistema`); return }
       baixarPlanilha(contas.length > 1 ? `Extratos ${ano} ${nomeConta}.xlsx` : `Extratos ${ano}.xlsx`, abas)
     } catch (e) {
       setAviso((e as Error).message)
@@ -111,7 +110,7 @@ export default function ExtratoBanco() {
 
   return (
     <main className="p-4 flex flex-col gap-4">
-      <h1 className="font-titulo font-bold text-3xl uppercase">Extrato do banco</h1>
+      <h1 className="font-titulo font-bold text-3xl uppercase">Extrato bancário</h1>
       <p className="text-sm text-suave">Envie o extrato da Caixa (.xlsx). Cada linha fica no mês da Data Movimento (o Pix do dia
         31 que a Caixa lança no mês seguinte volta para o mês certo quando você envia o próximo extrato) e a mesma linha não entra
         duas vezes. O que já foi lançado em <Link className="underline" to="/admin/despesas?aba=a-pagar">Despesas › A pagar</Link>,
@@ -139,7 +138,7 @@ export default function ExtratoBanco() {
           <input type="file" accept=".xlsx" className="campo" disabled={enviando || !conta}
             onChange={(e) => { void subir(e.target.files?.[0]); e.target.value = '' }} />
         </label>
-        <Botao variante="secundario" onClick={() => void baixarAno()}>Baixar Extratos {ano}.xlsx (contador)</Botao>
+        <Botao variante="secundario" onClick={() => void baixarAno()}>Baixar para o contador (Extratos {ano})</Botao>
       </section>
       {enviando && <p>Lendo o extrato…</p>}
       {resultado && <p role="status" className="p-3 bg-green-50 rounded">{resultado}</p>}

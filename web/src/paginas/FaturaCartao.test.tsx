@@ -85,7 +85,7 @@ describe('Fatura do cartão (U24)', () => {
       o_que_foi: 'Gasolina da van' })
     expect(linhas[1]).toMatchObject({ categoria_id: 'c1', o_que_foi: null })
     expect(linhas[4]).toMatchObject({ descricao: 'ESTORNO MERCADO EXEMPLO', cd: 'C', valor: 59.9 })
-    expect(await screen.findByRole('button', { name: 'Baixar planilha para o contador' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Baixar para o contador' })).toBeInTheDocument()
   })
 
   it('fatura do mesmo mês já importada pede confirmação', async () => {

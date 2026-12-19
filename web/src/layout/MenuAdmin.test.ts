@@ -8,7 +8,7 @@ describe('Menu do admin (opção B, Tata 19/12)', () => {
     for (const para of ['/admin', '/admin/encaixar', '/admin/caixas', '/admin/pedidos', '/admin/fechamento', '/admin/despesas',
       '/admin/relatorios', '/admin/relatorios?aba=previsao', '/admin/painel', '/admin/clientes', '/admin/condominios', '/admin/precos',
       '/admin/prestadores', '/admin/prestadores/pagamento', '/admin/cadastros', '/admin/acessos',
-      '/admin/cobrancas', '/admin/fatura-cartao', '/admin/extrato-banco', '/admin/prestadores/ponto', '/admin/prestadores/reservas'])
+      '/admin/cobrancas', '/admin/contabilidade', '/admin/prestadores/ponto', '/admin/prestadores/reservas'])
       expect(todos).toContain(para)
   })
   it('4 telas do dia a dia à vista e 4 grupos', () => {
@@ -37,11 +37,11 @@ describe('Módulos por empresa (item 9)', () => {
   const rotulos = (e: Parameters<typeof menuDaEmpresa>[0]) =>
     menuDaEmpresa(e).flatMap((m) => (Array.isArray(m) ? [m[1]] : [m.rotulo, ...m.itens.map(([, r]) => r)]))
   it('sem a informação do banco, tudo aparece', () => {
-    expect(rotulos({ nome: 'X', razao_social: null })).toEqual(expect.arrayContaining(['Previsão', 'Despesas', 'E-mail', 'Pedidos da equipe', 'Ponto', 'Fatura do cartão']))
+    expect(rotulos({ nome: 'X', razao_social: null })).toEqual(expect.arrayContaining(['Previsão', 'Despesas', 'E-mail', 'Pedidos da equipe', 'Ponto', 'Contabilidade']))
   })
   it('módulo desligado some do menu; o núcleo fica', () => {
     const r = rotulos({ nome: 'X', razao_social: null, modulos: [] })
-    for (const fora of ['Previsão', 'Despesas', 'E-mail', 'Pedidos da equipe', 'Ponto', 'Fatura do cartão', 'Extrato do banco']) expect(r).not.toContain(fora)
+    for (const fora of ['Previsão', 'Despesas', 'E-mail', 'Pedidos da equipe', 'Ponto', 'Contabilidade']) expect(r).not.toContain(fora)
     for (const fica of ['Painel do negócio', 'Agenda', 'Caixa das vans', 'Clientes', 'Relatórios', 'Cobrança do mês', 'Enviar cobranças', 'Pagamento semanal', 'Reservas'])
       expect(r).toContain(fica)
   })

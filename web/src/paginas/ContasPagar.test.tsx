@@ -115,7 +115,7 @@ describe('Contas a pagar (U23)', () => {
 })
 
 describe('Despesas e contas a pagar numa tela só (item 14)', () => {
-  it('a aba "A pagar" mostra as contas; "Do mês" volta para os lançamentos', async () => {
+  it('a aba "A pagar" mostra as contas; "Lançadas" volta para os lançamentos', async () => {
     const { default: Despesas } = await import('./Despesas')
     const desp = await import('../dados/despesas')
     vi.mocked(desp.carregarDespesas).mockResolvedValue({ vans: [], categorias: [], fechado: false, lancamentos: [], fornecedores: [], gastosCaixa: [] })
@@ -123,7 +123,7 @@ describe('Despesas e contas a pagar numa tela só (item 14)', () => {
     expect(screen.getByRole('tab', { name: 'A pagar' })).toHaveAttribute('aria-selected', 'true')
     expect(await screen.findByText('A pagar neste mês: R$ 200,00')).toBeInTheDocument()
     expect(desp.carregarDespesas).not.toHaveBeenCalled()
-    fireEvent.click(screen.getByRole('tab', { name: 'Do mês' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'Lançadas' }))
     expect(await screen.findByText('Nenhum lançamento neste mês.')).toBeInTheDocument()
     expect(screen.queryByText(/A pagar neste mês/)).not.toBeInTheDocument()
   })

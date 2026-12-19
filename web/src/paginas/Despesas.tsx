@@ -451,7 +451,7 @@ function DespesasDoMes() {
                         })}
                         <td className="py-1 pl-2">
                           {l.fatura_cartao_id ? (
-                            <Link className="text-sm underline whitespace-nowrap" to="/admin/fatura-cartao">Corrigir na fatura</Link>
+                            <Link className="text-sm underline whitespace-nowrap" to="/admin/contabilidade?aba=cartao">Corrigir na fatura</Link>
                           ) : !d.fechado && apagando !== l.id && editando !== l.id && (
                             <div className="flex gap-2 justify-end">
                               <Botao variante="discreto" aria-label={`Editar ${l.descricao ?? 'lançamento'} ${diaMes(l.data)}`}
@@ -544,7 +544,7 @@ function DespesasDoMes() {
 
 /**
  * Item 14 (Thábata 16/12): Despesas e Contas a pagar numa tela só, em duas abas, sem juntar as listas.
- * "Do mês" = lançamentos e totais do mês; "A pagar" = contas por vencimento, com o pagar várias de uma vez.
+ * "Lançadas" = lançamentos e totais do mês; "A pagar" = contas por vencimento, com o pagar várias de uma vez.
  * A aba fica no endereço (?aba=a-pagar), e /admin/contas-a-pagar leva direto para ela.
  */
 export default function Despesas() {
@@ -560,7 +560,7 @@ export default function Despesas() {
   return (
     <main className="p-4 flex flex-col gap-4 max-w-6xl">
       <div role="tablist" aria-label="Abas das despesas" className="flex gap-2">
-        {([['Do mês', false], ['A pagar', true]] as const).map(([rotulo, ehAPagar]) => (
+        {([['Lançadas', false], ['A pagar', true]] as const).map(([rotulo, ehAPagar]) => (
           <button key={rotulo} type="button" role="tab" aria-selected={aPagar === ehAPagar}
             className={`min-h-11 px-4 rounded-xl border-2 font-semibold ${aPagar === ehAPagar ? 'border-escuro bg-amarelo' : 'border-borda bg-white'}`}
             onClick={() => trocar(ehAPagar)}>

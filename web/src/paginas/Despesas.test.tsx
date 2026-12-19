@@ -333,7 +333,7 @@ describe('Despesas: editar, NF e gastos do caixa (Thábata 19/12)', () => {
     d.carregarDespesas.mockResolvedValue(m)
     abrir()
     const linha = within((await screen.findByText('Compra cartão')).closest('tr')!)
-    expect(linha.getByRole('link', { name: 'Corrigir na fatura' })).toHaveAttribute('href', '/admin/fatura-cartao')
+    expect(linha.getByRole('link', { name: 'Corrigir na fatura' })).toHaveAttribute('href', '/admin/contabilidade?aba=cartao')
     expect(linha.queryByRole('button', { name: /Editar/ })).not.toBeInTheDocument()
   })
 })

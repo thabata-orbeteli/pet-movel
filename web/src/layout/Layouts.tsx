@@ -76,8 +76,8 @@ type GrupoMenu = { rotulo: string; itens: ItemMenu[] }
  * Menu do admin (Tata 19/12, proposta aceita "opção B"): as 4 telas do dia a dia ficam sempre à vista e o resto
  * entra em 4 grupos. Tela larga (≥ 1024 px): tudo numa linha no topo, cada grupo abre uma lista. Tela estreita
  * (celular, tablet em pé): barra fixa embaixo com as 4 telas + "Mais", que abre os grupos. E-mail vai para o cabeçalho.
- * Os endereços não mudaram. Telas que só abriam por dentro de outras (Enviar cobranças, Fatura do cartão, Extrato do
- * banco, Ponto, Reservas) ganharam lugar; Semana e Lembretes continuam dentro da Agenda.
+ * Os endereços não mudaram. Telas que só abriam por dentro de outras (Enviar cobranças, Ponto, Reservas) ganharam
+ * lugar; Fatura do cartão e Extrato bancário são abas da Contabilidade (Tata 19/12); Semana e Lembretes continuam dentro da Agenda.
  */
 export const PRINCIPAIS: ItemMenu[] = [
   ['/admin', 'Agenda'],
@@ -89,7 +89,7 @@ export const PRINCIPAIS: ItemMenu[] = [
 export const GRUPOS: GrupoMenu[] = [
   { rotulo: 'Números', itens: [['/admin/painel', 'Painel do negócio'], ['/admin/relatorios', 'Relatórios'], ['/admin/relatorios?aba=previsao', 'Previsão']] },
   { rotulo: 'Dinheiro', itens: [['/admin/fechamento', 'Cobrança do mês'], ['/admin/cobrancas', 'Enviar cobranças'], ['/admin/despesas', 'Despesas'],
-    ['/admin/fatura-cartao', 'Fatura do cartão'], ['/admin/extrato-banco', 'Extrato do banco']] },
+    ['/admin/contabilidade', 'Contabilidade']] },
   { rotulo: 'Equipe', itens: [['/admin/prestadores', 'Prestadores'], ['/admin/prestadores/pagamento', 'Pagamento semanal'], ['/admin/prestadores/ponto', 'Ponto'],
     ['/admin/prestadores/reservas', 'Reservas'], ['/admin/pedidos', 'Pedidos da equipe']] },
   { rotulo: 'Configurações', itens: [['/admin/precos', 'Preços'], ['/admin/condominios', 'Condomínios'], ['/admin/cadastros', 'Cadastros'], ['/admin/acessos', 'Acessos']] },
@@ -103,6 +103,7 @@ const MODULO_DA_TELA: Record<string, Modulo> = {
   '/admin/relatorios?aba=previsao': 'financeiro',
   '/admin/despesas': 'financeiro',
   '/admin/contas-a-pagar': 'financeiro',
+  '/admin/contabilidade': 'financeiro',
   '/admin/fatura-cartao': 'financeiro',
   '/admin/extrato-banco': 'financeiro',
   '/admin/prestadores/ponto': 'ponto',

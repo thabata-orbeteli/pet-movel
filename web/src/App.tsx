@@ -9,8 +9,7 @@ import Cadastros from './paginas/Cadastros'
 import FaseTestes from './paginas/FaseTestes'
 import PontoAdmin from './paginas/PontoAdmin'
 import Despesas from './paginas/Despesas'
-import FaturaCartao from './paginas/FaturaCartao'
-import ExtratoBanco from './paginas/ExtratoBanco'
+import Contabilidade from './paginas/Contabilidade'
 import Relatorios from './paginas/Relatorios'
 import Painel from './paginas/Painel'
 import CaixasDoDia from './paginas/CaixasDoDia'
@@ -59,8 +58,9 @@ export function Rotas() {
           <Route path="/admin/prestadores/ponto" element={<PontoAdmin />} />
           <Route path="/admin/despesas" element={<Despesas />} />
           <Route path="/admin/contas-a-pagar" element={<Navigate to="/admin/despesas?aba=a-pagar" replace />} />
-          <Route path="/admin/fatura-cartao" element={<FaturaCartao />} />
-          <Route path="/admin/extrato-banco" element={<ExtratoBanco />} />
+          <Route path="/admin/contabilidade" element={<Contabilidade />} />
+          <Route path="/admin/fatura-cartao" element={<Navigate to="/admin/contabilidade?aba=cartao" replace />} />
+          <Route path="/admin/extrato-banco" element={<Navigate to="/admin/contabilidade?aba=extrato" replace />} />
           <Route path="/admin/relatorios" element={<Relatorios />} />
           <Route path="/admin/lembretes" element={<Lembretes />} />
           <Route path="/admin/clientes" element={<Clientes />} />

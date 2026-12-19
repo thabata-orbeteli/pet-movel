@@ -2,14 +2,13 @@ import { useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import Secao from '../componentes/SecaoRelatorio'
 import { ClientesDoParceiro, ReceitasParcerias } from '../componentes/RelatorioParcerias'
-import BotaoRecibo from '../componentes/BotaoRecibo'
+import RecibosDoMes from '../componentes/RecibosDoMes'
 import IndicadoresPrevisao from '../componentes/IndicadoresPrevisao'
 import MetaDoMes from '../componentes/MetaDoMes'
 import RetiradaSocio from '../componentes/RetiradaSocio'
 import PrevisaoProximoMes from '../componentes/PrevisaoProximoMes'
 import GiroEmpresa from '../componentes/GiroEmpresa'
 import { useCarregar } from '../componentes/Carregavel'
-import { carregarRetirada } from '../dados/retirada'
 import { carregarNotasFiscais, carregarPagamentosContador, carregarRelatorios, type LinhaResultado, type NumerosMes, type Relatorios as Dados } from '../dados/relatorios'
 import { inicioMes, rotuloMes, somarMeses } from '../lib/fechamento'
 import { formatarReais } from '../lib/formatos'
@@ -188,18 +187,6 @@ function Resultado({ r, ret }: { r: Dados['resultado']; ret?: Dados['retirada'] 
   )
 }
 
-/** Recibos de distribuição de lucros do mês, para mandar junto ao contador (U34). */
-function RecibosDoMes({ mes }: { mes: string }) {
-  const { dados } = useCarregar(() => carregarRetirada(mes), mes)
-  const socios = dados?.mes === mes ? dados.socios.filter((s) => s.confirmada && s.confirmada.distribuicao > 0) : []
-  if (!socios.length) return null
-  return (
-    <div className="flex flex-wrap gap-3" aria-label="Recibos de distribuição de lucros">
-      {socios.map((s) => <BotaoRecibo key={s.socio_id} mes={mes} socioId={s.socio_id} nome={s.nome} />)}
-    </div>
-  )
-}
-
 /** Pagamentos do mês para o contador (U28): carrega sozinho, para não atrasar os outros relatórios. */
 function Pagamentos({ mes }: { mes: string }) {
   const { dados, erro } = useCarregar(() => carregarPagamentosContador(mes), mes)
@@ -252,7 +239,7 @@ function Pagamentos({ mes }: { mes: string }) {
         Tudo o que foi pago no mês, pela data do pagamento: despesas, compras da fatura do cartão (na data em que a fatura
         foi paga), gastos do caixa das vans, semanas de prestadores pagas e vales. Prestador mostra o valor da NF do mês.
         O extrato da conta com a NF de cada linha e a conferência com o banco ficam em{' '}
-        <Link className="underline" to="/admin/extrato-banco">Extrato do banco</Link>.
+        <Link className="underline" to="/admin/contabilidade?aba=extrato">Contabilidade › Extrato bancário</Link>.
       </p>
     </Secao>
   )
