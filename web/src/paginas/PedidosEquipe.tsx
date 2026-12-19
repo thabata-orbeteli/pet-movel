@@ -8,6 +8,8 @@ import {
 } from '../lib/pedidosEquipe'
 import AvisosDoAssunto from '../componentes/AvisosDoAssunto'
 
+const ehPedidoDaEquipe = (tipo: string) => tipo.startsWith('pedido_equipe')
+
 /**
  * U47: o Carlos vê os pedidos abertos da equipe (Reposição e Reparos), agrupados por van, e dá "OK, resolvido"
  * com comentário opcional. Embaixo, o relatório por período com download em Excel.
@@ -35,7 +37,9 @@ export default function PedidosEquipe() {
   return (
     <main className="p-4 flex flex-col gap-4 max-w-4xl w-full mx-auto">
       <h1 className="font-titulo font-bold text-2xl uppercase">Pedidos da equipe</h1>
-      <AvisosDoAssunto assunto="pedidos" />
+      {/* Tata 19/12: o aviso do pedido não repete aqui (o pedido já está na lista e some do Painel ao resolver);
+          reposição e rotina, que não estão na lista, continuam aparecendo */}
+      <AvisosDoAssunto assunto="pedidos" ignorar={ehPedidoDaEquipe} />
       <div role="tablist" aria-label="Abas de pedidos" className="flex gap-2">
         {ABAS_PEDIDO.map((a) => {
           const n = (dados?.pedidos ?? []).filter((p) => p.aba === a.valor).length

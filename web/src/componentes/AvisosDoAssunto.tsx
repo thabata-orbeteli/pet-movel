@@ -7,17 +7,21 @@ import { assuntoAviso, type AssuntoAviso } from '../lib/sino'
  * Thábata 19/12: os avisos que não são da agenda aparecem no Painel e dentro da tela do assunto (contas em Despesas,
  * ponto em Ponto...). É o mesmo aviso do banco: marcar como visto aqui some do Painel também. Sem aviso, não mostra nada.
  */
-export default function AvisosDoAssunto({ assunto }: { assunto: Exclude<AssuntoAviso, 'agenda'> }) {
+export default function AvisosDoAssunto({ assunto, ignorar }: {
+  assunto: Exclude<AssuntoAviso, 'agenda'>
+  /** tipos que a própria tela já mostra de outro jeito (ex.: o pedido da equipe, que aparece na lista) */
+  ignorar?: (tipo: string) => boolean
+}) {
   const [avisos, setAvisos] = useState<AvisoBanco[]>([])
   const [erro, setErro] = useState<string | null>(null)
   useEffect(() => {
     let vivo = true
     new Promise<AvisoBanco[]>((ok) => ok(listarAvisos())).then(
-      (l) => { if (vivo) setAvisos((l ?? []).filter((a) => assuntoAviso(a.tipo) === assunto)) },
+      (l) => { if (vivo) setAvisos((l ?? []).filter((a) => assuntoAviso(a.tipo) === assunto && !ignorar?.(a.tipo))) },
       () => { /* aviso é extra: erro ao carregar não atrapalha a tela */ },
     )
     return () => { vivo = false }
-  }, [assunto])
+  }, [assunto, ignorar])
   async function visto(id: string) {
     try {
       await marcarAvisoVisto(id)
