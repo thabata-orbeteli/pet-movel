@@ -6,6 +6,8 @@ create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
 select plan(38);
+-- datas relativas a hoje podem cair em domingo: aqui todo dia é de trabalho (dias sem trabalho no teste 178)
+update empresa set dias_trabalho = '{1,2,3,4,5,6,7}';
 
 insert into auth.users (id, email) values
   ('a0000000-0000-0000-0000-000000000001', 'admin@teste.local'),

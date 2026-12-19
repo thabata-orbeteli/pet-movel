@@ -21,14 +21,11 @@ beforeEach(() => {
 })
 
 describe('Acessos', () => {
-  it('administrador marca o que pode fazer na van (Thábata 16/12)', async () => {
-    const u = userEvent.setup()
+  it('sem a opção de papéis e funções do administrador (Thábata 19/12)', async () => {
     render(<Acessos />)
-    const motorista = await screen.findByRole('checkbox', { name: 'Carlos pode trabalhar como motorista' })
-    expect(motorista).toBeChecked()
-    expect(screen.queryByRole('checkbox', { name: /Van 1 pode/ })).not.toBeInTheDocument()
-    await u.click(screen.getByRole('checkbox', { name: 'Carlos pode trabalhar como banhista' }))
-    await waitFor(() => expect(m.definirTrabalhoAdmin).toHaveBeenCalledWith('a1', ['motorista', 'banhista']))
+    await screen.findByText('Thábata')
+    expect(screen.queryByRole('checkbox', { name: /pode trabalhar como/ })).not.toBeInTheDocument()
+    expect(screen.queryByText(/Pode trabalhar na van/)).not.toBeInTheDocument()
   })
 
   it('não oferece desativar o próprio usuário', async () => {

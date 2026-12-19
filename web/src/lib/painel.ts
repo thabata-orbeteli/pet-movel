@@ -50,3 +50,16 @@ export function destaques(p: Painel, hoje: string): string[] {
   if (pararam) f.push(`${pararam === 1 ? '1 cliente parou' : `${pararam} clientes pararam`} de vir: veja em Relatórios › Clientes.`)
   return f
 }
+
+/** '2026-12-08' → '08/12' */
+export function dataCurta(iso: string): string {
+  return `${iso.slice(8, 10)}/${iso.slice(5, 7)}`
+}
+
+/** "1 sem finalizar · 2 serviços sem preço" (Pendências do Painel, dias que passaram). */
+export function textoDiaPassado(d: { sem_finalizar: number; sem_preco: number }): string {
+  return [
+    d.sem_finalizar > 0 && `${d.sem_finalizar} sem finalizar`,
+    d.sem_preco > 0 && (d.sem_preco === 1 ? '1 serviço sem preço' : `${d.sem_preco} serviços sem preço`),
+  ].filter(Boolean).join(' · ')
+}

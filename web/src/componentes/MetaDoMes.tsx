@@ -117,8 +117,8 @@ export default function MetaDoMes({ mes }: { mes: string }) {
         </table>
       </div>
       <p className="text-sm text-suave">
-        Dias úteis: segunda a sábado, menos feriados nacionais e estaduais e folgas da empresa; meio expediente conta meio dia, com metade da meta. Faturado = atendimentos finalizados. Domingo e
-        feriado não têm meta: o que entrar é a mais. Projeção = faturado dos dias úteis já passados ÷ esses dias × dias úteis do
+        Dias úteis: os dias de trabalho da empresa (Cadastros › Empresa), menos feriados nacionais e estaduais e folgas da empresa; meio expediente conta meio dia, com metade da meta. Faturado = atendimentos finalizados. Dia
+        sem trabalho e feriado não têm meta: o que entrar é a mais. Projeção = faturado dos dias úteis já passados ÷ esses dias × dias úteis do
         mês. Meta por van = meta do dia ÷ vans ativas.
       </p>
     </section>

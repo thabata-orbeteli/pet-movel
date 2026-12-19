@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
-  agruparPorVan, andamento, avisosDoDia, descreverCliente, descreverItens, emAlerta, formatarJanela, HORARIOS_JANELA,
+  agruparPorVan, andamento, avisosDoDia, descreverCliente, diaSemTrabalho, descreverItens, emAlerta, formatarJanela, HORARIOS_JANELA,
   motivoAlerta, moverLocal, numerarParadas, posicaoNoBanco, semanaCiclo, somarDias, tituloDia, totalPets, validarJanela,
   type AtendimentoDia, type ClienteDia,
 } from './planejamento'
@@ -297,5 +297,16 @@ describe('alerta "Pode mandar descer" (U48)', () => {
     expect(alertaMandarDescer(a)).toBe('Pode mandar descer · 10:32')
     expect(alertaMandarDescer({ ...(a as object), hora_no_local: '2026-12-03T13:40:00Z' } as never)).toBeNull()
     expect(alertaMandarDescer({ ...(a as object), mandar_descer_em: null } as never)).toBeNull()
+  })
+})
+
+describe('dia sem trabalho (Thábata 19/12)', () => {
+  const folga = { id: 'f', nome: 'Pós Natal', abrangencia: 'empresa' as const, cidade: null, meio_expediente: false }
+  it('dia da semana fora dos dias de trabalho, folga da empresa; meio expediente e feriado nacional trabalham', () => {
+    expect(diaSemTrabalho('2026-12-20', undefined, [])).toBe('domingo')
+    expect(diaSemTrabalho('2026-12-19', [1, 2, 3, 4, 5], [])).toBe('sábado')
+    expect(diaSemTrabalho('2026-12-26', undefined, [folga])).toBe('Pós Natal')
+    expect(diaSemTrabalho('2026-12-24', undefined, [{ ...folga, meio_expediente: true }])).toBeNull()
+    expect(diaSemTrabalho('2026-12-25', undefined, [{ ...folga, abrangencia: 'nacional', nome: 'Natal' }])).toBeNull()
   })
 })

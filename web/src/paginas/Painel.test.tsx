@@ -19,6 +19,14 @@ describe('Painel do negócio (item 10)', () => {
         regioes: [{ bairro: 'Jardim', atendimentos: 4, pets: 6 }],
         semana: [],
       },
+      pendencias: {
+        hoje: '2026-12-16',
+        dias_passados: [{ data: '2026-12-08', sem_finalizar: 1, sem_preco: 0 }],
+        dias_sem_trabalho: [{ data: '2026-12-26', motivo: 'Pós Natal', atendimentos: 5 }],
+        avisar_hoje: [{ id: 'x', van: 'Van 2', cliente: 'Maria', motivo: 'portão fechado', hora: '2026-12-16T13:05:00Z' }],
+        pedidos_encaixe: 0,
+      },
+      avisos: [{ id: 'av', tipo: 'conflito', texto: 'Van 1 registrou algo estranho', data: '2026-12-16', created_at: '2026-12-16T12:00:00Z', link: null }],
       erros: ['Sem permissão'],
     })
     render(<MemoryRouter><Painel /></MemoryRouter>)
@@ -30,5 +38,11 @@ describe('Painel do negócio (item 10)', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Parte do painel não carregou: Sem permissão')
     expect(screen.getByRole('link', { name: 'Previsão de despesas' })).toHaveAttribute('href', '/admin/relatorios?mes=2026-12&aba=previsao')
     expect(d.carregarPainel).toHaveBeenCalledWith('2026-12-01')
+    // Thábata 19/12: pendências do Carlos na mesma linha de Hoje e Contas
+    const pend = screen.getByRole('region', { name: 'Pendências' })
+    expect(within(pend).getByText(/Maria: portão fechado/)).toBeInTheDocument()
+    expect(within(pend).getByText('Avisos: 1 com prioridade')).toBeInTheDocument()
+    expect(within(pend).getByRole('link', { name: '08/12: 1 sem finalizar' })).toHaveAttribute('href', '/admin?dia=2026-12-08')
+    expect(within(pend).getByRole('link', { name: '26/12 (Pós Natal): 5 atendimentos para mudar de dia' })).toBeInTheDocument()
   })
 })

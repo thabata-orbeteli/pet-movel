@@ -26,7 +26,7 @@ import { guardarPrecoPet } from '../dados/precos'
 import { ajustarValor, carregarValores } from '../dados/valores'
 import type { ValorItem } from '../lib/valores'
 import {
-  ROTULO_ANDAMENTO, agruparPorVan, andamento, avisosDoDia, descreverCliente, formatarJanela, gruposItens, motivoAlerta, alertaMandarDescer,
+  ROTULO_ANDAMENTO, agruparPorVan, andamento, avisosDoDia, descreverCliente, diaSemTrabalho, formatarJanela, gruposItens, motivoAlerta, alertaMandarDescer,
   horaCurta, moverLocal, numerarParadas, papelDaFuncao, posicaoNoBanco, semanaCiclo, somarDias, tituloDia, totalPets,
   type AtendimentoDia, type Papel, type Van,
 } from '../lib/planejamento'
@@ -759,6 +759,9 @@ export default function Planejamento() {
     if (!busca.trim()) return
     main.current?.querySelector<HTMLElement>('[data-achado="true"]')?.scrollIntoView?.({ block: 'nearest', inline: 'nearest', behavior: 'smooth' })
   }, [busca, doDia])
+  // Thábata 19/12: dia sem trabalho não aceita atendimento (o banco recusa); os da agenda fixa precisam mudar de dia
+  const semTrabalho = doDia ? diaSemTrabalho(doDia.data, doDia.diasTrabalho, doDia.feriados) : null
+  const marcadosSemTrabalho = semTrabalho ? (doDia?.atendimentos ?? []).filter((a) => a.situacao !== 'cancelado').length : 0
 
   async function agir(f: () => Promise<void>) {
     try {
@@ -886,7 +889,7 @@ export default function Planejamento() {
           <Link to={`/admin/lembretes?depois=${data}`} className="min-h-11 px-4 rounded-xl border-2 border-borda bg-white font-semibold no-underline inline-flex items-center">
             Lembretes de amanhã
           </Link>
-          <Botao variante="secundario" onClick={() => setAvulso(true)} disabled={!doDia}>+ Atendimento avulso</Botao>
+          <Botao variante="secundario" onClick={() => setAvulso(true)} disabled={!doDia || !!semTrabalho}>+ Atendimento avulso</Botao>
           <Sino versao={doDia} />
         </div>
       </header>
@@ -926,7 +929,13 @@ export default function Planejamento() {
 
       {doDia && (
         <div className="px-4 sm:px-6 py-2 flex flex-col gap-1" aria-label="Avisos do dia">
-          {avisos.length === 0 ? (
+          {semTrabalho && (
+            <p role="status" className="rounded-xl px-3 py-2 font-semibold bg-erro-fundo text-erro">
+              Dia sem trabalho ({semTrabalho}): não dá para marcar atendimento neste dia.
+              {marcadosSemTrabalho > 0 && ` ${marcadosSemTrabalho === 1 ? '1 atendimento marcado precisa' : `${marcadosSemTrabalho} atendimentos marcados precisam`} mudar de dia (ou ser cancelado${marcadosSemTrabalho === 1 ? '' : 's'}).`}
+            </p>
+          )}
+          {avisos.length === 0 && !semTrabalho ? (
             <p className="text-sm text-verde">Arraste o card para mudar a ordem ou de van (dá para ir direto de uma van para qualquer outra): a equipe vê na hora.</p>
           ) : (
             avisos.map((a) => (

@@ -5,6 +5,8 @@ create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
 select plan(6);
+-- datas relativas a hoje podem cair em domingo: aqui todo dia é de trabalho (dias sem trabalho no teste 178)
+update empresa set dias_trabalho = '{1,2,3,4,5,6,7}';
 
 select is((select count(*)::int from condominio where tipo <> 'predios'), 0, 'condomínios existentes ficam como prédios');
 

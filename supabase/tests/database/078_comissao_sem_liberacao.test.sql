@@ -6,6 +6,8 @@ create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
 select plan(8);
+-- datas relativas a hoje podem cair em domingo: aqui todo dia é de trabalho (dias sem trabalho no teste 178)
+update empresa set dias_trabalho = '{1,2,3,4,5,6,7}';
 
 create temporary table _v as select
   '00000000-0000-0000-0000-000000000001'::uuid as emp,
@@ -44,9 +46,8 @@ select priv.gravar_comissoes(id) from atendimento where id::text like 'a1000000-
 
 select is((select count(*)::int from comissao where atendimento_id = 'a1000000-0000-0000-0000-000000000001'), 0,
           'Thaís sem G nem hidratação liberados: sem comissão');
-select is((select texto from aviso where tipo = 'comissao_sem_liberacao' and atendimento_id = 'a1000000-0000-0000-0000-000000000001'),
-          'Sem comissão de Hidratação, G: ninguém da escala tem essa comissão liberada (Thaís). Libere em Prestadores › comissões e refaça, ou defina a comissão à mão.',
-          'aviso ao Carlos com as comissões e quem estava na escala');
+select is((select count(*)::int from aviso where tipo = 'comissao_sem_liberacao' and atendimento_id = 'a1000000-0000-0000-0000-000000000001'),
+          0, 'sem aviso ao Carlos (Thábata 19/12: quem tem a comissão já está cadastrado)');
 select is((select p.nome::text from comissao c join prestador p on p.id = c.prestador_id
            where c.atendimento_id = 'a1000000-0000-0000-0000-000000000002'), 'Angélica', 'Angélica tem o G liberado: comissão dela');
 select is((select count(*)::int from aviso where tipo = 'comissao_sem_liberacao'
@@ -56,7 +57,7 @@ select is((select pendente from comissao where atendimento_id = 'a1000000-0000-0
 
 -- refazer as comissões do dia não repete o aviso aberto
 select priv.refazer_comissoes('2026-12-02', (select van1 from _v));
-select is((select count(*)::int from aviso where tipo = 'comissao_sem_liberacao' and atendimento_id = 'a1000000-0000-0000-0000-000000000001'), 1,
+select is((select count(*)::int from aviso where tipo = 'comissao_sem_liberacao' and atendimento_id = 'a1000000-0000-0000-0000-000000000001'), 0,
           'refazer não repete o aviso');
 
 select * from finish();

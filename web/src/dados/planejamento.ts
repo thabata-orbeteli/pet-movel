@@ -2,6 +2,7 @@ import { buscarTudo } from '../lib/paginar'
 import { supabase } from '../lib/supabase'
 import { mensagemErro } from '../lib/erros'
 import { clienteNoEndereco, nomeDoLocal, type EnderecoDoDia } from '../lib/enderecoCliente'
+import { avisoAparece } from '../lib/sino'
 import { diasDaSemana, montarSemana, type AtendimentoSemana, type FeriadoSemana, type Semana } from '../lib/visaoSemana'
 import type {
   AtendimentoDia, DisponibilidadeDia, EscalaDia, FeriadoDia, Frequencia, Papel, PrestadorDia, Van,
@@ -27,6 +28,8 @@ export type Dia = {
   pedidosAbertos: number
   /** minutos de espera até o card acender (Cadastros) */
   minutosAlerta: number
+  /** dias da semana em que a empresa trabalha (ISO: 1 = segunda, 7 = domingo; Cadastros › Empresa) */
+  diasTrabalho?: number[]
 }
 
 const CAMPOS_ATENDIMENTO = `id, data, van_id, ordem, situacao, janela_inicio, janela_fim, origem, alterado_manualmente,
@@ -54,7 +57,7 @@ export async function carregarDia(data: string): Promise<Dia> {
     b.from('disponibilidade').select('prestador_id, vem, comentario').eq('data', data),
     b.from('feriado').select('id, nome, abrangencia, cidade, meio_expediente').eq('data', data),
     b.from('pedido_encaixe').select('id', { count: 'exact', head: true }).eq('situacao', 'aberto'),
-    b.from('empresa').select('minutos_espera_alerta').limit(1).maybeSingle(),
+    b.from('empresa').select('minutos_espera_alerta, dias_trabalho').limit(1).maybeSingle(),
     // mensais sem dia fixo na vez também contam no botão Pendências (Thábata 15/12); erro aqui não derruba o dia
     b.rpc('mensais_a_encaixar'),
   ])
@@ -75,6 +78,7 @@ export async function carregarDia(data: string): Promise<Dia> {
     feriados: ok<FeriadoDia[]>(feriados),
     pedidosAbertos: (pedidos.count ?? 0) + (Array.isArray(mensais.data) ? mensais.data.length : 0),
     minutosAlerta: (ok(empresa) as { minutos_espera_alerta: number } | null)?.minutos_espera_alerta ?? 10,
+    diasTrabalho: (ok(empresa) as { dias_trabalho?: number[] | null } | null)?.dias_trabalho ?? undefined,
   }
 }
 
@@ -250,8 +254,9 @@ export async function atualizarContasAPagar(): Promise<number> {
 
 /** Avisos ainda não vistos (conflitos, escala diferente, sem preço…), mais novos primeiro. */
 export async function listarAvisos(): Promise<AvisoBanco[]> {
-  return ok<AvisoBanco[]>(await banco().from('aviso').select('id, tipo, texto, data, created_at, link')
+  const l = ok<AvisoBanco[]>(await banco().from('aviso').select('id, tipo, texto, data, created_at, link')
     .is('resolvido_em', null).order('created_at', { ascending: false }).limit(100))
+  return (l ?? []).filter((a) => avisoAparece(a.tipo))
 }
 
 /** Marca o aviso como visto; sem outro aviso aberto do atendimento, a etiqueta "conferir" sai (R38). */

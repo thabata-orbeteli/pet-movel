@@ -343,6 +343,22 @@ export function motivoAlerta(a: AtendimentoDia, listaDaVan: AtendimentoDia[], mi
   return `cliente não trouxe o pet há ${passou} min`
 }
 
+// ---------------------------------------------------------------- dia sem trabalho
+
+const DIAS_ISO = ['', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado', 'domingo']
+
+/**
+ * Thábata 19/12: dia em que a empresa não trabalha (dia da semana desmarcado em Cadastros › Empresa ou folga da
+ * empresa "Sem expediente"). Devolve o motivo, igual ao do banco (priv.dia_sem_trabalho), ou null.
+ * Feriado nacional/estadual não entra: fica só sem meta e com aviso, o Carlos decide.
+ */
+export function diaSemTrabalho(data: string, diasTrabalho: number[] | undefined, feriados: FeriadoDia[]): string | null {
+  const folga = feriados.filter((f) => f.abrangencia === 'empresa' && !f.meio_expediente).map((f) => f.nome).sort()[0]
+  if (folga) return folga
+  const iso = new Date(`${data}T12:00:00Z`).getUTCDay() || 7
+  return (diasTrabalho ?? [1, 2, 3, 4, 5, 6]).includes(iso) ? null : DIAS_ISO[iso]
+}
+
 // ---------------------------------------------------------------- avisos do dia
 
 export type Aviso = { chave: string; tipo: 'feriado' | 'nao_vem' | 'escala'; texto: string }

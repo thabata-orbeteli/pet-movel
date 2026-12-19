@@ -5,6 +5,8 @@ create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
 select plan(40);
+-- datas relativas a hoje podem cair em domingo: aqui todo dia é de trabalho (dias sem trabalho no teste 178)
+update empresa set dias_trabalho = '{1,2,3,4,5,6,7}';
 
 -- ================================================================ ciclo
 select is(semana_ciclo('2026-11-30'), 'D', '30/11/2026 é semana D');

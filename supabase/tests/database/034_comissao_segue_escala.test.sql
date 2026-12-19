@@ -5,6 +5,8 @@ create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
 select plan(9);
+-- datas relativas a hoje podem cair em domingo: aqui todo dia é de trabalho (dias sem trabalho no teste 178)
+update empresa set dias_trabalho = '{1,2,3,4,5,6,7}';
 
 insert into auth.users (id, email) values ('a0000000-0000-0000-0000-000000000001', 'admin@teste.local');
 insert into auth.sessions (id, user_id) values ('e0000000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000001');
@@ -57,7 +59,7 @@ reset role;
 
 select is(pg_temp.com(), 'Hidratação:Larissa:8.00, Tosa da raça:José Bispo:20.00',
           'hidratação passa para a Larissa (valor próprio); a definida à mão não muda');
-select is((select count(*)::int from aviso where tipo = 'comissoes_refeitas'), 1, 'o Carlos é avisado');
+select is((select count(*)::int from aviso where tipo = 'comissoes_refeitas'), 0, 'sem aviso ao Carlos (Thábata 19/12: quem tem a comissão já está cadastrado)');
 select ok((select count(*) > 0 from log_alteracao where tabela = 'comissao' and operacao = 'DELETE'), 'a troca fica no registro');
 
 -- trocar o motorista não refaz nada
@@ -65,7 +67,7 @@ set local role authenticated;
 set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000001","session_id":"e0000000-0000-0000-0000-000000000001"}';
 select salvar_escala(priv.hoje(), (select van1 from _v), 'motorista', (select edemir from _v));
 reset role;
-select is((select count(*)::int from aviso where tipo = 'comissoes_refeitas'), 1, 'trocar o motorista não refaz comissões');
+select is((select count(*)::int from aviso where tipo = 'comissoes_refeitas'), 0, 'trocar o motorista não refaz comissões');
 
 -- tirar a pessoa de banho e tosa: fica pendente
 set local role authenticated;
@@ -73,7 +75,7 @@ set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000001","s
 select salvar_escala(priv.hoje(), (select van1 from _v), 'banho', null);
 reset role;
 select is(pg_temp.com(), 'Hidratação:pendente:5.00, Tosa da raça:José Bispo:20.00', 'sem ninguém de banho e tosa: pendente');
-select is((select count(*)::int from aviso where tipo = 'comissoes_refeitas'), 1, 'aviso não visto da mesma van e dia não se repete');
+select is((select count(*)::int from aviso where tipo = 'comissoes_refeitas'), 0, 'continua sem aviso');
 
 -- correção direta do Carlos na comissão conta como definida à mão
 set local role authenticated;
