@@ -87,7 +87,8 @@ export const PRINCIPAIS: ItemMenu[] = [
 ]
 
 export const GRUPOS: GrupoMenu[] = [
-  { rotulo: 'Números', itens: [['/admin/painel', 'Painel do negócio'], ['/admin/relatorios', 'Relatórios'], ['/admin/relatorios?aba=previsao', 'Previsão']] },
+  { rotulo: 'Números', itens: [['/admin/painel', 'Painel do negócio'], ['/admin/relatorios', 'Relatórios'], ['/admin/relatorios?aba=cliente', 'Atendimentos por cliente'],
+    ['/admin/relatorios?aba=previsao', 'Previsão']] },
   { rotulo: 'Dinheiro', itens: [['/admin/fechamento', 'Cobrança do mês'], ['/admin/cobrancas', 'Enviar cobranças'], ['/admin/despesas', 'Despesas'],
     ['/admin/contabilidade', 'Contabilidade']] },
   { rotulo: 'Equipe', itens: [['/admin/prestadores', 'Prestadores'], ['/admin/prestadores/pagamento', 'Pagamento semanal'], ['/admin/prestadores/ponto', 'Ponto'],
@@ -127,8 +128,12 @@ export function menuDaEmpresa(e: NomesEmpresa): (ItemMenu | GrupoMenu)[] {
 /** Se o item do menu é a tela aberta (a Previsão é uma aba dos Relatórios, pela query). */
 export function itemAtivo(para: string, pathname: string, search: string): boolean {
   const [caminho, query] = para.split('?')
-  const previsao = new URLSearchParams(search).get('aba') === 'previsao'
-  if (caminho === '/admin/relatorios') return pathname === caminho && (query ? previsao : !previsao)
+  // Relatórios: cada aba com item próprio (Previsão, Por cliente) marca só o seu; sem aba, "Relatórios"
+  if (caminho === '/admin/relatorios') {
+    const aba = new URLSearchParams(search).get('aba')
+    const abaDoItem = new URLSearchParams(query ?? '').get('aba')
+    return pathname === caminho && (abaDoItem ? aba === abaDoItem : aba !== 'previsao' && aba !== 'cliente')
+  }
   if (caminho === '/admin') return pathname === '/admin' || pathname === '/admin/semana' || pathname === '/admin/lembretes'
   if (caminho === '/admin/prestadores') return pathname.startsWith(caminho) && !/^\/admin\/prestadores\/(pagamento|ponto|reservas)/.test(pathname)
   if (caminho === '/admin/fechamento') return pathname.startsWith(caminho) || pathname.startsWith('/admin/faturas/')

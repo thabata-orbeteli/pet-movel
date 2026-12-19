@@ -19,6 +19,8 @@ describe('Menu do admin (opção B, Tata 19/12)', () => {
     expect(itemAtivo('/admin/relatorios?aba=previsao', '/admin/relatorios', '?aba=previsao&mes=2026-12')).toBe(true)
     expect(itemAtivo('/admin/relatorios', '/admin/relatorios', '?aba=previsao')).toBe(false)
     expect(itemAtivo('/admin/relatorios', '/admin/relatorios', '?mes=2026-12')).toBe(true)
+    expect(itemAtivo('/admin/relatorios?aba=cliente', '/admin/relatorios', '?aba=cliente')).toBe(true)
+    expect(itemAtivo('/admin/relatorios', '/admin/relatorios', '?aba=cliente')).toBe(false)
   })
   it('marca o item certo', () => {
     expect(itemAtivo('/admin', '/admin/clientes', '')).toBe(false)
