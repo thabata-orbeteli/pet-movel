@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import AvisoPredios from '../componentes/AvisoPredios'
+import BotaoExportarCadastros from '../componentes/BotaoExportarCadastros'
 import { useCarregar } from '../componentes/Carregavel'
 import { descreverLocal, listarClientes } from '../dados/clientes'
 import { normalizar } from '../lib/formatos'
@@ -22,9 +23,12 @@ export default function Clientes() {
     <main className="p-4 sm:p-6 flex flex-col gap-4 max-w-3xl w-full mx-auto">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-3xl font-bold">Clientes</h1>
-        <Link to="/admin/clientes/novo" className="botao-principal inline-flex items-center no-underline">
-          + Novo cliente
-        </Link>
+        <div className="flex flex-wrap items-start gap-2">
+          <BotaoExportarCadastros />
+          <Link to="/admin/clientes/novo" className="botao-principal inline-flex items-center no-underline">
+            + Novo cliente
+          </Link>
+        </div>
       </div>
       <AvisoPredios onMudou={recarregar} />
       {/* busca e filtros ficam parados no alto; só a lista anda (Thábata 16/12) */}

@@ -298,3 +298,11 @@ export async function anteciparFatura(clienteId: string): Promise<string> {
   if (error) throw new Error(mensagemErro(error))
   return data as string
 }
+
+// ---------------------------------------------------------------- "Baixar todos os cadastros" (19/12)
+/** Tudo o que existe hoje (clientes, endereços, contatos, pets, agenda fixa, agendamentos dos próximos 60 dias). Só admin. */
+export async function exportarCadastros(): Promise<import('../lib/exportarCadastros').Exportacao> {
+  const { data, error } = await banco().rpc('exportar_cadastros')
+  if (error) throw new Error(mensagemErro(error))
+  return data as import('../lib/exportarCadastros').Exportacao
+}
