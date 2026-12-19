@@ -483,7 +483,7 @@ function DespesasDoMes() {
           <section aria-label="Do caixa das vans" className="overflow-x-auto">
             <h2 className="font-titulo font-bold text-xl uppercase">Do caixa das vans</h2>
             <p className="text-sm text-suave">Gastos lançados pela equipe no caixa; entram sozinhos como despesa da van.{' '}
-              <Link className="underline" to="/admin/caixas">Ver Caixas do dia</Link></p>
+              <Link className="underline" to="/admin/caixas">Ver Caixa das vans</Link></p>
             {d.gastosCaixa.length === 0 ? <p>Nenhum gasto no caixa neste mês.</p> : (
               <table className="w-full text-sm">
                 <thead><tr className="text-left"><th>Data</th><th>Van</th><th>Categoria</th><th>Descrição</th><th>NF</th><th className="text-right">Valor</th><th /></tr></thead>

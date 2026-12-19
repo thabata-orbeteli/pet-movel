@@ -77,3 +77,17 @@ a {
     @apply file:mr-3 file:h-8 file:cursor-pointer file:rounded-lg file:border-2 file:border-escuro file:bg-white file:px-3 file:font-semibold file:text-escuro;
   }
 }
+
+/*
+ * Admin no computador (Tata 19/12: o Carlos usa o admin mais no notebook e no tablet): com mouse (pointer: fine),
+ * botões, campos e linhas clicáveis descem de 44 para 36 px. No toque (celular e tablet) continuam com 44 px.
+ * O app da van não é afetado (fica fora de .admin).
+ */
+@media (pointer: fine) {
+  .admin :is(.min-h-11, .campo, .botao-principal, .botao-secundario, .botao-discreto, .botao-secundario-escuro, input[type='file']) {
+    min-height: 2.25rem;
+  }
+  .admin .min-w-11 {
+    min-width: 2.25rem;
+  }
+}

@@ -78,7 +78,7 @@ describe('Despesas do mês (T72)', () => {
     expect(within(l.getByText('Escritório X').closest('tr')!).getByText('R$ 33,34')).toBeInTheDocument()
     const caixa = within(screen.getByRole('region', { name: 'Do caixa das vans' }))
     expect(caixa.getByText('Posto')).toBeInTheDocument()
-    expect(caixa.getByRole('link', { name: 'Ver Caixas do dia' })).toHaveAttribute('href', '/admin/caixas')
+    expect(caixa.getByRole('link', { name: 'Ver Caixa das vans' })).toHaveAttribute('href', '/admin/caixas')
     const total = within(within(screen.getByRole('region', { name: 'Totais por van' })).getByText('Total de despesas').closest('tr')!)
     expect(total.getByText('R$ 83,34')).toBeInTheDocument() // Van 1: 33,34 + 50 do caixa
     expect(total.getByText('R$ 58,33')).toBeInTheDocument() // Van 2: 33,33 + 25

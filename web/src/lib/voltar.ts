@@ -7,7 +7,7 @@ const TELAS: [RegExp, string][] = [
   [/^\/admin\/semana/, 'a semana'],
   [/^\/admin\/painel/, 'o Painel'],
   [/^\/admin\/encaixar/, 'Pendências'],
-  [/^\/admin\/caixas/, 'Caixas do dia'],
+  [/^\/admin\/caixas/, 'o Caixa das vans'],
   [/^\/admin\/fechamento/, 'o Fechamento'],
   [/^\/admin\/faturas\//, 'a fatura'],
   [/^\/admin\/cobrancas/, 'as cobranças'],

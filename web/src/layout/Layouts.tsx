@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link, NavLink, Navigate, Outlet, useLocation } from 'react-router'
 import { useSessao } from '../auth/sessao'
 import { moduloLigado, useEmpresa, type Modulo, type NomesEmpresa } from '../lib/empresa'
@@ -33,20 +33,37 @@ export function LayoutAdmin() {
   const empresa = useEmpresa()
   useVigiarNaoLidas(usuario?.perfil === 'admin')
   const naoLidas = useNaoLidas()['INBOX'] ?? 0
+  const email = moduloLigado('email', empresa)
   return (
-    <div className="min-h-dvh bg-fundo text-escuro flex flex-col">
+    <div className="admin min-h-dvh bg-fundo text-escuro flex flex-col pb-[calc(3.5rem+env(safe-area-inset-bottom))] lg:pb-0">
       <div className="bg-escuro text-amarelo px-4 sm:px-6 py-2 flex items-center justify-between gap-3">
         <span className="font-titulo font-bold text-lg uppercase tracking-wider">{empresa.nome}</span>
         <span className="flex items-center gap-3 text-sm text-white">
-          {usuario?.nome}
+          {email && <LinkEmail naoLidas={naoLidas} />}
+          <span className="hidden sm:inline">{usuario?.nome}</span>
           <button onClick={sair} className="botao-secundario-escuro">
             Sair
           </button>
         </span>
       </div>
-      <MenuAdmin naoLidas={naoLidas} empresa={empresa} />
+      <MenuAdmin empresa={empresa} />
       <Outlet />
+      <BarraAdmin empresa={empresa} />
     </div>
+  )
+}
+
+/** E-mail saiu do menu (Tata 19/12): envelope no cabeçalho com o número de não lidas. */
+function LinkEmail({ naoLidas }: { naoLidas: number }) {
+  const { pathname } = useLocation()
+  const ativo = pathname.startsWith('/admin/email')
+  return (
+    <Link to="/admin/email" aria-current={ativo ? 'page' : undefined}
+      aria-label={naoLidas > 0 ? `E-mail, ${naoLidas} não lidas` : 'E-mail'}
+      className={`min-h-11 min-w-11 px-2 inline-flex items-center justify-center gap-1 rounded-lg no-underline ${ativo ? 'bg-amarelo text-escuro!' : 'text-white!'}`}>
+      <Icone nome="email" />
+      {naoLidas > 0 && <span className="rounded-full bg-amarelo text-escuro text-sm font-bold px-2">{naoLidas}</span>}
+    </Link>
   )
 }
 
@@ -54,40 +71,54 @@ type ItemMenu = [para: string, rotulo: string]
 type GrupoMenu = { rotulo: string; itens: ItemMenu[] }
 
 /**
- * Menu do admin (Thábata 16/12, item 3): o do dia a dia fica à vista, com acesso direto a Relatórios e à Previsão
- * de despesas; o resto entra em três grupos. Nada some: só muda de lugar.
+ * Menu do admin (Tata 19/12, proposta aceita "opção B"): as 4 telas do dia a dia ficam sempre à vista e o resto
+ * entra em 4 grupos. Tela larga (≥ 1024 px): tudo numa linha no topo, cada grupo abre uma lista. Tela estreita
+ * (celular, tablet em pé): barra fixa embaixo com as 4 telas + "Mais", que abre os grupos. E-mail vai para o cabeçalho.
+ * Os endereços não mudaram. Telas que só abriam por dentro de outras (Enviar cobranças, Fatura do cartão, Extrato do
+ * banco, Ponto, Reservas) ganharam lugar; Semana e Lembretes continuam dentro da Agenda.
  */
-export const MENU_ADMIN: (ItemMenu | GrupoMenu)[] = [
-  ['/admin/painel', 'Painel'],
+export const PRINCIPAIS: ItemMenu[] = [
   ['/admin', 'Agenda'],
   ['/admin/encaixar', 'Pendências'],
-  ['/admin/caixas', 'Caixas'],
   ['/admin/clientes', 'Clientes'],
-  ['/admin/relatorios', 'Relatórios'],
-  ['/admin/relatorios?aba=previsao', 'Previsão'],
-  { rotulo: 'Financeiro', itens: [['/admin/fechamento', 'Fechamento e cobrança'], ['/admin/despesas', 'Despesas e contas a pagar']] },
-  { rotulo: 'Equipe', itens: [['/admin/prestadores', 'Prestadores'], ['/admin/prestadores/pagamento', 'Pagamento semanal'], ['/admin/pedidos', 'Pedidos da equipe']] },
-  { rotulo: 'Configurações', itens: [['/admin/precos', 'Preços'], ['/admin/condominios', 'Condomínios'], ['/admin/cadastros', 'Cadastros'], ['/admin/acessos', 'Acessos']] },
-  ['/admin/email', 'E-mail'],
+  ['/admin/caixas', 'Caixa das vans'],
 ]
+
+export const GRUPOS: GrupoMenu[] = [
+  { rotulo: 'Números', itens: [['/admin/painel', 'Painel do negócio'], ['/admin/relatorios', 'Relatórios'], ['/admin/relatorios?aba=previsao', 'Previsão']] },
+  { rotulo: 'Dinheiro', itens: [['/admin/fechamento', 'Cobrança do mês'], ['/admin/cobrancas', 'Enviar cobranças'], ['/admin/despesas', 'Despesas'],
+    ['/admin/fatura-cartao', 'Fatura do cartão'], ['/admin/extrato-banco', 'Extrato do banco']] },
+  { rotulo: 'Equipe', itens: [['/admin/prestadores', 'Prestadores'], ['/admin/prestadores/pagamento', 'Pagamento semanal'], ['/admin/prestadores/ponto', 'Ponto'],
+    ['/admin/prestadores/reservas', 'Reservas'], ['/admin/pedidos', 'Pedidos da equipe']] },
+  { rotulo: 'Configurações', itens: [['/admin/precos', 'Preços'], ['/admin/condominios', 'Condomínios'], ['/admin/cadastros', 'Cadastros'], ['/admin/acessos', 'Acessos']] },
+]
+
+/** Tudo o que o menu tem (o e-mail fica no cabeçalho). */
+export const MENU_ADMIN: (ItemMenu | GrupoMenu)[] = [...PRINCIPAIS, ...GRUPOS]
 
 /** Telas de cada módulo que liga e desliga (200200); as outras são do núcleo e sempre aparecem. */
 const MODULO_DA_TELA: Record<string, Modulo> = {
   '/admin/relatorios?aba=previsao': 'financeiro',
   '/admin/despesas': 'financeiro',
   '/admin/contas-a-pagar': 'financeiro',
+  '/admin/fatura-cartao': 'financeiro',
+  '/admin/extrato-banco': 'financeiro',
+  '/admin/prestadores/ponto': 'ponto',
   '/admin/pedidos': 'pedidos_rotina',
   '/admin/email': 'email',
 }
 
-/** Menu do admin só com os módulos ligados; grupo que fica vazio some. */
+const telaLigada = (e: NomesEmpresa) => ([para]: ItemMenu) => !MODULO_DA_TELA[para] || moduloLigado(MODULO_DA_TELA[para], e)
+
+/** Grupos só com os módulos ligados; grupo que fica vazio some. */
+export function gruposDaEmpresa(e: NomesEmpresa): GrupoMenu[] {
+  return GRUPOS.map((g) => ({ ...g, itens: g.itens.filter(telaLigada(e)) })).filter((g) => g.itens.length)
+}
+
+/** Menu do admin só com os módulos ligados (o e-mail entra se o módulo estiver ligado, como no cabeçalho). */
 export function menuDaEmpresa(e: NomesEmpresa): (ItemMenu | GrupoMenu)[] {
-  const ligado = ([para]: ItemMenu) => !MODULO_DA_TELA[para] || moduloLigado(MODULO_DA_TELA[para], e)
-  return MENU_ADMIN.flatMap((m): (ItemMenu | GrupoMenu)[] => {
-    if (Array.isArray(m)) return ligado(m) ? [m] : []
-    const itens = m.itens.filter(ligado)
-    return itens.length ? [{ ...m, itens }] : []
-  })
+  const email: ItemMenu[] = telaLigada(e)(['/admin/email', 'E-mail']) ? [['/admin/email', 'E-mail']] : []
+  return [...PRINCIPAIS, ...gruposDaEmpresa(e), ...email]
 }
 
 /** Se o item do menu é a tela aberta (a Previsão é uma aba dos Relatórios, pela query). */
@@ -95,41 +126,63 @@ export function itemAtivo(para: string, pathname: string, search: string): boole
   const [caminho, query] = para.split('?')
   const previsao = new URLSearchParams(search).get('aba') === 'previsao'
   if (caminho === '/admin/relatorios') return pathname === caminho && (query ? previsao : !previsao)
-  if (caminho === '/admin') return pathname === '/admin' || pathname === '/admin/semana'
-  if (caminho === '/admin/prestadores') return pathname.startsWith(caminho) && !pathname.startsWith('/admin/prestadores/pagamento')
+  if (caminho === '/admin') return pathname === '/admin' || pathname === '/admin/semana' || pathname === '/admin/lembretes'
+  if (caminho === '/admin/prestadores') return pathname.startsWith(caminho) && !/^\/admin\/prestadores\/(pagamento|ponto|reservas)/.test(pathname)
+  if (caminho === '/admin/fechamento') return pathname.startsWith(caminho) || pathname.startsWith('/admin/faturas/')
+  if (caminho === '/admin/despesas') return pathname.startsWith(caminho) || pathname.startsWith('/admin/contas-a-pagar')
   return pathname === caminho || pathname.startsWith(`${caminho}/`)
+}
+
+const ICONES: Record<string, string> = {
+  '/admin': 'M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM3 10h18M8 3v4M16 3v4',
+  '/admin/encaixar': 'M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01',
+  '/admin/clientes': 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1-4 4-6 8-6s7 2 8 6',
+  '/admin/caixas': 'M2 8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2zM12 15a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z',
+  mais: 'M4 7h16M4 12h16M4 17h16',
+  email: 'M3 6h18v12H3zM3 7l9 6 9-6',
+}
+
+function Icone({ nome }: { nome: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className="size-5 shrink-0" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d={ICONES[nome]} />
+    </svg>
+  )
+}
+
+/** Fecha com Esc ou clique fora do elemento marcado com o atributo. */
+function useFecharFora(aberto: boolean, atributo: string, fechar: () => void) {
+  useEffect(() => {
+    if (!aberto) return
+    const f = (e: MouseEvent | KeyboardEvent) => {
+      if (e instanceof KeyboardEvent ? e.key === 'Escape' : !(e.target as Element).closest?.(`[${atributo}]`)) fechar()
+    }
+    document.addEventListener('mousedown', f)
+    document.addEventListener('keydown', f)
+    return () => { document.removeEventListener('mousedown', f); document.removeEventListener('keydown', f) }
+  }, [aberto, atributo, fechar])
 }
 
 const CLASSE_ITEM = 'min-h-11 px-3 inline-flex items-center whitespace-nowrap font-semibold no-underline border-b-4'
 
-function MenuAdmin({ naoLidas, empresa }: { naoLidas: number; empresa: NomesEmpresa }) {
+/** Menu do topo, só em tela larga (≥ 1024 px). */
+function MenuAdmin({ empresa }: { empresa: NomesEmpresa }) {
   const { pathname, search } = useLocation()
   const [aberto, setAberto] = useState<string | null>(null)
   useEffect(() => setAberto(null), [pathname, search])
-  useEffect(() => {
-    if (!aberto) return
-    const fechar = (e: MouseEvent | KeyboardEvent) => {
-      if (e instanceof KeyboardEvent ? e.key === 'Escape' : !(e.target as Element).closest?.('[data-grupo-menu]')) setAberto(null)
-    }
-    document.addEventListener('mousedown', fechar)
-    document.addEventListener('keydown', fechar)
-    return () => { document.removeEventListener('mousedown', fechar); document.removeEventListener('keydown', fechar) }
-  }, [aberto])
-  const classe = (ativo: boolean) => `${CLASSE_ITEM} ${ativo ? 'border-amarelo text-escuro' : 'border-transparent text-suave'}`
+  const fechar = useCallback(() => setAberto(null), [])
+  useFecharFora(aberto !== null, 'data-grupo-menu', fechar)
+  const classe = (ativo: boolean) => `${CLASSE_ITEM} ${ativo ? 'border-amarelo text-escuro!' : 'border-transparent text-suave! hover:text-escuro!'}`
+  const grupos = gruposDaEmpresa(empresa)
   return (
-    <nav aria-label="Menu" className="bg-white border-b border-borda px-2 sm:px-4 flex flex-wrap gap-x-1">
-      {menuDaEmpresa(empresa).map((m) => {
-        if (Array.isArray(m)) {
-          const [para, rotulo] = m
-          return (
-            <Link key={para} to={para} className={classe(itemAtivo(para, pathname, search))}
-              aria-current={itemAtivo(para, pathname, search) ? 'page' : undefined}>
-              {para === '/admin/email' && naoLidas > 0 ? (
-                <>{rotulo} <span className="ml-1 rounded-full bg-amarelo text-escuro text-sm px-2" aria-label={`${naoLidas} não lidas`}>{naoLidas}</span></>
-              ) : rotulo}
-            </Link>
-          )
-        }
+    <nav aria-label="Menu" className="hidden lg:flex bg-white border-b border-borda px-4 gap-x-1">
+      {PRINCIPAIS.map(([para, rotulo]) => (
+        <Link key={para} to={para} className={classe(itemAtivo(para, pathname, search))}
+          aria-current={itemAtivo(para, pathname, search) ? 'page' : undefined}>
+          {rotulo}
+        </Link>
+      ))}
+      {grupos.map((m, i) => {
         const ativo = m.itens.some(([para]) => itemAtivo(para, pathname, search))
         const estaAberto = aberto === m.rotulo
         return (
@@ -139,21 +192,73 @@ function MenuAdmin({ naoLidas, empresa }: { naoLidas: number; empresa: NomesEmpr
               {m.rotulo} <span aria-hidden="true" className="ml-1">▾</span>
             </button>
             {estaAberto && (
-              <ul className="absolute z-30 left-0 top-full min-w-56 bg-white border border-borda rounded-xl shadow-lg py-1">
-                {m.itens.map(([para, rotulo]) => (
-                  <li key={para}>
-                    <Link to={para} aria-current={itemAtivo(para, pathname, search) ? 'page' : undefined}
-                      className={`min-h-11 px-4 flex items-center no-underline font-semibold ${itemAtivo(para, pathname, search) ? 'bg-amarelo text-escuro' : 'text-escuro hover:bg-fundo'}`}>
-                      {rotulo}
-                    </Link>
-                  </li>
-                ))}
+              <ul className={`absolute z-30 top-full min-w-56 bg-white border border-borda rounded-xl shadow-lg py-1 ${i === grupos.length - 1 ? 'right-0' : 'left-0'}`}>
+                {m.itens.map(([para, rotulo]) => <ItemGrupo key={para} para={para} rotulo={rotulo} />)}
               </ul>
             )}
           </div>
         )
       })}
     </nav>
+  )
+}
+
+function ItemGrupo({ para, rotulo }: { para: string; rotulo: string }) {
+  const { pathname, search } = useLocation()
+  const ativo = itemAtivo(para, pathname, search)
+  return (
+    <li>
+      <Link to={para} aria-current={ativo ? 'page' : undefined}
+        className={`min-h-11 px-4 flex items-center no-underline font-semibold ${ativo ? 'bg-amarelo text-escuro!' : 'text-escuro! hover:bg-fundo'}`}>
+        {rotulo}
+      </Link>
+    </li>
+  )
+}
+
+/** Barra fixa embaixo, só em tela estreita (< 1024 px): 4 telas do dia a dia + "Mais" com os grupos. */
+function BarraAdmin({ empresa }: { empresa: NomesEmpresa }) {
+  const { pathname, search } = useLocation()
+  const [mais, setMais] = useState(false)
+  useEffect(() => setMais(false), [pathname, search])
+  const fechar = useCallback(() => setMais(false), [])
+  useFecharFora(mais, 'data-menu-mais', fechar)
+  const grupos = gruposDaEmpresa(empresa)
+  const noMais = grupos.some((g) => g.itens.some(([para]) => itemAtivo(para, pathname, search)))
+  const classe = (ativo: boolean) =>
+    `min-h-14 flex flex-col items-center justify-center gap-0.5 px-1 text-xs font-semibold leading-tight text-center no-underline ${ativo ? 'text-escuro! shadow-[inset_0_3px_0_var(--color-amarelo)]' : 'text-suave!'}`
+  return (
+    <div className="lg:hidden" data-menu-mais>
+      {mais && (
+        <>
+          <div className="fixed inset-0 z-30 bg-black/25" aria-hidden="true" onClick={fechar} />
+          <nav aria-label="Mais telas"
+            className="fixed inset-x-0 z-40 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] max-h-[75dvh] overflow-y-auto bg-white rounded-t-2xl shadow-[0_-8px_24px_rgba(0,0,0,0.18)] px-4 py-3 grid md:grid-cols-2 gap-x-6">
+            {grupos.map((g) => (
+              <section key={g.rotulo} aria-label={g.rotulo}>
+                <h2 className="mt-2 text-sm font-bold font-texto text-amarelo-escuro">{g.rotulo}</h2>
+                <ul className="divide-y divide-borda">
+                  {g.itens.map(([para, rotulo]) => <ItemGrupo key={para} para={para} rotulo={rotulo} />)}
+                </ul>
+              </section>
+            ))}
+          </nav>
+        </>
+      )}
+      <nav aria-label="Menu" className="fixed inset-x-0 bottom-0 z-40 bg-white border-t border-borda grid grid-cols-5 pb-[env(safe-area-inset-bottom)]">
+        {PRINCIPAIS.map(([para, rotulo]) => {
+          const ativo = !mais && itemAtivo(para, pathname, search)
+          return (
+            <Link key={para} to={para} aria-current={ativo ? 'page' : undefined} className={classe(ativo)}>
+              <Icone nome={para} />{rotulo}
+            </Link>
+          )
+        })}
+        <button type="button" aria-expanded={mais} className={classe(mais || noMais)} onClick={() => setMais(!mais)}>
+          <Icone nome="mais" />Mais
+        </button>
+      </nav>
+    </div>
   )
 }
 

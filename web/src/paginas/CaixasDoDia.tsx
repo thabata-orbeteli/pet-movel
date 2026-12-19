@@ -425,9 +425,9 @@ export default function CaixasDoDia() {
   useEffect(() => { void carregar() }, [carregar])
 
   return (
-    <main className="p-4 sm:p-6 flex flex-col gap-4 max-w-3xl w-full mx-auto">
+    <main className="p-4 sm:p-6 flex flex-col gap-4 max-w-3xl lg:max-w-7xl w-full mx-auto">
       <div className="flex flex-wrap items-end gap-3">
-        <h1 className="text-3xl font-bold">Caixas do dia</h1>
+        <h1 className="text-3xl font-bold">Caixa das vans</h1>
         <label className="flex flex-col gap-1">
           <span className="text-sm">Dia</span>
           <input type="date" className="campo" value={data} onChange={(e) => e.target.value && setData(e.target.value)} />
@@ -435,7 +435,9 @@ export default function CaixasDoDia() {
       </div>
       {erro && <p role="alert" className="text-erro font-semibold">{erro}</p>}
       <AConferir />
-      {caixas?.map((c) => <CaixaDaVan key={c.vanId} c={c} data={data} listas={listas} aoMudar={() => void carregar()} />)}
+      <div className="flex flex-col gap-4 lg:grid lg:grid-cols-2 2xl:grid-cols-3 lg:items-start">
+        {caixas?.map((c) => <CaixaDaVan key={c.vanId} c={c} data={data} listas={listas} aoMudar={() => void carregar()} />)}
+      </div>
     </main>
   )
 }

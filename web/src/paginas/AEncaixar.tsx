@@ -436,7 +436,7 @@ export default function AEncaixar() {
   const lista = todos.filter((p) => buscaConfere(busca, [p.cliente.nome, localDoCliente(p.cliente), p.pedido]))
 
   return (
-    <main className="max-w-3xl w-full mx-auto p-4 flex flex-col gap-4">
+    <main className="max-w-3xl lg:max-w-7xl w-full mx-auto p-4 flex flex-col gap-4">
       <header>
         <h1 className="text-2xl font-bold font-titulo uppercase tracking-wide">Pendências</h1>
         <p className="text-suave">Pedidos sem dia definido. O mais antigo fica em cima.</p>
@@ -463,6 +463,7 @@ export default function AEncaixar() {
         }}
       />
 
+      <div className="flex flex-col gap-4 lg:grid lg:grid-cols-2 lg:items-start">
       <section aria-label="Pedidos abertos" className="flex flex-col gap-3">
         <h2 className="text-xl font-bold">Pedidos abertos{pedidos.dados ? ` · ${lista.length}${lista.length !== todos.length ? ` de ${todos.length}` : ''}` : ''}</h2>
         {pedidos.carregando && <p className="text-suave">Carregando…</p>}
@@ -491,6 +492,7 @@ export default function AEncaixar() {
       </section>
 
       <Mensais onAviso={setAviso} onErro={setErro} busca={busca} />
+      </div>
     </main>
   )
 }

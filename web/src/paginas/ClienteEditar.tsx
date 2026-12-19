@@ -652,7 +652,7 @@ export default function ClienteEditar() {
             <p className="text-sm">Se for a mesma pessoa, abra o cadastro dela. Se for outra, toque em "Salvar cliente" de novo.</p>
           </div>
         )}
-        <div className="flex justify-end gap-2 sticky bottom-0 bg-fundo py-3">
+        <div className="flex justify-end gap-2 sticky bottom-[calc(3.5rem+env(safe-area-inset-bottom))] lg:bottom-0 bg-fundo py-3">
           <Link to={voltarPara} onClick={aoClicarVoltar} className="botao-secundario inline-flex items-center no-underline">{rotuloVolta ?? 'Cancelar'}</Link>
           <Botao type="submit" disabled={salvando}>{salvando ? 'Salvando…' : 'Salvar cliente'}</Botao>
         </div>

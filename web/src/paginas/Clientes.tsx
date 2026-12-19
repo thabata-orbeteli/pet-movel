@@ -20,7 +20,7 @@ export default function Clientes() {
     .filter((c) => normalizar(`${c.nome} ${descreverLocal(c)} ${nomesPets(c)}`).includes(normalizar(busca)))
 
   return (
-    <main className="p-4 sm:p-6 flex flex-col gap-4 max-w-3xl w-full mx-auto">
+    <main className="p-4 sm:p-6 flex flex-col gap-4 max-w-3xl lg:max-w-7xl w-full mx-auto">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-3xl font-bold">Clientes</h1>
         <div className="flex flex-wrap items-start gap-2">
@@ -33,7 +33,7 @@ export default function Clientes() {
       <AvisoPredios onMudou={recarregar} />
       {/* busca e filtros ficam parados no alto; só a lista anda (Thábata 16/12) */}
       <div className="sticky top-0 z-10 bg-fundo py-2 flex flex-col gap-1">
-        <input className="campo" placeholder="Buscar por nome, pet, condomínio ou bairro" value={busca}
+        <input className="campo lg:max-w-xl" placeholder="Buscar por nome, pet, condomínio ou bairro" value={busca}
           onChange={(e) => setBusca(e.target.value)} aria-label="Buscar cliente" />
         <div className="flex flex-wrap gap-x-4">
           <label className="flex items-center gap-2 min-h-11">
@@ -49,9 +49,9 @@ export default function Clientes() {
       </div>
       {erro && <p role="alert" className="text-erro">{erro}</p>}
       {!dados && !erro && <p className="text-suave">Carregando…</p>}
-      <ul className="bg-white rounded-2xl border border-borda divide-y divide-borda">
+      <ul className="bg-white rounded-2xl border border-borda divide-y divide-borda md:grid md:grid-cols-2 md:gap-2 md:divide-y-0 md:bg-transparent md:border-0 xl:grid-cols-3">
         {lista.map((c) => (
-          <li key={c.id}>
+          <li key={c.id} className="md:bg-white md:border md:border-borda md:rounded-xl">
             <Link to={`/admin/clientes/${c.id}`} className="block min-h-11 px-4 py-3 text-escuro no-underline">
               <span className="font-semibold">{c.nome}</span>
               {!c.ativo && <span className="ml-2 text-sm text-suave">(inativo)</span>}
@@ -62,7 +62,7 @@ export default function Clientes() {
             </Link>
           </li>
         ))}
-        {dados && lista.length === 0 && <li className="px-4 py-3 text-suave">Nenhum cliente encontrado.</li>}
+        {dados && lista.length === 0 && <li className="px-4 py-3 text-suave md:col-span-full">Nenhum cliente encontrado.</li>}
       </ul>
     </main>
   )
