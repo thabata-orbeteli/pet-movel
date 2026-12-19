@@ -13,7 +13,7 @@ describe('Menu do admin (opção B, Tata 19/12)', () => {
   })
   it('4 telas do dia a dia à vista e 4 grupos', () => {
     expect(PRINCIPAIS.map(([, r]) => r)).toEqual(['Agenda', 'Pendências', 'Clientes', 'Caixa das vans'])
-    expect(GRUPOS.map((g) => g.rotulo)).toEqual(['Números', 'Dinheiro', 'Equipe', 'Configurações'])
+    expect(GRUPOS.map((g) => g.rotulo)).toEqual(['Números', 'Financeiro', 'Equipe', 'Configurações'])
   })
   it('Previsão é a aba dos Relatórios: só um dos dois fica marcado', () => {
     expect(itemAtivo('/admin/relatorios?aba=previsao', '/admin/relatorios', '?aba=previsao&mes=2026-12')).toBe(true)

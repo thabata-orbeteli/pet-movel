@@ -89,7 +89,7 @@ export const PRINCIPAIS: ItemMenu[] = [
 export const GRUPOS: GrupoMenu[] = [
   { rotulo: 'Números', itens: [['/admin/painel', 'Painel do negócio'], ['/admin/relatorios', 'Relatórios'], ['/admin/relatorios?aba=cliente', 'Atendimentos por cliente'],
     ['/admin/relatorios?aba=previsao', 'Previsão']] },
-  { rotulo: 'Dinheiro', itens: [['/admin/fechamento', 'Cobrança do mês'], ['/admin/cobrancas', 'Enviar cobranças'], ['/admin/despesas', 'Despesas'],
+  { rotulo: 'Financeiro', itens: [['/admin/fechamento', 'Cobrança do mês'], ['/admin/cobrancas', 'Enviar cobranças'], ['/admin/despesas', 'Despesas'],
     ['/admin/contabilidade', 'Contabilidade']] },
   { rotulo: 'Equipe', itens: [['/admin/prestadores', 'Prestadores'], ['/admin/prestadores/pagamento', 'Pagamento semanal'], ['/admin/prestadores/ponto', 'Ponto'],
     ['/admin/prestadores/reservas', 'Reservas'], ['/admin/pedidos', 'Pedidos da equipe']] },
