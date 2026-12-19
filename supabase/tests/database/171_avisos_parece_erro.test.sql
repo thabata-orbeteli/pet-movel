@@ -5,7 +5,7 @@ set client_min_messages = warning;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(11);
+select plan(14);
 -- datas relativas a hoje podem cair em domingo: aqui todo dia é de trabalho (dias sem trabalho no teste 179)
 update empresa set dias_trabalho = '{1,2,3,4,5,6,7}';
 
@@ -54,21 +54,39 @@ select throws_ok($$select gerar_avisos_parece_erro()$$, '42501', null, 'a van n�
 set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000001","session_id":"e0000000-0000-0000-0000-000000000001"}';
 select gerar_faturas(date_trunc('month', priv.hoje() - 3)::date);
 reset role;
-update fatura set created_at = now() - interval '5 days';   -- pronta há 5 dias
+-- cobrança do mês em andamento, criada há 5 dias (Thábata 19/12: o mês não acabou, não é aviso)
+update fatura set created_at = now() - interval '5 days', mes = date_trunc('month', priv.hoje())::date;
 set local role authenticated;
 
-select ok(gerar_avisos_parece_erro() >= 6, 'gera os avisos');
+select ok(gerar_avisos_parece_erro() >= 5, 'gera os avisos');
 select is((select count(*)::int from aviso where tipo = 'parece_cliente_repetido'), 1, 'Ana e Ana Souza no mesmo apto: repetido?');
 select is((select link from aviso where tipo = 'parece_agendamento_duplo'), '/admin?dia=' || (priv.hoje() + 1), 'Bia 2x amanhã: abre o dia');
 select is((select chave from aviso where tipo = 'parece_nao_finalizado'), (priv.hoje() - 2)::text, 'dia que passou sem finalizar');
 select ok((select texto from aviso where tipo = 'parece_valor_estranho') like '%R$ 300,00%R$ 100,00%', 'valor 3x o preço');
 select ok((select texto from aviso where tipo = 'parece_cadastro_incompleto') like '%Bia (falta WhatsApp, nome do pet)%',
           'cadastro incompleto de quem vem amanhã');
-select is((select count(*)::int from aviso where tipo = 'parece_fatura_parada'), 1, 'fatura pronta há mais de 3 dias');
+select is((select count(*)::int from aviso where tipo = 'parece_fatura_parada'), 0, 'cobrança do mês em andamento: sem aviso');
 select is(gerar_avisos_parece_erro(), 0, 'de novo: não repete');
 select resolver_aviso((select id from aviso where tipo = 'parece_cliente_repetido'));
 select is(gerar_avisos_parece_erro(), 0, '"Está certo": não volta');
-select is((select count(*)::int from aviso where tipo like 'parece%' and resolvido_em is null), 5, 'os outros seguem abertos');
+select is((select count(*)::int from aviso where tipo like 'parece%' and resolvido_em is null), 4, 'os outros seguem abertos');
+
+-- cobrança antecipada (feita de propósito antes do fim do mês): conta desde que foi criada
+reset role;
+update fatura set antecipada_ate = priv.hoje() - 5;
+set local role authenticated;
+select is(gerar_avisos_parece_erro(), 1, 'cobrança antecipada parada há 5 dias: avisa');
+
+-- mês que já acabou: conta a partir do dia 1º do mês seguinte
+reset role;
+delete from aviso where tipo = 'parece_fatura_parada';
+update fatura set antecipada_ate = null, created_at = now() - interval '70 days',
+                  mes = (date_trunc('month', priv.hoje()) - interval '2 months')::date;
+set local role authenticated;
+select is(gerar_avisos_parece_erro(), 1, 'mês fechado e sem envio: avisa');
+select ok((select texto from aviso where tipo = 'parece_fatura_parada')
+          like '%está pronta há ' || (priv.hoje() - (date_trunc('month', priv.hoje()) - interval '1 month')::date) || ' dias%',
+          'dias contados desde o fim do mês da cobrança');
 
 select * from finish();
 rollback;
