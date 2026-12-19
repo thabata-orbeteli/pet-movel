@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   agruparPorVan, andamento, avisosDoDia, descreverCliente, diaSemTrabalho, descreverItens, emAlerta, formatarJanela, HORARIOS_JANELA,
-  motivoAlerta, moverLocal, numerarParadas, posicaoNoBanco, semanaCiclo, somarDias, tituloDia, totalPets, validarJanela,
+  demoraPassou, motivoAlerta, moverLocal, numerarParadas, posicaoNoBanco, semanaCiclo, somarDias, tituloDia, totalPets, validarJanela,
   type AtendimentoDia, type ClienteDia,
 } from './planejamento'
 
@@ -212,7 +212,7 @@ describe('avisos do dia', () => {
   })
 })
 
-describe('alerta do card no planejamento ao vivo (T32)', () => {
+describe('alerta de espera no planejamento ao vivo (T32)', () => {
   const base = (id: string, ordem: number, extra: Partial<AtendimentoDia> = {}): AtendimentoDia => ({
     id, data: '2026-12-03', van_id: 'v1', ordem, situacao: 'em_andamento', janela_inicio: null, janela_fim: null,
     origem: 'projetado', alterado_manualmente: false, hora_no_local: null, hora_iniciado: null, hora_finalizado: null,
@@ -227,34 +227,52 @@ describe('alerta do card no planejamento ao vivo (T32)', () => {
   beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(new Date(t('12:00'))) })
   afterEach(() => { vi.useRealTimers() })
 
-  it('esperar no local não acende mais alerta por tempo (Tata 19/12)', () => {
+  it('esperar no local sem aviso da equipe não acende (Tata 19/12)', () => {
     const a = base('a', 1, { hora_no_local: t('11:00') })
-    expect(motivoAlerta(a, [a], ms('12:00'))).toBeNull()
+    expect(motivoAlerta(a, [a], 10, ms('12:00'))).toBeNull()
   })
 
-  it('Finalizado com "Avisar o Carlos" da equipe ainda acende', () => {
-    const a = base('a', 1, { hora_finalizado: t('11:40'), situacao: 'finalizado', alerta_em: t('11:55'), alerta_motivo: 'Cliente não veio buscar' })
-    expect(motivoAlerta(a, [a], ms('12:00'))).toBe('Cliente não veio buscar')
+  it('"Cliente demorando" acende na hora e, passado o tempo do Carlos, mostra há quanto tempo', () => {
+    const a = base('a', 1, { alerta_em: t('11:52'), alerta_motivo: 'Cliente demorando' })
+    expect(motivoAlerta(a, [a], 10, Date.now())).toBe('Cliente demorando')
+    expect(demoraPassou(a, [a], 10, Date.now())).toBeNull()
+    vi.advanceTimersByTime(2 * 60_000)
+    expect(motivoAlerta(a, [a], 10, Date.now())).toBe('Cliente demorando há 10 min')
+    expect(demoraPassou(a, [a], 10, Date.now())).toBe(10)
+    expect(motivoAlerta(a, [a], 15, Date.now())).toBe('Cliente demorando')
   })
 
-  it('"Avisar o Carlos" acende na hora, com o motivo da equipe; cancelado nunca acende', () => {
-    const a = base('a', 1, { alerta_em: t('11:59'), alerta_motivo: 'Cliente demorando' })
-    expect(motivoAlerta(a, [a], ms('12:00'))).toBe('Cliente demorando')
-    expect(motivoAlerta({ ...a, situacao: 'cancelado' }, [a], ms('12:30'))).toBeNull()
+  it('motivo que não é espera ("Outro problema") não conta tempo', () => {
+    const a = base('a', 1, { alerta_em: t('11:00'), alerta_motivo: 'Pneu furado' })
+    expect(motivoAlerta(a, [a], 10, ms('12:00'))).toBe('Pneu furado')
+    expect(demoraPassou(a, [a], 10, ms('12:00'))).toBeNull()
   })
 
-  it('"Avisar o Carlos" some quando a van toca o próximo atendimento', () => {
-    const a = base('a', 1, { alerta_em: t('11:40'), alerta_motivo: 'Cliente demorando' })
+  it('Finalizado com "Cliente não veio buscar" acende e conta o tempo', () => {
+    const a = base('a', 1, { hora_finalizado: t('11:40'), situacao: 'finalizado', alerta_em: t('11:45'), alerta_motivo: 'Cliente não veio buscar' })
+    expect(motivoAlerta(a, [a], 10, ms('12:00'))).toBe('Cliente não veio buscar há 15 min')
+  })
+
+  it('some quando a van toca o próximo atendimento; cancelado nunca acende', () => {
+    const a = base('a', 1, { alerta_em: t('11:30'), alerta_motivo: 'Cliente demorando' })
     const b = base('b', 2, { hora_iniciado: t('11:45') })
-    expect(motivoAlerta(a, [a, b], ms('12:00'))).toBeNull()
+    expect(motivoAlerta(a, [a, b], 10, ms('12:00'))).toBeNull()
+    expect(motivoAlerta({ ...a, situacao: 'cancelado' }, [a], 10, ms('12:00'))).toBeNull()
+  })
+
+  it('o tempo para de contar 2 h depois do toque (o alerta continua)', () => {
+    const a = base('a', 1, { alerta_em: t('10:01'), alerta_motivo: 'Cliente demorando' })
+    expect(motivoAlerta(a, [a], 10, Date.now())).toBe('Cliente demorando há 119 min')
+    vi.advanceTimersByTime(60_000)
+    expect(motivoAlerta(a, [a], 10, Date.now())).toBe('Cliente demorando')
   })
 
   it('dia passado abre sem alertas; vale o dia de Brasília', () => {
-    const avisou = base('b', 1, { data: '2026-12-02', alerta_em: '2026-12-02T20:05:00Z', alerta_motivo: 'x' })
-    expect(motivoAlerta(avisou, [avisou], ms('12:00'))).toBeNull()
+    const avisou = base('b', 1, { data: '2026-12-02', alerta_em: '2026-12-02T20:05:00Z', alerta_motivo: 'Cliente demorando' })
+    expect(motivoAlerta(avisou, [avisou], 10, ms('12:00'))).toBeNull()
     // 01:30 UTC de 04/12 ainda é 03/12 em Brasília
     const noite = base('n', 1, { alerta_em: '2026-12-04T01:00:00Z', alerta_motivo: 'Cliente demorando' })
-    expect(motivoAlerta(noite, [noite], new Date('2026-12-04T01:30:00Z').getTime())).toBe('Cliente demorando')
+    expect(motivoAlerta(noite, [noite], 10, new Date('2026-12-04T01:30:00Z').getTime())).toBe('Cliente demorando há 30 min')
   })
 
   it('a caminho aparece antes do No local', () => {

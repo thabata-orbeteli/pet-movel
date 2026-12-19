@@ -8,7 +8,7 @@ import { useHoje } from '../lib/useHoje'
 
 /** Enquanto houver aviso sem "Visto", o som repete a cada 30 segundos. */
 export const REPETIR_SOM_MS = 30_000
-/** Conferida dos atendimentos de hoje (o que o tempo real perdeu). */
+/** Conferida dos atendimentos de hoje (espera passou do tempo; e o que o tempo real perdeu). */
 export const CONFERIR_MS = 60_000
 
 /** Evento que avisa as telas abertas (Painel) para recarregar quando chega algo da van. */
@@ -55,7 +55,7 @@ export default function AvisoSuporte() {
     let vivo = true
     const conferir = () => {
       listarSuporteHoje(hoje).then(
-        (lista) => { if (vivo) receber(suporteDosAtendimentos(lista, Date.now()), marcarLiberado) },
+        ({ lista, minutos }) => { if (vivo) receber(suporteDosAtendimentos(lista, minutos, Date.now()), marcarLiberado) },
         () => { /* sem rede: tenta no próximo minuto */ },
       )
     }

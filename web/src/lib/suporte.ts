@@ -1,9 +1,9 @@
 import { useSyncExternalStore } from 'react'
-import { emAlerta, type AtendimentoDia } from './planejamento'
+import { demoraPassou, emAlerta, type AtendimentoDia } from './planejamento'
 
 /**
  * Suporte da van (Thábata 19/12, item 9): o que toca som e aparece em qualquer tela do admin até o Carlos marcar
- * "Visto": "Avisar o Carlos", "Problema" na finalização, pedido de zona azul, pedido da
+ * "Visto": "Avisar o Carlos", "Problema" na finalização, pedido de zona azul, espera que passou do tempo, pedido da
  * equipe e os avisos com prioridade.
  */
 export type Novidade = { chave: string; texto: string; tipo: string; atendimentoId?: string | null }
@@ -18,12 +18,13 @@ export const PROBLEMA_RECENTE_MS = 2 * 60 * 60 * 1000
 
 export const chaveAvisar = (id: string, alertaEm: string) => `alerta-${id}-${alertaEm}`
 export const chaveProblema = (id: string) => `problema-${id}`
+export const chaveEspera = (id: string, alertaEm: string) => `demora-${id}-${alertaEm}`
 
 /**
  * Conferida a cada minuto dos atendimentos de hoje (vale também se o tempo real cair com a aba em segundo plano):
- * pedido "Avisar o Carlos" (ex.: "Cliente demorando") ainda em aberto e "Problema" recente.
+ * pedido "Avisar o Carlos" ainda em aberto, "Cliente demorando" acima do "Alerta de espera" e "Problema" recente.
  */
-export function suporteDosAtendimentos(lista: AtendimentoSuporte[], agora: number): Novidade[] {
+export function suporteDosAtendimentos(lista: AtendimentoSuporte[], minutos: number, agora: number): Novidade[] {
   const comoDia = lista as unknown as AtendimentoDia[]
   const porVan = new Map<string, AtendimentoDia[]>()
   for (const a of comoDia) porVan.set(a.van_id, [...(porVan.get(a.van_id) ?? []), a])
@@ -35,6 +36,10 @@ export function suporteDosAtendimentos(lista: AtendimentoSuporte[], agora: numbe
     if (a.alerta_em && emAlerta(d, daVan)) {
       saida.push({ chave: chaveAvisar(a.id, a.alerta_em), tipo: 'avisar_carlos', atendimentoId: a.id,
         texto: `${quem}: a van pediu para avisar (${a.alerta_motivo ?? 'sem motivo escrito'}).` })
+      // passou do "Alerta de espera" depois do "Cliente demorando": avisa de novo (Tata 19/12)
+      const passou = demoraPassou(d, daVan, minutos, agora)
+      if (passou !== null) saida.push({ chave: chaveEspera(a.id, a.alerta_em), tipo: 'espera', atendimentoId: a.id,
+        texto: `${quem}: ${(a.alerta_motivo ?? '').toLocaleLowerCase('pt-BR')} há ${passou} min.` })
     }
     if (a.recado_problema && a.hora_finalizado && agora - new Date(a.hora_finalizado).getTime() < PROBLEMA_RECENTE_MS) {
       saida.push({ chave: chaveProblema(a.id), tipo: 'problema', atendimentoId: a.id,

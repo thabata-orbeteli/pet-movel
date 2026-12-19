@@ -18,7 +18,7 @@ describe('Aviso de suporte em qualquer tela (Thábata 19/12, item 9)', () => {
     limparSuporte()
     vi.clearAllMocks()
     d.assinarSuporte.mockImplementation((_hoje, cb) => { chegar = cb; return () => {} })
-    d.listarSuporteHoje.mockResolvedValue([])
+    d.listarSuporteHoje.mockResolvedValue({ lista: [], minutos: 10 })
     s.destravarNoPrimeiroToque.mockReturnValue(() => {})
     s.somLiberado.mockReturnValue(true)
     s.tocarAviso.mockReturnValue(true)
@@ -73,21 +73,21 @@ describe('Aviso de suporte em qualquer tela (Thábata 19/12, item 9)', () => {
     expect(screen.getByRole('button', { name: /Ligar o som/ })).toBeInTheDocument()
   })
 
-  it('a conferida do minuto acha o "Cliente demorando" da van; espera sem aviso não toca (Tata 19/12)', async () => {
+  it('a conferida do minuto avisa de novo quando o "Cliente demorando" passa do tempo (Tata 19/12)', async () => {
     const agora = Date.now()
     const hoje = new Date(agora).toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' })
     const base = {
-      data: hoje, van_id: 'v', situacao: 'agendado' as const, hora_iniciado: null, hora_finalizado: null, hora_entregue: null,
+      data: hoje, situacao: 'agendado' as const, hora_iniciado: null, hora_finalizado: null, hora_entregue: null,
       recado_equipe: null, recado_problema: false, van: 'Van 1',
     }
-    d.listarSuporteHoje.mockResolvedValue([
-      // esperando há 40 min sem aviso da equipe: não há mais alerta por tempo
-      { ...base, id: '8', cliente: 'Ana', hora_no_local: new Date(agora - 40 * 60_000).toISOString(), alerta_em: null, alerta_motivo: null },
-      { ...base, id: '9', cliente: 'Maria', van_id: 'v2', hora_no_local: null, alerta_em: new Date(agora - 60_000).toISOString(), alerta_motivo: 'Cliente demorando' },
-    ])
+    d.listarSuporteHoje.mockResolvedValue({ minutos: 10, lista: [
+      // esperando há 40 min sem aviso da equipe: não toca
+      { ...base, id: '8', van_id: 'v', cliente: 'Ana', hora_no_local: new Date(agora - 40 * 60_000).toISOString(), alerta_em: null, alerta_motivo: null },
+      { ...base, id: '9', van_id: 'v2', cliente: 'Maria', hora_no_local: null, alerta_em: new Date(agora - 15 * 60_000).toISOString(), alerta_motivo: 'Cliente demorando' },
+    ] })
     render(<MemoryRouter><AvisoSuporte /></MemoryRouter>)
     const alerta = await screen.findByRole('alert')
-    expect(alerta).toHaveTextContent('Van 1 · Maria: a van pediu para avisar (Cliente demorando).')
+    expect(alerta).toHaveTextContent('Van 1 · Maria: cliente demorando há 15 min.')
     expect(alerta).not.toHaveTextContent('Ana')
   })
 

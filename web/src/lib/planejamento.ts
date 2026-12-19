@@ -290,6 +290,9 @@ export function andamento(a: AtendimentoDia): { etapa: Andamento; hora: string |
   return { etapa: 'agendado', hora: null }
 }
 
+/** Depois disto (minutos desde o "Cliente demorando") o alerta por tempo some. */
+export const ALERTA_MAXIMO_MIN = 120
+
 const toques = (a: AtendimentoDia) => [a.hora_no_local, a.hora_iniciado, a.hora_finalizado, a.hora_entregue]
 
 /**
@@ -303,19 +306,37 @@ export function emAlerta(a: AtendimentoDia, listaDaVan: AtendimentoDia[]): boole
   return !lista.some((x) => toques(x).some((t) => t && new Date(t).getTime() > limite))
 }
 
+/** Motivos do Suporte da van que são espera pelo cliente: contam o tempo do "Alerta de espera" (Cadastros). */
+export const MOTIVOS_DEMORA = ['Cliente demorando', 'Cliente não trouxe o pet', 'Cliente não veio buscar']
+
 /**
- * Motivo do alerta do card (nulo = sem alerta). Acende quando a equipe toca "Avisar o Carlos" (Suporte da van,
- * ex.: "Cliente demorando"), com o motivo escrito por ela, e some quando a van toca qualquer outro atendimento
- * depois. Só no dia de hoje (em Brasília). Calculado na tela (não gravado), com o relógio `agora`.
- * Tata 19/12: saiu o alerta por tempo de espera entre "No local" e "Iniciado" (e a configuração de minutos em
- * Cadastros), porque a van só usa Iniciar/Finalizar e o "No local" está escondido.
+ * Tata 19/12: o "Alerta de espera" passou a contar a partir do toque "Cliente demorando" no Suporte da van
+ * (antes contava de "No local" até "Iniciado", que a van não usa mais). Devolve há quantos minutos a equipe
+ * está esperando quando passou do tempo configurado (e ainda não seguiu para outro toque), ou null.
  */
-export function motivoAlerta(a: AtendimentoDia, listaDaVan: AtendimentoDia[], agora: number): string | null {
+export function demoraPassou(a: AtendimentoDia, listaDaVan: AtendimentoDia[], minutos: number, agora: number): number | null {
+  if (!a.alerta_em || !MOTIVOS_DEMORA.includes(a.alerta_motivo ?? '') || !emAlerta(a, listaDaVan)) return null
+  const passou = Math.floor((agora - new Date(a.alerta_em).getTime()) / 60_000)
+  // PROVISÓRIA (D-052): o alerta por tempo some 2 h depois do toque
+  if (passou < minutos || passou >= ALERTA_MAXIMO_MIN) return null
+  return passou
+}
+
+/**
+ * Motivo do alerta do card (nulo = sem alerta). Acende na hora quando a equipe toca o Suporte da van
+ * ("Avisar o Carlos", ex.: "Cliente demorando"), com o motivo dela; se for espera pelo cliente e passar dos
+ * `minutos` do "Alerta de espera", o texto mostra há quanto tempo ("Cliente demorando há 12 min") e o aviso de
+ * suporte toca de novo. Some quando a van toca qualquer outro atendimento depois. Só no dia de hoje (em Brasília).
+ * Calculado na tela (não gravado), com o relógio `agora`.
+ */
+export function motivoAlerta(a: AtendimentoDia, listaDaVan: AtendimentoDia[], minutos: number, agora: number): string | null {
   if (a.situacao === 'cancelado' || a.hora_entregue) return null
   // só no dia de hoje (dia passado abre sem alertas)
   if (a.data !== new Date(agora).toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' })) return null
-  if (emAlerta(a, listaDaVan)) return a.alerta_motivo ?? `a equipe pediu para avisar ${oResponsavel()}`
-  return null
+  if (!emAlerta(a, listaDaVan)) return null
+  const motivo = a.alerta_motivo ?? `a equipe pediu para avisar ${oResponsavel()}`
+  const passou = demoraPassou(a, listaDaVan, minutos, agora)
+  return passou === null ? motivo : `${motivo} há ${passou} min`
 }
 
 // ---------------------------------------------------------------- dia sem trabalho

@@ -613,7 +613,7 @@ function Coluna({ dia, van, lista, acoes, onTrocarEscala, agora, valores, busca 
               a={a}
               posicao={i + 1}
               mesmaParada={i > 0 && paradas.get(a.id) === paradas.get(ativos[i - 1].id)}
-              alerta={motivoAlerta(a, lista, agora)}
+              alerta={motivoAlerta(a, lista, dia.minutosAlerta, agora)}
               vans={dia.vans}
               acoes={acoes}
               valores={valores.get(a.id)}

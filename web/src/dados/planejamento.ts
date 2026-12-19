@@ -26,6 +26,8 @@ export type Dia = {
   disponibilidade: DisponibilidadeDia[]
   feriados: FeriadoDia[]
   pedidosAbertos: number
+  /** minutos de espera até o card acender (Cadastros) */
+  minutosAlerta: number
   /** dias da semana em que a empresa trabalha (ISO: 1 = segunda, 7 = domingo; Cadastros › Empresa) */
   diasTrabalho?: number[]
 }
@@ -55,7 +57,7 @@ export async function carregarDia(data: string): Promise<Dia> {
     b.from('disponibilidade').select('prestador_id, vem, comentario').eq('data', data),
     b.from('feriado').select('id, nome, abrangencia, cidade, meio_expediente').eq('data', data),
     b.from('pedido_encaixe').select('id', { count: 'exact', head: true }).eq('situacao', 'aberto'),
-    b.from('empresa').select('dias_trabalho').limit(1).maybeSingle(),
+    b.from('empresa').select('minutos_espera_alerta, dias_trabalho').limit(1).maybeSingle(),
     // mensais sem dia fixo na vez também contam no botão Pendências (Thábata 15/12); erro aqui não derruba o dia
     b.rpc('mensais_a_encaixar'),
   ])
@@ -75,6 +77,7 @@ export async function carregarDia(data: string): Promise<Dia> {
     disponibilidade: ok<DisponibilidadeDia[]>(disponibilidade),
     feriados: ok<FeriadoDia[]>(feriados),
     pedidosAbertos: (pedidos.count ?? 0) + (Array.isArray(mensais.data) ? mensais.data.length : 0),
+    minutosAlerta: (ok(empresa) as { minutos_espera_alerta: number } | null)?.minutos_espera_alerta ?? 10,
     diasTrabalho: (ok(empresa) as { dias_trabalho?: number[] | null } | null)?.dias_trabalho ?? undefined,
   }
 }
