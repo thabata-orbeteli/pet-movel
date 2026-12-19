@@ -57,6 +57,17 @@ export type AtendimentoVan = {
   local?: string | null
   cliente: ClienteVan
   itens: ItemVan[]
+  /** 19/12: fotos do recado já gravadas no banco (ausente em listas guardadas antes) */
+  fotos?: { id: string }[]
+}
+
+/** Fotos do recado da equipe por atendimento (Thábata 19/12; o banco também recusa a 4ª). */
+export const MAX_FOTOS_RECADO = 3
+
+/** Quantas fotos ainda cabem: as gravadas no banco e as que ainda estão na fila deste celular contam. */
+export function fotosQueCabem(a: Pick<AtendimentoVan, 'id' | 'fotos'>, pendentes: { funcao: string; args: Record<string, unknown> }[]): number {
+  const naFila = pendentes.filter((p) => p.funcao === 'anexar_foto_atendimento' && p.args.p_atendimento === a.id).length
+  return Math.max(0, MAX_FOTOS_RECADO - (a.fotos?.length ?? 0) - naFila)
 }
 
 /** Para "+ Fiz outro serviço": pets ativos dos clientes da lista e serviços ativos (sem preço). */

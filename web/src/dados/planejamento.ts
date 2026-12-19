@@ -37,7 +37,8 @@ const CAMPOS_ATENDIMENTO = `id, data, van_id, ordem, situacao, janela_inicio, ja
   recorrencia!atendimento_recorrencia_id_fkey(frequencia), endereco_id, endereco_avulso,
   endereco:endereco_cliente!atendimento_endereco_id_fkey(nome, torre, apto, rua, numero, bairro, cidade, recado_equipe, condominio:condominio!endereco_cliente_condominio_id_fkey(id, nome, bairro, cidade, tipo)),
   cliente!atendimento_cliente_id_fkey(id, nome, torre, apto, rua, numero, bairro, cidade, empresa_nome, restricao_horario, condominio!cliente_condominio_id_fkey(id, nome, bairro, cidade, tipo)),
-  itens:atendimento_item!atendimento_item_atendimento_id_fkey(id, origem, feito, g, pet!atendimento_item_pet_id_fkey(id, nome, porte), servico!atendimento_item_servico_id_fkey(id, nome))`
+  itens:atendimento_item!atendimento_item_atendimento_id_fkey(id, origem, feito, g, pet!atendimento_item_pet_id_fkey(id, nome, porte), servico!atendimento_item_servico_id_fkey(id, nome)),
+  fotos:atendimento_foto!atendimento_foto_atendimento_id_fkey(foto)`
 
 type AtendimentoBanco = Omit<AtendimentoDia, 'frequencia'> & {
   recorrencia: { frequencia: Frequencia } | null

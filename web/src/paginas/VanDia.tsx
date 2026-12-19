@@ -4,11 +4,13 @@ import { useSessao } from '../auth/sessao'
 import { useHoje } from '../lib/useHoje'
 import ListaBusca from '../componentes/ListaBusca'
 import NaoAceitas from '../componentes/NaoAceitas'
+import FotosRecado from '../componentes/FotosRecado'
 import { assinarDiaVan, carregarDiaVan, valorAReceber } from '../dados/van'
 import { filaDaVan, type Acao } from '../lib/fila'
+import { reduzirFoto } from '../lib/caixa'
 import { formatarReais } from '../lib/formatos'
 import {
-  BOTAO_TOQUE, andamento, aplicarPendentes, contatosDoCliente, endereco, esperaAtual, esperaDestacada, horaCurta, janela,
+  BOTAO_TOQUE, andamento, aplicarPendentes, contatosDoCliente, endereco, esperaAtual, esperaDestacada, fotosQueCabem, horaCurta, janela, MAX_FOTOS_RECADO,
   linkGps, paradas, petsDoAtendimento, proximoToque, quemE, TOQUES_COMPLETOS, unidade,
   type AtendimentoVan, type ContatoVan, type EscalaVan, type ListaDia, type PessoaEquipe, type PetVan, type ServicoVan, type Toque,
 } from '../lib/van'
@@ -30,6 +32,38 @@ type Acoes = {
   pedirZonaAzul: (a: AtendimentoVan) => void
   /** U49: anotação fixa do pet (vale para as próximas visitas) */
   anotar: (a: AtendimentoVan, petId: string, texto: string) => void
+  /** 19/12: fotos do recado (reduzidas e enviadas pela fila) */
+  anexarFotos: (a: AtendimentoVan, fotos: Blob[]) => void
+}
+
+/** 19/12: "📷 Foto" no card finalizado de hoje, para quem lembrou depois (até 3 por atendimento, contando as da fila). */
+function FotosDoCard({ a, cabem, anexar }: { a: AtendimentoVan; cabem: number; anexar: (fotos: Blob[]) => void }) {
+  const [aberto, setAberto] = useState(false)
+  const [fotos, setFotos] = useState<Blob[]>([])
+  const total = MAX_FOTOS_RECADO - cabem
+  const resumo = total > 0 && <p className="text-sm">📷 {total === 1 ? '1 foto no recado' : `${total} fotos no recado`}</p>
+  if (cabem === 0) return resumo || null
+  if (!aberto) {
+    return (
+      <div className="flex flex-col gap-1">
+        {resumo}
+        <button type="button" className={`${BOTAO} self-start border border-escuro`} onClick={() => setAberto(true)}>
+          📷 Anexar foto
+        </button>
+      </div>
+    )
+  }
+  return (
+    <div className="rounded-lg bg-fundo p-3 flex flex-col gap-2" aria-label={`Fotos de ${a.cliente.nome}`}>
+      {resumo}
+      <FotosRecado fotos={fotos} max={cabem} onChange={setFotos} />
+      <div className="flex gap-2">
+        <button type="button" className={`${BOTAO} bg-amarelo`} disabled={fotos.length === 0}
+          onClick={() => { anexar(fotos); setFotos([]); setAberto(false) }}>Enviar {fotos.length > 1 ? 'fotos' : 'foto'}</button>
+        <button type="button" className={`${BOTAO} border border-escuro`} onClick={() => { setFotos([]); setAberto(false) }}>Cancelar</button>
+      </div>
+    </div>
+  )
 }
 
 /** U49: "Anotar no pet" no card finalizado de hoje (para quem esqueceu na correria). */
@@ -156,9 +190,9 @@ function Toques({ a, acoes }: { a: AtendimentoVan; acoes: Acoes }) {
   )
 }
 
-function Cartao({ a, parada, contatos, aEnviar, naoAceito, zonaAEnviar, zonaPedidaEm, acoes }: {
+function Cartao({ a, parada, contatos, aEnviar, naoAceito, zonaAEnviar, zonaPedidaEm, fotosCabem, acoes }: {
   a: AtendimentoVan; parada: number | undefined; contatos: ContatoVan[]; aEnviar: boolean; naoAceito: boolean
-  zonaAEnviar: boolean; zonaPedidaEm: number | undefined; acoes: Acoes
+  zonaAEnviar: boolean; zonaPedidaEm: number | undefined; fotosCabem: number; acoes: Acoes
 }) {
   const cancelado = a.situacao === 'cancelado'
   const c = a.cliente
@@ -225,6 +259,7 @@ function Cartao({ a, parada, contatos, aEnviar, naoAceito, zonaAEnviar, zonaPedi
               </li>
             ))}
           </ul>
+          {a.situacao === 'finalizado' && <FotosDoCard a={a} cabem={fotosCabem} anexar={(f) => acoes.anexarFotos(a, f)} />}
           {a.situacao === 'finalizado' && <PagouAgora key={a.id} a={a} aEnviar={aEnviar} />}
           <Toques a={a} acoes={acoes} />
         </>
@@ -242,11 +277,13 @@ export type Finalizacao = {
   problema: boolean
   /** U49: anotações fixas por pet ("Anotar para as próximas vezes"), só as preenchidas */
   notas: { pet_id: string; texto: string }[]
+  /** 19/12: fotos do recado (ainda do tamanho original; a redução é no envio) */
+  fotos: Blob[]
 }
 
 /** Finalização: serviços feitos, "+ Fiz outro serviço", G por pet e recado para o Carlos. Sem nenhum valor. */
-function Finalizar({ a, pets, servicos, aoConfirmar, aoFechar }: {
-  a: AtendimentoVan; pets: PetVan[]; servicos: ServicoVan[]
+function Finalizar({ a, pets, servicos, fotosCabem, aoConfirmar, aoFechar }: {
+  a: AtendimentoVan; pets: PetVan[]; servicos: ServicoVan[]; fotosCabem: number
   aoConfirmar: (f: Finalizacao) => void; aoFechar: () => void
 }) {
   const [feitos, setFeitos] = useState<Set<string>>(() => new Set(a.itens.filter((i) => i.feito !== false).map((i) => i.id)))
@@ -257,6 +294,7 @@ function Finalizar({ a, pets, servicos, aoConfirmar, aoFechar }: {
   const [g, setG] = useState<Set<string>>(() => new Set(a.itens.filter((i) => i.g).map((i) => i.pet_id)))
   const [recado, setRecado] = useState('')
   const [problema, setProblema] = useState(false)
+  const [fotos, setFotos] = useState<Blob[]>([])
   const temRecado = recado.trim() !== ''
   const comProblema = problema && temRecado
   // U49: anotação por pet; aberta = está no objeto. Com o Problema marcado, abre vazia com o recado como sugestão
@@ -345,6 +383,8 @@ function Finalizar({ a, pets, servicos, aoConfirmar, aoFechar }: {
         <span className="font-bold">Recado para {oResponsavel()} (opcional)</span>
         <textarea className="rounded-lg border border-borda p-2" rows={2} maxLength={500} value={recado} onChange={(e) => setRecado(e.target.value)} />
       </label>
+      {/* 19/12: foto junto com o recado (só o admin vê; o cliente não) */}
+      <FotosRecado fotos={fotos} max={fotosCabem} onChange={setFotos} />
       {/* D-092: o "Problema" só libera depois de escrever o que aconteceu */}
       <button type="button" aria-pressed={comProblema} disabled={!temRecado}
         className={`${BOTAO} self-start disabled:opacity-50 ${comProblema ? 'bg-erro text-white' : 'border-2 border-erro text-erro'}`}
@@ -379,7 +419,7 @@ function Finalizar({ a, pets, servicos, aoConfirmar, aoFechar }: {
       <div className="flex gap-2">
         <button type="button" className={`${BOTAO} flex-1 bg-amarelo`} disabled={total === 0}
           onClick={() => aoConfirmar({ itensFeitos: [...feitos], aMais, petsG: [...g], recado: recado.trim() || null, problema: comProblema,
-            notas: Object.entries(notas).map(([pet_id, t]) => ({ pet_id, texto: t.trim() })).filter((x) => x.texto !== '') })}>
+            notas: Object.entries(notas).map(([pet_id, t]) => ({ pet_id, texto: t.trim() })).filter((x) => x.texto !== ''), fotos })}>
           Confirmar Finalizado
         </button>
         <button type="button" className={`${BOTAO} border border-escuro`} onClick={aoFechar}>Voltar</button>
@@ -497,6 +537,7 @@ function Escala({ escala, equipe, aEnviar, resposta, confirmar }: {
 export default function VanDia() {
   const { usuario } = useSessao()
   const vanId = usuario?.van_id ?? null
+  const empresaId = usuario?.empresa_id ?? null
   const data = useHoje()
   const [lista, setLista] = useState<ListaDia | null>(null)
   const [erro, setErro] = useState<string | null>(null)
@@ -560,6 +601,21 @@ export default function VanDia() {
     anotar: (a, petId, texto) => void enfileirar('anotar_pet', (_id, hora) =>
       ({ p_atendimento: a.id, p_pet: petId, p_texto: texto, p_hora_celular: hora })),
     abrirFinalizar: (a) => setFinalizando(a.id),
+    anexarFotos: (a, fotos) => {
+      if (!empresaId || !vanId) { setAviso('Não foi possível guardar a foto neste celular.'); return }
+      void (async () => {
+        let falhou = 0
+        for (const f of fotos) {
+          let reduzida: Blob
+          try { reduzida = await reduzirFoto(f) } catch { falhou++; continue }
+          await enfileirar('anexar_foto_atendimento', (id, hora) => ({
+            p_id: id, p_atendimento: a.id, p_foto: `${empresaId}/${vanId}/${id}.jpg`, p_hora_celular: hora,
+            _foto: reduzida, _bucket: 'atendimentos',
+          }))
+        }
+        if (falhou) setAviso(falhou === 1 ? 'Uma foto não pôde ser lida. Tire outra.' : `${falhou} fotos não puderam ser lidas. Tire outras.`)
+      })()
+    },
     pedirZonaAzul: (a) => {
       setPedidosZona((p) => {
         // guarda só os da última meia hora
@@ -570,7 +626,7 @@ export default function VanDia() {
       })
       void enfileirar('pedir_zona_azul', (id, hora) => ({ p_id: id, p_atendimento: a.id, p_hora_celular: hora }))
     },
-  }), [enfileirar])
+  }), [enfileirar, empresaId, vanId])
 
   const { atendimentos: at, aEnviar } = useMemo(
     () => aplicarPendentes(lista?.atendimentos ?? [], pendentes.filter((p) => p.situacao === 'a_enviar')),
@@ -629,6 +685,7 @@ export default function VanDia() {
               a={aFinalizar}
               pets={lista?.pets ?? []}
               servicos={lista?.servicos ?? []}
+              fotosCabem={fotosQueCabem(aFinalizar, aEnviarTotal)}
               aoFechar={() => setFinalizando(null)}
               aoConfirmar={(f) => {
                 setFinalizando(null)
@@ -639,11 +696,13 @@ export default function VanDia() {
                 }))
                 // U49: a anotação vai depois do Finalizado, na mesma fila
                 for (const n of f.notas) acoes.anotar(aFinalizar, n.pet_id, n.texto)
+                // 19/12: as fotos do recado vão depois do Finalizado, na mesma fila
+                if (f.fotos.length) acoes.anexarFotos(aFinalizar, f.fotos)
               }}
             />
           )}
           <Cartao a={a} parada={nParada.get(a.id)} contatos={lista?.contatos ?? []} aEnviar={aEnviar.has(a.id)} naoAceito={naoAceitos.has(a.id)}
-            zonaAEnviar={zonaAEnviar.has(a.id)} zonaPedidaEm={pedidosZona[a.id]} acoes={acoes} />
+            zonaAEnviar={zonaAEnviar.has(a.id)} zonaPedidaEm={pedidosZona[a.id]} fotosCabem={fotosQueCabem(a, aEnviarTotal)} acoes={acoes} />
         </Fragment>
       ))}
     </main>

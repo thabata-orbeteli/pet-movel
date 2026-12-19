@@ -451,7 +451,7 @@ export async function renovarSessaoSupabase(forcar = false): Promise<boolean> {
 export type ErroUpload = { message: string; status?: number | string; statusCode?: number | string } | null
 
 /**
- * Envia a ação; a foto do cupom guardada junto com o gasto (`_foto`) sobe primeiro.
+ * Envia a ação; a foto guardada junto com a ação (`_foto`, no bucket `_bucket`, padrão 'cupons') sobe primeiro.
  * - já enviada antes (409, "exists"/"duplicate"): segue;
  * - recusa definitiva do Storage (4xx, menos 408, 409, 429 e token vencido): o gasto vai sem a foto e a
  *   entrega leva o aviso 'foto_nao_enviada' (a fila não trava os toques seguintes);
@@ -459,15 +459,17 @@ export type ErroUpload = { message: string; status?: number | string; statusCode
  */
 export async function enviarComCupom(
   funcao: string, args: Record<string, unknown>,
-  subir: (caminho: string, foto: Blob) => Promise<ErroUpload>,
+  subir: (caminho: string, foto: Blob, bucket: string) => Promise<ErroUpload>,
   chamar: (funcao: string, args: Record<string, unknown>) => Promise<RespostaBanco>,
 ): Promise<RespostaBanco> {
-  const { _foto, ...resto } = args
+  const { _foto, _bucket, ...resto } = args
+  // bucket da foto: 'cupons' (gasto) por padrão; 'atendimentos' para as fotos do recado (19/12)
+  const bucket = typeof _bucket === 'string' ? _bucket : 'cupons'
   let aviso: string | undefined
   if (_foto instanceof Blob && typeof resto.p_foto === 'string') {
     let erro: ErroUpload
     try {
-      erro = await subir(resto.p_foto, _foto)
+      erro = await subir(resto.p_foto, _foto, bucket)
     } catch (e) {
       return { data: null, error: { name: (e as Error)?.name, message: (e as Error)?.message } }
     }
@@ -478,6 +480,11 @@ export async function enviarComCupom(
       if (!jaExiste) {
         if (st >= 400 && st < 500 && ![408, 429].includes(st) && !token) {
           aviso = 'foto_nao_enviada'
+          // a ação só existe para a foto (recado da equipe): fica no celular como "não aceita" (a foto não se perde;
+          // a equipe tenta de novo ou descarta) e a fila segue com as próximas
+          if (funcao === 'anexar_foto_atendimento') {
+            return { data: null, error: { code: '22023', message: 'A foto não foi aceita pelo servidor. Toque em tentar de novo.' } }
+          }
           delete resto.p_foto
         } else {
           return { data: null, error: { message: erro.message } } // sem código: tenta de novo
@@ -498,7 +505,7 @@ export function filaDaVan(): Fila | null {
   filaVan ??= new Fila({
     armazem: armazemIndexedDB(),
     enviar: (funcao, args) => enviarComCupom(funcao, args,
-      async (caminho, foto) => (await banco.storage.from('cupons').upload(caminho, foto, { contentType: 'image/jpeg' })).error,
+      async (caminho, foto, bucket) => (await banco.storage.from(bucket).upload(caminho, foto, { contentType: 'image/jpeg' })).error,
       async (f, a) => {
         const r = await banco.rpc(f, a).abortSignal(AbortSignal.timeout(20_000))
         return { data: r.data, error: r.error }

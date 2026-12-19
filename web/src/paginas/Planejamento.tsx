@@ -13,6 +13,7 @@ import CampoDinheiro from '../componentes/CampoDinheiro'
 import CartaoOntemMeta from '../componentes/CartaoOntemMeta'
 import EditarDia from '../componentes/EditarDia'
 import ListaBusca from '../componentes/ListaBusca'
+import FotosAtendimento from '../componentes/FotosAtendimento'
 import ValoresAtendimento, { EtiquetasValor } from '../componentes/ValoresAtendimento'
 import {
   assinarDia, carregarDia, conferirAtendimento, finalizarPeloCarlos, gerarAvisosPareceErro, itemDoAtendimento, listarPetsCliente, listarServicosAtivos, precoDoDia,
@@ -245,6 +246,7 @@ function Card({ a, posicao, mesmaParada, alerta, vans, acoes, valores, achado = 
             Problema{a.recado_equipe ? `: ${a.recado_equipe}` : ' (a equipe não deixou recado)'}
           </p>
         ) : a.recado_equipe && <p className="text-sm bg-aviso rounded-lg px-2 py-1">Recado da equipe: {a.recado_equipe}</p>}
+        {a.fotos && a.fotos.length > 0 && <FotosAtendimento caminhos={a.fotos.map((f) => f.foto)} />}
         {piscar && (
           <Botao className="self-start text-sm" onClick={() => marcarSuporteVisto(a.id)}>Visto</Botao>
         )}

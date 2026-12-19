@@ -313,7 +313,7 @@ export function LayoutVan() {
   const empresa = useEmpresa()
   const rotina = moduloLigado('pedidos_rotina', empresa)
   const abas = [['/van', 'Hoje'], ['/van/caixa', 'Caixa'], ...(rotina ? [['/van/pedidos', 'Pedidos'], ['/van/rotina', 'Rotina']] : []),
-    ...(abaPonto && moduloLigado('ponto', empresa) ? [['/van/ponto', 'Ponto']] : [])]
+    ...(abaPonto && moduloLigado('ponto', empresa) ? [['/van/ponto', 'Ponto']] : []), ['/van/documento', 'Documento']]
   return (
     <div className="min-h-dvh bg-fundo text-escuro flex flex-col">
       <header className="bg-escuro text-white px-4 py-2 flex items-center justify-between gap-2">

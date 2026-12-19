@@ -57,6 +57,8 @@ export type AtendimentoDia = {
   recado_equipe: string | null
   /** a equipe apertou "Problema" na finalização */
   recado_problema?: boolean
+  /** 19/12: fotos do recado da equipe (caminhos no bucket "atendimentos") */
+  fotos?: { foto: string }[]
   conflito_conferir: boolean
   frequencia: Frequencia | null
   /** U64: endereço do dia (nulos = o do cadastro); `cliente` já vem com o endereço do dia */

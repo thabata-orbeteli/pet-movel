@@ -6,6 +6,7 @@ import { useCarregar } from '../componentes/Carregavel'
 import ListaBusca from '../componentes/ListaBusca'
 import TestarEmail from '../componentes/TestarEmail'
 import MultasVan from '../componentes/MultasVan'
+import DocumentosVan from '../componentes/DocumentosVan'
 import { SecaoContasFixas, SecaoFornecedores } from '../componentes/CadastrosContas'
 import { SecaoRotina } from '../componentes/CadastrosRotina'
 import { AtalhoFaseTestes } from './FaseTestes'
@@ -125,6 +126,7 @@ function SecaoVans() {
   const [placa, setPlaca] = useState('')
   const [licenciamento, setLicenciamento] = useState('')
   const [multasDe, setMultasDe] = useState<string | null>(null)
+  const [documentosDe, setDocumentosDe] = useState<string | null>(null)
 
   function abrir(v: Partial<Van>) {
     setEditando(v)
@@ -180,6 +182,8 @@ function SecaoVans() {
                 </span>
               </span>
               <span className="flex flex-wrap gap-2">
+                <Botao variante="secundario" aria-expanded={documentosDe === v.id}
+                  onClick={() => setDocumentosDe(documentosDe === v.id ? null : v.id)} aria-label={`Documentos da ${v.nome}`}>Documentos</Botao>
                 <Botao variante="secundario" aria-expanded={multasDe === v.id}
                   onClick={() => setMultasDe(multasDe === v.id ? null : v.id)} aria-label={`Multas da ${v.nome}`}>Multas</Botao>
                 <Botao variante="secundario" onClick={() => abrir(v)} aria-label={`Editar ${v.nome}`}>Editar</Botao>
@@ -189,6 +193,7 @@ function SecaoVans() {
                 </Botao>
               </span>
             </div>
+            {documentosDe === v.id && <DocumentosVan vanId={v.id} vanNome={v.nome} />}
             {multasDe === v.id && <MultasVan vanId={v.id} vanNome={v.nome} />}
           </li>
         ))}

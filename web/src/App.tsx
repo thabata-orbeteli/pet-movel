@@ -31,6 +31,7 @@ import VanCaixa from './paginas/VanCaixa'
 import VanDia from './paginas/VanDia'
 import VanPonto from './paginas/VanPonto'
 import VanPedidos from './paginas/VanPedidos'
+import VanDocumento from './paginas/VanDocumento'
 import VanRotina from './paginas/VanRotina'
 import PedidosEquipe from './paginas/PedidosEquipe'
 import Entrar from './paginas/Entrar'
@@ -86,6 +87,7 @@ export function Rotas() {
           <Route path="/van/ponto" element={<VanPonto />} />
           <Route path="/van/pedidos" element={<VanPedidos />} />
           <Route path="/van/rotina" element={<VanRotina />} />
+          <Route path="/van/documento" element={<VanDocumento />} />
         </Route>
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

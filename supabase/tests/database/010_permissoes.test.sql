@@ -30,7 +30,7 @@ insert into teste.lista values
   ('van_nao_le', 'atendimento_evento'), ('van_nao_le', 'aviso'),
   ('van_nao_le', 'atendimento_item_valor'), ('van_nao_le', 'comissao'), ('van_nao_le', 'atendimento_correcao'),
   ('van_le', 'caixa_van'), ('van_le', 'movimento_caixa'), ('van_le', 'pedido_equipe'), ('van_le', 'pedido_equipe_reforco'),
-  ('van_le', 'rotina_tarefa'), ('van_le', 'rotina_registro'),
+  ('van_le', 'rotina_tarefa'), ('van_le', 'rotina_registro'), ('van_le', 'atendimento_foto'), ('van_le', 'documento_van'),
   ('van_nao_le', 'ponto'), ('van_nao_le', 'ponto_marcacao'),
   ('van_nao_le', 'fatura'), ('van_nao_le', 'pagamento'), ('van_nao_le', 'mes_reabertura'), ('van_nao_le', 'semana_pagamento'), ('van_nao_le', 'semana_extra'), ('van_nao_le', 'vale'),
   ('van_nao_le', 'lancamento_financeiro'), ('van_nao_le', 'lancamento_rateio'),
@@ -188,6 +188,14 @@ insert into rotina_registro (id, empresa_id, tarefa_id, van_id, data, feito, que
 select gen_random_uuid(), v.empresa_id, 'de100000-0000-0000-0000-000000000001', v.id, priv.hoje(), true, p.id, now()
 from van v, (select id from prestador where empresa_id = '00000000-0000-0000-0000-000000000001' order by nome limit 1) p
 where v.empresa_id = '00000000-0000-0000-0000-000000000001' and v.nome = 'Van 1';
+
+-- Foto do recado da equipe e documento da Van 1 (19/12)
+insert into atendimento_foto (id, empresa_id, atendimento_id, van_id, foto, hora_celular)
+select gen_random_uuid(), empresa_id, id, van_id, empresa_id || '/' || van_id || '/foto.jpg', now()
+from atendimento where id = 'a2000000-0000-0000-0000-000000000001';
+insert into documento_van (empresa_id, van_id, nome, arquivo, tipo)
+select empresa_id, id, 'CRLV', empresa_id || '/' || id || '/crlv.pdf', 'application/pdf' from van
+where empresa_id = '00000000-0000-0000-0000-000000000001' and nome = 'Van 1';
 
 -- Valores e comissões do atendimento: só o admin vê
 insert into atendimento_item_valor (empresa_id, atendimento_item_id, valor, valor_original)

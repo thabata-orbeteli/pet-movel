@@ -1,0 +1,56 @@
+import { useEffect, useRef, useState } from 'react'
+
+const BOTAO = 'min-h-11 px-4 inline-flex items-center justify-center rounded-lg font-bold'
+
+/** Miniatura de uma foto escolhida (o endereço temporário sai quando a miniatura some). */
+function Miniatura({ foto, rotulo }: { foto: Blob; rotulo: string }) {
+  const [url, setUrl] = useState<string | null>(null)
+  useEffect(() => {
+    if (typeof URL.createObjectURL !== 'function') return
+    const u = URL.createObjectURL(foto)
+    setUrl(u)
+    return () => URL.revokeObjectURL?.(u)
+  }, [foto])
+  return url
+    ? <img src={url} alt={rotulo} className="h-20 w-20 object-cover rounded-lg border border-escuro" />
+    : <span className="h-20 w-20 inline-flex items-center justify-center rounded-lg border border-escuro text-sm">{rotulo}</span>
+}
+
+/**
+ * Fotos do recado da equipe (Thábata 19/12): até `max` fotos, câmera ou galeria. Mostra as miniaturas com "Tirar".
+ * A redução (~150 KB) e o envio ficam com quem usa (vão pela fila offline).
+ */
+export default function FotosRecado({ fotos, max, onChange }: {
+  fotos: Blob[]
+  max: number
+  onChange: (fotos: Blob[]) => void
+}) {
+  const input = useRef<HTMLInputElement>(null)
+  const cabe = Math.max(0, max - fotos.length)
+  return (
+    <div className="flex flex-col gap-2">
+      <input ref={input} type="file" accept="image/*" multiple className="hidden" aria-label="Foto do recado"
+        onChange={(e) => {
+          const novas = [...(e.target.files ?? [])].slice(0, cabe)
+          if (novas.length) onChange([...fotos, ...novas])
+          e.target.value = '' // a mesma foto pode ser escolhida de novo depois de tirar
+        }} />
+      {fotos.length > 0 && (
+        <ul className="flex flex-wrap gap-3">
+          {fotos.map((f, i) => (
+            <li key={i} className="flex flex-col items-center gap-1">
+              <Miniatura foto={f} rotulo={`Foto ${i + 1}`} />
+              <button type="button" className={`${BOTAO} border border-escuro text-sm`} aria-label={`Tirar foto ${i + 1}`}
+                onClick={() => onChange(fotos.filter((_, j) => j !== i))}>Tirar</button>
+            </li>
+          ))}
+        </ul>
+      )}
+      {cabe > 0 ? (
+        <button type="button" className={`${BOTAO} self-start border-2 border-escuro bg-white`} onClick={() => input.current?.click()}>
+          📷 {fotos.length ? 'Mais uma foto' : 'Foto'}
+        </button>
+      ) : max > 0 && <p className="text-sm text-suave">Até {max === 3 ? '3 fotos' : `${max} foto${max > 1 ? 's' : ''} a mais`} por atendimento.</p>}
+    </div>
+  )
+}
