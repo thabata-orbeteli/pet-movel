@@ -5,7 +5,7 @@
  */
 import { formatarReais } from './formatos'
 import { nomeEmpresa } from './empresa'
-import { extrasDaLinha, rotuloAjusteSemana, rotuloG, segundaDe, type LinhaSemana } from './semana'
+import { extrasDaLinha, rotuloAjusteSemana, segundaDe, type LinhaSemana } from './semana'
 import { somarDiasData } from './pontoAdmin'
 
 export type ComissaoExtrato = { prestador_id: string | null; data: string; tipo: string; valor: number; pendente: boolean; g: boolean }
@@ -46,25 +46,6 @@ export function horaBrasilia(iso: string | null): string {
   return `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`
 }
 
-/**
- * Valor da hora em centavos, se for o mesmo em toda a semana. O banco calcula pela semana (D-119): o valor de cada
- * dia é a diferença dos acumulados, então cada acumulado tem de dar `round(minutos acumulados × valor / 60)`.
- * Nulo = valores diferentes na semana.
- */
-function valorDaHora(dias: { data: string; minutos: number; valor_horas: number }[]): number | null {
-  if (!dias.length) return null
-  const ordem = [...dias].sort((a, b) => a.data.localeCompare(b.data))
-  const min = ordem.reduce((s, d) => s + d.minutos, 0)
-  const total = ordem.reduce((s, d) => s + centavos(d.valor_horas), 0)
-  const candidato = Math.round((total * 60) / min)
-  for (const c of [candidato, candidato - 1, candidato + 1]) {
-    let m = 0
-    let v = 0
-    if (c > 0 && ordem.every((d) => { m += d.minutos; v += centavos(d.valor_horas); return Math.round((c * m) / 60) === v })) return c
-  }
-  return null
-}
-
 /** Cabeçalho curto da coluna: "Trimming/Stripping" → "Trimming". */
 const curto = (tipo: string) => tipo.split('/')[0].trim()
 
@@ -90,15 +71,14 @@ export function montarModeloExtrato(l: LinhaSemana, comissoes: ComissaoExtrato[]
         horas: d.ponto_pendente ? 'pendente' : horasCurtas(d.minutos),
       }
     })
-    // valor da hora: o mesmo em toda a semana (horas da semana × valor; D-119); senão mostra só as horas
-    const taxa = valorDaHora(diasHora.filter((d) => d.minutos > 0))
-    const notas = ['Horas já sem 1h de almoço.']
-    if (diasHora.some((d) => d.ponto_pendente)) notas.push('Dia pendente fica fora até o ponto ser corrigido.')
+    // sem o aviso do almoço (Thábata 19/12); só o aviso de dia pendente, quando há
+    const nota = diasHora.some((d) => d.ponto_pendente) ? 'Dia pendente fica fora até o ponto ser corrigido.' : ''
     horas = {
       linhas,
-      total: `Total · ${horasCurtas(l.minutos)}${taxa !== null ? ` × ${reais(taxa / 100)}` : ''}`,
+      // horas da semana e o valor, sem o valor da hora (Thábata 19/12)
+      total: `Total · ${horasCurtas(l.minutos)}`,
       valor: l.valor_horas,
-      nota: notas.join(' '),
+      nota,
     }
   }
 
@@ -122,21 +102,18 @@ export function montarModeloExtrato(l: LinhaSemana, comissoes: ComissaoExtrato[]
         valor: doDia.reduce((s, c) => s + centavos(c.valor), 0) / 100,
       }
     })
-    const nota = tipos.map((t) => {
-      const valores = new Set(minhas.filter((c) => c.tipo === t).map((c) => centavos(c.valor)))
-      return valores.size === 1 ? `${t} ${reais([...valores][0] / 100)}` : t
-    }).join(' · ')
     blocoComissoes = {
       tipos: tipos.map(curto), linhas, totais: tipos.map((t) => qtdTipo.get(t)!),
       // o valor é o do banco (`resumo_semana`); o dia a dia é só para conferir
-      valor: valorComissoes, nota,
+      // sem a nota do valor de cada tipo ("Tosa R$ 25,00 · G R$ 10,00"; Thábata 19/12)
+      valor: valorComissoes, nota: '',
     }
   } else if (valorComissoes) {
     blocoComissoes = { tipos: [], linhas: [], totais: [], valor: valorComissoes, nota: '' }
   }
 
   const outros: ValorRotulado[] = []
-  if (!gNoDia && l.g && l.comissoes_g) outros.push({ rotulo: rotuloG(l.g, reais).replace(/ = .*$/, ''), valor: l.comissoes_g })
+  if (!gNoDia && l.g && l.comissoes_g) outros.push({ rotulo: `G: ${l.g.quantidade}`, valor: l.comissoes_g }) // sem o valor de cada G (Thábata 19/12)
   for (const a of l.ajuste_semanas.filter((x) => x.valor !== 0)) {
     outros.push({ rotulo: rotuloAjusteSemana(a, ddmm(somarDiasData(a.semana, -1))).replace('Correção da semana paga', 'Acerto da semana'), valor: a.valor })
   }

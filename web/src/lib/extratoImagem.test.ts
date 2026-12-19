@@ -58,10 +58,10 @@ describe('extrato em imagem de quem recebe por hora (R69)', () => {
       { dia: 'Sex 06/11', entrada: '08:00', saida: '17:15', horas: '8h15' },
       { dia: 'Sáb 07/11', entrada: '08:00', saida: '15:00', horas: '6h00' },
     ])
-    expect(m.horas?.total).toBe('Total · 44h00 × R$ 19,38')
+    expect(m.horas?.total).toBe('Total · 44h00')
     // pela semana, como a planilha (D-119): 44h × R$ 19,38 = R$ 852,72
     expect(m.horas?.valor).toBe(852.72)
-    expect(m.horas?.nota).toBe('Horas já sem 1h de almoço.')
+    expect(m.horas?.nota).toBe('')
 
     expect(m.comissoes?.tipos).toEqual(['Tosa', 'Trimming'])
     expect(m.comissoes?.linhas.map((x) => [x.dia, ...x.qtd, x.valor])).toEqual([
@@ -70,7 +70,7 @@ describe('extrato em imagem de quem recebe por hora (R69)', () => {
     ])
     expect(m.comissoes?.totais).toEqual([20, 2])
     expect(m.comissoes?.valor).toBe(560)
-    expect(m.comissoes?.nota).toBe('Tosa R$ 25,00 · Trimming/Stripping R$ 30,00')
+    expect(m.comissoes?.nota).toBe('')
 
     expect(m.vales?.linhas).toEqual([
       { rotulo: '02/11', valor: -100 }, { rotulo: '03/11', valor: -50 }, { rotulo: '04/11', valor: -250 },
@@ -89,8 +89,8 @@ describe('extrato em imagem de quem recebe por hora (R69)', () => {
       dias: [dia('2026-11-02', { minutos: 2640, valor_horas: 852.72 })],
     })
     const m = montarModeloExtrato(l, [], [], '2026-11-01', '2026-11-07')
-    expect(m.horas?.total).toBe('Total · 44h00 × R$ 19,38')
-    expect(m.horas?.nota).toBe('Horas já sem 1h de almoço.')
+    expect(m.horas?.total).toBe('Total · 44h00')
+    expect(m.horas?.nota).toBe('')
     expect(m.aReceber).toBe(852.72)
     expect(m.comissoes).toBeNull()
     expect(m.vales).toBeNull()
@@ -109,7 +109,7 @@ describe('extrato em imagem de quem recebe por hora (R69)', () => {
     expect(m.horas?.linhas[1]).toEqual({ dia: 'Ter 24/11', entrada: '08:00', saida: '–', horas: 'pendente' })
     expect(m.horas?.nota).toContain('Dia pendente')
     expect(m.outros).toEqual([
-      { rotulo: 'G: 9 × R$ 10,00', valor: 90 },
+      { rotulo: 'G: 9', valor: 90 },
       { rotulo: 'Acerto da semana de 15/11', valor: -5 },
       { rotulo: 'Extra (feriado)', valor: 20 },
     ])
@@ -159,7 +159,7 @@ describe('extrato em imagem de quem recebe por hora (R69)', () => {
     expect(altura).toBe(desenharExtrato(m, null))
     expect(altura).toBeGreaterThan(1500)
     for (const t of ['PAGAMENTO DA PRESTAÇÃO DE SERVIÇO', 'José Bispo', 'Semana de 02/11 a 07/11/2026', 'HORAS', 'TOSAS',
-      'VALES', 'Seg 02/11', '16:45', '7h45', 'Total · 44h00 × R$ 19,38', 'R$ 852,72', 'TRIMMING', 'R$ 55,00',
+      'VALES', 'Seg 02/11', '16:45', '7h45', 'Total · 44h00', 'R$ 852,72', 'TRIMMING', 'R$ 55,00',
       '− R$ 250,00', '− R$ 560,00', 'Semana', 'Comissões', 'A RECEBER', 'STUDIO PET MÓVEL']) {
       expect(textos).toContain(t)
     }
