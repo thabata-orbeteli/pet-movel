@@ -32,6 +32,7 @@ import {
 } from '../lib/planejamento'
 import { hojeISO, rotuloFuncao } from '../lib/prestadores'
 import { nivelAviso, textoSino } from '../lib/sino'
+import { marcarSuporteVisto, useSuporteAberto } from '../lib/suporte'
 import { oResponsavel } from '../lib/empresa'
 
 /** Serviço a mais lançado pelo Carlos no "Finalizar" (Thábata 16/12): valor da tabela, que ele pode mudar. */
@@ -94,6 +95,8 @@ function Card({ a, posicao, mesmaParada, alerta, vans, acoes, valores, achado = 
   acoes: Acoes
 }) {
   const cancelado = a.situacao === 'cancelado'
+  // Thábata 19/12 (item 9): pedido de suporte da van ainda sem "Visto" pisca (e o som repete, no layout)
+  const piscar = useSuporteAberto().some((n) => n.atendimentoId === a.id)
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
     id: a.id,
     disabled: cancelado,
@@ -154,8 +157,8 @@ function Card({ a, posicao, mesmaParada, alerta, vans, acoes, valores, achado = 
   const janela = formatarJanela(a.janela_inicio, a.janela_fim)
   const and = andamento(a)
   const frequencia = a.frequencia ?? (a.origem === 'encaixe' ? 'encaixe' : 'avulso')
-  const fundo = alerta
-    ? 'bg-erro-fundo border-erro border-2 motion-safe:animate-pulse'
+  const fundo = alerta || piscar
+    ? `bg-erro-fundo border-erro border-2 ${piscar ? 'motion-safe:animate-pulse' : ''}`
     : cancelado
       ? 'bg-fundo border-borda opacity-70'
       : and.etapa === 'finalizado' || and.etapa === 'entregue'
@@ -170,6 +173,7 @@ function Card({ a, posicao, mesmaParada, alerta, vans, acoes, valores, achado = 
       ref={setNodeRef}
       style={{ transform: CSS.Translate.toString(transform), transition }}
       aria-label={nome}
+      data-id={a.id}
       data-achado={achado ?? undefined}
       className={`rounded-xl border p-2 flex gap-1 ${fundo} ${isDragging ? 'opacity-40' : ''} ${mesmaParada ? 'ml-3' : ''} ${
         achado === true ? 'ring-4 ring-amarelo' : achado === false ? 'opacity-30' : ''}`}
@@ -244,6 +248,9 @@ function Card({ a, posicao, mesmaParada, alerta, vans, acoes, valores, achado = 
             Problema{a.recado_equipe ? `: ${a.recado_equipe}` : ' (a equipe não deixou recado)'}
           </p>
         ) : a.recado_equipe && <p className="text-sm bg-aviso rounded-lg px-2 py-1">Recado da equipe: {a.recado_equipe}</p>}
+        {piscar && (
+          <Botao className="self-start text-sm" onClick={() => marcarSuporteVisto(a.id)}>Visto</Botao>
+        )}
         {a.conflito_conferir && (
           <Botao variante="secundario" className="self-start text-sm" onClick={() => acoes.conferido(a)}>Conferido</Botao>
         )}

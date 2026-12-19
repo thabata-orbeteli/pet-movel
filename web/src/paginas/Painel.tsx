@@ -1,7 +1,9 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { useCarregar } from '../componentes/Carregavel'
-import { assinarPainel, carregarPainel, type Novidade, type Painel as Dados } from '../dados/painel'
+import { carregarPainel, type Painel as Dados } from '../dados/painel'
+import type { AvisoBanco } from '../dados/planejamento'
+import { EVENTO_NOVIDADE } from '../componentes/AvisoSuporte'
 import { marcarAvisoVisto } from '../dados/planejamento'
 import { inicioMes, rotuloMes, somarMeses } from '../lib/fechamento'
 import { moduloLigado, useEmpresa } from '../lib/empresa'
@@ -75,20 +77,35 @@ function Hoje({ d }: { d: Dados }) {
   )
 }
 
+/** Uma linha de aviso do sino, com "Abrir" e "Marcar como visto". */
+function LinhaAviso({ a, aoVisto }: { a: AvisoBanco; aoVisto: (id: string) => void }) {
+  const link = 'underline min-h-11 inline-flex items-center'
+  return (
+    <li className="flex flex-col gap-1 border-b border-borda pb-2">
+      <span>{a.texto}</span>
+      <span className="flex flex-wrap gap-3">
+        {a.link && <Link className={link} to={a.link}>Abrir</Link>}
+        <button type="button" className={link} onClick={() => aoVisto(a.id)}>
+          {a.tipo.startsWith('parece_') ? 'Está certo' : 'Marcar como visto'}
+        </button>
+      </span>
+    </li>
+  )
+}
+
 /**
- * Thábata 19/12: o que o Carlos precisa resolver, na mesma linha de "Hoje" e "Contas e previsão": o que a van
- * mandou hoje, avisos do sino, dias que passaram com problema e atendimento marcado em dia sem trabalho.
+ * Thábata 19/12 (item 9): parte própria de Avisos no Painel: o que a van pediu hoje ("Avisar o Carlos"), os
+ * avisos do sino com prioridade, os dias que passaram com pendência e, por último, o que pode esperar. É o mesmo sino da Agenda: marcar como visto aqui some de lá.
  */
-function Pendencias({ d, aoVer }: { d: Dados; aoVer: () => void }) {
+function Avisos({ d, aoVer }: { d: Dados; aoVer: () => void }) {
   const p = d.pendencias
-  const avisos = d.avisos ?? []
   const [erro, setErro] = useState<string | null>(null)
   const [vistos, setVistos] = useState<Set<string>>(new Set())
   if (!p && !d.avisos) return null
-  const abertos = avisos.filter((a) => !vistos.has(a.id))
+  const abertos = (d.avisos ?? []).filter((a) => !vistos.has(a.id))
   const prioridade = abertos.filter((a) => nivelAviso(a.tipo) === 'agora')
-  const esperar = abertos.length - prioridade.length
-  const nada = !prioridade.length && !esperar && !p?.avisar_hoje.length && !p?.dias_passados.length && !p?.dias_sem_trabalho.length && !p?.pedidos_encaixe
+  const esperar = abertos.filter((a) => nivelAviso(a.tipo) !== 'agora')
+  const pediu = p?.avisar_hoje ?? []
   async function visto(id: string) {
     try {
       await marcarAvisoVisto(id)
@@ -100,38 +117,25 @@ function Pendencias({ d, aoVer }: { d: Dados; aoVer: () => void }) {
   }
   const link = 'underline min-h-11 inline-flex items-center'
   return (
-    <Cartao titulo="Pendências" link={['/admin', 'Abrir a agenda']}>
+    <Cartao titulo="Avisos" link={['/admin', 'Abrir a agenda']}>
       {erro && <p role="alert" className="text-sm text-erro">{erro}</p>}
-      {nada && <p className="text-verde font-semibold">Nada para resolver agora.</p>}
-      {p && p.avisar_hoje.length > 0 && (
+      {!pediu.length && !abertos.length && !p?.dias_passados.length && <p className="text-verde font-semibold">Nenhum aviso agora.</p>}
+      {pediu.length > 0 && (
         <section aria-label="A van pediu hoje" className="flex flex-col gap-1">
-          <h3 className="font-semibold">A van pediu hoje</h3>
+          <h3 className="font-semibold text-erro">A van pediu hoje</h3>
           <ul className="flex flex-col gap-1 text-sm">
-            {p.avisar_hoje.map((a) => (
+            {pediu.map((a) => (
               <li key={a.id}><span className="font-semibold">{horaCurta(a.hora)} · {a.van}</span> · {a.cliente}: {a.motivo ?? 'pediu para avisar'}</li>
             ))}
           </ul>
         </section>
       )}
-      {(prioridade.length > 0 || esperar > 0) && (
-        <section aria-label="Avisos" className="flex flex-col gap-1">
-          <h3 className="font-semibold">
-            Avisos: {prioridade.length} com prioridade{esperar ? ` · ${esperar} ${esperar === 1 ? 'pode' : 'podem'} esperar` : ''}
-          </h3>
+      {prioridade.length > 0 && (
+        <section aria-label="Avisos com prioridade" className="flex flex-col gap-1">
+          <h3 className="font-semibold">Com prioridade ({prioridade.length})</h3>
           <ul className="flex flex-col gap-2 text-sm">
-            {prioridade.slice(0, 5).map((a) => (
-              <li key={a.id} className="flex flex-col gap-1 border-b border-borda pb-2">
-                <span>{a.texto}</span>
-                <span className="flex flex-wrap gap-3">
-                  {a.link && <Link className={link} to={a.link}>Abrir</Link>}
-                  <button type="button" className={link} onClick={() => void visto(a.id)}>
-                    {a.tipo.startsWith('parece_') ? 'Está certo' : 'Marcar como visto'}
-                  </button>
-                </span>
-              </li>
-            ))}
+            {prioridade.slice(0, 5).map((a) => <LinhaAviso key={a.id} a={a} aoVisto={(id) => void visto(id)} />)}
           </ul>
-          {(prioridade.length > 5 || esperar > 0) && <Link className={`${link} text-sm`} to="/admin">Ver todos no sino da agenda</Link>}
         </section>
       )}
       {p && p.dias_passados.length > 0 && (
@@ -144,7 +148,29 @@ function Pendencias({ d, aoVer }: { d: Dados; aoVer: () => void }) {
           </ul>
         </section>
       )}
-      {p && p.dias_sem_trabalho.length > 0 && (
+      {esperar.length > 0 && (
+        <section aria-label="Avisos que podem esperar" className="flex flex-col gap-1">
+          <h3 className="font-semibold">Podem esperar ({esperar.length})</h3>
+          <ul className="flex flex-col gap-2 text-sm">
+            {esperar.slice(0, 3).map((a) => <LinhaAviso key={a.id} a={a} aoVisto={(id) => void visto(id)} />)}
+          </ul>
+        </section>
+      )}
+      {(prioridade.length > 5 || esperar.length > 3) && <Link className={`${link} text-sm`} to="/admin">Ver todos no sino da agenda</Link>}
+    </Cartao>
+  )
+}
+
+/** O que o Carlos precisa arrumar na agenda: atendimento em dia sem trabalho e pedidos para encaixar. */
+function Pendencias({ d }: { d: Dados }) {
+  const p = d.pendencias
+  if (!p) return null
+  const nada = !p.dias_sem_trabalho.length && !p.pedidos_encaixe
+  const link = 'underline min-h-11 inline-flex items-center'
+  return (
+    <Cartao titulo="Pendências" link={['/admin', 'Abrir a agenda']}>
+      {nada && <p className="text-verde font-semibold">Nada para resolver agora.</p>}
+      {p.dias_sem_trabalho.length > 0 && (
         <section aria-label="Atendimento em dia sem trabalho" className="flex flex-col gap-1">
           <h3 className="font-semibold">Marcados em dia sem trabalho</h3>
           <ul className="flex flex-col text-sm">
@@ -158,42 +184,13 @@ function Pendencias({ d, aoVer }: { d: Dados; aoVer: () => void }) {
           </ul>
         </section>
       )}
-      {p && p.pedidos_encaixe > 0 && (
+      {p.pedidos_encaixe > 0 && (
         <Link className={`${link} text-sm font-semibold`} to="/admin/encaixar">
           {p.pedidos_encaixe === 1 ? '1 pedido para encaixar na agenda' : `${p.pedidos_encaixe} pedidos para encaixar na agenda`}
         </Link>
       )}
     </Cartao>
   )
-}
-
-/** Faixa que aparece quando chega algo novo da van com o Painel aberto. */
-function Chegou({ novidades, aoFechar }: { novidades: Novidade[]; aoFechar: () => void }) {
-  if (!novidades.length) return null
-  return (
-    <section role="alert" aria-label="Chegou agora" className="rounded-2xl border-2 border-erro bg-erro-fundo p-4 flex flex-col gap-2">
-      <h2 className="font-titulo font-bold text-xl uppercase text-erro">
-        {novidades.length === 1 ? 'Chegou agora' : `Chegaram ${novidades.length} avisos`}
-      </h2>
-      <ul className="flex flex-col gap-1">
-        {novidades.slice(0, 5).map((n) => <li key={n.chave}>{n.texto}</li>)}
-      </ul>
-      <div className="flex flex-wrap gap-2">
-        <Link className="botao-secundario min-h-11 inline-flex items-center no-underline" to="/admin">Abrir a agenda</Link>
-        <button type="button" className="botao-secundario min-h-11" onClick={aoFechar}>Ok, vi</button>
-      </div>
-    </section>
-  )
-}
-
-/** Avisa também fora da aba (notificação do navegador), se o Carlos deixar. */
-function avisarNavegador(n: Novidade) {
-  if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return
-  try {
-    new Notification('Pet Móvel', { body: n.texto, tag: n.chave })
-  } catch {
-    // alguns celulares só mostram notificação pelo service worker: fica só a faixa na tela
-  }
 }
 
 function Mes({ d }: { d: Dados }) {
@@ -321,19 +318,12 @@ export default function Painel() {
   }, [recarregar])
   const d = dados?.mes === mes ? dados : null
   const frases = d ? destaques(d, hoje) : []
-  // Thábata 19/12: com o Painel aberto, a solicitação da van chega na hora
-  const [novidades, setNovidades] = useState<Novidade[]>([])
+  // Thábata 19/12: o aviso (faixa e som) é do layout, em qualquer tela; aqui só recarrega quando chega algo
   const [permissao, setPermissao] = useState(typeof Notification === 'undefined' ? 'denied' : Notification.permission)
-  useEffect(() => assinarPainel(hoje, (n) => {
-    if (n.tipo !== 'avisar_carlos' && nivelAviso(n.tipo) !== 'agora' && n.tipo !== 'pedido_equipe') return
-    setNovidades((l) => (l.some((x) => x.chave === n.chave) ? l : [n, ...l]))
-    avisarNavegador(n)
-    recarregar()
-  }), [hoje, recarregar])
   useEffect(() => {
-    const titulo = 'Painel do negócio'
-    document.title = novidades.length ? `(${novidades.length}) ${titulo}` : titulo
-  }, [novidades])
+    window.addEventListener(EVENTO_NOVIDADE, recarregar)
+    return () => window.removeEventListener(EVENTO_NOVIDADE, recarregar)
+  }, [recarregar])
 
   return (
     <main className="p-4 flex flex-col gap-4 max-w-7xl">
@@ -357,7 +347,6 @@ export default function Painel() {
         {financeiro && <Link className="botao-secundario min-h-11 inline-flex items-center no-underline" to={`/admin/relatorios?mes=${mes.slice(0, 7)}&aba=previsao`}>Previsão de despesas</Link>}
         <Link className="botao-secundario min-h-11 inline-flex items-center no-underline" to={`/admin/relatorios?mes=${somarMeses(mes, -1).slice(0, 7)}`}>Mês passado</Link>
       </nav>
-      <Chegou novidades={novidades} aoFechar={() => setNovidades([])} />
       {permissao === 'default' && (
         <p className="text-sm">
           <button type="button" className="underline min-h-11" onClick={() => void Notification.requestPermission().then(setPermissao)}>
@@ -379,8 +368,9 @@ export default function Painel() {
             </section>
           )}
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            <Avisos d={d} aoVer={recarregar} />
             {mes === inicioMes(hoje) && <Hoje d={d} />}
-            <Pendencias d={d} aoVer={recarregar} />
+            <Pendencias d={d} />
             {financeiro && <Contas d={d} hoje={hoje} />}
           </div>
           <div className="grid gap-4 md:grid-cols-2">

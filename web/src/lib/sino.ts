@@ -31,3 +31,13 @@ const ESCONDIDOS = new Set(['comissoes_refeitas', 'comissao_sem_liberacao'])
 export function avisoAparece(tipo: string): boolean {
   return !ESCONDIDOS.has(tipo)
 }
+
+/**
+ * Thábata 19/12 (item 9): o que é "suporte" e toca som em qualquer tela do admin: o "Avisar o Carlos" da van,
+ * os pedidos da equipe (reposição/reparos) e os avisos com prioridade (conflito, valor diferente, caixa...).
+ * O que "pode esperar" (contas, multas, licenciamento, "parece erro") não toca.
+ */
+export function avisoTocaSom(tipo: string): boolean {
+  if (!avisoAparece(tipo)) return false
+  return tipo === 'avisar_carlos' || tipo === 'pedido_equipe' || nivelAviso(tipo) === 'agora'
+}

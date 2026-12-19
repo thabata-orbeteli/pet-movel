@@ -38,11 +38,14 @@ describe('Painel do negócio (item 10)', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Parte do painel não carregou: Sem permissão')
     expect(screen.getByRole('link', { name: 'Previsão de despesas' })).toHaveAttribute('href', '/admin/relatorios?mes=2026-12&aba=previsao')
     expect(d.carregarPainel).toHaveBeenCalledWith('2026-12-01')
-    // Thábata 19/12: pendências do Carlos na mesma linha de Hoje e Contas
+    // Thábata 19/12 (item 9): parte própria de Avisos, com o que a van pediu e o sino
+    const avisos = screen.getByRole('region', { name: 'Avisos' })
+    expect(within(avisos).getByText(/Maria: portão fechado/)).toBeInTheDocument()
+    expect(within(avisos).getByText('Com prioridade (1)')).toBeInTheDocument()
+    expect(within(avisos).getByText('Van 1 registrou algo estranho')).toBeInTheDocument()
+    expect(within(avisos).getByRole('link', { name: '08/12: 1 sem finalizar' })).toHaveAttribute('href', '/admin?dia=2026-12-08')
+    // pendências do Carlos na mesma linha de Hoje e Contas
     const pend = screen.getByRole('region', { name: 'Pendências' })
-    expect(within(pend).getByText(/Maria: portão fechado/)).toBeInTheDocument()
-    expect(within(pend).getByText('Avisos: 1 com prioridade')).toBeInTheDocument()
-    expect(within(pend).getByRole('link', { name: '08/12: 1 sem finalizar' })).toHaveAttribute('href', '/admin?dia=2026-12-08')
     expect(within(pend).getByRole('link', { name: '26/12 (Pós Natal): 5 atendimentos para mudar de dia' })).toBeInTheDocument()
   })
 })

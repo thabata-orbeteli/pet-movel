@@ -3,6 +3,7 @@ import { Link, NavLink, Navigate, Outlet, useLocation } from 'react-router'
 import { useSessao } from '../auth/sessao'
 import { moduloLigado, useEmpresa, type Modulo, type NomesEmpresa } from '../lib/empresa'
 import RespostasVan from '../componentes/RespostasVan'
+import AvisoSuporte from '../componentes/AvisoSuporte'
 import { carregarPonto, mostrarAbaPonto } from '../dados/ponto'
 import { useHoje } from '../lib/useHoje'
 import { useNaoLidas, useVigiarNaoLidas } from '../lib/naoLidas'
@@ -47,6 +48,7 @@ export function LayoutAdmin() {
         </span>
       </div>
       <MenuAdmin empresa={empresa} />
+      <AvisoSuporte />
       <Outlet />
       <BarraAdmin empresa={empresa} />
     </div>

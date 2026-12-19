@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -9,6 +9,7 @@ import { hojeISO } from '../lib/prestadores'
 import * as dadosPrecos from '../dados/precos'
 import * as dadosTestes from '../dados/faseTestes'
 import Planejamento from './Planejamento'
+import { adicionarSuporte, limparSuporte } from '../lib/suporte'
 
 vi.mock('../dados/planejamento')
 vi.mock('../dados/valores')
@@ -112,6 +113,22 @@ describe('Planejamento', () => {
     abrir()
     const van2 = await screen.findByRole('region', { name: 'Van 2' })
     expect(within(van2).getByRole('alert')).toHaveTextContent('Cliente não trouxe o pet')
+  })
+
+  it('suporte sem "Visto" pisca no card; "Visto" para de piscar e o alerta continua (Thábata 19/12, item 9)', async () => {
+    limparSuporte()
+    noDia()
+    abrir()
+    const van2 = await screen.findByRole('region', { name: 'Van 2' })
+    const card = within(van2).getByRole('alert').closest('li') as HTMLElement
+    const id = (card.getAttribute('data-id') ?? '')
+    expect(card.className).not.toContain('animate-pulse')
+    expect(within(card).queryByRole('button', { name: 'Visto' })).toBeNull()
+    act(() => { adicionarSuporte([{ chave: 'alerta-x', texto: 'x', tipo: 'avisar_carlos', atendimentoId: id }]) })
+    expect(card.className).toContain('animate-pulse')
+    fireEvent.click(within(card).getByRole('button', { name: 'Visto' }))
+    expect(card.className).not.toContain('animate-pulse')
+    expect(within(card).getByRole('alert')).toHaveTextContent('Cliente não trouxe o pet')
   })
 
   it('sem setas nem Subir/Descer (19/12): a ordem muda só arrastando', async () => {
