@@ -1,4 +1,4 @@
--- 0160000 · Sem "forma de cobrança" no cliente; "Cliente pagou agora" opcional na van (Thábata 19/12, item 10 do PDF)
+-- 20261219170100 · Sem "forma de cobrança" no cliente; "Cliente pagou agora" opcional na van (Thábata 19/12, item 10 do PDF)
 -- Todo cliente é do plano (fatura do mês). Quando um cliente paga na hora (caso pontual), a equipe toca
 -- "Cliente pagou agora" no atendimento finalizado, vê só o total do atendimento e registra o "Recebi".
 -- Antes isso dependia de cliente.forma_cobranca = 'na_hora'; agora vale para qualquer cliente.
