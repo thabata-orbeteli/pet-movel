@@ -69,11 +69,13 @@ export type FaturaParaEnvio = {
   enviada: boolean
   reenviar: boolean
   pagador: { nome: string; whatsapp: string; email?: string | null } | null
+  /** cliente de parceria (ex.: Adriano): o parceiro cobra; fica fora do envio (Thábata 19/12) */
+  parceiro?: string | null
 }
 /** `link`: onde resolver (ficha do cliente ou a fatura) */
 export type Pendencia = { fatura: FaturaParaEnvio; motivo: string; link: string }
 
-export function filaDeEnvio(faturas: FaturaParaEnvio[]): { fila: FaturaParaEnvio[]; pendencias: Pendencia[] } {
+export function filaDeEnvio(faturas: FaturaParaEnvio[]): { fila: FaturaParaEnvio[]; pendencias: Pendencia[]; deParceiro: FaturaParaEnvio[] } {
   const maisRecente = new Map<string, FaturaParaEnvio>()
   for (const f of faturas) {
     const atual = maisRecente.get(f.clienteId)
@@ -81,8 +83,10 @@ export function filaDeEnvio(faturas: FaturaParaEnvio[]): { fila: FaturaParaEnvio
   }
   const fila: FaturaParaEnvio[] = []
   const pendencias: Pendencia[] = []
+  const deParceiro: FaturaParaEnvio[] = []
   for (const f of [...maisRecente.values()].sort((a, b) => a.cliente.localeCompare(b.cliente, 'pt-BR'))) {
     if (f.bloqueada || (f.enviada && !f.reenviar)) continue
+    if (f.parceiro) { deParceiro.push(f); continue }
     // antes do "em aberto": o serviço sem preço pode ser justamente o que falta cobrar (total 0)
     if (f.semPreco > 0) pendencias.push({ fatura: f, motivo: 'serviço sem preço: preencha o valor', link: `/admin/faturas/${f.id}` })
     else if (f.emAberto <= 0) continue
@@ -91,7 +95,7 @@ export function filaDeEnvio(faturas: FaturaParaEnvio[]): { fila: FaturaParaEnvio
     }
     else fila.push(f)
   }
-  return { fila, pendencias }
+  return { fila, pendencias, deParceiro }
 }
 
 /** Primeiro nome para a saudação */

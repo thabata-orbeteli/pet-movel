@@ -28,7 +28,8 @@ type LinhaFatura = {
   id: string; cliente_id: string; mes: string; total: number; saldo_anterior: number; bloqueada: boolean; sem_preco: number
   enviada_em: string | null; reenviar: boolean; token: string
   ajustes: { motivo: string; valor: number; created_at: string }[]
-  cliente: { nome: string; tratamento?: string | null; contato: { nome: string; whatsapp: string; email: string | null; principal_paga: boolean }[] } | null
+  cliente: { nome: string; tratamento?: string | null; contato: { nome: string; whatsapp: string; email: string | null; principal_paga: boolean }[]
+    cliente_parceiro?: { parceiro: { nome: string } | null } | { parceiro: { nome: string } | null }[] | null } | null
 }
 type LinhaAtend = { data: string; cliente_id: string; ordem: number; itens: { feito: boolean | null; pet: { nome: string } | null; servico: { nome: string } | null; valor: { valor: number | null } | null }[] }
 
@@ -42,7 +43,7 @@ export async function carregarCobranca(mes: string, clienteId?: string): Promise
   const [fs, at, em] = await Promise.all([
     buscarTudo((de, ate) => {
       let q = b.from('fatura')
-      .select('id, cliente_id, mes, total, saldo_anterior, bloqueada, sem_preco, enviada_em, reenviar, token, ajustes:fatura_ajuste!fatura_ajuste_fatura_id_fkey(motivo, valor, created_at), cliente!fatura_cliente_id_fkey(nome, tratamento, contato!contato_cliente_id_fkey(nome, whatsapp, email, principal_paga))')
+      .select('id, cliente_id, mes, total, saldo_anterior, bloqueada, sem_preco, enviada_em, reenviar, token, ajustes:fatura_ajuste!fatura_ajuste_fatura_id_fkey(motivo, valor, created_at), cliente!fatura_cliente_id_fkey(nome, tratamento, contato!contato_cliente_id_fkey(nome, whatsapp, email, principal_paga), cliente_parceiro!cliente_parceiro_cliente_id_fkey(parceiro!cliente_parceiro_parceiro_id_fkey(nome)))')
       .eq('mes', mes)
       if (clienteId) q = q.eq('cliente_id', clienteId)
       return q.order('id').range(de, ate)
@@ -83,11 +84,13 @@ export async function carregarCobranca(mes: string, clienteId?: string): Promise
 
   const faturas = linhas.map((f): FaturaCobranca => {
     const principal = f.cliente?.contato.find((c) => c.principal_paga) ?? null
+    const cp = f.cliente?.cliente_parceiro
+    const parceiro = (Array.isArray(cp) ? cp[0] : cp)?.parceiro?.nome ?? null
     return {
       id: f.id, clienteId: f.cliente_id, cliente: f.cliente?.nome ?? '', tratamento: f.cliente?.tratamento ?? null, mes: f.mes,
       emAberto: Math.max(Math.round(Number(emAberto[f.id] ?? 0) * 100) / 100, 0),
       bloqueada: f.bloqueada, semPreco: Number(f.sem_preco ?? 0), enviada: !!f.enviada_em, reenviar: f.reenviar,
-      pagador: principal ? { nome: principal.nome, whatsapp: principal.whatsapp, email: principal.email ?? null } : null,
+      pagador: principal ? { nome: principal.nome, whatsapp: principal.whatsapp, email: principal.email ?? null } : null, parceiro,
       total: Number(f.total), saldoAnterior: Number(f.saldo_anterior), token: f.token, dias: dias.get(f.cliente_id) ?? [],
       ajustes: [...(f.ajustes ?? [])].sort((a, b2) => a.created_at.localeCompare(b2.created_at))
         .map((a) => ({ motivo: a.motivo, valor: Number(a.valor) })),

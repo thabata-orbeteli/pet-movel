@@ -36,7 +36,7 @@ export default function EnviarCobrancas() {
   useEffect(() => { void carregar() }, [carregar])
 
   // um cliente só: a fatura já enviada também entra (dá para mandar de novo quando quiser)
-  const { fila, pendencias } = useMemo(() => {
+  const { fila, pendencias, deParceiro } = useMemo(() => {
     const fs = dados?.faturas ?? []
     return filaDeEnvio(clienteId ? fs.map((f) => ({ ...f, enviada: false })) : fs)
   }, [dados, clienteId])
@@ -118,6 +118,16 @@ export default function EnviarCobrancas() {
         </Link>
       )}
 
+      {deParceiro.length > 0 && (
+        <section aria-label="Clientes de parceiros" className="rounded-xl bg-white border border-borda p-3 flex flex-col gap-1">
+          <h2 className="font-bold">Fora da cobrança: o parceiro cobra</h2>
+          <ul>
+            {deParceiro.map((f) => (
+              <li key={f.id}>{f.cliente} · cliente {f.parceiro} (vai no relatório Clientes {f.parceiro}, em <Link className="underline" to={`/admin/relatorios?mes=${mes.slice(0, 7)}`}>Relatórios</Link>)</li>
+            ))}
+          </ul>
+        </section>
+      )}
       {pendencias.length > 0 && (
         <section aria-label="Pendências" className="rounded-xl bg-aviso p-3 flex flex-col gap-1">
           <h2 className="font-bold">Pendências</h2>

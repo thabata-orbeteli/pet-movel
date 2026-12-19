@@ -88,6 +88,16 @@ describe('fila de envio', () => {
       ['zerada', 'serviço sem preço: preencha o valor', '/admin/faturas/zerada'],
     ])
   })
+  it('cliente de parceiro (Adriano) fica fora da fila e das pendências (Thábata 19/12)', () => {
+    const { fila, pendencias, deParceiro } = filaDeEnvio([
+      f({ id: 'a' }),
+      f({ id: 'adr', parceiro: 'Adriano' }),
+      f({ id: 'adr2', parceiro: 'Adriano', pagador: null, semPreco: 1 }),
+    ])
+    expect(fila.map((x) => x.id)).toEqual(['a'])
+    expect(pendencias).toEqual([])
+    expect(deParceiro.map((x) => x.id)).toEqual(['adr', 'adr2'])
+  })
   it('só a fatura mais recente de cada cliente', () => {
     const { fila } = filaDeEnvio([
       f({ id: 'out', clienteId: 'c', mes: '2026-10-01', emAberto: 50 }),
