@@ -8,8 +8,8 @@ import { assinarDiaVan, carregarDiaVan, valorAReceber } from '../dados/van'
 import { filaDaVan, type Acao } from '../lib/fila'
 import { formatarReais } from '../lib/formatos'
 import {
-  MANDAR_DESCER_MS, NOME_TOQUE, andamento, aplicarPendentes, podeMandarDescer, contatosDoCliente, endereco, esperaAtual, horaCurta, janela,
-  linkGps, paradas, petsDoAtendimento, proximoToque, quemE, unidade,
+  BOTAO_TOQUE, MANDAR_DESCER_MS, andamento, aplicarPendentes, podeMandarDescer, contatosDoCliente, endereco, esperaAtual, esperaDestacada, horaCurta, janela,
+  linkGps, paradas, petsDoAtendimento, proximoToque, quemE, TOQUES_COMPLETOS, unidade,
   type AtendimentoVan, type ContatoVan, type EscalaVan, type ListaDia, type PessoaEquipe, type PetVan, type ServicoVan, type Toque,
 } from '../lib/van'
 import { oResponsavel, OResponsavel } from '../lib/empresa'
@@ -103,7 +103,7 @@ function Suporte({ a, descerAEnviar, zonaAEnviar, zonaPedidaEm, acoes }: {
       {!zonaAEnviar && zonaRecente && <p role="status" className="text-sm font-bold">✓ Zona azul: pedido enviado às {horaCurta(new Date(zonaPedidaEm!).toISOString())}</p>}
       {enviado && <p role="status" className="text-sm font-bold">✓ {OResponsavel()} foi avisado: {enviado.toLocaleLowerCase('pt-BR')}</p>}
       <button type="button" aria-expanded={aberto} onClick={() => { setAberto(!aberto); setOutro(null) }}
-        className={`${BOTAO} self-start ${destacar || espera ? 'bg-amarelo border-2 border-escuro' : 'border-2 border-escuro'}`}>
+        className={`${BOTAO} self-start ${destacar || esperaDestacada(a) ? 'bg-amarelo border-2 border-escuro' : 'border-2 border-escuro'}`}>
         Suporte
       </button>
       {aberto && (
@@ -153,12 +153,12 @@ function Toques({ a, acoes }: { a: AtendimentoVan; acoes: Acoes }) {
           className={`${BOTAO} min-h-14 text-lg bg-amarelo text-escuro`}
           onClick={() => (prox === 'finalizado' ? acoes.abrirFinalizar(a) : acoes.tocar(a, prox))}
         >
-          {NOME_TOQUE[prox]}
+          {BOTAO_TOQUE[prox]}
         </button>
       )}
       {(prox === 'no_local' || prox === 'iniciado') && (
         <button type="button" className={`${BOTAO} border border-escuro`} onClick={() => acoes.abrirFinalizar(a)}>
-          Pular para Finalizado
+          {TOQUES_COMPLETOS ? 'Pular para Finalizado' : 'Finalizar'}
         </button>
       )}
     </div>

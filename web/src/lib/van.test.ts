@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { aplicarPendentes, podeMandarDescer, esperaAtual, proximoToque, andamento, contatosDoCliente, endereco, janela, linkGps, linkMaps, linkWaze, paradas, petsDoAtendimento, unidade,
+import { aplicarPendentes, podeMandarDescer, esperaAtual, esperaDestacada, proximoToque, andamento, contatosDoCliente, endereco, janela, linkGps, linkMaps, linkWaze, paradas, petsDoAtendimento, unidade,
   type AtendimentoVan, type ClienteVan } from './van'
 
 const cond = (id: string) => ({ id, nome: `Cond ${id}`, rua: 'Rua A', numero: '10', bairro: 'Centro', cidade: 'Santo André' })
@@ -69,13 +69,16 @@ describe('regras do app da van', () => {
 describe('toques', () => {
   it('próximo toque e esperas', () => {
     const a = at('A', 1, null)
-    expect(proximoToque(a)).toBe('no_local')
-    expect(proximoToque({ ...a, hora_no_local: 'x' })).toBe('iniciado')
+    // Thábata 19/12: só Iniciar e Finalizar ("No local" e "Entregue" escondidos)
+    expect(proximoToque(a)).toBe('iniciado')
+    expect(proximoToque({ ...a, hora_no_local: 'x' })).toBe('iniciado') // dado antigo com No local
     expect(esperaAtual({ ...a, hora_no_local: 'x' })).toBe('Cliente não trouxe o pet')
     expect(proximoToque({ ...a, hora_iniciado: 'x' })).toBe('finalizado')
     expect(esperaAtual({ ...a, hora_iniciado: 'x' })).toBeNull()
-    expect(proximoToque({ ...a, situacao: 'finalizado', hora_finalizado: 'x' })).toBe('entregue')
+    expect(proximoToque({ ...a, situacao: 'finalizado', hora_finalizado: 'x' })).toBeNull()
     expect(esperaAtual({ ...a, situacao: 'finalizado', hora_finalizado: 'x' })).toBe('Cliente não veio buscar')
+    expect(esperaDestacada({ ...a, situacao: 'finalizado', hora_finalizado: 'x' })).toBe(false)
+    expect(esperaDestacada({ ...a, hora_no_local: 'x' })).toBe(true)
     expect(proximoToque({ ...a, hora_entregue: 'x' })).toBeNull()
     expect(proximoToque({ ...a, situacao: 'cancelado' })).toBeNull()
   })
@@ -118,6 +121,7 @@ describe('pode mandar descer (U48)', () => {
   it('só antes do No local, em atendimento não cancelado', () => {
     expect(podeMandarDescer(base)).toBe(true)
     expect(podeMandarDescer({ ...base, hora_no_local: '2026-12-03T12:00:00Z' })).toBe(false)
+    expect(podeMandarDescer({ ...base, hora_iniciado: '2026-12-03T12:00:00Z' })).toBe(false)
     expect(podeMandarDescer({ ...base, situacao: 'cancelado' })).toBe(false)
   })
   it('na fila não muda a situação', () => {

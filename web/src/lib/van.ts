@@ -203,12 +203,23 @@ export const NOME_TOQUE: Record<Toque, string> = {
   no_local: 'No local', iniciado: 'Iniciado', finalizado: 'Finalizado', entregue: 'Entregue',
 }
 
+/** Texto do botão de cada toque na tela da van (Thábata 19/12: só "Iniciar" e "Finalizar"). */
+export const BOTAO_TOQUE: Record<Toque, string> = {
+  no_local: 'Cheguei', iniciado: 'Iniciar', finalizado: 'Finalizar', entregue: 'Entregue',
+}
+
+/**
+ * Thábata 19/12: a equipe só toca "Iniciar" e "Finalizar" (muito botão). "No local" e "Entregue" ficam
+ * escondidos, não apagados: banco, fila e relatórios continuam aceitando. Para voltar, `true` aqui.
+ */
+export const TOQUES_COMPLETOS = false
+
 /** Próximo toque do botão único (nulo = acabou ou cancelado). */
 export function proximoToque(a: AtendimentoVan): Toque | null {
   if (a.situacao === 'cancelado' || a.hora_entregue) return null
-  if (a.hora_finalizado || a.situacao === 'finalizado') return 'entregue'
+  if (a.hora_finalizado || a.situacao === 'finalizado') return TOQUES_COMPLETOS ? 'entregue' : null
   if (a.hora_iniciado) return 'finalizado'
-  if (a.hora_no_local) return 'iniciado'
+  if (a.hora_no_local || !TOQUES_COMPLETOS) return 'iniciado'
   return 'no_local'
 }
 
@@ -220,9 +231,15 @@ export function esperaAtual(a: AtendimentoVan): string | null {
   return null
 }
 
-/** U48: "Pode mandar descer" aparece no card de hoje antes do "No local" (não cancelado, não finalizado). */
+/** Suporte em amarelo: só nas esperas que a equipe marcou de propósito (sem o "Entregue", finalizado não acende). */
+export function esperaDestacada(a: AtendimentoVan): boolean {
+  if (!esperaAtual(a)) return false
+  return TOQUES_COMPLETOS || !a.hora_finalizado
+}
+
+/** U48: "Pode mandar descer" aparece no card de hoje antes do "No local"/"Iniciar" (não cancelado, não finalizado). */
 export function podeMandarDescer(a: AtendimentoVan): boolean {
-  return a.situacao !== 'cancelado' && a.situacao !== 'finalizado' && !a.hora_no_local && !a.hora_finalizado && !a.hora_entregue
+  return a.situacao !== 'cancelado' && a.situacao !== 'finalizado' && !a.hora_no_local && !a.hora_iniciado && !a.hora_finalizado && !a.hora_entregue
 }
 
 /** O mesmo atendimento não gera outro aviso por 15 minutos (o banco também segura). */
