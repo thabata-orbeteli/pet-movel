@@ -36,14 +36,23 @@ type LinhaAtend = { data: string; cliente_id: string; ordem: number; itens: { fe
  * Faturas do mês para cobrar. Em aberto pela dívida acumulada, calculado no banco (`em_aberto_faturas`, R49),
  * o mesmo valor da página da fatura. Faturas e atendimentos em páginas de 1000 (R50): o Supabase corta calado.
  */
-export async function carregarCobranca(mes: string): Promise<DadosCobranca> {
+/** `clienteId` (opcional): só as faturas e atendimentos desse cliente ("Cobrar agora" da ficha, Thábata 19/12). */
+export async function carregarCobranca(mes: string, clienteId?: string): Promise<DadosCobranca> {
   const b = banco()
   const [fs, at, em] = await Promise.all([
-    buscarTudo((de, ate) => b.from('fatura')
+    buscarTudo((de, ate) => {
+      let q = b.from('fatura')
       .select('id, cliente_id, mes, total, saldo_anterior, bloqueada, sem_preco, enviada_em, reenviar, token, ajustes:fatura_ajuste!fatura_ajuste_fatura_id_fkey(motivo, valor, created_at), cliente!fatura_cliente_id_fkey(nome, tratamento, contato!contato_cliente_id_fkey(nome, whatsapp, email, principal_paga))')
-      .eq('mes', mes).order('id').range(de, ate)),
-    buscarTudo((de, ate) => b.from('atendimento').select('data, cliente_id, ordem, itens:atendimento_item!atendimento_item_atendimento_id_fkey(feito, pet!atendimento_item_pet_id_fkey(nome), servico!atendimento_item_servico_id_fkey(nome), valor:atendimento_item_valor!atendimento_item_valor_atendimento_item_id_fkey(valor))')
-      .eq('situacao', 'finalizado').gte('data', mes).lt('data', somarMeses(mes, 1)).order('data').order('ordem').order('id').range(de, ate)),
+      .eq('mes', mes)
+      if (clienteId) q = q.eq('cliente_id', clienteId)
+      return q.order('id').range(de, ate)
+    }),
+    buscarTudo((de, ate) => {
+      let q = b.from('atendimento').select('data, cliente_id, ordem, itens:atendimento_item!atendimento_item_atendimento_id_fkey(feito, pet!atendimento_item_pet_id_fkey(nome), servico!atendimento_item_servico_id_fkey(nome), valor:atendimento_item_valor!atendimento_item_valor_atendimento_item_id_fkey(valor))')
+      .eq('situacao', 'finalizado').gte('data', mes).lt('data', somarMeses(mes, 1))
+      if (clienteId) q = q.eq('cliente_id', clienteId)
+      return q.order('data').order('ordem').order('id').range(de, ate)
+    }),
     b.from('empresa').select('chave_pix').limit(1).maybeSingle(),
   ])
   const linhas = ok(fs) as unknown as LinhaFatura[]

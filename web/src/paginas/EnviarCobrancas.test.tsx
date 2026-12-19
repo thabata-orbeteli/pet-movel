@@ -35,7 +35,7 @@ describe('Enviar cobranças', () => {
     d.carregarCobranca.mockResolvedValue(base())
     abrir()
     expect(await screen.findByText('1 de 2 · novembro')).toBeInTheDocument()
-    expect(d.carregarCobranca).toHaveBeenCalledWith('2026-11-01')
+    expect(d.carregarCobranca).toHaveBeenCalledWith('2026-11-01', undefined)
     expect(screen.getByText('Paula · reenviar (mudou depois de enviada)')).toBeInTheDocument()
     const texto = screen.getByRole('textbox') as HTMLTextAreaElement
     await waitFor(() => expect(texto.value).not.toBe(''))
@@ -106,5 +106,29 @@ describe('Enviar cobranças', () => {
     await waitFor(() => expect(d.marcarEnviada).toHaveBeenCalledWith('f5', 340, 20))
     expect(await screen.findByText('2 de 2 · novembro')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Enviar por e-mail/ })).toBeNull()
+  })
+
+  it('com ?cliente= (Cobrar agora da ficha) mostra só a cobrança desse cliente, mesmo já enviada, com link para todos', async () => {
+    const b = base()
+    b.faturas = [fat({ id: 'f4', cliente: 'Fábio', enviada: true })]
+    d.carregarCobranca.mockResolvedValue(b)
+    d.marcarEnviada.mockResolvedValue()
+    render(<MemoryRouter initialEntries={['/admin/cobrancas?mes=2026-12&cliente=f4']}><EnviarCobrancas /></MemoryRouter>)
+    expect(await screen.findByText('Fábio · já enviada antes')).toBeInTheDocument()
+    expect(d.carregarCobranca).toHaveBeenCalledWith('2026-12-01', 'f4')
+    expect(screen.getByRole('heading', { name: 'Enviar cobrança' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: '← Voltar para Fábio' })).toHaveAttribute('href', '/admin/clientes/f4')
+    expect(screen.getByRole('link', { name: /Ver as cobranças de todos os clientes/ })).toHaveAttribute('href', '/admin/cobrancas?mes=2026-12')
+    expect(screen.queryByRole('button', { name: 'Pular esta' })).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Enviei' }))
+    expect(d.marcarEnviada).toHaveBeenCalledWith('f4', 300, 0)
+    expect(await screen.findByRole('status')).toHaveTextContent('Pronto: cobrança enviada.')
+  })
+
+  it('com ?cliente= sem nada em aberto avisa e deixa ir para a lista de todos', async () => {
+    d.carregarCobranca.mockResolvedValue({ chavePix: 'x', faturas: [fat({ id: 'f2', cliente: 'Renata', emAberto: 0 })] })
+    render(<MemoryRouter initialEntries={['/admin/cobrancas?mes=2026-12&cliente=f2']}><EnviarCobrancas /></MemoryRouter>)
+    expect(await screen.findByRole('status')).toHaveTextContent('Nenhuma cobrança de dezembro para enviar a este cliente.')
+    expect(screen.getByRole('link', { name: /Ver as cobranças de todos os clientes/ })).toBeInTheDocument()
   })
 })

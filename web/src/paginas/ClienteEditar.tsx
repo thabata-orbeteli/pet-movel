@@ -174,13 +174,14 @@ function EmAbertoNoTopo({ clienteId }: { clienteId: string }) {
   const [ocupado, setOcupado] = useState(false)
   // Thábata 16/12: cobrança antecipada (viagem, pet faleceu, quer adiantar) = só o que já foi feito no mês
   async function cobrarAgora() {
-    if (!window.confirm('Cobrar agora o que já foi feito neste mês? A cobrança vai para a fila de envio.')) return
+    if (!window.confirm('Cobrar agora o que já foi feito neste mês? Abre a cobrança deste cliente para enviar.')) return
     setOcupado(true)
     setErro(null)
     try {
       await anteciparFatura(clienteId)
       const hoje = new Date()
-      navegar(`/admin/cobrancas?mes=${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}`)
+      // Thábata 19/12: abre direto a cobrança deste cliente (a lista de todos fica a um link)
+      navegar(`/admin/cobrancas?mes=${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}&cliente=${clienteId}`)
     } catch (x) {
       setErro((x as Error).message)
       setOcupado(false)
