@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import ListaBusca, { type Opcao } from './ListaBusca'
 import Secao from './SecaoRelatorio'
 import { useCarregar } from './Carregavel'
@@ -21,7 +21,9 @@ const ultimoDia = (mes: string) => {
  */
 export default function RelatorioCliente({ mes }: { mes: string }) {
   const { dados: clientes, erro: erroClientes } = useCarregar(listarClientes)
-  const [clienteId, setClienteId] = useState<string | null>(null)
+  // a ficha do cliente abre direto: /admin/relatorios?aba=cliente&cliente=<id>
+  const [params] = useSearchParams()
+  const [clienteId, setClienteId] = useState<string | null>(() => params.get('cliente'))
   const [desde, setDesde] = useState(() => somarMeses(mes, -11).slice(0, 7))
   const ate = mes.slice(0, 7)
   const [meses, setMeses] = useState<MesCliente[] | null>(null)

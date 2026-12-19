@@ -34,4 +34,12 @@ describe('Atendimentos por cliente (Thábata 19/12)', () => {
     expect(within(dez).getByText('R$ 90,00')).toBeInTheDocument()
     expect(screen.getByRole('table', { name: 'Atendimentos de novembro de 2026' })).toBeInTheDocument()
   })
+  it('vindo da ficha (?cliente=), já abre o cliente', async () => {
+    vi.mocked(clientes.listarClientes).mockResolvedValue([])
+    const lista = vi.mocked(valores.listarAtendimentosClientePeriodo).mockResolvedValue([])
+    vi.mocked(valores.carregarValores).mockResolvedValue(new Map())
+    render(<MemoryRouter initialEntries={['/admin/relatorios?aba=cliente&cliente=c9']}><RelatorioCliente mes="2026-12-01" /></MemoryRouter>)
+    expect(await screen.findByText('Nenhum atendimento neste período.')).toBeInTheDocument()
+    expect(lista).toHaveBeenCalledWith('c9', '2026-01-01', '2026-12-31')
+  })
 })

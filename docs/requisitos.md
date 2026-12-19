@@ -115,7 +115,7 @@ Substituir a planilha de agenda, o papel do caixa, o Pet Control e as planilhas 
 ## Agenda do dia e escala
 
 - **Agenda do dia** (tela chamada "Planejamento" até 14/12, renomeada pela Thábata; não confundir com a **agenda fixa** do cliente, que fica na ficha): as 3 vans lado a lado. O Carlos arrasta clientes para mudar a ordem ou trocar de van, e as mudanças aparecem na hora no app da van.
-- **"Último atendimento: dd/mm"** (Thábata 19/12/2026): cada card da Agenda mostra a data do último atendimento finalizado do cliente antes do dia. Só no admin (rpc `ultimos_atendimentos`); a van e o cliente não veem.
+- **Último atendimento NÃO fica no card da Agenda** (Thábata 19/12/2026, voltou atrás no mesmo dia): a informação fica no relatório Relatórios › Por cliente, que a ficha do cliente abre pelo link "Ver todos, mês a mês" em Atendimentos. A rpc `ultimos_atendimentos` ficou no banco sem uso.
 - **Visão da semana** (Thábata 13/12, U58): na Agenda, um botão "Semana" abre uma grade de segunda a sábado da semana do dia escolhido, com uma linha por van ativa e, em cada dia, o número de clientes e de pets (atendimentos não cancelados) e o total do dia. Feriado e dia da empresa sem expediente aparecem marcados. Setas para semana anterior e seguinte. Tocar num dia abre o Planejamento daquele dia. Só leitura: mover e editar continuam no dia.
 - **Escala do dia por van:** motorista + **um profissional** (a banhista ou o tosador; na tela, o lugar se chama "Profissional", Thábata 04/12). É a base das diárias e das comissões automáticas.
 - **Confirmação da escala:** ao abrir o dia, a van confirma quem está nela com um toque. Se for diferente, o Carlos é avisado e ajusta.

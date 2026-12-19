@@ -1,3 +1,4 @@
+import { Link } from 'react-router'
 import { useCallback, useEffect, useState } from 'react'
 import { carregarValores, listarAtendimentosCliente, type AtendimentoCliente } from '../dados/valores'
 import { formatarReais } from '../lib/formatos'
@@ -53,6 +54,10 @@ export default function AtendimentosCliente({ clienteId }: { clienteId: string }
     <section className="bg-white rounded-2xl border border-borda p-4 flex flex-col gap-3 mt-4" aria-labelledby="titulo-atendimentos">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="titulo-atendimentos" className="text-xl font-bold">Atendimentos</h2>
+        {/* Thábata 19/12: todos os meses de uma vez, no relatório por cliente */}
+        <Link to={`/admin/relatorios?aba=cliente&cliente=${clienteId}`} className="underline min-h-11 flex items-center font-semibold">
+          Ver todos, mês a mês
+        </Link>
         <div className="flex items-center gap-1">
           <Botao variante="secundario" className="min-w-11 px-0" aria-label="Mês anterior" onClick={() => ir(-1)}>‹</Botao>
           <span className="font-semibold min-w-32 text-center">{MESES[m - 1]} de {ano}</span>

@@ -81,10 +81,8 @@ const COR_ANDAMENTO: Record<string, string> = {
 
 // ---------------------------------------------------------------- card
 
-function Card({ a, posicao, mesmaParada, alerta, vans, acoes, valores, achado = null, ultimo }: {
+function Card({ a, posicao, mesmaParada, alerta, vans, acoes, valores, achado = null }: {
   a: AtendimentoDia
-  /** data do último atendimento finalizado do cliente antes deste dia (Thábata 19/12) */
-  ultimo?: string
   /** busca rápida (Thábata 17/12): true = achado (destaca), false = não é este (apaga), null = sem busca */
   achado?: boolean | null
   /** previsto ou gravado de cada serviço (só o Carlos lê) */
@@ -227,7 +225,6 @@ function Card({ a, posicao, mesmaParada, alerta, vans, acoes, valores, achado = 
           {a.local && <span className={`${ETIQUETA} bg-aviso text-escuro`}>📍 {a.local}</span>}
           {janela && <span className={`${ETIQUETA} bg-white border border-borda`}>{janela}</span>}
           {a.cliente.restricao_horario && <span className={`${ETIQUETA} bg-erro-fundo text-erro`}>{a.cliente.restricao_horario}</span>}
-          {ultimo && <span className={`${ETIQUETA} bg-white border border-borda`}>Último atendimento: {ultimo.slice(8, 10)}/{ultimo.slice(5, 7)}</span>}
           <span className={`${ETIQUETA} ${COR_FREQUENCIA[frequencia]}`}>{frequencia}</span>
           {and.etapa !== 'agendado' && (
             <span className={`${ETIQUETA} ${COR_ANDAMENTO[and.etapa]}`}>
@@ -621,7 +618,6 @@ function Coluna({ dia, van, lista, acoes, onTrocarEscala, agora, valores, busca 
               acoes={acoes}
               valores={valores.get(a.id)}
               achado={busca.trim() ? buscaConfere(busca, camposBusca(a)) : null}
-              ultimo={dia.ultimos?.[a.cliente.id]}
             />
           ))}
           {ativos.length === 0 && <li className="text-suave p-2">Nenhum atendimento. Arraste um card para cá.</li>}
