@@ -53,7 +53,7 @@ type Acoes = {
    */
   finalizar: (a: AtendimentoDia, itensFeitos: string[],
               valores: { item: string; valor: number; guardar: boolean; pet: string; servico: string }[],
-              aMais: ServicoAMais[]) => void
+              aMais: ServicoAMais[]) => Promise<void>
   naoAtendido: (a: AtendimentoDia, motivo: string) => void
   conferido: (a: AtendimentoDia) => void
   /** valores mudaram (ajuste ou correção): recarrega */
@@ -105,6 +105,8 @@ function Card({ a, posicao, mesmaParada, alerta, vans, acoes, valores, achado = 
   })
   const [opcoes, setOpcoes] = useState(false)
   const [finalizando, setFinalizando] = useState(false)
+  // Tata 19/12 ("demora muito"): enquanto grava, o card mostra "Finalizando…" em vez de parecer que nada aconteceu
+  const [gravando, setGravando] = useState(false)
   const [feitos, setFeitos] = useState<Set<string>>(() => new Set())
   // U70 (Thábata 15/12): o Carlos já acerta o valor de cada serviço ao finalizar (vem o previsto)
   const [precos, setPrecos] = useState<Record<string, number | null>>({})
@@ -415,13 +417,18 @@ function Card({ a, posicao, mesmaParada, alerta, vans, acoes, valores, achado = 
                       const mudados = a.itens
                         .filter((i) => feitos.has(i.id) && mudou(i.id))
                         .map((i) => ({ item: i.id, valor: precos[i.id] as number, guardar: true, pet: i.pet.id, servico: i.servico.id }))
-                      acoes.finalizar(a, [...feitos], mudados, aMais); setFinalizando(false); setOpcoes(false); setAMais([])
+                      setGravando(true); setFinalizando(false)
+                      void acoes.finalizar(a, [...feitos], mudados, aMais).finally(() => { setGravando(false); setOpcoes(false); setAMais([]) })
                     }}>
                       Confirmar
                     </Botao>
                     <Botao variante="secundario" onClick={() => setFinalizando(false)}>Voltar</Botao>
                   </div>
                 </fieldset>
+              ) : gravando ? (
+                <Botao variante="secundario" className="bg-verde border-verde text-white opacity-70" disabled>
+                  Finalizando…
+                </Botao>
               ) : (
                 // Thábata 17/12: Finalizar num tom mais escuro, para achar rápido
                 <Botao variante="secundario" className="bg-verde border-verde text-white" onClick={() => {
@@ -803,19 +810,24 @@ export default function Planejamento() {
       setAviso(null)
       setEditando(a)
     },
-    finalizar: (a, itens, novos, aMais) => void agir(async () => {
+    finalizar: (a, itens, novos, aMais) => agir(async () => {
       await finalizarPeloCarlos(a.id, itens, aMais.map((x) => ({ pet_id: x.pet.id, servico_id: x.servico.id })))
-      for (const n of novos) {
-        await ajustarValor(n.item, n.valor, 'Valor do dia, mudado ao finalizar')
-        if (n.guardar) await guardarPrecoPet(n.pet, n.servico, n.valor, a.data)
-      }
-      // a mais com valor diferente da tabela: ajusta o do dia e vira o preço do pet (mesma regra do U71)
-      for (const x of aMais) {
-        if (x.valor == null || Number.isNaN(x.valor) || x.valor === x.tabela) continue
-        const item = await itemDoAtendimento(a.id, x.pet.id, x.servico.id)
-        if (item) await ajustarValor(item, x.valor, 'Valor do dia, mudado ao finalizar')
-        await guardarPrecoPet(x.pet.id, x.servico.id, x.valor, a.data)
-      }
+      // Tata 19/12 ("demora muito"): o card já aparece finalizado, sem esperar os valores nem a recarga do dia
+      setDia((d) => (d ? { ...d, atendimentos: d.atendimentos.map((x) => (x.id === a.id ? { ...x, situacao: 'finalizado' } : x)) } : d))
+      // valores mudados: cada item é independente, então vão juntos (antes era um de cada vez)
+      await Promise.all([
+        ...novos.map(async (n) => {
+          await ajustarValor(n.item, n.valor, 'Valor do dia, mudado ao finalizar')
+          if (n.guardar) await guardarPrecoPet(n.pet, n.servico, n.valor, a.data)
+        }),
+        // a mais com valor diferente da tabela: ajusta o do dia e vira o preço do pet (mesma regra do U71)
+        ...aMais.filter((x) => x.valor != null && !Number.isNaN(x.valor) && x.valor !== x.tabela).map(async (x) => {
+          const valor = x.valor as number
+          const item = await itemDoAtendimento(a.id, x.pet.id, x.servico.id)
+          if (item) await ajustarValor(item, valor, 'Valor do dia, mudado ao finalizar')
+          await guardarPrecoPet(x.pet.id, x.servico.id, valor, a.data)
+        }),
+      ])
     }),
     naoAtendido: (a, motivo) => void agir(() => marcarNaoAtendido(a.id, motivo)),
     conferido: (a) => void agir(() => conferirAtendimento(a.id)),

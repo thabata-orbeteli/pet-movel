@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { useSessao } from '../auth/sessao'
 import { useHoje } from '../lib/useHoje'
@@ -262,6 +262,9 @@ function Finalizar({ a, pets, servicos, aoConfirmar, aoFechar }: {
   // U49: anotação por pet; aberta = está no objeto. Com o Problema marcado, abre vazia com o recado como sugestão
   // ("Usar o recado"): o recado não vira anotação fixa sem a equipe pedir (D-178)
   const [notas, setNotas] = useState<Record<string, string>>({})
+  // Tata 19/12 ("Finalizar não funciona"): a janela abre junto do card e a tela vai até ela
+  const caixa = useRef<HTMLElement | null>(null)
+  useEffect(() => { caixa.current?.scrollIntoView?.({ block: 'start', behavior: 'smooth' }) }, [])
   const alternar = (s: Set<string>, id: string) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n }
 
   const petsCliente = pets.filter((p) => p.cliente_id === a.cliente.id)
@@ -288,7 +291,7 @@ function Finalizar({ a, pets, servicos, aoConfirmar, aoFechar }: {
   }
 
   return (
-    <section role="dialog" aria-label={`Finalizar ${a.cliente.nome}`} className="rounded-xl border-2 border-amarelo bg-white p-4 flex flex-col gap-3">
+    <section ref={caixa} role="dialog" aria-label={`Finalizar ${a.cliente.nome}`} className="rounded-xl border-2 border-amarelo bg-white p-4 flex flex-col gap-3">
       <h2 className="font-titulo font-bold text-xl">Finalizar: o que foi feito?</h2>
       <ul className="flex flex-col gap-1">
         {a.itens.map((i) => (
@@ -616,28 +619,29 @@ export default function VanDia() {
       )}
       {lista && at.length === 0 && <p>Nenhum atendimento hoje.</p>}
 
-      {aFinalizar && (
-        <Finalizar
-          a={aFinalizar}
-          pets={lista?.pets ?? []}
-          servicos={lista?.servicos ?? []}
-          aoFechar={() => setFinalizando(null)}
-          aoConfirmar={(f) => {
-            setFinalizando(null)
-            void enfileirar('finalizar_atendimento', (id, hora) => ({
-              p_id: id, p_atendimento: aFinalizar.id, p_hora_celular: hora,
-              p_itens_feitos: f.itensFeitos, p_a_mais: f.aMais, p_pets_g: f.petsG, p_recado: f.recado,
-              p_recado_problema: f.problema,
-            }))
-            // U49: a anotação vai depois do Finalizado, na mesma fila
-            for (const n of f.notas) acoes.anotar(aFinalizar, n.pet_id, n.texto)
-          }}
-        />
-      )}
-
       {at.map((a) => (
-        <Cartao key={a.id} a={a} parada={nParada.get(a.id)} contatos={lista?.contatos ?? []} aEnviar={aEnviar.has(a.id)} naoAceito={naoAceitos.has(a.id)}
-          zonaAEnviar={zonaAEnviar.has(a.id)} zonaPedidaEm={pedidosZona[a.id]} acoes={acoes} />
+        <Fragment key={a.id}>
+          {aFinalizar?.id === a.id && (
+            <Finalizar
+              a={aFinalizar}
+              pets={lista?.pets ?? []}
+              servicos={lista?.servicos ?? []}
+              aoFechar={() => setFinalizando(null)}
+              aoConfirmar={(f) => {
+                setFinalizando(null)
+                void enfileirar('finalizar_atendimento', (id, hora) => ({
+                  p_id: id, p_atendimento: aFinalizar.id, p_hora_celular: hora,
+                  p_itens_feitos: f.itensFeitos, p_a_mais: f.aMais, p_pets_g: f.petsG, p_recado: f.recado,
+                  p_recado_problema: f.problema,
+                }))
+                // U49: a anotação vai depois do Finalizado, na mesma fila
+                for (const n of f.notas) acoes.anotar(aFinalizar, n.pet_id, n.texto)
+              }}
+            />
+          )}
+          <Cartao a={a} parada={nParada.get(a.id)} contatos={lista?.contatos ?? []} aEnviar={aEnviar.has(a.id)} naoAceito={naoAceitos.has(a.id)}
+            zonaAEnviar={zonaAEnviar.has(a.id)} zonaPedidaEm={pedidosZona[a.id]} acoes={acoes} />
+        </Fragment>
       ))}
     </main>
   )

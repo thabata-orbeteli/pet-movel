@@ -507,6 +507,21 @@ describe('Planejamento ao vivo (T32)', () => {
     expect(mv.ajustarValor).not.toHaveBeenCalled()
   })
 
+  it('Finalizar mostra "Finalizando…" enquanto grava e o card já fica finalizado (Tata 19/12)', async () => {
+    const u = userEvent.setup()
+    let soltar: () => void = () => {}
+    m.finalizarPeloCarlos.mockReturnValue(new Promise<void>((r) => { soltar = r }))
+    abrir()
+    const card = within(await screen.findByRole('listitem', { name: 'Swiss Park L 622 · Priscila' }))
+    await u.click(card.getByRole('button', { name: 'Mais' }))
+    await u.click(card.getByRole('button', { name: 'Finalizar' }))
+    await u.click(card.getByRole('button', { name: 'Confirmar' }))
+    expect(card.getByRole('button', { name: 'Finalizando…' })).toBeDisabled()
+    soltar()
+    await waitFor(() => expect(card.queryByRole('button', { name: 'Finalizando…' })).not.toBeInTheDocument())
+    expect(card.queryByRole('button', { name: 'Finalizar' })).not.toBeInTheDocument()
+  })
+
   it('U72: o nome do cliente abre o cadastro, com volta para o mesmo dia da Agenda', async () => {
     abrir()
     const card = within(await screen.findByRole('listitem', { name: 'Swiss Park L 622 · Priscila' }))
