@@ -122,7 +122,7 @@ Substituir a planilha de agenda, o papel do caixa, o Pet Control e as planilhas 
 - **Cadastro de qualquer tela** (Thábata 16/12): o nome do cliente e o do pet são clicáveis também na fatura, em Pendências, em Preços e nos lembretes; abrem o cadastro (o pet já aberto para editar). O botão diz para onde volta ("Voltar para a fatura", "Voltar para Pendências"…) e, ao salvar, volta sozinho para a tela de origem. O "voltar" do navegador também volta para ela.
 - **Atendimento avulso:** pode ser incluído na Agenda.
 - **Ajustes da tela Agenda (Thábata 17/12, PDF "Melhorias Claude"):**
-  - **Setas ↑ ↓ fora do card** (grandes demais): a ordem muda arrastando; quem preferir botão usa "Mais" › Subir/Descer.
+  - **Sem setas ↑ ↓ nem Subir/Descer** (Thábata 17/12: grandes demais; 19/12: "só vamos mover arrastando agora"): a ordem e a van mudam só arrastando o card.
   - **Arrastar direto para qualquer van** (antes só dava passando pela van do meio): vale a van ou o card que está embaixo do ponteiro; o card arrastado é desenhado por cima de tudo e as colunas ocupam a altura toda (soltar no fim de uma van curta também vale).
   - **Finalizado mais escuro:** o card finalizado/entregue passou do verde quase branco para o verde da etiqueta, com borda verde; o botão "Finalizar" ficou verde-escuro.
   - **Busca rápida** na Agenda: campo "Buscar cliente ou pet" no topo. No dia aberto, destaca os cards achados (cliente, condomínio/apto/bairro ou nome do pet; sem acento) e apaga os outros, e a tela rola até o primeiro. Com 3 letras ou mais, lista os próximos agendamentos (de hoje em diante, até 8, sem cancelados) de clientes com esse nome; tocar abre o dia. Em **Pendências**, o mesmo campo filtra os pedidos abertos e os mensais sem dia fixo ("1 de 3").

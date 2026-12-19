@@ -4,7 +4,7 @@ Entre pelo computador ou celular com o login `admin`. O menu fica no alto.
 
 ## Todo dia
 
-1. **Agenda** (abre sozinho): as 3 vans lado a lado. Arraste o card para mudar a ordem ou a van (direto para qualquer van). "Buscar cliente ou pet" no topo destaca o cliente no dia e mostra os próximos dias dele. "Mais" no card: subir/descer, alterar o valor, editar este dia, cancelar, trocar de van (o finalizado pede motivo), "Não atendido", finalizar por você.
+1. **Agenda** (abre sozinho): as 3 vans lado a lado. Arraste o card para mudar a ordem ou a van (direto para qualquer van). "Buscar cliente ou pet" no topo destaca o cliente no dia e mostra os próximos dias dele. "Mais" no card: alterar o valor, editar este dia, cancelar, trocar de van (o finalizado pede motivo), "Não atendido", finalizar por você.
 2. **Escala** de cada van no alto da coluna: confira todo dia. É dela que saem as diárias e as comissões.
 3. **Sino 🔔**: avisos da equipe (cliente não trouxe o pet, não veio buscar, valor diferente no caixa, recado marcado como **Problema**, toque que chegou depois de você mudar algo). "Marcar como visto" quando resolver.
 4. **Pendências**: pedidos de cliente que ainda não têm dia, e os mensais sem dia fixo do mês. Escolha o dia e a van.

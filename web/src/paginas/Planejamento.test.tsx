@@ -114,15 +114,13 @@ describe('Planejamento', () => {
     expect(within(van2).getByRole('alert')).toHaveTextContent('Cliente não trouxe o pet')
   })
 
-  it('setas saíram do card (17/12); "Mais" › Descer chama mover com a posição seguinte', async () => {
+  it('sem setas nem Subir/Descer (19/12): a ordem muda só arrastando', async () => {
     const u = userEvent.setup()
     abrir()
     const card = await screen.findByRole('listitem', { name: 'Swiss Park L 622 · Priscila' })
-    expect(within(card).queryByRole('button', { name: /Descer/ })).toBeNull()
     await u.click(within(card).getByRole('button', { name: 'Mais' }))
-    expect(within(card).getByRole('button', { name: 'Subir Swiss Park L 622 · Priscila' })).toBeDisabled()
-    await u.click(within(card).getByRole('button', { name: 'Descer Swiss Park L 622 · Priscila' }))
-    await waitFor(() => expect(m.moverAtendimento).toHaveBeenCalledWith('a1', 'v1', 2))
+    expect(within(card).queryByRole('button', { name: /Subir|Descer|↑|↓/ })).toBeNull()
+    expect(within(card).getByRole('button', { name: 'Arrastar Swiss Park L 622 · Priscila' })).toBeInTheDocument()
   })
 
   it('busca rápida (17/12): destaca o card achado, apaga os outros e lista os próximos dias do cliente', async () => {

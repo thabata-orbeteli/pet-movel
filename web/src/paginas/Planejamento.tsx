@@ -80,14 +80,13 @@ const COR_ANDAMENTO: Record<string, string> = {
 
 // ---------------------------------------------------------------- card
 
-function Card({ a, posicao, total, mesmaParada, alerta, vans, acoes, valores, achado = null }: {
+function Card({ a, posicao, mesmaParada, alerta, vans, acoes, valores, achado = null }: {
   a: AtendimentoDia
   /** busca rápida (Thábata 17/12): true = achado (destaca), false = não é este (apaga), null = sem busca */
   achado?: boolean | null
   /** previsto ou gravado de cada serviço (só o Carlos lê) */
   valores: ValorItem[] | undefined
   posicao: number
-  total: number
   mesmaParada: boolean
   /** motivo do alerta (nulo = sem alerta) */
   alerta: string | null
@@ -248,7 +247,7 @@ function Card({ a, posicao, total, mesmaParada, alerta, vans, acoes, valores, ac
         {a.conflito_conferir && (
           <Botao variante="secundario" className="self-start text-sm" onClick={() => acoes.conferido(a)}>Conferido</Botao>
         )}
-        {/* Thábata 17/12: as setas ↑ ↓ saíram do card (grandes demais); mudar a ordem é arrastando, ou "Mais" › Subir/Descer */}
+        {/* Thábata 17 e 19/12: sem setas nem Subir/Descer; a ordem e a van mudam só arrastando (no teclado: espaço + setas) */}
         <div className="flex flex-wrap gap-1">
           <Botao variante="secundario" className="text-sm" aria-expanded={opcoes} onClick={() => setOpcoes(!opcoes)}>
             {opcoes ? 'Fechar' : 'Mais'}
@@ -256,14 +255,6 @@ function Card({ a, posicao, total, mesmaParada, alerta, vans, acoes, valores, ac
         </div>
         {opcoes && (
           <div className="flex flex-col gap-2 border-t border-borda pt-2">
-            {!cancelado && total > 1 && (
-              <div className="flex flex-wrap gap-1">
-                <Botao variante="secundario" className="text-sm" aria-label={`Subir ${nome}`} disabled={posicao === 1}
-                  onClick={() => acoes.mover(a, a.van_id, posicao - 1)}>Subir</Botao>
-                <Botao variante="secundario" className="text-sm" aria-label={`Descer ${nome}`} disabled={posicao === total}
-                  onClick={() => acoes.mover(a, a.van_id, posicao + 1)}>Descer</Botao>
-              </div>
-            )}
             <ValoresAtendimento a={a} valores={valores} onMudou={acoes.valoresMudaram} />
             {!cancelado && a.situacao !== 'finalizado' && (
               <ListaBusca
@@ -612,7 +603,6 @@ function Coluna({ dia, van, lista, acoes, onTrocarEscala, agora, valores, busca 
               key={a.id}
               a={a}
               posicao={i + 1}
-              total={ativos.length}
               mesmaParada={i > 0 && paradas.get(a.id) === paradas.get(ativos[i - 1].id)}
               alerta={motivoAlerta(a, lista, dia.minutosAlerta, agora)}
               vans={dia.vans}
@@ -630,7 +620,7 @@ function Coluna({ dia, van, lista, acoes, onTrocarEscala, agora, valores, busca 
           <summary className="min-h-11 flex items-center cursor-pointer text-suave font-semibold">Cancelados ({cancelados.length})</summary>
           <ol className="list-none m-0 p-0 flex flex-col gap-2">
             {cancelados.map((a) => (
-              <Card key={a.id} a={a} posicao={0} total={0} mesmaParada={false} alerta={null} vans={dia.vans} acoes={acoes} valores={undefined} />
+              <Card key={a.id} a={a} posicao={0} mesmaParada={false} alerta={null} vans={dia.vans} acoes={acoes} valores={undefined} />
             ))}
           </ol>
         </details>
