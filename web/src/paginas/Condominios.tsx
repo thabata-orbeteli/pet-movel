@@ -45,7 +45,7 @@ export default function Condominios() {
               <span>
                 <span className="font-semibold">{c.nome}</span>
                 {c.complexo && <span className="ml-2 text-sm text-suave">Complexo {c.complexo}</span>}
-                <span className="ml-2 text-sm text-suave">{c.tipo === 'casas' ? 'Casas' : 'Prédios'}</span>
+                <span className="ml-2 text-sm text-suave">{c.tipo === 'casas' ? 'Casa' : 'Prédio'}</span>
                 <span className="block text-sm text-suave">
                   {[c.rua && `${c.rua}${c.numero ? `, ${c.numero}` : ''}`, c.bairro, c.cidade].filter(Boolean).join(' · ')}
                 </span>

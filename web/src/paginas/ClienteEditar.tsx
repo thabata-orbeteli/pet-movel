@@ -27,7 +27,7 @@ import { erroDocumento, mascararDocumento, nfVazia, tipoDocumento, type NotaFisc
 import { agruparAreas, bairroNovo } from '../lib/areas'
 import { formatarReais } from '../lib/formatos'
 import { listarEspecies, listarPets, listarRacas, type PetCadastrado } from '../dados/pets'
-import { rotulosUnidade } from '../lib/condominio'
+import { condominiosDaForma, formaDoCondominio, rotulosUnidade } from '../lib/condominio'
 import { ehIdoso } from '../lib/pets'
 import {
   PAPEIS, QUEM_E, ajustarPrincipais, contatoEmBranco, contatoVazio, faltaCompletar, tornarPrincipal, validarCliente,
@@ -333,6 +333,15 @@ export default function ClienteEditar() {
   const contatosValidos = pendencias?.contatos ? contatos.filter((c) => !naoPreenchido(c)) : contatos
   const falta = id ? faltaCompletar(dadosTela, contatosValidos, pendencias) : []
   const condominio = condominios.dados?.find((c) => c.id === cliente.condominio_id)
+  // Thábata 19/12: em condomínio, Casa/Prédio vem do tipo do condomínio (antes voltava para Prédio ao salvar)
+  useEffect(() => {
+    if (emCondominio && forma !== 'comercial' && condominio) setForma(formaDoCondominio(condominio.tipo))
+  }, [condominio?.id, condominio?.tipo]) // eslint-disable-line react-hooks/exhaustive-deps
+  function mudaForma(nova: Forma) {
+    setForma(nova)
+    // trocou Casa/Prédio com um condomínio do outro tipo escolhido: limpa para escolher de novo
+    if (nova !== 'comercial' && condominio && formaDoCondominio(condominio.tipo) !== nova) muda('condominio_id')(null)
+  }
   const [bairroAtual, cidadeAtual] = tipo === 'condominio' ? [condominio?.bairro, condominio?.cidade] : [cliente.bairro, cliente.cidade]
   const avisoBairro = !!enderecos.dados && !!condominios.dados && !!bairrosManuais.dados &&
     bairroNovo(agruparAreas(enderecos.dados, condominios.dados, bairrosManuais.dados), bairroAtual, cidadeAtual, id,
@@ -432,7 +441,7 @@ export default function ClienteEditar() {
 
         <section className="bg-white rounded-2xl border border-borda p-4 flex flex-col gap-3">
           <h2 className="text-xl font-bold">Endereço</h2>
-          <Escolha rotulo="Casa, prédio ou comercial?" valor={forma} onChange={setForma}
+          <Escolha rotulo="Casa, prédio ou comercial?" valor={forma} onChange={mudaForma}
             opcoes={[{ valor: 'casa', rotulo: 'Casa' }, { valor: 'predio', rotulo: 'Prédio' }, { valor: 'comercial', rotulo: 'Comercial' }]} />
           {forma !== 'comercial' && (
             <Escolha rotulo="É em condomínio?" valor={emCondominio ? 'sim' : 'nao'} onChange={(v) => setEmCondominio(v === 'sim')}
@@ -446,7 +455,8 @@ export default function ClienteEditar() {
             <>
               <ListaBusca
                 rotulo="Condomínio"
-                opcoes={(condominios.dados ?? []).map((c) => ({ valor: c.id, rotulo: c.nome, detalhe: c.bairro ?? undefined }))}
+                opcoes={condominiosDaForma(condominios.dados ?? [], forma, cliente.condominio_id)
+                  .map((c) => ({ valor: c.id, rotulo: c.nome, detalhe: c.bairro ?? undefined }))}
                 valor={cliente.condominio_id}
                 onChange={muda('condominio_id')}
                 onCriar={(nome) => setNovoCondominio(nome)}
@@ -456,7 +466,7 @@ export default function ClienteEditar() {
                 <div className="rounded-2xl border-2 border-amarelo p-4">
                   <h3 className="text-lg font-bold mb-2">Novo condomínio</h3>
                   <CondominioForm
-                    inicial={{ nome: novoCondominio }}
+                    inicial={{ nome: novoCondominio, tipo: forma === 'casa' ? 'casas' : 'predios' }}
                     complexos={[...new Set((condominios.dados ?? []).map((c) => c.complexo).filter((x): x is string => !!x))]}
                     onSalvo={(novo) => {
                       setNovoCondominio(null)

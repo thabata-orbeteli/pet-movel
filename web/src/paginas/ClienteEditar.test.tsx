@@ -102,11 +102,46 @@ describe('ClienteEditar', () => {
   it('U54: condomínio de casas mostra Quadra e Casa, com teclado normal', async () => {
     const u = userEvent.setup()
     abrir()
+    await u.click(screen.getByRole('radio', { name: 'Casa' }))
     await u.type(screen.getByRole('combobox', { name: 'Condomínio' }), 'villa')
     await u.click(await screen.findByRole('option', { name: /Villa Casas/ }))
     expect(screen.queryByLabelText('Torre')).not.toBeInTheDocument()
     expect(screen.getByLabelText('Quadra')).toBeInTheDocument()
     expect(screen.getByRole('textbox', { name: 'Casa' })).not.toHaveAttribute('inputmode', 'numeric')
+  })
+
+  it('Casa ou Prédio filtra os condomínios pelo tipo; trocar limpa o condomínio do outro tipo (Thábata 19/12)', async () => {
+    const u = userEvent.setup()
+    abrir()
+    await u.type(screen.getByRole('combobox', { name: 'Condomínio' }), 'a')
+    expect(await screen.findByRole('option', { name: /Swiss Park/ })).toBeInTheDocument()
+    expect(screen.queryByRole('option', { name: /Villa Casas/ })).not.toBeInTheDocument()
+    await u.click(screen.getByRole('option', { name: /Swiss Park/ }))
+    await u.click(screen.getByRole('radio', { name: 'Casa' }))
+    expect(screen.getByRole('combobox', { name: 'Condomínio' })).toHaveValue('')
+    await u.type(screen.getByRole('combobox', { name: 'Condomínio' }), 'a')
+    expect(await screen.findByRole('option', { name: /Villa Casas/ })).toBeInTheDocument()
+    expect(screen.queryByRole('option', { name: /Swiss Park/ })).not.toBeInTheDocument()
+  })
+
+  it('cliente salvo em condomínio de casas abre como Casa, não volta para Prédio (Thábata 19/12)', async () => {
+    m.buscarCliente.mockResolvedValue({
+      cliente: {
+        id: 'x2', nome: 'Renata', condominio_id: 'c2', torre: 'L', apto: '668', cep: null, rua: null, numero: null,
+        bairro: null, cidade: null, restricao_horario: null, recado_equipe: null, forma_cobranca: 'plano',
+        cliente_desde: null, ativo: true,
+      },
+      contatos: [{
+        id: 'k2', chave: 'k2', nome: 'Renata', whatsapp: '+5511955550199', quem_e: 'dono', paga: true, agenda: true,
+        leva_busca: true, principal_paga: true, principal_agenda: true, principal_leva_busca: true,
+      }],
+    })
+    abrir('/admin/clientes/x2')
+    expect(await screen.findByRole('heading', { name: 'Renata' })).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByRole('radio', { name: 'Casa' })).toBeChecked())
+    expect(screen.getByRole('radio', { name: 'Sim' })).toBeChecked()
+    expect(screen.getByRole('combobox', { name: 'Condomínio' })).toHaveValue('Villa Casas')
+    expect(screen.getByLabelText('Quadra')).toHaveValue('L')
   })
 
   it('bairro sem nenhum cliente: só avisa, sem travar (U19)', async () => {
