@@ -21,7 +21,6 @@ import { notaGastoCaixa } from '../dados/caixa'
 import { FORMAS, textoSemNf, type FormaPagamento } from '../lib/contasPagar'
 import { useCarregar } from '../componentes/Carregavel'
 import { criarParceiro, definirReceitaParceria, listarParceiros } from '../dados/parcerias'
-import AvisosDoAssunto from '../componentes/AvisosDoAssunto'
 
 type Pagamento = { vencimento: string; pagoEm: string; forma: FormaPagamento | null; fornecedor: string | null; nf: string }
 const pagamentoVazio: Pagamento = { vencimento: '', pagoEm: '', forma: null, fornecedor: null, nf: '' }
@@ -400,7 +399,7 @@ function DespesasDoMes() {
             onChange={(e) => { if (e.target.value) setParams({ mes: e.target.value }) }} />
         </label>
       </div>
-      <AvisosDoAssunto assunto="contas" />
+      {/* Thábata 19/12: os avisos de contas a pagar ficam só no Painel (Avisos) e na própria aba A pagar */}
 
       {erro && <p role="alert" className="text-red-700 font-semibold">{erro}</p>}
       {!d && !erro && <p>Carregando…</p>}
@@ -545,7 +544,7 @@ function DespesasDoMes() {
 /**
  * Item 14 (Thábata 16/12): Despesas e Contas a pagar numa tela só, em duas abas, sem juntar as listas.
  * "Lançadas" = lançamentos e totais do mês; "A pagar" = contas por vencimento, com o pagar várias de uma vez.
- * A aba fica no endereço (?aba=a-pagar), e /admin/contas-a-pagar leva direto para ela.
+ * A aba fica no endereço (?aba=a-pagar), e /admin/contas-a-pagar leva direto para ela. "A pagar" vem primeiro (Thábata 19/12).
  */
 export default function Despesas() {
   const [params, setParams] = useSearchParams()
@@ -560,7 +559,7 @@ export default function Despesas() {
   return (
     <main className="p-4 flex flex-col gap-4 max-w-6xl">
       <div role="tablist" aria-label="Abas das despesas" className="flex gap-2">
-        {([['Lançadas', false], ['A pagar', true]] as const).map(([rotulo, ehAPagar]) => (
+        {([['A pagar', true], ['Lançadas', false]] as const).map(([rotulo, ehAPagar]) => (
           <button key={rotulo} type="button" role="tab" aria-selected={aPagar === ehAPagar}
             className={`min-h-11 px-4 rounded-xl border-2 font-semibold ${aPagar === ehAPagar ? 'border-escuro bg-amarelo' : 'border-borda bg-white'}`}
             onClick={() => trocar(ehAPagar)}>

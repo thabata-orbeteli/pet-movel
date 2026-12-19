@@ -277,7 +277,7 @@ Substituir a planilha de agenda, o papel do caixa, o Pet Control e as planilhas 
 
 ## Financeiro
 
-- **Telas do Financeiro (Thábata 19/12):** "Cobrança do mês" (antes "Fechamento e cobrança"), "Despesas" com as abas Lançadas e A pagar, e **Contabilidade** (`/admin/contabilidade`) com três abas: Fatura do cartão (subir e conferir), Extrato bancário (subir e conciliar) e **Enviar ao contador** (escolhe o mês, abre no mês passado; resumo "Extrato subido ✓ · Fatura importada ✓ · N pagamentos sem NF" e um botão Baixar para cada arquivo: fatura do cartão do mês, extratos do ano, pagamentos do mês, notas fiscais do mês e recibos de distribuição). `/admin/fatura-cartao` e `/admin/extrato-banco` levam para a aba certa. Botões de baixar nas telas dizem "Baixar para o contador".
+- **Telas do Financeiro (Thábata 19/12):** "Cobrança do mês" (antes "Fechamento e cobrança"), "Despesas" com as abas A pagar e Lançadas (A pagar primeiro; os avisos de contas a pagar ficam no Painel, não no topo de Despesas; Thábata 19/12), e **Contabilidade** (`/admin/contabilidade`) com três abas: Fatura do cartão (subir e conferir), Extrato bancário (subir e conciliar) e **Enviar ao contador** (escolhe o mês, abre no mês passado; resumo "Extrato subido ✓ · Fatura importada ✓ · N pagamentos sem NF" e um botão Baixar para cada arquivo: fatura do cartão do mês, extratos do ano, pagamentos do mês, notas fiscais do mês e recibos de distribuição). `/admin/fatura-cartao` e `/admin/extrato-banco` levam para a aba certa. Botões de baixar nas telas dizem "Baixar para o contador".
 - **Mês financeiro = mês do calendário.**
 - **O que entra em cada mês:**
   - faturamento dos atendimentos finalizados no mês;
