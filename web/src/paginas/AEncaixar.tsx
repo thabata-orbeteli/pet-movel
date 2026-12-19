@@ -464,7 +464,7 @@ export default function AEncaixar() {
       />
 
       <div className="flex flex-col gap-4 lg:grid lg:grid-cols-2 lg:items-start">
-      <section aria-label="Pedidos abertos" className="flex flex-col gap-3">
+      <section aria-label="Pedidos abertos" className="flex flex-col gap-3 lg:order-last">
         <h2 className="text-xl font-bold">Pedidos abertos{pedidos.dados ? ` · ${lista.length}${lista.length !== todos.length ? ` de ${todos.length}` : ''}` : ''}</h2>
         {pedidos.carregando && <p className="text-suave">Carregando…</p>}
         {pedidos.dados && lista.length === 0 && <p className="text-suave">{todos.length ? 'Nenhum pedido com esse nome.' : 'Nenhum pedido esperando.'}</p>}
