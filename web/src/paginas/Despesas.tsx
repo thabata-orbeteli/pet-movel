@@ -124,9 +124,7 @@ function NovoLancamento({ mes, d, aoSalvar, aoVoltar, editando = null }: {
       }
       // a despesa conta no mês do vencimento, ou no do pagamento se for paga antes (o banco aplica a regra;
       // aqui só avisa quando ela não fica no mês da tela). Mês de destino fechado: o banco a deixa neste mês.
-      // Conta fixa fica no mês do vencimento (regra própria).
-      const foiPara = f.tipo === 'despesa' && !editando?.conta_fixa_id
-        ? mesDaDespesa(f.data, pg.vencimento || null, pg.pagoEm || null) : mes
+      const foiPara = f.tipo === 'despesa' ? mesDaDespesa(f.data, pg.vencimento || null, pg.pagoEm || null) : mes
       aoSalvar(foiPara !== mes ? foiPara : null)
     } catch (e) {
       const msg = (e as Error).message

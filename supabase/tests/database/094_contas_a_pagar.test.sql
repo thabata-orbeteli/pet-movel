@@ -161,13 +161,15 @@ select throws_ok($$select atualizar_contas_a_pagar()$$, '42501', 'Sem permissão
 select throws_ok($$select marcar_conta_paga((select id from fornecedor limit 1), current_date, 'pix')$$, '42501', 'Sem permissão',
                  'van não marca conta paga');
 
--- editar a data de uma despesa paga na data leva o "paga em" junto; conta fixa não muda de mês
+-- editar a data de uma despesa paga na data leva o "paga em" junto
 reset role;
 update lancamento_financeiro set data = data - 1 where descricao = 'Avulsa';
 select is((select pago_em = data from lancamento_financeiro where descricao = 'Avulsa'), true, 'editar a data leva o "paga em"');
-select throws_ok($$update lancamento_financeiro set mes = (mes - interval '1 month')::date
-                   where conta_fixa_id = 'cf000000-0000-0000-0000-000000000001'$$, '22023',
-                 'Conta fixa: o mês de referência não muda (apague e lance de novo)', 'conta fixa não muda de mês');
+-- 19/12: a conta fixa pode mudar de mês (paga antes do vencimento), mas o mês de que ela é (conta_fixa_mes) não muda
+update lancamento_financeiro set mes = (mes - interval '1 month')::date, conta_fixa_mes = (mes - interval '1 month')::date
+where conta_fixa_id = 'cf000000-0000-0000-0000-000000000001';
+select is((select bool_and(conta_fixa_mes = date_trunc('month', vencimento)::date) from lancamento_financeiro
+           where conta_fixa_id = 'cf000000-0000-0000-0000-000000000001'), true, 'conta fixa: o mês da conta não muda');
 
 select * from finish();
 rollback;
