@@ -25,7 +25,7 @@ export type Perfil = 'admin' | 'van'
 
 /** Para onde cada perfil vai depois de entrar. */
 export function rotaInicial(perfil: Perfil | null | undefined): string {
-  if (perfil === 'admin') return '/admin'
+  if (perfil === 'admin') return '/admin/painel' // tela inicial do admin: Painel do negócio (Tata 19/12)
   if (perfil === 'van') return '/van'
   return '/entrar'
 }

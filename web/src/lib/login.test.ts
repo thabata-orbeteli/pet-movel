@@ -30,7 +30,7 @@ describe('loginParaEmail', () => {
 
 describe('rotaInicial', () => {
   it('admin vai para /admin, van para /van, sem perfil para /entrar', () => {
-    expect(rotaInicial('admin')).toBe('/admin')
+    expect(rotaInicial('admin')).toBe('/admin/painel')
     expect(rotaInicial('van')).toBe('/van')
     expect(rotaInicial(null)).toBe('/entrar')
   })

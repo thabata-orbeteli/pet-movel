@@ -38,7 +38,7 @@ export function LayoutAdmin() {
   return (
     <div className="admin min-h-dvh bg-fundo text-escuro flex flex-col pb-[calc(3.5rem+env(safe-area-inset-bottom))] lg:pb-0">
       <div className="bg-escuro text-amarelo px-4 sm:px-6 py-2 flex items-center justify-between gap-3">
-        <span className="font-titulo font-bold text-lg uppercase tracking-wider">{empresa.nome}</span>
+        <Link to="/admin/painel" className="font-titulo font-bold text-lg uppercase tracking-wider text-amarelo! no-underline">{empresa.nome}</Link>
         <span className="flex items-center gap-3 text-sm text-white">
           {email && <LinkEmail naoLidas={naoLidas} />}
           <span className="hidden sm:inline">{usuario?.nome}</span>
