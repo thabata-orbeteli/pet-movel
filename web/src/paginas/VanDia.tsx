@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { useSessao } from '../auth/sessao'
 import { useHoje } from '../lib/useHoje'
@@ -235,7 +235,7 @@ function Cartao({ a, parada, contatos, aEnviar, naoAceito, zonaAEnviar, zonaPedi
               </li>
             ))}
           </ul>
-          {c.forma_cobranca === 'na_hora' && a.situacao === 'finalizado' && <AReceber a={a} aEnviar={aEnviar} />}
+          {a.situacao === 'finalizado' && <PagouAgora key={a.id} a={a} aEnviar={aEnviar} />}
           <Toques a={a} acoes={acoes} />
         </>
       )}
@@ -393,23 +393,48 @@ function Finalizar({ a, pets, servicos, aoConfirmar, aoFechar }: {
   )
 }
 
-/** Cliente que paga no dia: só o total, depois que o Finalizado chegou ao banco. */
-function AReceber({ a, aEnviar }: { a: AtendimentoVan; aEnviar: boolean }) {
+/**
+ * "Cliente pagou agora" (Thábata 19/12): todo cliente é do plano; quando um paga na hora (caso pontual), a equipe
+ * toca o botão, vê só o total do atendimento e vai para o "Recebi". No caso normal ninguém precisa tocar em nada.
+ */
+function PagouAgora({ a, aEnviar }: { a: AtendimentoVan; aEnviar: boolean }) {
+  const [aberto, setAberto] = useState(false)
+  if (!aberto) {
+    return (
+      <button type="button" className={`${BOTAO} self-start border border-escuro text-base`} onClick={() => setAberto(true)}>
+        Cliente pagou agora
+      </button>
+    )
+  }
+  return <AReceber a={a} aEnviar={aEnviar} fechar={() => setAberto(false)} />
+}
+
+/** Só o total, depois que o Finalizado chegou ao banco. */
+function AReceber({ a, aEnviar, fechar }: { a: AtendimentoVan; aEnviar: boolean; fechar: () => void }) {
   const [valor, setValor] = useState<number | null | undefined>(undefined)
   const noBanco = !!a.hora_finalizado && !aEnviar
   useEffect(() => {
     if (!noBanco) return
     let vivo = true
-    valorAReceber(a.id).then((v) => { if (vivo) setValor(v) }, () => { if (vivo) setValor(undefined) })
+    // sem sinal: segue como "a confirmar" (o Recebi entra a conferir), para não ficar buscando para sempre
+    valorAReceber(a.id).then((v) => { if (vivo) setValor(v) }, () => { if (vivo) setValor(null) })
     return () => { vivo = false }
   }, [a.id, noBanco])
-  if (!noBanco) return <p className="text-sm font-bold">Paga no dia · o valor aparece quando o Finalizado for enviado.</p>
-  if (valor === undefined) return <p className="text-sm">Buscando o valor a receber…</p>
-  if (valor === null) return <p className="text-sm font-bold">Paga no dia · valor a confirmar com {oResponsavel()}.</p>
+  const cancelar = <button type="button" className={`${BOTAO} border border-escuro`} onClick={fechar}>Não pagou</button>
+  let texto: ReactNode
+  if (!noBanco) texto = <p className="text-sm font-bold">O valor aparece quando o Finalizado for enviado.</p>
+  else if (valor === undefined) texto = <p className="text-sm">Buscando o valor a receber…</p>
+  else if (valor === null) texto = <p className="text-sm font-bold">Valor a confirmar com {oResponsavel()}.</p>
+  else texto = <p className="font-bold">A receber: {formatarReais(valor)}</p>
   return (
-    <div className="rounded-lg bg-aviso p-3 flex items-center justify-between gap-2">
-      <p className="font-bold">A receber: {formatarReais(valor)}</p>
-      <Link className={`${BOTAO} bg-amarelo no-underline`} to={`/van/caixa?recebi=${encodeURIComponent(a.id)}`}>Recebi</Link>
+    <div className="rounded-lg bg-aviso p-3 flex flex-wrap items-center justify-between gap-2">
+      {texto}
+      <div className="flex gap-2">
+        {noBanco && valor !== undefined && (
+          <Link className={`${BOTAO} bg-amarelo no-underline`} to={`/van/caixa?recebi=${encodeURIComponent(a.id)}`}>Recebi</Link>
+        )}
+        {cancelar}
+      </div>
     </div>
   )
 }

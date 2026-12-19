@@ -82,13 +82,14 @@ select is(finalizar_atendimento(pg_temp.ev(1), 'a1000000-0000-0000-0000-00000000
 select is(finalizar_atendimento(pg_temp.ev(1), 'a1000000-0000-0000-0000-000000000001', pg_temp.base() - interval '5 minutes',
             '{}', '[]', '{}', null), 'repetido', 'reenvio do mesmo id é repetido');
 select is(valor_a_receber('a1000000-0000-0000-0000-000000000001'), 120.00,
-          'cliente que paga no dia: van vê só o total (50 + 50 + hidratação a mais 20)');
+          'finalizado: van vê só o total (50 + 50 + hidratação a mais 20)');
 select throws_ok($$select finalizar_atendimento(pg_temp.ev(2), 'a1000000-0000-0000-0000-000000000002', pg_temp.base(), '{}',
                      jsonb_build_array(jsonb_build_object('pet_id', 'be000000-0000-0000-0000-000000000004', 'servico_id', (select banho from _v))))$$,
                  '22023', 'Serviço a mais inválido: pet ou serviço não encontrado', 'serviço a mais em pet de outro cliente falha');
 select is(finalizar_atendimento(pg_temp.ev(3), 'a1000000-0000-0000-0000-000000000002', pg_temp.base(),
             array['17000000-0000-0000-0000-000000000021']::uuid[]), 'aplicado', 'finaliza cliente do plano');
-select is(valor_a_receber('a1000000-0000-0000-0000-000000000002'), null, 'cliente do plano: nada a receber na van');
+select is(valor_a_receber('a1000000-0000-0000-0000-000000000002'), 50.00,
+          'cliente do plano também: total para o "Cliente pagou agora" (19/12, sem forma de cobrança)');
 select is(valor_a_receber('a1000000-0000-0000-0000-000000000003'), null, 'não finalizado: nada a receber');
 -- segundo Finalizado com outro id (outro celular): guardado, nada muda
 select is(finalizar_atendimento(pg_temp.ev(4), 'a1000000-0000-0000-0000-000000000001', pg_temp.base(),

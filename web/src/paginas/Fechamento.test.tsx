@@ -13,7 +13,7 @@ const d = vi.mocked(dados)
 
 const fat = (x: Partial<FaturaBanco> & { id: string; nome: string }): FaturaBanco => ({
   cliente_id: x.id, total: 100, saldo_anterior: 0, situacao: 'pronta', bloqueada: false, sem_preco: 0, enviada_em: null,
-  reenviar: false, cliente: { nome: x.nome, forma_cobranca: 'plano', contato: [{ nome: `Pagador ${x.nome}`, principal_paga: true }] },
+  reenviar: false, cliente: { nome: x.nome, contato: [{ nome: `Pagador ${x.nome}`, principal_paga: true }] },
   pagamento: [], ...x,
 })
 const base = (extra: Partial<dados.DadosFechamento> = {}, resumo: Partial<dados.Resumo> = {}): dados.DadosFechamento => ({

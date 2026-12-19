@@ -38,7 +38,8 @@ export default function VanCaixa() {
   const [foto, setFoto] = useState<Blob | null>(null)
   const refFoto = useRef<HTMLInputElement>(null)
   const [cliente, setCliente] = useState<string | null>(null)
-  const [de, setDe] = useState<'avulso' | 'fatura'>('avulso')
+  // 19/12: todo cliente é do plano → "fatura do mês" por padrão; vindo do "Cliente pagou agora" (?recebi=), "hoje"
+  const [de, setDe] = useState<'avulso' | 'fatura'>(busca.get('recebi') ? 'avulso' : 'fatura')
   const [pessoa, setPessoa] = useState<string | null>(null)
   const atendimentoRecebi = busca.get('recebi')
 
@@ -132,7 +133,7 @@ export default function VanCaixa() {
   }
 
   function limpar() {
-    setForm(null); setValor(null); setCategoria(null); setFoto(null); setCliente(null); setPessoa(null); setDe('avulso')
+    setForm(null); setValor(null); setCategoria(null); setFoto(null); setCliente(null); setPessoa(null); setDe('fatura')
   }
 
   async function salvar() {

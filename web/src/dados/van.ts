@@ -8,7 +8,7 @@ import type { AtendimentoVan, ContatoVan, EscalaVan, ListaDia, PessoaEquipe, Pet
 const CAMPOS = `id, ordem, situacao, janela_inicio, janela_fim, hora_no_local, hora_iniciado, hora_finalizado, hora_entregue, mandar_descer_em, endereco_avulso,
   endereco:endereco_cliente!atendimento_endereco_id_fkey(nome, torre, apto, rua, numero, bairro, cidade, recado_equipe,
           condominio:condominio!endereco_cliente_condominio_id_fkey(id, nome, rua, numero, bairro, cidade, tipo)),
-  cliente!atendimento_cliente_id_fkey(id, nome, torre, apto, rua, numero, bairro, cidade, empresa_nome, restricao_horario, recado_equipe, forma_cobranca, demora_descer,
+  cliente!atendimento_cliente_id_fkey(id, nome, torre, apto, rua, numero, bairro, cidade, empresa_nome, restricao_horario, recado_equipe, demora_descer,
           condominio!cliente_condominio_id_fkey(id, nome, rua, numero, bairro, cidade, tipo)),
   itens:atendimento_item!atendimento_item_atendimento_id_fkey(id, pet_id, feito, g, origem,
           pet!atendimento_item_pet_id_fkey(nome, observacoes, nota_equipe, idoso, nascimento, raca!pet_raca_id_fkey(nome)), servico!atendimento_item_servico_id_fkey(nome))`

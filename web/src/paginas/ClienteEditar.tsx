@@ -425,13 +425,6 @@ export default function ClienteEditar() {
           }} />
           <Texto rotulo="Como chamar (opcional)" valor={cliente.tratamento ?? null} onChange={(v) => muda('tratamento')(v)} />
           <p className="-mt-2 text-sm text-suave">Ex.: Dona Lola, Sr. Rafael. Vai no "Olá, …" da cobrança.</p>
-          <ListaBusca
-            rotulo="Forma de cobrança"
-            opcoes={[{ valor: 'plano', rotulo: 'Mensal (fatura)' }, { valor: 'na_hora', rotulo: 'No dia' }]}
-            valor={cliente.forma_cobranca}
-            onChange={(v) => { if (v) muda('forma_cobranca')(v as typeof cliente.forma_cobranca) }}
-            obrigatorio
-          />
           {id && (
             <label className="flex items-center gap-2 min-h-11">
               <input type="checkbox" className="size-5" checked={cliente.ativo} onChange={(e) => muda('ativo')(e.target.checked)} />

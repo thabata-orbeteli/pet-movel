@@ -14,7 +14,7 @@ export type FaturaBanco = {
   sem_preco: number
   enviada_em: string | null
   reenviar: boolean
-  cliente: { nome: string; forma_cobranca: 'plano' | 'na_hora'; contato: { nome: string; principal_paga: boolean }[] } | null
+  cliente: { nome: string; contato: { nome: string; principal_paga: boolean }[] } | null
   pagamento: { valor: number; estornado_em: string | null }[]
 }
 
@@ -64,7 +64,7 @@ export function saldoDaFatura(f: Pick<FaturaBanco, 'total' | 'saldo_anterior' | 
 export function quemPaga(c: FaturaBanco['cliente']): string {
   if (!c) return ''
   const principal = c.contato.find((x) => x.principal_paga)
-  return principal?.nome ?? (c.forma_cobranca === 'na_hora' ? 'paga no dia' : 'sem pagador')
+  return principal?.nome ?? 'sem pagador'
 }
 
 /** atendimentosPorCliente: quantos atendimentos finalizados cada cliente teve no mês */

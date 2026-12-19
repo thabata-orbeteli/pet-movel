@@ -364,40 +364,44 @@ describe('App da van · finalização (T30)', () => {
       .toMatchObject({ p_pet: 'p1', p_texto: 'Cão mordeu' })
   })
 
-  it('cliente que paga no dia: depois de enviado, só o total a receber e o atalho "Recebi"', async () => {
-    const l = lista()
-    l.atendimentos[2].cliente.forma_cobranca = 'na_hora' // Márcia, já finalizada no banco
-    d.carregarDiaVan.mockResolvedValue(l)
+  it('finalizado: nada de valor até tocar "Cliente pagou agora"; depois só o total e o atalho "Recebi"', async () => {
+    const u = userEvent.setup()
+    d.carregarDiaVan.mockResolvedValue(lista()) // Márcia, já finalizada no banco
     d.valorAReceber.mockResolvedValue(120)
     render(<MemoryRouter><VanDia /></MemoryRouter>)
     const m = within(await screen.findByRole('article', { name: 'Atendimento de Márcia' }))
+    expect(d.valorAReceber).not.toHaveBeenCalled()
+    expect(document.body.textContent).not.toMatch(/R\$/)
+    await u.click(m.getByRole('button', { name: 'Cliente pagou agora' }))
     expect(await m.findByText('A receber: R$ 120,00')).toBeInTheDocument()
     expect(d.valorAReceber).toHaveBeenCalledWith('3')
     expect(m.getByRole('link', { name: 'Recebi' })).toHaveAttribute('href', '/van/caixa?recebi=3')
     // nenhum preço por serviço: só um valor na tela inteira
     expect(document.body.textContent?.match(/R\$/g)).toHaveLength(1)
+    await u.click(m.getByRole('button', { name: 'Não pagou' }))
+    expect(m.queryByText('A receber: R$ 120,00')).not.toBeInTheDocument()
+    expect(m.getByRole('button', { name: 'Cliente pagou agora' })).toBeInTheDocument()
   })
 
-  it('paga no dia com serviço sem preço: pede para confirmar com o Carlos', async () => {
-    const l = lista()
-    l.atendimentos[2].cliente.forma_cobranca = 'na_hora'
-    d.carregarDiaVan.mockResolvedValue(l)
+  it('pagou agora com serviço sem preço: pede para confirmar com o Carlos', async () => {
+    const u = userEvent.setup()
+    d.carregarDiaVan.mockResolvedValue(lista())
     d.valorAReceber.mockResolvedValue(null)
     render(<MemoryRouter><VanDia /></MemoryRouter>)
     const m = within(await screen.findByRole('article', { name: 'Atendimento de Márcia' }))
-    expect(await m.findByText('Paga no dia · valor a confirmar com o Carlos.')).toBeInTheDocument()
+    await u.click(m.getByRole('button', { name: 'Cliente pagou agora' }))
+    expect(await m.findByText('Valor a confirmar com o Carlos.')).toBeInTheDocument()
   })
 
-  it('paga no dia e o Finalizado ainda não foi enviado: avisa que o valor vem depois', async () => {
+  it('pagou agora e o Finalizado ainda não foi enviado: avisa que o valor vem depois', async () => {
     const u = userEvent.setup()
-    const l = lista()
-    l.atendimentos[0].cliente.forma_cobranca = 'na_hora'
-    d.carregarDiaVan.mockResolvedValue(l)
+    d.carregarDiaVan.mockResolvedValue(lista())
     render(<MemoryRouter><VanDia /></MemoryRouter>)
     const b = within(await screen.findByRole('article', { name: 'Atendimento de Bruno' }))
     await u.click(b.getByRole('button', { name: 'Finalizar' }))
     await u.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Confirmar Finalizado' }))
-    expect(await b.findByText('Paga no dia · o valor aparece quando o Finalizado for enviado.')).toBeInTheDocument()
+    await u.click(await b.findByRole('button', { name: 'Cliente pagou agora' }))
+    expect(await b.findByText('O valor aparece quando o Finalizado for enviado.')).toBeInTheDocument()
     expect(d.valorAReceber).not.toHaveBeenCalled()
   })
 })

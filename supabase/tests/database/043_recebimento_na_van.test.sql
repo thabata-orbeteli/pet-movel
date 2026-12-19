@@ -34,10 +34,10 @@ create temporary table _v as select
 grant select on _v to authenticated;
 
 -- A: plano, Van 1 (novembro 100; hoje agendado). B: plano, Van 2 (novembro 70; hoje agendado).
--- C: paga no dia, Van 1 (hoje finalizado 60). D: plano, Van 1 (novembro 80; hoje agendado).
+-- C: plano que pagou na hora ("Cliente pagou agora", 19/12), Van 1 (hoje finalizado 60). D: plano, Van 1 (novembro 80; hoje agendado).
 insert into cliente (id, empresa_id, nome, cep, forma_cobranca)
 select ('c1000000-0000-0000-0000-00000000000' || n)::uuid, emp, nome, '09010000', forma::forma_cobranca
-from _v, (values (1, 'Ana', 'plano'), (2, 'Bia', 'plano'), (3, 'Caio', 'na_hora'), (4, 'Duda', 'plano'),
+from _v, (values (1, 'Ana', 'plano'), (2, 'Bia', 'plano'), (3, 'Caio', 'plano'), (4, 'Duda', 'plano'),
                 (5, 'Edu', 'plano'), (6, 'Fabi', 'plano')) x(n, nome, forma);
 insert into pet (id, empresa_id, cliente_id, nome, especie_id, porte)
 select ('be000000-0000-0000-0000-00000000000' || n)::uuid, emp, ('c1000000-0000-0000-0000-00000000000' || n)::uuid, 'Pet' || n, cao, 'P'
@@ -108,16 +108,16 @@ select is(registrar_recebimento(pg_temp.m(2), pg_temp.c(4), 50, 'fatura', now())
 -- cliente de outra van: a van não vê o em aberto, então só o Carlos lança (R54)
 select is(registrar_recebimento(pg_temp.m(3), pg_temp.c(2), 70, 'fatura', now()),
           '{"resultado": "conferir"}'::jsonb, 'cliente de outra van: a conferir (R61), sem revelar valor');
--- avulso: quem paga no dia
+-- avulso: cliente do plano que pagou agora (sem forma de cobrança desde 19/12)
 select is(registrar_recebimento(pg_temp.m(4), pg_temp.c(3), 60, 'avulso', now()),
           '{"resultado": "aplicado"}'::jsonb, 'avulso com o valor do dia: aplicado');
 
 select is(saldo_em_aberto(pg_temp.c(5)), null, 'cliente atendido há 5 dias: nulo');
 select is(registrar_recebimento(pg_temp.m(7), pg_temp.c(5), 0.01, 'fatura', now() - interval '5 days'),
           '{"resultado": "conferir"}'::jsonb, 'toque com hora antiga não abre o saldo de quem saiu da janela de hoje');
--- cliente do plano pagando como "avulso": vai para a fatura mais recente, sem criar a do mês
+-- pagamento do dia sem atendimento finalizado hoje: vai para a fatura mais recente, sem criar a do mês
 select is(registrar_recebimento(pg_temp.m(6), pg_temp.c(1), 10, 'avulso', now()),
-          '{"resultado": "conferir"}'::jsonb, 'plano como avulso: a conferir (R61) (a van não vê valor de quem não paga no dia)');
+          '{"resultado": "conferir"}'::jsonb, 'pagamento do dia sem atendimento finalizado nesta van hoje: a conferir (R61)');
 
 -- ================================================================ conferência (dono do banco)
 reset role;

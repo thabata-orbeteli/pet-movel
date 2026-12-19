@@ -168,8 +168,7 @@ describe('Caixa da van', () => {
     const f = within(screen.getByRole('region', { name: 'Recebi' }))
     await u.click(f.getByRole('combobox', { name: 'Cliente' }))
     await u.click(f.getByRole('option', { name: 'Priscila' }))
-    expect(f.queryByRole('status', { name: 'Em aberto' })).not.toBeInTheDocument() // "hoje" não mostra
-    await u.click(f.getByLabelText('fatura do mês'))
+    expect(f.getByLabelText('fatura do mês')).toBeChecked() // 19/12: todo cliente é do plano, "fatura do mês" por padrão
     expect(await f.findByText('R$ 80,00')).toBeInTheDocument()
     expect(f.getByRole('status', { name: 'Em aberto' })).toHaveTextContent('Em aberto: R$ 80,00')
     expect(d.saldoEmAberto).toHaveBeenCalledWith('c2')

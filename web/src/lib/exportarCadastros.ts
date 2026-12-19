@@ -114,7 +114,7 @@ export function abasCadastros(d: Exportacao): Aba[] {
       t(c.nome), t(c.tratamento), ativo(c) ? 'Sim' : 'Não', t(c.cond_nome),
       temCond ? (c.cond_tipo === 'casas' ? 'Casa' : 'Prédio') : '', t(c.torre), t(c.apto), t(c.rua), t(c.numero),
       t(c.bairro), t(c.cidade), t(c.cep), t(c.restricao_horario), t(c.recado_equipe),
-      c.forma_cobranca === 'na_hora' ? 'Na hora' : 'Fatura (plano)', agenda,
+      agenda,
       mensal ? `mensal sem dia fixo desde ${dataBr(mensal.inicio)}` : '',
       ps.length, ps.map((p) => `${t(p.nome)} (${t(p.raca_nome) || 'sem raça'}, ${t(p.porte)})`).join(', '),
       cs.length, princ ? t(princ.nome) : '', princ ? whatsapp(princ.whatsapp) : '',
@@ -193,7 +193,7 @@ export function abasCadastros(d: Exportacao): Aba[] {
   return [
     { nome: 'Resumo', colunas: ['Cadastros do app', 'Quantidade'], linhas: resumo },
     { nome: 'Clientes', colunas: ['Cliente', 'Tratamento', 'Ativo', 'Condomínio', 'Casa/Prédio', 'Torre/Quadra', 'Apto/Casa', 'Rua',
-      'Número', 'Bairro', 'Cidade', 'CEP', 'Restrição de horário', 'Recado p/ equipe', 'Cobrança', 'Agenda fixa', 'Mensal',
+      'Número', 'Bairro', 'Cidade', 'CEP', 'Restrição de horário', 'Recado p/ equipe', 'Agenda fixa', 'Mensal',
       'Pets (qtd)', 'Pets', 'Contatos (qtd)', 'Contato principal', 'WhatsApp principal', 'Emite NF', 'Endereços extras',
       'Último atendimento', 'Próximo agendado', 'Atendimentos feitos', 'O que falta', 'Completo?', ...CONFERIR], linhas: linhasClientes },
     { nome: 'Pets', colunas: ['Cliente', 'Condomínio', 'Pet', 'Espécie', 'Raça', 'Porte', 'Sexo', 'Nascimento', 'Idoso', 'Pelagem',

@@ -27,7 +27,7 @@ function consulta(tabela: string) {
     range: async () => ({
       data: tabela === 'fatura' && gerados.has('2026-12-01')
         ? [{ id: 'f1', cliente_id: 'c1', total: 120, saldo_anterior: 0, situacao: 'pronta', bloqueada: false, sem_preco: 0,
-             enviada_em: null, reenviar: false, cliente: { nome: 'Priscila', forma_cobranca: 'plano', contato: [] }, pagamento: [] }]
+             enviada_em: null, reenviar: false, cliente: { nome: 'Priscila', contato: [] }, pagamento: [] }]
         : [],
       error: null,
     }),

@@ -48,7 +48,7 @@ beforeEach(() => {
     ...Array.from({ length: 1100 }, (_, i) => ({
       id: `f${pad(i)}`, cliente_id: `c${pad(i)}`, mes: MES, total: 100, saldo_anterior: 0, situacao: 'aberta',
       bloqueada: false, sem_preco: 0, enviada_em: null, reenviar: false, token: `t${i}`,
-      cliente: { nome: `Cliente ${i}`, forma_cobranca: 'mensal', contato: [{ nome: 'Ana', whatsapp: '5511999990000', principal_paga: true }] },
+      cliente: { nome: `Cliente ${i}`, contato: [{ nome: 'Ana', whatsapp: '5511999990000', principal_paga: true }] },
       pagamento: [],
     })),
     ...Array.from({ length: 50 }, (_, i) => ({ id: `n${pad(i)}`, cliente_id: `c${pad(i)}`, mes: '2026-11-01', total: 80 })),

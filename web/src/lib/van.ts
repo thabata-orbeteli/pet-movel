@@ -23,8 +23,6 @@ export type ClienteVan = {
   recado_equipe: string | null
   /** U48: "Costuma demorar para descer" (ausente em dados guardados antes) */
   demora_descer?: boolean
-  /** 'na_hora' = paga no dia (a van vê só o total a receber) */
-  forma_cobranca?: 'plano' | 'na_hora'
   /** U20: endereço comercial (nome da empresa); ausente em dados guardados antes */
   empresa_nome?: string | null
   condominio: CondominioVan | null

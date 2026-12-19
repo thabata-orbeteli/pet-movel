@@ -3,7 +3,7 @@ import { filtrar, montarLinhas, numerosDoMes, rotuloMes, saldoDaFatura, somarMes
 
 const f = (x: Partial<FaturaBanco> & { id: string }): FaturaBanco => ({
   cliente_id: x.id, total: 100, saldo_anterior: 0, situacao: 'pronta', bloqueada: false, sem_preco: 0, enviada_em: null,
-  reenviar: false, cliente: { nome: `Cliente ${x.id}`, forma_cobranca: 'plano', contato: [] }, pagamento: [], ...x,
+  reenviar: false, cliente: { nome: `Cliente ${x.id}`, contato: [] }, pagamento: [], ...x,
 })
 
 describe('fechamento', () => {
@@ -19,11 +19,11 @@ describe('fechamento', () => {
 
   it('linhas: quem paga, atendimentos, rótulo e bloqueada', () => {
     const l = montarLinhas([
-      f({ id: 'b', situacao: 'paga_parcial', cliente: { nome: 'Bia', forma_cobranca: 'plano', contato: [{ nome: 'Rui', principal_paga: true }] } }),
-      f({ id: 'a', bloqueada: true, cliente: { nome: 'Ana', forma_cobranca: 'na_hora', contato: [] } }),
+      f({ id: 'b', situacao: 'paga_parcial', cliente: { nome: 'Bia', contato: [{ nome: 'Rui', principal_paga: true }] } }),
+      f({ id: 'a', bloqueada: true, cliente: { nome: 'Ana', contato: [] } }),
     ], { a: 2 })
     expect(l.map((x) => [x.cliente, x.quemPaga, x.atendimentos, x.rotulo])).toEqual([
-      ['Ana', 'paga no dia', 2, 'bloqueada'], ['Bia', 'Rui', 0, 'paga parcial'],
+      ['Ana', 'sem pagador', 2, 'bloqueada'], ['Bia', 'Rui', 0, 'paga parcial'],
     ])
   })
 
