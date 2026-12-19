@@ -349,12 +349,6 @@ function SecaoCategorias() {
     const proxima = Math.max(0, ...lista.map((c) => c.ordem)) + 1
     if (await rodar(() => dados.criarCategoriaGasto(novo.trim(), proxima, usoNovo, grupoNovo))) setNovo('')
   }
-  function mover(doGrupo: CategoriaGasto[], i: number, d: -1 | 1) {
-    const ids = lista.map((c) => c.id)
-    const a = ids.indexOf(doGrupo[i].id), b = ids.indexOf(doGrupo[i + d].id)
-    ;[ids[a], ids[b]] = [ids[b], ids[a]]
-    rodar(() => dados.reordenarCategoriasGasto(ids))
-  }
   async function salvarEdicao(e: FormEvent) {
     e.preventDefault()
     if (!editando?.nome.trim()) return
@@ -391,7 +385,7 @@ function SecaoCategorias() {
           <div key={g || 'sem-grupo'}>
             <h3 className="font-titulo font-bold text-lg uppercase mt-2">{g || 'Sem grupo'}</h3>
             <ul className="divide-y divide-borda">
-              {doGrupo.map((c, i) => (
+              {doGrupo.map((c) => (
                 <li key={c.id} className="py-2 flex flex-wrap items-center justify-between gap-2">
                   {editando?.id === c.id ? (
                     <form onSubmit={salvarEdicao} className="flex flex-wrap items-end gap-2 flex-1" aria-label="Renomear categoria">
@@ -417,8 +411,6 @@ function SecaoCategorias() {
                             Todas as vans
                           </label>
                         )}
-                        <Botao variante="secundario" disabled={i === 0} aria-label={`Subir ${c.rotulo}`} onClick={() => mover(doGrupo, i, -1)}>↑</Botao>
-                        <Botao variante="secundario" disabled={i === doGrupo.length - 1} aria-label={`Descer ${c.rotulo}`} onClick={() => mover(doGrupo, i, 1)}>↓</Botao>
                         <Botao variante="secundario" aria-label={`Renomear ${c.rotulo}`}
                           onClick={() => setEditando({ id: c.id, nome: c.nome, grupo: c.grupo })}>Renomear</Botao>
                         <Botao variante="secundario" aria-label={`${c.ativa ? 'Desativar' : 'Reativar'} ${c.rotulo}`}

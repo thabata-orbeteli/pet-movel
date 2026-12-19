@@ -101,12 +101,6 @@ export const dividirTodasCategoriaGasto = async (id: string, dividir_todas: bool
   void ok(await banco().from('categoria_gasto').update({ dividir_todas }).eq('id', id))
 export const ativarCategoriaGasto = async (id: string, ativa: boolean) =>
   void ok(await banco().from('categoria_gasto').update({ ativa }).eq('id', id))
-/** Grava a ordem 1..n na sequência recebida (ids na ordem desejada). */
-export async function reordenarCategoriasGasto(ids: string[]) {
-  for (const [i, id] of ids.entries()) {
-    ok(await banco().from('categoria_gasto').update({ ordem: i + 1 }).eq('id', id))
-  }
-}
 
 // ---------------------------------------------------------------- usuários e Edge Function
 export type UsuarioAcesso = {
