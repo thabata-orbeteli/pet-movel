@@ -19,6 +19,7 @@ import { abasNotasFiscais, abasPagamentos } from '../lib/relatorios'
 import { hojeSP } from '../lib/van'
 import ExtratoBanco from './ExtratoBanco'
 import FaturaCartao from './FaturaCartao'
+import AvisosDoAssunto from '../componentes/AvisosDoAssunto'
 
 export const ABAS_CONTABILIDADE = [
   ['cartao', 'Fatura do cartão'],
@@ -45,6 +46,7 @@ export default function Contabilidade() {
           ))}
         </div>
       </div>
+      {aba === 'cartao' && <div className="px-4 pt-3"><AvisosDoAssunto assunto="cartao" /></div>}
       {aba === 'cartao' ? <FaturaCartao /> : aba === 'extrato' ? <ExtratoBanco /> : <EnviarContador />}
     </div>
   )

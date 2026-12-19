@@ -21,6 +21,7 @@ import { notaGastoCaixa } from '../dados/caixa'
 import { FORMAS, textoSemNf, type FormaPagamento } from '../lib/contasPagar'
 import { useCarregar } from '../componentes/Carregavel'
 import { criarParceiro, definirReceitaParceria, listarParceiros } from '../dados/parcerias'
+import AvisosDoAssunto from '../componentes/AvisosDoAssunto'
 
 type Pagamento = { vencimento: string; pagoEm: string; forma: FormaPagamento | null; fornecedor: string | null; nf: string }
 const pagamentoVazio: Pagamento = { vencimento: '', pagoEm: '', forma: null, fornecedor: null, nf: '' }
@@ -399,6 +400,7 @@ function DespesasDoMes() {
             onChange={(e) => { if (e.target.value) setParams({ mes: e.target.value }) }} />
         </label>
       </div>
+      <AvisosDoAssunto assunto="contas" />
 
       {erro && <p role="alert" className="text-red-700 font-semibold">{erro}</p>}
       {!d && !erro && <p>Carregando…</p>}

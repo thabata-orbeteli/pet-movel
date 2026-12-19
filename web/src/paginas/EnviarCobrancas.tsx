@@ -8,6 +8,7 @@ import { linkDaFatura } from '../lib/fatura'
 import { nomeEmpresa } from '../lib/empresa'
 import { inicioMes, rotuloMes } from '../lib/fechamento'
 import { hojeSP } from '../lib/van'
+import AvisosDoAssunto from '../componentes/AvisosDoAssunto'
 
 const telefone = (w: string) => {
   const n = w.replace(/\D/g, '')
@@ -90,6 +91,7 @@ export default function EnviarCobrancas() {
             }} />
         </label>
       </div>
+      {!clienteId && <AvisosDoAssunto assunto="envio" />}
       {erro && <p role="alert" className="text-erro font-bold">{erro}</p>}
       {!dados && !erro && <p>Carregando…</p>}
 

@@ -6,6 +6,7 @@ import { hojeSP } from '../lib/van'
 import {
   ABAS_PEDIDO, COLUNAS_RELATORIO, diaMes, linhasRelatorio, textoVezes, type AbaPedido, type Pedido,
 } from '../lib/pedidosEquipe'
+import AvisosDoAssunto from '../componentes/AvisosDoAssunto'
 
 /**
  * U47: o Carlos vê os pedidos abertos da equipe (Reposição e Reparos), agrupados por van, e dá "OK, resolvido"
@@ -34,6 +35,7 @@ export default function PedidosEquipe() {
   return (
     <main className="p-4 flex flex-col gap-4 max-w-4xl w-full mx-auto">
       <h1 className="font-titulo font-bold text-2xl uppercase">Pedidos da equipe</h1>
+      <AvisosDoAssunto assunto="pedidos" />
       <div role="tablist" aria-label="Abas de pedidos" className="flex gap-2">
         {ABAS_PEDIDO.map((a) => {
           const n = (dados?.pedidos ?? []).filter((p) => p.aba === a.valor).length

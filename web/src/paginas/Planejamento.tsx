@@ -32,7 +32,7 @@ import {
   type AtendimentoDia, type Papel, type Van,
 } from '../lib/planejamento'
 import { hojeISO, rotuloFuncao } from '../lib/prestadores'
-import { nivelAviso, textoSino } from '../lib/sino'
+import { assuntoAviso, nivelAviso, textoSino } from '../lib/sino'
 import { marcarSuporteVisto, useSuporteAberto } from '../lib/suporte'
 import { oResponsavel } from '../lib/empresa'
 
@@ -450,13 +450,16 @@ function Card({ a, posicao, mesmaParada, alerta, vans, acoes, valores, achado = 
 
 // ---------------------------------------------------------------- sino de avisos
 
-/** Avisos para o Carlos conferir (conflitos com a van, escala diferente, sem preço). Recarrega com o dia. */
+/**
+ * Avisos da agenda (Thábata 19/12): só o que a van pede ao Carlos e os problemas do dia. Contas, caixa, ponto etc.
+ * ficam no Painel e na tela do assunto (lib/sino assuntoAviso). Recarrega com o dia.
+ */
 function Sino({ versao }: { versao: unknown }) {
   const [avisos, setAvisos] = useState<AvisoBanco[]>([])
   const [aberto, setAberto] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
   const carregar = useCallback(() => {
-    listarAvisos().then((l) => { setAvisos(l ?? []); setErro(null) }, (e: Error) => setErro(e.message))
+    listarAvisos().then((l) => { setAvisos((l ?? []).filter((x) => assuntoAviso(x.tipo) === 'agenda')); setErro(null) }, (e: Error) => setErro(e.message))
   }, [])
   useEffect(() => { carregar() }, [carregar, versao])
   // Ao abrir: avisos de licenciamento e multas das vans (U10); nascendo algum, recarrega
@@ -524,8 +527,12 @@ function Sino({ versao }: { versao: unknown }) {
   return (
     <div className="relative">
       <Botao variante="secundario" aria-expanded={aberto} onClick={() => setAberto(!aberto)}
-        className={agora.length ? 'border-erro text-erro' : ''}>
-        {textoSino(agora.length, quandoDer.length)}
+        aria-label={textoSino(agora.length, quandoDer.length)}
+        className={`inline-flex items-center gap-2 ${agora.length ? 'border-erro text-erro' : ''}`}>
+        Avisos da agenda
+        {avisos.length > 0 && (
+          <span aria-hidden="true" className={`rounded-full px-2 text-sm ${agora.length ? 'bg-erro text-white' : 'bg-amarelo text-escuro'}`}>{avisos.length}</span>
+        )}
       </Botao>
       {aberto && (
         <section aria-label="Avisos para conferir" className="absolute right-0 z-20 mt-1 w-80 max-w-[90vw] max-h-[75vh] overflow-y-auto rounded-xl border border-borda bg-white p-3 shadow-lg flex flex-col gap-3">
@@ -533,6 +540,23 @@ function Sino({ versao }: { versao: unknown }) {
           {grupo('Prioridade', agora, 'Nada com prioridade.')}
           {grupo('Pode esperar', quandoDer, 'Nada para ver.')}
         </section>
+      )}
+    </div>
+  )
+}
+
+/** "⋯ Mais" do cabeçalho da Agenda: o que se usa uma vez por dia (Lembretes de amanhã). */
+function MaisAgenda({ data }: { data: string }) {
+  const [aberto, setAberto] = useState(false)
+  return (
+    <div className="relative">
+      <Botao variante="secundario" aria-expanded={aberto} onClick={() => setAberto(!aberto)}>⋯ Mais</Botao>
+      {aberto && (
+        <div className="absolute right-0 z-20 mt-1 w-60 rounded-xl border border-borda bg-white p-2 shadow-lg flex flex-col">
+          <Link to={`/admin/lembretes?depois=${data}`} className="min-h-11 px-3 rounded-lg font-semibold no-underline inline-flex items-center hover:bg-fundo">
+            Lembretes de amanhã
+          </Link>
+        </div>
       )}
     </div>
   )
@@ -699,6 +723,7 @@ export default function Planejamento() {
     return () => { vivo = false; clearTimeout(t) }
   }, [trecho, hoje])
   const main = useRef<HTMLElement | null>(null)
+  const escolherDia = useRef<HTMLInputElement | null>(null)
 
   const irPara = (d: string) => setParams(d === hoje ? {} : { dia: d })
 
@@ -871,32 +896,43 @@ export default function Planejamento() {
 
   return (
     <div className="flex flex-col flex-1 min-w-0">
-      <header className="bg-white border-b border-borda px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      {/* Cabeçalho A (Thábata 19/12): linha 1 = escolher o dia; linha 2 = ações. */}
+      <header className="bg-white border-b border-borda px-4 sm:px-6 py-3 flex flex-col gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <Botao variante="secundario" className="min-w-11 px-0" aria-label="Dia anterior" onClick={() => irPara(somarDias(data, -1))}>‹</Botao>
-          <div>
+          <div className="relative">
             <p className="text-sm text-suave">{data === hoje ? 'Hoje · ' : ''}Semana {semanaCiclo(data)} do ciclo</p>
-            <h1 className="text-2xl font-bold leading-tight">{tituloDia(data)}</h1>
+            <button type="button" className="min-h-11 text-left inline-flex items-center gap-2" aria-label={`${tituloDia(data)}: escolher outro dia`}
+              onClick={() => {
+                const campo = escolherDia.current
+                if (!campo) return
+                try { campo.showPicker() } catch { campo.focus() }
+              }}>
+              <h1 className="text-2xl font-bold leading-tight">{tituloDia(data)}</h1>
+              <span aria-hidden="true">📅</span>
+            </button>
+            <label className="sr-only" htmlFor="escolher-dia">Escolher dia</label>
+            <input id="escolher-dia" ref={escolherDia} type="date" className="absolute left-0 bottom-0 w-px h-px opacity-0" tabIndex={-1}
+              value={data} onChange={(e) => e.target.value && irPara(e.target.value)} />
           </div>
           <Botao variante="secundario" className="min-w-11 px-0" aria-label="Próximo dia" onClick={() => irPara(somarDias(data, 1))}>›</Botao>
-          <label className="sr-only" htmlFor="escolher-dia">Escolher dia</label>
-          <input id="escolher-dia" type="date" className="campo" value={data} onChange={(e) => e.target.value && irPara(e.target.value)} />
           {data !== hoje && <Botao variante="secundario" onClick={() => irPara(hoje)}>Hoje</Botao>}
-          <Link to={`/admin/semana?dia=${data}`} className="min-h-11 px-4 rounded-xl border-2 border-borda bg-white font-semibold no-underline inline-flex items-center">
-            Semana
-          </Link>
-          <input type="search" className="campo w-52" placeholder="Buscar cliente ou pet" aria-label="Buscar cliente ou pet na Agenda"
+          <nav aria-label="Ver por" className="inline-flex rounded-xl border-2 border-borda overflow-hidden">
+            <span aria-current="page" className="min-h-10 px-4 bg-amarelo font-semibold inline-flex items-center">Dia</span>
+            <Link to={`/admin/semana?dia=${data}`} className="min-h-10 px-4 bg-white font-semibold no-underline inline-flex items-center">Semana</Link>
+          </nav>
+          <input type="search" className="campo w-full sm:w-60 sm:ml-auto" placeholder="🔍 Buscar cliente ou pet" aria-label="Buscar cliente ou pet na Agenda"
             value={busca} onChange={(e) => setBusca(e.target.value)} />
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <Botao onClick={() => setAvulso(true)} disabled={!doDia || !!semTrabalho}>+ Atendimento avulso</Botao>
           <Link to="/admin/encaixar" className="min-h-11 px-4 rounded-xl border-2 border-laranja-forte bg-laranja-fundo text-laranja-escuro font-semibold no-underline inline-flex items-center gap-2">
             Pendências <span className="bg-laranja-forte rounded-full px-2 text-sm" aria-label={`${doDia?.pedidosAbertos ?? 0} pendências (pedidos e mensais na vez)`}>{doDia?.pedidosAbertos ?? '…'}</span>
           </Link>
-          <Link to={`/admin/lembretes?depois=${data}`} className="min-h-11 px-4 rounded-xl border-2 border-borda bg-white font-semibold no-underline inline-flex items-center">
-            Lembretes de amanhã
-          </Link>
-          <Botao variante="secundario" onClick={() => setAvulso(true)} disabled={!doDia || !!semTrabalho}>+ Atendimento avulso</Botao>
-          <Sino versao={doDia} />
+          <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
+            <Sino versao={doDia} />
+            <MaisAgenda data={data} />
+          </div>
         </div>
       </header>
 
@@ -933,7 +969,7 @@ export default function Planejamento() {
         </section>
       )}
 
-      {doDia && (
+      {doDia && (semTrabalho || avisos.length > 0) && (
         <div className="px-4 sm:px-6 py-2 flex flex-col gap-1" aria-label="Avisos do dia">
           {semTrabalho && (
             <p role="status" className="rounded-xl px-3 py-2 font-semibold bg-erro-fundo text-erro">
@@ -941,15 +977,11 @@ export default function Planejamento() {
               {marcadosSemTrabalho > 0 && ` ${marcadosSemTrabalho === 1 ? '1 atendimento marcado precisa' : `${marcadosSemTrabalho} atendimentos marcados precisam`} mudar de dia (ou ser cancelado${marcadosSemTrabalho === 1 ? '' : 's'}).`}
             </p>
           )}
-          {avisos.length === 0 && !semTrabalho ? (
-            <p className="text-sm text-verde">Arraste o card para mudar a ordem ou de van (dá para ir direto de uma van para qualquer outra): a equipe vê na hora.</p>
-          ) : (
-            avisos.map((a) => (
+          {avisos.map((a) => (
               <p key={a.chave} role="status" className={`rounded-xl px-3 py-2 font-semibold ${a.tipo === 'feriado' ? 'bg-aviso text-amarelo-escuro' : 'bg-erro-fundo text-erro'}`}>
                 {a.texto}
               </p>
-            ))
-          )}
+          ))}
         </div>
       )}
 

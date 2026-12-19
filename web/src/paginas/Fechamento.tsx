@@ -10,6 +10,7 @@ import {
 } from '../lib/fechamento'
 import { formatarReais, normalizar } from '../lib/formatos'
 import { hojeSP } from '../lib/van'
+import AvisosDoAssunto from '../componentes/AvisosDoAssunto'
 
 const COR: Record<string, string> = {
   pronta: 'bg-aviso text-amarelo-escuro',
@@ -124,6 +125,7 @@ export default function Fechamento() {
             onChange={(e) => { if (e.target.value) { setParams({ mes: e.target.value }); setFiltro('todas') } }} />
         </label>
       </div>
+      <AvisosDoAssunto assunto="cobranca" />
 
       {erro && <p role="alert" className="text-erro font-bold">{erro}</p>}
       {dados?.avisoGerar && (

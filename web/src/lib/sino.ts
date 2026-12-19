@@ -16,10 +16,13 @@ export function nivelAviso(tipo: string): NivelAviso {
   return 'agora'
 }
 
-/** Texto do botão do sino: "🔔 2 prioridade · 3 podem esperar", "🔔 1 prioridade", "🔔 1 pode esperar" ou "🔔 Nenhum aviso". */
+/**
+ * Nome do botão de avisos da Agenda (Thábata 19/12, cabeçalho A): "Avisos da agenda: 2 prioridade · 3 podem esperar",
+ * "Avisos da agenda: 1 prioridade" ou "Avisos da agenda: nenhum". Na tela aparece "Avisos da agenda" + o número.
+ */
 export function textoSino(agora: number, quandoDer: number): string {
   const partes = [agora && `${agora} prioridade`, quandoDer && `${quandoDer} ${quandoDer === 1 ? 'pode' : 'podem'} esperar`].filter(Boolean)
-  return `🔔 ${partes.length ? partes.join(' · ') : 'Nenhum aviso'}`
+  return `Avisos da agenda: ${partes.length ? partes.join(' · ') : 'nenhum'}`
 }
 
 /**
@@ -33,11 +36,44 @@ export function avisoAparece(tipo: string): boolean {
 }
 
 /**
- * Thábata 19/12 (item 9): o que é "suporte" e toca som em qualquer tela do admin: o "Avisar o Carlos" da van,
- * os pedidos da equipe (reposição/reparos) e os avisos com prioridade (conflito, valor diferente, caixa...).
- * O que "pode esperar" (contas, multas, licenciamento, "parece erro") não toca.
+ * Som e faixa em qualquer tela do admin (Thábata 19/12): SÓ o botão Suporte da van ("Avisar o Carlos": cliente
+ * demorando, ninguém para receber, outro problema; pedir zona azul) e a espera que passou do tempo depois do
+ * "Cliente demorando". O resto (caixa, problema na finalização, pedidos, contas...) não toca.
  */
 export function avisoTocaSom(tipo: string): boolean {
-  if (!avisoAparece(tipo)) return false
-  return tipo === 'avisar_carlos' || tipo === 'pedido_equipe' || nivelAviso(tipo) === 'agora'
+  return tipo === 'avisar_carlos' || tipo === 'zona_azul' || tipo === 'espera'
+}
+
+/**
+ * Thábata 19/12: na Agenda fica só o que é da agenda (a van falando com o Carlos e problemas do dia). O resto sai do
+ * sino da Agenda e aparece no Painel e na tela do assunto (contas em Despesas, ponto em Ponto...). Marcar como visto
+ * em qualquer lugar some de todos (é o mesmo aviso no banco). Tipo novo ou desconhecido fica na Agenda.
+ */
+export type AssuntoAviso = 'agenda' | 'caixa' | 'contas' | 'cartao' | 'cobranca' | 'envio' | 'ponto' | 'pagamento' | 'pedidos' | 'vans' | 'clientes'
+
+export const TELA_DO_ASSUNTO: Record<Exclude<AssuntoAviso, 'agenda'>, { nome: string; rota: string }> = {
+  caixa: { nome: 'Caixa das vans', rota: '/admin/caixas' },
+  contas: { nome: 'Despesas › A pagar', rota: '/admin/despesas?aba=a-pagar' },
+  cartao: { nome: 'Contabilidade › Fatura do cartão', rota: '/admin/contabilidade?aba=cartao' },
+  cobranca: { nome: 'Cobrança do mês', rota: '/admin/fechamento' },
+  envio: { nome: 'Enviar cobranças', rota: '/admin/cobrancas' },
+  ponto: { nome: 'Ponto', rota: '/admin/ponto' },
+  pagamento: { nome: 'Pagamento semanal', rota: '/admin/prestadores/pagamento' },
+  pedidos: { nome: 'Pedidos da equipe', rota: '/admin/pedidos' },
+  vans: { nome: 'Cadastros › Vans', rota: '/admin/cadastros' },
+  clientes: { nome: 'Clientes', rota: '/admin/clientes' },
+}
+
+export function assuntoAviso(tipo: string): AssuntoAviso {
+  if (tipo.startsWith('caixa_') || tipo.startsWith('recebimento_')) return 'caixa'
+  if (tipo.startsWith('conta_')) return 'contas'
+  if (tipo.startsWith('cartao_')) return 'cartao'
+  if (tipo === 'fatura_reenviar' || tipo === 'parece_valor_estranho' || tipo === 'sem_preco') return 'cobranca'
+  if (tipo === 'parece_fatura_parada') return 'envio'
+  if (tipo.startsWith('ponto_')) return 'ponto'
+  if (tipo === 'semana_negativa' || tipo.startsWith('comiss')) return 'pagamento'
+  if (tipo.startsWith('pedido_equipe') || tipo === 'reposicao' || tipo.startsWith('rotina_')) return 'pedidos'
+  if (tipo.startsWith('multa') || tipo.startsWith('licenciamento')) return 'vans'
+  if (tipo === 'parece_cliente_repetido') return 'clientes'
+  return 'agenda'
 }

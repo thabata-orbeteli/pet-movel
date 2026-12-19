@@ -299,12 +299,16 @@ describe('Planejamento', () => {
   it('o que parece erro: fica em "Pode esperar", abre a tela certa e "Está certo" marca como visto (Thábata 16/12)', async () => {
     const u = userEvent.setup()
     m.listarAvisos.mockResolvedValue([
-      { id: 'pe1', tipo: 'parece_cliente_repetido', texto: 'Cliente repetido? Ana e Ana Souza (mesmo endereço).', data: null, created_at: '',
+      { id: 'pe1', tipo: 'parece_agendamento_duplo', texto: 'Ana está 2 vezes na agenda de 01/12.', data: null, created_at: '',
         link: '/admin/clientes/c1' },
+      // Tata 19/12: o que não é da agenda não aparece no sino da Agenda (vai para a tela do assunto)
+      { id: 'pe2', tipo: 'parece_cliente_repetido', texto: 'Cliente repetido? Ana e Ana Souza (mesmo endereço).', data: null, created_at: '' },
+      { id: 'pe3', tipo: 'conta_vence', texto: 'Luz vence hoje', data: null, created_at: '' },
     ])
     m.marcarAvisoVisto.mockResolvedValue()
     abrir()
-    await u.click(await screen.findByRole('button', { name: '🔔 1 pode esperar' }))
+    await u.click(await screen.findByRole('button', { name: 'Avisos da agenda: 1 pode esperar' }))
+    expect(screen.queryByText(/Cliente repetido|Luz vence/)).not.toBeInTheDocument()
     const quandoDer = within(screen.getByRole('region', { name: 'Pode esperar' }))
     expect(quandoDer.getByRole('link', { name: 'Abrir' })).toHaveAttribute('href', '/admin/clientes/c1')
     await u.click(quandoDer.getByRole('button', { name: 'Está certo' }))
@@ -431,30 +435,32 @@ describe('Planejamento ao vivo (T32)', () => {
     ])
     m.marcarAvisoVisto.mockResolvedValue()
     abrir()
-    await u.click(await screen.findByRole('button', { name: '🔔 2 prioridade' }))
+    await u.click(await screen.findByRole('button', { name: 'Avisos da agenda: 2 prioridade' }))
     const caixa = within(screen.getByRole('region', { name: 'Avisos para conferir' }))
     expect(within(caixa.getByRole('region', { name: 'Prioridade' })).getByText(/foi cancelado/)).toBeInTheDocument()
     await u.click(caixa.getAllByRole('button', { name: 'Marcar como visto' })[0])
     expect(m.marcarAvisoVisto).toHaveBeenCalledWith('av1')
     await waitFor(() => expect(caixa.queryByText(/foi cancelado/)).not.toBeInTheDocument())
-    expect(screen.getByRole('button', { name: '🔔 1 prioridade' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Avisos da agenda: 1 prioridade' })).toBeInTheDocument()
   })
 
-  it('sino em dois níveis: licenciamento e anotação do pet ficam em "Pode esperar" (item 15)', async () => {
+  it('sino em dois níveis: anotação do pet fica em "Pode esperar"; licenciamento sai da Agenda (item 15, Tata 19/12)', async () => {
     const u = userEvent.setup()
     m.listarAvisos.mockResolvedValue([
       { id: 'a1', tipo: 'zona_azul', texto: 'Van 1 pede zona azul', data: DATA, created_at: '' },
       { id: 'a2', tipo: 'licenciamento_mes', texto: 'Licenciamento da Van 2 vence este mês', data: DATA, created_at: '' },
       { id: 'a3', tipo: 'nota_pet', texto: 'Anotação nova do Thor', data: DATA, created_at: '' },
+      { id: 'a4', tipo: 'parece_nao_finalizado', texto: '1 atendimento de 30/11 ainda não foi finalizado nem cancelado.', data: DATA, created_at: '' },
     ])
     m.marcarAvisoVisto.mockResolvedValue()
     abrir()
-    await u.click(await screen.findByRole('button', { name: '🔔 1 prioridade · 2 podem esperar' }))
+    await u.click(await screen.findByRole('button', { name: 'Avisos da agenda: 1 prioridade · 2 podem esperar' }))
     const depois = within(screen.getByRole('region', { name: 'Pode esperar' }))
-    expect(depois.getByText(/Licenciamento/)).toBeInTheDocument()
+    expect(depois.queryByText(/Licenciamento/)).not.toBeInTheDocument()
+    expect(depois.getByText(/Thor/)).toBeInTheDocument()
     await u.click(depois.getByRole('button', { name: 'Marcar todos como vistos' }))
     await waitFor(() => expect(m.marcarAvisoVisto).toHaveBeenCalledTimes(2))
-    expect(await screen.findByRole('button', { name: '🔔 1 prioridade' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Avisos da agenda: 1 prioridade' })).toBeInTheDocument()
   })
 
   it('"Cliente demorando" passou do tempo do Carlos: card mostra há quanto tempo', async () => {

@@ -5,6 +5,7 @@ import BotaoExportarCadastros from '../componentes/BotaoExportarCadastros'
 import { useCarregar } from '../componentes/Carregavel'
 import { descreverLocal, listarClientes } from '../dados/clientes'
 import { normalizar } from '../lib/formatos'
+import AvisosDoAssunto from '../componentes/AvisosDoAssunto'
 
 const nomesPets = (c: { pets?: { nome: string }[] | null }) => (c.pets ?? []).map((p) => p.nome).join(', ')
 
@@ -30,6 +31,7 @@ export default function Clientes() {
           </Link>
         </div>
       </div>
+      <AvisosDoAssunto assunto="clientes" />
       <AvisoPredios onMudou={recarregar} />
       {/* busca e filtros ficam parados no alto; só a lista anda (Thábata 16/12) */}
       <div className="sticky top-0 z-10 bg-fundo py-2 flex flex-col gap-1">

@@ -13,6 +13,7 @@ import { localDoCliente } from '../lib/planejamento'
 import { SUPRIMENTO, ehEntrada, saldo } from '../lib/caixa'
 import { formatarReais } from '../lib/formatos'
 import { hojeSP, horaCurta } from '../lib/van'
+import AvisosDoAssunto from '../componentes/AvisosDoAssunto'
 
 /** "Suprimento" (U12; nome da U17): dinheiro que a empresa coloca na van; soma no caixa, fora do resultado e do fluxo de caixa. */
 function CarlosDeixou({ vanId, vanNome, data, aoMudar }: { vanId: string; vanNome: string; data: string; aoMudar: () => void }) {
@@ -434,6 +435,7 @@ export default function CaixasDoDia() {
         </label>
       </div>
       {erro && <p role="alert" className="text-erro font-semibold">{erro}</p>}
+      <AvisosDoAssunto assunto="caixa" />
       <AConferir />
       <div className="flex flex-col gap-4 lg:grid lg:grid-cols-2 2xl:grid-cols-3 lg:items-start">
         {caixas?.map((c) => <CaixaDaVan key={c.vanId} c={c} data={data} listas={listas} aoMudar={() => void carregar()} />)}

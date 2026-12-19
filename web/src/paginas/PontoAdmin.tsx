@@ -5,6 +5,7 @@ import { carregarSemanaPonto, corrigirPonto, type DiaPontoAdmin, type SemanaPont
 import { formatarDuracao } from '../lib/ponto'
 import { minutosDoDia, montarCorrecao, semanaDe, somarDiasData, type FormCorrecao } from '../lib/pontoAdmin'
 import { hojeSP, horaCurta } from '../lib/van'
+import AvisosDoAssunto from '../componentes/AvisosDoAssunto'
 
 const DIAS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb']
 const rotuloDia = (data: string) => {
@@ -102,6 +103,7 @@ export default function PontoAdmin() {
         <Botao variante="secundario" aria-label="Semana seguinte" onClick={() => setRef(somarDiasData(dias[0], 7))}>→</Botao>
         <Link to="/admin/prestadores" className="botao-secundario inline-flex items-center no-underline ml-auto">Prestadores</Link>
       </div>
+      <AvisosDoAssunto assunto="ponto" />
       <p className="text-sm text-suave">Quem recebe por hora. Domingo conta na semana seguinte. Esqueceu o almoço: desconta 1 hora; sem saída: pendente.</p>
       {erro && <p role="alert" className="text-erro font-semibold">{erro}</p>}
       {semana?.pessoas.length === 0 && <p className="text-suave">Ninguém recebe por hora.</p>}

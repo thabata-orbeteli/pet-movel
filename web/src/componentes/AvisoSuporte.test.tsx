@@ -50,7 +50,7 @@ describe('Aviso de suporte em qualquer tela (Thábata 19/12, item 9)', () => {
 
   it('"Visto" no cartão da Agenda tira só o daquele atendimento', () => {
     render(<MemoryRouter><AvisoSuporte /></MemoryRouter>)
-    act(() => chegar({ chave: 'problema-1', texto: 'Problema: pet machucado.', tipo: 'problema', atendimentoId: '1' }))
+    act(() => chegar({ chave: 'alerta-1', texto: 'Van 1 · Ana: a van pediu para avisar (Cliente demorando).', tipo: 'avisar_carlos', atendimentoId: '1' }))
     act(() => chegar({ chave: 'aviso-z', texto: 'Van 2 pediu zona azul', tipo: 'zona_azul', atendimentoId: '2' }))
     expect(screen.getByRole('alert')).toHaveTextContent('Chegaram 2 avisos')
     act(() => marcarSuporteVisto('1'))
@@ -69,7 +69,7 @@ describe('Aviso de suporte em qualquer tela (Thábata 19/12, item 9)', () => {
     s.somLiberado.mockReturnValue(false)
     s.tocarAviso.mockReturnValue(false)
     render(<MemoryRouter><AvisoSuporte /></MemoryRouter>)
-    act(() => chegar({ chave: 'aviso-3', texto: 'Van 2 · Reposição: shampoo (Ana)', tipo: 'pedido_equipe' }))
+    act(() => chegar({ chave: 'aviso-3', texto: 'Van 2 pediu zona azul', tipo: 'zona_azul' }))
     expect(screen.getByRole('button', { name: /Ligar o som/ })).toBeInTheDocument()
   })
 
@@ -92,7 +92,8 @@ describe('Aviso de suporte em qualquer tela (Thábata 19/12, item 9)', () => {
   })
 
   it('quais avisos tocam', () => {
-    for (const t of ['avisar_carlos', 'problema', 'espera', 'zona_azul', 'pedido_equipe', 'conflito']) expect(avisoTocaSom(t)).toBe(true)
-    for (const t of ['conta_vence', 'parece_sem_preco', 'comissoes_refeitas', 'multa_vence']) expect(avisoTocaSom(t)).toBe(false)
+    // Tata 19/12: som só para o botão Suporte da van
+    for (const t of ['avisar_carlos', 'espera', 'zona_azul']) expect(avisoTocaSom(t)).toBe(true)
+    for (const t of ['problema', 'pedido_equipe', 'conflito', 'caixa_diferenca', 'recebimento_diferente', 'conta_vence', 'parece_sem_preco', 'comissoes_refeitas', 'multa_vence']) expect(avisoTocaSom(t)).toBe(false)
   })
 })

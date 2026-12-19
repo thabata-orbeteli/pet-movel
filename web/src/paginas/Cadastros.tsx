@@ -26,6 +26,7 @@ import { agruparAreas, chaveArea, descreverOrigem } from '../lib/areas'
 import CampoCep from '../componentes/CampoCep'
 import CampoCidade from '../componentes/CampoCidade'
 import { MODULOS, oResponsavel } from '../lib/empresa'
+import AvisosDoAssunto from '../componentes/AvisosDoAssunto'
 
 /** Executa uma ação e mostra o erro na seção, sem quebrar a tela. */
 function useAcao(depois: () => void) {
@@ -686,6 +687,7 @@ export default function Cadastros() {
   return (
     <main className="p-4 sm:p-6 flex flex-col gap-4 max-w-3xl w-full mx-auto">
       <h1 className="text-3xl font-bold">Cadastros</h1>
+      <AvisosDoAssunto assunto="vans" />
       <SecaoVans />
       <SecaoRotina />
       <SecaoFeriados />

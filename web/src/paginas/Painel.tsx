@@ -10,7 +10,7 @@ import { moduloLigado, useEmpresa } from '../lib/empresa'
 import { formatarReais } from '../lib/formatos'
 import { DIAS_SEMANA, dataCurta, destaques, larguraBarra, resumoContas, textoDiaPassado, variacaoPct } from '../lib/painel'
 import { classificarPorDia, textoPorDia } from '../lib/relatorios'
-import { nivelAviso } from '../lib/sino'
+import { TELA_DO_ASSUNTO, assuntoAviso, nivelAviso, type AssuntoAviso } from '../lib/sino'
 import { horaCurta } from '../lib/planejamento'
 import { hojeSP } from '../lib/van'
 
@@ -104,8 +104,13 @@ function Avisos({ d, aoVer }: { d: Dados; aoVer: () => void }) {
   const [vistos, setVistos] = useState<Set<string>>(new Set())
   if (!p && !d.avisos) return null
   const abertos = (d.avisos ?? []).filter((a) => !vistos.has(a.id))
-  const prioridade = abertos.filter((a) => nivelAviso(a.tipo) === 'agora')
-  const esperar = abertos.filter((a) => nivelAviso(a.tipo) !== 'agora')
+  // Tata 19/12: no Painel aparece tudo; o que é da agenda fica em cima e o resto vem separado por assunto, com o link da tela
+  const daAgenda = abertos.filter((a) => assuntoAviso(a.tipo) === 'agenda')
+  const prioridade = daAgenda.filter((a) => nivelAviso(a.tipo) === 'agora')
+  const esperar = daAgenda.filter((a) => nivelAviso(a.tipo) !== 'agora')
+  const porAssunto = (Object.keys(TELA_DO_ASSUNTO) as Exclude<AssuntoAviso, 'agenda'>[])
+    .map((k) => ({ k, ...TELA_DO_ASSUNTO[k], lista: abertos.filter((a) => assuntoAviso(a.tipo) === k) }))
+    .filter((g) => g.lista.length > 0)
   const pediu = p?.avisar_hoje ?? []
   async function visto(id: string) {
     try {
@@ -158,6 +163,15 @@ function Avisos({ d, aoVer }: { d: Dados; aoVer: () => void }) {
         </section>
       )}
       {(prioridade.length > 5 || esperar.length > 3) && <Link className={`${link} text-sm`} to="/admin">Ver todos no sino da agenda</Link>}
+      {porAssunto.map((g) => (
+        <section key={g.k} aria-label={`Avisos de ${g.nome}`} className="flex flex-col gap-1">
+          <h3 className="font-semibold"><Link className={link} to={g.rota}>{g.nome} ({g.lista.length})</Link></h3>
+          <ul className="flex flex-col gap-2 text-sm">
+            {g.lista.slice(0, 2).map((a) => <LinhaAviso key={a.id} a={a} aoVisto={(id) => void visto(id)} />)}
+          </ul>
+          {g.lista.length > 2 && <Link className={`${link} text-sm`} to={g.rota}>Ver os {g.lista.length} em {g.nome}</Link>}
+        </section>
+      ))}
     </Cartao>
   )
 }

@@ -16,6 +16,7 @@ import { rotuloFuncao } from '../lib/prestadores'
 import { extrasDaLinha, motivoNaoPagar, rotuloAjusteSemana, rotuloG, segundaDe, totalSemana, type LinhaSemana } from '../lib/semana'
 import { hojeSP } from '../lib/van'
 import { peloResponsavel } from '../lib/empresa'
+import AvisosDoAssunto from '../componentes/AvisosDoAssunto'
 
 const DIAS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb']
 const rotuloDia = (data: string) => {
@@ -583,6 +584,7 @@ export default function PagamentoSemanal() {
         <h1 className="text-3xl font-bold">Pagamento semanal</h1>
         <Link to="/admin/prestadores" className="text-sm">Voltar para prestadores</Link>
       </div>
+      <AvisosDoAssunto assunto="pagamento" />
       <div className="flex flex-wrap items-center gap-3">
         <Botao variante="secundario" aria-label="Semana anterior" onClick={() => setSemana(somarDiasData(semana, -7))}>←</Botao>
         <p className="font-semibold">
