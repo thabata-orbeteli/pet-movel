@@ -376,7 +376,7 @@ Regras que as sessões decidiram sozinhas e a Thábata aprovou. O número entre 
 - **Cliente desativado:** as posições são encerradas e os dias futuros não alterados saem da agenda (D-013).
 - **Mensal:** "1ª a 4ª" ou "última" semana do mês. A janela de horário é opcional; clientes migrados vêm sem janela (D-013).
 - **"Não atendido":** na Agenda, em "Mais", para atendimento em andamento. Pede o motivo (vem "Cliente não trouxe o pet") e cancela, mantendo horas e toques da van. Dá para reativar (D-047).
-- **Alerta de espera:** calculado na tela do Carlos, de 1 a 120 minutos (padrão 10). Sino no topo com os avisos não vistos e "Marcar como visto" (D-041), em dois níveis (Thábata 16/12, item 15): **Prioridade** (alertas das vans, conflito, valor diferente, caixa que não bateu, sem preço) e **Pode esperar** (licenciamento, multas, contas a vencer, anotação do pet, rotina, pedidos da equipe, comissões); tipo novo cai em Prioridade. Cada nível tem "Marcar todos como vistos". Nomes escolhidos pela Tata em 16/12. O aviso "o caixa de DD/MM não foi fechado" some sozinho quando esse caixa é fechado (migration 200600).
+- **Alerta do card:** acende só quando a equipe pede pelo Suporte ("Avisar o Carlos", ex.: "Cliente demorando"). O alerta por tempo de espera entre "No local" e "Iniciado" e a configuração "Alerta de espera" em Cadastros saíram (Tata 19/12: a van só usa Iniciar/Finalizar); a coluna `empresa.minutos_espera_alerta` fica no banco sem uso. Sino no topo com os avisos não vistos e "Marcar como visto" (D-041), em dois níveis (Thábata 16/12, item 15): **Prioridade** (alertas das vans, conflito, valor diferente, caixa que não bateu, sem preço) e **Pode esperar** (licenciamento, multas, contas a vencer, anotação do pet, rotina, pedidos da equipe, comissões); tipo novo cai em Prioridade. Cada nível tem "Marcar todos como vistos". Nomes escolhidos pela Tata em 16/12. O aviso "o caixa de DD/MM não foi fechado" some sozinho quando esse caixa é fechado (migration 200600).
 - **"Finalizar pelo Carlos":** em "Mais", para hoje ou dias passados ainda não finalizados (D-041).
 - **Trocar de van sem limite:** o Carlos passa para outra van também o atendimento já "No local" ou "Iniciado" (ex.: van quebrou), e o finalizado em "Mais › Trocar de van", com motivo obrigatório. Os toques ficam; a van nova passa a ver e a antiga deixa de ver; no finalizado as comissões automáticas são refeitas pela escala da van nova e o faturamento por van acompanha. Cancelado não muda de lugar; mês fechado trava (D-034, D-106).
 
@@ -442,7 +442,7 @@ Todas as tabelas levam `empresa_id`, preenchido sozinho a partir do usuário log
 
 | Entidade | Principais campos |
 | --- | --- |
-| empresa | dados da empresa, chave Pix, textos padrão, minutos de espera para o alerta (padrão 10), retirada padrão e pró-labore do sócio |
+| empresa | dados da empresa, chave Pix, textos padrão, minutos de espera para o alerta (sem uso desde 19/12), retirada padrão e pró-labore do sócio |
 | van | nome, placa, ativa, vencimento do licenciamento |
 | multa_van | van, data e hora da infração, local, descrição/auto, valor, vencimento, pago em, observação, foto |
 | usuario | login, perfil (administrador ou van), van |

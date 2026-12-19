@@ -115,18 +115,14 @@ export function assinarSuporte(hoje: string, aoChegar: (n: Novidade) => void): (
   return () => { void s.removeChannel(canal) }
 }
 
-/** Atendimentos de hoje (só os campos da conferida do suporte) e o limite de espera de Cadastros › Empresa. */
-export async function listarSuporteHoje(hoje: string): Promise<{ lista: AtendimentoSuporte[]; minutos: number }> {
-  if (!supabase) return { lista: [], minutos: 10 }
-  const [at, emp] = await Promise.all([
-    supabase.from('atendimento')
-      .select(`id, data, van_id, situacao, hora_no_local, hora_iniciado, hora_finalizado, hora_entregue, alerta_em, alerta_motivo, recado_equipe, recado_problema,
-        van!atendimento_van_id_fkey(nome), cliente!atendimento_cliente_id_fkey(nome)`)
-      .eq('data', hoje).neq('situacao', 'cancelado'),
-    supabase.from('empresa').select('minutos_espera_alerta').limit(1).maybeSingle(),
-  ])
+/** Atendimentos de hoje (só os campos da conferida do suporte). */
+export async function listarSuporteHoje(hoje: string): Promise<AtendimentoSuporte[]> {
+  if (!supabase) return []
+  const at = await supabase.from('atendimento')
+    .select(`id, data, van_id, situacao, hora_no_local, hora_iniciado, hora_finalizado, hora_entregue, alerta_em, alerta_motivo, recado_equipe, recado_problema,
+      van!atendimento_van_id_fkey(nome), cliente!atendimento_cliente_id_fkey(nome)`)
+    .eq('data', hoje).neq('situacao', 'cancelado')
   if (at.error) throw new Error(mensagemErro(at.error))
   type Linha = Omit<AtendimentoSuporte, 'van' | 'cliente'> & { van: { nome: string } | null; cliente: { nome: string } | null }
-  const lista = ((at.data ?? []) as unknown as Linha[]).map((a) => ({ ...a, van: a.van?.nome ?? 'Van', cliente: a.cliente?.nome ?? 'cliente' }))
-  return { lista, minutos: (emp.data as { minutos_espera_alerta: number } | null)?.minutos_espera_alerta ?? 10 }
+  return ((at.data ?? []) as unknown as Linha[]).map((a) => ({ ...a, van: a.van?.nome ?? 'Van', cliente: a.cliente?.nome ?? 'cliente' }))
 }

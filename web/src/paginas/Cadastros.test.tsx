@@ -33,8 +33,6 @@ beforeEach(() => {
   ])
   m.listarCategoriasGasto.mockResolvedValue([])
   m.criarFeriado.mockResolvedValue(undefined)
-  m.lerMinutosAlerta.mockResolvedValue(10)
-  m.salvarMinutosAlerta.mockResolvedValue(undefined)
   m.lerEmpresa.mockResolvedValue({ chave_pix: '19780608000104', whatsapp: null, email: null, site: null, texto_lembrete: null,
     razao_social: null, cnpj: null, endereco: null, cidade_recibo: null, recibo_numero_inicial: null })
   m.salvarEmpresa.mockResolvedValue(undefined)
@@ -74,26 +72,6 @@ describe('Cadastros', () => {
         abrangencia: 'municipal', cidade: 'São Caetano do Sul', meio_expediente: false,
       }),
     )
-  })
-})
-
-describe('Cadastros · alerta de espera (T32)', () => {
-  it('mostra os minutos atuais e salva um valor de 1 a 120', async () => {
-    const u = userEvent.setup()
-    render(<Cadastros />)
-    const sec = within(screen.getByRole('region', { name: 'Alerta de espera' }))
-    const campo = sec.getByRole('textbox', { name: 'Minutos de espera' })
-    await waitFor(() => expect(campo).toHaveValue('10'))
-    await u.clear(campo)
-    await u.type(campo, '200')
-    await u.click(sec.getByRole('button', { name: 'Salvar' }))
-    expect(sec.getByRole('alert')).toHaveTextContent('Use um número inteiro de 1 a 120 minutos.')
-    expect(m.salvarMinutosAlerta).not.toHaveBeenCalled()
-    await u.clear(campo)
-    await u.type(campo, '15')
-    await u.click(sec.getByRole('button', { name: 'Salvar' }))
-    await waitFor(() => expect(m.salvarMinutosAlerta).toHaveBeenCalledWith(15))
-    expect(await sec.findByText('Salvo.')).toBeInTheDocument()
   })
 })
 

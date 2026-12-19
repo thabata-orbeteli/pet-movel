@@ -59,7 +59,6 @@ function dia(extra: Partial<dados.Dia> = {}): dados.Dia {
     disponibilidade: [{ prestador_id: 'p2', vem: false, comentario: 'médico' }],
     feriados: [{ id: 'f', nome: 'Aniversário da cidade', abrangencia: 'municipal', cidade: 'SANTO ANDRE' }],
     pedidosAbertos: 4,
-    minutosAlerta: 10,
     ...extra,
   }
 }
@@ -457,16 +456,15 @@ describe('Planejamento ao vivo (T32)', () => {
     expect(await screen.findByRole('button', { name: '🔔 1 prioridade' })).toBeInTheDocument()
   })
 
-  it('espera passou do tempo do Carlos: card acende com o motivo calculado na tela', async () => {
+  it('espera sem "Avisar o Carlos" não acende o card (Tata 19/12: saiu o alerta por tempo)', async () => {
     noDia()
     const recente = new Date(Date.now() - 25 * 60_000).toISOString()
     m.carregarDia.mockResolvedValue(dia({
-      minutosAlerta: 20,
       atendimentos: [at('a1', 'v1', 1, cli('Priscila', '622'), { situacao: 'em_andamento', hora_no_local: recente })],
     }))
     abrir()
     const card = await screen.findByRole('listitem', { name: 'Swiss Park L 622 · Priscila' })
-    expect(within(card).getByRole('alert')).toHaveTextContent('Alerta: cliente não trouxe o pet há 25 min')
+    expect(within(card).queryByRole('alert')).toBeNull()
   })
 
   it('a caminho e recado da equipe aparecem no card', async () => {
