@@ -262,9 +262,10 @@ function Finalizar({ a, pets, servicos, aoConfirmar, aoFechar }: {
   // U49: anotação por pet; aberta = está no objeto. Com o Problema marcado, abre vazia com o recado como sugestão
   // ("Usar o recado"): o recado não vira anotação fixa sem a equipe pedir (D-178)
   const [notas, setNotas] = useState<Record<string, string>>({})
-  // Tata 19/12 ("Finalizar não funciona"): a janela abre junto do card e a tela vai até ela
-  const caixa = useRef<HTMLElement | null>(null)
-  useEffect(() => { caixa.current?.scrollIntoView?.({ block: 'start', behavior: 'smooth' }) }, [])
+  // Tata 19/12 ("clica e não reage"): a janela abria fora da vista de quem estava rolado na lista. Agora cobre a tela
+  // inteira, por cima de tudo, onde quer que o card esteja; começa do topo da janela.
+  const caixa = useRef<HTMLDivElement | null>(null)
+  useEffect(() => { caixa.current?.scrollTo?.({ top: 0 }) }, [])
   const alternar = (s: Set<string>, id: string) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n }
 
   const petsCliente = pets.filter((p) => p.cliente_id === a.cliente.id)
@@ -291,7 +292,8 @@ function Finalizar({ a, pets, servicos, aoConfirmar, aoFechar }: {
   }
 
   return (
-    <section ref={caixa} role="dialog" aria-label={`Finalizar ${a.cliente.nome}`} className="rounded-xl border-2 border-amarelo bg-white p-4 flex flex-col gap-3">
+    <div ref={caixa} className="fixed inset-0 z-50 overflow-y-auto bg-black/40 p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+    <section role="dialog" aria-modal="true" aria-label={`Finalizar ${a.cliente.nome}`} className="mx-auto max-w-xl rounded-xl border-2 border-amarelo bg-white p-4 flex flex-col gap-3">
       <h2 className="font-titulo font-bold text-xl">Finalizar: o que foi feito?</h2>
       <ul className="flex flex-col gap-1">
         {a.itens.map((i) => (
@@ -383,6 +385,7 @@ function Finalizar({ a, pets, servicos, aoConfirmar, aoFechar }: {
         <button type="button" className={`${BOTAO} border border-escuro`} onClick={aoFechar}>Voltar</button>
       </div>
     </section>
+    </div>
   )
 }
 

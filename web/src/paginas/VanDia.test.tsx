@@ -178,13 +178,15 @@ describe('App da van · toques', () => {
     expect(depois.queryByRole('button', { name: /Iniciar|Finalizar|Entregue/ })).not.toBeInTheDocument()
   })
 
-  it('a janela do Finalizar abre junto do card, não no topo da lista (Tata 19/12)', async () => {
+  it('a janela do Finalizar cobre a tela, por cima da lista, onde quer que o card esteja (Tata 19/12)', async () => {
     const u = userEvent.setup()
     d.carregarDiaVan.mockResolvedValue(lista())
     render(<MemoryRouter><VanDia /></MemoryRouter>)
     const artigo = await screen.findByRole('article', { name: 'Atendimento de Bruno' })
     await u.click(within(artigo).getByRole('button', { name: 'Finalizar' }))
-    expect(artigo.previousElementSibling).toBe(screen.getByRole('dialog', { name: 'Finalizar Bruno' }))
+    const dialogo = screen.getByRole('dialog', { name: 'Finalizar Bruno' })
+    expect(dialogo).toHaveAttribute('aria-modal', 'true')
+    expect(dialogo.parentElement).toHaveClass('fixed', 'inset-0', 'z-50')
   })
 
   it('parada com 2 clientes: Iniciar vale só para o próprio atendimento', async () => {
