@@ -11,7 +11,7 @@ import {
   apagarLancamento, carregarDespesas, definirFaturamentoReferencia, salvarLancamento, type DespesasDoMes, type GastoCaixa, type Lancamento,
 } from '../dados/despesas'
 import {
-  abasDespesas, mesDaDespesa, montarEnvio, PEDE_REFERENCIA, ROTULO_DIVISAO, rotuloParcela, somarPorVan, type Divisao, type FormLancamento,
+  abasDespesas, mesDaDespesa, montarEnvio, PEDE_REFERENCIA, ROTULO_DIVISAO, parcelaDoLancamento, rotuloParcela, somarPorVan, type Divisao, type FormLancamento,
 } from '../lib/despesas'
 import { inicioMes, rotuloMes, somarMeses } from '../lib/fechamento'
 import { formatarReais } from '../lib/formatos'
@@ -423,11 +423,13 @@ function DespesasDoMes() {
           <section aria-label="Lançamentos" className="overflow-x-auto">
             <h2 className="font-titulo font-bold text-xl uppercase">Lançamentos</h2>
             {d.lancamentos.length === 0 ? <p>Nenhum lançamento neste mês.</p> : (
-              <table className="w-full text-sm">
+              // espaço entre as colunas (Thábata 19/12: Parcela, NF, valores e data estavam colados)
+              <table className="w-full text-sm [&_th]:px-2 [&_td]:px-2 [&_td]:py-1 [&_td]:align-top">
                 <thead>
                   <tr className="text-left">
-                    <th>Data</th><th>Categoria</th><th>Descrição</th><th>Parcela</th><th>NF</th><th className="text-right">Valor</th>
-                    {vansColunas.map((v) => <th key={v.id} className="text-right">{v.nome}</th>)}
+                    <th>Data</th><th>Categoria</th><th>Descrição</th><th className="text-center">Parcela</th><th>NF</th>
+                    <th className="text-right">Valor</th>
+                    {vansColunas.map((v) => <th key={v.id} className="text-right whitespace-nowrap">{v.nome}</th>)}
                     <th />
                   </tr>
                 </thead>
@@ -435,18 +437,18 @@ function DespesasDoMes() {
                   {d.lancamentos.map((l) => (
                     <Fragment key={l.id}>
                       <tr className="border-t">
-                        <td>{diaMes(l.data)}</td>
+                        <td className="whitespace-nowrap">{diaMes(l.data)}</td>
                         <td>{l.tipo === 'receita' ? 'Receita avulsa' : nomeCategoria.get(l.categoria_id ?? '') ?? '—'}</td>
                         <td>{l.descricao ?? ''}{l.tipo === 'despesa' && !l.pago_em && l.vencimento && (
                           <span className="ml-1 text-sm font-semibold text-red-700">a pagar · vence {diaMes(l.vencimento)}</span>)}
                           {l.fornecedor_id && nomeFornecedor.get(l.fornecedor_id) && (
                             <span className="block text-suave">{nomeFornecedor.get(l.fornecedor_id)}</span>)}</td>
-                        <td>{rotuloParcela(l.parcela_numero, l.parcela_total)}</td>
-                        <td>{celulaNf(l, d)}</td>
-                        <td className="text-right">{l.tipo === 'receita' ? '+ ' : ''}{formatarReais(l.valor)}</td>
+                        <td className="text-center whitespace-nowrap">{parcelaDoLancamento(l)}</td>
+                        <td className="min-w-24">{celulaNf(l, d)}</td>
+                        <td className="text-right whitespace-nowrap">{l.tipo === 'receita' ? '+ ' : ''}{formatarReais(l.valor)}</td>
                         {vansColunas.map((v) => {
                           const r = l.rateio.find((x) => x.van_id === v.id)
-                          return <td key={v.id} className="text-right">{r && r.valor > 0 ? formatarReais(r.valor) : ''}</td>
+                          return <td key={v.id} className="text-right whitespace-nowrap">{r && r.valor > 0 ? formatarReais(r.valor) : ''}</td>
                         })}
                         <td className="py-1 pl-2">
                           {l.fatura_cartao_id ? (

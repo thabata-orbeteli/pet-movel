@@ -1,3 +1,4 @@
+import { lerParcela } from './faturaCartao'
 import { formatarReais } from './formatos'
 import type { Aba } from './planilha'
 
@@ -76,6 +77,19 @@ export function rotuloParcela(numero: number | null, total: number | null): stri
   return numero && total ? `${numero}/${total}` : ''
 }
 
+/**
+ * Parcela do lançamento (Thábata 19/12): a do próprio lançamento; na compra do cartão, que não guarda a parcela,
+ * a que está na descrição da fatura ("SBC DISTRIBUIDORA 10 DE 10" → "10/10"). Vale para as faturas já importadas e
+ * para as próximas, sem mexer nos dados.
+ */
+export function parcelaDoLancamento(l: { parcela_numero: number | null; parcela_total: number | null;
+  fatura_cartao_id?: string | null; descricao: string | null }): string {
+  const propria = rotuloParcela(l.parcela_numero, l.parcela_total)
+  if (propria || !l.fatura_cartao_id || !l.descricao) return propria
+  const p = lerParcela(l.descricao)
+  return p ? rotuloParcela(p.numero, p.total) : ''
+}
+
 export type LinhaVan = { van_id: string; valor: number }
 
 /** Soma por van (em centavos, sem erro de arredondamento) */
@@ -92,7 +106,7 @@ export function abasDespesas(d: {
   vans: { id: string; nome: string }[]
   categorias: { id: string; nome: string }[]
   lancamentos: { data: string; tipo: string; categoria_id: string | null; descricao: string | null; valor: number;
-    parcela_numero: number | null; parcela_total: number | null; rateio: { van_id: string; valor: number }[] }[]
+    parcela_numero: number | null; parcela_total: number | null; fatura_cartao_id?: string | null; rateio: { van_id: string; valor: number }[] }[]
   gastosCaixa: { data: string; van_id: string; categoria_id: string | null; descricao: string | null; valor: number }[]
 }): Aba[] {
   const cat = new Map(d.categorias.map((c) => [c.id, c.nome]))
@@ -103,7 +117,7 @@ export function abasDespesas(d: {
       colunas: ['Data', 'Tipo', 'Categoria', 'Descrição', 'Parcela', 'Valor', ...d.vans.map((v) => v.nome)],
       linhas: d.lancamentos.map((l) => [
         l.data, l.tipo === 'receita' ? 'Receita avulsa' : 'Despesa', l.tipo === 'receita' ? '' : cat.get(l.categoria_id ?? '') ?? '',
-        l.descricao ?? '', rotuloParcela(l.parcela_numero, l.parcela_total), { reais: l.valor },
+        l.descricao ?? '', parcelaDoLancamento(l), { reais: l.valor },
         ...d.vans.map((v) => { const r = l.rateio.find((x) => x.van_id === v.id); return r ? { reais: r.valor } : null }),
       ]),
     },
