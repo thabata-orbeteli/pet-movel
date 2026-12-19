@@ -195,8 +195,8 @@ export default function ContasPagar({ embutida = false }: { embutida?: boolean }
       <h1 className="font-titulo font-bold text-3xl uppercase">Contas a pagar</h1>
       <p className="text-sm text-suave">Para lançar uma conta, use a aba <Link className="underline" to="/admin/despesas">Do mês</Link> (+ Despesa) com
         vencimento. Fornecedores e contas fixas ficam em <Link className="underline" to="/admin/cadastros">Cadastros</Link>.</p>
-      <Link className="botao-secundario self-start underline font-semibold" to="/admin/fatura-cartao">Importar fatura do cartão</Link>
-      <Link className="botao-secundario self-start underline font-semibold" to="/admin/extrato-banco">Extrato do banco (contador)</Link>
+      <Link className="botao-secundario self-start no-underline" to="/admin/fatura-cartao">Fatura do Cartão</Link>
+      <Link className="botao-secundario self-start no-underline" to="/admin/extrato-banco">Extrato bancário</Link>
       {erro && <p role="alert" className="text-red-700 font-semibold">{erro}</p>}
       {!dados && !erro && <p>Carregando…</p>}
       {dados && grupos && (

@@ -531,6 +531,12 @@ O Carlos passa dezembro inteiro para o sistema (agenda, cobrança, escala e reci
 - **Fechamento:** faturas em cartões, com busca e o total em aberto do que está na tela.
 - **Cobrança antecipada (Thábata 16/12):** cliente que quer pagar antes (viagem, pet faleceu, adiantar) recebe a cobrança do mês em andamento só com o que já foi feito: "Cobrar agora" no alto da ficha cria a fatura do mês para ele (`fatura.antecipada_ate` = hoje; agendamentos depois disso não bloqueiam) e abre direto a cobrança **desse cliente** (Thábata 19/12: antes abria a fila de todos, começando pelo primeiro da lista): tela "Enviar cobrança" (`/admin/cobrancas?mes=AAAA-MM&cliente=<id>`) com o texto pronto, "Abrir no WhatsApp", e-mail e "Enviei"; mostra a cobrança mesmo que já tenha sido enviada antes (envio pontual, aparece "já enviada antes"), tem "Voltar para <cliente>" e o link "Ver as cobranças de todos os clientes" para a fila geral, que continua igual. Atendimento de até hoje ainda aberto precisa ser finalizado ou cancelado antes. Se ele ainda for atendido no mês, o valor entra na mesma fatura, que pede reenvio (migration 0195).
 
+### Textos e botões (Tata 19/12, PDF "Melhorias Claude")
+
+- **Texto no meio do botão:** todo botão, inclusive os que são links (Enviar cobranças no Fechamento, Fatura do Cartão e Extrato bancário em A pagar), fica com o texto centralizado na altura. Os campos de escolher arquivo (planilha do extrato, da fatura, de fornecedores, backup, anexos) também.
+- **Nomes:** em Extrato do banco, "Subir extrato" virou "Enviar extrato". Em A pagar, "Importar fatura do cartão" virou "Fatura do Cartão" e "Extrato do banco (contador)" virou "Extrato bancário".
+- **E-mail:** a barra de ações (Mover para, Apagar, Marcar como lida, Sinalizar…) ficou menor no computador, com "Mover para" ao lado do campo; no celular os botões continuam com 44 px. A pasta de enviados aparece sempre como "Enviados": também se a Locaweb a chamar de "Enviadas" ou "Mensagens enviadas", e quando houver duas, vale a que o servidor marca como pasta de enviados (a outra aparece com o próprio nome).
+
 ## Cronograma
 
 | Até | Entrega |

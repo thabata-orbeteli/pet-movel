@@ -305,7 +305,7 @@ export type Especial = 'entrada' | 'enviados' | 'lixeira' | 'rascunhos' | 'spam'
 export type Pasta = { nome: string; rotulo: string; especial: Especial; selecionavel: boolean }
 
 const NOMES_ESPECIAIS: [Especial, RegExp][] = [
-  ['enviados', /^(sent|sent items|sent messages|enviados|itens enviados)$/i],
+  ['enviados', /^(sent|sent items|sent messages|sent mail|enviados|enviadas|itens enviados|mensagens enviadas)$/i],
   ['lixeira', /^(trash|lixeira|deleted|deleted items|deleted messages|itens exclu[ií]dos)$/i],
   ['rascunhos', /^(drafts|rascunhos)$/i],
   ['spam', /^(spam|junk|lixo eletr[oô]nico|junk e-?mail)$/i],
@@ -314,6 +314,7 @@ const NOMES_ESPECIAIS: [Especial, RegExp][] = [
 /** Resposta do `LIST "" "*"` → pastas, com o separador e o papel de cada uma (marcador do servidor ou nome comum). */
 export function lerPastas(list: string): { pastas: Pasta[]; separador: string } {
   const pastas: Pasta[] = []
+  const marcadas = new Set<string>()
   let separador = '.'
   for (const linha of list.split('\r\n')) {
     const m = /^\* LIST \(([^)]*)\) (?:"((?:[^"\\]|\\.)*)"|NIL) (?:"((?:[^"\\]|\\.)*)"|(\S+))$/i.exec(linha)
@@ -326,14 +327,18 @@ export function lerPastas(list: string): { pastas: Pasta[]; separador: string } 
     let especial: Especial = /^INBOX$/i.test(nome) ? 'entrada'
       : /\\Sent\b/i.test(marcas) ? 'enviados' : /\\Trash\b/i.test(marcas) ? 'lixeira'
       : /\\Drafts\b/i.test(marcas) ? 'rascunhos' : /\\Junk\b/i.test(marcas) ? 'spam' : null
+    const peloMarcador = !!especial
     if (!especial) especial = NOMES_ESPECIAIS.find(([, re]) => re.test(curto))?.[0] ?? null
     const rotulo = especial === 'entrada' ? 'Caixa de entrada' : especial === 'enviados' ? 'Enviados'
       : especial === 'lixeira' ? 'Lixeira' : especial === 'rascunhos' ? 'Rascunhos' : especial === 'spam' ? 'Spam' : curto
     pastas.push({ nome, rotulo, especial, selecionavel: !/\\Noselect\b/i.test(marcas) })
+    if (peloMarcador) marcadas.add(nome)
   }
-  // um papel especial só uma vez (o primeiro achado); as outras ficam pelo nome
+  // um papel especial só uma vez: vale a pasta que o servidor marcou (\Sent etc.); sem marca, a primeira achada.
+  // As outras ficam pelo próprio nome.
   const vistos = new Set<Especial>()
-  for (const p of pastas) {
+  const porMarca = [...pastas].sort((a, b) => Number(marcadas.has(b.nome)) - Number(marcadas.has(a.nome)))
+  for (const p of porMarca) {
     if (!p.especial) continue
     if (vistos.has(p.especial)) { p.especial = null; p.rotulo = utf7Decodificar(p.nome).replace(/^INBOX[./]/i, '') } else vistos.add(p.especial)
   }

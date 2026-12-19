@@ -57,13 +57,19 @@ a {
     @apply min-h-11 rounded-xl border border-borda bg-white px-3 text-base font-normal text-escuro;
     @apply focus:outline-2 focus:outline-amarelo;
   }
+  /* inline-flex centraliza o texto também quando a classe vai num link (<a>), que não centraliza sozinho */
   .botao-principal {
-    @apply min-h-11 rounded-xl bg-amarelo px-4 font-bold text-escuro disabled:opacity-60;
+    @apply inline-flex min-h-11 items-center justify-center rounded-xl bg-amarelo px-4 text-center font-bold text-escuro disabled:opacity-60;
   }
   .botao-secundario {
-    @apply min-h-11 rounded-xl border-2 border-escuro bg-white px-4 font-semibold text-escuro;
+    @apply inline-flex min-h-11 items-center justify-center rounded-xl border-2 border-escuro bg-white px-4 text-center font-semibold text-escuro;
   }
   .botao-secundario-escuro {
-    @apply min-h-11 rounded-xl border-2 border-claro px-4 font-semibold text-white;
+    @apply inline-flex min-h-11 items-center justify-center rounded-xl border-2 border-claro px-4 text-center font-semibold text-white;
+  }
+  /* Escolher arquivo (planilha, backup, anexo): texto centralizado na altura e botão com cara de botão */
+  input[type='file'] {
+    @apply min-h-11 py-1.5 leading-8;
+    @apply file:mr-3 file:h-8 file:cursor-pointer file:rounded-lg file:border-2 file:border-escuro file:bg-white file:px-3 file:font-semibold file:text-escuro;
   }
 }

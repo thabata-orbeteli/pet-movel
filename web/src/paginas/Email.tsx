@@ -397,24 +397,26 @@ export default function Email() {
     </>)
   }
 
+  // botões da barra de ações menores que o padrão (no celular continuam com 44 px para o dedo)
+  const acaoPequena = 'md:min-h-9 px-3 text-sm border'
   const opcoesMover = pastas.filter((p) => p.nome !== pasta.nome).map((p) => ({ valor: p.nome, rotulo: p.rotulo }))
   const acoes = (
-    <div className="flex flex-wrap items-end gap-2">
-      <div className="min-w-56">
-        <ListaBusca rotulo="Mover para" opcoes={opcoesMover} valor={null} onChange={mover}
-          onCriar={(t) => void moverParaNova(t.trim())} placeholder="Escolha ou digite uma pasta nova" />
+    <div className="flex flex-wrap items-center gap-2">
+      <div className="w-full sm:w-64">
+        <ListaBusca compacta rotulo="Mover para" opcoes={opcoesMover} valor={null} onChange={mover}
+          onCriar={(t) => void moverParaNova(t.trim())} placeholder="Escolha ou digite" />
       </div>
-      <Botao variante="secundario" disabled={ocupado} onClick={() => apagar()}>
+      <Botao variante="secundario" className={acaoPequena} disabled={ocupado} onClick={() => apagar()}>
         {naLixeira ? (confirmarApagar ? 'Confirmar: apagar de vez' : 'Apagar de vez') : 'Apagar'}
       </Botao>
       {marcados.length > 0 && (<>
-        <Botao variante="secundario" disabled={ocupado} onClick={() => marcar('lida')}>Marcar como lida</Botao>
-        <Botao variante="secundario" disabled={ocupado} onClick={() => marcar('nao_lida')}>Marcar como não lida</Botao>
-        <Botao variante="secundario" disabled={ocupado} onClick={() => marcar('sinalizada')}>Sinalizar</Botao>
-        <Botao variante="secundario" disabled={ocupado} onClick={() => marcar('sem_sinal')}>Tirar sinal</Botao>
+        <Botao variante="secundario" className={acaoPequena} disabled={ocupado} onClick={() => marcar('lida')}>Marcar como lida</Botao>
+        <Botao variante="secundario" className={acaoPequena} disabled={ocupado} onClick={() => marcar('nao_lida')}>Marcar como não lida</Botao>
+        <Botao variante="secundario" className={acaoPequena} disabled={ocupado} onClick={() => marcar('sinalizada')}>Sinalizar</Botao>
+        <Botao variante="secundario" className={acaoPequena} disabled={ocupado} onClick={() => marcar('sem_sinal')}>Tirar sinal</Botao>
       </>)}
       {pastaSpam && pasta.especial !== 'lixeira' && pasta.especial !== 'enviados' && (
-        <Botao variante="secundario" disabled={ocupado} onClick={() => spam()}>{pasta.especial === 'spam' ? 'Não é spam' : 'É spam'}</Botao>
+        <Botao variante="secundario" className={acaoPequena} disabled={ocupado} onClick={() => spam()}>{pasta.especial === 'spam' ? 'Não é spam' : 'É spam'}</Botao>
       )}
     </div>
   )

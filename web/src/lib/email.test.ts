@@ -95,6 +95,15 @@ describe('pastas', () => {
     ])
     expect(pastas.find((p) => p.rotulo === 'Publico')?.selecionavel).toBe(false)
   })
+  it('pasta de enviados: "Enviadas" é reconhecida e a marcada pelo servidor vale mais que o nome', () => {
+    expect(lerPastas('* LIST (\\HasNoChildren) "." "INBOX.Enviadas"\r\n').pastas.map((p) => [p.rotulo, p.especial]))
+      .toEqual([['Enviados', 'enviados']])
+    const list = '* LIST (\\HasNoChildren) "." "INBOX.Mensagens enviadas"\r\n* LIST (\\HasNoChildren \\Sent) "." "INBOX.Sent"\r\n'
+    expect(lerPastas(list).pastas.map((p) => [p.nome, p.rotulo, p.especial])).toEqual([
+      ['INBOX.Sent', 'Enviados', 'enviados'], ['INBOX.Mensagens enviadas', 'Mensagens enviadas', null],
+    ])
+    expect(pastaEnviados(list)).toBe('INBOX.Sent')
+  })
   it('valida as ações novas', () => {
     expect(validarPedidoEmail({ acao: 'criar_pasta', nome: 'Clientes VIP' })).toEqual({ pedido: { acao: 'criar_pasta', nome: 'Clientes VIP' } })
     expect(validarPedidoEmail({ acao: 'criar_pasta', nome: 'a/b' })).toHaveProperty('erro')

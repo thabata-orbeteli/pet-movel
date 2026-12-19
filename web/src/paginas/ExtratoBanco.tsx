@@ -112,14 +112,14 @@ export default function ExtratoBanco() {
   return (
     <main className="p-4 flex flex-col gap-4">
       <h1 className="font-titulo font-bold text-3xl uppercase">Extrato do banco</h1>
-      <p className="text-sm text-suave">Suba o extrato da Caixa (.xlsx). Cada linha fica no mês da Data Movimento (o Pix do dia
-        31 que a Caixa lança no mês seguinte volta para o mês certo quando você sobe o próximo extrato) e a mesma linha não entra
+      <p className="text-sm text-suave">Envie o extrato da Caixa (.xlsx). Cada linha fica no mês da Data Movimento (o Pix do dia
+        31 que a Caixa lança no mês seguinte volta para o mês certo quando você envia o próximo extrato) e a mesma linha não entra
         duas vezes. O que já foi lançado em <Link className="underline" to="/admin/despesas?aba=a-pagar">Despesas › A pagar</Link>,
         no pagamento dos prestadores e na fatura do cartão é ligado sozinho e traz a NF.</p>
       {aviso && <p role="alert" className="text-red-700 font-semibold">{aviso}</p>}
 
       {contasC.erro && <p role="alert" className="text-red-700 font-semibold">{contasC.erro}</p>}
-      {contasC.dados && !conta && <p role="alert" className="p-3 bg-aviso rounded">Cadastre a conta bancária da empresa (abaixo) para subir o extrato.</p>}
+      {contasC.dados && !conta && <p role="alert" className="p-3 bg-aviso rounded">Cadastre a conta bancária da empresa (abaixo) para enviar o extrato.</p>}
 
       <section aria-label="Mês e arquivo" className="flex flex-wrap items-end gap-3">
         {contas.length > 1 && (
@@ -135,7 +135,7 @@ export default function ExtratoBanco() {
           <input type="month" className="campo" value={mes} onChange={(e) => e.target.value && setMes(e.target.value)} />
         </label>
         <label className="flex flex-col gap-1">
-          <span className="font-semibold">Subir extrato (.xlsx)</span>
+          <span className="font-semibold">Enviar extrato (.xlsx)</span>
           <input type="file" accept=".xlsx" className="campo" disabled={enviando || !conta}
             onChange={(e) => { void subir(e.target.files?.[0]); e.target.value = '' }} />
         </label>

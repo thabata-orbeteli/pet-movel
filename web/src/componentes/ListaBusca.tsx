@@ -14,13 +14,15 @@ type Props = {
   obrigatorio?: boolean
   /** texto que aparece no rótulo, quando difere do nome acessível (ex.: "Pet 1" na linha 2 do mesmo pet) */
   rotuloVisivel?: string
+  /** Versão menor, com o rótulo ao lado do campo (barras de ações, ex.: "Mover para" no E-mail). */
+  compacta?: boolean
 }
 
 /**
  * Lista suspensa com busca (padrão combobox da WAI-ARIA).
  * Busca sem acento e sem maiúsculas no rótulo e no detalhe (ex.: nome e bairro do condomínio).
  */
-export default function ListaBusca({ rotulo, opcoes, valor, onChange, placeholder, onCriar, obrigatorio, rotuloVisivel }: Props) {
+export default function ListaBusca({ rotulo, opcoes, valor, onChange, placeholder, onCriar, obrigatorio, rotuloVisivel, compacta }: Props) {
   const id = useId()
   const idLista = `${id}-lista`
   const selecionada = opcoes.find((o) => o.valor === valor) ?? null
@@ -69,17 +71,17 @@ export default function ListaBusca({ rotulo, opcoes, valor, onChange, placeholde
   }
 
   return (
-    <div className="relative flex flex-col gap-1">
-      <label htmlFor={id} className="font-semibold">
+    <div className={`relative flex ${compacta ? 'flex-row items-center gap-2' : 'flex-col gap-1'}`}>
+      <label htmlFor={id} className={compacta ? 'text-sm font-semibold whitespace-nowrap' : 'font-semibold'}>
         {rotuloVisivel && rotuloVisivel !== rotulo ? (
           <><span aria-hidden="true">{rotuloVisivel}</span><span className="sr-only">{rotulo}</span></>
         ) : rotulo}
       </label>
-      <div className="flex gap-2">
+      <div className="flex gap-2 flex-1 min-w-0">
         <input
           ref={campo}
           id={id}
-          className="campo flex-1 min-w-0"
+          className={`campo flex-1 min-w-0 ${compacta ? 'text-sm md:min-h-9' : ''}`}
           role="combobox"
           aria-expanded={aberta}
           aria-controls={idLista}
