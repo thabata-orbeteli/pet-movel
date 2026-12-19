@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -130,5 +130,19 @@ describe('Enviar cobranças', () => {
     render(<MemoryRouter initialEntries={['/admin/cobrancas?mes=2026-12&cliente=f2']}><EnviarCobrancas /></MemoryRouter>)
     expect(await screen.findByRole('status')).toHaveTextContent('Nenhuma cobrança de dezembro para enviar a este cliente.')
     expect(screen.getByRole('link', { name: /Ver as cobranças de todos os clientes/ })).toBeInTheDocument()
+  })
+
+  it('sem ?mes= abre no mês vigente (dezembro) e o campo Mês troca o mês', async () => {
+    d.carregarCobranca.mockResolvedValue({ chavePix: 'x', faturas: [] })
+    render(<MemoryRouter initialEntries={['/admin/cobrancas']}><EnviarCobrancas /></MemoryRouter>)
+    expect(await screen.findByRole('status')).toHaveTextContent('Nenhuma cobrança de dezembro para enviar.')
+    expect(d.carregarCobranca).toHaveBeenCalledWith('2026-12-01', undefined)
+    expect(screen.getByRole('link', { name: '← Fechamento de dezembro de 2026' })).toHaveAttribute('href', '/admin/fechamento?mes=2026-12')
+    const campo = screen.getByLabelText('Mês') as HTMLInputElement
+    expect(campo.value).toBe('2026-12')
+    expect(campo.max).toBe('2026-12')
+    fireEvent.change(campo, { target: { value: '2026-11' } })
+    await waitFor(() => expect(d.carregarCobranca).toHaveBeenCalledWith('2026-11-01', undefined))
+    expect(await screen.findByRole('link', { name: '← Fechamento de novembro de 2026' })).toBeInTheDocument()
   })
 })

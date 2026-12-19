@@ -6,7 +6,7 @@ import { carregarCobranca, marcarEnviada, type DadosCobranca, type FaturaCobranc
 import { filaDeEnvio, linkWhatsApp, primeiroNome, textoCobranca } from '../lib/cobranca'
 import { linkDaFatura } from '../lib/fatura'
 import { nomeEmpresa } from '../lib/empresa'
-import { inicioMes, rotuloMes, somarMeses } from '../lib/fechamento'
+import { inicioMes, rotuloMes } from '../lib/fechamento'
 import { hojeSP } from '../lib/van'
 
 const telefone = (w: string) => {
@@ -20,9 +20,11 @@ const telefone = (w: string) => {
  * tenha sido enviada antes (envio pontual), com link para a lista de todos.
  */
 export default function EnviarCobrancas() {
-  const [params] = useSearchParams()
+  const [params, setParams] = useSearchParams()
+  const mesAtual = inicioMes(hojeSP())
   const pedido = params.get('mes') ?? ''
-  const mes = /^\d{4}-\d{2}$/.test(pedido) ? `${pedido}-01` : somarMeses(inicioMes(hojeSP()), -1)
+  // Thábata 19/12: abre sempre no mês vigente (antes abria no mês passado); troca de mês pelo campo "Mês"
+  const mes = /^\d{4}-\d{2}$/.test(pedido) ? `${pedido}-01` : mesAtual
   const clienteId = params.get('cliente') || undefined
   const [dados, setDados] = useState<DadosCobranca | null>(null)
   const [erro, setErro] = useState<string | null>(null)
@@ -72,10 +74,21 @@ export default function EnviarCobrancas() {
       {clienteId
         ? <Link to={`/admin/clientes/${clienteId}`} className="underline min-h-11 inline-flex items-center">← Voltar para {nomeCliente ?? 'o cliente'}</Link>
         : <Link to={`/admin/fechamento?mes=${mes.slice(0, 7)}`} className="underline min-h-11 inline-flex items-center">← Fechamento de {rotuloMes(mes)}</Link>}
-      <div>
-        <h1 className="font-titulo font-bold text-3xl uppercase">{clienteId ? 'Enviar cobrança' : 'Enviar cobranças'}</h1>
-        {dados && atual && !clienteId && <p className="text-suave">{posicao} de {fila.length} · {nomeMes}</p>}
-        {dados && clienteId && <p className="text-suave">{nomeCliente ? `${nomeCliente} · ` : ''}{nomeMes}</p>}
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="font-titulo font-bold text-3xl uppercase">{clienteId ? 'Enviar cobrança' : 'Enviar cobranças'}</h1>
+          {dados && atual && !clienteId && <p className="text-suave">{posicao} de {fila.length} · {nomeMes}</p>}
+          {dados && clienteId && <p className="text-suave">{nomeCliente ? `${nomeCliente} · ` : ''}{nomeMes}</p>}
+        </div>
+        <label className="flex flex-col gap-1">
+          <span className="text-sm font-semibold">Mês</span>
+          <input type="month" className="campo" value={mes.slice(0, 7)} max={mesAtual.slice(0, 7)}
+            onChange={(e) => {
+              if (!e.target.value) return
+              setVistos([])
+              setParams(clienteId ? { mes: e.target.value, cliente: clienteId } : { mes: e.target.value })
+            }} />
+        </label>
       </div>
       {erro && <p role="alert" className="text-erro font-bold">{erro}</p>}
       {!dados && !erro && <p>Carregando…</p>}
