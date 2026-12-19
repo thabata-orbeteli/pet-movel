@@ -4,6 +4,7 @@ import { useSessao } from '../auth/sessao'
 import { moduloLigado, useEmpresa, type Modulo, type NomesEmpresa } from '../lib/empresa'
 import RespostasVan from '../componentes/RespostasVan'
 import AvisoSuporte from '../componentes/AvisoSuporte'
+import SairVan from '../componentes/SairVan'
 import { carregarPonto, mostrarAbaPonto } from '../dados/ponto'
 import { useHoje } from '../lib/useHoje'
 import { useNaoLidas, useVigiarNaoLidas } from '../lib/naoLidas'
@@ -329,6 +330,7 @@ export function LayoutVan() {
       </header>
       <RespostasVan />
       <Outlet />
+      <SairVan />
     </div>
   )
 }
