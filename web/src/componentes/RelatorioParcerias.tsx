@@ -156,11 +156,11 @@ export function ClientesDoParceiro({ mes }: { mes: string }) {
   return (
     <Secao titulo={titulo} planilha={atual && parceiro && atual.linhas.length ? { mes: rotuloMes(mes), abas: () => abasClientesParceiro(atual.linhas, parceiro.nome) } : undefined}>
       {(erroParceiros || erroDados || erro) && <p role="alert" className="text-erro font-semibold">{erroParceiros ?? erroDados ?? erro}</p>}
-      {parceiros && (parceiros.length !== 1 || !parceiro) && (
+      {parceiros && (
         <div className="max-w-sm">
           <ListaBusca rotulo="Parceiro" valor={escolhido} opcoes={parceiros.filter((p) => p.ativo).map((p) => ({ valor: p.id, rotulo: p.nome }))}
             onChange={(v) => { setEscolhido(v); setMarcando(false) }} onCriar={(t) => void criar(t)}
-            placeholder="Ex.: Adriano" />
+            placeholder="Digite Adriano e toque em criar" />
         </div>
       )}
       {parceiro && !atual && !erroDados && <p>Carregando…</p>}
