@@ -10,7 +10,7 @@ import { moduloLigado, useEmpresa } from '../lib/empresa'
 import { formatarReais } from '../lib/formatos'
 import { DIAS_SEMANA, dataCurta, destaques, larguraBarra, resumoContas, textoDiaPassado, variacaoPct } from '../lib/painel'
 import { classificarPorDia, textoPorDia } from '../lib/relatorios'
-import { TELA_DO_ASSUNTO, assuntoAviso, nivelAviso, type AssuntoAviso } from '../lib/sino'
+import { TELA_DO_ASSUNTO, assuntoAviso, rotuloVisto, type AssuntoAviso } from '../lib/sino'
 import { horaCurta } from '../lib/planejamento'
 import { hojeSP } from '../lib/van'
 
@@ -87,7 +87,7 @@ function LinhaAviso({ a, aoVisto }: { a: AvisoBanco; aoVisto: (id: string) => vo
       <span className="flex flex-wrap gap-3">
         {a.link && <Link className={link} to={a.link}>Abrir</Link>}
         <button type="button" className={link} onClick={() => aoVisto(a.id)}>
-          {a.tipo.startsWith('parece_') ? 'Está certo' : 'Marcar como visto'}
+          {rotuloVisto(a.tipo)}
         </button>
       </span>
     </li>
@@ -106,8 +106,6 @@ function Avisos({ d, aoVer }: { d: Dados; aoVer: () => void }) {
   const abertos = (d.avisos ?? []).filter((a) => !vistos.has(a.id))
   // Tata 19/12: no Painel aparece tudo; o que é da agenda fica em cima e o resto vem separado por assunto, com o link da tela
   const daAgenda = abertos.filter((a) => assuntoAviso(a.tipo) === 'agenda')
-  const prioridade = daAgenda.filter((a) => nivelAviso(a.tipo) === 'agora')
-  const esperar = daAgenda.filter((a) => nivelAviso(a.tipo) !== 'agora')
   const porAssunto = (Object.keys(TELA_DO_ASSUNTO) as Exclude<AssuntoAviso, 'agenda'>[])
     .map((k) => ({ k, ...TELA_DO_ASSUNTO[k], lista: abertos.filter((a) => assuntoAviso(a.tipo) === k) }))
     .filter((g) => g.lista.length > 0)
@@ -136,11 +134,11 @@ function Avisos({ d, aoVer }: { d: Dados; aoVer: () => void }) {
           </ul>
         </section>
       )}
-      {prioridade.length > 0 && (
-        <section aria-label="Avisos com prioridade" className="flex flex-col gap-1">
-          <h3 className="font-semibold">Com prioridade ({prioridade.length})</h3>
+      {daAgenda.length > 0 && (
+        <section aria-label="Avisos da agenda" className="flex flex-col gap-1">
+          <h3 className="font-semibold">Avisos da agenda ({daAgenda.length})</h3>
           <ul className="flex flex-col gap-2 text-sm">
-            {prioridade.slice(0, 5).map((a) => <LinhaAviso key={a.id} a={a} aoVisto={(id) => void visto(id)} />)}
+            {daAgenda.slice(0, 5).map((a) => <LinhaAviso key={a.id} a={a} aoVisto={(id) => void visto(id)} />)}
           </ul>
         </section>
       )}
@@ -154,15 +152,7 @@ function Avisos({ d, aoVer }: { d: Dados; aoVer: () => void }) {
           </ul>
         </section>
       )}
-      {esperar.length > 0 && (
-        <section aria-label="Avisos que podem esperar" className="flex flex-col gap-1">
-          <h3 className="font-semibold">Podem esperar ({esperar.length})</h3>
-          <ul className="flex flex-col gap-2 text-sm">
-            {esperar.slice(0, 3).map((a) => <LinhaAviso key={a.id} a={a} aoVisto={(id) => void visto(id)} />)}
-          </ul>
-        </section>
-      )}
-      {(prioridade.length > 5 || esperar.length > 3) && <Link className={`${link} text-sm`} to="/admin">Ver todos no sino da agenda</Link>}
+      {daAgenda.length > 5 && <Link className={`${link} text-sm`} to="/admin">Ver todos em Avisos da agenda</Link>}
       {porAssunto.map((g) => (
         <section key={g.k} aria-label={`Avisos de ${g.nome}`} className="flex flex-col gap-1">
           <h3 className="font-semibold"><Link className={link} to={g.rota}>{g.nome} ({g.lista.length})</Link></h3>

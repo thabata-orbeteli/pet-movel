@@ -32,8 +32,9 @@ import {
   type AtendimentoDia, type Papel, type Van,
 } from '../lib/planejamento'
 import { hojeISO, rotuloFuncao } from '../lib/prestadores'
-import { assuntoAviso, nivelAviso, textoSino } from '../lib/sino'
+import { assuntoAviso, rotuloVisto, textoSino } from '../lib/sino'
 import { marcarSuporteVisto, useSuporteAberto } from '../lib/suporte'
+import RespostaSuporte from '../componentes/RespostaSuporte'
 import { oResponsavel } from '../lib/empresa'
 
 /** Serviço a mais lançado pelo Carlos no "Finalizar" (Thábata 16/12): valor da tabela, que ele pode mudar. */
@@ -97,7 +98,9 @@ function Card({ a, posicao, mesmaParada, alerta, vans, acoes, valores, achado = 
 }) {
   const cancelado = a.situacao === 'cancelado'
   // Thábata 19/12 (item 9): pedido de suporte da van ainda sem "Visto" pisca (e o som repete, no layout)
-  const piscar = useSuporteAberto().some((n) => n.atendimentoId === a.id)
+  const suporteAberto = useSuporteAberto().filter((n) => n.atendimentoId === a.id)
+  const piscar = suporteAberto.length > 0
+  const zonaAzul = suporteAberto.some((n) => n.tipo === 'zona_azul')
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
     id: a.id,
     disabled: cancelado,
@@ -248,7 +251,12 @@ function Card({ a, posicao, mesmaParada, alerta, vans, acoes, valores, achado = 
         ) : a.recado_equipe && <p className="text-sm bg-aviso rounded-lg px-2 py-1">Recado da equipe: {a.recado_equipe}</p>}
         {a.fotos && a.fotos.length > 0 && <FotosAtendimento caminhos={a.fotos.map((f) => f.foto)} />}
         {piscar && (
-          <Botao className="self-start text-sm" onClick={() => marcarSuporteVisto(a.id)}>Visto</Botao>
+          <Botao variante="secundario" className="self-start text-sm" onClick={() => marcarSuporteVisto(a.id)}>Visto</Botao>
+        )}
+        {/* Tata 19/12: resposta do Carlos ao Suporte, que a van vê no card dela */}
+        {!cancelado && (alerta || piscar || a.resposta_suporte) && (
+          <RespostaSuporte atendimentoId={a.id} motivo={a.alerta_motivo} zonaAzul={zonaAzul}
+            ultima={a.resposta_suporte} ultimaEm={a.resposta_suporte_em} />
         )}
         {a.conflito_conferir && (
           <Botao variante="secundario" className="self-start text-sm" onClick={() => acoes.conferido(a)}>Conferido</Botao>
@@ -496,67 +504,35 @@ function Sino({ versao }: { versao: unknown }) {
       setErro((e as Error).message)
     }
   }
-  const agora = avisos.filter((a) => nivelAviso(a.tipo) === 'agora')
-  const quandoDer = avisos.filter((a) => nivelAviso(a.tipo) === 'quando_der')
-  const grupo = (titulo: string, lista: AvisoBanco[], vazio: string) => (
-    <section aria-label={titulo} className="flex flex-col gap-2">
-      <div className="flex items-center justify-between gap-2">
-        <h3 className="font-titulo font-bold uppercase">{titulo}{lista.length ? ` (${lista.length})` : ''}</h3>
-        {lista.length > 1 && (
-          <button type="button" className="min-h-11 px-2 text-sm underline" onClick={() => void todosVistos(lista)}>Marcar todos como vistos</button>
-        )}
-      </div>
-      {lista.length === 0 && <p className="text-sm text-suave">{vazio}</p>}
-      {lista.map((a) => (
-        <div key={a.id} className="border-b border-borda pb-2 flex flex-col gap-1">
-          <p className="text-sm">{a.texto}</p>
-          <div className="flex flex-wrap gap-2">
-            {a.link && (
-              <Link to={a.link} className="min-h-11 px-3 rounded-xl border-2 border-borda bg-white text-sm font-semibold no-underline inline-flex items-center">
-                Abrir
-              </Link>
-            )}
-            <Botao variante="secundario" className="text-sm" onClick={() => void visto(a.id)}>
-              {a.tipo.startsWith('parece_') ? 'Está certo' : 'Marcar como visto'}
-            </Botao>
-          </div>
-        </div>
-      ))}
-    </section>
-  )
+  // Tata 19/12: sem "Prioridade / Pode esperar": o som é só do Suporte; aqui é uma lista só, do mais novo ao mais antigo
   return (
     <div className="relative">
       <Botao variante="secundario" aria-expanded={aberto} onClick={() => setAberto(!aberto)}
-        aria-label={textoSino(agora.length, quandoDer.length)}
-        className={`inline-flex items-center gap-2 ${agora.length ? 'border-erro text-erro' : ''}`}>
+        aria-label={textoSino(avisos.length)} className="inline-flex items-center gap-2">
         Avisos da agenda
-        {avisos.length > 0 && (
-          <span aria-hidden="true" className={`rounded-full px-2 text-sm ${agora.length ? 'bg-erro text-white' : 'bg-amarelo text-escuro'}`}>{avisos.length}</span>
-        )}
+        {avisos.length > 0 && <span aria-hidden="true" className="rounded-full px-2 text-sm bg-amarelo text-escuro">{avisos.length}</span>}
       </Botao>
       {aberto && (
-        <section aria-label="Avisos para conferir" className="absolute right-0 z-20 mt-1 w-80 max-w-[90vw] max-h-[75vh] overflow-y-auto rounded-xl border border-borda bg-white p-3 shadow-lg flex flex-col gap-3">
+        <section aria-label="Avisos para conferir" className="absolute right-0 z-20 mt-1 w-80 max-w-[90vw] max-h-[75vh] overflow-y-auto rounded-xl border border-borda bg-white p-3 shadow-lg flex flex-col gap-2">
           {erro && <p role="alert" className="text-sm text-erro">{erro}</p>}
-          {grupo('Prioridade', agora, 'Nada com prioridade.')}
-          {grupo('Pode esperar', quandoDer, 'Nada para ver.')}
+          {avisos.length === 0 && <p className="text-sm text-suave">Nenhum aviso da agenda.</p>}
+          {avisos.length > 1 && (
+            <button type="button" className="self-end min-h-11 px-2 text-sm underline" onClick={() => void todosVistos(avisos)}>Marcar todos como vistos</button>
+          )}
+          {avisos.map((a) => (
+            <div key={a.id} className="border-b border-borda pb-2 flex flex-col gap-1">
+              <p className="text-sm">{a.texto}</p>
+              <div className="flex flex-wrap gap-2">
+                {a.link && (
+                  <Link to={a.link} className="min-h-11 px-3 rounded-xl border-2 border-borda bg-white text-sm font-semibold no-underline inline-flex items-center">
+                    Abrir
+                  </Link>
+                )}
+                <Botao variante="secundario" className="text-sm" onClick={() => void visto(a.id)}>{rotuloVisto(a.tipo)}</Botao>
+              </div>
+            </div>
+          ))}
         </section>
-      )}
-    </div>
-  )
-}
-
-/** "⋯ Mais" do cabeçalho da Agenda: o que se usa uma vez por dia (Lembretes de amanhã). */
-function MaisAgenda({ data }: { data: string }) {
-  const [aberto, setAberto] = useState(false)
-  return (
-    <div className="relative">
-      <Botao variante="secundario" aria-expanded={aberto} onClick={() => setAberto(!aberto)}>⋯ Mais</Botao>
-      {aberto && (
-        <div className="absolute right-0 z-20 mt-1 w-60 rounded-xl border border-borda bg-white p-2 shadow-lg flex flex-col">
-          <Link to={`/admin/lembretes?depois=${data}`} className="min-h-11 px-3 rounded-lg font-semibold no-underline inline-flex items-center hover:bg-fundo">
-            Lembretes de amanhã
-          </Link>
-        </div>
       )}
     </div>
   )
@@ -896,8 +872,8 @@ export default function Planejamento() {
 
   return (
     <div className="flex flex-col flex-1 min-w-0">
-      {/* Cabeçalho A (Thábata 19/12): linha 1 = escolher o dia; linha 2 = ações. */}
-      <header className="bg-white border-b border-borda px-4 sm:px-6 py-3 flex flex-col gap-2">
+      {/* Cabeçalho A (Thábata 19/12): à esquerda só escolher o dia (‹ dia › e Dia | Semana); à direita busca e ações. */}
+      <header className="bg-white border-b border-borda px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <Botao variante="secundario" className="min-w-11 px-0" aria-label="Dia anterior" onClick={() => irPara(somarDias(data, -1))}>‹</Botao>
           <div className="relative">
@@ -921,18 +897,18 @@ export default function Planejamento() {
             <span aria-current="page" className="min-h-10 px-4 bg-amarelo font-semibold inline-flex items-center">Dia</span>
             <Link to={`/admin/semana?dia=${data}`} className="min-h-10 px-4 bg-white font-semibold no-underline inline-flex items-center">Semana</Link>
           </nav>
-          <input type="search" className="campo w-full sm:w-60 sm:ml-auto" placeholder="🔍 Buscar cliente ou pet" aria-label="Buscar cliente ou pet na Agenda"
-            value={busca} onChange={(e) => setBusca(e.target.value)} />
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <input type="search" className="campo w-full sm:w-56" placeholder="🔍 Buscar cliente ou pet" aria-label="Buscar cliente ou pet na Agenda"
+            value={busca} onChange={(e) => setBusca(e.target.value)} />
           <Botao onClick={() => setAvulso(true)} disabled={!doDia || !!semTrabalho}>+ Atendimento avulso</Botao>
           <Link to="/admin/encaixar" className="min-h-11 px-4 rounded-xl border-2 border-laranja-forte bg-laranja-fundo text-laranja-escuro font-semibold no-underline inline-flex items-center gap-2">
             Pendências <span className="bg-laranja-forte rounded-full px-2 text-sm" aria-label={`${doDia?.pedidosAbertos ?? 0} pendências (pedidos e mensais na vez)`}>{doDia?.pedidosAbertos ?? '…'}</span>
           </Link>
-          <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
-            <Sino versao={doDia} />
-            <MaisAgenda data={data} />
-          </div>
+          <Sino versao={doDia} />
+          <Link to={`/admin/lembretes?depois=${data}`} className="min-h-11 px-4 rounded-xl border-2 border-borda bg-white font-semibold no-underline inline-flex items-center">
+            Lembretes de amanhã
+          </Link>
         </div>
       </header>
 

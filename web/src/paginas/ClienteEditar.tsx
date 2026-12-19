@@ -33,6 +33,7 @@ import {
   PAPEIS, QUEM_E, ajustarPrincipais, contatoEmBranco, contatoVazio, faltaCompletar, tornarPrincipal, validarCliente,
   type Contato, type Papel, type Pendencias, type QuemE,
 } from '../lib/contatos'
+import ObservacoesEquipe from '../componentes/ObservacoesEquipe'
 
 const clienteVazio: Cliente = {
   nome: '', condominio_id: null, torre: null, apto: null, cep: null, rua: null, numero: null,
@@ -656,6 +657,7 @@ export default function ClienteEditar() {
       {id && <AgendaFixa clienteId={id} destacar={busca.get('secao') === 'agenda-fixa'} />}
       {id && <Recolher titulo="Viagens"><ViagensCliente clienteId={id} /></Recolher>}
       {id && <Recolher titulo="Atendimentos"><AtendimentosCliente clienteId={id} /></Recolher>}
+      {id && <Recolher titulo="Observações da equipe"><ObservacoesEquipe clienteId={id} /></Recolher>}
       {id && <Recolher titulo="Saldo de antes do sistema"><SaldoAnterior clienteId={id} /></Recolher>}
       {id && <Recolher titulo="Histórico de alterações"><HistoricoCliente clienteId={id} /></Recolher>}
       {id && <Recolher titulo="Cadastro repetido?"><JuntarRepetido clienteId={id} nome={cliente.nome} /></Recolher>}

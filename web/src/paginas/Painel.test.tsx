@@ -41,7 +41,7 @@ describe('Painel do negócio (item 10)', () => {
     // Thábata 19/12 (item 9): parte própria de Avisos, com o que a van pediu e o sino
     const avisos = screen.getByRole('region', { name: 'Avisos' })
     expect(within(avisos).getByText(/Maria: portão fechado/)).toBeInTheDocument()
-    expect(within(avisos).getByText('Com prioridade (1)')).toBeInTheDocument()
+    expect(within(avisos).getByText('Avisos da agenda (1)')).toBeInTheDocument()
     expect(within(avisos).getByText('Van 1 registrou algo estranho')).toBeInTheDocument()
     expect(within(avisos).getByRole('link', { name: '08/12: 1 sem finalizar' })).toHaveAttribute('href', '/admin?dia=2026-12-08')
     // pendências do Carlos na mesma linha de Hoje e Contas

@@ -98,3 +98,16 @@ export function limparSuporte(): void {
   abertos = []
   try { localStorage.removeItem(CHAVE_VISTOS) } catch { /* nada */ }
 }
+
+// ---------------------------------------------------------------- resposta do Carlos (Tata 19/12)
+
+/** Frases prontas da resposta, conforme o que a van pediu; "Escrever resposta" é sempre possível. */
+export function respostasSuporte(motivo: string | null | undefined, zonaAzul: boolean): string[] {
+  if (zonaAzul) return ['Ligado']
+  const m = (motivo ?? '').toLocaleLowerCase('pt-BR')
+  if (m.startsWith('ninguém para receber')) return ['Liguei, alguém está indo buscar', 'Leva o pet na van, entrego depois']
+  if (m.startsWith('cliente')) {
+    return ['Liguei, o cliente está descendo', 'Não atende, tentem tocar', 'Podem ir para o próximo, volta depois', 'Atendimento cancelado']
+  }
+  return ['Estou vendo, já retorno', 'Resolvido']
+}

@@ -33,7 +33,7 @@ export type Dia = {
 }
 
 const CAMPOS_ATENDIMENTO = `id, data, van_id, ordem, situacao, janela_inicio, janela_fim, origem, alterado_manualmente,
-  hora_no_local, hora_iniciado, hora_finalizado, hora_entregue, hora_a_caminho, alerta_motivo, alerta_em, mandar_descer_em, recado_equipe, recado_problema, conflito_conferir,
+  hora_no_local, hora_iniciado, hora_finalizado, hora_entregue, hora_a_caminho, alerta_motivo, alerta_em, mandar_descer_em, recado_equipe, recado_problema, resposta_suporte, resposta_suporte_em, conflito_conferir,
   recorrencia!atendimento_recorrencia_id_fkey(frequencia), endereco_id, endereco_avulso,
   endereco:endereco_cliente!atendimento_endereco_id_fkey(nome, torre, apto, rua, numero, bairro, cidade, recado_equipe, condominio:condominio!endereco_cliente_condominio_id_fkey(id, nome, bairro, cidade, tipo)),
   cliente!atendimento_cliente_id_fkey(id, nome, torre, apto, rua, numero, bairro, cidade, empresa_nome, restricao_horario, condominio!cliente_condominio_id_fkey(id, nome, bairro, cidade, tipo)),
@@ -261,6 +261,11 @@ export async function listarAvisos(): Promise<AvisoBanco[]> {
 }
 
 /** Marca o aviso como visto; sem outro aviso aberto do atendimento, a etiqueta "conferir" sai (R38). */
+/** Tata 19/12: resposta do Carlos ao Suporte; a van vê no card do atendimento. */
+export async function responderSuporte(atendimentoId: string, texto: string): Promise<void> {
+  ok(await banco().rpc('responder_suporte', { p_atendimento: atendimentoId, p_texto: texto }))
+}
+
 export async function marcarAvisoVisto(id: string): Promise<void> {
   ok(await banco().rpc('resolver_aviso', { p_aviso: id }))
 }

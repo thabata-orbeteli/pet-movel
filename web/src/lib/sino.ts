@@ -17,12 +17,18 @@ export function nivelAviso(tipo: string): NivelAviso {
 }
 
 /**
- * Nome do botão de avisos da Agenda (Thábata 19/12, cabeçalho A): "Avisos da agenda: 2 prioridade · 3 podem esperar",
- * "Avisos da agenda: 1 prioridade" ou "Avisos da agenda: nenhum". Na tela aparece "Avisos da agenda" + o número.
+ * Nome do botão de avisos da Agenda (Thábata 19/12): "Avisos da agenda: 3" ou "Avisos da agenda: nenhum". Sem
+ * "Prioridade / Pode esperar": o som ficou só para o Suporte, e o sino é uma lista só.
  */
-export function textoSino(agora: number, quandoDer: number): string {
-  const partes = [agora && `${agora} prioridade`, quandoDer && `${quandoDer} ${quandoDer === 1 ? 'pode' : 'podem'} esperar`].filter(Boolean)
-  return `Avisos da agenda: ${partes.length ? partes.join(' · ') : 'nenhum'}`
+export function textoSino(total: number): string {
+  return `Avisos da agenda: ${total || 'nenhum'}`
+}
+
+/** Botão de cada aviso: "Feito" na observação da van e na anotação do pet (o Carlos marca quando resolveu). */
+export function rotuloVisto(tipo: string): string {
+  if (tipo.startsWith('parece_')) return 'Está certo'
+  if (tipo === 'observacao_van' || tipo === 'nota_pet') return 'Feito'
+  return 'Marcar como visto'
 }
 
 /**

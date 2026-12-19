@@ -27,7 +27,7 @@ insert into teste.lista values
   ('van_nao_le', 'mes_financeiro_van'), ('van_nao_le', 'log_alteracao'), ('van_nao_le', 'bairro_atendido'), ('van_nao_le', 'preco_cliente_vigencia'), ('van_nao_le', 'cliente_nf'), ('van_nao_le', 'viagem_cliente'), ('van_nao_le', 'cliente_mensal'), ('van_nao_le', 'contato_email'), ('van_nao_le', 'resposta_pronta'), ('van_nao_le', 'predio_ignorado'), ('van_nao_le', 'parceiro'), ('van_nao_le', 'cliente_parceiro'),
   ('van_le', 'atendimento'), ('van_le', 'atendimento_item'), ('van_le', 'escala'), ('van_le', 'endereco_cliente'),
   ('van_nao_le', 'recorrencia'), ('van_nao_le', 'recorrencia_item'), ('van_nao_le', 'pedido_encaixe'),
-  ('van_nao_le', 'atendimento_evento'), ('van_nao_le', 'aviso'),
+  ('van_nao_le', 'atendimento_evento'), ('van_nao_le', 'aviso'), ('van_nao_le', 'observacao_equipe'),
   ('van_nao_le', 'atendimento_item_valor'), ('van_nao_le', 'comissao'), ('van_nao_le', 'atendimento_correcao'),
   ('van_le', 'caixa_van'), ('van_le', 'movimento_caixa'), ('van_le', 'pedido_equipe'), ('van_le', 'pedido_equipe_reforco'),
   ('van_le', 'rotina_tarefa'), ('van_le', 'rotina_registro'), ('van_le', 'atendimento_foto'), ('van_le', 'documento_van'),
@@ -193,6 +193,9 @@ where v.empresa_id = '00000000-0000-0000-0000-000000000001' and v.nome = 'Van 1'
 insert into atendimento_foto (id, empresa_id, atendimento_id, van_id, foto, hora_celular)
 select gen_random_uuid(), empresa_id, id, van_id, empresa_id || '/' || van_id || '/foto.jpg', now()
 from atendimento where id = 'a2000000-0000-0000-0000-000000000001';
+-- Observação da equipe (histórico, 19/12): só o admin lê
+insert into observacao_equipe (empresa_id, atendimento_id, cliente_id, data, origem, texto)
+select empresa_id, id, cliente_id, data, 'recado', 'Ligar antes' from atendimento where id = 'a2000000-0000-0000-0000-000000000001';
 insert into documento_van (empresa_id, van_id, nome, arquivo, tipo)
 select empresa_id, id, 'CRLV', empresa_id || '/' || id || '/crlv.pdf', 'application/pdf' from van
 where empresa_id = '00000000-0000-0000-0000-000000000001' and nome = 'Van 1';

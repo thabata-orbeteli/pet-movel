@@ -8,6 +8,7 @@ import { carregarValores, listarAtendimentosClientePeriodo } from '../dados/valo
 import { somarMeses } from '../lib/fechamento'
 import { formatarReais } from '../lib/formatos'
 import { abasCliente, agruparPorMes, type MesCliente } from '../lib/relatorioCliente'
+import ObservacoesEquipe from './ObservacoesEquipe'
 
 const dataCurta = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`
 const ultimoDia = (mes: string) => {
@@ -119,6 +120,7 @@ export default function RelatorioCliente({ mes }: { mes: string }) {
           ))}
         </>
       )}
+      {clienteId && <ObservacoesEquipe clienteId={clienteId} desde={`${inicio}-01`} ate={ultimoDia(ate)} titulo="Observações da equipe" />}
       <p className="text-sm text-suave">
         Só para você: tem os valores de cada atendimento e não é enviado ao cliente. Valor gravado na finalização; o que
         ainda não foi finalizado aparece como previsto, pelo preço de hoje. Cancelados aparecem riscados e não somam.

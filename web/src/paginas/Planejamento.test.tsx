@@ -296,7 +296,7 @@ describe('Planejamento', () => {
     confirmar.mockRestore()
   })
 
-  it('o que parece erro: fica em "Pode esperar", abre a tela certa e "Está certo" marca como visto (Thábata 16/12)', async () => {
+  it('o que parece erro: abre a tela certa e "Está certo" marca como visto (Thábata 16/12)', async () => {
     const u = userEvent.setup()
     m.listarAvisos.mockResolvedValue([
       { id: 'pe1', tipo: 'parece_agendamento_duplo', texto: 'Ana está 2 vezes na agenda de 01/12.', data: null, created_at: '',
@@ -307,9 +307,9 @@ describe('Planejamento', () => {
     ])
     m.marcarAvisoVisto.mockResolvedValue()
     abrir()
-    await u.click(await screen.findByRole('button', { name: 'Avisos da agenda: 1 pode esperar' }))
+    await u.click(await screen.findByRole('button', { name: 'Avisos da agenda: 1' }))
     expect(screen.queryByText(/Cliente repetido|Luz vence/)).not.toBeInTheDocument()
-    const quandoDer = within(screen.getByRole('region', { name: 'Pode esperar' }))
+    const quandoDer = within(screen.getByRole('region', { name: 'Avisos para conferir' }))
     expect(quandoDer.getByRole('link', { name: 'Abrir' })).toHaveAttribute('href', '/admin/clientes/c1')
     await u.click(quandoDer.getByRole('button', { name: 'Está certo' }))
     expect(m.marcarAvisoVisto).toHaveBeenCalledWith('pe1')
@@ -435,16 +435,16 @@ describe('Planejamento ao vivo (T32)', () => {
     ])
     m.marcarAvisoVisto.mockResolvedValue()
     abrir()
-    await u.click(await screen.findByRole('button', { name: 'Avisos da agenda: 2 prioridade' }))
+    await u.click(await screen.findByRole('button', { name: 'Avisos da agenda: 2' }))
     const caixa = within(screen.getByRole('region', { name: 'Avisos para conferir' }))
-    expect(within(caixa.getByRole('region', { name: 'Prioridade' })).getByText(/foi cancelado/)).toBeInTheDocument()
+    expect(caixa.getByText(/foi cancelado/)).toBeInTheDocument()
     await u.click(caixa.getAllByRole('button', { name: 'Marcar como visto' })[0])
     expect(m.marcarAvisoVisto).toHaveBeenCalledWith('av1')
     await waitFor(() => expect(caixa.queryByText(/foi cancelado/)).not.toBeInTheDocument())
-    expect(screen.getByRole('button', { name: 'Avisos da agenda: 1 prioridade' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Avisos da agenda: 1' })).toBeInTheDocument()
   })
 
-  it('sino em dois níveis: anotação do pet fica em "Pode esperar"; licenciamento sai da Agenda (item 15, Tata 19/12)', async () => {
+  it('lista única: anotação do pet com "Feito"; licenciamento sai da Agenda (Tata 19/12)', async () => {
     const u = userEvent.setup()
     m.listarAvisos.mockResolvedValue([
       { id: 'a1', tipo: 'zona_azul', texto: 'Van 1 pede zona azul', data: DATA, created_at: '' },
@@ -454,13 +454,15 @@ describe('Planejamento ao vivo (T32)', () => {
     ])
     m.marcarAvisoVisto.mockResolvedValue()
     abrir()
-    await u.click(await screen.findByRole('button', { name: 'Avisos da agenda: 1 prioridade · 2 podem esperar' }))
-    const depois = within(screen.getByRole('region', { name: 'Pode esperar' }))
+    await u.click(await screen.findByRole('button', { name: 'Avisos da agenda: 3' }))
+    const depois = within(screen.getByRole('region', { name: 'Avisos para conferir' }))
     expect(depois.queryByText(/Licenciamento/)).not.toBeInTheDocument()
     expect(depois.getByText(/Thor/)).toBeInTheDocument()
+    await u.click(depois.getByRole('button', { name: 'Feito' }))
+    expect(m.marcarAvisoVisto).toHaveBeenCalledWith('a3')
     await u.click(depois.getByRole('button', { name: 'Marcar todos como vistos' }))
-    await waitFor(() => expect(m.marcarAvisoVisto).toHaveBeenCalledTimes(2))
-    expect(await screen.findByRole('button', { name: 'Avisos da agenda: 1 prioridade' })).toBeInTheDocument()
+    await waitFor(() => expect(m.marcarAvisoVisto).toHaveBeenCalledTimes(3))
+    expect(await screen.findByRole('button', { name: 'Avisos da agenda: nenhum' })).toBeInTheDocument()
   })
 
   it('"Cliente demorando" passou do tempo do Carlos: card mostra há quanto tempo', async () => {

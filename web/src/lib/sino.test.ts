@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { assuntoAviso, nivelAviso, textoSino } from './sino'
+import { assuntoAviso, nivelAviso, rotuloVisto, textoSino } from './sino'
 
 describe('sino em dois níveis', () => {
   it('alertas do dia vão para "Agora"; o que é só para ver, "Quando der"; tipo novo fica em "Agora"', () => {
@@ -7,9 +7,11 @@ describe('sino em dois níveis', () => {
     for (const t of ['licenciamento_semana', 'multa_vence', 'conta_vence', 'nota_pet', 'rotina_sem_resposta', 'pedido_equipe']) expect(nivelAviso(t)).toBe('quando_der')
   })
   it('texto do botão', () => {
-    expect(textoSino(0, 0)).toBe('Avisos da agenda: nenhum')
-    expect(textoSino(2, 3)).toBe('Avisos da agenda: 2 prioridade · 3 podem esperar')
-    expect(textoSino(0, 1)).toBe('Avisos da agenda: 1 pode esperar')
+    expect(textoSino(0)).toBe('Avisos da agenda: nenhum')
+    expect(textoSino(5)).toBe('Avisos da agenda: 5')
+    expect(rotuloVisto('observacao_van')).toBe('Feito')
+    expect(rotuloVisto('parece_nao_finalizado')).toBe('Está certo')
+    expect(rotuloVisto('conflito')).toBe('Marcar como visto')
   })
   it('na Agenda fica só o que é da agenda; o resto vai para a tela do assunto (Tata 19/12)', () => {
     for (const t of ['avisar_carlos', 'zona_azul', 'problema', 'conflito', 'escala_diferente', 'nota_pet', 'parece_agendamento_duplo', 'parece_nao_finalizado', 'parece_cadastro_incompleto', 'tipo_novo']) expect(assuntoAviso(t)).toBe('agenda')

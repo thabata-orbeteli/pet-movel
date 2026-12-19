@@ -130,6 +130,12 @@ function Suporte({ a, zonaAEnviar, zonaPedidaEm, acoes }: {
       {zonaAEnviar && <p role="status" className="text-sm font-bold text-amarelo-escuro">Zona azul: pedido a enviar</p>}
       {!zonaAEnviar && zonaRecente && <p role="status" className="text-sm font-bold">✓ Zona azul: pedido enviado às {horaCurta(new Date(zonaPedidaEm!).toISOString())}</p>}
       {enviado && <p role="status" className="text-sm font-bold">✓ {OResponsavel()} foi avisado: {enviado.toLocaleLowerCase('pt-BR')}</p>}
+      {/* Tata 19/12: a resposta do Carlos ao Suporte aparece aqui */}
+      {a.resposta_suporte && (
+        <p role="status" className="text-base font-bold rounded-lg px-2 py-1 bg-amarelo text-escuro">
+          {OResponsavel()} respondeu{a.resposta_suporte_em ? ` às ${horaCurta(a.resposta_suporte_em)}` : ''}: {a.resposta_suporte}
+        </p>
+      )}
       <button type="button" aria-expanded={aberto} onClick={() => { setAberto(!aberto); setOutro(null) }}
         className={`${BOTAO} self-start ${esperaDestacada(a) ? 'bg-amarelo border-2 border-escuro' : 'border-2 border-escuro'}`}>
         Suporte

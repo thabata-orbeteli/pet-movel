@@ -57,6 +57,9 @@ export type AtendimentoDia = {
   recado_equipe: string | null
   /** a equipe apertou "Problema" na finalização */
   recado_problema?: boolean
+  /** Tata 19/12: resposta do Carlos ao Suporte (a última) */
+  resposta_suporte?: string | null
+  resposta_suporte_em?: string | null
   /** 19/12: fotos do recado da equipe (caminhos no bucket "atendimentos") */
   fotos?: { foto: string }[]
   conflito_conferir: boolean

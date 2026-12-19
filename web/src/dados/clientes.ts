@@ -306,3 +306,17 @@ export async function exportarCadastros(): Promise<import('../lib/exportarCadast
   if (error) throw new Error(mensagemErro(error))
   return data as import('../lib/exportarCadastros').Exportacao
 }
+
+// ---------------------------------------------------------------- observações da equipe (Tata 19/12)
+export type ObservacaoEquipe = { id: string; data: string; origem: 'recado' | 'pet'; texto: string; pet: { nome: string } | null }
+
+/** Histórico das observações da van (recado da finalização e anotação no pet), do mais novo ao mais antigo. */
+export async function listarObservacoesEquipe(clienteId: string, desde?: string, ate?: string): Promise<ObservacaoEquipe[]> {
+  let q = banco().from('observacao_equipe').select('id, data, origem, texto, pet:pet!observacao_equipe_pet_id_fkey(nome)')
+    .eq('cliente_id', clienteId)
+  if (desde) q = q.gte('data', desde)
+  if (ate) q = q.lte('data', ate)
+  const { data, error } = await q.order('data', { ascending: false }).order('created_at', { ascending: false }).limit(500)
+  if (error) throw new Error(mensagemErro(error))
+  return (data ?? []) as unknown as ObservacaoEquipe[]
+}

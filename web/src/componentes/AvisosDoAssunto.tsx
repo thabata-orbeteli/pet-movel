@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { listarAvisos, marcarAvisoVisto, type AvisoBanco } from '../dados/planejamento'
-import { assuntoAviso, type AssuntoAviso } from '../lib/sino'
+import { assuntoAviso, rotuloVisto, type AssuntoAviso } from '../lib/sino'
 
 /**
  * Thábata 19/12: os avisos que não são da agenda aparecem no Painel e dentro da tela do assunto (contas em Despesas,
@@ -43,7 +43,7 @@ export default function AvisosDoAssunto({ assunto, ignorar }: {
             <span className="flex flex-wrap gap-3">
               {a.link && <Link className={link} to={a.link}>Abrir</Link>}
               <button type="button" className={link} onClick={() => void visto(a.id)}>
-                {a.tipo.startsWith('parece_') ? 'Está certo' : 'Marcar como visto'}
+                {rotuloVisto(a.tipo)}
               </button>
             </span>
           </li>
