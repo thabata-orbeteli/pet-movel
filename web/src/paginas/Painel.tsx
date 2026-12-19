@@ -9,6 +9,7 @@ import { inicioMes, rotuloMes, somarMeses } from '../lib/fechamento'
 import { moduloLigado, useEmpresa } from '../lib/empresa'
 import { formatarReais } from '../lib/formatos'
 import { DIAS_SEMANA, dataCurta, destaques, resumoContas, textoDiaPassado, variacaoPct } from '../lib/painel'
+import { classificarPorDia, textoPorDia } from '../lib/relatorios'
 import { nivelAviso } from '../lib/sino'
 import { horaCurta } from '../lib/planejamento'
 import { hojeSP } from '../lib/van'
@@ -293,11 +294,12 @@ function Semana({ d }: { d: Dados }) {
 }
 
 function Equipe({ d }: { d: Dados }) {
-  const l = (d.relatorios?.prestadores ?? []).filter((p) => p.funcao !== 'motorista').sort((a, b) => b.pets - a.pets)
+  // por pets por dia, para não favorecer quem veio mais dias; poucos dias no fim (Thábata 19/12)
+  const l = classificarPorDia((d.relatorios?.prestadores ?? []).filter((p) => p.funcao !== 'motorista'))
   return (
     <Cartao titulo="Equipe" link={['/admin/prestadores/pagamento', 'Pagamento semanal']}>
-      <Barras rotulo="Pets por profissional" itens={l.slice(0, 6).map((p) => ({
-        nome: p.nome, valor: p.pets, texto: `${p.pets} pets${p.pets_por_dia != null ? ` · ${p.pets_por_dia.toLocaleString('pt-BR')}/dia` : ''}`,
+      <Barras rotulo="Pets por dia por profissional" itens={l.slice(0, 6).map((p) => ({
+        nome: p.nome, valor: p.pets_por_dia ?? 0, texto: `${textoPorDia(p)} · ${p.pets} pets`,
       }))} />
     </Cartao>
   )

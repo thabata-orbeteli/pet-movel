@@ -8,13 +8,15 @@ import MetaDoMes from '../componentes/MetaDoMes'
 import RetiradaSocio from '../componentes/RetiradaSocio'
 import PrevisaoProximoMes from '../componentes/PrevisaoProximoMes'
 import GiroEmpresa from '../componentes/GiroEmpresa'
+import FeitoPrestadores from '../componentes/FeitoPrestadores'
+import RelatorioCliente from '../componentes/RelatorioCliente'
 import { useCarregar } from '../componentes/Carregavel'
 import { carregarRetirada } from '../dados/retirada'
 import { carregarNotasFiscais, carregarPagamentosContador, carregarRelatorios, type LinhaResultado, type NumerosMes, type Relatorios as Dados } from '../dados/relatorios'
 import { inicioMes, rotuloMes, somarMeses } from '../lib/fechamento'
 import { formatarReais } from '../lib/formatos'
 import {
-  abasClientes, abasFluxo, abasNotasFiscais, abasPagamentos, linhasNotas, textoNotasFiscais, formatarCnpj, rotuloForma, abasNf, abasNumeros, linhasFluxo, abasPrestadores, abasProcedimentos, abasDuplas, nomeDupla, abasMultas, dataBr, dataHoraMulta, SITUACAO_MULTA, abasResultado, minutos, ordenarPrestadores, textoNf, variacao,
+  abasClientes, abasFluxo, abasNotasFiscais, abasPagamentos, linhasNotas, textoNotasFiscais, formatarCnpj, rotuloForma, abasNf, abasNumeros, linhasFluxo, abasPrestadores, abasProcedimentos, abasDuplas, nomeDupla, abasMultas, dataBr, dataHoraMulta, SITUACAO_MULTA, abasResultado, minutos, ordenarPrestadores, poucosDias, MIN_DIAS_CLASSIFICAR, textoNf, variacao,
   type ColunaPrestador,
 } from '../lib/relatorios'
 import { somarDiasData as somarDias } from '../lib/pontoAdmin'
@@ -23,6 +25,8 @@ import { oResponsavel } from '../lib/empresa'
 
 const ddmm = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`
 const nomeMes = (mes: string) => rotuloMes(mes).split(' ')[0]
+
+type Aba = 'mes' | 'previsao' | 'cliente'
 
 const COR_SINAL = { 1: 'text-verde', 0: 'text-suave', [-1]: 'text-erro' } as const
 
@@ -361,8 +365,9 @@ function soQuemDaBanho(linhas: Dados['prestadores']): Dados['prestadores'] {
 }
 
 function Prestadores({ linhas }: { linhas: Dados['prestadores'] }) {
-  const [coluna, setColuna] = useState<ColunaPrestador>('nome')
-  const [crescente, setCrescente] = useState(true)
+  // classificação por pets por dia (Thábata 19/12): quem veio poucos dias fica no fim
+  const [coluna, setColuna] = useState<ColunaPrestador>('pets_por_dia')
+  const [crescente, setCrescente] = useState(false)
   const ordenadas = useMemo(() => ordenarPrestadores(linhas, coluna, crescente), [linhas, coluna, crescente])
   if (linhas.length === 0) return <p className="text-suave">Ninguém na escala neste mês.</p>
   function ordenar(c: ColunaPrestador) {
@@ -390,7 +395,11 @@ function Prestadores({ linhas }: { linhas: Dados['prestadores'] }) {
                 <th scope="row" className="py-2 pr-2 text-left">{p.nome}</th>
                 <td className="py-2 pr-2">{p.dias}</td>
                 <td className="py-2 pr-2">{p.pets}</td>
-                <td className="py-2 pr-2">{p.pets_por_dia === null ? '—' : p.pets_por_dia.toLocaleString('pt-BR', { minimumFractionDigits: 1 })}</td>
+                <td className="py-2 pr-2">
+                  {p.pets_por_dia === null ? '—' : p.pets_por_dia.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}
+                  {p.pets_por_dia !== null && <span className="block text-xs text-suave">em {p.dias} {p.dias === 1 ? 'dia' : 'dias'}</span>}
+                  {poucosDias(p) && <span className="block text-xs font-semibold">poucos dias</span>}
+                </td>
                 <td className="py-2 pr-2">{minutos(p.intervalo_min)}</td>
                 <td className="py-2 pr-2">{minutos(p.espera_entregar_min)}</td>
                 <td className="py-2 pr-2">{minutos(p.espera_buscar_min)}</td>
@@ -405,7 +414,8 @@ function Prestadores({ linhas }: { linhas: Dados['prestadores'] }) {
         </table>
       </div>
       <p className="text-sm text-suave">
-        Pela escala do dia. Tempo de serviço do "Iniciado" ao "Finalizado", só nos atendimentos com os dois toques. Toque no
+        Pela escala do dia. Começa classificado por pets por dia, que compara quem veio mais dias com quem veio menos;
+        quem veio menos de {MIN_DIAS_CLASSIFICAR} dias no mês fica no fim, marcado "poucos dias". Tempo de serviço do "Iniciado" ao "Finalizado", só nos atendimentos com os dois toques. Toque no
         título de uma coluna para ordenar.
       </p>
     </>
@@ -568,12 +578,15 @@ export default function Relatorios() {
   const [params, setParams] = useSearchParams()
   const pedido = params.get('mes') ?? ''
   const mes = /^\d{4}-\d{2}$/.test(pedido) ? `${pedido}-01` : inicioMes(hojeSP())
-  const previsao = params.get('aba') === 'previsao'
-  const { dados, erro } = useCarregar(() => (previsao ? Promise.resolve(null) : carregarRelatorios(mes)), `${mes}-${previsao}`)
-  const atual = !previsao && dados?.geral.mes === mes ? dados : null
-  const trocar = (novo: { mes?: string; previsao?: boolean }) => {
+  const aba: Aba = params.get('aba') === 'previsao' ? 'previsao' : params.get('aba') === 'cliente' ? 'cliente' : 'mes'
+  const previsao = aba === 'previsao'
+  const doMes = aba === 'mes'
+  const { dados, erro } = useCarregar(() => (doMes ? carregarRelatorios(mes) : Promise.resolve(null)), `${mes}-${aba}`)
+  const atual = doMes && dados?.geral.mes === mes ? dados : null
+  const trocar = (novo: { mes?: string; aba?: Aba }) => {
     const p: Record<string, string> = { mes: (novo.mes ?? mes).slice(0, 7) }
-    if (novo.previsao ?? previsao) p.aba = 'previsao'
+    const a = novo.aba ?? aba
+    if (a !== 'mes') p.aba = a
     setParams(p)
   }
 
@@ -591,10 +604,10 @@ export default function Relatorios() {
         </label>
       </div>
       <div role="tablist" aria-label="Abas dos relatórios" className="flex gap-2">
-        {([['Mês', false], ['Previsão', true]] as const).map(([rotulo, ehPrevisao]) => (
-          <button key={rotulo} type="button" role="tab" aria-selected={previsao === ehPrevisao}
-            className={`min-h-11 px-4 rounded-xl border-2 font-semibold ${previsao === ehPrevisao ? 'border-escuro bg-amarelo' : 'border-borda bg-white'}`}
-            onClick={() => trocar({ previsao: ehPrevisao })}>
+        {([['Mês', 'mes'], ['Previsão', 'previsao'], ['Por cliente', 'cliente']] as const).map(([rotulo, a]) => (
+          <button key={rotulo} type="button" role="tab" aria-selected={aba === a}
+            className={`min-h-11 px-4 rounded-xl border-2 font-semibold ${aba === a ? 'border-escuro bg-amarelo' : 'border-borda bg-white'}`}
+            onClick={() => trocar({ aba: a })}>
             {rotulo}
           </button>
         ))}
@@ -604,8 +617,9 @@ export default function Relatorios() {
       {previsao && <IndicadoresPrevisao mes={mes} />}
       {previsao && <PrevisaoProximoMes mes={mes} />}
       {previsao && <GiroEmpresa mes={mes} />}
-      {!previsao && erro && <p role="alert" className="text-erro font-semibold">{erro}</p>}
-      {!previsao && !atual && !erro && <p>Carregando…</p>}
+      {aba === 'cliente' && <RelatorioCliente mes={mes} />}
+      {doMes && erro && <p role="alert" className="text-erro font-semibold">{erro}</p>}
+      {doMes && !atual && !erro && <p>Carregando…</p>}
       {atual && (
         <>
           <Secao titulo="Números do mês" planilha={{ mes: rotuloMes(mes), abas: () => abasNumeros(atual.geral, nomeMes(mes), nomeMes(atual.geral.anterior.mes)) }}>
@@ -626,6 +640,7 @@ export default function Relatorios() {
           <Pagamentos mes={mes} />
           <NotasFiscais mes={mes} />
           <ReceitasParcerias mes={mes} />
+          <FeitoPrestadores mes={mes} />
           <Secao titulo="Prestadores" planilha={{ mes: rotuloMes(mes), abas: () => abasPrestadores(soQuemDaBanho(atual.prestadores)) }}>
             <Prestadores linhas={soQuemDaBanho(atual.prestadores)} />
           </Secao>

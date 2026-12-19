@@ -8,7 +8,7 @@ import { assinarDiaVan, carregarDiaVan, valorAReceber } from '../dados/van'
 import { filaDaVan, type Acao } from '../lib/fila'
 import { formatarReais } from '../lib/formatos'
 import {
-  BOTAO_TOQUE, MANDAR_DESCER_MS, andamento, aplicarPendentes, podeMandarDescer, contatosDoCliente, endereco, esperaAtual, esperaDestacada, horaCurta, janela,
+  BOTAO_TOQUE, andamento, aplicarPendentes, contatosDoCliente, endereco, esperaAtual, esperaDestacada, horaCurta, janela,
   linkGps, paradas, petsDoAtendimento, proximoToque, quemE, TOQUES_COMPLETOS, unidade,
   type AtendimentoVan, type ContatoVan, type EscalaVan, type ListaDia, type PessoaEquipe, type PetVan, type ServicoVan, type Toque,
 } from '../lib/van'
@@ -28,7 +28,6 @@ type Acoes = {
   avisar: (a: AtendimentoVan, motivo: string) => void
   abrirFinalizar: (a: AtendimentoVan) => void
   pedirZonaAzul: (a: AtendimentoVan) => void
-  mandarDescer: (a: AtendimentoVan) => void
   /** U49: anotação fixa do pet (vale para as próximas visitas) */
   anotar: (a: AtendimentoVan, petId: string, texto: string) => void
 }
@@ -71,23 +70,20 @@ function guardarPedidosZona(p: Record<string, number>) {
 }
 
 /**
- * Botão "Suporte" (Thábata 16/12, item 11): um botão só no lugar de "Pode mandar descer", "Pedir zona azul" e
- * "Avisar o Carlos". As opções vão pela fila (funcionam sem sinal); o que for urgente, a equipe liga para o Carlos.
+ * Botão "Suporte" (Thábata 16/12, item 11): um botão só no lugar de "Pedir zona azul" e "Avisar o Carlos". As
+ * opções vão pela fila (funcionam sem sinal); o que for urgente, a equipe liga para o Carlos.
+ * "Pode mandar descer" saiu (Thábata 19/12: "não tem mais isso"); o banco guarda os avisos antigos.
  */
-function Suporte({ a, descerAEnviar, zonaAEnviar, zonaPedidaEm, acoes }: {
-  a: AtendimentoVan; descerAEnviar: boolean; zonaAEnviar: boolean; zonaPedidaEm: number | undefined; acoes: Acoes
+function Suporte({ a, zonaAEnviar, zonaPedidaEm, acoes }: {
+  a: AtendimentoVan; zonaAEnviar: boolean; zonaPedidaEm: number | undefined; acoes: Acoes
 }) {
   const [aberto, setAberto] = useState(false)
   const [outro, setOutro] = useState<string | null>(null)
   const [enviado, setEnviado] = useState<string | null>(null)
-  const em = a.mandar_descer_em
-  const descerRecente = !!em && Date.now() - new Date(em).getTime() < MANDAR_DESCER_MS
   const zonaRecente = zonaPedidaEm !== undefined && Date.now() - zonaPedidaEm < ZONA_AZUL_MS
-  const podeDescer = podeMandarDescer(a) && !descerRecente && !descerAEnviar
   const podeZona = a.situacao !== 'finalizado' && !zonaRecente && !zonaAEnviar
   const espera = esperaAtual(a)
   const demora = espera ?? 'Cliente demorando'
-  const destacar = podeDescer && a.cliente.demora_descer
   function avisar(motivo: string) {
     acoes.avisar(a, motivo)
     setEnviado(motivo)
@@ -97,20 +93,15 @@ function Suporte({ a, descerAEnviar, zonaAEnviar, zonaPedidaEm, acoes }: {
   const opcao = `${BOTAO} w-full justify-start border-2 border-escuro`
   return (
     <div className="flex flex-col gap-1">
-      {descerAEnviar && <p role="status" className="text-sm font-bold text-amarelo-escuro">Pode mandar descer: aviso a enviar</p>}
-      {em && !descerAEnviar && <p role="status" className="text-sm font-bold">✓ Pode mandar descer: avisado às {horaCurta(em)}</p>}
       {zonaAEnviar && <p role="status" className="text-sm font-bold text-amarelo-escuro">Zona azul: pedido a enviar</p>}
       {!zonaAEnviar && zonaRecente && <p role="status" className="text-sm font-bold">✓ Zona azul: pedido enviado às {horaCurta(new Date(zonaPedidaEm!).toISOString())}</p>}
       {enviado && <p role="status" className="text-sm font-bold">✓ {OResponsavel()} foi avisado: {enviado.toLocaleLowerCase('pt-BR')}</p>}
       <button type="button" aria-expanded={aberto} onClick={() => { setAberto(!aberto); setOutro(null) }}
-        className={`${BOTAO} self-start ${destacar || esperaDestacada(a) ? 'bg-amarelo border-2 border-escuro' : 'border-2 border-escuro'}`}>
+        className={`${BOTAO} self-start ${esperaDestacada(a) ? 'bg-amarelo border-2 border-escuro' : 'border-2 border-escuro'}`}>
         Suporte
       </button>
       {aberto && (
         <div role="group" aria-label="Suporte" className="rounded-lg border border-borda bg-fundo p-2 flex flex-col gap-2">
-          {podeDescer && (
-            <button type="button" className={opcao} onClick={() => { acoes.mandarDescer(a); setAberto(false) }}>Pode mandar descer</button>
-          )}
           <button type="button" className={opcao} onClick={() => avisar(demora)}>{demora}</button>
           {a.situacao === 'finalizado' && !espera && (
             <button type="button" className={opcao} onClick={() => avisar('Ninguém para receber o pet')}>Ninguém para receber o pet</button>
@@ -165,9 +156,9 @@ function Toques({ a, acoes }: { a: AtendimentoVan; acoes: Acoes }) {
   )
 }
 
-function Cartao({ a, parada, contatos, aEnviar, naoAceito, zonaAEnviar, zonaPedidaEm, descerAEnviar, acoes }: {
+function Cartao({ a, parada, contatos, aEnviar, naoAceito, zonaAEnviar, zonaPedidaEm, acoes }: {
   a: AtendimentoVan; parada: number | undefined; contatos: ContatoVan[]; aEnviar: boolean; naoAceito: boolean
-  zonaAEnviar: boolean; zonaPedidaEm: number | undefined; descerAEnviar: boolean; acoes: Acoes
+  zonaAEnviar: boolean; zonaPedidaEm: number | undefined; acoes: Acoes
 }) {
   const cancelado = a.situacao === 'cancelado'
   const c = a.cliente
@@ -209,8 +200,7 @@ function Cartao({ a, parada, contatos, aEnviar, naoAceito, zonaAEnviar, zonaPedi
           <div className="flex gap-2">
             <a className={`${BOTAO} border border-escuro`} href={linkGps(c)} target="_blank" rel="noopener">GPS</a>
           </div>
-          {c.demora_descer && podeMandarDescer(a) && <p className="text-sm font-bold text-amarelo-escuro">Costuma demorar para descer</p>}
-          <Suporte a={a} descerAEnviar={descerAEnviar} zonaAEnviar={zonaAEnviar} zonaPedidaEm={zonaPedidaEm} acoes={acoes} />
+          <Suporte a={a} zonaAEnviar={zonaAEnviar} zonaPedidaEm={zonaPedidaEm} acoes={acoes} />
           {(jan || c.restricao_horario) && (
             <p className="text-sm"><strong>Horário:</strong> {[jan, c.restricao_horario].filter(Boolean).join(' · ')}</p>
           )}
@@ -536,8 +526,6 @@ export default function VanDia() {
       ({ p_id: id, p_atendimento: a.id, p_tipo: t, p_hora_celular: hora, p_dados: {} })),
     avisar: (a, motivo) => void enfileirar('registrar_evento', (id, hora) =>
       ({ p_id: id, p_atendimento: a.id, p_tipo: 'avisar_carlos', p_hora_celular: hora, p_dados: { motivo } })),
-    mandarDescer: (a) => void enfileirar('registrar_evento', (id, hora) =>
-      ({ p_id: id, p_atendimento: a.id, p_tipo: 'mandar_descer', p_hora_celular: hora, p_dados: {} })),
     anotar: (a, petId, texto) => void enfileirar('anotar_pet', (_id, hora) =>
       ({ p_atendimento: a.id, p_pet: petId, p_texto: texto, p_hora_celular: hora })),
     abrirFinalizar: (a) => setFinalizando(a.id),
@@ -566,8 +554,6 @@ export default function VanDia() {
   const aEnviarTotal = pendentes.filter((p) => p.situacao === 'a_enviar')
   const naoAceitos = new Set(pendentes.filter((p) => p.situacao === 'erro').map((p) => String(p.args.p_atendimento ?? '')))
   const aFinalizar = at.find((a) => a.id === finalizando)
-  const descerAEnviar = new Set(aEnviarTotal.filter((p) => p.funcao === 'registrar_evento' && p.args.p_tipo === 'mandar_descer')
-    .map((p) => String(p.args.p_atendimento)))
   const zonaAEnviar = new Set(aEnviarTotal.filter((p) => p.funcao === 'pedir_zona_azul').map((p) => String(p.args.p_atendimento)))
 
   return (
@@ -626,7 +612,7 @@ export default function VanDia() {
 
       {at.map((a) => (
         <Cartao key={a.id} a={a} parada={nParada.get(a.id)} contatos={lista?.contatos ?? []} aEnviar={aEnviar.has(a.id)} naoAceito={naoAceitos.has(a.id)}
-          zonaAEnviar={zonaAEnviar.has(a.id)} zonaPedidaEm={pedidosZona[a.id]} descerAEnviar={descerAEnviar.has(a.id)} acoes={acoes} />
+          zonaAEnviar={zonaAEnviar.has(a.id)} zonaPedidaEm={pedidosZona[a.id]} acoes={acoes} />
       ))}
     </main>
   )

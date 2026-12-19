@@ -101,6 +101,15 @@ beforeEach(() => {
         forma: 'boleto', valor: 50, nf: null, valor_nf: null, sem_nf: true },
     ],
   })
+  d.carregarFeitoNoMes.mockResolvedValue({
+    mes: '2026-12-01', de: '2026-12-01', ate: '2026-12-31',
+    pessoas: [{
+      prestador_id: 'p1', nome: 'Ana Banho', funcao: 'banhista', diarias: 2, previstas: 0, valor_diarias: 300, minutos: 0, valor_horas: 0,
+      comissoes: 7, qtd_g: 1, valor_g: 10, extra: 30, vales: 50, total: 347,
+      semanas: [{ semana: '2026-11-30', de: '2026-12-01', ate: '2026-12-05', diarias: 2, previstas: 0, valor_diarias: 300, minutos: 0,
+        valor_horas: 0, comissoes: 7, qtd_g: 1, valor_g: 10, extra: 30, vales: 50, total: 347, motivo_extra: 'Diária de 30/11' }],
+    }],
+  })
   d.carregarNotasFiscais.mockResolvedValue({
     mes: '2026-12-01', total: 500, sem_tomador: 230,
     notas: [
@@ -232,7 +241,8 @@ describe('tela Relatórios (T77)', () => {
     await screen.findByRole('button', { name: 'Baixar planilha: Relatório Pagamentos para o contador' })
     await screen.findByRole('button', { name: 'Baixar planilha: Relatório Notas fiscais do mês' })
     await screen.findByRole('button', { name: 'Baixar planilha: Relatório Receitas de parcerias' })
-    expect(screen.getAllByRole('button', { name: /^Baixar planilha/ })).toHaveLength(12)
+    await screen.findByRole('button', { name: 'Baixar planilha: Relatório Quanto cada prestador fez' })
+    expect(screen.getAllByRole('button', { name: /^Baixar planilha/ })).toHaveLength(13)
     await u.click(screen.getByRole('button', { name: 'Baixar planilha: Relatório Prestadores' }))
     const [arquivo, abas] = vi.mocked(planilha.baixarPlanilha).mock.calls[0]
     expect(arquivo).toBe('Relatório Prestadores dezembro de 2026.xlsx')
@@ -342,5 +352,17 @@ describe('tela Relatórios (T77)', () => {
     d.carregarRelatorios.mockRejectedValue(new Error('Sem permissão'))
     abrir()
     expect(await screen.findByRole('alert')).toHaveTextContent('Sem permissão')
+  })
+})
+
+describe('Quanto cada prestador fez (Thábata 19/12)', () => {
+  it('mostra diárias, comissões, G, extra e total; abre semana a semana', async () => {
+    render(<MemoryRouter initialEntries={['/admin/relatorios?mes=2026-12']}><Relatorios /></MemoryRouter>)
+    const t = await screen.findByRole('table', { name: 'Quanto cada prestador fez' })
+    expect(within(t).getAllByText('2 · R$ 300,00').length).toBeGreaterThan(0)
+    expect(within(t).getAllByText('R$ 347,00').length).toBeGreaterThan(0)
+    await userEvent.setup().click(within(t).getByRole('button', { name: /Ana Banho/ }))
+    expect(within(t).getByText('Semana 01/12 a 05/12')).toBeInTheDocument()
+    expect(within(t).getByText('Extra: Diária de 30/11')).toBeInTheDocument()
   })
 })

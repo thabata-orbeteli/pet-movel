@@ -30,6 +30,8 @@ export type Dia = {
   minutosAlerta: number
   /** dias da semana em que a empresa trabalha (ISO: 1 = segunda, 7 = domingo; Cadastros › Empresa) */
   diasTrabalho?: number[]
+  /** cliente → data do último atendimento finalizado antes do dia (só admin) */
+  ultimos?: Record<string, string>
 }
 
 const CAMPOS_ATENDIMENTO = `id, data, van_id, ordem, situacao, janela_inicio, janela_fim, origem, alterado_manualmente,
@@ -47,7 +49,7 @@ type AtendimentoBanco = Omit<AtendimentoDia, 'frequencia'> & {
 /** Tudo o que a tela do dia mostra, numa ida só. */
 export async function carregarDia(data: string): Promise<Dia> {
   const b = banco()
-  const [vans, atendimentos, escala, prestadores, disponibilidade, feriados, pedidos, empresa, mensais] = await Promise.all([
+  const [vans, atendimentos, escala, prestadores, disponibilidade, feriados, pedidos, empresa, mensais, ult] = await Promise.all([
     b.from('van').select('id, nome').eq('ativa', true).order('nome'),
     buscarTudo((de, ate) =>
       b.from('atendimento').select(CAMPOS_ATENDIMENTO).eq('data', data).order('ordem').order('id').range(de, ate),
@@ -60,7 +62,11 @@ export async function carregarDia(data: string): Promise<Dia> {
     b.from('empresa').select('minutos_espera_alerta, dias_trabalho').limit(1).maybeSingle(),
     // mensais sem dia fixo na vez também contam no botão Pendências (Thábata 15/12); erro aqui não derruba o dia
     b.rpc('mensais_a_encaixar'),
+    // "Último atendimento: dd/mm" no card (Thábata 19/12); erro aqui não derruba o dia
+    b.rpc('ultimos_atendimentos', { p_dia: data }),
   ])
+  const ultimos: Record<string, string> = {}
+  for (const u of (Array.isArray(ult?.data) ? ult.data : []) as { cliente_id: string; data: string }[]) ultimos[u.cliente_id] = u.data
   if (pedidos.error) throw new Error(mensagemErro(pedidos.error))
   return {
     data,
@@ -79,6 +85,7 @@ export async function carregarDia(data: string): Promise<Dia> {
     pedidosAbertos: (pedidos.count ?? 0) + (Array.isArray(mensais.data) ? mensais.data.length : 0),
     minutosAlerta: (ok(empresa) as { minutos_espera_alerta: number } | null)?.minutos_espera_alerta ?? 10,
     diasTrabalho: (ok(empresa) as { dias_trabalho?: number[] | null } | null)?.dias_trabalho ?? undefined,
+    ultimos,
   }
 }
 
