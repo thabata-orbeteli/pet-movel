@@ -23,8 +23,8 @@ export function variacao(atual: number | null, anterior: number | null): Variaca
   return { texto: `${dif > 0 ? '+' : '−'} ${texto}%`, sinal: dif > 0 ? 1 : -1 }
 }
 
-export type ColunaPrestador = 'nome' | 'dias' | 'pets' | 'pets_por_dia' | 'intervalo_min' | 'espera_entregar_min'
-  | 'espera_buscar_min' | 'tempo_servico_min' | 'tosas' | 'problemas'
+export type ColunaPrestador = 'nome' | 'dias' | 'pets' | 'pets_por_dia' | 'intervalo_min'
+  | 'tempo_servico_min' | 'tosas' | 'problemas'
 
 /**
  * Quem veio menos que isso no mês fica no fim da classificação por pets por dia, marcado "poucos dias"
@@ -102,10 +102,6 @@ export function abasClientes(c: Relatorios['clientes']): Aba[] {
     { nome: 'Condomínios', colunas: ['Complexo', 'Condomínio', 'Clientes'],
       linhas: c.condominios.flatMap((x) => x.condominios.map((cd) => [x.complexo ?? '', cd.nome, cd.clientes])) },
     { nome: 'Maiores faturas', colunas: ['Cliente', 'Total'], linhas: c.maiores_faturas.map((x) => [x.nome, r$(x.total)]) },
-    { nome: 'Espera para entregar', colunas: ['Cliente', 'Minutos (média)', 'Atendimentos'],
-      linhas: c.esperam_entregar.map((x) => [x.nome, x.minutos, x.n]) },
-    { nome: 'Espera para buscar', colunas: ['Cliente', 'Minutos (média)', 'Atendimentos'],
-      linhas: c.esperam_buscar.map((x) => [x.nome, x.minutos, x.n]) },
   ]
 }
 
@@ -134,10 +130,10 @@ export function abasPrestadores(l: Relatorios['prestadores']): Aba[] {
   return [{
     nome: 'Prestadores',
     colunas: ['Prestador', 'Função', 'Dias', 'Atendimentos', 'Pets', 'Pets por dia', 'Intervalo entre finalizações (min)',
-      'Espera para entregar (min)', 'Espera para buscar (min)', 'Tempo de serviço (min)', 'Com os dois toques', 'Tosas',
+      'Tempo de serviço (min)', 'Com os dois toques', 'Tosas',
       'Recados', 'Recados de problema'],
     linhas: l.map((p) => [p.nome, p.funcao, p.dias, p.atendimentos, p.pets, p.pets_por_dia, p.intervalo_min,
-      p.espera_entregar_min, p.espera_buscar_min, p.tempo_servico_min, p.tempo_servico_n, p.tosas, p.recados, p.problemas]),
+      p.tempo_servico_min, p.tempo_servico_n, p.tosas, p.recados, p.problemas]),
   }]
 }
 
@@ -150,10 +146,10 @@ export function abasDuplas(l: Relatorios['duplas']): Aba[] {
   return [{
     nome: 'Duplas',
     colunas: ['Profissional', 'Motorista', 'Dias juntos', 'Atendimentos', 'Pets', 'Pets por dia', 'Intervalo entre finalizações (min)',
-      'Espera para entregar (min)', 'Espera para buscar (min)', 'Tempo de serviço (min)', 'Com os dois toques', 'Tosas',
+      'Tempo de serviço (min)', 'Com os dois toques', 'Tosas',
       'Recados', 'Recados de problema', `Avisar ${oResponsavel()}`, 'Faturamento', 'Faturamento por dia'],
     linhas: l.map((d) => [d.profissional ?? '', d.motorista ?? '', d.dias, d.atendimentos, d.pets, d.pets_por_dia, d.intervalo_min,
-      d.espera_entregar_min, d.espera_buscar_min, d.tempo_servico_min, d.tempo_servico_n, d.tosas, d.recados, d.problemas, d.avisos,
+      d.tempo_servico_min, d.tempo_servico_n, d.tosas, d.recados, d.problemas, d.avisos,
       r$(d.faturamento), r$(d.faturamento_por_dia)]),
   }]
 }

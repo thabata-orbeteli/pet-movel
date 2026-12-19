@@ -128,10 +128,6 @@ function Clientes({ c }: { c: Dados['clientes'] }) {
         }))} />
       <ListaNomes titulo="Maiores faturas do mês"
         itens={c.maiores_faturas.map((x) => ({ chave: x.fatura_id, texto: `${x.nome} · ${formatarReais(x.total)}` }))} />
-      <ListaNomes titulo="Fazem esperar para entregar (No local → Iniciado)"
-        itens={c.esperam_entregar.map((x) => ({ chave: x.cliente_id, texto: `${x.nome} · ${minutos(x.minutos)} (em ${x.n})` }))} />
-      <ListaNomes titulo="Fazem esperar para buscar (Finalizado → Entregue)"
-        itens={c.esperam_buscar.map((x) => ({ chave: x.cliente_id, texto: `${x.nome} · ${minutos(x.minutos)} (em ${x.n})` }))} />
     </div>
   )
 }
@@ -341,8 +337,7 @@ function Fluxo({ f }: { f: Dados['fluxo'] }) {
 
 const COLUNAS_PRESTADOR: [ColunaPrestador, string][] = [
   ['nome', 'Prestador'], ['dias', 'Dias'], ['pets', 'Pets'], ['pets_por_dia', 'Pets por dia'],
-  ['intervalo_min', 'Intervalo entre finalizações'], ['espera_entregar_min', 'Espera para entregar'],
-  ['espera_buscar_min', 'Espera para buscar'], ['tempo_servico_min', 'Tempo de serviço'], ['tosas', 'Tosas'],
+  ['intervalo_min', 'Intervalo entre finalizações'], ['tempo_servico_min', 'Tempo de serviço'], ['tosas', 'Tosas'],
   ['problemas', 'Recados de problema'],
 ]
 
@@ -388,8 +383,6 @@ function Prestadores({ linhas }: { linhas: Dados['prestadores'] }) {
                   {poucosDias(p) && <span className="block text-xs font-semibold">poucos dias</span>}
                 </td>
                 <td className="py-2 pr-2">{minutos(p.intervalo_min)}</td>
-                <td className="py-2 pr-2">{minutos(p.espera_entregar_min)}</td>
-                <td className="py-2 pr-2">{minutos(p.espera_buscar_min)}</td>
                 <td className="py-2 pr-2">
                   {p.funcao === 'motorista' ? '—' : `${minutos(p.tempo_servico_min)} (em ${p.tempo_servico_n ?? 0} de ${p.atendimentos})`}
                 </td>
@@ -419,7 +412,7 @@ function Duplas({ linhas }: { linhas: Dados['duplas'] }) {
         <table className="w-full text-sm" aria-label="Duplas">
           <thead>
             <tr className="text-left border-b border-borda">
-              {['Dupla', 'Dias juntos', 'Pets', 'Pets por dia', 'Intervalo', 'Espera p/ entregar', 'Espera p/ buscar', 'Tempo de serviço',
+              {['Dupla', 'Dias juntos', 'Pets', 'Pets por dia', 'Intervalo', 'Tempo de serviço',
                 'Tosas', 'Problemas', `Avisar ${oResponsavel()}`, 'Faturamento', 'Por dia'].map((t) => <th key={t} className="py-2 pr-2">{t}</th>)}
             </tr>
           </thead>
@@ -431,8 +424,6 @@ function Duplas({ linhas }: { linhas: Dados['duplas'] }) {
                 <td className="py-2 pr-2">{d.pets}</td>
                 <td className="py-2 pr-2">{num(d.pets_por_dia)}</td>
                 <td className="py-2 pr-2">{minutos(d.intervalo_min)}</td>
-                <td className="py-2 pr-2">{minutos(d.espera_entregar_min)}</td>
-                <td className="py-2 pr-2">{minutos(d.espera_buscar_min)}</td>
                 <td className="py-2 pr-2">{`${minutos(d.tempo_servico_min)} (em ${d.tempo_servico_n} de ${d.atendimentos})`}</td>
                 <td className="py-2 pr-2">{d.tosas || '—'}</td>
                 <td className="py-2 pr-2">{d.problemas}</td>
