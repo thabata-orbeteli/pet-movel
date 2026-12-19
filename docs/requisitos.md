@@ -563,6 +563,7 @@ O Carlos passa dezembro inteiro para o sistema (agenda, cobrança, escala e reci
 - **Texto no meio do botão:** todo botão, inclusive os que são links (Enviar cobranças no Fechamento, Fatura do Cartão e Extrato bancário em A pagar), fica com o texto centralizado na altura. Os campos de escolher arquivo (planilha do extrato, da fatura, de fornecedores, backup, anexos) também.
 - **Nomes:** em Extrato do banco, "Subir extrato" virou "Enviar extrato". Em A pagar, "Importar fatura do cartão" virou "Fatura do Cartão" e "Extrato do banco (contador)" virou "Extrato bancário".
 - **E-mail:** a barra de ações (Mover para, Apagar, Marcar como lida, Sinalizar…) ficou menor no computador, com "Mover para" ao lado do campo; no celular os botões continuam com 44 px. A pasta de enviados aparece sempre como "Enviados": também se a Locaweb a chamar de "Enviadas" ou "Mensagens enviadas", e quando houver duas, vale a que o servidor marca como pasta de enviados (a outra aparece com o próprio nome).
+- **Uma pasta de enviados só (Tata 19/12, "ainda tem duas pastas enviados e enviadas"):** pasta do usuário com nome de enviados ("enviadas", "Mensagens enviadas"…) ao lado da pasta de enviados da Locaweb é juntada sozinha quando o E-mail abre: as mensagens vão para Enviados e a pasta repetida, já vazia, é apagada (com pastas dentro, não mexe). Criar pasta com nome de pasta do sistema avisa "Essa pasta já existe". Nomes de pasta aparecem com a primeira letra maiúscula, e pasta criada ou renomeada pelo app já é gravada assim.
 
 ## Cronograma
 

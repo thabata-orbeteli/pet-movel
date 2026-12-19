@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  lerPastas, utf7Codificar, utf7Decodificar,
+  lerPastas, utf7Codificar, utf7Decodificar, nomeDePasta, papelPeloNome, enviadosRepetidas,
   cabecalhoCodificado, dataEmail, emailValido, erroAmigavel, montarMensagem, pastaEnviados, pontoNoInicio,
   respostaSmtp, validarPedidoEmail,
 } from '../../../supabase/functions/_shared/email.ts'
@@ -103,6 +103,21 @@ describe('pastas', () => {
       ['INBOX.Sent', 'Enviados', 'enviados'], ['INBOX.Mensagens enviadas', 'Mensagens enviadas', null],
     ])
     expect(pastaEnviados(list)).toBe('INBOX.Sent')
+  })
+  it('nomes de pasta com a primeira letra maiúscula e a pasta "enviadas" repetida para juntar', () => {
+    expect(nomeDePasta('clientes')).toBe('Clientes')
+    expect(nomeDePasta('clientes/vip')).toBe('Clientes/Vip')
+    expect(nomeDePasta('Ração')).toBe('Ração')
+    expect(lerPastas('* LIST (\\HasNoChildren) "." "INBOX.fornecedores"\r\n').pastas[0].rotulo).toBe('Fornecedores')
+    expect(papelPeloNome(' Enviadas ')).toBe('enviados')
+    expect(papelPeloNome('Clientes')).toBeNull()
+    const list = '* LIST (\\HasNoChildren \\Sent) "." "INBOX.Sent"\r\n* LIST (\\HasNoChildren) "." "INBOX.enviadas"\r\n' +
+      '* LIST (\\HasNoChildren) "." "INBOX.Clientes"\r\n'
+    expect(enviadosRepetidas(list)).toEqual({ destino: 'INBOX.Sent', repetidas: ['INBOX.enviadas'] })
+    expect(lerPastas(list).pastas.map((p) => p.rotulo)).toEqual(['Enviados', 'Clientes', 'Enviadas'])
+    expect(enviadosRepetidas('* LIST (\\HasNoChildren \\Sent) "." "INBOX.Sent"\r\n')).toBeNull()
+    // com pasta dentro não junta (não apaga nada de dentro)
+    expect(enviadosRepetidas(list + '* LIST (\\HasNoChildren) "." "INBOX.enviadas.2025"\r\n')?.repetidas ?? []).toEqual([])
   })
   it('valida as ações novas', () => {
     expect(validarPedidoEmail({ acao: 'criar_pasta', nome: 'Clientes VIP' })).toEqual({ pedido: { acao: 'criar_pasta', nome: 'Clientes VIP' } })

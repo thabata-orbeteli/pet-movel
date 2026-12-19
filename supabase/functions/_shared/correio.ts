@@ -1,6 +1,6 @@
 // Conversa com o servidor de e-mail (SMTP 465 e IMAP 993, TLS direto) usando só Deno.connectTls, sem biblioteca.
 // Usado pela Edge Function "email". Porta configurável só para o teste local (servidor falso).
-import { aspasImap, lerPastas, pastaEnviados, pontoNoInicio, respostaSmtp, utf7Codificar } from './email.ts'
+import { aspasImap, enviadosRepetidas, lerPastas, nomeDePasta, papelPeloNome, pastaEnviados, pontoNoInicio, respostaSmtp, utf7Codificar } from './email.ts'
 import {
   bytesParaBin, extrairAnexo, imapCompleta, lerCabecalhos, lerEndereco, lerEnderecos, lerFetch, lerMensagem, textoCabecalho,
 } from './mime.ts'
@@ -145,13 +145,34 @@ async function comImap<T>(host: string, usuario: string, senha: string, fn: (ima
 }
 
 export const listarPastas = (host: string, usuario: string, senha: string) =>
-  comImap(host, usuario, senha, async (imap) => lerPastas(await imap.comando('LIST "" "*"')))
+  comImap(host, usuario, senha, async (imap) => {
+    const list = await imap.comando('LIST "" "*"')
+    const juntar = enviadosRepetidas(list)
+    if (!juntar) return lerPastas(list)
+    // uma pasta de enviados só: as mensagens da repetida vão para a de verdade e a repetida (vazia) é apagada
+    for (const pasta of juntar.repetidas) {
+      try {
+        await imap.comando(`SELECT ${aspasImap(pasta)}`)
+        const uids = await buscar(imap, 'ALL', null)
+        if (uids.length) await moverNaSessao(imap, uids, juntar.destino)
+        const sobrou = await imap.comando(`SELECT ${aspasImap(pasta)}`)
+        if (Number(/\* (\d+) EXISTS/.exec(sobrou)?.[1] ?? 0) > 0) continue   // só apaga vazia
+        await imap.comando('EXAMINE INBOX')
+        await imap.comando(`DELETE ${aspasImap(pasta)}`)
+        await imap.comando(`UNSUBSCRIBE ${aspasImap(pasta)}`).catch(() => { /* opcional */ })
+      } catch { /* se não der, a pasta continua aparecendo pelo nome; nada se perde */ }
+    }
+    return lerPastas(await imap.comando('LIST "" "*"'))
+  })
 
 /** Pasta nova dentro da caixa de entrada (como o webmail da Locaweb faz), já assinada. */
 export const criarPasta = (host: string, usuario: string, senha: string, nome: string) =>
   comImap(host, usuario, senha, async (imap) => {
     const { pastas, separador } = lerPastas(await imap.comando('LIST "" "*"'))
-    const caminho = `INBOX${separador}${utf7Codificar(nome)}`
+    const papel = papelPeloNome(nome)
+    const igual = papel && pastas.find((p) => p.especial === papel)
+    if (igual) throw new Error(`Essa pasta já existe: ${igual.rotulo}.`)
+    const caminho = `INBOX${separador}${utf7Codificar(nomeDePasta(nome))}`
     if (pastas.some((p) => p.nome.toLowerCase() === caminho.toLowerCase())) throw new Error('Já existe uma pasta com esse nome.')
     await imap.comando(`CREATE ${aspasImap(caminho)}`)
     await imap.comando(`SUBSCRIBE ${aspasImap(caminho)}`).catch(() => { /* assinar é opcional */ })
@@ -286,7 +307,7 @@ export const renomearPasta = (host: string, usuario: string, senha: string, past
   comImap(host, usuario, senha, async (imap) => {
     const { pastas, separador } = pastaDoUsuario(await imap.comando('LIST "" "*"'), pasta)
     const i = pasta.lastIndexOf(separador)
-    const novo = `${i >= 0 ? pasta.slice(0, i + 1) : ''}${utf7Codificar(nome)}`
+    const novo = `${i >= 0 ? pasta.slice(0, i + 1) : ''}${utf7Codificar(nomeDePasta(nome))}`
     if (pastas.some((p) => p.nome.toLowerCase() === novo.toLowerCase())) throw new Error('Já existe uma pasta com esse nome.')
     await imap.comando(`RENAME ${aspasImap(pasta)} ${aspasImap(novo)}`)
     await imap.comando(`UNSUBSCRIBE ${aspasImap(pasta)}`).catch(() => { /* opcional */ })

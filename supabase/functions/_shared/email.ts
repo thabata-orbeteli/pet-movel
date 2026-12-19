@@ -304,6 +304,9 @@ export function utf7Codificar(s: string): string {
 export type Especial = 'entrada' | 'enviados' | 'lixeira' | 'rascunhos' | 'spam' | null
 export type Pasta = { nome: string; rotulo: string; especial: Especial; selecionavel: boolean }
 
+/** Nome de pasta para mostrar: primeira letra de cada nível em maiúscula ("clientes/vip" → "Clientes/Vip"). */
+export const nomeDePasta = (s: string) => s.split(/([./])/).map((t) => t.charAt(0).toLocaleUpperCase('pt-BR') + t.slice(1)).join('')
+
 const NOMES_ESPECIAIS: [Especial, RegExp][] = [
   ['enviados', /^(sent|sent items|sent messages|sent mail|enviados|enviadas|itens enviados|mensagens enviadas)$/i],
   ['lixeira', /^(trash|lixeira|deleted|deleted items|deleted messages|itens exclu[ií]dos)$/i],
@@ -330,7 +333,7 @@ export function lerPastas(list: string): { pastas: Pasta[]; separador: string } 
     const peloMarcador = !!especial
     if (!especial) especial = NOMES_ESPECIAIS.find(([, re]) => re.test(curto))?.[0] ?? null
     const rotulo = especial === 'entrada' ? 'Caixa de entrada' : especial === 'enviados' ? 'Enviados'
-      : especial === 'lixeira' ? 'Lixeira' : especial === 'rascunhos' ? 'Rascunhos' : especial === 'spam' ? 'Spam' : curto
+      : especial === 'lixeira' ? 'Lixeira' : especial === 'rascunhos' ? 'Rascunhos' : especial === 'spam' ? 'Spam' : nomeDePasta(curto)
     pastas.push({ nome, rotulo, especial, selecionavel: !/\\Noselect\b/i.test(marcas) })
     if (peloMarcador) marcadas.add(nome)
   }
@@ -340,7 +343,7 @@ export function lerPastas(list: string): { pastas: Pasta[]; separador: string } 
   const porMarca = [...pastas].sort((a, b) => Number(marcadas.has(b.nome)) - Number(marcadas.has(a.nome)))
   for (const p of porMarca) {
     if (!p.especial) continue
-    if (vistos.has(p.especial)) { p.especial = null; p.rotulo = utf7Decodificar(p.nome).replace(/^INBOX[./]/i, '') } else vistos.add(p.especial)
+    if (vistos.has(p.especial)) { p.especial = null; p.rotulo = nomeDePasta(utf7Decodificar(p.nome).replace(/^INBOX[./]/i, '')) } else vistos.add(p.especial)
   }
   const ordem: Especial[] = ['entrada', 'enviados', 'rascunhos', 'spam', 'lixeira']
   pastas.sort((a, b) => {
@@ -349,6 +352,23 @@ export function lerPastas(list: string): { pastas: Pasta[]; separador: string } 
     return ia - ib || a.rotulo.localeCompare(b.rotulo, 'pt-BR')
   })
   return { pastas, separador }
+}
+
+/** Papel que o nome sugere (ex.: "enviadas" → enviados), para não criar uma segunda pasta de enviados. */
+export const papelPeloNome = (nome: string): Especial => NOMES_ESPECIAIS.find(([, re]) => re.test(nome.trim()))?.[0] ?? null
+
+/**
+ * Pastas do usuário que repetem a de enviados pelo nome (ex.: "enviadas" ao lado da Sent da Locaweb), sem pastas dentro.
+ * O app junta as mensagens delas na pasta de enviados de verdade e apaga a repetida (Tata 19/12).
+ */
+export function enviadosRepetidas(list: string): { destino: string; repetidas: string[] } | null {
+  const { pastas, separador } = lerPastas(list)
+  const destino = pastas.find((p) => p.especial === 'enviados')?.nome
+  if (!destino) return null
+  const repetidas = pastas.filter((p) => !p.especial && p.selecionavel && p.nome !== destino
+    && papelPeloNome(utf7Decodificar(p.nome).replace(/^INBOX[./]/i, '')) === 'enviados'
+    && !pastas.some((x) => x.nome.startsWith(`${p.nome}${separador}`))).map((p) => p.nome)
+  return repetidas.length ? { destino, repetidas } : null
 }
 
 /** Nome da pasta de enviados na resposta do LIST do IMAP (marcador \Sent ou nomes comuns). */
