@@ -16,13 +16,15 @@ type Props = {
   rotuloVisivel?: string
   /** Versão menor, com o rótulo ao lado do campo (barras de ações, ex.: "Mover para" no E-mail). */
   compacta?: boolean
+  /** Rótulo só para leitor de tela (linhas de tabela, onde o cabeçalho da coluna já diz o que é). */
+  semRotulo?: boolean
 }
 
 /**
  * Lista suspensa com busca (padrão combobox da WAI-ARIA).
  * Busca sem acento e sem maiúsculas no rótulo e no detalhe (ex.: nome e bairro do condomínio).
  */
-export default function ListaBusca({ rotulo, opcoes, valor, onChange, placeholder, onCriar, obrigatorio, rotuloVisivel, compacta }: Props) {
+export default function ListaBusca({ rotulo, opcoes, valor, onChange, placeholder, onCriar, obrigatorio, rotuloVisivel, compacta, semRotulo }: Props) {
   const id = useId()
   const idLista = `${id}-lista`
   const selecionada = opcoes.find((o) => o.valor === valor) ?? null
@@ -72,7 +74,7 @@ export default function ListaBusca({ rotulo, opcoes, valor, onChange, placeholde
 
   return (
     <div className={`relative flex ${compacta ? 'flex-row items-center gap-2' : 'flex-col gap-1'}`}>
-      <label htmlFor={id} className={compacta ? 'text-sm font-semibold whitespace-nowrap' : 'font-semibold'}>
+      <label htmlFor={id} className={semRotulo ? 'sr-only' : compacta ? 'text-sm font-semibold whitespace-nowrap' : 'font-semibold'}>
         {rotuloVisivel && rotuloVisivel !== rotulo ? (
           <><span aria-hidden="true">{rotuloVisivel}</span><span className="sr-only">{rotulo}</span></>
         ) : rotulo}

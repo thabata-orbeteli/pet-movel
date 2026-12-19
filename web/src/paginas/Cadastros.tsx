@@ -327,14 +327,19 @@ const USOS: { valor: UsoCategoria; rotulo: string }[] = [
 ]
 const rotuloUso = (u: UsoCategoria) => USOS.find((x) => x.valor === u)?.rotulo ?? u
 
-function EscolherUso({ valor, rotulo, mudar }: { valor: UsoCategoria; rotulo: string; mudar: (u: UsoCategoria) => void }) {
+function EscolherUso({ valor, rotulo, mudar, semRotulo }: {
+  valor: UsoCategoria; rotulo: string; mudar: (u: UsoCategoria) => void; semRotulo?: boolean
+}) {
   return (
-    <span className="w-48">
-      <ListaBusca rotulo={rotulo} opcoes={USOS} valor={valor} obrigatorio
+    <span className={semRotulo ? 'block w-full' : 'w-48'}>
+      <ListaBusca rotulo={rotulo} opcoes={USOS} valor={valor} obrigatorio semRotulo={semRotulo}
         onChange={(v) => { if (v && v !== valor) mudar(v as UsoCategoria) }} />
     </span>
   )
 }
+
+/** Colunas fixas da lista de categorias: nome | onde aparece | todas as vans | botões (celular: nome em cima, o resto embaixo). */
+const LINHA_CAT = 'grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1fr)_11rem_8rem_12rem] items-center gap-x-3 gap-y-1'
 
 function SecaoCategorias() {
   const { dados: cats, erro: erroCarga, recarregar } = useCarregar(dados.listarCategoriasGasto)
@@ -385,6 +390,11 @@ function SecaoCategorias() {
         <Botao type="submit">Adicionar</Botao>
       </form>
       {(erro || erroCarga) && <p role="alert" className="text-erro">{erro ?? erroCarga}</p>}
+      {grupos.length > 0 && (
+        <div className={`${LINHA_CAT} hidden md:grid text-sm font-semibold text-suave border-b border-borda pb-1`} aria-hidden="true">
+          <span>Categoria</span><span>Onde aparece</span><span>Cartão</span><span />
+        </div>
+      )}
       {grupos.map((g) => {
         const doGrupo = lista.filter((c) => (c.grupo ?? '') === g)
         return (
@@ -392,9 +402,9 @@ function SecaoCategorias() {
             <h3 className="font-titulo font-bold text-lg uppercase mt-2">{g || 'Sem grupo'}</h3>
             <ul className="divide-y divide-borda">
               {doGrupo.map((c) => (
-                <li key={c.id} className="py-2 flex flex-wrap items-center justify-between gap-2">
+                <li key={c.id} className="py-1.5">
                   {editando?.id === c.id ? (
-                    <form onSubmit={salvarEdicao} className="flex flex-wrap items-end gap-2 flex-1" aria-label="Renomear categoria">
+                    <form onSubmit={salvarEdicao} className="flex flex-wrap items-end gap-2" aria-label="Renomear categoria">
                       {escolherGrupo('Grupo', editando.grupo, (gr) => setEditando({ ...editando, grupo: gr }))}
                       <input className="campo flex-1" value={editando.nome} aria-label="Novo nome"
                         onChange={(e) => setEditando({ ...editando, nome: e.target.value })} />
@@ -402,29 +412,36 @@ function SecaoCategorias() {
                       <Botao variante="secundario" onClick={() => setEditando(null)}>Cancelar</Botao>
                     </form>
                   ) : (
-                    <>
-                      <span className={c.ativa ? 'font-semibold' : 'text-suave'}>
+                    <div className={`${LINHA_CAT} grid`}>
+                      <span className={`col-span-full md:col-span-1 ${c.ativa ? 'font-semibold' : 'text-suave'}`}>
                         {c.nome}{!c.ativa && ' · desativada'}
-                        {c.codigo && <span className="font-normal text-suave"> · fixa · {rotuloUso(c.uso)}</span>}
                       </span>
-                      {!c.codigo && <span className="flex flex-wrap gap-2">
-                        <EscolherUso valor={c.uso} rotulo={`Onde ${c.rotulo} aparece`}
-                          mudar={(u) => rodar(() => dados.mudarUsoCategoriaGasto(c.id, u))} />
-                        {c.uso !== 'van' && (
-                          <label className="flex items-center gap-1 text-sm" title="Na fatura do cartão, a compra já vem dividida entre todas as vans">
-                            <input type="checkbox" checked={!!c.dividir_todas} aria-label={`Dividir ${c.rotulo} entre todas as vans`}
-                              onChange={(e) => rodar(() => dados.dividirTodasCategoriaGasto(c.id, e.target.checked))} />
-                            Todas as vans
-                          </label>
-                        )}
-                        <Botao variante="secundario" aria-label={`Renomear ${c.rotulo}`}
-                          onClick={() => setEditando({ id: c.id, nome: c.nome, grupo: c.grupo })}>Renomear</Botao>
-                        <Botao variante="secundario" aria-label={`${c.ativa ? 'Desativar' : 'Reativar'} ${c.rotulo}`}
-                          onClick={() => rodar(() => dados.ativarCategoriaGasto(c.id, !c.ativa))}>
-                          {c.ativa ? 'Desativar' : 'Reativar'}
-                        </Botao>
-                      </span>}
-                    </>
+                      {c.codigo ? (
+                        <span className="col-span-full md:col-span-3 text-sm text-suave">fixa · {rotuloUso(c.uso)}</span>
+                      ) : (
+                        <>
+                          <EscolherUso semRotulo valor={c.uso} rotulo={`Onde ${c.rotulo} aparece`}
+                            mudar={(u) => rodar(() => dados.mudarUsoCategoriaGasto(c.id, u))} />
+                          <span>
+                            {c.uso !== 'van' && (
+                              <label className="flex items-center gap-1 text-sm whitespace-nowrap" title="Na fatura do cartão, a compra já vem dividida entre todas as vans">
+                                <input type="checkbox" checked={!!c.dividir_todas} aria-label={`Dividir ${c.rotulo} entre todas as vans`}
+                                  onChange={(e) => rodar(() => dados.dividirTodasCategoriaGasto(c.id, e.target.checked))} />
+                                Todas as vans
+                              </label>
+                            )}
+                          </span>
+                          <span className="col-span-full md:col-span-1 flex gap-2 md:justify-end">
+                            <Botao variante="discreto" className="w-24" aria-label={`Renomear ${c.rotulo}`}
+                              onClick={() => setEditando({ id: c.id, nome: c.nome, grupo: c.grupo })}>Renomear</Botao>
+                            <Botao variante="discreto" className="w-24" aria-label={`${c.ativa ? 'Desativar' : 'Reativar'} ${c.rotulo}`}
+                              onClick={() => rodar(() => dados.ativarCategoriaGasto(c.id, !c.ativa))}>
+                              {c.ativa ? 'Desativar' : 'Reativar'}
+                            </Botao>
+                          </span>
+                        </>
+                      )}
+                    </div>
                   )}
                 </li>
               ))}
