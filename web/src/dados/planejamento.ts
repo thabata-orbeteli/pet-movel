@@ -274,6 +274,21 @@ export async function finalizarPeloCarlos(
   }))
 }
 
+export type AgendadoAchado = { id: string; data: string; van: string | null; cliente: string }
+
+/**
+ * Busca rápida da Agenda (Thábata 17/12): próximos atendimentos (de `desde` em diante, sem os cancelados) de
+ * clientes cujo nome tem o trecho digitado. Até 8, do mais perto para o mais longe.
+ */
+export async function buscarAgendados(trecho: string, desde: string): Promise<AgendadoAchado[]> {
+  type Linha = { id: string; data: string; van: { nome: string } | null; cliente: { nome: string } }
+  const r = ok(await banco().from('atendimento')
+    .select('id, data, van!atendimento_van_id_fkey(nome), cliente!atendimento_cliente_id_fkey!inner(nome)')
+    .ilike('cliente.nome', `%${trecho}%`).gte('data', desde).neq('situacao', 'cancelado')
+    .order('data').order('ordem').limit(8)) as unknown as Linha[] | null
+  return (r ?? []).map((l) => ({ id: l.id, data: l.data, van: l.van?.nome ?? null, cliente: l.cliente.nome }))
+}
+
 /** Preço do pet e serviço na data (preço próprio, da raça ou da tabela), para o serviço a mais do "Finalizar". */
 export async function precoDoDia(petId: string, servicoId: string, data: string): Promise<number | null> {
   const v = ok<number | string | null>(await banco().rpc('preco_vigente', { p_pet: petId, p_servico: servicoId, p_data: data }))

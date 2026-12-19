@@ -1,11 +1,11 @@
 import { dadosReaisDesde } from '../dados/agendaFixa'
 import {
-  DndContext, KeyboardSensor, PointerSensor, TouchSensor, closestCorners, useDroppable, useSensor, useSensors,
-  type Announcements, type DragEndEvent,
+  DndContext, DragOverlay, KeyboardSensor, PointerSensor, TouchSensor, closestCorners, pointerWithin, useDroppable, useSensor, useSensors,
+  type Announcements, type CollisionDetection, type DragEndEvent,
 } from '@dnd-kit/core'
 import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import AtendimentoAvulso from '../componentes/AtendimentoAvulso'
 import Botao from '../componentes/Botao'
@@ -17,8 +17,9 @@ import ValoresAtendimento, { EtiquetasValor } from '../componentes/ValoresAtendi
 import {
   assinarDia, carregarDia, conferirAtendimento, finalizarPeloCarlos, gerarAvisosPareceErro, itemDoAtendimento, listarPetsCliente, listarServicosAtivos, precoDoDia,
   atualizarContasAPagar, gerarAvisosVans, listarAvisos, marcarAvisoVisto, marcarNaoAtendido, moverAtendimento, mudarSituacao,
-  projetarAgenda, salvarEscala, type AvisoBanco, type Dia,
+  projetarAgenda, salvarEscala, buscarAgendados, type AgendadoAchado, type AvisoBanco, type Dia,
 } from '../dados/planejamento'
+import { buscaConfere, diaCurto, preferirSobPonteiro, trechoBusca } from '../lib/agendaTela'
 import { excluirRegistro, removerFotos } from '../dados/faseTestes'
 import { contarFotos } from '../lib/fotosFaseTestes'
 import { guardarPrecoPet } from '../dados/precos'
@@ -79,8 +80,10 @@ const COR_ANDAMENTO: Record<string, string> = {
 
 // ---------------------------------------------------------------- card
 
-function Card({ a, posicao, total, mesmaParada, alerta, vans, acoes, valores }: {
+function Card({ a, posicao, total, mesmaParada, alerta, vans, acoes, valores, achado = null }: {
   a: AtendimentoDia
+  /** busca rápida (Thábata 17/12): true = achado (destaca), false = não é este (apaga), null = sem busca */
+  achado?: boolean | null
   /** previsto ou gravado de cada serviço (só o Carlos lê) */
   valores: ValorItem[] | undefined
   posicao: number
@@ -157,7 +160,8 @@ function Card({ a, posicao, total, mesmaParada, alerta, vans, acoes, valores }: 
     : cancelado
       ? 'bg-fundo border-borda opacity-70'
       : and.etapa === 'finalizado' || and.etapa === 'entregue'
-        ? 'bg-verde-claro border-borda'
+        // Thábata 17/12: o verde do finalizado mais escuro (o verde-claro quase não se distinguia do branco)
+        ? 'bg-verde-fundo border-verde'
         : and.etapa !== 'agendado'
           ? 'bg-creme border-borda'
           : 'bg-white border-borda'
@@ -167,7 +171,9 @@ function Card({ a, posicao, total, mesmaParada, alerta, vans, acoes, valores }: 
       ref={setNodeRef}
       style={{ transform: CSS.Translate.toString(transform), transition }}
       aria-label={nome}
-      className={`rounded-xl border p-2 flex gap-1 ${fundo} ${isDragging ? 'shadow-lg relative z-10' : ''} ${mesmaParada ? 'ml-3' : ''}`}
+      data-achado={achado ?? undefined}
+      className={`rounded-xl border p-2 flex gap-1 ${fundo} ${isDragging ? 'opacity-40' : ''} ${mesmaParada ? 'ml-3' : ''} ${
+        achado === true ? 'ring-4 ring-amarelo' : achado === false ? 'opacity-30' : ''}`}
     >
       {cancelado ? (
         <span className="min-w-11" aria-hidden="true" />
@@ -242,21 +248,22 @@ function Card({ a, posicao, total, mesmaParada, alerta, vans, acoes, valores }: 
         {a.conflito_conferir && (
           <Botao variante="secundario" className="self-start text-sm" onClick={() => acoes.conferido(a)}>Conferido</Botao>
         )}
+        {/* Thábata 17/12: as setas ↑ ↓ saíram do card (grandes demais); mudar a ordem é arrastando, ou "Mais" › Subir/Descer */}
         <div className="flex flex-wrap gap-1">
-          {!cancelado && (
-            <>
-              <Botao variante="secundario" className="min-w-11 px-0" aria-label={`Subir ${nome}`} disabled={posicao === 1}
-                onClick={() => acoes.mover(a, a.van_id, posicao - 1)}>↑</Botao>
-              <Botao variante="secundario" className="min-w-11 px-0" aria-label={`Descer ${nome}`} disabled={posicao === total}
-                onClick={() => acoes.mover(a, a.van_id, posicao + 1)}>↓</Botao>
-            </>
-          )}
           <Botao variante="secundario" className="text-sm" aria-expanded={opcoes} onClick={() => setOpcoes(!opcoes)}>
             {opcoes ? 'Fechar' : 'Mais'}
           </Botao>
         </div>
         {opcoes && (
           <div className="flex flex-col gap-2 border-t border-borda pt-2">
+            {!cancelado && total > 1 && (
+              <div className="flex flex-wrap gap-1">
+                <Botao variante="secundario" className="text-sm" aria-label={`Subir ${nome}`} disabled={posicao === 1}
+                  onClick={() => acoes.mover(a, a.van_id, posicao - 1)}>Subir</Botao>
+                <Botao variante="secundario" className="text-sm" aria-label={`Descer ${nome}`} disabled={posicao === total}
+                  onClick={() => acoes.mover(a, a.van_id, posicao + 1)}>Descer</Botao>
+              </div>
+            )}
             <ValoresAtendimento a={a} valores={valores} onMudou={acoes.valoresMudaram} />
             {!cancelado && a.situacao !== 'finalizado' && (
               <ListaBusca
@@ -420,7 +427,8 @@ function Card({ a, posicao, total, mesmaParada, alerta, vans, acoes, valores }: 
                   </div>
                 </fieldset>
               ) : (
-                <Botao variante="secundario" onClick={() => {
+                // Thábata 17/12: Finalizar num tom mais escuro, para achar rápido
+                <Botao variante="secundario" className="bg-verde border-verde text-white" onClick={() => {
                   setFeitos(new Set(a.itens.map((i) => i.id)))
                   setPrecos(Object.fromEntries(a.itens.map((i) => [i.id, previsto(i.id)])))
                   setAMais([])
@@ -568,8 +576,10 @@ function Escala({ dia, van, onTrocar }: { dia: Dia; van: Van; onTrocar: (papel: 
 
 // ---------------------------------------------------------------- coluna
 
-function Coluna({ dia, van, lista, acoes, onTrocarEscala, agora, valores }: {
+function Coluna({ dia, van, lista, acoes, onTrocarEscala, agora, valores, busca }: {
   dia: Dia
+  /** busca rápida: o card acha o texto? (vazio = sem busca) */
+  busca: string
   valores: Map<string, ValorItem[]>
   agora: number
   van: Van
@@ -608,6 +618,7 @@ function Coluna({ dia, van, lista, acoes, onTrocarEscala, agora, valores }: {
               vans={dia.vans}
               acoes={acoes}
               valores={valores.get(a.id)}
+              achado={busca.trim() ? buscaConfere(busca, camposBusca(a)) : null}
             />
           ))}
           {ativos.length === 0 && <li className="text-suave p-2">Nenhum atendimento. Arraste um card para cá.</li>}
@@ -626,6 +637,11 @@ function Coluna({ dia, van, lista, acoes, onTrocarEscala, agora, valores }: {
       )}
     </section>
   )
+}
+
+/** Onde a busca rápida procura: cliente com o lugar (condomínio, apto, bairro) e os nomes dos pets. */
+function camposBusca(a: AtendimentoDia): string[] {
+  return [descreverCliente(a.cliente), ...a.itens.map((i) => i.pet.nome)]
 }
 
 /** O que cada cliente já tem no dia (não cancelado): cliente → "pet|serviço" → "Pet: Serviço" (Thábata 16/12). */
@@ -666,6 +682,22 @@ export default function Planejamento() {
   const [editando, setEditando] = useState<AtendimentoDia | null>(null)
   const [aviso, setAviso] = useState<{ texto: string; dia: string } | null>(null)
   const recarregar = useCallback(() => setVersao((v) => v + 1), [])
+  // busca rápida (Thábata 17/12): destaca no dia e lista os próximos dias em que o cliente está agendado
+  const [busca, setBusca] = useState('')
+  const [outrosDias, setOutrosDias] = useState<{ trecho: string; lista: AgendadoAchado[] } | null>(null)
+  const trecho = trechoBusca(busca)
+  useEffect(() => {
+    if (trecho.length < 3) return
+    let vivo = true
+    const t = setTimeout(() => {
+      Promise.resolve(buscarAgendados(trecho, hoje)).then(
+        (lista) => vivo && setOutrosDias({ trecho, lista: lista ?? [] }),
+        () => vivo && setOutrosDias({ trecho, lista: [] }),
+      )
+    }, 350)
+    return () => { vivo = false; clearTimeout(t) }
+  }, [trecho, hoje])
+  const main = useRef<HTMLElement | null>(null)
 
   const irPara = (d: string) => setParams(d === hoje ? {} : { dia: d })
 
@@ -718,6 +750,15 @@ export default function Planejamento() {
     return m
   }, [doDia, valores])
   const avisos = useMemo(() => (doDia ? avisosDoDia(doDia) : []), [doDia])
+  const achadosNoDia = useMemo(
+    () => (busca.trim() && doDia ? doDia.atendimentos.filter((a) => a.situacao !== 'cancelado' && buscaConfere(busca, camposBusca(a))).length : 0),
+    [busca, doDia],
+  )
+  // leva a tela até o primeiro card achado (a Agenda rola para o lado quando as vans não cabem)
+  useEffect(() => {
+    if (!busca.trim()) return
+    main.current?.querySelector<HTMLElement>('[data-achado="true"]')?.scrollIntoView?.({ block: 'nearest', inline: 'nearest', behavior: 'smooth' })
+  }, [busca, doDia])
 
   async function agir(f: () => Promise<void>) {
     try {
@@ -788,7 +829,13 @@ export default function Planejamento() {
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   )
 
+  // Thábata 17/12 ("tem que passar pelo meio"): o card vai para a van que está embaixo do ponteiro, mesmo
+  // pulando uma van; o card arrastado é desenhado por cima de tudo (DragOverlay)
+  const colisao: CollisionDetection = (args) => preferirSobPonteiro(pointerWithin(args), () => closestCorners(args))
+  const [arrastando, setArrastando] = useState<AtendimentoDia | null>(null)
+
   function soltar({ active, over }: DragEndEvent) {
+    setArrastando(null)
     if (!doDia || !over) return
     const a = doDia.atendimentos.find((x) => x.id === active.id)
     if (!a) return
@@ -829,6 +876,8 @@ export default function Planejamento() {
           <Link to={`/admin/semana?dia=${data}`} className="min-h-11 px-4 rounded-xl border-2 border-borda bg-white font-semibold no-underline inline-flex items-center">
             Semana
           </Link>
+          <input type="search" className="campo w-52" placeholder="Buscar cliente ou pet" aria-label="Buscar cliente ou pet na Agenda"
+            value={busca} onChange={(e) => setBusca(e.target.value)} />
         </div>
         <div className="flex flex-wrap gap-2">
           <Link to="/admin/encaixar" className="min-h-11 px-4 rounded-xl border-2 border-laranja-forte bg-laranja-fundo text-laranja-escuro font-semibold no-underline inline-flex items-center gap-2">
@@ -844,10 +893,41 @@ export default function Planejamento() {
 
       {erro && <p role="alert" className="mx-4 sm:mx-6 mt-3 rounded-xl bg-aviso p-3 text-erro font-semibold">{erro}</p>}
 
+      {busca.trim() && doDia && (
+        <section aria-label="Resultado da busca" className="mx-4 sm:mx-6 mt-3 rounded-xl border border-amarelo bg-white p-3 flex flex-col gap-1 text-sm">
+          <p className="font-semibold">
+            {achadosNoDia === 0 ? 'Não está neste dia.' : `${achadosNoDia} ${achadosNoDia === 1 ? 'achado' : 'achados'} neste dia (destacados).`}
+            <button type="button" className="ml-2 min-h-11 px-2 underline font-normal" onClick={() => setBusca('')}>Limpar busca</button>
+          </p>
+          {trecho.length < 3 ? (
+            <p className="text-suave">Digite ao menos 3 letras do nome do cliente para ver os próximos dias.</p>
+          ) : outrosDias?.trecho !== trecho ? (
+            <p className="text-suave">Procurando nos próximos dias…</p>
+          ) : outrosDias.lista.length === 0 ? (
+            <p className="text-suave">Nenhum cliente com esse nome agendado de hoje em diante.</p>
+          ) : (
+            <>
+              <p className="text-suave">Próximos agendamentos de clientes com esse nome:</p>
+              <ul className="list-none m-0 p-0 flex flex-wrap gap-1">
+                {outrosDias.lista.map((x) => (
+                  <li key={x.id}>
+                    <button type="button" disabled={x.data === data}
+                      className="min-h-11 px-3 rounded-xl border-2 border-borda bg-white text-left disabled:bg-aviso"
+                      onClick={() => irPara(x.data)}>
+                      {diaCurto(x.data)}{x.van ? ` · ${x.van}` : ''} · {x.cliente}{x.data === data ? ' (este dia)' : ''}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </section>
+      )}
+
       {doDia && (
         <div className="px-4 sm:px-6 py-2 flex flex-col gap-1" aria-label="Avisos do dia">
           {avisos.length === 0 ? (
-            <p className="text-sm text-verde">Arraste (ou use ↑ ↓) para mudar a ordem ou de van: a equipe vê na hora.</p>
+            <p className="text-sm text-verde">Arraste o card para mudar a ordem ou de van (dá para ir direto de uma van para qualquer outra): a equipe vê na hora.</p>
           ) : (
             avisos.map((a) => (
               <p key={a.chave} role="status" className={`rounded-xl px-3 py-2 font-semibold ${a.tipo === 'feriado' ? 'bg-aviso text-amarelo-escuro' : 'bg-erro-fundo text-erro'}`}>
@@ -906,7 +986,9 @@ export default function Planejamento() {
       {doDia && (
         <DndContext
           sensors={sensores}
-          collisionDetection={closestCorners}
+          collisionDetection={colisao}
+          onDragStart={({ active }) => setArrastando(doDia.atendimentos.find((x) => x.id === active.id) ?? null)}
+          onDragCancel={() => setArrastando(null)}
           onDragEnd={soltar}
           accessibility={{
             announcements: anuncios,
@@ -915,7 +997,7 @@ export default function Planejamento() {
             },
           }}
         >
-          <main className="px-4 sm:px-6 pb-6 flex gap-4 overflow-x-auto snap-x items-start">
+          <main ref={main} className="px-4 sm:px-6 pb-6 flex gap-4 overflow-x-auto snap-x items-stretch">
             {colunas.map(({ van, atendimentos }) => (
               <Coluna
                 key={van.id}
@@ -925,6 +1007,7 @@ export default function Planejamento() {
                 lista={atendimentos}
                 acoes={acoes}
                 valores={valores}
+                busca={busca}
                 onTrocarEscala={(papel, prestador) =>
                   void agir(() => salvarEscala(data, van.id, papel, prestador))
                 }
@@ -932,6 +1015,16 @@ export default function Planejamento() {
             ))}
             {colunas.length === 0 && <p className="text-suave">Nenhuma van ativa cadastrada.</p>}
           </main>
+          <DragOverlay>
+            {arrastando && (
+              <div className="rounded-xl border-2 border-amarelo bg-white p-2 shadow-lg cursor-grabbing max-w-[300px]">
+                <p className="font-semibold">{descreverCliente(arrastando.cliente)}</p>
+                {arrastando.itens.length > 0 && (
+                  <p className="text-sm text-suave">{gruposItens(arrastando.itens).map((g) => `${g.rotulo}: ${g.servicos}`).join(' · ')}</p>
+                )}
+              </div>
+            )}
+          </DragOverlay>
         </DndContext>
       )}
     </div>

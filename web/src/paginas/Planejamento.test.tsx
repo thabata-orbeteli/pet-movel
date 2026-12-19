@@ -114,12 +114,45 @@ describe('Planejamento', () => {
     expect(within(van2).getByRole('alert')).toHaveTextContent('Cliente não trouxe o pet')
   })
 
-  it('botão ↓ chama mover com a posição seguinte', async () => {
+  it('setas saíram do card (17/12); "Mais" › Descer chama mover com a posição seguinte', async () => {
     const u = userEvent.setup()
     abrir()
-    await u.click(await screen.findByRole('button', { name: 'Descer Swiss Park L 622 · Priscila' }))
+    const card = await screen.findByRole('listitem', { name: 'Swiss Park L 622 · Priscila' })
+    expect(within(card).queryByRole('button', { name: /Descer/ })).toBeNull()
+    await u.click(within(card).getByRole('button', { name: 'Mais' }))
+    expect(within(card).getByRole('button', { name: 'Subir Swiss Park L 622 · Priscila' })).toBeDisabled()
+    await u.click(within(card).getByRole('button', { name: 'Descer Swiss Park L 622 · Priscila' }))
     await waitFor(() => expect(m.moverAtendimento).toHaveBeenCalledWith('a1', 'v1', 2))
-    expect(screen.getByRole('button', { name: 'Subir Swiss Park L 622 · Priscila' })).toBeDisabled()
+  })
+
+  it('busca rápida (17/12): destaca o card achado, apaga os outros e lista os próximos dias do cliente', async () => {
+    const u = userEvent.setup()
+    m.buscarAgendados.mockResolvedValue([
+      { id: 'a2', data: DATA, van: 'Van 1', cliente: 'Renata' },
+      { id: 'x', data: '2026-12-08', van: 'Van 3', cliente: 'Renata' },
+    ])
+    abrir()
+    const renata = await screen.findByRole('listitem', { name: 'Swiss Park L 131 · Renata' })
+    await u.type(screen.getByRole('searchbox', { name: 'Buscar cliente ou pet na Agenda' }), 'renata')
+    expect(renata).toHaveAttribute('data-achado', 'true')
+    expect(screen.getByRole('listitem', { name: 'Swiss Park L 622 · Priscila' })).toHaveAttribute('data-achado', 'false')
+    const res = screen.getByRole('region', { name: 'Resultado da busca' })
+    expect(res).toHaveTextContent('1 achado neste dia')
+    await waitFor(() => expect(m.buscarAgendados).toHaveBeenCalledWith('renata', hojeISO()))
+    await u.click(await within(res).findByRole('button', { name: /08\/12 · Van 3 · Renata/ }))
+    await waitFor(() => expect(m.carregarDia).toHaveBeenCalledWith('2026-12-08'))
+  })
+
+  it('busca pelo nome do pet também acha; "Limpar busca" volta ao normal', async () => {
+    const u = userEvent.setup()
+    m.buscarAgendados.mockResolvedValue([])
+    abrir()
+    await screen.findByRole('region', { name: 'Van 1' })
+    await u.type(screen.getByRole('searchbox', { name: 'Buscar cliente ou pet na Agenda' }), 'thor')
+    expect(screen.getByRole('region', { name: 'Resultado da busca' })).toHaveTextContent('4 achados neste dia')
+    await u.click(screen.getByRole('button', { name: 'Limpar busca' }))
+    expect(screen.queryByRole('region', { name: 'Resultado da busca' })).toBeNull()
+    expect(screen.getByRole('listitem', { name: 'Swiss Park L 622 · Priscila' })).not.toHaveAttribute('data-achado')
   })
 
   it('mostra aviso de feriado municipal e de "não vem"', async () => {
@@ -181,6 +214,31 @@ describe('Planejamento', () => {
         itens: [{ pet_id: 'toby', servico_id: 'banho' }], endereco_id: null, endereco_avulso: null,
       }),
     )
+  })
+
+  it('avulso: o valor vem da tabela e, mudado ao agendar, vira o preço do pet a partir do dia (17/12)', async () => {
+    const u = userEvent.setup()
+    m.listarClientesAtivos.mockResolvedValue([
+      { id: 'c9', nome: 'Teresa', torre: null, apto: '51', bairro: null, condominio: { nome: 'Ed. Monet', bairro: 'Jardim' } },
+    ])
+    m.listarServicosAtivos.mockResolvedValue([{ id: 'banho', nome: 'Banho' }])
+    m.listarPetsCliente.mockResolvedValue([{ id: 'toby', nome: 'Toby', porte: 'P' }])
+    m.criarAvulso.mockResolvedValue('novo')
+    m.precoDoDia.mockResolvedValue(50)
+    vi.mocked(dadosPrecos).guardarValoresDigitados.mockResolvedValue()
+    abrir()
+    await u.click(await screen.findByRole('button', { name: '+ Atendimento avulso' }))
+    const form = screen.getByRole('form', { name: 'Atendimento avulso' })
+    await u.type(within(form).getByRole('combobox', { name: 'Cliente' }), 'monet')
+    await u.click(await within(form).findByRole('option', { name: /Teresa/ }))
+    const campo = within(form).getByLabelText('Valor 1')
+    await waitFor(() => expect(campo).toHaveValue('R$ 50,00'))
+    expect(m.precoDoDia).toHaveBeenCalledWith('toby', 'banho', DATA)
+    await u.clear(campo)
+    await u.type(campo, '65')
+    await u.click(within(form).getByRole('button', { name: 'Incluir no dia' }))
+    await waitFor(() => expect(vi.mocked(dadosPrecos).guardarValoresDigitados).toHaveBeenCalledWith(DATA, [expect.objectContaining({ pet: 'toby', servico: 'banho', valor: 65 })]))
+    expect(m.criarAvulso).toHaveBeenCalled()
   })
 
   it('avulso para cliente que já está no dia pergunta antes (16/12)', async () => {

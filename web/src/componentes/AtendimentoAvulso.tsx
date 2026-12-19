@@ -3,12 +3,15 @@ import Botao from './Botao'
 import { useCarregar } from './Carregavel'
 import EscolherEndereco from './EscolherEndereco'
 import ListaBusca from './ListaBusca'
+import ValorAoAgendar from './ValorAoAgendar'
+import { guardarValoresDigitados } from '../dados/precos'
 import { criarAvulso, listarClientesAtivos, listarPetsCliente, listarServicosAtivos } from '../dados/planejamento'
 import { HORARIOS_JANELA, formatarHora, detalheCliente, validarJanela, type Van } from '../lib/planejamento'
 import { formatarData } from '../lib/precos'
 import { ENDERECO_PRINCIPAL, validarEscolha, type EscolhaEndereco } from '../lib/enderecoCliente'
 
-type Linha = { chave: number; pet: string | null; servico: string | null }
+/** `valor`: digitado pelo Carlos ao agendar (undefined = vale o preço do dia; Thábata 17/12) */
+type Linha = { chave: number; pet: string | null; servico: string | null; valor?: number | null }
 let seq = 0
 
 /** Formulário do atendimento avulso: entra no fim da lista da van escolhida. */
@@ -54,8 +57,11 @@ export default function AtendimentoAvulso({ data, vans, jaNoDia, onCriado, onFec
     }
   }, [cliente, servicos.dados])
 
+  // trocou o pet ou o serviço: o valor volta a ser o do dia
   const mudarLinha = (chave: number, campo: 'pet' | 'servico', v: string | null) =>
-    setLinhas((ls) => ls.map((l) => (l.chave === chave ? { ...l, [campo]: v } : l)))
+    setLinhas((ls) => ls.map((l) => (l.chave === chave ? { ...l, [campo]: v, valor: undefined } : l)))
+  const mudarValor = (chave: number, v: number | null) =>
+    setLinhas((ls) => ls.map((l) => (l.chave === chave ? { ...l, valor: v } : l)))
 
   async function enviar(e: FormEvent) {
     e.preventDefault()
@@ -77,9 +83,17 @@ export default function AtendimentoAvulso({ data, vans, jaNoDia, onCriado, onFec
         endereco_id: endereco.endereco_id, endereco_avulso: endereco.endereco_avulso?.trim() || null,
         itens: itens.map((l) => ({ pet_id: l.pet!, servico_id: l.servico! })),
       })
-      onCriado()
     } catch (x) {
       setErro((x as Error).message)
+      setSalvando(false)
+      return
+    }
+    try {
+      // valor mudado ao agendar vira o preço do pet a partir deste dia (Thábata 17/12)
+      await guardarValoresDigitados(data, itens)
+      onCriado()
+    } catch (x) {
+      setErro(`Incluído no dia, mas o valor não foi guardado: ${(x as Error).message}`)
     } finally {
       setSalvando(false)
     }
@@ -118,7 +132,7 @@ export default function AtendimentoAvulso({ data, vans, jaNoDia, onCriado, onFec
           <legend className="font-semibold">Pets e serviços</legend>
           {pets.length === 0 && <p className="text-sm text-suave">Este cliente não tem pet ativo cadastrado.</p>}
           {linhas.map((l, i) => (
-            <div key={l.chave} className="grid grid-cols-[1fr_1fr_auto] gap-2 items-end">
+            <div key={l.chave} className="grid grid-cols-[1fr_1fr_auto_auto] gap-2 items-end">
               <ListaBusca
                 rotulo={`Pet ${i + 1}`} rotuloVisivel="Pet"
                 opcoes={pets.map((p) => ({ valor: p.id, rotulo: p.porte ? `${p.nome} (${p.porte})` : p.nome }))}
@@ -131,6 +145,8 @@ export default function AtendimentoAvulso({ data, vans, jaNoDia, onCriado, onFec
                 valor={l.servico}
                 onChange={(v) => mudarLinha(l.chave, 'servico', v)}
               />
+              <ValorAoAgendar rotulo={`Valor ${i + 1}`} pet={l.pet} servico={l.servico} data={data}
+                digitado={l.valor} onChange={(v) => mudarValor(l.chave, v)} />
               <Botao
                 variante="secundario"
                 aria-label={`Tirar a linha ${i + 1}`}
@@ -152,6 +168,7 @@ export default function AtendimentoAvulso({ data, vans, jaNoDia, onCriado, onFec
               + Outro pet
             </Botao>
           </div>
+          <p className="text-xs text-suave">O valor vem da tabela. Mudou? O valor novo fica para as próximas vezes deste pet.</p>
         </fieldset>
       )}
       <div className="grid grid-cols-2 gap-3 sm:max-w-md">

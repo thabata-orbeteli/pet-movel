@@ -5,6 +5,8 @@ import Botao from '../componentes/Botao'
 import { useCarregar } from '../componentes/Carregavel'
 import EscolherEndereco from '../componentes/EscolherEndereco'
 import ListaBusca from '../componentes/ListaBusca'
+import ValorAoAgendar from '../componentes/ValorAoAgendar'
+import { guardarValoresDigitados } from '../dados/precos'
 import {
   cancelarPedido, criarPedido, encaixarFixo, encaixarMensal, encaixarUmaVez, listarMensaisNaVez, listarPedidosAbertos,
   listarVans, pularMesMensal, type MensalNaVez, type PedidoAberto,
@@ -18,8 +20,10 @@ import { HORARIOS_JANELA, formatarHora, localDoCliente, detalheCliente } from '.
 import { formatarData } from '../lib/precos'
 import { ENDERECO_PRINCIPAL, validarEscolha, type EscolhaEndereco } from '../lib/enderecoCliente'
 import { hojeISO } from '../lib/prestadores'
+import { buscaConfere } from '../lib/agendaTela'
 
-type Linha = { chave: number; pet: string | null; servico: string | null }
+/** `valor`: digitado pelo Carlos ao agendar (undefined = vale o preço do dia; Thábata 17/12) */
+type Linha = { chave: number; pet: string | null; servico: string | null; valor?: number | null }
 let seq = 0
 
 const opcoesHora = (lista: string[]) => lista.map((h) => ({ valor: h, rotulo: formatarHora(h) }))
@@ -126,8 +130,11 @@ function FormEncaixe({ pedido, mensal = false, onFeito, onFechar }: {
     }
   }, [pedido.cliente_id, servicos.dados])
 
+  // trocou o pet ou o serviço: o valor volta a ser o do dia
   const mudarLinha = (chave: number, campo: 'pet' | 'servico', v: string | null) =>
-    setLinhas((ls) => ls.map((l) => (l.chave === chave ? { ...l, [campo]: v } : l)))
+    setLinhas((ls) => ls.map((l) => (l.chave === chave ? { ...l, [campo]: v, valor: undefined } : l)))
+  const mudarValor = (chave: number, v: number | null) =>
+    setLinhas((ls) => ls.map((l) => (l.chave === chave ? { ...l, valor: v } : l)))
 
   function escolherDiaSemana(v: string | null) {
     const n = v ? Number(v) : null
@@ -172,9 +179,17 @@ function FormEncaixe({ pedido, mensal = false, onFeito, onFechar }: {
           itens,
         })
       }
-      onFeito({ tipo, data })
     } catch (x) {
       setErro((x as Error).message)
+      setSalvando(false)
+      return
+    }
+    try {
+      // valor mudado ao agendar vira o preço do pet a partir do dia (do encaixe ou do início do fixo; Thábata 17/12)
+      await guardarValoresDigitados(data, linhas)
+      onFeito({ tipo, data })
+    } catch (x) {
+      setErro(`Encaixado, mas o valor não foi guardado: ${(x as Error).message}`)
     } finally {
       setSalvando(false)
     }
@@ -262,7 +277,7 @@ function FormEncaixe({ pedido, mensal = false, onFeito, onFechar }: {
         <legend className="font-semibold">Pets e serviços</legend>
         {pets.length === 0 && <p className="text-sm text-suave">Este cliente não tem pet ativo cadastrado.</p>}
         {linhas.map((l, i) => (
-          <div key={l.chave} className="grid grid-cols-[1fr_1fr_auto] gap-2 items-end">
+          <div key={l.chave} className="grid grid-cols-[1fr_1fr_auto_auto] gap-2 items-end">
             <ListaBusca
               rotulo={`Pet ${i + 1}`} rotuloVisivel="Pet"
               opcoes={pets.map((p) => ({ valor: p.id, rotulo: p.porte ? `${p.nome} (${p.porte})` : p.nome }))}
@@ -275,6 +290,8 @@ function FormEncaixe({ pedido, mensal = false, onFeito, onFechar }: {
               valor={l.servico}
               onChange={(v) => mudarLinha(l.chave, 'servico', v)}
             />
+            <ValorAoAgendar rotulo={`Valor ${i + 1}`} pet={l.pet} servico={l.servico} data={data}
+              digitado={l.valor} onChange={(v) => mudarValor(l.chave, v)} />
             <Botao
               variante="secundario"
               aria-label={`Tirar a linha ${i + 1}`}
@@ -296,6 +313,7 @@ function FormEncaixe({ pedido, mensal = false, onFeito, onFechar }: {
             + Outro pet
           </Botao>
         </div>
+        <p className="text-xs text-suave">O valor vem da tabela. Mudou? O valor novo fica para as próximas vezes deste pet.</p>
       </fieldset>
 
       <div className="grid grid-cols-2 gap-3 sm:max-w-md">
@@ -317,13 +335,16 @@ function FormEncaixe({ pedido, mensal = false, onFeito, onFechar }: {
 const nomeDoMes = (iso: string) =>
   new Date(`${iso.slice(0, 7)}-15T12:00:00`).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' })
 
-function Mensais({ onAviso, onErro }: {
+function Mensais({ onAviso, onErro, busca }: {
+  /** busca rápida (Thábata 17/12): só os mensais do cliente procurado */
+  busca: string
   onAviso: (a: { texto: string; dia?: string }) => void
   onErro: (e: string | null) => void
 }) {
   const mensais = useCarregar(listarMensaisNaVez)
   const [aberto, setAberto] = useState<string | null>(null)
-  const lista = mensais.dados ?? []
+  const todos = mensais.dados ?? []
+  const lista = todos.filter((m) => buscaConfere(busca, [m.cliente.nome, localDoCliente(m.cliente)]))
 
   async function pular(m: MensalNaVez) {
     onErro(null)
@@ -338,13 +359,13 @@ function Mensais({ onAviso, onErro }: {
 
   return (
     <section aria-label="Mensais sem dia fixo" className="flex flex-col gap-3">
-      <h2 className="text-xl font-bold">Mensais sem dia fixo{mensais.dados ? ` · ${lista.length}` : ''}</h2>
+      <h2 className="text-xl font-bold">Mensais sem dia fixo{mensais.dados ? ` · ${lista.length}${lista.length !== todos.length ? ` de ${todos.length}` : ''}` : ''}</h2>
       <p className="text-sm text-suave -mt-2">
         Clientes que fazem cerca de um banho por mês. Aparecem no mês seguinte ao do último banho e podem ser encaixados em qualquer dia do mês.
       </p>
       {mensais.erro && <p role="alert" className="text-erro font-semibold">{mensais.erro}</p>}
       {mensais.carregando && <p className="text-suave">Carregando…</p>}
-      {mensais.dados && lista.length === 0 && <p className="text-suave">Nenhum mensal na vez.</p>}
+      {mensais.dados && lista.length === 0 && <p className="text-suave">{todos.length ? 'Nenhum mensal com esse nome.' : 'Nenhum mensal na vez.'}</p>}
       {lista.map((m) => (
         <article key={m.id} aria-label={`Mensal ${m.cliente.nome}`} className="bg-white rounded-xl border border-borda p-4">
           <div className="flex flex-wrap justify-between gap-2 items-baseline">
@@ -388,6 +409,7 @@ export default function AEncaixar() {
   const [aviso, setAviso] = useState<{ texto: string; dia?: string } | null>(null)
   const [erro, setErro] = useState<string | null>(null)
   const hoje = hojeISO()
+  const [busca, setBusca] = useState('')
 
   async function cancelar(p: PedidoAberto) {
     setErro(null)
@@ -410,13 +432,16 @@ export default function AEncaixar() {
     pedidos.recarregar()
   }
 
-  const lista = pedidos.dados ?? []
+  const todos = pedidos.dados ?? []
+  const lista = todos.filter((p) => buscaConfere(busca, [p.cliente.nome, localDoCliente(p.cliente), p.pedido]))
 
   return (
     <main className="max-w-3xl w-full mx-auto p-4 flex flex-col gap-4">
       <header>
         <h1 className="text-2xl font-bold font-titulo uppercase tracking-wide">Pendências</h1>
         <p className="text-suave">Pedidos sem dia definido. O mais antigo fica em cima.</p>
+        <input type="search" className="campo w-full sm:w-72 mt-2" placeholder="Buscar cliente" aria-label="Buscar cliente nas Pendências"
+          value={busca} onChange={(e) => setBusca(e.target.value)} />
       </header>
 
       {aviso && (
@@ -439,9 +464,9 @@ export default function AEncaixar() {
       />
 
       <section aria-label="Pedidos abertos" className="flex flex-col gap-3">
-        <h2 className="text-xl font-bold">Pedidos abertos{pedidos.dados ? ` · ${lista.length}` : ''}</h2>
+        <h2 className="text-xl font-bold">Pedidos abertos{pedidos.dados ? ` · ${lista.length}${lista.length !== todos.length ? ` de ${todos.length}` : ''}` : ''}</h2>
         {pedidos.carregando && <p className="text-suave">Carregando…</p>}
-        {pedidos.dados && lista.length === 0 && <p className="text-suave">Nenhum pedido esperando.</p>}
+        {pedidos.dados && lista.length === 0 && <p className="text-suave">{todos.length ? 'Nenhum pedido com esse nome.' : 'Nenhum pedido esperando.'}</p>}
         {lista.map((p) => (
           <article key={p.id} aria-label={`Pedido de ${p.cliente.nome}`} className="bg-white rounded-xl border border-borda p-4">
             <div className="flex flex-wrap justify-between gap-2 items-baseline">
@@ -465,7 +490,7 @@ export default function AEncaixar() {
         ))}
       </section>
 
-      <Mensais onAviso={setAviso} onErro={setErro} />
+      <Mensais onAviso={setAviso} onErro={setErro} busca={busca} />
     </main>
   )
 }

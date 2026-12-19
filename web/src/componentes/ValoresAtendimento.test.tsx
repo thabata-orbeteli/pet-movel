@@ -34,12 +34,27 @@ beforeEach(() => {
 })
 
 describe('ValoresAtendimento', () => {
-  it('antes de finalizar mostra o previsto, sem ajuste nem correção', () => {
+  it('antes de finalizar mostra o previsto, sem correção de serviços', () => {
     render(<ValoresAtendimento a={at({ situacao: 'agendado' })} onMudou={() => {}}
       valores={[valor('i1', 50, { gravado: false }), valor('i3', 40, { gravado: false })]} />)
     expect(screen.getByText('Previsto: R$ 90,00')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Alterar valor' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Corrigir serviços' })).not.toBeInTheDocument()
+  })
+
+  it('antes de finalizar, "Alterar valor" só grava o preço do pet a partir do dia, sem motivo (Thábata 17/12)', async () => {
+    const u = userEvent.setup()
+    const onMudou = vi.fn()
+    render(<ValoresAtendimento a={at({ situacao: 'agendado' })} onMudou={onMudou}
+      valores={[valor('i1', 50, { gravado: false }), valor('i3', 40, { gravado: false })]} />)
+    await u.click(screen.getAllByRole('button', { name: 'Alterar valor' })[0])
+    expect(screen.queryByLabelText(/Motivo do ajuste/)).not.toBeInTheDocument()
+    const campo = screen.getByLabelText('Novo valor')
+    await u.clear(campo)
+    await u.type(campo, '60')
+    await u.click(screen.getByRole('button', { name: 'Salvar valor' }))
+    expect(pr.guardarPrecoPet).toHaveBeenCalledWith('p-Thor', 's-Banho', 60, '2026-12-10')
+    expect(d.ajustarValor).not.toHaveBeenCalled()
+    expect(onMudou).toHaveBeenCalled()
   })
 
   it('ajustar valor pede motivo, chama ajustar_valor_item e recarrega', async () => {

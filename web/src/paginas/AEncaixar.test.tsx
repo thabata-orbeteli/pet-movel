@@ -4,11 +4,13 @@ import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as encaixe from '../dados/encaixe'
 import * as planejamento from '../dados/planejamento'
+import * as precos from '../dados/precos'
 import { hojeISO } from '../lib/prestadores'
 import AEncaixar from './AEncaixar'
 
 vi.mock('../dados/encaixe')
 vi.mock('../dados/planejamento')
+vi.mock('../dados/precos')
 // U64: cliente sem outros endereços (a lista de endereço do dia só mostra o do cadastro)
 vi.mock('../dados/enderecos', () => ({ listarEnderecosExtras: async () => [], enderecoDoCadastro: async () => null }))
 const e = vi.mocked(encaixe)
@@ -56,6 +58,37 @@ describe('A encaixar', () => {
     await u.click(screen.getByRole('button', { name: 'Anotar pedido' }))
     await waitFor(() => expect(e.criarPedido).toHaveBeenCalledWith('c1', 'banho semana que vem'))
     expect(await screen.findByText('Pedido anotado.')).toBeInTheDocument()
+  })
+
+  it('busca rápida (17/12): mostra só o pedido do cliente procurado', async () => {
+    const u = userEvent.setup()
+    e.listarPedidosAbertos.mockResolvedValue([pedido, { ...pedido, id: 'pd2', cliente_id: 'c2', cliente: { ...pedido.cliente, nome: 'Marcos' } }])
+    abrir()
+    await screen.findByRole('article', { name: 'Pedido de Marcos' })
+    await u.type(screen.getByRole('searchbox', { name: 'Buscar cliente nas Pendências' }), 'julia')
+    expect(screen.getByRole('article', { name: 'Pedido de Juliana' })).toBeInTheDocument()
+    expect(screen.queryByRole('article', { name: 'Pedido de Marcos' })).toBeNull()
+    expect(screen.getByRole('heading', { name: 'Pedidos abertos · 1 de 2' })).toBeInTheDocument()
+    await u.clear(screen.getByRole('searchbox', { name: 'Buscar cliente nas Pendências' }))
+    await u.type(screen.getByRole('searchbox', { name: 'Buscar cliente nas Pendências' }), 'zzz')
+    expect(screen.getByText('Nenhum pedido com esse nome.')).toBeInTheDocument()
+  })
+
+  it('encaixe: valor mudado ao agendar vira o preço do pet a partir do dia (17/12)', async () => {
+    const u = userEvent.setup()
+    p.precoDoDia.mockResolvedValue(70)
+    vi.mocked(precos).guardarValoresDigitados.mockResolvedValue()
+    abrir()
+    await u.click(await screen.findByRole('button', { name: 'Encaixar' }))
+    const form = await screen.findByRole('form', { name: 'Encaixar pedido' })
+    const campo = within(form).getByLabelText('Valor 1')
+    await waitFor(() => expect(campo).toHaveValue('R$ 70,00'))
+    await u.clear(campo)
+    await u.type(campo, '80')
+    await escolher('Van', 'Van 2')
+    await u.click(within(form).getByRole('button', { name: 'Encaixar' }))
+    await waitFor(() => expect(vi.mocked(precos).guardarValoresDigitados).toHaveBeenCalledWith(hojeISO(), [expect.objectContaining({ pet: 'pet1', servico: 's1', valor: 80 })]))
+    expect(e.encaixarUmaVez).toHaveBeenCalled()
   })
 
   it('não anota pedido sem cliente', async () => {

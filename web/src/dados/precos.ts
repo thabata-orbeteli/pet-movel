@@ -178,3 +178,11 @@ export async function reajustarPrecosProprios(inicio: string, percentual: number
 export async function apagarPrecoProprio(id: string) {
   ok(await banco().from('preco_cliente').delete().eq('id', id))
 }
+
+/** Grava o valor digitado ao agendar como preço do pet a partir do dia (o banco ignora se for o mesmo de hoje). */
+export async function guardarValoresDigitados(data: string, linhas: { pet: string | null; servico: string | null; valor?: number | null }[]) {
+  for (const l of linhas) {
+    if (!l.pet || !l.servico || l.valor == null || Number.isNaN(l.valor)) continue
+    await guardarPrecoPet(l.pet, l.servico, l.valor, data)
+  }
+}

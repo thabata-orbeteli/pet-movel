@@ -49,12 +49,15 @@ function Ajuste({ item, proximas, onFeito, onVoltar }: {
   const [salvando, setSalvando] = useState(false)
   // mesmo valor de hoje: só grava para as próximas vezes. Motivo é opcional (o Carlos é o dono; Thábata 16/12)
   const soProximas = !semPreco && valor === item.valor && !!proximas && guardar
+  // ainda não finalizado (Thábata 17/12: mudar o valor já ao agendar): não há valor gravado do dia; o valor novo
+  // vira o preço do pet a partir do dia do atendimento e o previsto já sai com ele
+  const previsto = !item.gravado
   const pode = valor != null && !Number.isNaN(valor) && !salvando
   async function salvar() {
     if (!pode || valor == null) return
     setSalvando(true)
     try {
-      if (!soProximas || motivo.trim()) await ajustarValor(item.atendimento_item_id, valor, motivo.trim() || 'Valor alterado')
+      if (!previsto && (!soProximas || motivo.trim())) await ajustarValor(item.atendimento_item_id, valor, motivo.trim() || 'Valor alterado')
       // 130002: vira o preço do pet a partir do dia deste atendimento
       if (proximas && guardar) await guardarPrecoPet(proximas.pet, proximas.servico, valor, proximas.data)
       onFeito()
@@ -66,10 +69,12 @@ function Ajuste({ item, proximas, onFeito, onVoltar }: {
   return (
     <div className="flex flex-col gap-1 rounded-lg border border-borda p-2">
       <CampoDinheiro rotulo={semPreco ? 'Valor do serviço' : 'Novo valor'} valor={valor} onChange={setValor} />
-      <label className="flex flex-col gap-1 text-sm">
-        <span className="font-semibold">Motivo do ajuste (opcional)</span>
-        <input className="campo" value={motivo} onChange={(e) => setMotivo(e.target.value)} />
-      </label>
+      {!previsto && (
+        <label className="flex flex-col gap-1 text-sm">
+          <span className="font-semibold">Motivo do ajuste (opcional)</span>
+          <input className="campo" value={motivo} onChange={(e) => setMotivo(e.target.value)} />
+        </label>
+      )}
       {proximas && guardar && <p className="text-xs text-suave">O valor novo vira o preço deste pet a partir deste dia.</p>}
       {erro && <p role="alert" className="text-sm text-erro">{erro}</p>}
       <div className="flex gap-1">
@@ -214,7 +219,7 @@ export default function ValoresAtendimento({ a, valores, onMudou }: {
                 {v.ajustado && (
                   <span className={`${ETIQUETA} bg-aviso text-amarelo-escuro`} title={v.motivo ?? undefined}>ajustado</span>
                 )}
-                {v.gravado && ajustando !== v.atendimento_item_id && (
+                {ajustando !== v.atendimento_item_id && (
                   <Botao variante="secundario" className="text-sm" onClick={() => { setCorrigindo(false); setAjustando(v.atendimento_item_id) }}>
                     {v.valor == null ? 'Preencher valor' : 'Alterar valor'}
                   </Botao>
