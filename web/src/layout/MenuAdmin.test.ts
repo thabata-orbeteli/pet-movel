@@ -12,7 +12,7 @@ describe('Menu do admin (opção B, Tata 19/12)', () => {
       expect(todos).toContain(para)
   })
   it('5 telas do dia a dia à vista e 4 grupos', () => {
-    expect(PRINCIPAIS.map(([, r]) => r)).toEqual(['Painel', 'Agenda', 'Pendências', 'Clientes', 'Caixa das vans'])
+    expect(PRINCIPAIS.map(([, r]) => r)).toEqual(['Painel', 'Agenda', 'Pendências', 'Clientes', 'Caixa das vans', 'Pedidos da equipe'])
     expect(GRUPOS.map((g) => g.rotulo)).toEqual(['Gestão', 'Financeiro', 'Equipe', 'Configurações'])
   })
   it('Previsão é a aba dos Relatórios: só um dos dois fica marcado', () => {

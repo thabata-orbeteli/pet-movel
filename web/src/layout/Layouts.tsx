@@ -85,6 +85,7 @@ export const PRINCIPAIS: ItemMenu[] = [
   ['/admin/encaixar', 'Pendências'],
   ['/admin/clientes', 'Clientes'],
   ['/admin/caixas', 'Caixa das vans'],
+  ['/admin/pedidos', 'Pedidos da equipe'], // Tata 19/12: ao lado do Caixa das vans; no celular estreito fica no Mais
 ]
 
 export const GRUPOS: GrupoMenu[] = [
@@ -93,7 +94,7 @@ export const GRUPOS: GrupoMenu[] = [
   { rotulo: 'Financeiro', itens: [['/admin/fechamento', 'Cobrança do mês'], ['/admin/cobrancas', 'Enviar cobranças'], ['/admin/despesas', 'Despesas'],
     ['/admin/contabilidade', 'Contabilidade']] },
   { rotulo: 'Equipe', itens: [['/admin/prestadores', 'Prestadores'], ['/admin/prestadores/pagamento', 'Pagamento semanal'], ['/admin/prestadores/ponto', 'Ponto'],
-    ['/admin/prestadores/reservas', 'Reservas'], ['/admin/pedidos', 'Pedidos da equipe']] },
+    ['/admin/prestadores/reservas', 'Reservas']] },
   { rotulo: 'Configurações', itens: [['/admin/precos', 'Preços'], ['/admin/condominios', 'Condomínios'], ['/admin/cadastros', 'Cadastros'], ['/admin/acessos', 'Acessos']] },
 ]
 
@@ -120,10 +121,15 @@ export function gruposDaEmpresa(e: NomesEmpresa): GrupoMenu[] {
   return GRUPOS.map((g) => ({ ...g, itens: g.itens.filter(telaLigada(e)) })).filter((g) => g.itens.length)
 }
 
+/** Telas do dia a dia, só com os módulos ligados (Pedidos da equipe some com pedidos_rotina desligado). */
+export function principaisDaEmpresa(e: NomesEmpresa): ItemMenu[] {
+  return PRINCIPAIS.filter(telaLigada(e))
+}
+
 /** Menu do admin só com os módulos ligados (o e-mail entra se o módulo estiver ligado, como no cabeçalho). */
 export function menuDaEmpresa(e: NomesEmpresa): (ItemMenu | GrupoMenu)[] {
   const email: ItemMenu[] = telaLigada(e)(['/admin/email', 'E-mail']) ? [['/admin/email', 'E-mail']] : []
-  return [...PRINCIPAIS, ...gruposDaEmpresa(e), ...email]
+  return [...principaisDaEmpresa(e), ...gruposDaEmpresa(e), ...email]
 }
 
 /** Se o item do menu é a tela aberta (a Previsão é uma aba dos Relatórios, pela query). */
@@ -148,6 +154,7 @@ const ICONES: Record<string, string> = {
   '/admin/encaixar': 'M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01',
   '/admin/clientes': 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1-4 4-6 8-6s7 2 8 6',
   '/admin/caixas': 'M2 8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2zM12 15a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z',
+  '/admin/pedidos': 'M21 12a8 8 0 0 1-11.5 7.2L4 21l1.8-5.5A8 8 0 1 1 21 12z',
   mais: 'M4 7h16M4 12h16M4 17h16',
   email: 'M3 6h18v12H3zM3 7l9 6 9-6',
 }
@@ -173,7 +180,7 @@ function useFecharFora(aberto: boolean, atributo: string, fechar: () => void) {
   }, [aberto, atributo, fechar])
 }
 
-const CLASSE_ITEM = 'min-h-11 px-3 inline-flex items-center whitespace-nowrap font-semibold no-underline border-b-4'
+const CLASSE_ITEM = 'min-h-11 px-2 xl:px-3 text-[15px] xl:text-base inline-flex items-center whitespace-nowrap font-semibold no-underline border-b-4'
 
 /** Menu do topo, só em tela larga (≥ 1024 px). */
 function MenuAdmin({ empresa }: { empresa: NomesEmpresa }) {
@@ -185,8 +192,8 @@ function MenuAdmin({ empresa }: { empresa: NomesEmpresa }) {
   const classe = (ativo: boolean) => `${CLASSE_ITEM} ${ativo ? 'border-amarelo text-escuro!' : 'border-transparent text-suave! hover:text-escuro!'}`
   const grupos = gruposDaEmpresa(empresa)
   return (
-    <nav aria-label="Menu" className="hidden lg:flex bg-white border-b border-borda px-4 gap-x-1">
-      {PRINCIPAIS.map(([para, rotulo]) => (
+    <nav aria-label="Menu" className="hidden lg:flex bg-white border-b border-borda px-2 xl:px-4 gap-x-0.5 xl:gap-x-1">
+      {principaisDaEmpresa(empresa).map(([para, rotulo]) => (
         <Link key={para} to={para} className={classe(itemAtivo(para, pathname, search))}
           aria-current={itemAtivo(para, pathname, search) ? 'page' : undefined}>
           {rotulo}
@@ -226,7 +233,7 @@ function ItemGrupo({ para, rotulo }: { para: string; rotulo: string }) {
   )
 }
 
-/** Barra fixa embaixo, só em tela estreita (< 1024 px): 5 telas do dia a dia + "Mais" com os grupos. */
+/** Barra fixa embaixo, só em tela estreita (< 1024 px): telas do dia a dia + "Mais" com os grupos. */
 function BarraAdmin({ empresa }: { empresa: NomesEmpresa }) {
   const { pathname, search } = useLocation()
   const [mais, setMais] = useState(false)
@@ -234,9 +241,14 @@ function BarraAdmin({ empresa }: { empresa: NomesEmpresa }) {
   const fechar = useCallback(() => setMais(false), [])
   useFecharFora(mais, 'data-menu-mais', fechar)
   const grupos = gruposDaEmpresa(empresa)
+  const principais = principaisDaEmpresa(empresa)
+  // Celular estreito (< 768 px): Pedidos da equipe sai da barra e vai para o alto do Mais, para a barra não apertar
+  const SO_NO_MAIS_NO_CELULAR = '/admin/pedidos'
+  const extra = principais.filter(([para]) => para === SO_NO_MAIS_NO_CELULAR)
   const noMais = grupos.some((g) => g.itens.some(([para]) => itemAtivo(para, pathname, search)))
+  const extraAtivo = extra.some(([para]) => itemAtivo(para, pathname, search))
   const classe = (ativo: boolean) =>
-    `min-h-14 flex flex-col items-center justify-center gap-0.5 px-0.5 text-xs font-semibold leading-tight text-center no-underline ${ativo ? 'text-escuro! shadow-[inset_0_3px_0_var(--color-amarelo)]' : 'text-suave!'}`
+    `min-h-14 flex-1 min-w-0 flex flex-col items-center justify-center gap-0.5 px-0.5 text-xs font-semibold leading-tight text-center no-underline ${ativo ? 'text-escuro! shadow-[inset_0_3px_0_var(--color-amarelo)]' : 'text-suave!'}`
   return (
     <div className="lg:hidden" data-menu-mais>
       {mais && (
@@ -244,6 +256,11 @@ function BarraAdmin({ empresa }: { empresa: NomesEmpresa }) {
           <div className="fixed inset-0 z-30 bg-black/25" aria-hidden="true" onClick={fechar} />
           <nav aria-label="Mais telas"
             className="fixed inset-x-0 z-40 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] max-h-[75dvh] overflow-y-auto bg-white rounded-t-2xl shadow-[0_-8px_24px_rgba(0,0,0,0.18)] px-4 py-3 grid md:grid-cols-2 gap-x-6">
+            {extra.length > 0 && (
+              <ul className="md:hidden divide-y divide-borda">
+                {extra.map(([para, rotulo]) => <ItemGrupo key={para} para={para} rotulo={rotulo} />)}
+              </ul>
+            )}
             {grupos.map((g) => (
               <section key={g.rotulo} aria-label={g.rotulo}>
                 <h2 className="mt-2 text-sm font-bold font-texto text-amarelo-escuro">{g.rotulo}</h2>
@@ -255,16 +272,18 @@ function BarraAdmin({ empresa }: { empresa: NomesEmpresa }) {
           </nav>
         </>
       )}
-      <nav aria-label="Menu" className="fixed inset-x-0 bottom-0 z-40 bg-white border-t border-borda grid grid-cols-6 pb-[env(safe-area-inset-bottom)]">
-        {PRINCIPAIS.map(([para, rotulo]) => {
+      <nav aria-label="Menu" className="fixed inset-x-0 bottom-0 z-40 bg-white border-t border-borda flex pb-[env(safe-area-inset-bottom)]">
+        {principais.map(([para, rotulo]) => {
           const ativo = !mais && itemAtivo(para, pathname, search)
           return (
-            <Link key={para} to={para} aria-current={ativo ? 'page' : undefined} className={classe(ativo)}>
-              <Icone nome={para} />{rotulo}
+            <Link key={para} to={para} aria-current={ativo ? 'page' : undefined}
+              className={`${classe(ativo)} ${para === SO_NO_MAIS_NO_CELULAR ? 'hidden md:flex' : ''}`}>
+              <Icone nome={para} />{para === SO_NO_MAIS_NO_CELULAR ? 'Pedidos' : rotulo}
             </Link>
           )
         })}
-        <button type="button" aria-expanded={mais} className={classe(mais || noMais)} onClick={() => setMais(!mais)}>
+        <button type="button" aria-expanded={mais} className={`${classe(mais || noMais)} ${extraAtivo && !mais ? 'max-md:text-escuro! max-md:shadow-[inset_0_3px_0_var(--color-amarelo)]' : ''}`}
+          onClick={() => setMais(!mais)}>
           <Icone nome="mais" />Mais
         </button>
       </nav>
