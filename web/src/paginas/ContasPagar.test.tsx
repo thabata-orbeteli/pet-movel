@@ -128,3 +128,43 @@ describe('Despesas e contas a pagar numa tela só (item 14)', () => {
     expect(screen.queryByText(/A pagar neste mês/)).not.toBeInTheDocument()
   })
 })
+
+describe('Contas a pagar por mês (Thábata 19/12)', () => {
+  it('"Por mês" mostra as contas do mês, pagas e a pagar, com os totais', async () => {
+    m.listarContasDoMes.mockResolvedValue([
+      { ...conta('Luz', '2026-12-05'), pago_em: '2026-12-04', forma_pagamento: 'pix', nf: '55' },
+      { ...conta('Água', '2026-12-20'), pago_em: null, forma_pagamento: null },
+    ])
+    mc.listarFaturasCartao.mockResolvedValue([
+      { id: 'fc1', mes: '2026-11-01', vencimento: '2026-12-15', total: 300, pago_em: null, forma_pagamento: null, cartao_id: null },
+      { id: 'fc2', mes: '2026-12-01', vencimento: '2027-01-15', total: 999, pago_em: null, forma_pagamento: null, cartao_id: null },
+    ])
+    const u = userEvent.setup()
+    render(<MemoryRouter><ContasPagar /></MemoryRouter>)
+    await u.click(await screen.findByRole('button', { name: 'Por mês' }))
+    expect(await screen.findByText('Contas de dezembro de 2026: R$ 500,00')).toBeInTheDocument()
+    expect(m.listarContasDoMes).toHaveBeenCalledWith('2026-12-01')
+    expect(screen.getByText('Pagas: R$ 100,00 · A pagar: R$ 400,00')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Já pagas (1)' })).toBeInTheDocument()
+    expect(screen.getByText(/paga 04\/12 · Pix · NF 55/)).toBeInTheDocument()
+    expect(screen.getByText('Fatura do cartão novembro de 2026')).toBeInTheDocument()
+    expect(screen.queryByText('Fatura do cartão dezembro de 2026')).not.toBeInTheDocument()
+    await u.click(screen.getByRole('button', { name: 'Próximo mês' }))
+    expect(m.listarContasDoMes).toHaveBeenLastCalledWith('2027-01-01')
+    await u.click(screen.getByRole('button', { name: 'Todas em aberto' }))
+    expect(await screen.findByText('A pagar neste mês: R$ 200,00')).toBeInTheDocument()
+  })
+
+  it('fornecedor que não emite NF: pagar mostra o texto dele no lugar do campo', async () => {
+    m.listarFornecedores.mockResolvedValue([
+      { id: 'f2', nome: 'Caixa', cnpj: null, categoria_id: null, ativo: true, usa_recibo: true, sem_nf_texto: 'NF-caixa' },
+    ])
+    m.listarContasAPagar.mockResolvedValue([conta('Tarifa', '2026-12-10', { fornecedor_id: 'f2' })])
+    const u = userEvent.setup()
+    render(<MemoryRouter><ContasPagar /></MemoryRouter>)
+    await screen.findByText('Tarifa')
+    await u.click(screen.getByRole('button', { name: 'Marcar como paga' }))
+    expect(screen.getByText('Este fornecedor não emite NF: sai como "NF-caixa".')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Número da NF (opcional)')).not.toBeInTheDocument()
+  })
+})

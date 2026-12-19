@@ -6,6 +6,7 @@ import * as dados from '../dados/despesas'
 import * as contas from '../dados/contasPagar'
 import * as parcerias from '../dados/parcerias'
 import * as planilha from '../lib/planilha'
+import * as caixa from '../dados/caixa'
 import { montarEnvio, type FormLancamento } from '../lib/despesas'
 import Despesas from './Despesas'
 
@@ -13,6 +14,7 @@ vi.mock('../dados/despesas')
 vi.mock('../dados/contasPagar')
 vi.mock('../dados/parcerias')
 const pa = vi.mocked(parcerias)
+vi.mock('../dados/caixa')
 vi.mock('../lib/planilha', async (orig) => ({ ...(await orig<typeof planilha>()), baixarPlanilha: vi.fn() }))
 const d = vi.mocked(dados)
 const cp = vi.mocked(contas)
@@ -256,5 +258,82 @@ describe('Despesas do mês (T72)', () => {
       vans: [null, null], valoresPorVan: { v1: 0.1, v2: 0.2, v3: null }, parcelas: 1,
     }
     expect(montarEnvio(f, '2026-12-01')).toMatchObject({ p_vans: ['v1', 'v2'], p_valores: [0.1, 0.2] })
+  })
+})
+
+describe('Despesas: editar, NF e gastos do caixa (Thábata 19/12)', () => {
+  it('editar abre o lançamento preenchido e salva só ele, com o pagamento', async () => {
+    d.salvarLancamento.mockResolvedValue('l1')
+    const u = userEvent.setup()
+    abrir()
+    await u.click(await screen.findByRole('button', { name: 'Editar Escritório X 05/12' }))
+    const f = within(screen.getByRole('group', { name: 'Editar lançamento' }))
+    expect(f.getByLabelText('Descrição')).toHaveValue('Escritório X')
+    expect(f.getByLabelText('Vencimento (opcional)')).toHaveValue('2026-12-20')
+    expect(f.queryByLabelText('Parcelas')).not.toBeInTheDocument()
+    await u.clear(f.getByLabelText('Descrição'))
+    await u.type(f.getByLabelText('Descrição'), 'Escritório Y')
+    await u.type(f.getByLabelText('Número da NF (opcional)'), '123')
+    await u.click(f.getByRole('button', { name: 'Salvar alterações' }))
+    expect(d.salvarLancamento).toHaveBeenCalledWith(expect.objectContaining({
+      p_descricao: 'Escritório Y', p_mes: '2026-12-01', p_valor: 100, p_divisao: 'todas', p_parcelas: 1,
+    }), 'l1')
+    expect(cp.definirPagamento).toHaveBeenCalledWith('l1', {
+      vencimento: '2026-12-20', pagoEm: null, forma: null, fornecedor: null, nf: '123',
+    })
+  })
+
+  it('parcela: avisa que a mudança vale só para ela e manda a van escolhida', async () => {
+    const u = userEvent.setup()
+    abrir()
+    await u.click(await screen.findByRole('button', { name: 'Editar Notebook 10/12' }))
+    const f = within(screen.getByRole('group', { name: 'Editar lançamento' }))
+    expect(f.getByText('Parcela 2/4: a mudança vale só para esta parcela.')).toBeInTheDocument()
+    await u.click(f.getByRole('button', { name: 'Salvar alterações' }))
+    expect(d.salvarLancamento).toHaveBeenCalledWith(expect.objectContaining({ p_divisao: 'uma', p_vans: ['v2'], p_parcelas: 1 }), 'l2')
+  })
+
+  it('fornecedor que não emite NF: a despesa mostra o texto dele e não pede NF', async () => {
+    const m = mes()
+    m.fornecedores.push({ id: 'f2', nome: 'Caixa', cnpj: null, categoria_id: null, ativo: true, usa_recibo: true, sem_nf_texto: 'NF-caixa' })
+    m.lancamentos.push({ id: 'l3', data: '2026-12-08', tipo: 'despesa', categoria_id: 'c1', descricao: 'Tarifa', valor: 10,
+      divisao: 'todas', parcela_numero: null, parcela_total: null, vencimento: null, pago_em: '2026-12-08', fornecedor_id: 'f2',
+      rateio: [{ van_id: 'v1', valor: 10 }] })
+    d.carregarDespesas.mockResolvedValue(m)
+    const u = userEvent.setup()
+    abrir()
+    const linha = within((await screen.findByText('Tarifa')).closest('tr')!)
+    expect(linha.getByText('NF-caixa')).toBeInTheDocument()
+    expect(linha.getByText('Caixa')).toBeInTheDocument()
+    // despesa paga sem NF e sem fornecedor "sem NF" fica marcada
+    expect(within(screen.getByText('Notebook').closest('tr')!).getByText('sem NF')).toBeInTheDocument()
+    await u.click(linha.getByRole('button', { name: 'Editar Tarifa 08/12' }))
+    const f = within(screen.getByRole('group', { name: 'Editar lançamento' }))
+    expect(f.getByText('Este fornecedor não emite NF: sai como "NF-caixa".')).toBeInTheDocument()
+    expect(f.queryByLabelText('Número da NF (opcional)')).not.toBeInTheDocument()
+  })
+
+  it('gasto do caixa da van: incluir a NF depois', async () => {
+    vi.mocked(caixa).notaGastoCaixa.mockResolvedValue()
+    const u = userEvent.setup()
+    abrir()
+    await u.click(await screen.findByRole('button', { name: 'Incluir NF de Posto 02/12' }))
+    const g = within(screen.getByRole('group', { name: 'NF de Posto' }))
+    await u.type(g.getByLabelText('Número da NF'), ' 4567 ')
+    await u.click(g.getByRole('button', { name: 'Salvar NF' }))
+    expect(caixa.notaGastoCaixa).toHaveBeenCalledWith('g1', '4567')
+    expect(d.carregarDespesas).toHaveBeenCalledTimes(2)
+  })
+
+  it('compra da fatura do cartão não se edita aqui', async () => {
+    const m = mes()
+    m.lancamentos.push({ id: 'l4', data: '2026-12-08', tipo: 'despesa', categoria_id: 'c1', descricao: 'Compra cartão', valor: 10,
+      divisao: 'todas', parcela_numero: null, parcela_total: null, vencimento: '2027-01-15', pago_em: null, fatura_cartao_id: 'fc1',
+      rateio: [{ van_id: 'v1', valor: 10 }] })
+    d.carregarDespesas.mockResolvedValue(m)
+    abrir()
+    const linha = within((await screen.findByText('Compra cartão')).closest('tr')!)
+    expect(linha.getByRole('link', { name: 'Corrigir na fatura' })).toHaveAttribute('href', '/admin/fatura-cartao')
+    expect(linha.queryByRole('button', { name: /Editar/ })).not.toBeInTheDocument()
   })
 })

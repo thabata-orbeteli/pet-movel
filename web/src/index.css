@@ -64,6 +64,10 @@ a {
   .botao-secundario {
     @apply inline-flex min-h-11 items-center justify-center rounded-xl border-2 border-escuro bg-white px-4 text-center font-semibold text-escuro;
   }
+  /* ação de linha de tabela (Editar, Apagar): mesma altura, mais leve e com respiro entre os botões */
+  .botao-discreto {
+    @apply min-h-11 rounded-lg border border-borda bg-white px-3 text-sm font-semibold text-escuro hover:border-escuro;
+  }
   .botao-secundario-escuro {
     @apply inline-flex min-h-11 items-center justify-center rounded-xl border-2 border-claro px-4 text-center font-semibold text-white;
   }

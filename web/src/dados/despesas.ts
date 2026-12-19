@@ -27,9 +27,19 @@ export type Lancamento = {
   parcela_total: number | null
   vencimento: string | null
   pago_em: string | null
+  fornecedor_id?: string | null
+  forma_pagamento?: string | null
+  nf?: string | null
+  conta_fixa_id?: string | null
+  /** compra da fatura do cartão: só se corrige pela fatura */
+  fatura_cartao_id?: string | null
   rateio: LinhaVan[]
 }
-export type GastoCaixa = { id: string; data: string; van_id: string; categoria_id: string | null; descricao: string | null; valor: number }
+export type GastoCaixa = {
+  id: string; data: string; van_id: string; categoria_id: string | null; descricao: string | null; valor: number
+  /** número da nota (o Carlos completa depois) */
+  nf?: string | null
+}
 export type DespesasDoMes = {
   vans: VanDespesa[]
   categorias: CategoriaDespesa[]
@@ -47,7 +57,7 @@ export async function carregarDespesas(mes: string): Promise<DespesasDoMes> {
     b.from('van').select('id, nome, ativa').order('nome'),
     b.from('categoria_gasto').select('id, nome:rotulo, codigo, uso, ativa').order('rotulo'),
     b.from('lancamento_financeiro')
-      .select('id, data, tipo, categoria_id, descricao, valor, divisao, parcela_numero, parcela_total, vencimento, pago_em')
+      .select('id, data, tipo, categoria_id, descricao, valor, divisao, parcela_numero, parcela_total, vencimento, pago_em, fornecedor_id, forma_pagamento, nf, conta_fixa_id, fatura_cartao_id')
       .eq('mes', mes).is('apagado_em', null).order('data').order('created_at'),
     b.from('mes_financeiro').select('situacao').eq('mes', mes).maybeSingle(),
     b.from('caixa_van').select('id, van_id, data').gte('data', mes).lt('data', fim),
@@ -60,16 +70,16 @@ export async function carregarDespesas(mes: string): Promise<DespesasDoMes> {
       ? b.from('lancamento_rateio').select('lancamento_id, van_id, valor').in('lancamento_id', lancs.map((l) => l.id))
       : Promise.resolve({ data: [], error: null }),
     caixas.length
-      ? b.from('movimento_caixa').select('id, caixa_van_id, valor, categoria_gasto_id, descricao')
+      ? b.from('movimento_caixa').select('id, caixa_van_id, valor, categoria_gasto_id, descricao, nf')
           .eq('tipo', 'gasto').in('caixa_van_id', caixas.map((c) => c.id))
       : Promise.resolve({ data: [], error: null }),
   ])
   const rateios = ok(rt) as { lancamento_id: string; van_id: string; valor: number }[]
   const porCaixa = new Map(caixas.map((c) => [c.id, c]))
-  const gastosCaixa = (ok(mv) as { id: string; caixa_van_id: string; valor: number; categoria_gasto_id: string | null; descricao: string | null }[])
+  const gastosCaixa = (ok(mv) as { id: string; caixa_van_id: string; valor: number; categoria_gasto_id: string | null; descricao: string | null; nf: string | null }[])
     .map((m) => {
       const c = porCaixa.get(m.caixa_van_id)!
-      return { id: m.id, data: c.data, van_id: c.van_id, categoria_id: m.categoria_gasto_id, descricao: m.descricao, valor: Number(m.valor) }
+      return { id: m.id, data: c.data, van_id: c.van_id, categoria_id: m.categoria_gasto_id, descricao: m.descricao, valor: Number(m.valor), nf: m.nf ?? null }
     })
     .sort((a, b) => a.data.localeCompare(b.data))
   return {
@@ -85,8 +95,9 @@ export async function carregarDespesas(mes: string): Promise<DespesasDoMes> {
   }
 }
 
-export async function salvarLancamento(e: EnvioLancamento): Promise<string> {
-  return ok(await banco().rpc('salvar_lancamento', { p_id: null, ...e })) as string
+/** Lança (id nulo) ou edita um lançamento (id; edita só esta parcela, então p_parcelas tem de ser 1). */
+export async function salvarLancamento(e: EnvioLancamento, id: string | null = null): Promise<string> {
+  return ok(await banco().rpc('salvar_lancamento', { p_id: id, ...e })) as string
 }
 
 /** Apaga com motivo; `seguintes` apaga também as parcelas seguintes (de mês aberto). Devolve quantas apagou. */

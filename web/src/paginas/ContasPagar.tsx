@@ -1,48 +1,55 @@
 // Contas a pagar (U23): vencidas, desta semana e próximas; "Marcar como paga" pede data, forma e NF.
 // A fatura do cartão importada (U24) entra como uma conta só; pagar marca as compras dela (sem lançar de novo).
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import Botao from '../componentes/Botao'
 import CampoDinheiro from '../componentes/CampoDinheiro'
 import { useCarregar } from '../componentes/Carregavel'
 import ListaBusca from '../componentes/ListaBusca'
 import { listarCategoriasGasto } from '../dados/cadastros'
 import {
-  atualizarContasAPagar, idsValorVaria, listarContasAPagar, listarFornecedores, marcarContaPaga, type ContaPagar,
+  atualizarContasAPagar, idsValorVaria, listarContasAPagar, listarContasDoMes, listarFornecedores, marcarContaPaga, type ContaPagar,
 } from '../dados/contasPagar'
-import { listarFaturasAPagar, pagarFaturaCartao } from '../dados/faturaCartao'
-import { agruparContas, FORMAS, totalDoMes, type FormaPagamento } from '../lib/contasPagar'
-import { rotuloMes } from '../lib/fechamento'
+import { listarFaturasAPagar, listarFaturasCartao, pagarFaturaCartao } from '../dados/faturaCartao'
+import { agruparContas, FORMAS, rotuloForma, textoSemNf, totalDoMes, type FormaPagamento } from '../lib/contasPagar'
+import { inicioMes, rotuloMes, somarMeses } from '../lib/fechamento'
 import { formatarReais } from '../lib/formatos'
 import { hojeSP } from '../lib/van'
 
 const ddmm = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`
-type Conta = ContaPagar & { fatura?: boolean }
+type Conta = ContaPagar & { fatura?: boolean; pago_em?: string | null; forma_pagamento?: string | null }
 
-async function carregar() {
+/**
+ * Sem mês: todas as contas em aberto. Com mês (AAAA-MM-01; Thábata 19/12, "quero ver se as de dezembro estão certas"):
+ * as contas que contam naquele mês, pagas e a pagar, e as faturas do cartão que vencem nele.
+ */
+async function carregar(mes: string | null) {
   // cria as contas fixas do mês e os avisos antes de listar (não duplica)
   await atualizarContasAPagar().catch((e: unknown) => console.error('atualizar_contas_a_pagar falhou', e))
   const [lancamentos, fornecedores, categorias, variaveis, faturas] = await Promise.all([
-    listarContasAPagar(), listarFornecedores(), listarCategoriasGasto(), idsValorVaria(), listarFaturasAPagar(),
+    mes ? listarContasDoMes(mes) : listarContasAPagar(), listarFornecedores(), listarCategoriasGasto(), idsValorVaria(),
+    mes ? listarFaturasCartao().then((l) => l.filter((f) => inicioMes(f.vencimento) === mes)) : listarFaturasAPagar(),
   ])
-  const contas: Conta[] = [
+  const todas: Conta[] = [
     ...lancamentos,
     ...faturas.map((f) => ({
       id: f.id, vencimento: f.vencimento, valor: f.total, descricao: `Fatura do cartão ${rotuloMes(f.mes)}`, categoria_id: null,
-      fornecedor_id: null, conta_fixa_id: null, nf: null, mes: f.mes, fatura: true,
+      fornecedor_id: null, conta_fixa_id: null, nf: null, mes: f.mes, fatura: true, pago_em: f.pago_em, forma_pagamento: f.forma_pagamento,
     })),
   ]
   return {
-    contas, variaveis,
+    contas: todas.filter((c) => !c.pago_em),
+    pagas: todas.filter((c) => !!c.pago_em).sort((a, b) => a.vencimento.localeCompare(b.vencimento)),
+    variaveis,
     fornecedor: new Map(fornecedores.map((f) => [f.id, f.nome])),
     // fornecedor que não emite NF (Uber, Zul…): pagar sem NF não gera aviso
-    semNf: new Set(fornecedores.filter((f) => f.usa_recibo).map((f) => f.id)),
+    semNf: new Map(fornecedores.filter((f) => f.usa_recibo).map((f) => [f.id, textoSemNf(f)])),
     categoria: new Map(categorias.map((c) => [c.id, c.rotulo])),
   }
 }
 
-function Pagar({ c, varia, semNf = false, aoPagar, aoVoltar }:
-  { c: Conta; varia: boolean; semNf?: boolean; aoPagar: () => void; aoVoltar: () => void }) {
+function Pagar({ c, varia, semNf = null, aoPagar, aoVoltar }:
+  { c: Conta; varia: boolean; semNf?: string | null; aoPagar: () => void; aoVoltar: () => void }) {
   const [data, setData] = useState(hojeSP())
   const [forma, setForma] = useState<FormaPagamento | null>(null)
   const [nf, setNf] = useState(c.nf ?? '')
@@ -78,7 +85,8 @@ function Pagar({ c, varia, semNf = false, aoPagar, aoVoltar }:
         opcoes={c.fatura ? FORMAS.filter((f) => f.valor !== 'cartao') : FORMAS}
         onChange={(v) => setForma(v as FormaPagamento | null)} />
       {varia && <CampoDinheiro rotulo="Valor pago" valor={valor} onChange={setValor} />}
-      {!c.fatura && (
+      {!c.fatura && semNf && <p role="note">Este fornecedor não emite NF: sai como "{semNf}".</p>}
+      {!c.fatura && !semNf && (
         <label className="flex flex-col gap-1">
           <span className="font-semibold">Número da NF (opcional)</span>
           <input className="campo" value={nf} maxLength={200} title="Mais de uma NF: separe por vírgula" onChange={(e) => setNf(e.target.value)} />
@@ -149,7 +157,15 @@ function PagarVarias({ contas, aoPagar, aoVoltar }: { contas: Conta[]; aoPagar: 
 
 export default function ContasPagar({ embutida = false }: { embutida?: boolean }) {
   const hoje = hojeSP()
-  const { dados, erro, recarregar } = useCarregar(carregar)
+  const [params, setParams] = useSearchParams()
+  const pedido = params.get('mes') ?? ''
+  const mes = /^\d{4}-\d{2}$/.test(pedido) ? `${pedido}-01` : null
+  function escolherMes(novo: string | null) {
+    const p = new URLSearchParams(params)
+    if (novo) p.set('mes', novo.slice(0, 7)); else p.delete('mes')
+    setParams(p)
+  }
+  const { dados, erro, recarregar } = useCarregar(() => carregar(mes), mes)
   const [pagando, setPagando] = useState<string | null>(null)
   const [escolhidas, setEscolhidas] = useState<Set<string>>(new Set())
   const [pagandoVarias, setPagandoVarias] = useState(false)
@@ -179,7 +195,7 @@ export default function ContasPagar({ embutida = false }: { embutida?: boolean }
                 </div>
                 {pagando === c.id && (
                   <Pagar c={c} varia={!!c.conta_fixa_id && dados.variaveis.has(c.conta_fixa_id)}
-                    semNf={!!c.fornecedor_id && dados.semNf.has(c.fornecedor_id)}
+                    semNf={(c.fornecedor_id && dados.semNf.get(c.fornecedor_id)) || null}
                     aoVoltar={() => setPagando(null)} aoPagar={recarregar} />
                 )}
               </li>
@@ -190,9 +206,49 @@ export default function ContasPagar({ embutida = false }: { embutida?: boolean }
     )
   }
 
+  function listaPagas(contas: Conta[]) {
+    if (!dados) return null
+    return (
+      <section aria-label="Já pagas" className="flex flex-col gap-2">
+        <h2 className="font-titulo font-bold text-xl uppercase">Já pagas ({contas.length})</h2>
+        {contas.length === 0 ? <p className="text-sm text-suave">Nenhuma.</p> : (
+          <ul className="flex flex-col divide-y">
+            {contas.map((c) => (
+              <li key={c.id} className="py-2 flex flex-wrap items-center gap-3">
+                <span className="font-semibold w-14">{ddmm(c.vencimento)}</span>
+                <span className="font-semibold">{c.descricao ?? dados.categoria.get(c.categoria_id ?? '') ?? 'Conta'}</span>
+                <span className="text-sm">{dados.fornecedor.get(c.fornecedor_id ?? '') ?? ''}</span>
+                <span className="text-sm text-suave">paga {c.pago_em ? ddmm(c.pago_em) : ''}{c.forma_pagamento ? ` · ${rotuloForma(c.forma_pagamento)}` : ''}
+                  {!c.fatura && (c.nf ? ` · NF ${c.nf}` : (c.fornecedor_id && dados.semNf.get(c.fornecedor_id)) ? ` · ${dados.semNf.get(c.fornecedor_id!)}` : ' · sem NF')}</span>
+                <span className="ml-auto font-semibold">{formatarReais(c.valor)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    )
+  }
+  const soma = (l: Conta[]) => l.reduce((t, c) => t + Math.round(c.valor * 100), 0) / 100
+
   return (
     <div className={`flex flex-col gap-4 max-w-4xl ${embutida ? '' : 'p-4'}`}>
-      <h1 className="font-titulo font-bold text-3xl uppercase">Contas a pagar</h1>
+      <h1 className="font-titulo font-bold text-3xl uppercase">Contas a pagar{mes ? ` de ${rotuloMes(mes)}` : ''}</h1>
+      <div className="flex flex-wrap items-end gap-2" role="group" aria-label="Mês das contas">
+        <Botao variante={mes ? 'discreto' : 'principal'} aria-pressed={!mes} onClick={() => escolherMes(null)}>Todas em aberto</Botao>
+        <Botao variante={mes ? 'principal' : 'discreto'} aria-pressed={!!mes}
+          onClick={() => escolherMes(mes ?? inicioMes(hoje))}>Por mês</Botao>
+        {mes && (
+          <>
+            <Botao variante="discreto" aria-label="Mês anterior" onClick={() => escolherMes(somarMeses(mes, -1))}>‹</Botao>
+            <label className="flex flex-col gap-1">
+              <span className="text-sm font-semibold">Mês</span>
+              <input type="month" className="campo" value={mes.slice(0, 7)}
+                onChange={(e) => { if (e.target.value) escolherMes(`${e.target.value}-01`) }} />
+            </label>
+            <Botao variante="discreto" aria-label="Próximo mês" onClick={() => escolherMes(somarMeses(mes, 1))}>›</Botao>
+          </>
+        )}
+      </div>
       <p className="text-sm text-suave">Para lançar uma conta, use a aba <Link className="underline" to="/admin/despesas">Do mês</Link> (+ Despesa) com
         vencimento. Fornecedores e contas fixas ficam em <Link className="underline" to="/admin/cadastros">Cadastros</Link>.</p>
       <Link className="botao-secundario self-start no-underline" to="/admin/fatura-cartao">Fatura do Cartão</Link>
@@ -201,7 +257,16 @@ export default function ContasPagar({ embutida = false }: { embutida?: boolean }
       {!dados && !erro && <p>Carregando…</p>}
       {dados && grupos && (
         <>
-          <p className="text-xl font-bold">A pagar neste mês: {formatarReais(totalDoMes(dados.contas, hoje))}</p>
+          {mes ? (
+            <div>
+              <p className="text-xl font-bold">Contas de {rotuloMes(mes)}: {formatarReais(soma(dados.contas) + soma(dados.pagas))}</p>
+              <p>Pagas: {formatarReais(soma(dados.pagas))} · A pagar: {formatarReais(soma(dados.contas))}</p>
+              <p className="text-sm text-suave">A conta entra no mês do vencimento; se for paga antes, no mês do pagamento.
+                {mes > inicioMes(hoje) && ' As contas fixas deste mês aparecem no dia 1º.'}</p>
+            </div>
+          ) : (
+            <p className="text-xl font-bold">A pagar neste mês: {formatarReais(totalDoMes(dados.contas, hoje))}</p>
+          )}
           {escolhidas.size > 0 && !pagandoVarias && (
             <Botao className="self-start" onClick={() => setPagandoVarias(true)}>
               {escolhidas.size === 1 ? 'Marcar a escolhida como paga' : `Marcar as ${escolhidas.size} escolhidas como pagas`}
@@ -214,6 +279,7 @@ export default function ContasPagar({ embutida = false }: { embutida?: boolean }
           {lista('Vencidas', grupos.vencidas, true)}
           {lista('Desta semana', grupos.semana)}
           {lista('Próximas', grupos.proximas)}
+          {mes && listaPagas(dados.pagas)}
         </>
       )}
     </div>

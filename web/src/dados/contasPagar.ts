@@ -67,6 +67,20 @@ export async function listarContasAPagar(): Promise<ContaPagar[]> {
   return l.map((c) => ({ ...c, valor: Number(c.valor) }))
 }
 
+export type ContaDoMes = ContaPagar & { pago_em: string | null; forma_pagamento: string | null }
+
+/**
+ * Contas (despesas com vencimento) que contam no mês `mes` (AAAA-MM-01), pagas ou não, sem as compras da fatura do
+ * cartão. O mês é o de referência: o do vencimento, ou o do pagamento se foi paga antes (Thábata 18/12).
+ */
+export async function listarContasDoMes(mes: string): Promise<ContaDoMes[]> {
+  const l = ok<ContaDoMes[]>(await banco().from('lancamento_financeiro')
+    .select('id, vencimento, valor, descricao, categoria_id, fornecedor_id, conta_fixa_id, nf, mes, pago_em, forma_pagamento')
+    .eq('tipo', 'despesa').is('apagado_em', null).not('vencimento', 'is', null).is('fatura_cartao_id', null)
+    .eq('mes', mes).order('vencimento'))
+  return l.map((c) => ({ ...c, valor: Number(c.valor) }))
+}
+
 /** Contas fixas de valor variável (para pedir o valor ao pagar). */
 export async function idsValorVaria(): Promise<Set<string>> {
   const l = ok<{ id: string }[]>(await banco().from('conta_fixa').select('id').eq('valor_varia', true))
