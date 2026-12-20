@@ -418,10 +418,10 @@ function DespesasDoMes() {
           {d.fechado && (
             <p className="border-2 border-amarelo rounded p-3 font-semibold">Mês fechado: só leitura. Para alterar algo, reabra o mês no Fechamento.</p>
           )}
-          {/* Tata 20/12: "Baixar planilha" ao lado de "+ Despesa" */}
+          {/* Tata 20/12: "Baixar planilha" no cabeçalho da tabela, depois da última van; sem lançamentos, fica ao lado de "+ Despesa" */}
           <div className="flex flex-wrap items-center gap-2">
             {!d.fechado && !novo && <Botao onClick={() => setNovo(true)}>+ Despesa</Botao>}
-            <BotaoPlanilha relatorio="Despesas" mes={rotuloMes(mes)} abas={() => abasDespesas(d)} />
+            {d.lancamentos.length === 0 && <BotaoPlanilha relatorio="Despesas" mes={rotuloMes(mes)} abas={() => abasDespesas(d)} />}
           </div>
           {!d.fechado && novo && receitaDe && !parceiros && <p>Carregando…</p>}
           {!d.fechado && novo && !(receitaDe && !parceiros) && (
@@ -445,7 +445,7 @@ function DespesasDoMes() {
                     <th>Data</th><th>Categoria</th><th>Descrição</th><th className="text-center">Parcela</th><th>NF</th>
                     <th className="text-right">Valor</th>
                     {vansColunas.map((v) => <th key={v.id} className="text-right whitespace-nowrap">{v.nome}</th>)}
-                    <th />
+                    <th className="text-right"><BotaoPlanilha relatorio="Despesas" mes={rotuloMes(mes)} abas={() => abasDespesas(d)} /></th>
                   </tr>
                 </thead>
                 <tbody>
