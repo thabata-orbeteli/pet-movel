@@ -22,7 +22,7 @@ export default function Prestadores() {
   return (
     <main className="p-4 sm:p-6 flex flex-col gap-4 max-w-3xl w-full mx-auto">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-3xl font-bold">Prestadores</h1>
+        <h1 className="font-titulo font-bold text-3xl uppercase">Prestadores</h1>
         <div className="flex flex-wrap gap-2">
           <Link to="/admin/prestadores/pagamento" className="botao-secundario inline-flex items-center no-underline">
             Pagamento semanal

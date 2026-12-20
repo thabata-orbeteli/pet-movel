@@ -202,33 +202,36 @@ export default function Acessos() {
   return (
     <main className="p-4 sm:p-6 flex flex-col gap-4 max-w-3xl w-full mx-auto">
       <div className="flex items-center justify-between gap-3">
-        <h1 className="text-3xl font-bold">Acessos</h1>
+        <h1 className="font-titulo font-bold text-3xl uppercase">Acessos</h1>
         <span className="text-sm bg-aviso rounded-full px-3 py-1">Só administrador vê</span>
       </div>
       {aviso && <p role="status" className="bg-aviso rounded-xl px-3 py-2">{aviso}</p>}
       {(erro || usuarios.erro) && <p role="alert" className="text-erro">{erro ?? usuarios.erro}</p>}
 
       <section className={caixa} aria-labelledby="sec-admins">
-        <h2 id="sec-admins" className="text-2xl font-bold">Administradores</h2>
+        {/* Tata 20/12 (padrão): o "+" do quadro fica à direita do título dele, com contorno */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 id="sec-admins" className="text-2xl font-bold">Administradores</h2>
+          {criando !== 'admin' && <Botao variante="secundario" onClick={() => setCriando('admin')}>+ Administrador</Botao>}
+        </div>
         <ul className="divide-y divide-borda rolagem">
           {admins.map((u) => linha(u))}
           {usuarios.dados && admins.length === 0 && <li className="py-2 text-suave">Nenhum administrador.</li>}
         </ul>
-        {criando === 'admin'
-          ? <FormNovo perfil="admin" vans={[]} onFeito={feito} onCancelar={() => setCriando(null)} />
-          : <Botao onClick={() => setCriando('admin')}>+ Administrador</Botao>}
+        {criando === 'admin' && <FormNovo perfil="admin" vans={[]} onFeito={feito} onCancelar={() => setCriando(null)} />}
       </section>
 
       <section className={caixa} aria-labelledby="sec-vans-acesso">
-        <h2 id="sec-vans-acesso" className="text-2xl font-bold">Vans · celular da empresa</h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 id="sec-vans-acesso" className="text-2xl font-bold">Vans · celular da empresa</h2>
+          {criando !== 'van' && <Botao variante="secundario" onClick={() => setCriando('van')}>+ Login de van</Botao>}
+        </div>
         <p className="text-sm text-suave">A equipe nunca digita senha: {oResponsavel()} digita a senha uma vez em cada celular, que fica logado.</p>
         <ul className="divide-y divide-borda rolagem">
           {doVan.map((u) => linha(u, nomeVan(u.van_id)))}
           {usuarios.dados && doVan.length === 0 && <li className="py-2 text-suave">Nenhum login de van.</li>}
         </ul>
-        {criando === 'van'
-          ? <FormNovo perfil="van" vans={(vans.dados ?? []).filter((v) => v.ativa)} onFeito={feito} onCancelar={() => setCriando(null)} />
-          : <Botao onClick={() => setCriando('van')}>+ Login de van</Botao>}
+        {criando === 'van' && <FormNovo perfil="van" vans={(vans.dados ?? []).filter((v) => v.ativa)} onFeito={feito} onCancelar={() => setCriando(null)} />}
       </section>
 
       <section className={caixa} aria-labelledby="sec-perfis">

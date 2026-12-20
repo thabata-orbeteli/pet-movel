@@ -30,7 +30,7 @@ const opcoesHora = (lista: string[]) => lista.map((h) => ({ valor: h, rotulo: fo
 
 // ---------------------------------------------------------------- novo pedido
 
-function NovoPedido({ onCriado }: { onCriado: () => void }) {
+function NovoPedido({ onCriado, onCancelar }: { onCriado: () => void; onCancelar: () => void }) {
   const clientes = useCarregar(listarClientesAtivos)
   const [cliente, setCliente] = useState<string | null>(null)
   const [texto, setTexto] = useState('')
@@ -77,7 +77,8 @@ function NovoPedido({ onCriado }: { onCriado: () => void }) {
           onChange={(e) => setTexto(e.target.value)}
         />
       </div>
-      <div className="flex justify-end">
+      <div className="flex justify-end gap-2">
+        <Botao variante="secundario" onClick={onCancelar}>Cancelar</Botao>
         <Botao type="submit" disabled={salvando}>{salvando ? 'Salvando…' : 'Anotar pedido'}</Botao>
       </div>
     </form>
@@ -410,6 +411,7 @@ export default function AEncaixar() {
   const [erro, setErro] = useState<string | null>(null)
   const hoje = hojeISO()
   const [busca, setBusca] = useState('')
+  const [novoPedido, setNovoPedido] = useState(false)
 
   async function cancelar(p: PedidoAberto) {
     setErro(null)
@@ -438,7 +440,11 @@ export default function AEncaixar() {
   return (
     <main className="max-w-3xl lg:max-w-7xl w-full mx-auto p-4 flex flex-col gap-4">
       <header>
-        <h1 className="text-2xl font-bold font-titulo uppercase tracking-wide">Pendências</h1>
+        {/* Tata 20/12 (padrão das telas): o que a tela cria fica à direita do título e abre o formulário */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h1 className="font-titulo font-bold text-3xl uppercase">Pendências</h1>
+          {!novoPedido && <Botao onClick={() => setNovoPedido(true)}>+ Novo pedido</Botao>}
+        </div>
         <p className="text-suave">Pedidos sem dia definido. O mais antigo fica em cima.</p>
         <input type="search" className="campo w-full sm:w-72 mt-2" placeholder="Buscar cliente" aria-label="Buscar cliente nas Pendências"
           value={busca} onChange={(e) => setBusca(e.target.value)} />
@@ -456,12 +462,16 @@ export default function AEncaixar() {
       )}
       {(erro || pedidos.erro) && <p role="alert" className="text-erro font-semibold">{erro ?? pedidos.erro}</p>}
 
-      <NovoPedido
-        onCriado={() => {
-          setAviso({ texto: 'Pedido anotado.' })
-          pedidos.recarregar()
-        }}
-      />
+      {novoPedido && (
+        <NovoPedido
+          onCancelar={() => setNovoPedido(false)}
+          onCriado={() => {
+            setNovoPedido(false)
+            setAviso({ texto: 'Pedido anotado.' })
+            pedidos.recarregar()
+          }}
+        />
+      )}
 
       <div className="flex flex-col gap-4 lg:grid lg:grid-cols-2 lg:items-start">
       <section aria-label="Pedidos abertos" className="flex flex-col gap-3 lg:order-last">

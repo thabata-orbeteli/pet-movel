@@ -51,7 +51,10 @@ export default function CartoesEmpresa({ cartoes, aoSalvar, novoNome, aoFechar }
 
   return (
     <section aria-labelledby="sec-cartoes" className="rounded-xl border border-borda bg-white p-3 flex flex-col gap-2">
-      <h2 id="sec-cartoes" className="font-titulo font-bold text-xl uppercase">Cartões</h2>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 id="sec-cartoes" className="font-titulo font-bold text-xl uppercase">Cartões</h2>
+        {!form && <Botao variante="secundario" onClick={() => { setErro(null); setForm(vazio) }}>+ Cartão</Botao>}
+      </div>
       <p className="text-sm text-suave">
         Avisa para importar a fatura 7 dias antes do vencimento e para pagar 3 dias antes.
       </p>
@@ -75,7 +78,6 @@ export default function CartoesEmpresa({ cartoes, aoSalvar, novoNome, aoFechar }
           </li>
         ))}
       </ul>
-      {!form && <div><Botao variante="secundario" onClick={() => { setErro(null); setForm(vazio) }}>Novo cartão</Botao></div>}
       {form && (
         <div className="flex flex-wrap items-end gap-3" role="group" aria-label={form.id ? 'Editar cartão' : 'Novo cartão'}>
           <label className="flex flex-col gap-1">

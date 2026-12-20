@@ -162,14 +162,16 @@ export default function Precos() {
   return (
     <main className="p-4 sm:p-6 flex flex-col gap-4 max-w-5xl w-full mx-auto">
       <div>
-        <h1 className="text-3xl font-bold">Tabela de preços</h1>
+        <h1 className="font-titulo font-bold text-3xl uppercase">Tabela de preços</h1>
       </div>
       {(erro || erroCarga) && <p role="alert" className="text-erro font-semibold">{erro ?? erroCarga}</p>}
       {carregando && <p className="text-suave">Carregando…</p>}
 
       {/* ------------------------------------------------------------ grade */}
       <section className="bg-white rounded-2xl border border-borda p-4 flex flex-col gap-3">
-        <div className="grid sm:grid-cols-2 gap-3 items-end">
+        {/* Tata 20/12 (padrão): os "+" do quadro ficam à direita, na linha da escolha da tabela */}
+        <div className="flex flex-wrap gap-3 items-end justify-between">
+          <span className="w-full sm:w-80">
           <ListaBusca
             rotulo="Tabela"
             obrigatorio
@@ -181,8 +183,17 @@ export default function Precos() {
             valor={tabelaAtual}
             onChange={setTabelaId}
           />
+          </span>
+          <span className="flex flex-wrap gap-2">
+            {!novaTabela && (
+              <Botao variante="secundario" onClick={() => { setNovaTabela({ nome: '', inicio: '' }); setMsgNova(null) }}>+ Tabela</Botao>
+            )}
+            {!novoServico && (
+              <Botao variante="secundario" onClick={() => setNovoServico({ nome: '', descricao: '', comissao: null })}>+ Serviço</Botao>
+            )}
+          </span>
         </div>
-        {novaTabela ? (
+        {novaTabela && (
           <form onSubmit={enviarNovaTabela} className="grid sm:grid-cols-3 gap-3 items-end border-t border-borda pt-3" aria-label="Nova tabela">
             <label className="flex flex-col gap-1 font-semibold">
               Nome (opcional)
@@ -193,14 +204,10 @@ export default function Precos() {
               <input type="date" className="campo" value={novaTabela.inicio} onChange={(e) => setNovaTabela({ ...novaTabela, inicio: e.target.value })} />
             </label>
             <div className="flex gap-2">
-              <Botao type="submit">Criar e digitar os valores</Botao>
               <Botao variante="secundario" onClick={() => { setNovaTabela(null); setMsgNova(null) }}>Cancelar</Botao>
+              <Botao type="submit">Salvar e digitar os valores</Botao>
             </div>
           </form>
-        ) : (
-          <Botao variante="secundario" className="self-start" onClick={() => { setNovaTabela({ nome: '', inicio: '' }); setMsgNova(null) }}>
-            + Nova tabela
-          </Botao>
         )}
         {msgNova && <p role="status" className="font-semibold">{msgNova}</p>}
         {tabela && tabela.vigencia_inicio > hoje() && (
@@ -215,7 +222,7 @@ export default function Precos() {
           Uma tabela para cão e outra para gato. O valor grava ao sair do campo; campo vazio = sem preço. O porte G não tem
           relação com a comissão G.
         </p>
-        {novoServico ? (
+        {novoServico && (
           <form onSubmit={enviarServico} className="rounded-xl border-2 border-amarelo p-3 grid sm:grid-cols-3 gap-3 items-end" aria-label="Novo serviço">
             <label className="flex flex-col gap-1 font-semibold">
               Nome do serviço
@@ -228,13 +235,9 @@ export default function Precos() {
             <CampoDinheiro rotulo="Comissão (opcional)" valor={novoServico.comissao} onChange={(v) => setNovoServico({ ...novoServico, comissao: v })} />
             <div className="sm:col-span-3 flex gap-2 justify-end">
               <Botao variante="secundario" onClick={() => setNovoServico(null)}>Cancelar</Botao>
-              <Botao type="submit">Criar serviço</Botao>
+              <Botao type="submit">Salvar</Botao>
             </div>
           </form>
-        ) : (
-          <Botao variante="secundario" className="self-start" onClick={() => setNovoServico({ nome: '', descricao: '', comissao: null })}>
-            + Serviço
-          </Botao>
         )}
       </section>
 
@@ -289,6 +292,8 @@ export default function Precos() {
       <section className="bg-white rounded-2xl border border-borda p-4 flex flex-col gap-3">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <h2 className="text-xl font-bold">Raças</h2>
+          <span className="flex flex-wrap items-end gap-2">
+          {!novaRaca && <Botao variante="secundario" onClick={() => setNovaRaca({ nome: '', porte: null })}>+ Raça</Botao>}
           <span className="w-44">
             <ListaBusca
               rotulo="Espécie"
@@ -297,6 +302,7 @@ export default function Precos() {
               onChange={(v) => { if (v) setEspecieId(v) }}
               obrigatorio
             />
+          </span>
           </span>
         </div>
         <p className="text-sm text-suave">
@@ -324,7 +330,7 @@ export default function Precos() {
             )
           })}
         </ul>
-        {novaRaca ? (
+        {novaRaca && (
           <form onSubmit={enviarRaca} className="flex flex-wrap gap-2 items-end" aria-label="Nova raça">
             <label className="flex flex-col gap-1 font-semibold">
               Nome da raça
@@ -340,10 +346,8 @@ export default function Precos() {
               />
             </span>
             <Botao variante="secundario" onClick={() => setNovaRaca(null)}>Cancelar</Botao>
-            <Botao type="submit">Criar raça</Botao>
+            <Botao type="submit">Salvar</Botao>
           </form>
-        ) : (
-          <Botao className="self-start" onClick={() => setNovaRaca({ nome: '', porte: null })}>+ Raça</Botao>
         )}
 
       </section>

@@ -102,7 +102,7 @@ export default function Lembretes() {
       <header className="bg-white border-b border-borda px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
         <div>
           <Link to={`/admin?dia=${dia}`} className="text-sm">← Agenda</Link>
-          <h1 className="text-2xl font-bold leading-tight">Lembretes de {dataCurta(dia)} ({diaDaSemana(dia)})</h1>
+          <h1 className="font-titulo font-bold text-2xl uppercase leading-tight">Lembretes de {dataCurta(dia)} ({diaDaSemana(dia)})</h1>
         </div>
         {doDia && lista.length > 0 && (
           <p role="status" className="font-semibold">{nAbertos} de {lista.length} abertos</p>

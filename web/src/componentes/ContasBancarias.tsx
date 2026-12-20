@@ -51,7 +51,7 @@ export default function ContasBancarias({ contas, aoSalvar }: { contas: ContaBan
           </li>
         ))}
       </ul>
-      {!form && <div><Botao variante="secundario" onClick={() => { setErro(null); setForm(vazio) }}>Nova conta</Botao></div>}
+      {!form && <div><Botao variante="secundario" onClick={() => { setErro(null); setForm(vazio) }}>+ Conta</Botao></div>}
       {form && (
         <div className="flex flex-wrap items-end gap-3" role="group" aria-label={form.id ? 'Editar conta' : 'Nova conta'}>
           {campo('nome', 'Nome curto', 60)}

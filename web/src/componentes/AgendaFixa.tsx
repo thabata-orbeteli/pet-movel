@@ -413,7 +413,10 @@ export default function AgendaFixa({ clienteId, destacar }: { clienteId: string;
 
   return (
     <section className="bg-white rounded-2xl border border-borda p-4 flex flex-col gap-3 mt-4" aria-labelledby="titulo-agenda-fixa">
-      <h2 id="titulo-agenda-fixa" className="text-xl font-bold">Agenda fixa</h2>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 id="titulo-agenda-fixa" className="text-xl font-bold">Agenda fixa</h2>
+        {aberto?.tipo !== 'nova' && <Botao variante="secundario" onClick={() => abrir({ tipo: 'nova' })}>+ Posição</Botao>}
+      </div>
       {posicoes.erro && <p role="alert" className="rounded-xl bg-aviso p-3 text-erro">{posicoes.erro}</p>}
       {aviso && <p role="status" className="rounded-xl bg-aviso border border-amarelo p-3 font-semibold">{aviso}</p>}
       {posicoes.dados && ativas.length === 0 && <p className="text-suave">Nenhuma posição fixa.</p>}
@@ -465,11 +468,7 @@ export default function AgendaFixa({ clienteId, destacar }: { clienteId: string;
         })}
       </ul>
 
-      {aberto?.tipo === 'nova' ? (
-        <FormPosicao clienteId={clienteId} onFeito={feito} onFechar={() => setAberto(null)} />
-      ) : (
-        <Botao variante="secundario" className="self-start" onClick={() => abrir({ tipo: 'nova' })}>+ Nova posição</Botao>
-      )}
+      {aberto?.tipo === 'nova' && <FormPosicao clienteId={clienteId} onFeito={feito} onFechar={() => setAberto(null)} />}
 
       <MensalSemDia clienteId={clienteId} temPosicao={ativas.length > 0} />
 

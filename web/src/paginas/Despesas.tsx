@@ -408,7 +408,7 @@ function DespesasDoMes({ abas }: { abas?: ReactNode }) {
         </div>
         {/* Tata 20/12: "+ Despesa" no alto, ao lado do mês (notebook e tablet); no celular ele flutua no canto */}
         <div className="flex flex-wrap items-end gap-2">
-          {d && !d.fechado && !novo && <Botao className="hidden md:inline-flex" onClick={() => setNovo(true)}>+ Despesa</Botao>}
+          {d && !d.fechado && !novo && <Botao className="hidden md:inline-flex" onClick={() => setNovo(true)}>+ Nova despesa</Botao>}
           <label className="flex flex-col gap-1">
             <span className="text-sm font-semibold">Mês</span>
             <input type="month" className="campo" value={mes.slice(0, 7)}
@@ -429,7 +429,7 @@ function DespesasDoMes({ abas }: { abas?: ReactNode }) {
           {/* Tata 20/12: "Baixar planilha" no cabeçalho da tabela, depois da última van; sem lançamentos, fica aqui */}
           {d.lancamentos.length === 0 && <BotaoPlanilha relatorio="Despesas" mes={rotuloMes(mes)} abas={() => abasDespesas(d)} />}
           {!d.fechado && !novo && (
-            <BotaoFlutuante aria-label="+ Despesa (celular)" onClick={() => { setNovo(true); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>+ Despesa</BotaoFlutuante>
+            <BotaoFlutuante aria-label="+ Nova despesa (celular)" onClick={() => { setNovo(true); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>+ Nova despesa</BotaoFlutuante>
           )}
           {!d.fechado && novo && receitaDe && !parceiros && <p>Carregando…</p>}
           {!d.fechado && novo && !(receitaDe && !parceiros) && (

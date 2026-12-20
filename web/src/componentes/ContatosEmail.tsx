@@ -61,7 +61,7 @@ export default function ContatosEmail({ contatos, inicial, aoMudar, aoFechar }: 
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-xl font-bold">Contatos de e-mail</h2>
         <div className="flex gap-2">
-          {!form && <Botao onClick={() => setForm({ nome: '', email: '', grupo: null })}>Novo contato</Botao>}
+          {!form && <Botao variante="secundario" onClick={() => setForm({ nome: '', email: '', grupo: null })}>+ Contato</Botao>}
           <Botao variante="secundario" onClick={aoFechar}>Fechar</Botao>
         </div>
       </div>

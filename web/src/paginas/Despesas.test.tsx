@@ -61,7 +61,7 @@ afterEach(() => { vi.useRealTimers() })
 const abrir = () => render(<MemoryRouter><Despesas /></MemoryRouter>)
 
 async function preencher(u: ReturnType<typeof userEvent.setup>, categoria: string, valor: string) {
-  await u.click(await screen.findByRole('button', { name: '+ Despesa' }))
+  await u.click(await screen.findByRole('button', { name: '+ Nova despesa' }))
   const f = within(screen.getByRole('group', { name: 'Novo lançamento' }))
   await u.click(f.getByLabelText(/Categoria/))
   await u.click(screen.getByRole('option', { name: categoria }))
@@ -101,7 +101,7 @@ describe('Despesas do mês (T72)', () => {
   it('a categoria só do caixa da van não aparece na lista', async () => {
     const u = userEvent.setup()
     abrir()
-    await u.click(await screen.findByRole('button', { name: '+ Despesa' }))
+    await u.click(await screen.findByRole('button', { name: '+ Nova despesa' }))
     await u.click(within(screen.getByRole('group', { name: 'Novo lançamento' })).getByLabelText(/Categoria/))
     expect(screen.queryByRole('option', { name: 'Gasolina' })).not.toBeInTheDocument()
   })
@@ -197,7 +197,7 @@ describe('Despesas do mês (T72)', () => {
   it('receita avulsa vai sem categoria', async () => {
     const u = userEvent.setup()
     abrir()
-    await u.click(await screen.findByRole('button', { name: '+ Despesa' }))
+    await u.click(await screen.findByRole('button', { name: '+ Nova despesa' }))
     const f = within(screen.getByRole('group', { name: 'Novo lançamento' }))
     await u.click(f.getByRole('combobox', { name: 'Tipo' }))
     await u.click(await screen.findByRole('option', { name: 'Receita avulsa' }))
@@ -210,7 +210,7 @@ describe('Despesas do mês (T72)', () => {
   it('receita de parceria grava o parceiro e a NF', async () => {
     const u = userEvent.setup()
     abrir()
-    await u.click(await screen.findByRole('button', { name: '+ Despesa' }))
+    await u.click(await screen.findByRole('button', { name: '+ Nova despesa' }))
     const f = within(screen.getByRole('group', { name: 'Novo lançamento' }))
     await u.click(f.getByRole('combobox', { name: 'Tipo' }))
     await u.click(await screen.findByRole('option', { name: 'Receita avulsa' }))
@@ -236,7 +236,7 @@ describe('Despesas do mês (T72)', () => {
   it('receita sem parceiro nem NF não chama a parceria', async () => {
     const u = userEvent.setup()
     abrir()
-    await u.click(await screen.findByRole('button', { name: '+ Despesa' }))
+    await u.click(await screen.findByRole('button', { name: '+ Nova despesa' }))
     const f = within(screen.getByRole('group', { name: 'Novo lançamento' }))
     await u.click(f.getByRole('combobox', { name: 'Tipo' }))
     await u.click(await screen.findByRole('option', { name: 'Receita avulsa' }))
@@ -261,7 +261,7 @@ describe('Despesas do mês (T72)', () => {
     d.carregarDespesas.mockResolvedValue(mes(true))
     abrir()
     expect(await screen.findByText(/Mês fechado: só leitura/)).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: '+ Despesa' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '+ Nova despesa' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /^Apagar/ })).not.toBeInTheDocument()
   })
 

@@ -163,7 +163,7 @@ export default function Reservas() {
   return (
     <main className="p-4 sm:p-6 flex flex-col gap-4 max-w-3xl w-full mx-auto">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-3xl font-bold">Reservas de férias</h1>
+        <h1 className="font-titulo font-bold text-3xl uppercase">Reservas de férias</h1>
         <div className="flex flex-wrap gap-2">
           <Link to="/admin/prestadores" className="botao-secundario inline-flex items-center no-underline">Prestadores</Link>
           {dados && editando !== 'nova' && <Botao onClick={() => setEditando('nova')}>+ Nova reserva</Botao>}

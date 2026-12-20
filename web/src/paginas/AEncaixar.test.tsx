@@ -53,6 +53,7 @@ describe('A encaixar', () => {
     expect(within(card).getByText(/esperando há \d+ dias/)).toBeInTheDocument()
     expect(within(card).getByText(/quer vir quinzenal/)).toBeInTheDocument()
 
+    await u.click(screen.getByRole('button', { name: '+ Novo pedido' }))
     await escolher('Cliente', 'Juliana')
     await u.type(screen.getByLabelText('O que o cliente pediu'), 'banho semana que vem')
     await u.click(screen.getByRole('button', { name: 'Anotar pedido' }))
@@ -95,6 +96,7 @@ describe('A encaixar', () => {
     const u = userEvent.setup()
     abrir()
     await screen.findByRole('article', { name: 'Pedido de Juliana' })
+    await u.click(screen.getByRole('button', { name: '+ Novo pedido' }))
     await u.click(screen.getByRole('button', { name: 'Anotar pedido' }))
     expect(await screen.findByRole('alert')).toHaveTextContent(/cliente/i)
     expect(e.criarPedido).not.toHaveBeenCalled()

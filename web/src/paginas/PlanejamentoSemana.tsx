@@ -24,7 +24,7 @@ export default function PlanejamentoSemana() {
           <Botao variante="secundario" className="min-w-11 px-0" aria-label="Semana anterior" onClick={() => irPara(somarDias(segunda, -7))}>‹</Botao>
           <div>
             <p className="text-sm text-suave">Semana {semanaCiclo(segunda)} do ciclo</p>
-            <h1 className="text-2xl font-bold leading-tight">Semana de {tituloDia(segunda)}</h1>
+            <h1 className="font-titulo font-bold text-2xl uppercase leading-tight">Semana de {tituloDia(segunda)}</h1>
           </div>
           <Botao variante="secundario" className="min-w-11 px-0" aria-label="Próxima semana" onClick={() => irPara(somarDias(segunda, 7))}>›</Botao>
           {segundaDaSemana(hoje) !== segunda && <Botao variante="secundario" onClick={() => irPara(hoje)}>Esta semana</Botao>}

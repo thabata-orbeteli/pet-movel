@@ -67,16 +67,17 @@ type Acoes = {
 
 const ETIQUETA = 'text-xs font-semibold px-2 py-0.5 rounded-full'
 /**
- * Cor de cada tipo de card (Tata 20/12, visão do Carlos): a etiqueta e uma faixa grossa à esquerda do card.
- * O fundo do card continua dizendo o andamento (finalizado verde, alerta vermelho), por isso a cor vai na faixa.
+ * Cor de cada tipo de card (Tata 20/12, visão do Carlos): o fundo inteiro do card tem a cor do tipo ("pinta todo o
+ * fundo"), e o finalizado continua na cor dele, com a borda grossa da mesma cor (antes ficava verde). Alerta continua
+ * vermelho e cancelado apagado. Avulso não tem cor.
  */
-const COR_TIPO: Record<TipoCard, { etiqueta: string; faixa: string }> = {
-  semanal: { etiqueta: 'bg-verde-fundo text-verde', faixa: 'border-l-8 border-l-verde' },
-  quinzenal: { etiqueta: 'bg-azul-fundo text-azul', faixa: 'border-l-8 border-l-azul' },
-  mensal: { etiqueta: 'bg-rosa-fundo text-rosa', faixa: 'border-l-8 border-l-rosa' },
-  mensal_sem_dia: { etiqueta: 'bg-roxo-fundo text-roxo', faixa: 'border-l-8 border-l-roxo-claro' },
-  pendencia: { etiqueta: 'bg-aviso text-amarelo-escuro', faixa: 'border-l-8 border-l-amarelo' },
-  avulso: { etiqueta: 'bg-neutro-fundo text-suave', faixa: '' },
+const COR_TIPO: Record<TipoCard, { etiqueta: string; fundo: string; finalizado: string }> = {
+  semanal: { etiqueta: 'bg-white text-verde', fundo: 'bg-verde-fundo border-verde/30', finalizado: 'bg-verde-fundo border-verde border-2' },
+  quinzenal: { etiqueta: 'bg-white text-azul', fundo: 'bg-azul-fundo border-azul/30', finalizado: 'bg-azul-fundo border-azul border-2' },
+  mensal: { etiqueta: 'bg-white text-rosa', fundo: 'bg-rosa-fundo border-rosa/30', finalizado: 'bg-rosa-fundo border-rosa border-2' },
+  mensal_sem_dia: { etiqueta: 'bg-white text-roxo', fundo: 'bg-roxo-fundo border-roxo-claro', finalizado: 'bg-roxo-fundo border-roxo border-2' },
+  pendencia: { etiqueta: 'bg-white text-amarelo-escuro', fundo: 'bg-aviso border-amarelo', finalizado: 'bg-aviso border-amarelo-escuro border-2' },
+  avulso: { etiqueta: 'bg-neutro-fundo text-suave', fundo: 'bg-white border-borda', finalizado: 'bg-white border-escuro border-2' },
 }
 const COR_ANDAMENTO: Record<string, string> = {
   a_caminho: 'bg-azul-fundo text-azul',
@@ -175,11 +176,8 @@ function Card({ a, posicao, mesmaParada, alerta, vans, acoes, valores, achado = 
     : cancelado
       ? 'bg-fundo border-borda opacity-70'
       : and.etapa === 'finalizado' || and.etapa === 'entregue'
-        // Thábata 17/12: o verde do finalizado mais escuro (o verde-claro quase não se distinguia do branco)
-        ? 'bg-verde-fundo border-verde'
-        : and.etapa !== 'agendado'
-          ? 'bg-creme border-borda'
-          : 'bg-white border-borda'
+        ? COR_TIPO[tipo].finalizado
+        : COR_TIPO[tipo].fundo
 
   return (
     <li
@@ -188,7 +186,7 @@ function Card({ a, posicao, mesmaParada, alerta, vans, acoes, valores, achado = 
       aria-label={nome}
       data-id={a.id}
       data-achado={achado ?? undefined}
-      className={`rounded-xl border p-2 flex gap-1 ${fundo} ${cancelado ? '' : COR_TIPO[tipo].faixa} ${isDragging ? 'opacity-40' : ''} ${mesmaParada ? 'ml-3' : ''} ${
+      className={`rounded-xl border p-2 flex gap-1 ${fundo} ${isDragging ? 'opacity-40' : ''} ${mesmaParada ? 'ml-3' : ''} ${
         achado === true ? 'ring-4 ring-amarelo' : achado === false ? 'opacity-30' : ''}`}
     >
       {cancelado ? (
@@ -892,7 +890,7 @@ export default function Planejamento() {
                 if (!campo) return
                 try { campo.showPicker() } catch { campo.focus() }
               }}>
-              <h1 className="text-2xl font-bold leading-tight">{tituloDia(data)}</h1>
+              <h1 className="font-titulo font-bold text-2xl uppercase leading-tight">{tituloDia(data)}</h1>
               <span aria-hidden="true">📅</span>
             </button>
             <label className="sr-only" htmlFor="escolher-dia">Escolher dia</label>

@@ -26,16 +26,21 @@ const dataSP = (iso: string) => new Date(iso).toLocaleDateString('pt-BR', { time
  * (receita avulsa do parceiro, em Despesas) e os produtos comprados para clientes, cobrados na fatura pelo mesmo valor.
  */
 export default function Parceiros() {
+  // Tata 20/12 (padrão das telas): "+ Novo parceiro" à direita do título abre o formulário
+  const [criando, setCriando] = useState(false)
   return (
     <main className="p-4 sm:p-6 flex flex-col gap-4 max-w-4xl w-full mx-auto">
-      <h1 className="text-3xl font-bold">Parceiros</h1>
-      <SecaoParceiros />
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="font-titulo font-bold text-3xl uppercase">Parceiros</h1>
+        {!criando && <Botao onClick={() => setCriando(true)}>+ Novo parceiro</Botao>}
+      </div>
+      <SecaoParceiros criando={criando} aoFecharNovo={() => setCriando(false)} />
       <SecaoProdutos />
     </main>
   )
 }
 
-function SecaoParceiros() {
+function SecaoParceiros({ criando, aoFecharNovo }: { criando: boolean; aoFecharNovo: () => void }) {
   const { dados, erro: erroCarga, recarregar } = useCarregar(async () => {
     const [parceiros, comParceiro] = await Promise.all([listarParceiros(), clientesComParceiro()])
     // quantos clientes marcados em cada parceiro (botão "Clientes (N)")
@@ -64,7 +69,7 @@ function SecaoParceiros() {
   async function criar(e: FormEvent) {
     e.preventDefault()
     if (!novo.trim()) return
-    if (await rodar(() => criarParceiro(novo, tipoNovo))) setNovo('')
+    if (await rodar(() => criarParceiro(novo, tipoNovo))) { setNovo(''); aoFecharNovo() }
   }
   async function salvarEdicao(e: FormEvent) {
     e.preventDefault()
@@ -78,15 +83,16 @@ function SecaoParceiros() {
       <p className="text-suave">Tipo <b>Comissão</b>: o parceiro deposita comissão (ex.: Petlove); lance em "Lançar comissão" e veja o
         acumulado em <Link className="underline" to="/admin/relatorios">Relatórios › Receitas de parcerias</Link>.
         Tipo <b>Relatório de clientes</b>: só para tirar a lista dos atendimentos dos clientes dele (ex.: Adriano), em Relatórios.</p>
-      <form onSubmit={criar} aria-label="Novo parceiro" className="flex flex-wrap items-end gap-2">
+      {criando && <form onSubmit={criar} aria-label="Novo parceiro" className="flex flex-wrap items-end gap-2">
         <input className="campo flex-1" value={novo} maxLength={80} onChange={(e) => setNovo(e.target.value)}
           placeholder="Novo parceiro (ex.: Petlove)" aria-label="Nome do novo parceiro" />
         <span className="w-56">
           <ListaBusca rotulo="Tipo do novo parceiro" opcoes={TIPOS_PARCEIRO} valor={tipoNovo} obrigatorio
             onChange={(v) => { if (v) setTipoNovo(v as TipoParceiro) }} />
         </span>
-        <Botao type="submit">Adicionar</Botao>
-      </form>
+        <Botao variante="secundario" onClick={() => { setNovo(''); aoFecharNovo() }}>Cancelar</Botao>
+        <Botao type="submit">Salvar</Botao>
+      </form>}
       {(erro || erroCarga) && <p role="alert" className="text-erro">{erro ?? erroCarga}</p>}
       {!dados && !erroCarga && <p className="text-suave">Carregando…</p>}
       <ul className="divide-y divide-borda rolagem">

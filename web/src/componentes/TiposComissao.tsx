@@ -83,7 +83,12 @@ export default function TiposComissao({ tipos, servicos, onMudou }: Props) {
 
   return (
     <section aria-labelledby="titulo-comissoes" className="bg-white rounded-2xl border border-borda p-4 flex flex-col gap-3">
-      <h2 id="titulo-comissoes" className="text-xl font-bold">Comissões</h2>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 id="titulo-comissoes" className="text-xl font-bold">Comissões</h2>
+        {!novo && (
+          <Botao variante="secundario" onClick={() => setNovo({ nome: '', valor: null, servico: null, equipe: true })}>+ Comissão</Botao>
+        )}
+      </div>
       <p className="text-sm text-suave">
         Valor novo vale para os próximos atendimentos. Comissão sem serviço (como a G) o banhista marca ao finalizar.
       </p>
@@ -122,14 +127,10 @@ export default function TiposComissao({ tipos, servicos, onMudou }: Props) {
           )}
           <div className="sm:col-span-3 flex gap-2 justify-end">
             <Botao variante="secundario" onClick={() => { setNovo(null); setErro(null) }}>Cancelar</Botao>
-            <Botao type="submit">Criar comissão</Botao>
+            <Botao type="submit">Salvar</Botao>
           </div>
         </form>
-      ) : (
-        <Botao variante="secundario" className="self-start" onClick={() => setNovo({ nome: '', valor: null, servico: null, equipe: true })}>
-          + Comissão
-        </Botao>
-      )}
+      ) : null}
     </section>
   )
 }

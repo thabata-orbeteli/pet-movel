@@ -375,7 +375,7 @@ export default function PrestadorEditar() {
         <Link to="/admin/prestadores" aria-label="Voltar para prestadores" className="min-h-11 min-w-11 inline-flex items-center justify-center rounded-xl border border-borda bg-white text-escuro no-underline">
           ‹
         </Link>
-        <h1 className="text-3xl font-bold">{id ? p.nome || 'Prestador' : 'Novo prestador'}</h1>
+        <h1 className="font-titulo font-bold text-3xl uppercase">{id ? p.nome || 'Prestador' : 'Novo prestador'}</h1>
       </div>
 
       <form onSubmit={enviar} className="flex flex-col gap-4">

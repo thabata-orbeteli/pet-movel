@@ -72,7 +72,7 @@ export function SecaoFornecedores() {
       {/* Tata 20/12: layout arrumado: "+ Fornecedor" ao lado do título (como "+ Van"), planilha numa linha própria, lista em colunas */}
       <div className="flex items-center justify-between gap-3">
         <h2 id="sec-fornecedores" className="text-2xl font-bold">Fornecedores</h2>
-        {!form && <Botao onClick={() => setForm({ id: null, nome: '', cnpj: '', categoria: null, recibo: false, texto: '' })}>+ Fornecedor</Botao>}
+        {!form && <Botao variante="secundario" onClick={() => setForm({ id: null, nome: '', cnpj: '', categoria: null, recibo: false, texto: '' })}>+ Fornecedor</Botao>}
       </div>
       {erroCarga && <p role="alert" className="text-red-700">{erroCarga}</p>}
       {form ? (
@@ -103,7 +103,7 @@ export function SecaoFornecedores() {
           {erro && <p role="alert" className="text-red-700 font-semibold">{erro}</p>}
           <div className="flex gap-2">
             <Botao type="submit">Salvar</Botao>
-            <Botao variante="secundario" onClick={() => { setForm(null); setErro(null) }}>Voltar</Botao>
+            <Botao variante="secundario" onClick={() => { setForm(null); setErro(null) }}>Cancelar</Botao>
           </div>
         </form>
       ) : null /* Tata 20/12: "Subir planilha" saiu (já usado na migração); novos entram por "+ Fornecedor" ou sozinhos */}
@@ -177,7 +177,10 @@ export function SecaoContasFixas() {
 
   return (
     <section className={`${caixa} caixa-rolagem`} aria-labelledby="sec-contas-fixas">
-      <h2 id="sec-contas-fixas" className="text-2xl font-bold">Contas fixas</h2>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 id="sec-contas-fixas" className="text-2xl font-bold">Contas fixas</h2>
+        {!form && <Botao variante="secundario" onClick={() => setForm(fixaVazia)}>+ Conta fixa</Botao>}
+      </div>
       <p className="text-sm text-suave">
         A conta de cada mês aparece em Despesas › A pagar um mês antes. Mudar ou desativar ajusta só a do mês seguinte
         ainda não paga.
@@ -227,9 +230,7 @@ export function SecaoContasFixas() {
             <Botao variante="secundario" onClick={() => { setForm(null); setErro(null) }}>Voltar</Botao>
           </div>
         </form>
-      ) : (
-        <div><Botao onClick={() => setForm(fixaVazia)}>+ Conta fixa</Botao></div>
-      )}
+      ) : null}
       {!form && erro && <p role="alert" className="text-red-700 font-semibold">{erro}</p>}
       <ul className="flex flex-col divide-y">
         {(dados?.contas ?? []).map((c: ContaFixa) => (

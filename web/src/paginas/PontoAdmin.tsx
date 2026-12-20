@@ -97,7 +97,7 @@ export default function PontoAdmin() {
   return (
     <main className="p-4 sm:p-6 flex flex-col gap-4 max-w-4xl w-full mx-auto">
       <div className="flex flex-wrap items-end gap-3">
-        <h1 className="text-3xl font-bold">Ponto</h1>
+        <h1 className="font-titulo font-bold text-3xl uppercase">Ponto</h1>
         <Botao variante="secundario" aria-label="Semana anterior" onClick={() => setRef(somarDiasData(dias[0], -7))}>←</Botao>
         <p className="font-semibold">Semana de {rotuloDia(dias[0])} a {rotuloDia(dias[6])}</p>
         <Botao variante="secundario" aria-label="Semana seguinte" onClick={() => setRef(somarDiasData(dias[0], 7))}>→</Botao>

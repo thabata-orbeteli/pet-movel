@@ -77,7 +77,7 @@ function SecaoBairros() {
     <section className={caixa} aria-labelledby="sec-bairros">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="sec-bairros" className="text-xl font-bold">Bairros atendidos ({areas.length})</h2>
-        {!novo && <Botao variante="secundario" onClick={() => { setErro(null); setNovo({ cep: '', bairro: '', cidade: '' }) }}>Cadastrar bairro</Botao>}
+        {!novo && <Botao variante="secundario" onClick={() => { setErro(null); setNovo({ cep: '', bairro: '', cidade: '' }) }}>+ Bairro</Botao>}
       </div>
       <p className="text-sm text-suave">Bairros dos clientes e condomínios. Bairro novo no cadastro do cliente só gera aviso.</p>
       {novo && (
@@ -149,7 +149,7 @@ function SecaoVans() {
     <section className={rolagem} aria-labelledby="sec-vans">
       <div className="flex items-center justify-between gap-3">
         <h2 id="sec-vans" className="text-2xl font-bold">Vans</h2>
-        <Botao onClick={() => abrir({})}>+ Van</Botao>
+        <Botao variante="secundario" onClick={() => abrir({})}>+ Van</Botao>
       </div>
       {editando && (
         <form onSubmit={salvar} aria-label="Van" className="grid gap-3 sm:grid-cols-[1fr_1fr_1fr_auto] items-end bg-fundo rounded-xl p-3">
@@ -241,7 +241,7 @@ function SecaoFeriados() {
           <Botao variante="secundario" aria-label="Ano anterior" onClick={() => mudarAno(ano - 1)}>‹</Botao>
           <span className="font-bold text-lg min-w-14 text-center" aria-live="polite">{ano}</span>
           <Botao variante="secundario" aria-label="Próximo ano" onClick={() => mudarAno(ano + 1)}>›</Botao>
-          <Botao onClick={() => { setErro(null); setEditando({ f: FERIADO_VAZIO(ano) }) }}>+ Feriado</Botao>
+          <Botao variante="secundario" onClick={() => { setErro(null); setEditando({ f: FERIADO_VAZIO(ano) }) }}>+ Feriado</Botao>
         </div>
       </div>
       <p className="text-sm text-suave">O sistema avisa os feriados na Agenda; quem decide quantas vans trabalham é {oResponsavel()}.</p>
@@ -346,6 +346,7 @@ function SecaoCategorias() {
   const { dados: cats, erro: erroCarga, recarregar } = useCarregar(dados.listarCategoriasGasto)
   const { erro, rodar } = useAcao(recarregar)
   const [novo, setNovo] = useState('')
+  const [criando, setCriando] = useState(false)
   const [grupoNovo, setGrupoNovo] = useState<string | null>(null)
   const [usoNovo, setUsoNovo] = useState<UsoCategoria>('ambos')
   const [editando, setEditando] = useState<{ id: string; nome: string; grupo: string | null } | null>(null)
@@ -359,7 +360,7 @@ function SecaoCategorias() {
     e.preventDefault()
     if (!novo.trim()) return
     const proxima = Math.max(0, ...lista.map((c) => c.ordem)) + 1
-    if (await rodar(() => dados.criarCategoriaGasto(novo.trim(), proxima, usoNovo, grupoNovo))) setNovo('')
+    if (await rodar(() => dados.criarCategoriaGasto(novo.trim(), proxima, usoNovo, grupoNovo))) { setNovo(''); setCriando(false) }
   }
   async function salvarEdicao(e: FormEvent) {
     e.preventDefault()
@@ -380,16 +381,20 @@ function SecaoCategorias() {
 
   return (
     <section className={rolagem} aria-labelledby="sec-categorias">
-      <h2 id="sec-categorias" className="text-2xl font-bold">Categorias de gasto</h2>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 id="sec-categorias" className="text-2xl font-bold">Categorias de gasto</h2>
+        {!criando && <Botao variante="secundario" onClick={() => setCriando(true)}>+ Categoria</Botao>}
+      </div>
       <p className="text-suave">Cada categoria fica num grupo (ex.: Vans › Manutenção). Escolha se aparece no caixa da van, em
         Despesas ou nos dois.</p>
-      <form onSubmit={criar} aria-label="Nova categoria" className="flex flex-wrap items-end gap-2">
+      {criando && <form onSubmit={criar} aria-label="Nova categoria" className="flex flex-wrap items-end gap-2">
         {escolherGrupo('Grupo da nova categoria', grupoNovo, setGrupoNovo)}
         <input className="campo flex-1" value={novo} onChange={(e) => setNovo(e.target.value)}
           placeholder="Nova categoria (ex.: Pneus)" aria-label="Nome da nova categoria" />
         <EscolherUso valor={usoNovo} rotulo="Onde a nova categoria aparece" mudar={setUsoNovo} />
-        <Botao type="submit">Adicionar</Botao>
-      </form>
+        <Botao variante="secundario" onClick={() => { setNovo(''); setCriando(false) }}>Cancelar</Botao>
+        <Botao type="submit">Salvar</Botao>
+      </form>}
       {(erro || erroCarga) && <p role="alert" className="text-erro">{erro ?? erroCarga}</p>}
       {grupos.length > 0 && (
         <div className={`${LINHA_CAT} hidden md:grid text-sm font-semibold text-suave border-b border-borda pb-1`} aria-hidden="true">
@@ -644,7 +649,10 @@ function SecaoSocios() {
 
   return (
     <section className={rolagem} aria-labelledby="sec-socios">
-      <h2 id="sec-socios" className="text-2xl font-bold">Sócios</h2>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 id="sec-socios" className="text-2xl font-bold">Sócios</h2>
+        {!edit && <Botao variante="secundario" onClick={() => abrir()}>+ Sócio</Botao>}
+      </div>
       <ul className="flex flex-col divide-y divide-borda">
         {(lista ?? []).map((s) => (
           <li key={s.id} className="py-2 flex items-center justify-between gap-2">
@@ -662,7 +670,6 @@ function SecaoSocios() {
         ))}
         {lista?.length === 0 && <li className="py-2 text-suave">Nenhum sócio cadastrado.</li>}
       </ul>
-      {!edit && <div><Botao onClick={() => abrir()}>+ Sócio</Botao></div>}
       {edit && (
         <form onSubmit={salvar} aria-label="Sócio" className="flex flex-col gap-3 rounded-xl bg-fundo p-3">
           <div className="grid gap-3 sm:grid-cols-2">
@@ -703,7 +710,7 @@ export default function Cadastros() {
   // Tata 20/12: no notebook a tela fica mais larga, para os nomes (fornecedores) não espremerem
   return (
     <main className="p-4 sm:p-6 flex flex-col gap-4 max-w-3xl lg:max-w-5xl w-full mx-auto">
-      <h1 className="text-3xl font-bold">Cadastros</h1>
+      <h1 className="font-titulo font-bold text-3xl uppercase">Cadastros</h1>
       <AvisosDoAssunto assunto="vans" />
       <SecaoVans />
       <SecaoRotina />

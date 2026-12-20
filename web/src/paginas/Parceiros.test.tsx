@@ -48,8 +48,9 @@ describe('Equipe › Parceiros', () => {
     expect(screen.getAllByRole('link', { name: 'Lançar comissão' })).toHaveLength(1)
     expect(screen.getByRole('link', { name: 'Lançar comissão' }).getAttribute('href')).toMatch(/\/admin\/despesas\?mes=\d{4}-\d{2}&receita=p1/)
 
+    await u.click(screen.getByRole('button', { name: '+ Novo parceiro' }))
     await u.type(screen.getByRole('textbox', { name: 'Nome do novo parceiro' }), 'Cobasi')
-    await u.click(screen.getByRole('button', { name: 'Adicionar' }))
+    await u.click(screen.getByRole('button', { name: 'Salvar' }))
     expect(d.criarParceiro).toHaveBeenCalledWith('Cobasi', 'comissao')
 
     const tipo = screen.getByRole('combobox', { name: 'Tipo de Petlove' })

@@ -406,7 +406,7 @@ export default function ClienteEditar() {
         <Link to={voltarPara} onClick={aoClicarVoltar} aria-label={rotuloVolta ?? 'Voltar para clientes'} className="min-h-11 min-w-11 inline-flex items-center justify-center rounded-xl border border-borda bg-white text-escuro">
           ‹
         </Link>
-        <h1 className="text-3xl font-bold">{id ? cliente.nome || 'Cliente' : 'Novo cliente'}</h1>
+        <h1 className="font-titulo font-bold text-3xl uppercase">{id ? cliente.nome || 'Cliente' : 'Novo cliente'}</h1>
       </div>
       {id && <EmAbertoNoTopo clienteId={id} />}
 

@@ -17,7 +17,7 @@ export default function Condominios() {
   return (
     <main className="p-4 sm:p-6 flex flex-col gap-4 max-w-3xl w-full mx-auto">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-3xl font-bold">Condomínios</h1>
+        <h1 className="font-titulo font-bold text-3xl uppercase">Condomínios</h1>
         <Botao onClick={() => setEditando({})}>+ Novo condomínio</Botao>
       </div>
       {editando && (

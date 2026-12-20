@@ -189,7 +189,7 @@ describe('Planejamento', () => {
     expect(screen.getByRole('region', { name: 'Van 1' })).toBeInTheDocument()
   })
 
-  it('cor do card pela origem: semanal verde, quinzenal azul, mensal sem dia fixo roxo, pendência amarelo, avulso sem cor (Tata 20/12)', async () => {
+  it('cor do card pela origem, no fundo inteiro: semanal verde, quinzenal azul, mensal sem dia fixo roxo, pendência amarelo, avulso sem cor (Tata 20/12)', async () => {
     m.carregarDia.mockResolvedValue(dia({
       atendimentos: [
         at('x1', 'v1', 1, cli('Sem', '1')),
@@ -201,17 +201,17 @@ describe('Planejamento', () => {
     }))
     abrir()
     const c1 = await screen.findByRole('listitem', { name: /Sem$/ })
-    expect(c1.className).toContain('border-l-verde')
+    expect(c1.className).toContain('bg-verde-fundo')
     expect(within(c1).getByText('semanal')).toBeInTheDocument()
-    expect(screen.getByRole('listitem', { name: /Quin$/ }).className).toContain('border-l-azul')
+    expect(screen.getByRole('listitem', { name: /Quin$/ }).className).toContain('bg-azul-fundo')
     const c3 = screen.getByRole('listitem', { name: /Mens$/ })
-    expect(c3.className).toContain('border-l-roxo-claro')
+    expect(c3.className).toContain('bg-roxo-fundo')
     expect(within(c3).getByText('mensal sem dia fixo')).toBeInTheDocument()
     const c4 = screen.getByRole('listitem', { name: /Ped$/ })
-    expect(c4.className).toContain('border-l-amarelo')
+    expect(c4.className).toContain('bg-aviso')
     expect(within(c4).getByText('pendência')).toBeInTheDocument()
     const c5 = screen.getByRole('listitem', { name: /Avu$/ })
-    expect(c5.className).not.toContain('border-l-')
+    expect(c5.className).toContain('bg-white')
     expect(within(c5).getByText('avulso')).toBeInTheDocument()
   })
 
