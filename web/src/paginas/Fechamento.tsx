@@ -59,7 +59,9 @@ export default function Fechamento() {
 
   const linhas = useMemo(() => dados ? montarLinhas(dados.faturas, dados.atendimentos, dados.emAberto) : [], [dados])
   const n = useMemo(() => numerosDoMes(linhas), [linhas])
-  const mostradas = filtrar(linhas, filtro)
+  // Tata 20/12: só os cards de quem tem valor em aberto (e o pagamento a conferir, que ainda pede ação); pagas saem da lista
+  const abertas = linhas.filter((l) => l.saldo > 0 || l.situacao === 'paga_conferir')
+  const mostradas = filtrar(abertas, filtro)
   const [busca, setBusca] = useState('')
   const visiveis = mostradas.filter((l) => normalizar(`${l.cliente} ${l.quemPaga}`).includes(normalizar(busca)))
   const totalVisivel = visiveis.reduce((t, l) => t + Math.max(l.saldo, 0), 0)
@@ -204,8 +206,9 @@ export default function Fechamento() {
 
           {/* Tata 20/12: filtro com 0 some (o selecionado continua, para dar para voltar) */}
           <Filtros rotulo="Filtros" atual={filtro} onTrocar={setFiltro}
-            opcoes={FILTROS.filter(([f]) => f === 'todas' || f === filtro || filtrar(linhas, f).length > 0)
-              .map(([f, rotulo]) => [f, `${rotulo} · ${filtrar(linhas, f).length}`] as const)} />
+            opcoes={FILTROS.filter(([f]) => f !== 'com_saldo' && f !== 'pagas')
+              .filter(([f]) => f === 'todas' || f === filtro || filtrar(abertas, f).length > 0)
+              .map(([f, rotulo]) => [f, `${f === 'todas' ? 'Todas em aberto' : rotulo} · ${filtrar(abertas, f).length}`] as const)} />
 
           {/* Thábata 16/12: a tabela comprida virou cartões, com busca e o total do que está na tela */}
           <div className="flex flex-wrap items-center gap-3">

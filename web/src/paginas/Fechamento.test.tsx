@@ -50,8 +50,10 @@ describe('Fechamento e cobrança', () => {
     const linhas = within(screen.getByRole('list', { name: 'Faturas' })).getAllByRole('listitem').map((r) => r.textContent)
     expect(linhas[0]).toMatch(/Paula.*Pagador Paula.*enviada.*reenviar/)
     expect(linhas[1]).toMatch(/Priscila.*Pagador Priscila.*4 atend.*R\$ 100,00.*pronta/)
-    expect(linhas[2]).toMatch(/Renata.*2.*paga/)
-    await userEvent.click(screen.getByRole('button', { name: 'Pagas · 1' }))
+    // Tata 20/12: só quem tem valor em aberto; a Renata (paga) sai da lista e o filtro Pagas não existe mais
+    expect(linhas).toHaveLength(2)
+    expect(screen.queryByRole('button', { name: /^Pagas/ })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Prontas · 1' }))
     expect(within(screen.getByRole('list', { name: 'Faturas' })).getAllByRole('listitem')).toHaveLength(1)
   })
 
