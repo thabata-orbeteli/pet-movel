@@ -219,7 +219,7 @@ function JuntarRepetido({ clienteId, nome }: { clienteId: string; nome: string }
   const escolhido = clientes.dados?.find((c) => c.id === outro)
   async function juntar() {
     if (!escolhido) return
-    if (!window.confirm(`Trazer para ${nome} tudo de ${escolhido.nome} (pets, contatos, agenda, atendimentos, preços) e apagar o cadastro repetido?`)) return
+    if (!window.confirm(`Trazer para ${nome} tudo de ${escolhido.nome} (pets, contatos, agenda, atendimentos, preços, faturas) e apagar o cadastro repetido? Fatura do mesmo mês nos dois vira uma só.`)) return
     setJuntando(true)
     setErro(null)
     try {
