@@ -120,6 +120,8 @@ export function somarDias(iso: string, n: number): string {
  */
 export function semanaCiclo(iso: string): 'A' | 'B' | 'C' | 'D' {
   const d = utc(iso)
+  // Tata 20/12: domingo (sem trabalho) já mostra a letra da semana que começa na segunda seguinte
+  if (d.getUTCDay() === 0) d.setUTCDate(d.getUTCDate() + 1)
   const segunda = d.getTime() - ((d.getUTCDay() + 6) % 7) * 86_400_000
   const semanas = Math.round((segunda - Date.UTC(2026, 10, 30)) / (7 * 86_400_000))
   return (['A', 'B', 'C', 'D'] as const)[(((semanas + 3) % 4) + 4) % 4]

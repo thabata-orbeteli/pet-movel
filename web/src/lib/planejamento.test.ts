@@ -33,7 +33,8 @@ describe('datas', () => {
     expect(semanaCiclo('2026-12-07')).toBe('A')
     expect(semanaCiclo('2026-12-15')).toBe('B')
     expect(semanaCiclo('2026-03-02')).toBe('A')
-    expect(semanaCiclo('2026-11-29')).toBe('C') // domingo é da semana que começou na segunda anterior
+    expect(semanaCiclo('2026-11-29')).toBe('D') // Tata 20/12: domingo já é da semana que começa na segunda seguinte
+    expect(semanaCiclo('2026-12-20')).toBe('C')
   })
   it('janela', () => {
     expect(formatarJanela('09:00:00', '10:00:00')).toBe('9h–10h')
