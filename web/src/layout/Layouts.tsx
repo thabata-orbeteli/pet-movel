@@ -317,12 +317,14 @@ export function LayoutVan() {
     ...(abaPonto && moduloLigado('ponto', empresa) ? [['/van/ponto', 'Ponto']] : []), ['/van/documento', 'Documento']]
   return (
     <div className="min-h-dvh bg-fundo text-escuro flex flex-col">
-      <header className="bg-escuro text-white px-4 py-2 flex items-center justify-between gap-2">
-        <p className="font-titulo font-bold text-xl uppercase tracking-wide text-amarelo">{usuario?.nome}</p>
-        <nav aria-label="App da van" className="flex flex-wrap justify-end gap-1">
+      {/* Tata 20/12 (opção C): nome numa linha e as abas numa grade de 3 colunas embaixo, botões do mesmo tamanho.
+          Com 4 abas fica 2 × 2; numa última linha incompleta, os botões crescem para não deixar buraco. */}
+      <header className="bg-escuro text-white">
+        <p className="px-4 py-2 font-titulo font-bold text-xl uppercase tracking-wide text-amarelo">{usuario?.nome}</p>
+        <nav aria-label="App da van" className="flex flex-wrap gap-1 px-2 pb-2">
           {abas.map(([para, rotulo]) => (
             <NavLink key={para} to={para} end
-              className={({ isActive }) => `min-h-11 px-3 inline-flex items-center rounded-lg font-bold no-underline ${isActive ? 'bg-amarelo text-escuro' : 'text-white'}`}>
+              className={({ isActive }) => `${abas.length === 4 ? 'basis-[calc(50%-0.25rem)]' : 'basis-[calc(33.333%-0.25rem)]'} grow min-h-11 px-2 inline-flex items-center justify-center rounded-lg font-bold no-underline ${isActive ? 'bg-amarelo text-escuro' : 'bg-white/10 text-white'}`}>
               {rotulo}
             </NavLink>
           ))}
