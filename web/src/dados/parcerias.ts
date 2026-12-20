@@ -84,3 +84,49 @@ export async function carregarAtendimentosClientes(clientes: string[], mes: stri
   }
   return { atendimentos: ok(at) as unknown as AtendimentoParceiro[], ajustes }
 }
+
+// ---------------------------------------------------------------- Equipe › Parceiros (Thábata 20/12)
+
+export async function renomearParceiro(id: string, nome: string): Promise<void> {
+  ok(await banco().from('parceiro').update({ nome: nome.trim() }).eq('id', id))
+}
+
+export async function ativarParceiro(id: string, ativo: boolean): Promise<void> {
+  ok(await banco().from('parceiro').update({ ativo }).eq('id', id))
+}
+
+/** Só apaga parceiro sem receita nem cliente; usado, o banco recusa e pede para desativar. */
+export async function apagarParceiro(id: string): Promise<void> {
+  ok(await banco().rpc('apagar_parceiro', { p_id: id }))
+}
+
+export type ProdutoCliente = {
+  /** data e hora do lançamento (timestamptz) */
+  id: string; data: string; clienteId: string; cliente: string; descricao: string; valor: number
+  /** este é o estorno de outro produto */
+  estornoDe: string | null
+  /** já tem estorno */
+  estornado: boolean
+}
+
+/** Produtos comprados para clientes, cobrados na fatura do mês (e os estornos). */
+export async function listarProdutosCliente(mes: string): Promise<ProdutoCliente[]> {
+  type Linha = { id: string; valor: number; motivo: string; created_at: string; estorno_de: string | null
+    fatura: { mes: string; cliente: { id: string; nome: string } | null } | null }
+  const r = ok(await banco().from('fatura_ajuste')
+    .select('id, valor, motivo, created_at, estorno_de, fatura!fatura_ajuste_fatura_id_fkey!inner(mes, cliente!fatura_cliente_id_fkey(id, nome))')
+    .eq('produto', true).eq('fatura.mes', mes).order('created_at').order('id')) as unknown as Linha[]
+  const estornados = new Set(r.map((l) => l.estorno_de).filter(Boolean))
+  return r.map((l) => ({
+    id: l.id, data: l.created_at, clienteId: l.fatura?.cliente?.id ?? '', cliente: l.fatura?.cliente?.nome ?? '',
+    descricao: l.motivo.replace(/^(Produto|Estorno): /, ''), valor: Number(l.valor), estornoDe: l.estorno_de, estornado: estornados.has(l.id),
+  }))
+}
+
+export async function lancarProdutoCliente(clienteId: string, mes: string, valor: number, descricao: string): Promise<void> {
+  ok(await banco().rpc('lancar_produto_cliente', { p_cliente: clienteId, p_mes: mes, p_valor: valor, p_descricao: descricao }))
+}
+
+export async function estornarProdutoCliente(id: string): Promise<void> {
+  ok(await banco().rpc('estornar_produto_cliente', { p_ajuste: id }))
+}

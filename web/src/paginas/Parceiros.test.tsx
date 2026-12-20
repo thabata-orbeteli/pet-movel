@@ -1,0 +1,80 @@
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter } from 'react-router'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import * as clientes from '../dados/clientes'
+import * as dados from '../dados/parcerias'
+import Parceiros from './Parceiros'
+
+vi.mock('../dados/parcerias')
+vi.mock('../dados/clientes')
+const d = vi.mocked(dados)
+const cl = vi.mocked(clientes)
+
+beforeEach(() => {
+  vi.resetAllMocks()
+  d.listarParceiros.mockResolvedValue([{ id: 'p1', nome: 'Petlove', ativo: true }, { id: 'p2', nome: 'Antigo', ativo: false }])
+  d.criarParceiro.mockResolvedValue('p3')
+  d.renomearParceiro.mockResolvedValue()
+  d.ativarParceiro.mockResolvedValue()
+  d.apagarParceiro.mockRejectedValue(new Error('Este parceiro já tem lançamentos ou clientes: desative em vez de apagar'))
+  d.listarProdutosCliente.mockResolvedValue([
+    { id: 'a1', data: '2026-12-05T15:00:00Z', clienteId: 'c1', cliente: 'Bruna', descricao: 'Ração Golden 15 kg', valor: 189.9, estornoDe: null, estornado: false },
+  ])
+  d.lancarProdutoCliente.mockResolvedValue()
+  d.estornarProdutoCliente.mockResolvedValue()
+  cl.listarClientes.mockResolvedValue([
+    { id: 'c1', nome: 'Bruna', torre: null, apto: null, bairro: null, ativo: true, completar_endereco: false, sem_contato: false, condominio: null },
+    { id: 'c2', nome: 'Carla', torre: null, apto: null, bairro: null, ativo: true, completar_endereco: false, sem_contato: false, condominio: null, pets: [{ nome: 'Mel' }] },
+  ])
+})
+
+const abrir = () => render(<MemoryRouter initialEntries={['/admin/parceiros?mes=2026-12']}><Parceiros /></MemoryRouter>)
+
+describe('Equipe › Parceiros', () => {
+  it('cadastro: adicionar, editar, desativar e apagar (usado avisa)', async () => {
+    const u = userEvent.setup()
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    abrir()
+    expect(await screen.findByText('Petlove')).toBeInTheDocument()
+    expect(screen.getByText(/Antigo · desativado/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Lançar comissão' }).getAttribute('href')).toMatch(/\/admin\/despesas\?mes=\d{4}-\d{2}&receita=p1/)
+
+    await u.type(screen.getByRole('textbox', { name: 'Nome do novo parceiro' }), 'Cobasi')
+    await u.click(screen.getByRole('button', { name: 'Adicionar' }))
+    expect(d.criarParceiro).toHaveBeenCalledWith('Cobasi')
+
+    await u.click(screen.getByRole('button', { name: 'Editar Petlove' }))
+    const nome = screen.getByRole('textbox', { name: 'Novo nome' })
+    await u.clear(nome)
+    await u.type(nome, 'Petlove SA')
+    await u.click(screen.getByRole('button', { name: 'Salvar' }))
+    expect(d.renomearParceiro).toHaveBeenCalledWith('p1', 'Petlove SA')
+
+    await u.click(screen.getByRole('button', { name: 'Reativar Antigo' }))
+    expect(d.ativarParceiro).toHaveBeenCalledWith('p2', true)
+
+    await u.click(screen.getByRole('button', { name: 'Apagar Petlove' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('desative em vez de apagar')
+  })
+
+  it('produto para o cliente: lança na fatura do mês e estorna', async () => {
+    const u = userEvent.setup()
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    abrir()
+    const t = await screen.findByRole('table')
+    expect(within(t).getByText('Ração Golden 15 kg')).toBeInTheDocument()
+    expect(within(t).getAllByText('R$ 189,90').length).toBe(2) // linha e total
+
+    const f = within(screen.getByRole('form', { name: 'Novo produto para cliente' }))
+    await u.click(f.getByRole('combobox', { name: 'Cliente' }))
+    await u.click(await screen.findByRole('option', { name: /Carla/ }))
+    await u.type(f.getByRole('textbox', { name: 'Produto' }), 'Shampoo')
+    await u.type(f.getByRole('textbox', { name: 'Valor' }), '35,50')
+    await u.click(f.getByRole('button', { name: 'Lançar na fatura' }))
+    expect(d.lancarProdutoCliente).toHaveBeenCalledWith('c2', '2026-12-01', 35.5, 'Shampoo')
+
+    await u.click(within(t).getByRole('button', { name: 'Estornar Ração Golden 15 kg de Bruna' }))
+    expect(d.estornarProdutoCliente).toHaveBeenCalledWith('a1')
+  })
+})

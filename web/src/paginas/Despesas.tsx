@@ -51,10 +51,13 @@ const pagamentoDe = (l: Lancamento): Pagamento => ({
 })
 
 /** Novo lançamento ou, com `editando`, editar um que já existe (Thábata 19/12: antes só dava para apagar). */
-function NovoLancamento({ mes, d, aoSalvar, aoVoltar, editando = null }: {
+function NovoLancamento({ mes, d, aoSalvar, aoVoltar, editando = null, comissaoDe = null }: {
   mes: string; d: DespesasDoMes; aoSalvar: (foiPara: string | null) => void; aoVoltar: () => void; editando?: Lancamento | null
+  /** "Lançar comissão" de Equipe › Parceiros: já abre como receita avulsa desse parceiro (Thábata 20/12) */
+  comissaoDe?: { id: string; nome: string } | null
 }) {
-  const [f, setF] = useState<FormLancamento>(() => (editando ? formDe(editando) : formVazio(mes)))
+  const [f, setF] = useState<FormLancamento>(() => (editando ? formDe(editando)
+    : comissaoDe ? { ...formVazio(mes), tipo: 'receita', descricao: `Comissão ${comissaoDe.nome}` } : formVazio(mes)))
   const [erro, setErro] = useState<string | null>(null)
   const [salvando, setSalvando] = useState(false)
   const [referencia, setReferencia] = useState<Record<string, number | null> | null>(null)
@@ -62,7 +65,7 @@ function NovoLancamento({ mes, d, aoSalvar, aoVoltar, editando = null }: {
   // fornecedor marcado "não emite NF" (Cadastros): a despesa não pede NF e sai com o texto dele
   const fornecedorSemNf = d.fornecedores.find((x) => x.id === pg.fornecedor && x.usa_recibo) ?? null
   // receita de parceria (ex.: comissão da Petlove): parceiro e NF emitida para ele (Thábata 18/12)
-  const [parceria, setParceria] = useState<{ parceiro: string | null; nf: string }>({ parceiro: null, nf: '' })
+  const [parceria, setParceria] = useState<{ parceiro: string | null; nf: string }>({ parceiro: comissaoDe?.id ?? null, nf: '' })
   const [versaoParceiros, setVersaoParceiros] = useState(0)
   const { dados: parceiros } = useCarregar(listarParceiros, versaoParceiros)
   async function novoParceiro(nome: string) {
@@ -152,7 +155,7 @@ function NovoLancamento({ mes, d, aoSalvar, aoVoltar, editando = null }: {
         <input type="date" className="campo" value={f.data} onChange={(e) => setF({ ...f, data: e.target.value })} />
       </label>
       {f.tipo === 'receita' && editando && (
-        <p className="text-sm text-suave">Parceiro e NF da parceria: em Relatórios › Receitas de parcerias.</p>
+        <p className="text-sm text-suave">Escolha o parceiro (cadastrado em Equipe › Parceiros).</p>
       )}
       {f.tipo === 'receita' && !editando && (
         <div className="grid gap-3 sm:grid-cols-2" role="group" aria-label="Parceria">
@@ -355,7 +358,11 @@ function DespesasDoMes() {
   const mes = /^\d{4}-\d{2}$/.test(pedido) ? `${pedido}-01` : mesAtual
   const [d, setD] = useState<DespesasDoMes | null>(null)
   const [erro, setErro] = useState<string | null>(null)
-  const [novo, setNovo] = useState(false)
+  // ?receita=<parceiro> (Equipe › Parceiros › Lançar comissão) abre o formulário já como receita do parceiro
+  const receitaDe = params.get('receita')
+  const [novo, setNovo] = useState(!!receitaDe)
+  const { dados: parceiros } = useCarregar(listarParceiros)
+  const comissaoDe = receitaDe ? (parceiros ?? []).find((x) => x.id === receitaDe) ?? null : null
   const [apagando, setApagando] = useState<string | null>(null)
   const [editando, setEditando] = useState<string | null>(null)
   const [notaDe, setNotaDe] = useState<string | null>(null)
@@ -370,8 +377,8 @@ function DespesasDoMes() {
     }
   }, [mes])
   useEffect(() => {
-    setD(null); setNovo(false); setApagando(null); setEditando(null); setNotaDe(null); setFoiPara(null); void carregar()
-  }, [carregar])
+    setD(null); setNovo((x) => x && !!receitaDe); setApagando(null); setEditando(null); setNotaDe(null); setFoiPara(null); void carregar()
+  }, [carregar, receitaDe])
 
   const nomeCategoria = useMemo(() => new Map((d?.categorias ?? []).map((c) => [c.id, c.nome])), [d])
   const nomeFornecedor = useMemo(() => new Map((d?.fornecedores ?? []).map((f) => [f.id, f.nome])), [d])
@@ -416,8 +423,11 @@ function DespesasDoMes() {
             {!d.fechado && !novo && <Botao onClick={() => setNovo(true)}>+ Despesa</Botao>}
             <BotaoPlanilha relatorio="Despesas" mes={rotuloMes(mes)} abas={() => abasDespesas(d)} />
           </div>
-          {!d.fechado && novo && (
-            <NovoLancamento mes={mes} d={d} aoVoltar={() => setNovo(false)} aoSalvar={(para) => { setNovo(false); setFoiPara(para); void carregar() }} />
+          {!d.fechado && novo && receitaDe && !parceiros && <p>Carregando…</p>}
+          {!d.fechado && novo && !(receitaDe && !parceiros) && (
+            <NovoLancamento key={comissaoDe?.id ?? 'novo'} mes={mes} d={d} comissaoDe={comissaoDe}
+              aoVoltar={() => { setNovo(false); if (receitaDe) setParams({ mes: mes.slice(0, 7) }) }}
+              aoSalvar={(para) => { setNovo(false); setFoiPara(para); if (receitaDe) setParams({ mes: mes.slice(0, 7) }); void carregar() }} />
           )}
           {foiPara && (
             <p role="status" className="border-2 border-amarelo rounded p-3 font-semibold">

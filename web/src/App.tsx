@@ -34,6 +34,7 @@ import VanPedidos from './paginas/VanPedidos'
 import VanDocumento from './paginas/VanDocumento'
 import VanRotina from './paginas/VanRotina'
 import PedidosEquipe from './paginas/PedidosEquipe'
+import Parceiros from './paginas/Parceiros'
 import Entrar from './paginas/Entrar'
 import AbrirBackup from './paginas/AbrirBackup'
 
@@ -77,6 +78,7 @@ export function Rotas() {
           <Route path="/admin/prestadores/novo" element={<PrestadorEditar />} />
           <Route path="/admin/prestadores/pagamento" element={<PagamentoSemanal />} />
           <Route path="/admin/prestadores/reservas" element={<Reservas />} />
+          <Route path="/admin/parceiros" element={<Parceiros />} />
           <Route path="/admin/prestadores/:id" element={<PrestadorEditar />} />
         </Route>
       </Route>

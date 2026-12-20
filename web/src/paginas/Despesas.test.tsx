@@ -220,6 +220,17 @@ describe('Despesas do mês (T72)', () => {
     expect(pa.definirReceitaParceria).toHaveBeenCalledWith('novo', 'p1', '321')
   })
 
+  it('"Lançar comissão" de Parceiros abre como receita do parceiro', async () => {
+    const u = userEvent.setup()
+    render(<MemoryRouter initialEntries={['/admin/despesas?mes=2026-12&receita=p1']}><Despesas /></MemoryRouter>)
+    const f = within(await screen.findByRole('group', { name: 'Novo lançamento' }))
+    expect(f.getByLabelText('Descrição')).toHaveValue('Comissão Petlove')
+    await u.type(f.getByLabelText('Valor'), '250')
+    await u.click(f.getByRole('button', { name: 'Salvar' }))
+    expect(d.salvarLancamento).toHaveBeenCalledWith(expect.objectContaining({ p_tipo: 'receita', p_descricao: 'Comissão Petlove' }))
+    expect(pa.definirReceitaParceria).toHaveBeenCalledWith('novo', 'p1', null)
+  })
+
   it('receita sem parceiro nem NF não chama a parceria', async () => {
     const u = userEvent.setup()
     abrir()
