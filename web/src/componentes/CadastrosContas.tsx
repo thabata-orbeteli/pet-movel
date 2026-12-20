@@ -72,7 +72,7 @@ export function SecaoFornecedores() {
       {/* Tata 20/12: layout arrumado: "+ Fornecedor" ao lado do título (como "+ Van"), planilha numa linha própria, lista em colunas */}
       <div className="flex items-center justify-between gap-3">
         <h2 id="sec-fornecedores" className="text-2xl font-bold">Fornecedores</h2>
-        {!form && <Botao variante="secundario" onClick={() => setForm({ id: null, nome: '', cnpj: '', categoria: null, recibo: false, texto: '' })}>+ Fornecedor</Botao>}
+        {!form && <Botao onClick={() => setForm({ id: null, nome: '', cnpj: '', categoria: null, recibo: false, texto: '' })}>+ Fornecedor</Botao>}
       </div>
       {erroCarga && <p role="alert" className="text-red-700">{erroCarga}</p>}
       {form ? (

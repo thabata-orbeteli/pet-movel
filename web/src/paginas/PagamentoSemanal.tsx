@@ -285,7 +285,7 @@ function FormApagarVale({ v, aoSalvar, aoVoltar }: { v: ValeSemana; aoSalvar: ()
       </label>
       {erro && <p role="alert" className="text-erro font-semibold">{erro}</p>}
       <div className="flex gap-2">
-        <Botao disabled={salvando} onClick={() => void salvar()}>Apagar vale</Botao>
+        <Botao variante="perigo" disabled={salvando} onClick={() => void salvar()} aria-label="Apagar vale">Apagar</Botao>
         <Botao variante="secundario" onClick={aoVoltar}>Voltar</Botao>
       </div>
     </div>
@@ -482,7 +482,7 @@ function Linha({ l, semana, de, ate, pagoPor, comissoes, vales, banhoTosa, edita
                     {v.obs ? ` · ${v.obs}` : ''}
                   </span>
                   {editando !== `apagar|${v.id}` && (
-                    <Botao variante="secundario" className="text-sm" aria-label={`Apagar vale de ${rotuloDia(v.data)}`}
+                    <Botao variante="discreto" className="min-w-24" aria-label={`Apagar vale de ${rotuloDia(v.data)}`}
                       onClick={() => setEditando(`apagar|${v.id}`)}>Apagar</Botao>
                   )}
                 </div>

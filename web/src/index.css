@@ -89,6 +89,10 @@ a {
   .botao-secundario {
     @apply inline-flex min-h-11 items-center justify-center rounded-xl border-2 border-escuro bg-white px-4 text-center font-semibold text-escuro;
   }
+  /* Tata 20/12: vermelho só na confirmação de algo que apaga ("Apagar") */
+  .botao-perigo {
+    @apply inline-flex min-h-11 items-center justify-center rounded-xl bg-erro px-4 text-center font-bold text-white disabled:opacity-60;
+  }
   /* ação de linha de tabela (Editar, Apagar): mesma altura, mais leve e com respiro entre os botões */
   .botao-discreto {
     @apply min-h-11 rounded-lg border border-borda bg-white px-3 text-sm font-semibold text-escuro hover:border-escuro;
@@ -109,7 +113,7 @@ a {
  * O app da van não é afetado (fica fora de .admin).
  */
 @media (pointer: fine) {
-  .admin :is(.min-h-11, .campo, .botao-principal, .botao-secundario, .botao-discreto, .botao-secundario-escuro, input[type='file']) {
+  .admin :is(.min-h-11, .campo, .botao-principal, .botao-secundario, .botao-discreto, .botao-perigo, .botao-secundario-escuro, input[type='file']) {
     min-height: 2.25rem;
   }
   .admin .min-w-11 {

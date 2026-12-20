@@ -284,7 +284,7 @@ function CaixaDaVan({ c, data, listas, aoMudar }: { c: CaixaAdmin; data: string;
             {m.nf ? 'Nota' : '+ Nota'}</Botao>
         )}
         {!cx.fechado_em && m.tipo !== 'vale' && (
-          <Botao variante="secundario" className="text-sm text-erro border-erro" aria-label={`Apagar ${m.descricao}`}
+          <Botao variante="discreto" className="min-w-24" aria-label={`Apagar ${m.descricao}`}
             onClick={() => void apagar(m)}>Apagar</Botao>
         )}
         <span className={`font-bold whitespace-nowrap ${ehEntrada(m.tipo) ? '' : 'text-erro'}`}>

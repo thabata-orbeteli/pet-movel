@@ -81,9 +81,9 @@ export default function RespostasProntas({ respostas, inicial, aoMudar, aoFechar
               <span className="text-sm text-suave line-clamp-2 whitespace-pre-wrap">{r.texto}</span>
             </span>
             <span className="flex gap-2">
-              <Botao variante="secundario" aria-label={`Editar ${r.titulo}`} onClick={() => setForm({ ...r })}>Editar</Botao>
-              <Botao variante="secundario" aria-label={`Apagar ${r.titulo}`} disabled={ocupado} onClick={() => void apagar(r.id)}>
-                {apagando === r.id ? 'Confirmar' : 'Apagar'}
+              <Botao variante="discreto" className="min-w-24" aria-label={`Editar ${r.titulo}`} onClick={() => setForm({ ...r })}>Editar</Botao>
+              <Botao variante={apagando === r.id ? 'perigo' : 'discreto'} className="min-w-24" aria-label={`Apagar ${r.titulo}`} disabled={ocupado} onClick={() => void apagar(r.id)}>
+                Apagar
               </Botao>
             </span>
           </li>

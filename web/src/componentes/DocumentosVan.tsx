@@ -51,7 +51,7 @@ export default function DocumentosVan({ vanId, vanNome }: { vanId: string; vanNo
     <div className="bg-fundo rounded-xl p-3 flex flex-col gap-2" aria-label={`Documentos da ${vanNome}`} role="region">
       <div className="flex items-center justify-between gap-2">
         <h3 className="text-xl font-bold">Documentos da {vanNome}</h3>
-        {!aberto && <Botao variante="secundario" onClick={() => setAberto(true)}>+ Documento</Botao>}
+        {!aberto && <Botao onClick={() => setAberto(true)}>+ Documento</Botao>}
       </div>
       <p className="text-sm text-suave">A equipe vê estes arquivos na aba "Documento" do celular da van, mesmo sem sinal.</p>
       {aberto && (
@@ -83,7 +83,7 @@ export default function DocumentosVan({ vanId, vanNome }: { vanId: string; vanNo
               <Botao variante="discreto" className="min-w-24" onClick={() => abrir(d.arquivo)} aria-label={`Abrir ${d.nome}`}>Abrir</Botao>
               {apagando === d.id ? (
                 <>
-                  <Botao onClick={() => apagar(d)} aria-label={`Confirmar apagar ${d.nome}`}>Apagar mesmo</Botao>
+                  <Botao variante="perigo" onClick={() => apagar(d)} aria-label={`Confirmar apagar ${d.nome}`}>Apagar</Botao>
                   <Botao variante="secundario" onClick={() => setApagando(null)}>Não</Botao>
                 </>
               ) : (

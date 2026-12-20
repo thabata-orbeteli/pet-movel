@@ -251,7 +251,7 @@ describe('Despesas do mês (T72)', () => {
     const a = within(screen.getByRole('group', { name: 'Apagar Notebook' }))
     await u.type(a.getByLabelText('Motivo (opcional)'), 'cancelei a compra')
     await u.click(a.getByLabelText('Apagar esta e as seguintes'))
-    await u.click(a.getByRole('button', { name: 'Confirmar' }))
+    await u.click(a.getByRole('button', { name: 'Apagar' }))
     expect(d.apagarLancamento).toHaveBeenCalledWith('l2', 'cancelei a compra', true)
   })
 

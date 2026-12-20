@@ -343,7 +343,7 @@ export default function Precos() {
             <Botao type="submit">Criar raça</Botao>
           </form>
         ) : (
-          <Botao variante="secundario" className="self-start" onClick={() => setNovaRaca({ nome: '', porte: null })}>+ Raça</Botao>
+          <Botao className="self-start" onClick={() => setNovaRaca({ nome: '', porte: null })}>+ Raça</Botao>
         )}
 
       </section>

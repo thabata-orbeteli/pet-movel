@@ -518,7 +518,7 @@ export default function FaturaCartao() {
                   <span className="text-sm">{f.pago_em ? `paga em ${ddmm(f.pago_em)}` : 'a pagar'}</span>
                   <span className="ml-auto font-semibold">{formatarReais(f.total)}</span>
                   <Botao variante="secundario" onClick={() => baixarSalva(f.id, f.mes)}>Baixar para o contador</Botao>
-                  {!f.pago_em && apagando !== f.id && <Botao variante="secundario" onClick={() => setApagando(f.id)}>Apagar</Botao>}
+                  {!f.pago_em && apagando !== f.id && <Botao variante="discreto" className="min-w-24" onClick={() => setApagando(f.id)}>Apagar</Botao>}
                 </div>
                 {apagando === f.id && (
                   <div className="flex flex-wrap items-end gap-2">
@@ -526,7 +526,7 @@ export default function FaturaCartao() {
                       <span className="font-semibold">Motivo (opcional)</span>
                       <input className="campo" maxLength={300} value={motivo} onChange={(e) => setMotivo(e.target.value)} />
                     </label>
-                    <Botao onClick={() => apagar(f.id)}>Apagar a fatura e as compras</Botao>
+                    <Botao variante="perigo" onClick={() => apagar(f.id)} aria-label="Apagar a fatura e as compras">Apagar</Botao>
                     <Botao variante="secundario" onClick={() => setApagando(null)}>Voltar</Botao>
                   </div>
                 )}

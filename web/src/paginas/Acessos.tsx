@@ -216,7 +216,7 @@ export default function Acessos() {
         </ul>
         {criando === 'admin'
           ? <FormNovo perfil="admin" vans={[]} onFeito={feito} onCancelar={() => setCriando(null)} />
-          : <Botao variante="secundario" onClick={() => setCriando('admin')}>+ Administrador</Botao>}
+          : <Botao onClick={() => setCriando('admin')}>+ Administrador</Botao>}
       </section>
 
       <section className={caixa} aria-labelledby="sec-vans-acesso">
@@ -228,7 +228,7 @@ export default function Acessos() {
         </ul>
         {criando === 'van'
           ? <FormNovo perfil="van" vans={(vans.dados ?? []).filter((v) => v.ativa)} onFeito={feito} onCancelar={() => setCriando(null)} />
-          : <Botao variante="secundario" onClick={() => setCriando('van')}>+ Login de van</Botao>}
+          : <Botao onClick={() => setCriando('van')}>+ Login de van</Botao>}
       </section>
 
       <section className={caixa} aria-labelledby="sec-perfis">

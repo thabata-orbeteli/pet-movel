@@ -98,9 +98,9 @@ export default function ContatosEmail({ contatos, inicial, aoMudar, aoFechar }: 
               <li key={c.id} className="flex flex-wrap items-center justify-between gap-2 border-b border-borda last:border-0 py-1">
                 <span><span className="font-semibold">{c.nome}</span> <span className="text-suave">{c.email}</span></span>
                 <span className="flex gap-2">
-                  <Botao variante="secundario" aria-label={`Editar ${c.nome}`} onClick={() => setForm({ ...c })}>Editar</Botao>
-                  <Botao variante="secundario" aria-label={`Apagar ${c.nome}`} disabled={ocupado} onClick={() => void apagar(c.id)}>
-                    {apagando === c.id ? 'Confirmar' : 'Apagar'}
+                  <Botao variante="discreto" className="min-w-24" aria-label={`Editar ${c.nome}`} onClick={() => setForm({ ...c })}>Editar</Botao>
+                  <Botao variante={apagando === c.id ? 'perigo' : 'discreto'} className="min-w-24" aria-label={`Apagar ${c.nome}`} disabled={ocupado} onClick={() => void apagar(c.id)}>
+                    Apagar
                   </Botao>
                 </span>
               </li>

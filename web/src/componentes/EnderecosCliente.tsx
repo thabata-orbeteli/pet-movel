@@ -114,12 +114,12 @@ export default function EnderecosCliente({ clienteId }: { clienteId: string }) {
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-sm">Remover este endereço? Os dias que já usaram continuam mostrando onde foi.</span>
                 <Botao variante="secundario" onClick={() => setRemovendo(null)}>Voltar</Botao>
-                <Botao disabled={salvando} onClick={() => void remover(e.id)}>{salvando ? 'Removendo…' : 'Remover'}</Botao>
+                <Botao variante="perigo" disabled={salvando} onClick={() => void remover(e.id)}>{salvando ? 'Removendo…' : 'Remover'}</Botao>
               </div>
             ) : (
               <div className="flex gap-2">
                 <Botao variante="secundario" onClick={() => abrir(e)}>Alterar</Botao>
-                <Botao variante="secundario" onClick={() => { setEditando(null); setRemovendo(e.id) }}>Remover</Botao>
+                <Botao variante="discreto" className="min-w-24" onClick={() => { setEditando(null); setRemovendo(e.id) }}>Remover</Botao>
               </div>
             )}
           </li>

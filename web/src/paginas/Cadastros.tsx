@@ -149,7 +149,7 @@ function SecaoVans() {
     <section className={rolagem} aria-labelledby="sec-vans">
       <div className="flex items-center justify-between gap-3">
         <h2 id="sec-vans" className="text-2xl font-bold">Vans</h2>
-        <Botao variante="secundario" onClick={() => abrir({})}>+ Van</Botao>
+        <Botao onClick={() => abrir({})}>+ Van</Botao>
       </div>
       {editando && (
         <form onSubmit={salvar} aria-label="Van" className="grid gap-3 sm:grid-cols-[1fr_1fr_1fr_auto] items-end bg-fundo rounded-xl p-3">

@@ -93,7 +93,7 @@ export default function MultasVan({ vanId, vanNome }: { vanId: string; vanNome: 
     <div className="bg-fundo rounded-xl p-3 flex flex-col gap-2" aria-label={`Multas da ${vanNome}`} role="region">
       <div className="flex items-center justify-between gap-2">
         <h3 className="text-xl font-bold">Multas da {vanNome}</h3>
-        {!novo && <Botao variante="secundario" onClick={() => setNovo({ ...VAZIO })}>+ Multa</Botao>}
+        {!novo && <Botao onClick={() => setNovo({ ...VAZIO })}>+ Multa</Botao>}
       </div>
       {novo && (
         <form onSubmit={salvar} aria-label="Multa" className="grid gap-3 sm:grid-cols-2 items-end">

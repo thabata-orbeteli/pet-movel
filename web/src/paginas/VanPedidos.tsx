@@ -175,9 +175,10 @@ function ItemPedido({ pedido: p, enfileirar }: {
         <div role="group" aria-label="Apagar pedido" className="rounded-lg bg-aviso p-3 flex flex-col gap-2">
           <p className="font-bold">Apagar este pedido?</p>
           <div className="flex gap-2">
-            <button type="button" className={`${BOTAO} flex-1 border border-escuro bg-white`}
+            {/* Tata 20/12: vermelho só na confirmação de apagar; "Não apagar" com contorno */}
+            <button type="button" className={`${BOTAO} flex-1 bg-erro text-white`}
               onClick={() => void feito(enfileirar('apagar_pedido_equipe', () => ({ p_pedido: p.id })))}>Apagar</button>
-            <button type="button" className={`${BOTAO} flex-1 bg-amarelo`} onClick={() => setModo('ver')}>Não apagar</button>
+            <button type="button" className={`${BOTAO} flex-1 border-2 border-escuro bg-white`} onClick={() => setModo('ver')}>Não apagar</button>
           </div>
         </div>
       )}

@@ -193,7 +193,7 @@ export default function ExtratoBanco() {
             {!apagar && <Botao variante="secundario" onClick={() => setApagar(true)}>Apagar o extrato de {rotuloMes(mesIso)}{contas.length > 1 ? ` (${nomeConta})` : ''}</Botao>}
             {apagar && (<>
               <span className="font-semibold">Apagar as {linhas.length} linhas e as ligações delas? (quem é quem continua salvo)</span>
-              <Botao onClick={() => void confirmarApagar()}>Apagar</Botao>
+              <Botao variante="perigo" onClick={() => void confirmarApagar()}>Apagar</Botao>
               <Botao variante="secundario" onClick={() => setApagar(false)}>Cancelar</Botao>
             </>)}
           </section>

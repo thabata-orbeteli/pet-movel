@@ -302,7 +302,7 @@ function Apagar({ l, aoApagar, aoVoltar }: { l: Lancamento; aoApagar: () => void
       )}
       {erro && <p role="alert" className="text-red-700 font-semibold">{erro}</p>}
       <div className="flex gap-2">
-        <Botao onClick={apagar}>Confirmar</Botao>
+        <Botao variante="perigo" onClick={apagar}>Apagar</Botao>
         <Botao variante="secundario" onClick={aoVoltar}>Voltar</Botao>
       </div>
     </div>
