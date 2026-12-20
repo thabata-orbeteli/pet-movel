@@ -312,8 +312,18 @@ export function LayoutVan() {
   const abaPonto = useAbaPonto()
   const empresa = useEmpresa()
   const rotina = moduloLigado('pedidos_rotina', empresa)
-  const abas = [['/van', 'Hoje'], ['/van/caixa', 'Caixa'], ...(rotina ? [['/van/pedidos', 'Pedidos'], ['/van/rotina', 'Rotina']] : []),
-    ...(abaPonto && moduloLigado('ponto', empresa) ? [['/van/ponto', 'Ponto']] : []), ['/van/documento', 'Documento']]
+  const comPonto = abaPonto && moduloLigado('ponto', empresa)
+  // Tata 20/12: Hoje, Caixa e Ponto são as prioritárias e ficam na primeira linha.
+  const abas = [['/van', 'Hoje'], ['/van/caixa', 'Caixa'], ...(comPonto ? [['/van/ponto', 'Ponto']] : []),
+    ...(rotina ? [['/van/pedidos', 'Pedidos'], ['/van/rotina', 'Rotina']] : []), ['/van/documento', 'Documento']]
+  const prioritarias = new Set(['/van', '/van/caixa', '/van/ponto'])
+  // Com 5 abas (sem Ponto): Hoje e Caixa ocupam metade cada; as outras três dividem a linha de baixo.
+  // Com 6 abas: as três prioritárias ficam na primeira linha, um pouco mais altas.
+  const tamanhoAba = (para: string) => {
+    if (abas.length === 4) return 'basis-[calc(50%-0.25rem)]'
+    if (abas.length === 5 && prioritarias.has(para)) return 'basis-[calc(50%-0.25rem)]'
+    return 'basis-[calc(33.333%-0.25rem)]'
+  }
   return (
     <div className="min-h-dvh bg-fundo text-escuro flex flex-col">
       {/* Tata 20/12 (opção C): nome numa linha e as abas numa grade de 3 colunas embaixo, botões do mesmo tamanho.
@@ -323,7 +333,7 @@ export function LayoutVan() {
         <nav aria-label="App da van" className="flex flex-wrap gap-1 px-2 pb-2">
           {abas.map(([para, rotulo]) => (
             <NavLink key={para} to={para} end
-              className={({ isActive }) => `${abas.length === 4 ? 'basis-[calc(50%-0.25rem)]' : 'basis-[calc(33.333%-0.25rem)]'} grow min-h-11 px-2 inline-flex items-center justify-center rounded-lg font-bold no-underline ${isActive ? 'bg-amarelo text-escuro' : 'bg-white/10 text-white'}`}>
+              className={({ isActive }) => `${tamanhoAba(para)} grow ${abas.length === 6 && prioritarias.has(para) ? 'min-h-14 text-lg' : 'min-h-11'} px-2 inline-flex items-center justify-center rounded-lg font-bold no-underline ${isActive ? 'bg-amarelo text-escuro' : 'bg-white/10 text-white'}`}>
               {rotulo}
             </NavLink>
           ))}
