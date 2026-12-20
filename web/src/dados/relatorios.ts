@@ -234,6 +234,17 @@ export type LinhaPagamento = {
 }
 export type PagamentosContador = { mes: string; linhas: LinhaPagamento[]; total: number }
 
+/** Mais listas de clientes do mês (Thábata 20/12): atendidos, voltaram depois de parar e cancelados. */
+export type MetricasClientes = {
+  mes: string
+  atendidos: { cliente_id: string; nome: string; n: number }[]
+  voltaram: { cliente_id: string; nome: string; voltou: string; anterior: string; dias: number }[]
+  cancelados: { cliente_id: string; nome: string; n: number; motivos: string[] }[]
+}
+export async function carregarMetricasClientes(mes: string): Promise<MetricasClientes> {
+  return ok(await banco().rpc('relatorio_clientes_metricas', { p_mes: mes })) as MetricasClientes
+}
+
 export async function carregarPagamentosContador(mes: string): Promise<PagamentosContador> {
   return ok(await banco().rpc('pagamentos_contador', { p_mes: mes })) as PagamentosContador
 }

@@ -15,7 +15,7 @@ import FeitoPrestadores from '../componentes/FeitoPrestadores'
 import RelatorioCliente from '../componentes/RelatorioCliente'
 import ComoCalcula from '../componentes/ComoCalcula'
 import { useCarregar } from '../componentes/Carregavel'
-import { carregarNotasFiscais, carregarPagamentosContador, carregarRelatorios, type LinhaPagamento, type LinhaResultado, type NumerosMes, type Relatorios as Dados } from '../dados/relatorios'
+import { carregarMetricasClientes, carregarNotasFiscais, carregarPagamentosContador, carregarRelatorios, type LinhaPagamento, type LinhaResultado, type NumerosMes, type Relatorios as Dados } from '../dados/relatorios'
 import { inicioMes, rotuloMes, somarMeses } from '../lib/fechamento'
 import { formatarReais } from '../lib/formatos'
 import {
@@ -115,10 +115,30 @@ function ListaNomes({ titulo, itens }: { titulo: string; itens: { chave: string;
   )
 }
 
-function Clientes({ c }: { c: Dados['clientes'] }) {
+/** Atendidos, voltaram e cancelados (Thábata 20/12): carregam sozinhos, como os pagamentos. */
+function MaisClientes({ mes }: { mes: string }) {
+  const { dados, erro } = useCarregar(() => carregarMetricasClientes(mes), mes)
+  const m = dados?.mes === mes ? dados : null
+  if (erro) return <p role="alert" className="text-erro font-semibold">{erro}</p>
+  if (!m) return <p className="text-sm text-suave">Carregando…</p>
+  const vezes = (n: number) => (n === 1 ? '1 vez' : `${n} vezes`)
+  return (
+    <>
+      <ListaNomes titulo="Atendidos no mês"
+        itens={m.atendidos.map((x) => ({ chave: x.cliente_id, texto: `${x.nome} · ${x.n === 1 ? '1 atendimento' : `${x.n} atendimentos`}` }))} />
+      <ListaNomes titulo="Voltaram depois de parar (mais de 90 dias sem vir)"
+        itens={m.voltaram.map((x) => ({ chave: x.cliente_id, texto: `${x.nome} · voltou em ${ddmm(x.voltou)}, ${x.dias} dias sem vir` }))} />
+      <ListaNomes titulo="Cancelaram ou faltaram"
+        itens={m.cancelados.map((x) => ({ chave: x.cliente_id, texto: `${x.nome} · ${vezes(x.n)}`, sub: x.motivos.length ? x.motivos : undefined }))} />
+    </>
+  )
+}
+
+function Clientes({ c, mes }: { c: Dados['clientes']; mes: string }) {
   const f = c.frequencias
   return (
     <div className="flex flex-col gap-2">
+      <MaisClientes mes={mes} />
       <ListaNomes titulo="Novos no mês" itens={c.novos.map((x) => ({ chave: x.cliente_id, texto: `${x.nome} (desde ${ddmm(x.primeiro)})` }))} />
       <ListaNomes titulo="Pararam (90 dias sem atendimento, sem agenda fixa)"
         itens={c.pararam.map((x) => ({ chave: x.cliente_id, texto: `${x.nome} · último em ${ddmm(x.ultimo)} (${x.dias} dias)` }))} />
@@ -665,7 +685,7 @@ export default function Relatorios() {
             <Procedimentos lista={atual.procedimentos} />
           </Secao>
           <Secao titulo="Clientes" planilha={{ mes: rotuloMes(mes), abas: () => abasClientes(atual.clientes) }}>
-            <Clientes c={atual.clientes} />
+            <Clientes c={atual.clientes} mes={mes} />
           </Secao>
           <Secao titulo="Resultado por van" planilha={{ mes: rotuloMes(mes), abas: () => abasResultado(atual.resultado, atual.retirada) }}>
             <Resultado r={atual.resultado} ret={atual.retirada} />

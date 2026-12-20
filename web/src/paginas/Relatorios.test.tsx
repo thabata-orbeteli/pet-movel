@@ -94,6 +94,12 @@ beforeEach(() => {
   vi.resetAllMocks()
   vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-03T15:00:00Z') })
   d.carregarRelatorios.mockResolvedValue(cheio())
+  d.carregarMetricasClientes.mockResolvedValue({
+    mes: '2026-12-01',
+    atendidos: [{ cliente_id: 'c1', nome: 'Ana', n: 2 }, { cliente_id: 'c2', nome: 'Bia', n: 1 }],
+    voltaram: [{ cliente_id: 'c2', nome: 'Bia', voltou: '2026-12-05', anterior: '2026-07-10', dias: 148 }],
+    cancelados: [{ cliente_id: 'c4', nome: 'Duda', n: 2, motivos: ['Cliente viajou'] }],
+  })
   d.carregarPagamentosContador.mockResolvedValue({
     mes: '2026-12-01', total: 150,
     linhas: [
@@ -167,6 +173,15 @@ describe('tela Relatórios (T77)', () => {
     const aba = abasClientes(cheio().clientes).find((x) => x.nome === 'Condomínios')!
     expect(aba.colunas).toEqual(['Complexo', 'Condomínio', 'Clientes'])
     expect(aba.linhas).toEqual([['Domo', 'Domo Life', 2], ['Domo', 'Domo Prime', 1], ['', 'Swiss Park', 2]])
+  })
+
+  it('clientes: atendidos, voltaram e cancelaram com quantidade e nomes (Thábata 20/12)', async () => {
+    abrir()
+    expect(await screen.findByText('Ana · 2 atendimentos')).toBeInTheDocument()
+    expect(screen.getByText('Atendidos no mês:').parentElement).toHaveTextContent('2')
+    expect(screen.getByText('Bia · voltou em 05/12, 148 dias sem vir')).toBeInTheDocument()
+    expect(screen.getByText('Duda · 2 vezes')).toBeInTheDocument()
+    expect(screen.getByText('Cliente viajou')).toBeInTheDocument()
   })
 
   it('prestadores: tempo "em N de M", sem motorista (só em Duplas) e ordenação por coluna', async () => {
