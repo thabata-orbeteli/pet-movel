@@ -57,3 +57,16 @@ export async function carregarGiroNoDia(data: string, saldo: number | null): Pro
   if (error) throw new Error(mensagemErro(error))
   return r as GiroNoDia
 }
+
+export interface MesGiro extends FotoGiro {
+  mes_terminou: boolean
+  /** giro do mês − giro do anterior; nulo se faltar o saldo de um dos dois */
+  variacao: number | null
+}
+
+/** Histórico do giro: uma foto por mês, de `de` até `ate` (no máximo 60 meses), do mais antigo ao mais novo. */
+export async function carregarHistoricoGiro(de: string, ate: string): Promise<MesGiro[]> {
+  const { data, error } = await banco().rpc('giro_historico', { p_de: de, p_ate: ate })
+  if (error) throw new Error(mensagemErro(error))
+  return data as MesGiro[]
+}

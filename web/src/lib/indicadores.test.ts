@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { abasIndicadores, categoriasHistorico, linhasHistorico, linhasIndicadores, mesCurto, type PrevisaoIndicadores } from './indicadores'
+import { abasIndicadores, categoriasHistorico, encaixarHistorico, janelaHistorico, linhasHistorico, linhasIndicadores, mesCurto, type PrevisaoIndicadores } from './indicadores'
 
 const linha = {
   faturamento: 240, custo: 1000, dias_trabalhados: 2, procedimentos: 3, faturamento_dia: 120, procedimentos_dia: 1.5,
@@ -45,5 +45,31 @@ describe('indicadores (U26)', () => {
     expect(abas[1].linhas).toEqual([['Van 1', '01/12/2026']])
     expect(abas[3].colunas).toEqual(['Item', 'nov/26', 'dez/26', 'Média'])
     expect(abas[4].linhas[0]).toEqual(['Contador', { reais: 1000 }, 100, { reais: 750 }, { reais: 250 }])
+  })
+})
+
+describe('janela do histórico (Tata 20/12)', () => {
+  it('começa em dezembro/2026 e já mostra os meses seguintes', () => {
+    expect(janelaHistorico('2026-12-01', 12, '2026-12-01')).toEqual({ inicio: '2026-12-01', fim: '2027-11-01', consulta: '2026-12-01' })
+  })
+  it('mês passado escolhido: pede ao banco até hoje', () => {
+    expect(janelaHistorico('2026-12-01', 12, '2027-03-01')).toEqual({ inicio: '2026-12-01', fim: '2027-11-01', consulta: '2027-03-01' })
+  })
+  it('depois de 12 meses, anda junto com o mês escolhido', () => {
+    expect(janelaHistorico('2028-02-01', 12, '2028-02-01')).toEqual({ inicio: '2027-03-01', fim: '2028-02-01', consulta: '2028-02-01' })
+  })
+  it('mês antes do sistema: ainda começa em dezembro/2026', () => {
+    expect(janelaHistorico('2026-10-01', 3, '2026-12-01')).toEqual({ inicio: '2026-12-01', fim: '2027-02-01', consulta: '2026-12-01' })
+  })
+  it('meses que não chegaram ficam em branco', () => {
+    const mes = (m: string) => ({ mes: m, faturamento: 10, custo: 4, resultado: 6, retirada: null, capital_pet: null, dias_trabalhados: 1,
+      procedimentos: 2, ticket_medio: 5, lucro_procedimento: 3, movimento: true, categorias: { Vans: 4 } })
+    const h = encaixarHistorico({ meses: [mes('2026-11-01'), mes('2026-12-01')], media: null },
+      { inicio: '2026-12-01', fim: '2027-02-01' }, '2026-12-01')
+    expect(h.meses.map((m) => [m.mes, !!m.futuro])).toEqual([['2026-12-01', false], ['2027-01-01', true], ['2027-02-01', true]])
+    const p = { historico: h } as unknown as PrevisaoIndicadores
+    const fat = linhasHistorico(p).find((l) => l.rotulo === 'Faturamento')
+    expect(fat?.valores).toEqual([10, null, null])
+    expect(linhasHistorico(p).find((l) => l.rotulo === 'Despesa: Vans')?.valores).toEqual([4, null, null])
   })
 })

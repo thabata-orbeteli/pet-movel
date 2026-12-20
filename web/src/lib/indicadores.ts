@@ -1,5 +1,5 @@
 import type { Aba, Celula } from './planilha'
-import { rotuloMes } from './fechamento'
+import { rotuloMes, somarMeses } from './fechamento'
 
 /** Uma linha de indicadores (total do mês ou uma van) — U26. */
 export type LinhaIndicadores = {
@@ -21,6 +21,8 @@ export type MesHistorico = {
   mes: string; faturamento: number; custo: number; resultado: number; retirada: number | null; capital_pet: number | null
   dias_trabalhados: number | null; procedimentos: number; ticket_medio: number | null; lucro_procedimento: number | null
   movimento: boolean; categorias: Record<string, number>
+  /** mês que ainda não chegou: aparece na tabela, mas em branco */
+  futuro?: boolean
 }
 export type MediaHistorico = Omit<MesHistorico, 'mes' | 'movimento'> & { meses: number }
 export type PrevisaoIndicadores = {
@@ -58,6 +60,38 @@ export function linhasIndicadores(p: PrevisaoIndicadores): { rotulo: string; din
   return linhas
 }
 
+/** O sistema começou em dezembro/2026: antes disso não há o que mostrar (Tata 20/12). */
+export const INICIO_HISTORICO = '2026-12-01'
+
+/**
+ * Meses do histórico (Tata 20/12): começa em dezembro/2026 e já mostra os meses seguintes, mesmo os que não chegaram;
+ * quando o período inteiro já passou, ele anda junto com o mês escolhido (os últimos `n` meses até ele).
+ * `consulta` = mês final a pedir ao banco (nunca depois de hoje, nem antes do mês escolhido).
+ */
+export function janelaHistorico(mes: string, n: number, mesHoje: string): { inicio: string; fim: string; consulta: string } {
+  const desde = somarMeses(mes, -(n - 1))
+  const inicio = desde < INICIO_HISTORICO ? INICIO_HISTORICO : desde
+  const fim = somarMeses(inicio, n - 1)
+  const ateHoje = fim < mesHoje ? fim : mesHoje
+  return { inicio, fim, consulta: ateHoje > mes ? ateHoje : mes }
+}
+
+/** Encaixa os meses que vieram do banco na janela: meses depois de hoje ficam marcados como futuros. */
+export function encaixarHistorico(
+  h: PrevisaoIndicadores['historico'], janela: { inicio: string; fim: string }, mesHoje: string,
+): PrevisaoIndicadores['historico'] {
+  const doBanco = new Map(h.meses.map((m) => [m.mes.slice(0, 10), m]))
+  const meses: MesHistorico[] = []
+  for (let m = janela.inicio; m <= janela.fim; m = somarMeses(m, 1)) {
+    const b = doBanco.get(m)
+    meses.push(b && m <= mesHoje ? b : {
+      mes: m, faturamento: 0, custo: 0, resultado: 0, retirada: null, capital_pet: null, dias_trabalhados: null,
+      procedimentos: 0, ticket_medio: null, lucro_procedimento: null, movimento: false, categorias: {}, futuro: true,
+    })
+  }
+  return { meses, media: h.media }
+}
+
 /** Mês curto do histórico: '2026-12-01' → 'dez/26' */
 export function mesCurto(mes: string): string {
   return `${rotuloMes(mes).slice(0, 3)}/${mes.slice(2, 4)}`
@@ -86,10 +120,10 @@ export function linhasHistorico(p: PrevisaoIndicadores): { rotulo: string; dinhe
     ['Lucro por procedimento', 'lucro_procedimento', true],
   ]
   const linhas = campos.map(([rotulo, k, dinheiro]) => ({
-    rotulo, dinheiro, valores: ms.map((m) => m[k] as number | null), media: md ? (md[k] as number | null) : null,
+    rotulo, dinheiro, valores: ms.map((m) => (m.futuro ? null : m[k] as number | null)), media: md ? (md[k] as number | null) : null,
   }))
   for (const c of categoriasHistorico(p)) {
-    linhas.push({ rotulo: `Despesa: ${c}`, dinheiro: true, valores: ms.map((m) => m.categorias[c] ?? 0), media: md?.categorias[c] ?? null })
+    linhas.push({ rotulo: `Despesa: ${c}`, dinheiro: true, valores: ms.map((m) => (m.futuro ? null : m.categorias[c] ?? 0)), media: md?.categorias[c] ?? null })
   }
   return linhas
 }

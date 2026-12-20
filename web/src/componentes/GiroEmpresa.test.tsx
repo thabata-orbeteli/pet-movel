@@ -19,6 +19,7 @@ const abrir = () => render(<MemoryRouter><GiroEmpresa mes="2026-12-01" /></Memor
 
 beforeEach(() => {
   vi.resetAllMocks()
+  d.carregarHistoricoGiro.mockResolvedValue([])
 })
 
 describe('giro da empresa (U30)', () => {
@@ -62,5 +63,19 @@ describe('giro da empresa (U30)', () => {
     fireEvent.click(screen.getByRole('button', { name: /gravar saldo/i }))
     await waitFor(() => expect(d.definirSaldoConta).toHaveBeenCalledWith('2026-12-01', -1234.5))
     await waitFor(() => expect(d.carregarGiro).toHaveBeenCalledTimes(2))
+  })
+
+  it('histórico do giro: de dezembro/2026 até o mês, do mais novo ao mais antigo', async () => {
+    d.carregarGiro.mockResolvedValue(giro({ mes: '2027-01-01' }))
+    d.carregarHistoricoGiro.mockResolvedValue([
+      { ...foto('2026-12-01', 1000, 610), mes_terminou: true, variacao: null },
+      { ...foto('2027-01-01', null, null), mes_terminou: false, variacao: null },
+    ])
+    render(<MemoryRouter><GiroEmpresa mes="2027-01-01" /></MemoryRouter>)
+    const tabela = await screen.findByRole('table', { name: 'Histórico do giro' })
+    expect(d.carregarHistoricoGiro).toHaveBeenCalledWith('2026-12-01', '2027-01-01')
+    const linhas = tabela.querySelectorAll('tbody tr')
+    expect(linhas[0].textContent).toMatch(/jan\/27 \(em andamento\).*saldo não digitado/)
+    expect(linhas[1].textContent).toMatch(/dez\/26.*R\$ 610,00/)
   })
 })
