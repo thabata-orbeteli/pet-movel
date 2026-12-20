@@ -5,12 +5,15 @@ import { listarPrestadores } from '../dados/prestadores'
 import { formatarReais, normalizar } from '../lib/formatos'
 import { formatarData } from '../lib/precos'
 import { hojeISO, rotuloForma, rotuloFuncao, valorVigente } from '../lib/prestadores'
+import { moduloLigado, useEmpresa } from '../lib/empresa'
 
 export default function Prestadores() {
   const { dados, erro } = useCarregar(listarPrestadores)
   const [busca, setBusca] = useState('')
   const [inativos, setInativos] = useState(false)
   const hoje = hojeISO()
+  // Pagamento semanal, Ponto e Reservas saíram do menu Equipe e abrem só por aqui (Tata 20/12); Ponto só com o módulo ligado
+  const ponto = moduloLigado('ponto', useEmpresa())
 
   const lista = (dados ?? [])
     .filter((p) => inativos || p.ativo)
@@ -24,9 +27,11 @@ export default function Prestadores() {
           <Link to="/admin/prestadores/pagamento" className="botao-secundario inline-flex items-center no-underline">
             Pagamento semanal
           </Link>
-          <Link to="/admin/prestadores/ponto" className="botao-secundario inline-flex items-center no-underline">
-            Ponto
-          </Link>
+          {ponto && (
+            <Link to="/admin/prestadores/ponto" className="botao-secundario inline-flex items-center no-underline">
+              Ponto
+            </Link>
+          )}
           <Link to="/admin/prestadores/reservas" className="botao-secundario inline-flex items-center no-underline">
             Reservas de férias
           </Link>

@@ -94,8 +94,8 @@ export const GRUPOS: GrupoMenu[] = [
     ['/admin/relatorios?aba=previsao', 'Previsão']] },
   { rotulo: 'Financeiro', itens: [['/admin/fechamento', 'Cobrança do mês'], ['/admin/cobrancas', 'Enviar cobranças'], ['/admin/despesas', 'Despesas'],
     ['/admin/contabilidade', 'Contabilidade']] },
-  { rotulo: 'Equipe', itens: [['/admin/prestadores', 'Prestadores'], ['/admin/prestadores/pagamento', 'Pagamento semanal'], ['/admin/prestadores/ponto', 'Ponto'],
-    ['/admin/prestadores/reservas', 'Reservas'], ['/admin/parceiros', 'Parceiros']] },
+  // Tata 20/12: só Prestadores e Parceiros; Pagamento semanal, Ponto e Reservas abrem pelos botões da tela Prestadores
+  { rotulo: 'Equipe', itens: [['/admin/prestadores', 'Prestadores'], ['/admin/parceiros', 'Parceiros']] },
   { rotulo: 'Configurações', itens: [['/admin/precos', 'Preços'], ['/admin/condominios', 'Condomínios'], ['/admin/cadastros', 'Cadastros'], ['/admin/acessos', 'Acessos']] },
 ]
 
@@ -143,7 +143,6 @@ export function itemAtivo(para: string, pathname: string, search: string): boole
     return pathname === caminho && (abaDoItem ? aba === abaDoItem : aba !== 'previsao' && aba !== 'cliente')
   }
   if (caminho === '/admin') return pathname === '/admin' || pathname === '/admin/semana' || pathname === '/admin/lembretes'
-  if (caminho === '/admin/prestadores') return pathname.startsWith(caminho) && !/^\/admin\/prestadores\/(pagamento|ponto|reservas)/.test(pathname)
   if (caminho === '/admin/fechamento') return pathname.startsWith(caminho) || pathname.startsWith('/admin/faturas/')
   if (caminho === '/admin/despesas') return pathname.startsWith(caminho) || pathname.startsWith('/admin/contas-a-pagar')
   return pathname === caminho || pathname.startsWith(`${caminho}/`)
