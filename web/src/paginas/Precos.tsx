@@ -303,7 +303,8 @@ export default function Precos() {
           O preço vem do pet (na ficha do cliente, seção Preços) ou, sem ele, da tabela por espécie e porte. A raça só
           sugere o porte do pet novo.
         </p>
-        <ul className="divide-y divide-borda">
+        {/* Tata 20/12: lista com rolagem própria; título e espécie ficam parados no alto */}
+        <ul className="divide-y divide-borda max-h-[32rem] overflow-y-auto pr-1" aria-label="Lista de raças">
           {racasDaEspecie.map((r) => {
             return (
               <li key={r.id} className="py-2 flex flex-wrap items-center justify-between gap-2">
@@ -374,7 +375,8 @@ export default function Precos() {
         <div>
           <p className="font-semibold">Preços dos pets (sobem junto no reajuste com %; o que for anotado depois vale por cima)</p>
           {proprios.dados?.length === 0 && <p className="text-sm text-suave">Nenhum pet com preço diferente da tabela.</p>}
-          <ul className="text-sm">
+          {/* Tata 20/12: lista com rolagem própria */}
+          <ul className="text-sm max-h-[32rem] overflow-y-auto pr-1 divide-y divide-borda" aria-label="Preços dos pets">
             {(proprios.dados ?? []).map((p) => (
               <li key={p.id} className="min-h-11 flex items-center">
                 <LinkCadastro clienteId={p.cliente_id}>{p.cliente.nome}</LinkCadastro>
