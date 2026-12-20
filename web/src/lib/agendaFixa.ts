@@ -49,7 +49,8 @@ export type Itens = { pet_id: string; servico_id: string }[]
 export type SituacaoPosicao = 'vigente' | 'futura' | 'encerrada'
 
 export function situacaoPosicao(p: Pick<Posicao, 'vigencia_inicio' | 'vigencia_fim'>, hoje: string): SituacaoPosicao {
-  if (p.vigencia_fim && p.vigencia_fim <= hoje) return 'encerrada'
+  // fim <= início: "não chegou a valer" (mudada ou encerrada no próprio dia de início); não dá para mudar, vai para as encerradas
+  if (p.vigencia_fim && (p.vigencia_fim <= hoje || p.vigencia_fim <= p.vigencia_inicio)) return 'encerrada'
   if (p.vigencia_inicio > hoje) return 'futura'
   return 'vigente'
 }

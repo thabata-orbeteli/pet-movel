@@ -22,6 +22,8 @@ describe('agenda fixa', () => {
     expect(situacaoPosicao(base, '2026-12-01')).toBe('futura')
     expect(situacaoPosicao({ ...base, vigencia_fim: '2026-12-10' }, '2026-12-10')).toBe('encerrada')
     expect(situacaoPosicao({ ...base, vigencia_fim: '2026-12-11' }, '2026-12-10')).toBe('vigente')
+    // não chegou a valer (início = fim no futuro): sai da lista de ativas, senão o "Mudar" sempre dá erro de período
+    expect(situacaoPosicao({ ...base, vigencia_inicio: '2026-12-23', vigencia_fim: '2026-12-23' }, '2026-12-20')).toBe('encerrada')
   })
 
   it('descreve a posição', () => {
