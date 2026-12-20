@@ -6,13 +6,12 @@ import { useCarregar } from './Carregavel'
 import ListaBusca from './ListaBusca'
 import * as cad from '../dados/cadastros'
 import {
-  criarContaFixa, criarFornecedor, editarContaFixa, editarFornecedor, importarFornecedores, listarContasFixas, listarFornecedores,
+  criarContaFixa, criarFornecedor, editarContaFixa, editarFornecedor, listarContasFixas, listarFornecedores,
   type ContaFixa, type ContaFixaForm, type DivisaoFixa, type Fornecedor,
 } from '../dados/contasPagar'
 import { useNomePeloCnpj } from '../lib/consultaCnpj'
-import { formatarDocumento, lerDocumento, lerFornecedores, opcoesComecaEm, rotuloMesAno, textoSemNf } from '../lib/contasPagar'
+import { formatarDocumento, lerDocumento, opcoesComecaEm, rotuloMesAno, textoSemNf } from '../lib/contasPagar'
 import { hojeSP } from '../lib/van'
-import { lerXlsx } from '../lib/faturaCartao'
 import { formatarReais } from '../lib/formatos'
 
 const caixa = 'bg-white rounded-2xl border border-borda p-4 flex flex-col gap-3'
@@ -48,7 +47,6 @@ export function SecaoFornecedores() {
   const { erro, setErro, rodar } = useAcao(recarregar)
   const [form, setForm] = useState<{ id: string | null; nome: string; cnpj: string; categoria: string | null; recibo: boolean; texto: string } | null>(null)
   const nomeCat = new Map((dados?.categorias ?? []).map((c) => [c.id, c.nome]))
-  const [msgPlanilha, setMsgPlanilha] = useState<string | null>(null)
   // U39: CNPJ digitado sugere o nome (só preenche Nome vazio ou ainda com a sugestão anterior; a pessoa pode trocar)
   const sugestao = useNomePeloCnpj(form?.cnpj ?? '')
   const ultimaSugestao = useRef<string | null>(null)
@@ -57,22 +55,6 @@ export function SecaoFornecedores() {
     setForm((f) => (f && (!f.nome.trim() || f.nome === ultimaSugestao.current) ? { ...f, nome: sugestao } : f))
     ultimaSugestao.current = sugestao
   }, [sugestao])
-
-  async function subirPlanilha(arquivo: File | undefined) {
-    setMsgPlanilha(null)
-    if (!arquivo) return
-    let linhas
-    try {
-      linhas = lerFornecedores(lerXlsx(new Uint8Array(await arquivo.arrayBuffer())))
-    } catch (e) {
-      setErro((e as Error).message)
-      return
-    }
-    await rodar(async () => {
-      const r = await importarFornecedores(linhas)
-      setMsgPlanilha(`${r.novos} novos, ${r.atualizados} completados, ${r.iguais} já estavam iguais.`)
-    })
-  }
 
   async function salvar(e: FormEvent) {
     e.preventDefault()
@@ -124,14 +106,7 @@ export function SecaoFornecedores() {
             <Botao variante="secundario" onClick={() => { setForm(null); setErro(null) }}>Voltar</Botao>
           </div>
         </form>
-      ) : (
-        <label className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl bg-fundo p-3">
-          <span className="font-semibold">Subir planilha (Nome, CNPJ, Categoria)</span>
-          <input type="file" accept=".xlsx" className="campo" onChange={(e) => { void subirPlanilha(e.target.files?.[0]); e.target.value = '' }} />
-        </label>
-      )}
-      {msgPlanilha && <p role="status" className="font-semibold">{msgPlanilha}</p>}
-      {!form && <p className="text-sm text-suave">Fornecedor que já existe só completa CNPJ e categoria vazios.</p>}
+      ) : null /* Tata 20/12: "Subir planilha" saiu (já usado na migração); novos entram por "+ Fornecedor" ou sozinhos */}
       {!form && erro && <p role="alert" className="text-red-700 font-semibold">{erro}</p>}
       {(dados?.fornecedores ?? []).length > 0 && (
         <div className={`${LINHA_FORN} hidden md:grid text-sm font-semibold text-suave border-b border-borda pb-1`} aria-hidden="true">
