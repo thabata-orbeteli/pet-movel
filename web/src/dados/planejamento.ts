@@ -90,6 +90,12 @@ export async function carregarDia(data: string): Promise<Dia> {
   }
 }
 
+type SemanaBanco = AtendimentoSemana & {
+  recorrencia: { frequencia: Frequencia } | null
+  pedidos?: { id: string }[] | null
+  mensal?: { cliente_mensal: { ativo: boolean }[] | { ativo: boolean } | null } | null
+}
+
 /** U58: visão da semana (segunda a sábado): vans ativas, atendimentos e feriados numa ida só ao banco. */
 export async function carregarSemana(segunda: string): Promise<Semana> {
   const b = banco()
@@ -98,7 +104,12 @@ export async function carregarSemana(segunda: string): Promise<Semana> {
     b.from('van').select('id, nome').eq('ativa', true).order('nome'),
     buscarTudo((de, ate) =>
       b.from('atendimento')
-        .select('id, data, van_id, situacao, cliente!atendimento_cliente_id_fkey(cidade, condominio!cliente_condominio_id_fkey(id, nome, bairro, cidade, tipo)), itens:atendimento_item!atendimento_item_atendimento_id_fkey(pet_id, feito)')
+        .select(`id, data, van_id, situacao, ordem, origem, data_projetada,
+          recorrencia!atendimento_recorrencia_id_fkey(frequencia),
+          pedidos:pedido_encaixe!pedido_encaixe_atendimento_id_fkey(id),
+          mensal:cliente!atendimento_cliente_id_fkey(cliente_mensal!cliente_mensal_cliente_id_fkey(ativo)),
+          cliente!atendimento_cliente_id_fkey(nome, cidade, condominio!cliente_condominio_id_fkey(id, nome, bairro, cidade, tipo)),
+          itens:atendimento_item!atendimento_item_atendimento_id_fkey(pet_id, feito)`)
         .gte('data', segunda).lte('data', sabado).order('id').range(de, ate),
     ),
     b.from('feriado').select('id, data, nome, abrangencia, cidade, meio_expediente').gte('data', segunda).lte('data', sabado),
@@ -106,7 +117,12 @@ export async function carregarSemana(segunda: string): Promise<Semana> {
   return montarSemana(
     segunda,
     ok<Van[]>(vans),
-    ok(atendimentos) as unknown as AtendimentoSemana[],
+    (ok(atendimentos) as unknown as SemanaBanco[]).map(({ recorrencia, pedidos, mensal, ...a }) => ({
+      ...a,
+      frequencia: recorrencia?.frequencia ?? null,
+      doPedido: (pedidos ?? []).length > 0,
+      mensalSemDia: [mensal?.cliente_mensal ?? []].flat().some((m) => m.ativo),
+    })),
     ok<FeriadoSemana[]>(feriados),
   )
 }

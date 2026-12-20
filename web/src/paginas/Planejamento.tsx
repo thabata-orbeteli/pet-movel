@@ -1,4 +1,5 @@
 import { dataCurta, diaDaSemana } from '../lib/lembretes'
+import { COR_TIPO } from '../lib/coresCard'
 import { dadosReaisDesde } from '../dados/agendaFixa'
 import {
   DndContext, DragOverlay, KeyboardSensor, PointerSensor, TouchSensor, closestCorners, pointerWithin, useDroppable, useSensor, useSensors,
@@ -31,7 +32,7 @@ import type { ValorItem } from '../lib/valores'
 import {
   ROTULO_ANDAMENTO, agruparPorVan, andamento, avisosDoDia, descreverCliente, diaSemTrabalho, formatarJanela, gruposItens, motivoAlerta,
   horaCurta, moverLocal, numerarParadas, papelDaFuncao, posicaoNoBanco, semanaCiclo, somarDias, tituloDia, totalPets,
-  ROTULO_TIPO_CARD, mudouDeDia, tipoDoCard, type AtendimentoDia, type TipoCard, type Papel, type Van,
+  ROTULO_TIPO_CARD, mudouDeDia, tipoDoCard, type AtendimentoDia, type Papel, type Van,
 } from '../lib/planejamento'
 import { hojeISO, rotuloFuncao } from '../lib/prestadores'
 import { assuntoAviso, rotuloVisto, textoSino } from '../lib/sino'
@@ -67,19 +68,6 @@ type Acoes = {
 }
 
 const ETIQUETA = 'text-xs font-semibold px-2 py-0.5 rounded-full'
-/**
- * Cor de cada tipo de card (Tata 20/12, visão do Carlos): o fundo inteiro do card tem a cor do tipo ("pinta todo o
- * fundo"), e o finalizado continua na cor dele, com a borda grossa da mesma cor (antes ficava verde). Alerta continua
- * vermelho e cancelado apagado. Avulso não tem cor.
- */
-const COR_TIPO: Record<TipoCard, { etiqueta: string; fundo: string; finalizado: string }> = {
-  semanal: { etiqueta: 'bg-white text-verde', fundo: 'bg-card-semanal border-verde/40', finalizado: 'bg-card-semanal border-verde border-2' },
-  quinzenal: { etiqueta: 'bg-white text-azul', fundo: 'bg-card-quinzenal border-azul/40', finalizado: 'bg-card-quinzenal border-azul border-2' },
-  mensal: { etiqueta: 'bg-white text-rosa', fundo: 'bg-card-mensal border-rosa/40', finalizado: 'bg-card-mensal border-rosa border-2' },
-  mensal_sem_dia: { etiqueta: 'bg-white text-roxo', fundo: 'bg-card-mensal-sem-dia border-roxo-claro', finalizado: 'bg-card-mensal-sem-dia border-roxo border-2' },
-  pendencia: { etiqueta: 'bg-white text-amarelo-escuro', fundo: 'bg-card-pendencia border-amarelo', finalizado: 'bg-card-pendencia border-amarelo-escuro border-2' },
-  avulso: { etiqueta: 'bg-neutro-fundo text-suave', fundo: 'bg-white border-borda', finalizado: 'bg-white border-escuro border-2' },
-}
 const COR_ANDAMENTO: Record<string, string> = {
   a_caminho: 'bg-azul-fundo text-azul',
   no_local: 'bg-laranja-fundo text-laranja',

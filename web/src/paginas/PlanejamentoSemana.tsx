@@ -5,6 +5,7 @@ import { useCarregar } from '../componentes/Carregavel'
 import { carregarSemana } from '../dados/planejamento'
 import { semanaCiclo, somarDias, tituloDia } from '../lib/planejamento'
 import { hojeISO } from '../lib/prestadores'
+import { COR_TIPO } from '../lib/coresCard'
 import { segundaDaSemana, textoContagem } from '../lib/visaoSemana'
 
 export default function PlanejamentoSemana() {
@@ -60,10 +61,20 @@ export default function PlanejamentoSemana() {
                 <tr key={l.van.id}>
                   <th scope="row" className="p-2 text-left whitespace-nowrap">{l.van.nome}</th>
                   {l.celulas.map((c, i) => (
-                    <td key={dados.dias[i].data} className="p-2 whitespace-nowrap">
-                      <Link to={linkDia(dados.dias[i].data)} className={`no-underline ${c.clientes === 0 ? 'text-suave' : ''}`}>
+                    <td key={dados.dias[i].data} className="p-2 align-top">
+                      <Link to={linkDia(dados.dias[i].data)} className={`no-underline whitespace-nowrap ${c.clientes === 0 ? 'text-suave' : 'font-semibold'}`}>
                         {textoContagem(c)}
                       </Link>
+                      {c.lista.length > 0 && (
+                        <ul className="mt-1 flex flex-col gap-1" aria-label={`Clientes da ${l.van.nome} em ${tituloDia(dados.dias[i].data)}`}>
+                          {c.lista.map((x) => (
+                            <li key={x.id} className={`rounded-md border px-1.5 py-0.5 text-xs leading-tight truncate max-w-[9rem] ${COR_TIPO[x.tipo].fundo}`}
+                              title={x.nome}>
+                              {x.nome}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
                     </td>
                   ))}
                 </tr>
