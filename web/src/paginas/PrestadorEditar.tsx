@@ -100,7 +100,7 @@ function SecaoValor({ prestadorId, forma }: { prestadorId: string; forma: FormaP
         </label>
         <CampoDinheiro key={campo} rotulo={`Valor da ${unidade}`} valor={valor} onChange={setValor} />
       </div>
-      <p className="text-sm text-suave">O valor novo vale a partir da data; semanas já pagas não mudam. O histórico fica guardado.</p>
+      <p className="text-sm text-suave">Vale a partir da data; semanas pagas não mudam.</p>
       <Erro erros={erros} />
       <Botao className="self-start" onClick={gravar} disabled={gravando}>{gravando ? 'Gravando…' : 'Gravar novo valor'}</Botao>
     </section>
@@ -254,8 +254,8 @@ function SecaoDisponibilidade({ prestadorId }: { prestadorId: string }) {
     <section className="bg-white rounded-2xl border border-borda p-4 mt-4 flex flex-col gap-3" aria-labelledby="sec-disp">
       <h2 id="sec-disp" className="text-xl font-bold">Disponibilidade</h2>
       <p className="text-sm text-suave">
-        Toque no dia para alternar: sem marcação, <strong>vem</strong>, <strong>não vem</strong>. A Agenda avisa
-        se alguém marcado “não vem” estiver na escala.
+        Toque no dia: <strong>vem</strong>, <strong>não vem</strong> ou sem marcação. A Agenda avisa se quem não vem
+        estiver na escala.
       </p>
       <div className="flex items-center justify-between gap-2">
         <Botao variante="secundario" aria-label="Mês anterior" onClick={() => irPara(-1)}>‹</Botao>
@@ -414,7 +414,7 @@ export default function PrestadorEditar() {
             CNPJ (MEI)
             <input className="campo" value={p.cnpj ?? ''} inputMode="numeric" placeholder="00.000.000/0000-00"
               onChange={(e) => muda('cnpj')(e.target.value || null)} />
-            <span className="text-sm font-normal text-suave">Opcional. O extrato do banco reconhece o Pix para esse CNPJ como pagamento do prestador.</span>
+            <span className="text-sm font-normal text-suave">Opcional. Pix para este CNPJ no extrato vira pagamento do prestador.</span>
           </label>
           <label className="flex flex-col gap-1 font-semibold">
             Observações

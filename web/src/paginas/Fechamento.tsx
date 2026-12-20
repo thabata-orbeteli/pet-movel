@@ -115,7 +115,6 @@ export default function Fechamento() {
     <main className="p-4 flex flex-col gap-4 max-w-5xl w-full mx-auto">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-sm text-suave">Mês do calendário · do dia 1 ao último dia</p>
           <h1 className="font-titulo font-bold text-3xl uppercase">Fechamento de {rotuloMes(mes)}</h1>
         </div>
         {/* Tata 20/12: "Enviar cobranças" junto do calendário do mês */}

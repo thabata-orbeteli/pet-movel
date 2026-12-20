@@ -66,8 +66,7 @@ export default function ContatosEmail({ contatos, inicial, aoMudar, aoFechar }: 
         </div>
       </div>
       <p className="text-sm text-suave">
-        Para quem não é cliente nem prestador. Contatos do mesmo grupo (ex.: Contabilidade) aparecem juntos no "Para":
-        escolher o grupo põe todos os e-mails dele.
+        Para quem não é cliente nem prestador. Escolher o grupo (ex.: Contabilidade) no "Para" põe todos.
       </p>
       {erro && <p role="alert" className="text-erro font-semibold">{erro}</p>}
       {form && (

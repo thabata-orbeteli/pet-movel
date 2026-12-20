@@ -418,7 +418,7 @@ function Card({ a, posicao, mesmaParada, alerta, vans, acoes, valores, achado = 
                     <Botao variante="secundario" className="self-start" onClick={() => void abrirAdicionar()}>+ Adicionar serviço</Botao>
                   )}
                   {erroAMais && <p role="alert" className="text-sm text-erro">{erroAMais}</p>}
-                  <p className="text-xs text-suave">O valor vem da tabela. Mudou? O valor novo fica para as próximas vezes deste pet.</p>
+                  <p className="text-xs text-suave">Valor da tabela. Se mudar, vale também para as próximas vezes deste pet.</p>
                   <div className="flex gap-1">
                     <Botao disabled={feitos.size === 0 && aMais.length === 0} onClick={() => {
                       const mudados = a.itens
@@ -921,7 +921,7 @@ export default function Planejamento() {
             <button type="button" className="ml-2 min-h-11 px-2 underline font-normal" onClick={() => setBusca('')}>Limpar busca</button>
           </p>
           {trecho.length < 3 ? (
-            <p className="text-suave">Digite ao menos 3 letras do nome do cliente para ver os próximos dias.</p>
+            <p className="text-suave">Digite 3 letras do nome do cliente.</p>
           ) : outrosDias?.trecho !== trecho ? (
             <p className="text-suave">Procurando nos próximos dias…</p>
           ) : outrosDias.lista.length === 0 ? (

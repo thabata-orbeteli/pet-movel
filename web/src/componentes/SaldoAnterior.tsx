@@ -59,8 +59,7 @@ export default function SaldoAnterior({ clienteId, hoje = hojeSP() }: { clienteI
     <section aria-label="Saldo de meses anteriores" className="bg-white rounded-2xl border border-borda p-4 flex flex-col gap-3 mt-4">
       <h2 className="text-xl font-bold">Saldo de meses anteriores</h2>
       <p className="text-sm text-suave">
-        O que ficou em aberto (ou de crédito) de antes, um por mês ou por ano. Entra na fatura de {rotuloMes(mes)} e
-        aparece para o cliente na cobrança, linha por linha.
+        Dívida ou crédito de antes. Entra na fatura de {rotuloMes(mes)}, linha por linha.
       </p>
       {ajustes.length > 0 && (
         <ul aria-label={`Ajustes na fatura de ${rotuloMes(mes)}`} className="flex flex-col divide-y divide-borda">

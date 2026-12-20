@@ -179,9 +179,8 @@ function EnviarContador() {
         )}
       </ul>
       <p className="text-sm text-suave">
-        Fatura do cartão = compras da fatura com fornecedor, CNPJ, NF e categoria. Extratos = o ano inteiro, uma aba por mês,
-        com a NF de cada linha. Pagamentos = tudo que foi pago no mês (despesas, cartão, caixa das vans, prestadores e vales).
-        Notas fiscais = o que precisa ser emitido para os clientes no mês.
+        Cartão: compras com NF e categoria. Extratos: o ano, uma aba por mês. Pagamentos: tudo pago no mês.
+        Notas fiscais: o que emitir aos clientes.
       </p>
     </main>
   )

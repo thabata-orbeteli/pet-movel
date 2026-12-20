@@ -221,8 +221,7 @@ export function ClientesDoParceiro({ mes }: { mes: string }) {
         </>
       )}
       <p className="text-sm text-suave">
-        Atendimentos finalizados do mês dos clientes marcados, com o valor de cada serviço e os ajustes da fatura.
-        Copie o texto ou baixe a planilha para mandar ao parceiro.
+        Atendimentos do mês dos clientes do parceiro. Copie ou baixe para mandar a ele.
       </p>
     </Secao>
   )

@@ -93,7 +93,7 @@ export default function EditarDia({ a, vans, onFeito, onFechar, desde }: {
   return (
     <form noValidate onSubmit={enviar} aria-label="Editar este dia" className="bg-white rounded-2xl border-2 border-amarelo p-4 flex flex-col gap-3">
       <h2 className="text-xl font-bold">Editar este dia · {nome}</h2>
-      <p className="text-sm text-suave">Muda só este atendimento. Para mudar de vez, use “Mudar” na Agenda fixa da ficha do cliente.</p>
+      <p className="text-sm text-suave">Muda só este dia. Para mudar sempre, use “Mudar” na Agenda fixa do cliente.</p>
       {(erro || pets.erro || servicos.erro) && <p role="alert" className="text-erro font-semibold">{erro ?? pets.erro ?? servicos.erro}</p>}
       <div className="grid sm:grid-cols-2 gap-3">
         <div className="flex flex-col gap-1">

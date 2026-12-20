@@ -168,7 +168,7 @@ export default function FaturaCliente() {
         </ul>
         {!dados.maisRecente ? (
           <p className="text-sm">
-            A baixa entra na fatura mais recente do cliente (ela já carrega o que falta desta).{' '}
+            Dê baixa na fatura mais recente: ela já inclui o que falta desta.{' '}
             {dados.seguinte && (
               <Link className="underline font-semibold" to={`/admin/faturas/${dados.seguinte.id}`}>
                 Dar baixa na fatura de {dados.seguinte.mes.slice(5, 7)}/{dados.seguinte.mes.slice(0, 4)}

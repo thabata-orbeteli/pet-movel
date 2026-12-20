@@ -39,10 +39,9 @@ export default function PrevisaoProximoMes({ mes }: { mes: string }) {
             Sobra prevista (faturamento − contas): <strong className={cor(p.saldo)}>{reais(p.saldo)}</strong>
           </p>
           <p className="text-sm text-suave">
-            Pela agenda: {f.atendimentos} atendimentos ({f.atendimentos_projetados} ainda pela agenda fixa), {f.itens} serviços
-            com o preço vigente em cada dia.
+            Pela agenda: {f.atendimentos} atendimentos ({f.atendimentos_projetados} da agenda fixa).
             {f.sem_preco > 0 && <strong className="text-erro"> {f.sem_preco} {f.sem_preco === 1 ? 'serviço sem preço cadastrado entrou' : 'serviços sem preço cadastrado entraram'} como R$ 0,00.</strong>}
-            {' '}Contas fixas que ainda não geraram a conta do mês entram pelo valor previsto.
+            {' '}Contas fixas entram pelo valor previsto.
           </p>
 
           <table className="w-full text-left">

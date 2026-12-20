@@ -8,6 +8,7 @@ import { inicioMes, rotuloMes } from '../lib/fechamento'
 import { formatarReais } from '../lib/formatos'
 import { abasIndicadores, encaixarHistorico, janelaHistorico, linhasHistorico, linhasIndicadores, mesCurto, type PrevisaoIndicadores } from '../lib/indicadores'
 import { hojeISO } from '../lib/prestadores'
+import ComoCalcula from './ComoCalcula'
 
 const reais = (v: number | null) => (v == null ? '—' : formatarReais(v))
 const numero = (v: number | null) => (v == null ? '—' : v.toLocaleString('pt-BR', { maximumFractionDigits: 1 }))
@@ -70,11 +71,12 @@ export default function IndicadoresPrevisao({ mes }: { mes: string }) {
           </tbody>
         </table>
       </div>
-      <p className="text-sm text-suave">
+      <p className="text-sm text-suave">Procedimento = pet atendido. Dia perdido = dia útil passado sem atendimento na van.</p>
+      <ComoCalcula>
         Dias trabalhados do total = dias com atendimento finalizado de todas as vans ÷ vans ativas ({p.indicadores.total.dias_van} ÷{' '}
         {p.indicadores.total.vans_ativas}). Procedimento = pet atendido. Custo = despesas, prestadores, rateio, DAS e reservas. Dia
         perdido = dia útil já passado sem atendimento finalizado da van.
-      </p>
+      </ComoCalcula>
 
       <div>
         <h3 className="font-titulo font-bold text-xl uppercase mb-2">Faturamento por dia da semana</h3>

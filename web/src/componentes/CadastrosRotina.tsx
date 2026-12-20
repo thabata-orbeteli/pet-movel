@@ -50,7 +50,7 @@ export function SecaoRotina() {
         <h2 id="sec-rotina" className="text-2xl font-bold">Rotina das vans</h2>
         <Botao variante="secundario" onClick={novo}>+ Tarefa</Botao>
       </div>
-      <p className="text-sm text-suave">Tarefas que se repetem (ex.: tirar o lixo seg/qua/sex, pretinho no pneu a cada 15 dias). A equipe responde "Fiz" ou "Não fiz" na aba Rotina; "Não fiz" e tarefa sem resposta no dia caem no sino.</p>
+      <p className="text-sm text-suave">Tarefas que se repetem (ex.: tirar o lixo seg/qua/sex, pretinho no pneu a cada 15 dias). "Não fiz" ou sem resposta vira aviso em Pedidos da equipe.</p>
       {editando && (
         <form onSubmit={salvar} aria-label="Tarefa da rotina" className="flex flex-col gap-3 bg-fundo rounded-xl p-3">
           <label className="flex flex-col gap-1 font-semibold">

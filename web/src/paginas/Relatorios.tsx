@@ -13,6 +13,7 @@ import PrevisaoProximoMes from '../componentes/PrevisaoProximoMes'
 import GiroEmpresa from '../componentes/GiroEmpresa'
 import FeitoPrestadores from '../componentes/FeitoPrestadores'
 import RelatorioCliente from '../componentes/RelatorioCliente'
+import ComoCalcula from '../componentes/ComoCalcula'
 import { useCarregar } from '../componentes/Carregavel'
 import { carregarNotasFiscais, carregarPagamentosContador, carregarRelatorios, type LinhaPagamento, type LinhaResultado, type NumerosMes, type Relatorios as Dados } from '../dados/relatorios'
 import { inicioMes, rotuloMes, somarMeses } from '../lib/fechamento'
@@ -60,9 +61,7 @@ function Numeros({ atual, anterior }: { atual: NumerosMes; anterior: NumerosMes 
         })}
       </ul>
       <p className="text-sm text-suave">
-        Visita = parada (clientes seguidos do mesmo condomínio contam uma); atendimento = cliente atendido; pets contados à
-        parte. Em aberto = o que falta receber das faturas do mês, somando meses anteriores ainda devidos, calculado hoje
-        (vazio enquanto as faturas do mês não foram geradas).
+        Visita = parada (mesmo condomínio em seguida conta uma). Em aberto = o que falta receber, com meses anteriores.
       </p>
     </>
   )
@@ -93,7 +92,7 @@ function Procedimentos({ lista }: { lista: Dados['procedimentos'] }) {
           </li>
         ))}
       </ul>
-      <p className="text-sm text-suave">Contagem por pet. O banho já inclui a tosa higiênica. Toque no serviço para ver por porte e por van.</p>
+      <p className="text-sm text-suave">Contagem por pet. Toque no serviço para ver por porte e por van.</p>
     </>
   )
 }
@@ -179,13 +178,14 @@ function Resultado({ r, ret }: { r: Dados['resultado']; ret?: Dados['retirada'] 
           </tbody>
         </table>
       </div>
-      <p className="text-sm text-suave">
+      <p className="text-sm text-suave">Resultado = o que sobra da van depois de despesas, prestadores, rateio, DAS e férias.</p>
+      <ComoCalcula>
         Resultado = o que sobra da van depois de todas as despesas (é o que fica para {oResponsavel()}). Margem da van = faturamento −
         despesas da van − prestadores. Resultado = margem + receitas − rateio das despesas divididas − DAS (pelo faturamento
         do mês anterior) − reserva de férias. Prestadores = valor total das semanas pagas com sábado no mês (diárias ou horas,
         comissões, G, extra e correções de ganho), na van onde o trabalho aconteceu; os vales não entram (são adiantamento).
         {c ? ' Com a retirada do mês confirmada (Previsão), ela aparece dividida pelas vans de acordo com o resultado de cada uma (van com resultado zero ou negativo não paga parte); "Fica na empresa" = resultado − retirada (Capital Pet).' : ' Quando a retirada do mês for confirmada (aba Previsão), aparecem a parte de cada van e o que fica na empresa.'}
-      </p>
+      </ComoCalcula>
     </>
   )
 }
@@ -293,9 +293,7 @@ function Pagamentos({ mes }: { mes: string }) {
       )}
       <RecibosDoMes mes={mes} />
       <p className="text-sm text-suave">
-        Tudo o que foi pago no mês, pela data do pagamento: despesas, compras da fatura do cartão (na data em que a fatura
-        foi paga), gastos do caixa das vans, semanas de prestadores pagas e vales. Prestador mostra o valor da NF do mês.
-        O extrato da conta com a NF de cada linha e a conferência com o banco ficam em{' '}
+        Tudo o que foi pago no mês, pela data do pagamento. O extrato com NF fica em{' '}
         <Link className="underline" to="/admin/contabilidade?aba=extrato">Contabilidade › Extrato bancário</Link>.
       </p>
     </Secao>
@@ -358,9 +356,8 @@ function NotasFiscais({ mes }: { mes: string }) {
         </>
       )}
       <p className="text-sm text-suave">
-        Pela competência: serviços feitos nos atendimentos finalizados do mês, pagos ou não (o mesmo faturamento dos
-        Números do mês). Descontos e acréscimos na fatura ficam fora. Uma nota por cliente marcado “Emitir NF” no cadastro
-        e a nota sem tomador com o restante. O sistema não emite as notas.
+        Serviços finalizados no mês: uma nota por cliente com “Emitir NF” e uma sem tomador com o resto. O app não
+        emite a nota.
       </p>
     </Secao>
   )
@@ -385,8 +382,7 @@ function Fluxo({ f }: { f: Dados['fluxo'] }) {
         </tbody>
       </table>
       <p className="text-sm text-suave">
-        Dinheiro que entrou e saiu no mês, pela data em que aconteceu. É diferente do resultado por van, que conta o que
-        foi faturado no mês (uma fatura de novembro paga em dezembro entra aqui em dezembro).
+        Dinheiro que entrou e saiu no mês, pela data do pagamento (fatura de novembro paga em dezembro entra em dezembro).
       </p>
     </>
   )
@@ -451,10 +447,13 @@ function Prestadores({ linhas }: { linhas: Dados['prestadores'] }) {
         </table>
       </div>
       <p className="text-sm text-suave">
-        Pela escala do dia. Começa classificado por pets por dia, que compara quem veio mais dias com quem veio menos;
-        quem veio menos de {MIN_DIAS_CLASSIFICAR} dias no mês fica no fim, marcado "poucos dias". Tempo de serviço do "Iniciado" ao "Finalizado", só nos atendimentos com os dois toques. Toque no
-        título de uma coluna para ordenar.
+        Ordenado por pets por dia; quem veio menos de {MIN_DIAS_CLASSIFICAR} dias fica no fim. Toque no título da coluna para ordenar.
       </p>
+      <ComoCalcula>
+        Pela escala do dia. Pets por dia compara quem veio mais dias com quem veio menos; quem veio menos de{' '}
+        {MIN_DIAS_CLASSIFICAR} dias no mês fica no fim, marcado "poucos dias". Tempo de serviço do "Iniciado" ao
+        "Finalizado", só nos atendimentos com os dois toques.
+      </ComoCalcula>
     </>
   )
 }
@@ -493,8 +492,7 @@ function Duplas({ linhas }: { linhas: Dados['duplas'] }) {
         </table>
       </div>
       <p className="text-sm text-suave">
-        Dupla = profissional + motorista na escala da mesma van e dia, da maior para a menor quantidade de pets por dia.
-        Faturamento dos serviços feitos nos atendimentos finalizados da dupla.
+        Profissional + motorista na mesma van e dia, de quem fez mais pets por dia para menos.
       </p>
     </>
   )
@@ -563,10 +561,13 @@ function NfDoMes({ n, mes }: { n: Dados['nf']; mes: string }) {
         </p>
       )}
       <p className="text-sm text-suave">
-        Valor da nota fiscal de cada prestador: semanas pagas com sábado no mês (a semana de 30/11 a 05/12 entra em
-        dezembro), diárias ou horas + todas as comissões (com o G) + extra + correções de ganho de semanas já pagas (no mês
-        em que a semana que as recebeu foi paga) + ajuste à mão. Vales não descontam.
+        Valor da NF de cada prestador: semanas pagas com sábado no mês, com comissões, G e extra. Vales não descontam.
       </p>
+      <ComoCalcula>
+        Semanas pagas com sábado no mês (a semana de 30/11 a 05/12 entra em dezembro): diárias ou horas + todas as
+        comissões (com o G) + extra + correções de ganho de semanas já pagas (no mês em que a semana que as recebeu foi
+        paga) + ajuste à mão. Vales não descontam.
+      </ComoCalcula>
     </>
   )
 }
@@ -603,7 +604,7 @@ function Multas({ linhas }: { linhas: Dados['multas'] }) {
         </table>
       </div>
       <p className="text-sm text-suave">
-        Pela data da infração. Motorista e profissional = quem estava na escala daquela van naquele dia.
+        Pela data da infração, com quem estava na van naquele dia.
       </p>
     </>
   )

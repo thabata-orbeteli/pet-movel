@@ -68,7 +68,7 @@ export default function ReajustePrecosProprios({ proprios, onFeito }: Props) {
     <div className="flex flex-col gap-3 border-t border-borda pt-3">
       <h3 className="font-semibold text-lg">Reajustar preços dos pets</h3>
       <p className="text-sm text-suave">
-        Atendimentos a partir da data usam o valor novo; os de antes continuam com o atual (finalizados nunca mudam).
+        Vale a partir da data; finalizados não mudam.
       </p>
       <form onSubmit={enviar} className="grid sm:grid-cols-3 gap-3 items-end" aria-label="Reajustar preços dos pets">
         <label className="flex flex-col gap-1 font-semibold">

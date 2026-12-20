@@ -8,7 +8,7 @@ import {
 } from '../lib/ponto'
 import { horaCurta } from '../lib/van'
 import { useHoje } from '../lib/useHoje'
-import { oResponsavel } from '../lib/empresa'
+import { OResponsavel, oResponsavel } from '../lib/empresa'
 
 const BOTAO = 'min-h-14 px-4 inline-flex items-center justify-between rounded-xl font-bold text-lg'
 
@@ -94,7 +94,7 @@ export default function VanPonto() {
             ))}
           </div>
           <p className="text-sm text-suave">
-            Da entrada à saída, menos o almoço marcado. Se esquecer de marcar o almoço, desconta 1 hora. A hora é a do toque; {oResponsavel()} pode corrigir depois.
+            Esqueceu de marcar o almoço? Desconta 1 hora. {OResponsavel()} pode corrigir depois.
           </p>
         </>
       )}

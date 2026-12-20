@@ -273,7 +273,7 @@ describe('Planejamento', () => {
     await u.click(await within(form).findByRole('option', { name: /Renata/ }))
     await waitFor(() => expect(within(form).getByRole('combobox', { name: 'Pet 1' })).toHaveValue('Thor (P)'))
     await u.click(within(form).getByRole('button', { name: 'Incluir no dia' }))
-    expect(within(form).getByRole('status')).toHaveTextContent('Este cliente já está neste dia: Thor: Banho')
+    expect(within(form).getByRole('status')).toHaveTextContent('Este cliente já está neste dia (Thor: Banho)')
     expect(confirmar).toHaveBeenCalledWith('Thor: Banho já está agendado neste dia. Tem certeza que quer agendar de novo?')
     expect(m.criarAvulso).not.toHaveBeenCalled()
     await u.click(within(form).getByRole('button', { name: 'Incluir no dia' }))

@@ -330,8 +330,8 @@ export default function FaturaCartao() {
   return (
     <main className="p-4 flex flex-col gap-4">
       <h1 className="font-titulo font-bold text-3xl uppercase">Fatura do cartão</h1>
-      <p className="text-sm text-suave">Suba a planilha da fatura (Data, Descrição, Valor, C/D). Cada compra vira despesa do mês da
-        fatura; o total vira a conta a pagar em <Link className="underline" to="/admin/despesas?aba=a-pagar">Despesas › A pagar</Link>.</p>
+      <p className="text-sm text-suave">Suba a planilha da fatura. Cada compra vira despesa e o total vira conta a pagar em{' '}
+        <Link className="underline" to="/admin/despesas?aba=a-pagar">Despesas › A pagar</Link>.</p>
       {aviso && <p role="alert" className="text-red-700 font-semibold">{aviso}</p>}
 
       {d.rascunhos.length > 0 && (

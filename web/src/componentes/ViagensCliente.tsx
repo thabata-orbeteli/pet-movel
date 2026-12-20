@@ -72,7 +72,7 @@ export default function ViagensCliente({ clienteId }: { clienteId: string }) {
     <section className="bg-white rounded-2xl border border-borda p-4 flex flex-col gap-3 mt-4" aria-labelledby="titulo-viagens">
       <h2 id="titulo-viagens" className="text-xl font-bold">Viagens</h2>
       <p className="text-sm text-suave">
-        Sem atendimento da ida até a véspera da volta; no dia da volta já tem banho. Os agendados do período são cancelados e a vaga fica livre.
+        Da ida até a véspera da volta, os atendimentos são cancelados. No dia da volta já tem banho.
       </p>
       {viagens.erro && <p role="alert" className="rounded-xl bg-aviso p-3 text-erro">{viagens.erro}</p>}
       {aviso && <p role="status" className="rounded-xl bg-aviso border border-amarelo p-3 font-semibold">{aviso}</p>}

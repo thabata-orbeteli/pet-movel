@@ -78,7 +78,7 @@ function SecaoBairros() {
         <h2 id="sec-bairros" className="text-xl font-bold">Bairros atendidos ({areas.length})</h2>
         {!novo && <Botao variante="secundario" onClick={() => { setErro(null); setNovo({ cep: '', bairro: '', cidade: '' }) }}>Cadastrar bairro</Botao>}
       </div>
-      <p className="text-sm text-suave">Junta o endereço dos clientes ativos, os condomínios cadastrados (mesmo sem cliente) e os bairros cadastrados à mão. Cliente em bairro que ainda não está aqui gera um aviso no cadastro (sem trava).</p>
+      <p className="text-sm text-suave">Bairros dos clientes e condomínios. Bairro novo no cadastro do cliente só gera aviso.</p>
       {novo && (
         <form onSubmit={salvar} className="flex flex-col gap-3 rounded-2xl border-2 border-amarelo p-3" aria-label="Cadastrar bairro">
           <CampoCep rotulo="CEP (opcional)" valor={novo.cep} onChange={(cep) => setNovo((a) => a && { ...a, cep })}
@@ -380,8 +380,8 @@ function SecaoCategorias() {
   return (
     <section className={caixa} aria-labelledby="sec-categorias">
       <h2 id="sec-categorias" className="text-2xl font-bold">Categorias de gasto</h2>
-      <p className="text-suave">Cada categoria fica num grupo (ex.: Vans › Manutenção); os relatórios somam por grupo e abrem por
-        categoria. Onde cada uma aparece: no "Gastei" do caixa da van, em "Despesas do mês" ou nas duas.</p>
+      <p className="text-suave">Cada categoria fica num grupo (ex.: Vans › Manutenção). Escolha se aparece no caixa da van, em
+        Despesas ou nos dois.</p>
       <form onSubmit={criar} aria-label="Nova categoria" className="flex flex-wrap items-end gap-2">
         {escolherGrupo('Grupo da nova categoria', grupoNovo, setGrupoNovo)}
         <input className="campo flex-1" value={novo} onChange={(e) => setNovo(e.target.value)}
@@ -480,8 +480,7 @@ function SecaoAlerta() {
     <section className={caixa} aria-labelledby="sec-alerta">
       <h2 id="sec-alerta" className="text-2xl font-bold">Alerta de espera</h2>
       <p className="text-sm text-suave">
-        Quando a equipe toca "Cliente demorando" no Suporte da van, você é avisado na hora. Se ela continuar
-        esperando mais que isso, o aviso toca de novo e o card da Agenda mostra há quanto tempo.
+        A van tocou "Cliente demorando"? Você é avisado na hora. Passado este tempo, toca de novo.
       </p>
       <form onSubmit={salvar} className="flex flex-wrap items-end gap-2">
         <label className="flex flex-col gap-1">
@@ -558,7 +557,7 @@ function SecaoEmpresa() {
         </fieldset>
         <fieldset className="flex flex-col gap-1">
           <legend className="font-semibold">Módulos</legend>
-          <span className="text-sm text-suave">Agenda, clientes, app da van, caixa, cobrança e pagamento da equipe estão sempre ligados. Desligar só tira do menu: nada é apagado.</span>
+          <span className="text-sm text-suave">Desligar só tira do menu; nada é apagado.</span>
           {MODULOS.map(([m, rotulo, detalhe]) => {
             const lig = v.modulos ?? MODULOS.map(([x]) => x)
             return (
@@ -685,9 +684,8 @@ function SecaoSocios() {
             <span>Ativo</span>
           </label>
           <p className="text-sm text-suave">
-            No fim do mês, Relatórios › Previsão sugere a retirada de cada sócio: a retirada padrão, ou a parte dele no
-            resultado do mês se o resultado for menor que a soma dos sócios. Até o pró-labore é pró-labore; o resto é
-            distribuição de lucros. O CPF serve para reconhecer o sócio no extrato do banco. Só o administrador vê.
+            A Previsão sugere a retirada de cada sócio no fim do mês. Até o pró-labore é pró-labore; o resto é lucro.
+            O CPF reconhece o sócio no extrato.
           </p>
           <div className="flex gap-2">
             <Botao type="submit">Salvar sócio</Botao>

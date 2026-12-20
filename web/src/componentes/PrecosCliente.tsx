@@ -46,9 +46,7 @@ export default function PrecosCliente({ clienteId }: { clienteId: string }) {
     <section aria-labelledby="titulo-precos" className="bg-white rounded-2xl border border-borda p-4 flex flex-col gap-3">
       <h2 id="titulo-precos" className="sr-only">Preços</h2>
       <p className="text-sm text-suave">
-        Só o que é diferente da tabela, sempre por pet. O valor novo vale a partir do dia escolhido; o que já foi
-        finalizado não muda. No reajuste do ano, use Preços › Reajuste › Reajustar preços dos pets. A equipe não vê
-        esta seção.
+        Só preços diferentes da tabela, por pet. Vale a partir do dia escolhido; finalizados não mudam.
       </p>
       <ul className="divide-y divide-borda">
         {(precos.dados ?? []).map((p) => (

@@ -5,6 +5,7 @@ import { carregarFeitoNoMes } from '../dados/relatorios'
 import { abasFeito, horasMin, rotuloSemana, totalFeito, type PartesFeito } from '../lib/feitoNoMes'
 import { rotuloMes } from '../lib/fechamento'
 import { formatarReais } from '../lib/formatos'
+import ComoCalcula from './ComoCalcula'
 
 const reais = (v: number) => (v ? formatarReais(v) : '—')
 
@@ -78,13 +79,14 @@ export default function FeitoPrestadores({ mes }: { mes: string }) {
           </table>
         </div>
       )}
-      <p className="text-sm text-suave">
+      <p className="text-sm text-suave">Tudo o que cada um fez no mês, pago ou não. Toque no nome para ver por semana. Para a NF, veja NF do mês.</p>
+      <ComoCalcula>
         O que cada um fez dentro do mês, pago ou não: diárias dos dias na escala (inclusive os que ainda vão chegar,
         marcados como previstas), horas pelo ponto, comissões e G dos atendimentos finalizados. A semana que atravessa a
         virada do mês entra só com os dias do mês; o extra, que é da semana, entra no mês do sábado. Toque no nome para
         ver semana a semana. Vales são adiantamento e não diminuem o total. Para o valor da nota fiscal (semanas pagas),
         veja NF do mês.
-      </p>
+      </ComoCalcula>
     </Secao>
   )
 }

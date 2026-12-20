@@ -138,7 +138,7 @@ export default function PetForm({ clienteId, pet, especies, racas, onSalvo, onCa
         <p className="text-sm text-suave">
           {idadeNasc >= IDADE_IDOSO
             ? `Idoso pela data de nascimento (${idadeNasc} anos).`
-            : `A equipe vê o aviso "Idoso". Com a data de nascimento, o app marca sozinho a partir de ${IDADE_IDOSO} anos. Se só souber o ano, use 1º de janeiro.`}
+            : `Com a data de nascimento, vira Idoso sozinho aos ${IDADE_IDOSO} anos. Só sabe o ano? Use 1º de janeiro.`}
         </p>
       </div>
       <label className="flex flex-col gap-1 font-semibold">

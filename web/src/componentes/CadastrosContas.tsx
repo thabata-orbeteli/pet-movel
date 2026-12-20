@@ -131,8 +131,7 @@ export function SecaoFornecedores() {
         </label>
       )}
       {msgPlanilha && <p role="status" className="font-semibold">{msgPlanilha}</p>}
-      {!form && <p className="text-sm text-suave">Na planilha, fornecedor com o mesmo nome ou CNPJ de um cadastrado só completa CNPJ e
-        categoria que estejam vazios; o que já está preenchido não muda.</p>}
+      {!form && <p className="text-sm text-suave">Fornecedor que já existe só completa CNPJ e categoria vazios.</p>}
       {!form && erro && <p role="alert" className="text-red-700 font-semibold">{erro}</p>}
       {(dados?.fornecedores ?? []).length > 0 && (
         <div className={`${LINHA_FORN} hidden md:grid text-sm font-semibold text-suave border-b border-borda pb-1`} aria-hidden="true">
@@ -204,9 +203,8 @@ export function SecaoContasFixas() {
     <section className={caixa} aria-labelledby="sec-contas-fixas">
       <h2 id="sec-contas-fixas" className="text-2xl font-bold">Contas fixas</h2>
       <p className="text-sm text-suave">
-        A conta de cada mês aparece em "Contas a pagar" um mês antes (a de janeiro já aparece em dezembro), a partir do mês
-        do cadastro (se o vencimento ainda não passou) ou do "Começa em". Se a conta do mês já foi lançada à mão, não
-        duplica. Mudar ou desativar a conta fixa ajusta a do mês seguinte que ainda não foi paga; as do mês atual ficam.
+        A conta de cada mês aparece em Despesas › A pagar um mês antes. Mudar ou desativar ajusta só a do mês seguinte
+        ainda não paga.
       </p>
       {erroCarga && <p role="alert" className="text-red-700">{erroCarga}</p>}
       {form ? (

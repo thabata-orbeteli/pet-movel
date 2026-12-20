@@ -7,6 +7,7 @@ import { carregarMeta, salvarMeta } from '../dados/meta'
 import { rotuloMes } from '../lib/fechamento'
 import { formatarReais } from '../lib/formatos'
 import { abasMeta, contaMeta, rotuloDia, textoCusto, textoRetirada, type MetaMes } from '../lib/meta'
+import ComoCalcula from './ComoCalcula'
 
 const reais = (v: number | null) => (v == null ? '—' : formatarReais(v))
 const cor = (v: number | null) => (v == null || v === 0 ? '' : v > 0 ? 'text-verde' : 'text-erro')
@@ -117,11 +118,12 @@ export default function MetaDoMes({ mes }: { mes: string }) {
           </tbody>
         </table>
       </div>
-      <p className="text-sm text-suave">
+      <p className="text-sm text-suave">Meta por dia útil (sem feriados e folgas). Projeção = média dos dias já passados × dias úteis do mês.</p>
+      <ComoCalcula>
         Dias úteis: os dias de trabalho da empresa (Cadastros › Empresa), menos feriados nacionais e estaduais e folgas da empresa; meio expediente conta meio dia, com metade da meta. Faturado = atendimentos finalizados. Dia
         sem trabalho e feriado não têm meta: o que entrar é a mais. Projeção = faturado dos dias úteis já passados ÷ esses dias × dias úteis do
         mês. Meta por van = meta do dia ÷ vans ativas.
-      </p>
+      </ComoCalcula>
     </section>
   )
 }

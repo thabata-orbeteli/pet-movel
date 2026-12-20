@@ -199,7 +199,7 @@ function ComissoesPendentes({ lista, banhoTosa, recarregar }: {
   return (
     <section aria-label="Comissões pendentes" className="rounded-2xl border-2 border-amarelo bg-white p-4 flex flex-col gap-3">
       <h2 className="text-xl font-bold">Comissões pendentes</h2>
-      <p className="text-sm text-suave">Duas pessoas tinham a mesma comissão liberada, ou faltou a escala. Escolha quem recebe; só depois entra no total.</p>
+      <p className="text-sm text-suave">Comissão sem dono certo. Escolha quem recebe.</p>
       <ul className="flex flex-col gap-3">
         {lista.map((c) => (
           <li key={c.id} className="flex flex-col gap-2">
@@ -594,7 +594,7 @@ export default function PagamentoSemanal() {
         <Botao variante="secundario" aria-label="Semana seguinte" disabled={semana >= atual}
           onClick={() => setSemana(somarDiasData(semana, 7))}>→</Botao>
       </div>
-      <p className="text-sm text-suave">Diárias + horas + comissões + extra − vales. Domingo conta na semana seguinte. Dia escalado que ainda não chegou já entra como diária prevista. Semana paga fica congelada; correção depois entra como ajuste na semana em aberto.</p>
+      <p className="text-sm text-suave">Diárias + horas + comissões + extra − vales. Domingo entra na semana seguinte. Semana paga não muda; correção entra na semana aberta.</p>
 
       {erro && <p role="alert" className="text-erro font-semibold">{erro}</p>}
       {!dados && !erro && <p className="text-suave">Carregando…</p>}

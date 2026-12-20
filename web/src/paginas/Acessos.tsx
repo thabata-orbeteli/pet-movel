@@ -240,8 +240,7 @@ export default function Acessos() {
           </div>
         ))}
         <p className="text-sm text-suave">
-          Outros perfis (por exemplo, só financeiro) podem entrar depois. O cliente final não tem login: acessa só a página da fatura pelo link.
-          Toda alteração fica registrada com quem fez e quando.
+          O cliente não tem login: vê só a fatura pelo link. Toda alteração fica registrada com quem fez.
         </p>
       </section>
     </main>

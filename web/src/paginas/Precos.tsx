@@ -162,7 +162,6 @@ export default function Precos() {
   return (
     <main className="p-4 sm:p-6 flex flex-col gap-4 max-w-5xl w-full mx-auto">
       <div>
-        <p className="text-sm text-suave">Só o administrador vê esta tela.</p>
         <h1 className="text-3xl font-bold">Tabela de preços</h1>
       </div>
       {(erro || erroCarga) && <p role="alert" className="text-erro font-semibold">{erro ?? erroCarga}</p>}
@@ -213,9 +212,8 @@ export default function Precos() {
           <p className="text-suave">Nenhuma tabela ainda. Crie a primeira pelo reajuste abaixo (0%), com a data de início.</p>
         )}
         <p className="text-sm text-suave">
-          Uma tabela para cão e outra para gato, logo abaixo. O valor grava ao sair do campo; campo vazio = sem preço nesta
-          tabela. Desativar um serviço tira ele das listas para cão e gato. O porte G da tabela não tem relação com a
-          comissão G (cão muito grande, marcada pela equipe); os valores de comissão ficam na seção Comissões.
+          Uma tabela para cão e outra para gato. O valor grava ao sair do campo; campo vazio = sem preço. O porte G não tem
+          relação com a comissão G.
         </p>
         {novoServico ? (
           <form onSubmit={enviarServico} className="rounded-xl border-2 border-amarelo p-3 grid sm:grid-cols-3 gap-3 items-end" aria-label="Novo serviço">
@@ -353,8 +351,8 @@ export default function Precos() {
       <section className="bg-white rounded-2xl border border-borda p-4 flex flex-col gap-3">
         <h2 className="text-xl font-bold">Reajuste</h2>
         <p className="text-sm text-suave">
-          Cria uma tabela nova com data de início, copiando a tabela em vigor com o percentual (use 0% para mudar valor por
-          serviço depois). Até a data, vale a tabela atual. Os preços dos pets sobem o mesmo percentual na mesma data; um valor já anotado para essa data, ou mudado depois no atendimento, prevalece.
+          Cria a tabela nova a partir da data, com o percentual (0% só copia). Os preços dos pets sobem junto; valor já
+          anotado prevalece.
         </p>
         <form onSubmit={enviarReajuste} className="grid sm:grid-cols-4 gap-3 items-end" aria-label="Criar reajuste">
           <label className="flex flex-col gap-1 font-semibold">

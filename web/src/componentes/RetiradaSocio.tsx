@@ -6,6 +6,7 @@ import { useCarregar } from './Carregavel'
 import { carregarRetirada, confirmarRetirada } from '../dados/retirada'
 import { formatarReais } from '../lib/formatos'
 import { motivoSugestao } from '../lib/retirada'
+import ComoCalcula from './ComoCalcula'
 
 const reais = (v: number | null) => (v == null ? '—' : formatarReais(v))
 const cor = (v: number | null) => (v == null || v === 0 ? '' : v > 0 ? 'text-verde' : 'text-erro')
@@ -139,12 +140,13 @@ export default function RetiradaSocio({ mes }: { mes: string }) {
           </div>
         </>
       )}
-      <p className="text-sm text-suave">
+      <p className="text-sm text-suave">Sugestão = a retirada padrão dos sócios, ou o resultado se for menor. Capital Pet = resultado − retirada.</p>
+      <ComoCalcula>
         A retirada não é despesa da van: vem depois do resultado. Sugestão = a soma das retiradas padrão dos sócios, ou o
         resultado se for menor (zero se negativo), dividida pela retirada padrão de cada um. Pró-labore = o de cada sócio
         (ou o valor retirado, se menor); distribuição = o resto. Capital Pet = resultado − retirada; o
         acumulado soma os meses com retirada confirmada. Cada van paga uma parte da retirada proporcional ao resultado dela; van com resultado zero ou negativo não paga. Confirmar de novo corrige o valor.
-      </p>
+      </ComoCalcula>
     </section>
   )
 }

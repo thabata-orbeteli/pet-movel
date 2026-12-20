@@ -47,7 +47,7 @@ export default function CartoesEmpresa({ cartoes, aoSalvar }: { cartoes: Cartao[
     <section aria-labelledby="sec-cartoes" className="rounded-xl border border-borda bg-white p-3 flex flex-col gap-2">
       <h2 id="sec-cartoes" className="font-titulo font-bold text-xl uppercase">Cartões</h2>
       <p className="text-sm text-suave">
-        O sino lembra de importar a fatura 7 dias antes do vencimento (e de novo se vencer sem importar) e de pagar 3 dias antes e no dia.
+        Avisa para importar a fatura 7 dias antes do vencimento e para pagar 3 dias antes.
       </p>
       <ul className="flex flex-col divide-y">
         {cartoes.map((c) => (

@@ -111,10 +111,7 @@ export default function ExtratoBanco() {
   return (
     <main className="p-4 flex flex-col gap-4">
       <h1 className="font-titulo font-bold text-3xl uppercase">Extrato bancário</h1>
-      <p className="text-sm text-suave">Envie o extrato da Caixa (.xlsx). Cada linha fica no mês da Data Movimento (o Pix do dia
-        31 que a Caixa lança no mês seguinte volta para o mês certo quando você envia o próximo extrato) e a mesma linha não entra
-        duas vezes. O que já foi lançado em <Link className="underline" to="/admin/despesas?aba=a-pagar">Despesas › A pagar</Link>,
-        no pagamento dos prestadores e na fatura do cartão é ligado sozinho e traz a NF.</p>
+      <p className="text-sm text-suave">Suba o extrato da Caixa (.xlsx). Linha repetida não entra de novo, e o que já foi lançado se liga sozinho, com a NF.</p>
       {aviso && <p role="alert" className="text-red-700 font-semibold">{aviso}</p>}
 
       {contasC.erro && <p role="alert" className="text-red-700 font-semibold">{contasC.erro}</p>}
@@ -183,9 +180,8 @@ export default function ExtratoBanco() {
           </div>
 
           {filtro === 'sem_cliente' && (
-            <p className="text-sm text-suave">Pix e depósitos de clientes que ainda não foram atribuídos a ninguém. As sugestões
-              são só de clientes que ainda têm valor em aberto; quem já pagou não aparece. Nada recebe baixa sem você confirmar.
-              Valor menor que o em aberto vira pagamento parcial; maior vira crédito do cliente.</p>
+            <p className="text-sm text-suave">Pix de clientes ainda sem dono. Nada recebe baixa sem você confirmar; valor menor fica
+              parcial, maior vira crédito.</p>
           )}
           {filtro === 'sem_cliente' && !semCliente.length && <p>Todas as entradas de clientes do mês já têm dono.</p>}
           <ul className="flex flex-col divide-y">
@@ -533,8 +529,7 @@ function EmAbertoComPix({ a, aoMudar, aoErro }: { a: { clientes: AbertoComPix[];
   return (
     <section aria-label="Clientes em aberto que podem ter pago" className="flex flex-col gap-2 p-3 rounded border-2 border-amarelo">
       <h2 className="font-titulo font-bold text-xl uppercase">Clientes em aberto que podem ter pago ({lista.length})</h2>
-      <p className="text-sm text-suave">Só clientes sem baixa (com valor em aberto), olhando todos os extratos já subidos. Para cada
-        um, os Pix sem dono que podem ser dele. Confira antes de recobrar: dê baixa com o Pix ou, se não for, “Não é”.
+      <p className="text-sm text-suave">Clientes em aberto e os Pix que podem ser deles. Confira antes de cobrar de novo.
         {a.sem_pix > 0 && ` Outros ${a.sem_pix} clientes em aberto não têm nenhum Pix parecido no extrato.`}</p>
       {!lista.length && <p>Nenhum Pix no extrato parece ser de cliente em aberto.</p>}
       <ul className="flex flex-col divide-y">

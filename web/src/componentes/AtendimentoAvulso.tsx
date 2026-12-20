@@ -124,7 +124,7 @@ export default function AtendimentoAvulso({ data, vans, jaNoDia, onCriado, onFec
       )}
       {cliente && jaNoDia?.get(cliente) && (
         <p role="status" className="text-sm rounded-xl bg-aviso p-2">
-          Este cliente já está neste dia: {[...jaNoDia.get(cliente)!.values()].join(', ')}. Tudo bem se for outro pet, outro serviço ou outra visita.
+          Este cliente já está neste dia ({[...jaNoDia.get(cliente)!.values()].join(', ')}). Pode seguir se for outro pet ou outra visita.
         </p>
       )}
       {cliente && (
@@ -168,7 +168,7 @@ export default function AtendimentoAvulso({ data, vans, jaNoDia, onCriado, onFec
               + Outro pet
             </Botao>
           </div>
-          <p className="text-xs text-suave">O valor vem da tabela. Mudou? O valor novo fica para as próximas vezes deste pet.</p>
+          <p className="text-xs text-suave">Valor da tabela. Se mudar, vale também para as próximas vezes deste pet.</p>
         </fieldset>
       )}
       <div className="grid grid-cols-2 gap-3 sm:max-w-md">

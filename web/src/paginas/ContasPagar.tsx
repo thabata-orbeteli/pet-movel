@@ -336,8 +336,7 @@ export default function ContasPagar({ embutida = false }: { embutida?: boolean }
           </>
         )}
       </div>
-      <p className="text-sm text-suave">Para lançar uma conta, use a aba <Link className="underline" to="/admin/despesas">Do mês</Link> (+ Despesa) com
-        vencimento. Fornecedores e contas fixas ficam em <Link className="underline" to="/admin/cadastros">Cadastros</Link>.</p>
+      <p className="text-sm text-suave">Conta nova: aba <Link className="underline" to="/admin/despesas">Do mês</Link> › + Despesa, com vencimento.</p>
       <Link className="botao-secundario self-start no-underline" to="/admin/contabilidade?aba=cartao">Fatura do cartão</Link>
       <Link className="botao-secundario self-start no-underline" to="/admin/contabilidade?aba=extrato">Extrato bancário</Link>
       {erro && <p role="alert" className="text-red-700 font-semibold">{erro}</p>}

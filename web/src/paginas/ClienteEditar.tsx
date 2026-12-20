@@ -241,8 +241,7 @@ function JuntarRepetido({ clienteId, nome }: { clienteId: string; nome: string }
             opcoes={(clientes.dados ?? []).filter((c) => c.id !== clienteId).map((c) => ({ valor: c.id, rotulo: c.nome, detalhe: detalheCliente(c) }))}
             valor={outro} onChange={setOutro} />
           <p className="text-sm text-suave">
-            Tudo do cadastro escolhido vem para este: pets (de mesmo nome viram um só), contatos, agenda fixa, agendamentos,
-            atendimentos, preços e faturas. Depois o repetido é apagado.
+            Tudo do cadastro escolhido vem para este (pets de mesmo nome viram um só). Depois o repetido é apagado.
           </p>
           {erro && <p role="alert" className="text-erro font-semibold">{erro}</p>}
           <div className="flex gap-2">
@@ -548,9 +547,9 @@ export default function ClienteEditar() {
                   placeholder={tipoDocumento(nf.nf_documento) === 'PJ' ? 'Razão social' : 'Nome do cliente'} />
               </div>
               {!nf.nf_documento && (
-                <p className="text-sm text-suave">Sem CPF/CNPJ, o cliente aparece com o aviso “sem CPF” nas notas do mês.</p>
+                <p className="text-sm text-suave">Sem CPF/CNPJ, a nota sai com o aviso “sem CPF”.</p>
               )}
-              <p className="text-sm text-suave">O endereço da nota é o do cadastro. A equipe da van não vê estes dados.</p>
+              <p className="text-sm text-suave">A van não vê estes dados.</p>
             </>
           )}
         </section>
@@ -558,9 +557,8 @@ export default function ClienteEditar() {
         <section className="bg-white rounded-2xl border border-borda p-4 flex flex-col gap-3">
           <h2 className="text-xl font-bold">Contatos</h2>
           <p className="text-sm text-suave">
-            Papéis: <strong>paga</strong> (recebe a cobrança), <strong>agenda</strong> (marca e remarca) e{' '}
-            <strong>leva e busca</strong> (entrega e recebe o pet). Em cada papel, um contato é o principal. A equipe da
-            van vê só o nome e o “quem é” de leva e busca, sem telefone.
+            <strong>Paga:</strong> recebe a cobrança. <strong>Agenda:</strong> marca e remarca.{' '}
+            <strong>Leva e busca:</strong> entrega o pet (a van vê só o nome).
           </p>
           {contatos.map((c, i) => (
             <fieldset key={c.chave} className="rounded-xl border border-borda p-3 flex flex-col gap-3">

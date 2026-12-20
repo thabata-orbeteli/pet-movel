@@ -6,6 +6,7 @@ import SaldoConta from './SaldoConta'
 import { carregarGiro, type GiroEmpresa as Giro } from '../dados/giro'
 import { rotuloMes } from '../lib/fechamento'
 import { formatarReais } from '../lib/formatos'
+import ComoCalcula from './ComoCalcula'
 
 const reais = (v: number | null) => (v == null ? '—' : formatarReais(v))
 const cor = (v: number | null) => (v == null || v === 0 ? '' : v > 0 ? 'text-verde' : 'text-erro')
@@ -26,9 +27,8 @@ export default function GiroEmpresa({ mes }: { mes: string }) {
       {g && a && p && (
         <>
           <p className="text-sm text-suave">
-            Foto do fim de {rotuloMes(mes)}: como estava no último dia do mês (o que foi pago depois ainda conta como em aberto).
-            {' '}O giro é o que é do dono: o dinheiro e o que há para receber, já tirado tudo o que a empresa deve.
-            {!g.mes_terminou && ' O mês ainda não terminou: os números mudam até lá.'}
+            Giro = dinheiro + a receber − o que a empresa deve, no último dia de {rotuloMes(mes)}.
+            {!g.mes_terminou && ' Mês em andamento: os números ainda mudam.'}
           </p>
           <dl className="grid gap-3 grid-cols-2 sm:grid-cols-4">
             {([
@@ -72,12 +72,12 @@ export default function GiroEmpresa({ mes }: { mes: string }) {
               </tr>
             </tbody>
           </table>
-          <p className="text-sm text-suave">
+          <ComoCalcula>
             A receber: faturas até o mês menos o que foi pago até o último dia ({a.clientes_devendo} {a.clientes_devendo === 1 ? 'cliente devendo' : 'clientes devendo'}).
             Prestadores: semanas não pagas até o último dia; a semana que vira o mês conta só os dias até o último dia.
             Caixa das vans: o último caixa de cada van no mês (fechado: o que foi contado). Reservas: o que já foi guardado
             para as férias dos prestadores e ainda não foi usado.
-          </p>
+          </ComoCalcula>
         </>
       )}
       <GiroHistorico mes={mes} />

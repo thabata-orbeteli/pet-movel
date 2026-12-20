@@ -122,9 +122,7 @@ export default function RelatorioCliente({ mes }: { mes: string }) {
       )}
       {clienteId && <ObservacoesEquipe clienteId={clienteId} desde={`${inicio}-01`} ate={ultimoDia(ate)} titulo="Observações da equipe" />}
       <p className="text-sm text-suave">
-        Só para você: tem os valores de cada atendimento e não é enviado ao cliente. Valor gravado na finalização; o que
-        ainda não foi finalizado aparece como previsto, pelo preço de hoje. Cancelados aparecem riscados e não somam.
-        Toque no mês para fechar ou abrir.
+        Só para você, com valores (não vai ao cliente). Não finalizado aparece como previsto; cancelado, riscado.
       </p>
     </Secao>
   )

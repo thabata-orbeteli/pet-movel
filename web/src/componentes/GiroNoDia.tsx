@@ -72,8 +72,8 @@ export default function GiroNoDia() {
             </tbody>
           </table>
           <p className="text-sm text-suave">
-            A receber inclui os serviços já finalizados no mês, mesmo sem fatura gerada ({g.clientes_devendo} {g.clientes_devendo === 1 ? 'cliente devendo' : 'clientes devendo'}).
-            Compras no cartão que ainda não estão numa fatura importada não entram.
+            A receber inclui serviços finalizados sem fatura ({g.clientes_devendo} {g.clientes_devendo === 1 ? 'cliente devendo' : 'clientes devendo'}).
+            Compra no cartão sem fatura importada não entra.
             {g.servicos_sem_preco > 0 && <strong className="text-erro"> {g.servicos_sem_preco} {g.servicos_sem_preco === 1 ? 'serviço sem preço entrou' : 'serviços sem preço entraram'} como R$ 0,00.</strong>}
           </p>
         </>

@@ -52,7 +52,7 @@ describe('Precos', () => {
     render(<MemoryRouter><Precos /></MemoryRouter>)
     const secao = await screen.findByRole('region', { name: 'Comissões' })
     expect(secao).toHaveTextContent('Marcada pela equipe ao finalizar')
-    expect(secao).toHaveTextContent('o que já foi finalizado não muda')
+    expect(secao).toHaveTextContent('Valor novo vale para os próximos atendimentos')
     const campo = within(secao).getByLabelText('Valor padrão G')
     await u.clear(campo)
     await u.type(campo, '18,50')

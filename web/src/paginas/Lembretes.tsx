@@ -115,7 +115,7 @@ export default function Lembretes() {
       {doDia && (
         <main className="px-4 sm:px-6 py-4 flex flex-col gap-4 max-w-3xl">
           <p className="text-sm text-suave">
-            O envio é manual: confira o texto, aperte “Abrir WhatsApp” e mande a mensagem. Nada é gravado no sistema.
+            Confira o texto, toque em “Abrir WhatsApp” e envie.
           </p>
           {lista.length === 0 && doDia.pendencias.length === 0 && (
             <p className="text-suave">Nenhum atendimento para esse dia.</p>

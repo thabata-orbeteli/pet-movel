@@ -326,7 +326,7 @@ function NotaGasto({ g, aoSalvar, aoVoltar }: { g: GastoCaixa; aoSalvar: () => v
         <span className="text-sm font-semibold">Número da NF</span>
         <input className="campo" value={nf} maxLength={200} title="Mais de uma NF: separe por vírgula" onChange={(e) => setNf(e.target.value)} />
       </label>
-      <p className="text-sm text-suave">Vazio tira a NF. Gasto com NF (ou com foto do cupom) vai para o relatório do contador.</p>
+      <p className="text-sm text-suave">Com NF ou foto do cupom, vai para o contador.</p>
       {erro && <p role="alert" className="text-red-700 font-semibold">{erro}</p>}
       <div className="flex gap-2">
         <Botao onClick={salvar} disabled={salvando}>Salvar NF</Botao>
@@ -488,7 +488,7 @@ function DespesasDoMes() {
 
           <section aria-label="Do caixa das vans" className="overflow-x-auto">
             <h2 className="font-titulo font-bold text-xl uppercase">Do caixa das vans</h2>
-            <p className="text-sm text-suave">Gastos lançados pela equipe no caixa; entram sozinhos como despesa da van.{' '}
+            <p className="text-sm text-suave">Gastos do caixa das vans (entram sozinhos).{' '}
               <Link className="underline" to="/admin/caixas">Ver Caixa das vans</Link></p>
             {d.gastosCaixa.length === 0 ? <p>Nenhum gasto no caixa neste mês.</p> : (
               <table className={TABELA}>

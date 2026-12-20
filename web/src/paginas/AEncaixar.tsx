@@ -313,7 +313,7 @@ function FormEncaixe({ pedido, mensal = false, onFeito, onFechar }: {
             + Outro pet
           </Botao>
         </div>
-        <p className="text-xs text-suave">O valor vem da tabela. Mudou? O valor novo fica para as próximas vezes deste pet.</p>
+        <p className="text-xs text-suave">Valor da tabela. Se mudar, vale também para as próximas vezes deste pet.</p>
       </fieldset>
 
       <div className="grid grid-cols-2 gap-3 sm:max-w-md">
@@ -361,7 +361,7 @@ function Mensais({ onAviso, onErro, busca }: {
     <section aria-label="Mensais sem dia fixo" className="flex flex-col gap-3">
       <h2 className="text-xl font-bold">Mensais sem dia fixo{mensais.dados ? ` · ${lista.length}${lista.length !== todos.length ? ` de ${todos.length}` : ''}` : ''}</h2>
       <p className="text-sm text-suave -mt-2">
-        Clientes que fazem cerca de um banho por mês. Aparecem no mês seguinte ao do último banho e podem ser encaixados em qualquer dia do mês.
+        Clientes mensais sem dia fixo. Aparecem no mês seguinte ao último banho.
       </p>
       {mensais.erro && <p role="alert" className="text-erro font-semibold">{mensais.erro}</p>}
       {mensais.carregando && <p className="text-suave">Carregando…</p>}

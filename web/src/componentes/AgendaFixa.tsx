@@ -214,8 +214,8 @@ function FormPosicao({ clienteId, velha, parte = 'tudo', onFeito, onFechar }: {
         <EscolherEndereco clienteId={clienteId} valor={endereco} avulsoAberto={avulsoAberto} paraSempre
           onChange={(v, aberto) => { setEndereco(v); setAvulsoAberto(aberto) }} />
         {parte === 'endereco' && (
-          <p className="text-sm text-suave mt-1">Vale para todos os dias desta posição. Se for um lugar fixo (escritório, creche),
-            cadastre em "Outros endereços" na ficha: a van vê o condomínio e o GPS certinho.</p>
+          <p className="text-sm text-suave mt-1">Vale para todos os dias desta posição. Lugar fixo (creche, escritório)?
+            Cadastre em "Outros endereços".</p>
         )}
       </div>}
 
@@ -297,7 +297,7 @@ function FormData({ p, acao, onFeito, onFechar }: {
         <input id={`${acao}-${p.id}`} type="date" className="campo" min={primeiraData(p, minimo)} value={data}
           onChange={(e) => setData(e.target.value)} />
       </div>
-      <p className="text-sm text-suave">Os dias que você já mexeu na Agenda (só naquele dia) ficam como estão.</p>
+      <p className="text-sm text-suave">Dias já mudados na Agenda ficam como estão.</p>
       <div className="flex gap-2 justify-end">
         <Botao variante="secundario" onClick={onFechar}>Voltar</Botao>
         <Botao type="submit" disabled={salvando}>{salvando ? 'Salvando…' : rotulo}</Botao>
@@ -340,8 +340,7 @@ function MensalSemDia({ clienteId, temPosicao }: { clienteId: string; temPosicao
       ) : m?.ativo ? (
         <>
           <p className="text-sm">
-            Faz cerca de um banho por mês, sem dia nem van. Entra na lista "Pendências" no mês seguinte ao do último
-            banho{m.vence ? ` (próxima vez: a partir de ${formatarData(m.vence)})` : ''}.
+            Mensal sem dia fixo.{m.vence ? ` Volta para Pendências a partir de ${formatarData(m.vence)}.` : ' Volta para Pendências no mês seguinte ao último banho.'}
           </p>
           <Botao variante="secundario" className="self-start" disabled={salvando}
             onClick={() => salvar(() => desligarMensal(m.id))}>
@@ -362,8 +361,7 @@ function MensalSemDia({ clienteId, temPosicao }: { clienteId: string; temPosicao
           <p className="text-sm text-suave">Depois, volta para a lista no mês seguinte ao de cada banho.</p>
           {temPosicao && (
             <p role="note" className="rounded-xl bg-aviso p-2 text-sm font-semibold">
-              Este cliente tem agenda fixa. Enquanto ela existir, ele não aparece em Pendências (sempre há uma próxima data marcada).
-              Se ele passou a mensal, encerre a posição na agenda fixa acima.
+              Tem agenda fixa, por isso não aparece em Pendências. Se virou mensal, encerre a agenda fixa acima.
             </p>
           )}
           <div className="flex gap-2 justify-end">
@@ -373,7 +371,7 @@ function MensalSemDia({ clienteId, temPosicao }: { clienteId: string; temPosicao
         </form>
       ) : (
         <>
-          <p className="text-sm text-suave">Para quem faz cerca de um banho por mês sem dia fixo: o Carlos encaixa pela lista "Pendências".</p>
+          <p className="text-sm text-suave">Mensal sem dia fixo: aparece em Pendências para encaixar.</p>
           <Botao variante="secundario" className="self-start"
             onClick={() => setAbrindo(true)}>
             + Mensal sem dia fixo

@@ -85,8 +85,7 @@ export default function TiposComissao({ tipos, servicos, onMudou }: Props) {
     <section aria-labelledby="titulo-comissoes" className="bg-white rounded-2xl border border-borda p-4 flex flex-col gap-3">
       <h2 id="titulo-comissoes" className="text-xl font-bold">Comissões</h2>
       <p className="text-sm text-suave">
-        Mudar o valor vale para os próximos atendimentos; o que já foi finalizado não muda. A comissão ligada a um serviço
-        entra sozinha nesse serviço; a marcada pela equipe (como a G) o banhista marca ao finalizar.
+        Valor novo vale para os próximos atendimentos. Comissão sem serviço (como a G) o banhista marca ao finalizar.
       </p>
       {erro && <p role="alert" className="text-erro font-semibold">{erro}</p>}
       <ul className="divide-y divide-borda">
