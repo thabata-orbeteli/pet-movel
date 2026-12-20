@@ -189,7 +189,7 @@ describe('Planejamento', () => {
     expect(screen.getByRole('region', { name: 'Van 1' })).toBeInTheDocument()
   })
 
-  it('cor do card pela origem, no fundo inteiro: semanal verde, quinzenal azul, mensal sem dia fixo roxo, pendência amarelo, avulso sem cor (Tata 20/12)', async () => {
+  it('cor do card pela origem, no fundo inteiro: semanal verde, quinzenal azul, mensal sem dia fixo roxo, pendência e avulso amarelo (Tata 20/12)', async () => {
     m.carregarDia.mockResolvedValue(dia({
       atendimentos: [
         at('x1', 'v1', 1, cli('Sem', '1')),
@@ -211,11 +211,11 @@ describe('Planejamento', () => {
     expect(c4.className).toContain('bg-card-pendencia')
     expect(within(c4).getByText('pendência')).toBeInTheDocument()
     const c5 = screen.getByRole('listitem', { name: /Avu$/ })
-    expect(c5.className).toContain('bg-white')
+    expect(c5.className).toContain('bg-card-pendencia')
     expect(within(c5).getByText('avulso')).toBeInTheDocument()
   })
 
-  it('agenda fixa puxada para outro dia fica amarela, com a frequência e de que dia veio (Tata 20/12)', async () => {
+  it('agenda fixa puxada para outro dia fica laranja, com a frequência e de que dia veio (Tata 20/12)', async () => {
     const [y, mo, d] = DATA.split('-').map(Number)
     const depois = new Date(Date.UTC(y, mo - 1, d + 1)).toISOString().slice(0, 10)
     m.carregarDia.mockResolvedValue(dia({
@@ -226,14 +226,14 @@ describe('Planejamento', () => {
     }))
     abrir()
     const c1 = await screen.findByRole('listitem', { name: /Mov$/ })
-    expect(c1.className).toContain('bg-card-pendencia')
+    expect(c1.className).toContain('bg-card-adiantado')
     expect(within(c1).getByText('quinzenal')).toBeInTheDocument()
     expect(within(c1).getByText(/^veio de /)).toBeInTheDocument()
     expect(within(c1).queryByText('alterado')).not.toBeInTheDocument()
     expect(screen.getByRole('listitem', { name: /Fix$/ }).className).toContain('bg-card-quinzenal')
   })
 
-  it('semanal adiantado: card laranja com etiqueta semanal; dia fixo cancelado mostra o motivo (Tata 20/12)', async () => {
+  it('semanal adiantado: card laranja com etiqueta adiantado; dia fixo cancelado mostra o motivo (Tata 20/12)', async () => {
     m.carregarDia.mockResolvedValue(dia({
       atendimentos: [
         at('x1', 'v1', 1, cli('Adi', '1'), { frequencia: null, origem: 'manual', adiantou_semanal: true }),
@@ -243,7 +243,7 @@ describe('Planejamento', () => {
     abrir()
     const c1 = await screen.findByRole('listitem', { name: /Adi$/ })
     expect(c1.className).toContain('bg-card-adiantado')
-    expect(within(c1).getByText('semanal')).toBeInTheDocument()
+    expect(within(c1).getByText('adiantado')).toBeInTheDocument()
     expect(screen.getByText('Adiantado para 22/12')).toBeInTheDocument()
   })
 

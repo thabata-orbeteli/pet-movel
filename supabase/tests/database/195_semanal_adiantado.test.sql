@@ -5,7 +5,7 @@ set client_min_messages = warning;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(7);
+select plan(8);
 update empresa set dias_trabalho = '{1,2,3,4,5,6,7}';
 
 create temporary table _v as select
@@ -61,6 +61,17 @@ select emp, 'a1000000-0000-0000-0000-000000000003', 'be000000-0000-0000-0000-000
 select is((select count(*)::int from atendimento_item where atendimento_id = 'af000000-0000-0000-0000-000000000002'), 1,
           'atendido depois do dia fixo: o dia fixo fica');
 select is((select adiantou_semanal from atendimento where id = 'a1000000-0000-0000-0000-000000000003'), false, 'e não fica laranja');
+
+-- quinzenal também (Tata 20/12)
+update recorrencia set frequencia = 'quinzenal', quinzena = 'AC' where id = 'ec000000-0000-0000-0000-000000000001';
+insert into atendimento_item (empresa_id, atendimento_id, pet_id, servico_id)
+select emp, 'af000000-0000-0000-0000-000000000002', 'be000000-0000-0000-0000-000000000002', banho from _v;
+insert into atendimento (id, empresa_id, data, van_id, cliente_id, origem)
+select 'a1000000-0000-0000-0000-000000000004', emp, '2026-12-29', v1, 'c1000000-0000-0000-0000-000000000001', 'manual' from _v;
+insert into atendimento_item (empresa_id, atendimento_id, pet_id, servico_id)
+select emp, 'a1000000-0000-0000-0000-000000000004', 'be000000-0000-0000-0000-000000000002', banho from _v;
+select is((select count(*)::int from atendimento_item where atendimento_id = 'af000000-0000-0000-0000-000000000002'), 1,
+          'quinzenal adiantado: a Mel sai da quinta 31/12, o Rex fica');
 
 select * from finish();
 rollback;

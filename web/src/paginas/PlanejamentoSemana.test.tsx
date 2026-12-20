@@ -81,7 +81,7 @@ describe('contagem de pets da semana', () => {
 })
 
 describe('nomes dos clientes na semana (Tata 20/12, opção A)', () => {
-  it('na ordem, sem cancelado, na cor do card; agenda fixa mudada de dia fica amarela', () => {
+  it('na ordem, sem cancelado, na cor do card; agenda fixa mudada de dia fica laranja', () => {
     const c = (nome: string) => ({ cidade: 'Santo André', condominio: null, nome })
     const s = montarSemana('2026-12-14', vans, [
       { ...at('x2', '2026-12-14', 'v1', ['p1']), ordem: 2, cliente: c('Bia'), frequencia: 'quinzenal', data_projetada: '2026-12-14' },
@@ -90,7 +90,7 @@ describe('nomes dos clientes na semana (Tata 20/12, opção A)', () => {
       { ...at('x4', '2026-12-14', 'v1', ['p4'], 'cancelado'), ordem: 4, cliente: c('Duda') },
     ], [])
     expect(s.linhas[0].celulas[0].lista.map((x) => [x.nome, x.tipo])).toEqual([
-      ['Ana', 'pendencia'], ['Bia', 'quinzenal'], ['Caio', 'pendencia'],
+      ['Ana', 'adiantado'], ['Bia', 'quinzenal'], ['Caio', 'pendencia'],
     ])
   })
 })

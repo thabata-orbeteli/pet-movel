@@ -5,7 +5,7 @@ import { carregarPainel, type Painel as Dados } from '../dados/painel'
 import type { AvisoBanco } from '../dados/planejamento'
 import { EVENTO_NOVIDADE } from '../componentes/AvisoSuporte'
 import { marcarAvisoVisto } from '../dados/planejamento'
-import { inicioMes, rotuloMes, somarMeses } from '../lib/fechamento'
+import { inicioMes, rotuloMes } from '../lib/fechamento'
 import { moduloLigado, useEmpresa } from '../lib/empresa'
 import { formatarReais } from '../lib/formatos'
 import { DIAS_SEMANA, dataCurta, larguraBarra, resumoContas, textoDiaPassado, variacaoPct } from '../lib/painel'
@@ -358,8 +358,6 @@ function Equipe({ d }: { d: Dados }) {
   )
 }
 
-const nomeDoMes = (m: string) => { const r = rotuloMes(m); return r.charAt(0).toUpperCase() + r.slice(1) }
-
 export default function Painel() {
   const financeiro = moduloLigado('financeiro', useEmpresa())
   const hoje = hojeSP()
@@ -396,21 +394,7 @@ export default function Painel() {
           </label>
           {mes !== inicioMes(hoje) && <button type="button" className="botao-secundario min-h-11" onClick={() => setMes(inicioMes(hoje))}>Este mês</button>}
           <button type="button" className="botao-secundario min-h-11" onClick={recarregar}>Atualizar</button>
-          {/* Tata 20/12 (opção A): atalhos na linha do título; "Relatórios ▾" abre este mês e o mês passado */}
-          <nav aria-label="Atalhos" className="flex flex-wrap items-end gap-2">
-            <details className="relative">
-              <summary className="min-h-11 px-1 inline-flex items-center cursor-pointer list-none font-semibold underline">
-                Relatórios<span aria-hidden="true">&nbsp;▾</span>
-              </summary>
-              <div className="absolute right-0 z-20 mt-1 w-56 rounded-xl border border-borda bg-white p-1 shadow-lg flex flex-col">
-                <Link className="min-h-11 px-3 rounded-lg inline-flex items-center no-underline hover:bg-fundo"
-                  to={`/admin/relatorios?mes=${mes.slice(0, 7)}`}>{nomeDoMes(mes)}</Link>
-                <Link className="min-h-11 px-3 rounded-lg inline-flex items-center no-underline hover:bg-fundo"
-                  to={`/admin/relatorios?mes=${somarMeses(mes, -1).slice(0, 7)}`}>{nomeDoMes(somarMeses(mes, -1))} (mês anterior)</Link>
-              </div>
-            </details>
-            {financeiro && <Link className="min-h-11 px-1 inline-flex items-center font-semibold underline" to={`/admin/relatorios?mes=${mes.slice(0, 7)}&aba=proximo`}>Previsão</Link>}
-          </nav>
+          {/* Tata 20/12: atalhos Relatórios/Previsão saíram do Painel (estão no menu Gestão) */}
         </div>
       </div>
       {permissao === 'default' && (

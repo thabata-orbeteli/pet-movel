@@ -12,5 +12,6 @@ export const COR_TIPO: Record<TipoCard, { etiqueta: string; fundo: string; final
   mensal_sem_dia: { etiqueta: 'bg-white text-roxo', fundo: 'bg-card-mensal-sem-dia border-roxo-claro', finalizado: 'bg-card-mensal-sem-dia border-roxo border-2' },
   pendencia: { etiqueta: 'bg-white text-amarelo-escuro', fundo: 'bg-card-pendencia border-amarelo', finalizado: 'bg-card-pendencia border-amarelo-escuro border-2' },
   adiantado: { etiqueta: 'bg-white text-laranja', fundo: 'bg-card-adiantado border-laranja-forte', finalizado: 'bg-card-adiantado border-laranja border-2' },
-  avulso: { etiqueta: 'bg-neutro-fundo text-suave', fundo: 'bg-white border-borda', finalizado: 'bg-white border-escuro border-2' },
+  // Tata 20/12 (depois): avulso também amarelo, como o que veio das Pendências
+  avulso: { etiqueta: 'bg-white text-amarelo-escuro', fundo: 'bg-card-pendencia border-amarelo', finalizado: 'bg-card-pendencia border-amarelo-escuro border-2' },
 }

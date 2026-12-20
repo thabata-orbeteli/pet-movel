@@ -161,8 +161,8 @@ function Card({ a, posicao, mesmaParada, alerta, vans, acoes, valores, achado = 
   const and = andamento(a)
   const frequencia = a.frequencia ?? (a.origem === 'encaixe' ? 'encaixe' : 'avulso')
   const tipo = tipoDoCard(a)
-  // agenda fixa mudada de dia: fundo amarelo (como o que veio das Pendências), etiqueta da frequência continua
-  const corFundo = mudouDeDia(a) ? COR_TIPO.pendencia : COR_TIPO[tipo]
+  // agenda fixa mudada de dia: laranja como o adiantado (Tata 20/12), etiqueta da frequência continua
+  const corFundo = mudouDeDia(a) ? COR_TIPO.adiantado : COR_TIPO[tipo]
   const fundo = alerta || piscar
     ? `bg-erro-fundo border-erro border-2 ${piscar ? 'motion-safe:animate-pulse' : ''}`
     : cancelado
@@ -240,7 +240,7 @@ function Card({ a, posicao, mesmaParada, alerta, vans, acoes, valores, achado = 
             </span>
           )}
           {mudouDeDia(a) && a.data_projetada
-            ? <span className={`${ETIQUETA} bg-white text-amarelo-escuro`}>veio de {diaDaSemana(a.data_projetada).replace('-feira', '')} {dataCurta(a.data_projetada)}</span>
+            ? <span className={`${ETIQUETA} bg-white text-laranja`}>veio de {diaDaSemana(a.data_projetada).replace('-feira', '')} {dataCurta(a.data_projetada)}</span>
             : a.alterado_manualmente && <span className={`${ETIQUETA} bg-aviso text-amarelo-escuro`}>alterado</span>}
           {a.conflito_conferir && <span className={`${ETIQUETA} bg-erro-fundo text-erro`}>conferir</span>}
           {!cancelado && <EtiquetasValor valores={valores} />}

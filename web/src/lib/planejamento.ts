@@ -502,12 +502,12 @@ export function tipoDoCard(a: Pick<AtendimentoDia, 'frequencia' | 'origem' | 'do
   return 'avulso'
 }
 
-/** Tata 20/12: card da agenda fixa puxado para outro dia (ex.: de terça para segunda) fica amarelo. */
+/** Tata 20/12: card da agenda fixa puxado para outro dia (ex.: de terça para segunda) fica laranja (era amarelo). */
 export function mudouDeDia(a: Pick<AtendimentoDia, 'frequencia' | 'data' | 'data_projetada'>): boolean {
   return a.frequencia != null && a.data_projetada != null && a.data_projetada !== a.data
 }
 
 export const ROTULO_TIPO_CARD: Record<TipoCard, string> = {
   semanal: 'semanal', quinzenal: 'quinzenal', mensal: 'mensal', mensal_sem_dia: 'mensal sem dia fixo',
-  pendencia: 'pendência', avulso: 'avulso', adiantado: 'semanal',
+  pendencia: 'pendência', avulso: 'avulso', adiantado: 'adiantado',
 }
