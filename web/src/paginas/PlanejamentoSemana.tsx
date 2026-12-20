@@ -30,10 +30,12 @@ export default function PlanejamentoSemana() {
           </div>
           <Botao variante="secundario" className="min-w-11 px-0" aria-label="Próxima semana" onClick={() => irPara(somarDias(segunda, 7))}>›</Botao>
           {segundaDaSemana(hoje) !== segunda && <Botao variante="secundario" onClick={() => irPara(hoje)}>Esta semana</Botao>}
+          {/* Tata 20/12: mesmo "Dia | Semana" da Agenda (saiu o botão "Ver o dia") */}
+          <nav aria-label="Ver por" className="inline-flex rounded-xl border-2 border-borda overflow-hidden">
+            <Link to={linkDia(dia)} className="min-h-10 px-4 bg-white font-semibold no-underline inline-flex items-center">Dia</Link>
+            <span aria-current="page" className="min-h-10 px-4 bg-amarelo font-semibold inline-flex items-center">Semana</span>
+          </nav>
         </div>
-        <Link to={linkDia(dia)} className="min-h-11 px-4 rounded-xl border-2 border-borda bg-white font-semibold no-underline inline-flex items-center">
-          Ver o dia
-        </Link>
       </header>
 
       <LegendaCores className="px-4 sm:px-6 pt-2" />

@@ -1,3 +1,4 @@
+import AbasPrestadores from '../componentes/AbasPrestadores'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import Botao from '../componentes/Botao'
@@ -580,10 +581,8 @@ export default function PagamentoSemanal() {
 
   return (
     <main className="p-4 sm:p-6 flex flex-col gap-4 max-w-3xl w-full mx-auto">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <h1 className="font-titulo font-bold text-3xl uppercase">Pagamento semanal</h1>
-        <Link to="/admin/prestadores" className="text-sm">Voltar para prestadores</Link>
-      </div>
+      <AbasPrestadores />
+      <h1 className="font-titulo font-bold text-3xl uppercase">Pagamento semanal</h1>
       <AvisosDoAssunto assunto="pagamento" />
       <div className="flex flex-wrap items-center gap-3">
         <Botao variante="secundario" aria-label="Semana anterior" onClick={() => setSemana(somarDiasData(semana, -7))}>←</Botao>

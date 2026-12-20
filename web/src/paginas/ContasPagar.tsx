@@ -348,8 +348,10 @@ export default function ContasPagar({ embutida = false, abas }: { embutida?: boo
       </div>
       {abas}
       <p className="text-sm text-suave">Conta nova: aba <Link className="underline" to="/admin/despesas">Lançadas</Link> › + Nova despesa, com vencimento.</p>
-      <Link className="botao-secundario self-start no-underline" to="/admin/contabilidade?aba=cartao">Fatura do cartão</Link>
-      <Link className="botao-secundario self-start no-underline" to="/admin/contabilidade?aba=extrato">Extrato bancário</Link>
+      <p className="text-sm flex flex-wrap gap-x-4">
+        <Link className="underline font-semibold min-h-11 inline-flex items-center" to="/admin/contabilidade?aba=cartao">Fatura do cartão</Link>
+        <Link className="underline font-semibold min-h-11 inline-flex items-center" to="/admin/contabilidade?aba=extrato">Extrato bancário</Link>
+      </p>
       {erro && <p role="alert" className="text-red-700 font-semibold">{erro}</p>}
       {!dados && !erro && <p>Carregando…</p>}
       {dados && grupos && (

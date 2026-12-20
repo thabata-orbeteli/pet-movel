@@ -1,5 +1,5 @@
+import AbasPrestadores from '../componentes/AbasPrestadores'
 import { useState } from 'react'
-import { Link } from 'react-router'
 import Botao from '../componentes/Botao'
 import CampoDinheiro from '../componentes/CampoDinheiro'
 import { useCarregar } from '../componentes/Carregavel'
@@ -162,12 +162,10 @@ export default function Reservas() {
 
   return (
     <main className="p-4 sm:p-6 flex flex-col gap-4 max-w-3xl w-full mx-auto">
+      <AbasPrestadores />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="font-titulo font-bold text-3xl uppercase">Reservas de férias</h1>
-        <div className="flex flex-wrap gap-2">
-          <Link to="/admin/prestadores" className="botao-secundario inline-flex items-center no-underline">Prestadores</Link>
-          {dados && editando !== 'nova' && <Botao onClick={() => setEditando('nova')}>+ Nova reserva</Botao>}
-        </div>
+        {dados && editando !== 'nova' && <Botao onClick={() => setEditando('nova')}>+ Nova reserva</Botao>}
       </div>
       {erro && <p role="alert" className="text-erro">{erro}</p>}
       {!dados && !erro && <p className="text-suave">Carregando…</p>}

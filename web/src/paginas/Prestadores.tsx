@@ -1,19 +1,17 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
+import AbasPrestadores from '../componentes/AbasPrestadores'
 import { useCarregar } from '../componentes/Carregavel'
 import { listarPrestadores } from '../dados/prestadores'
 import { formatarReais, normalizar } from '../lib/formatos'
 import { formatarData } from '../lib/precos'
 import { hojeISO, rotuloForma, rotuloFuncao, valorVigente } from '../lib/prestadores'
-import { moduloLigado, useEmpresa } from '../lib/empresa'
 
 export default function Prestadores() {
   const { dados, erro } = useCarregar(listarPrestadores)
   const [busca, setBusca] = useState('')
   const [inativos, setInativos] = useState(false)
   const hoje = hojeISO()
-  // Pagamento semanal, Ponto e Reservas saíram do menu Equipe e abrem só por aqui (Tata 20/12); Ponto só com o módulo ligado
-  const ponto = moduloLigado('ponto', useEmpresa())
 
   const lista = (dados ?? [])
     .filter((p) => inativos || p.ativo)
@@ -21,24 +19,12 @@ export default function Prestadores() {
 
   return (
     <main className="p-4 sm:p-6 flex flex-col gap-4 max-w-3xl w-full mx-auto">
+      <AbasPrestadores />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="font-titulo font-bold text-3xl uppercase">Prestadores</h1>
-        <div className="flex flex-wrap gap-2">
-          <Link to="/admin/prestadores/pagamento" className="botao-secundario inline-flex items-center no-underline">
-            Pagamento semanal
-          </Link>
-          {ponto && (
-            <Link to="/admin/prestadores/ponto" className="botao-secundario inline-flex items-center no-underline">
-              Ponto
-            </Link>
-          )}
-          <Link to="/admin/prestadores/reservas" className="botao-secundario inline-flex items-center no-underline">
-            Reservas de férias
-          </Link>
-          <Link to="/admin/prestadores/novo" className="botao-principal inline-flex items-center no-underline">
-            + Novo prestador
-          </Link>
-        </div>
+        <Link to="/admin/prestadores/novo" className="botao-principal inline-flex items-center no-underline">
+          + Novo prestador
+        </Link>
       </div>
       <input className="campo" placeholder="Buscar por nome ou função" value={busca}
         onChange={(e) => setBusca(e.target.value)} aria-label="Buscar prestador" />

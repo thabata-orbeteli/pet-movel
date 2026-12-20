@@ -911,7 +911,7 @@ export default function Planejamento() {
             Pendências <span className="bg-laranja-forte rounded-full px-2 text-sm" aria-label={`${doDia?.pedidosAbertos ?? 0} pendências (pedidos e mensais na vez)`}>{doDia?.pedidosAbertos ?? '…'}</span>
           </Link>
           <Sino versao={doDia} />
-          <Link to={`/admin/lembretes?depois=${data}`} className="min-h-11 px-4 rounded-xl border-2 border-borda bg-white font-semibold no-underline inline-flex items-center">
+          <Link to={`/admin/lembretes?depois=${data}`} className="min-h-11 px-1 font-semibold underline inline-flex items-center">
             Lembretes de amanhã
           </Link>
         </div>

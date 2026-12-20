@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { Link } from 'react-router'
 
 /**
  * Abas de uma tela (Tata 20/12: um padrão só em todo o admin). Desenho escolhido pela Tata em 20/12 (opção A das
@@ -34,5 +35,19 @@ export function Filtros<T extends string>({ rotulo, opcoes, atual, onTrocar }: {
         </button>
       ))}
     </div>
+  )
+}
+
+/** Abas que são telas (endereços): mesmo desenho das Abas, com links (Tata 20/12: atalho que só navega não é botão). */
+export function AbasLinks({ rotulo, abas, atual }: { rotulo: string; abas: readonly (readonly [string, ReactNode])[]; atual: string }) {
+  return (
+    <nav aria-label={rotulo} className="flex flex-wrap gap-x-6 border-b-2 border-borda">
+      {abas.map(([para, texto]) => (
+        <Link key={para} to={para} aria-current={atual === para ? 'page' : undefined}
+          className={`min-h-11 px-1 -mb-0.5 border-b-4 font-bold inline-flex items-center gap-1 no-underline ${atual === para ? 'border-amarelo text-escuro!' : 'border-transparent text-suave! hover:text-escuro! hover:border-borda'}`}>
+          {texto}
+        </Link>
+      ))}
+    </nav>
   )
 }
