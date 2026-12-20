@@ -51,6 +51,8 @@ grant execute on all functions in schema teste to anon, authenticated;
 -- ================================================================ cenário (dono do banco)
 -- Empresa A = a do seed. Empresa B = outra, com van, admin e dados próprios.
 insert into empresa (id, nome) values ('00000000-0000-0000-0000-00000000000b', 'Empresa B');
+-- datas relativas a hoje podem cair em domingo: a empresa B também trabalha todo dia aqui
+update empresa set dias_trabalho = '{1,2,3,4,5,6,7}' where id = '00000000-0000-0000-0000-00000000000b';
 
 insert into auth.users (id, email) values
   ('a0000000-0000-0000-0000-000000000001', 'admin@teste.local'),

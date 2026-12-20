@@ -24,6 +24,8 @@ select throws_ok($$insert into prestador (empresa_id, nome, funcao, forma_pagame
                  '23514', null, 'número brasileiro curto continua recusado');
 select is((select dias_trabalho from empresa where id = '00000000-0000-0000-0000-000000000001'), '{1,2,3,4,5,6}'::smallint[],
           'empresa trabalha de segunda a sábado (padrão)');
+-- datas relativas a hoje (hoje + 7, + 14) podem cair em domingo: daqui em diante todo dia é de trabalho
+update empresa set dias_trabalho = '{1,2,3,4,5,6,7}' where id = '00000000-0000-0000-0000-000000000001';
 
 -- ---------------------------------------------------------------- dados para o resto
 insert into condominio (id, empresa_id, nome, cep, rua, numero, bairro, cidade)
