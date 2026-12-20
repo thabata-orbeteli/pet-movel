@@ -113,7 +113,8 @@ export function SecaoFornecedores() {
           <span>Fornecedor</span><span>Categoria padrão</span><span>NF</span><span />
         </div>
       )}
-      <ul className="flex flex-col divide-y divide-borda">
+      {/* Tata 20/12: lista com rolagem própria; título e "+ Fornecedor" ficam parados no alto */}
+      <ul className="flex flex-col divide-y divide-borda max-h-[32rem] overflow-y-auto pr-1" aria-label="Lista de fornecedores">
         {(dados?.fornecedores ?? []).map((f: Fornecedor) => (
           <li key={f.id} className={`grid ${LINHA_FORN} py-1.5 ${f.ativo ? '' : 'text-suave'}`}>
             <span className="col-span-full md:col-span-1 min-w-0">
