@@ -44,6 +44,8 @@ export type AtendimentoDia = {
   janela_fim: string | null
   origem: Origem
   alterado_manualmente: boolean
+  /** dia em que a agenda fixa caiu (não muda quando o dia é mudado); nulo fora da agenda fixa */
+  data_projetada?: string | null
   hora_no_local: string | null
   hora_iniciado: string | null
   hora_finalizado: string | null
@@ -494,6 +496,11 @@ export function tipoDoCard(a: Pick<AtendimentoDia, 'frequencia' | 'origem' | 'do
   if (a.mensalSemDia) return 'mensal_sem_dia'
   if (a.doPedido || a.origem === 'encaixe') return 'pendencia'
   return 'avulso'
+}
+
+/** Tata 20/12: card da agenda fixa puxado para outro dia (ex.: de terça para segunda) fica amarelo. */
+export function mudouDeDia(a: Pick<AtendimentoDia, 'frequencia' | 'data' | 'data_projetada'>): boolean {
+  return a.frequencia != null && a.data_projetada != null && a.data_projetada !== a.data
 }
 
 export const ROTULO_TIPO_CARD: Record<TipoCard, string> = {

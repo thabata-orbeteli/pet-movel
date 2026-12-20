@@ -1,3 +1,4 @@
+import { dataCurta, diaDaSemana } from '../lib/lembretes'
 import { dadosReaisDesde } from '../dados/agendaFixa'
 import {
   DndContext, DragOverlay, KeyboardSensor, PointerSensor, TouchSensor, closestCorners, pointerWithin, useDroppable, useSensor, useSensors,
@@ -30,7 +31,7 @@ import type { ValorItem } from '../lib/valores'
 import {
   ROTULO_ANDAMENTO, agruparPorVan, andamento, avisosDoDia, descreverCliente, diaSemTrabalho, formatarJanela, gruposItens, motivoAlerta,
   horaCurta, moverLocal, numerarParadas, papelDaFuncao, posicaoNoBanco, semanaCiclo, somarDias, tituloDia, totalPets,
-  ROTULO_TIPO_CARD, tipoDoCard, type AtendimentoDia, type TipoCard, type Papel, type Van,
+  ROTULO_TIPO_CARD, mudouDeDia, tipoDoCard, type AtendimentoDia, type TipoCard, type Papel, type Van,
 } from '../lib/planejamento'
 import { hojeISO, rotuloFuncao } from '../lib/prestadores'
 import { assuntoAviso, rotuloVisto, textoSino } from '../lib/sino'
@@ -171,13 +172,15 @@ function Card({ a, posicao, mesmaParada, alerta, vans, acoes, valores, achado = 
   const and = andamento(a)
   const frequencia = a.frequencia ?? (a.origem === 'encaixe' ? 'encaixe' : 'avulso')
   const tipo = tipoDoCard(a)
+  // agenda fixa mudada de dia: fundo amarelo (como o que veio das Pendências), etiqueta da frequência continua
+  const corFundo = mudouDeDia(a) ? COR_TIPO.pendencia : COR_TIPO[tipo]
   const fundo = alerta || piscar
     ? `bg-erro-fundo border-erro border-2 ${piscar ? 'motion-safe:animate-pulse' : ''}`
     : cancelado
       ? 'bg-fundo border-borda opacity-70'
       : and.etapa === 'finalizado' || and.etapa === 'entregue'
-        ? COR_TIPO[tipo].finalizado
-        : COR_TIPO[tipo].fundo
+        ? corFundo.finalizado
+        : corFundo.fundo
 
   return (
     <li
@@ -246,7 +249,9 @@ function Card({ a, posicao, mesmaParada, alerta, vans, acoes, valores, achado = 
               {ROTULO_ANDAMENTO[and.etapa]}{and.hora ? ` ${horaCurta(and.hora)}` : ''}
             </span>
           )}
-          {a.alterado_manualmente && <span className={`${ETIQUETA} bg-aviso text-amarelo-escuro`}>alterado</span>}
+          {mudouDeDia(a) && a.data_projetada
+            ? <span className={`${ETIQUETA} bg-white text-amarelo-escuro`}>veio de {diaDaSemana(a.data_projetada).replace('-feira', '')} {dataCurta(a.data_projetada)}</span>
+            : a.alterado_manualmente && <span className={`${ETIQUETA} bg-aviso text-amarelo-escuro`}>alterado</span>}
           {a.conflito_conferir && <span className={`${ETIQUETA} bg-erro-fundo text-erro`}>conferir</span>}
           {!cancelado && <EtiquetasValor valores={valores} />}
         </div>

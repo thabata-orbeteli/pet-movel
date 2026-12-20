@@ -215,6 +215,24 @@ describe('Planejamento', () => {
     expect(within(c5).getByText('avulso')).toBeInTheDocument()
   })
 
+  it('agenda fixa puxada para outro dia fica amarela, com a frequência e de que dia veio (Tata 20/12)', async () => {
+    const [y, mo, d] = DATA.split('-').map(Number)
+    const depois = new Date(Date.UTC(y, mo - 1, d + 1)).toISOString().slice(0, 10)
+    m.carregarDia.mockResolvedValue(dia({
+      atendimentos: [
+        at('x1', 'v1', 1, cli('Mov', '1'), { frequencia: 'quinzenal', alterado_manualmente: true, data_projetada: depois }),
+        at('x2', 'v1', 2, cli('Fix', '2'), { frequencia: 'quinzenal', data_projetada: DATA }),
+      ],
+    }))
+    abrir()
+    const c1 = await screen.findByRole('listitem', { name: /Mov$/ })
+    expect(c1.className).toContain('bg-card-pendencia')
+    expect(within(c1).getByText('quinzenal')).toBeInTheDocument()
+    expect(within(c1).getByText(/^veio de /)).toBeInTheDocument()
+    expect(within(c1).queryByText('alterado')).not.toBeInTheDocument()
+    expect(screen.getByRole('listitem', { name: /Fix$/ }).className).toContain('bg-card-quinzenal')
+  })
+
   it('cancelar o dia chama a função (sem apagar) e o cancelado fica no fim', async () => {
     const u = userEvent.setup()
     abrir()
