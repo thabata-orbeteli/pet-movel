@@ -240,7 +240,7 @@ function Card({ a, posicao, mesmaParada, alerta, vans, acoes, valores, achado = 
             </span>
           )}
           {mudouDeDia(a) && a.data_projetada
-            ? <span className={`${ETIQUETA} bg-white text-laranja`}>veio de {diaDaSemana(a.data_projetada).replace('-feira', '')} {dataCurta(a.data_projetada)}</span>
+            ? <span className={`${ETIQUETA} bg-white text-laranja-texto`}>veio de {diaDaSemana(a.data_projetada).replace('-feira', '')} {dataCurta(a.data_projetada)}</span>
             : a.alterado_manualmente && <span className={`${ETIQUETA} bg-aviso text-amarelo-escuro`}>alterado</span>}
           {a.conflito_conferir && <span className={`${ETIQUETA} bg-erro-fundo text-erro`}>conferir</span>}
           {!cancelado && <EtiquetasValor valores={valores} />}
