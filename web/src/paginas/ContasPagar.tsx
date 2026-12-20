@@ -2,7 +2,7 @@
 // A fatura do cartão importada (U24) entra como uma conta só; pagar marca as compras dela (sem lançar de novo).
 // Thábata 20/12: as contas fixas do mês seguinte já aparecem (o banco cria um mês antes), a NF pode ser incluída sem
 // pagar ("Incluir NF") e as parcelas do cartão que ainda vão cair nas próximas faturas aparecem só para consulta.
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import Botao from '../componentes/Botao'
 import CampoDinheiro from '../componentes/CampoDinheiro'
@@ -192,7 +192,7 @@ function PagarVarias({ contas, aoPagar, aoVoltar }: { contas: Conta[]; aoPagar: 
   )
 }
 
-export default function ContasPagar({ embutida = false }: { embutida?: boolean }) {
+export default function ContasPagar({ embutida = false, abas }: { embutida?: boolean; abas?: ReactNode }) {
   const hoje = hojeSP()
   const [params, setParams] = useSearchParams()
   // abre em "Por mês", no mês atual (Thábata 20/12); ?mes=todas = todas em aberto
@@ -346,7 +346,8 @@ export default function ContasPagar({ embutida = false }: { embutida?: boolean }
           </>
         )}
       </div>
-      <p className="text-sm text-suave">Conta nova: aba <Link className="underline" to="/admin/despesas">Do mês</Link> › + Despesa, com vencimento.</p>
+      {abas}
+      <p className="text-sm text-suave">Conta nova: aba <Link className="underline" to="/admin/despesas">Lançadas</Link> › + Despesa, com vencimento.</p>
       <Link className="botao-secundario self-start no-underline" to="/admin/contabilidade?aba=cartao">Fatura do cartão</Link>
       <Link className="botao-secundario self-start no-underline" to="/admin/contabilidade?aba=extrato">Extrato bancário</Link>
       {erro && <p role="alert" className="text-red-700 font-semibold">{erro}</p>}

@@ -1,17 +1,18 @@
 import type { ReactNode } from 'react'
 
 /**
- * Abas de uma tela (Tata 20/12: um padrão só em todo o admin). A aba aberta fica amarela com borda escura;
- * as outras, brancas com borda clara. Filtros de lista (Todas, Pendentes…) usam o componente Filtros.
+ * Abas de uma tela (Tata 20/12: um padrão só em todo o admin). Desenho escolhido pela Tata em 20/12 (opção A das
+ * abas de Despesas): abas sublinhadas numa linha que encosta no conteúdo; a aberta fica escura com sublinhado
+ * amarelo grosso. Filtros de lista (Todas, Pendentes…) usam o componente Filtros.
  */
 export default function Abas<T extends string>({ rotulo, abas, atual, onTrocar }: {
   rotulo: string; abas: readonly (readonly [T, ReactNode])[]; atual: T; onTrocar: (v: T) => void
 }) {
   return (
-    <div role="tablist" aria-label={rotulo} className="flex flex-wrap gap-2">
+    <div role="tablist" aria-label={rotulo} className="flex flex-wrap gap-x-6 border-b-2 border-borda">
       {abas.map(([valor, texto]) => (
         <button key={valor} type="button" role="tab" aria-selected={atual === valor}
-          className={`min-h-11 px-4 rounded-xl border-2 font-semibold ${atual === valor ? 'border-escuro bg-amarelo' : 'border-borda bg-white hover:border-escuro'}`}
+          className={`min-h-11 px-1 -mb-0.5 border-b-4 font-bold inline-flex items-center gap-1 ${atual === valor ? 'border-amarelo text-escuro' : 'border-transparent text-suave hover:text-escuro hover:border-borda'}`}
           onClick={() => onTrocar(valor)}>
           {texto}
         </button>

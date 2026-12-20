@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
+import { Fragment, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import Abas from '../componentes/Abas'
 import { separarGrupo, SEPARADOR } from '../lib/categorias'
 import { criarCategoriaGasto } from '../dados/cadastros'
@@ -19,7 +19,7 @@ import {
 import { inicioMes, rotuloMes, somarMeses } from '../lib/fechamento'
 import { formatarReais } from '../lib/formatos'
 import { hojeSP } from '../lib/van'
-import { definirPagamento } from '../dados/contasPagar'
+import { definirPagamento, listarContasAPagar } from '../dados/contasPagar'
 import { notaGastoCaixa } from '../dados/caixa'
 import { FORMAS, textoSemNf, type FormaPagamento } from '../lib/contasPagar'
 import { useCarregar } from '../componentes/Carregavel'
@@ -354,7 +354,7 @@ function celulaNf(l: Lancamento, d: DespesasDoMes) {
 /** Tabelas no estilo dos Relatórios (Tata 20/12): cabeçalho e linhas com borda, py-2 e espaço entre as colunas. */
 const TABELA = 'w-full text-sm [&_th]:py-2 [&_th]:pr-3 [&_th]:whitespace-nowrap [&_td]:py-2 [&_td]:pr-3 [&_td]:align-top'
 
-function DespesasDoMes() {
+function DespesasDoMes({ abas }: { abas?: ReactNode }) {
   const [params, setParams] = useSearchParams()
   const mesAtual = inicioMes(hojeSP())
   const pedido = params.get('mes') ?? ''
@@ -416,6 +416,7 @@ function DespesasDoMes() {
           </label>
         </div>
       </div>
+      {abas}
       {/* Thábata 19/12: os avisos de contas a pagar ficam só no Painel (Avisos) e na própria aba A pagar */}
 
       {erro && <p role="alert" className="text-red-700 font-semibold">{erro}</p>}
@@ -443,7 +444,6 @@ function DespesasDoMes() {
             </p>
           )}
           <section aria-label="Lançamentos" className="overflow-x-auto">
-            <h2 className="font-titulo font-bold text-xl uppercase">Lançamentos</h2>
             {d.lancamentos.length === 0 ? <p>Nenhum lançamento neste mês.</p> : (
               // Tata 20/12: tabela no estilo dos Relatórios (linhas com borda, espaço entre as colunas)
               <table className={TABELA}>
@@ -592,11 +592,27 @@ export default function Despesas() {
     if (paraAPagar) p.aba = 'a-pagar'
     setParams(p)
   }
+  // Tata 20/12 (opção A): abas sublinhadas logo embaixo do título, coladas na tabela; "A pagar" com o número de
+  // contas em aberto (vermelho se alguma venceu). Erro na contagem não derruba a tela: a aba fica sem número.
+  const { dados: abertas } = useCarregar(async () => (await listarContasAPagar()) ?? [])
+  const hoje = hojeSP()
+  const vencidas = (abertas ?? []).filter((c) => c.vencimento < hoje).length
+  const rotuloAPagar = (
+    <>
+      A pagar
+      {abertas && abertas.length > 0 && (
+        <span aria-label={vencidas ? `(${abertas.length}, ${vencidas} vencida${vencidas === 1 ? '' : 's'})` : `(${abertas.length})`}
+          className={`rounded-full px-2 text-xs text-white ${vencidas ? 'bg-erro' : 'bg-escuro'}`}>{abertas.length}</span>
+      )}
+    </>
+  )
+  const abas = (
+    <Abas rotulo="Abas das despesas" abas={[['a-pagar', rotuloAPagar], ['lancadas', 'Lançadas']] as const}
+      atual={aPagar ? 'a-pagar' : 'lancadas'} onTrocar={(v) => trocar(v === 'a-pagar')} />
+  )
   return (
     <main className="p-4 flex flex-col gap-4 max-w-6xl">
-      <Abas rotulo="Abas das despesas" abas={[['a-pagar', 'A pagar'], ['lancadas', 'Lançadas']] as const}
-        atual={aPagar ? 'a-pagar' : 'lancadas'} onTrocar={(v) => trocar(v === 'a-pagar')} />
-      {aPagar ? <ContasPagar embutida /> : <DespesasDoMes />}
+      {aPagar ? <ContasPagar embutida abas={abas} /> : <DespesasDoMes abas={abas} />}
     </main>
   )
 }
