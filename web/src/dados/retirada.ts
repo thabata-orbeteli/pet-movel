@@ -27,6 +27,7 @@ export async function carregarSaldoRetirada(mes: string): Promise<RetiradaSaldo>
       saldo_anterior: Number(s.saldo_anterior), retirado: Number(s.retirado), pro_labore: Number(s.pro_labore),
       distribuicao: Number(s.distribuicao), pode_retirar: n(s.pode_retirar),
       lancamentos: s.lancamentos.map((l) => ({ ...l, valor: Number(l.valor) })),
+      no_extrato: (s.no_extrato ?? []).map((l) => ({ ...l, valor: Number(l.valor) })),
     })),
   }
 }
@@ -36,6 +37,12 @@ export async function lancarRetirada(socioId: string, data: string, tipo: TipoRe
   const { error } = await banco().rpc('lancar_retirada', {
     p_socio: socioId, p_data: data, p_tipo: tipo, p_valor: valor, p_observacao: observacao || null,
   })
+  if (error) throw new Error(mensagemErro(error))
+}
+
+/** Lança a retirada a partir de uma linha do extrato (data e valor da linha). */
+export async function lancarRetiradaExtrato(linhaId: string, socioId: string, tipo: TipoRetirada): Promise<void> {
+  const { error } = await banco().rpc('lancar_retirada_extrato', { p_linha: linhaId, p_socio: socioId, p_tipo: tipo })
   if (error) throw new Error(mensagemErro(error))
 }
 

@@ -39,7 +39,10 @@ export type SaldoSocio = {
   /** saldo + direito − retirado; negativo = passou (desconta do mês seguinte) */
   pode_retirar: number | null
   lancamentos: RetiradaLancamento[]
+  /** saídas do extrato para o sócio ainda não lançadas (Tata 20/12) */
+  no_extrato: LinhaExtratoRetirada[]
 }
+export type LinhaExtratoRetirada = { id: string; data: string; valor: number; nome: string | null; tipo: TipoRetirada }
 export type RetiradaSaldo = { mes: string; mes_terminou: boolean; socios: SaldoSocio[] }
 
 /** Texto da sugestão: por que o sistema sugere esse valor. */

@@ -24,6 +24,7 @@ const saldo: RetiradaSaldo = {
       { id: 'l1', data: '2026-12-05', tipo: 'pro_labore', valor: 270, observacao: null },
       { id: 'l2', data: '2026-12-10', tipo: 'distribuicao', valor: 530, observacao: 'Pix' },
     ],
+    no_extrato: [{ id: 'e1', data: '2026-12-12', valor: 100, nome: 'ANA', tipo: 'distribuicao' }],
   }],
 }
 
@@ -33,6 +34,16 @@ describe('RetiradaSocio: várias retiradas no mês com saldo (Tata 20/12)', () =
     vi.mocked(retirada.carregarSaldoRetirada).mockResolvedValue(saldo)
     vi.mocked(retirada.lancarRetirada).mockResolvedValue()
     vi.mocked(retirada.apagarRetirada).mockResolvedValue()
+    vi.mocked(retirada.lancarRetiradaExtrato).mockResolvedValue()
+  })
+
+  it('no extrato, falta lançar: um toque lança com o tipo escolhido', async () => {
+    const u = userEvent.setup()
+    render(<RetiradaSocio mes={MES} />)
+    const lista = within(await screen.findByRole('list', { name: 'No extrato, falta lançar: Ana' }))
+    await u.selectOptions(lista.getByLabelText('Tipo da retirada de 12/12'), 'pro_labore')
+    await u.click(lista.getByRole('button', { name: 'Lançar' }))
+    expect(retirada.lancarRetiradaExtrato).toHaveBeenCalledWith('e1', 's1', 'pro_labore')
   })
 
   it('mostra saldo anterior, direito, retirado, o que passou e as retiradas lançadas', async () => {

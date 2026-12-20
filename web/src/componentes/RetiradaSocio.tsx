@@ -3,7 +3,7 @@ import Botao from './Botao'
 import BotaoRecibo from './BotaoRecibo'
 import CampoDinheiro from './CampoDinheiro'
 import { useCarregar } from './Carregavel'
-import { apagarRetirada, carregarRetirada, carregarSaldoRetirada, lancarRetirada } from '../dados/retirada'
+import { apagarRetirada, carregarRetirada, carregarSaldoRetirada, lancarRetirada, lancarRetiradaExtrato } from '../dados/retirada'
 import { formatarReais } from '../lib/formatos'
 import { motivoSugestao, type SaldoSocio, type TipoRetirada } from '../lib/retirada'
 import { hojeISO } from '../lib/pets'
@@ -119,6 +119,7 @@ function CartaoSocio({ mes, s, terminou, recibo, aoMudar }: {
   const [valor, setValor] = useState<number | null>(null)
   const [obs, setObs] = useState('')
   const [apagando, setApagando] = useState<string | null>(null)
+  const [tipoExtrato, setTipoExtrato] = useState<Record<string, TipoRetirada>>({})
   const [salvando, setSalvando] = useState(false)
   const [msg, setMsg] = useState<string | null>(null)
 
@@ -198,6 +199,31 @@ function CartaoSocio({ mes, s, terminou, recibo, aoMudar }: {
         </table>
       ) : (
         <p className="text-sm text-suave">Nenhuma retirada lançada neste mês.</p>
+      )}
+
+      {s.no_extrato.length > 0 && (
+        <div className="rounded-xl border border-amarelo bg-aviso/40 p-3 flex flex-col gap-2">
+          <p className="font-semibold">No extrato, falta lançar ({s.no_extrato.length})</p>
+          <ul className="flex flex-col gap-2" aria-label={`No extrato, falta lançar: ${s.nome}`}>
+            {s.no_extrato.map((l) => (
+              <li key={l.id} className="flex flex-wrap items-center gap-2 text-sm">
+                <span className="whitespace-nowrap">{dataCurta(l.data)}</span>
+                <span className="font-semibold whitespace-nowrap">{formatarReais(l.valor)}</span>
+                {l.nome && <span className="text-suave truncate max-w-48">{l.nome}</span>}
+                <select className="campo ml-auto" aria-label={`Tipo da retirada de ${dataCurta(l.data)}`}
+                  value={tipoExtrato[l.id] ?? l.tipo}
+                  onChange={(e) => setTipoExtrato((t) => ({ ...t, [l.id]: e.target.value as TipoRetirada }))}>
+                  <option value="pro_labore">Pró-labore</option>
+                  <option value="distribuicao">Distribuição de lucros</option>
+                </select>
+                <Botao variante="secundario" disabled={salvando}
+                  onClick={() => void rodar(() => lancarRetiradaExtrato(l.id, s.socio_id, tipoExtrato[l.id] ?? l.tipo))}>
+                  Lançar
+                </Botao>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
 
       {aberto && (

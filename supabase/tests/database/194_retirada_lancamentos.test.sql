@@ -6,7 +6,7 @@ set client_min_messages = warning;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(13);
+select plan(17);
 update empresa set dias_trabalho = '{1,2,3,4,5,6,7}';
 insert into auth.users (id, email) values
   ('a0000000-0000-0000-0000-000000000001', 'admin@teste.local'),
@@ -82,6 +82,30 @@ select is((select jsonb_build_array(x -> 'retirado', x -> 'saldo_anterior', json
            from _d, jsonb_array_elements(r -> 'socios') x where x ->> 'nome' = 'Ana'),
           '[50.00, -70, 1, true, true]'::jsonb,
           'dezembro: direito = padrão enquanto o mês corre (resultado depois); pode retirar = saldo + direito − retirado');
+
+-- extrato de dezembro (Tata 20/12): saída para o sócio ainda não lançada aparece para lançar com um toque
+reset role;
+insert into extrato_linha (id, empresa_id, conta_id, mes, data_lancamento, data_movimento, historico, valor, cpf_cnpj, chave, tipo)
+select x.id::uuid, '00000000-0000-0000-0000-000000000001', c.id, '2026-12-01', x.d::date, x.d::date, 'DEB PIX CHAVE', x.v, x.cpf, x.id, x.t
+from (select id from conta_bancaria where empresa_id = '00000000-0000-0000-0000-000000000001' limit 1) c,
+     (values ('e1000000-0000-0000-0000-000000000001', '2026-12-04', -50, '***.456.789-**', 'retirada_socio'),
+             ('e1000000-0000-0000-0000-000000000002', '2026-12-08', -270, '***.456.789-**', 'pro_labore'),
+             ('e1000000-0000-0000-0000-000000000003', '2026-12-09', -30, '***.654.321-**', 'retirada_socio')) x(id, d, v, cpf, t);
+set local role authenticated;
+create temporary table _e as select retirada_saldo('2026-12-01') as r;
+select is((select jsonb_object_agg(x ->> 'nome', (select jsonb_agg(jsonb_build_array(y ->> 'data', (y ->> 'valor')::numeric, y ->> 'tipo'))
+                                                   from jsonb_array_elements(x -> 'no_extrato') y))
+           from _e, jsonb_array_elements(r -> 'socios') x),
+          '{"Ana": [["2026-12-08", 270, "pro_labore"]], "Bia": [["2026-12-09", 30, "distribuicao"]]}'::jsonb,
+          'no extrato, falta lançar: pelo CPF; os 50 do dia 04 já foram lançados à mão no dia 03 (não repete)');
+create temporary table _ex as select lancar_retirada_extrato('e1000000-0000-0000-0000-000000000002', '50c10000-0000-0000-0000-000000000001', 'pro_labore') as id;
+select is((select jsonb_build_array(data, tipo, valor, extrato_linha_id) from retirada_lancamento where id = (select id from _ex)),
+          '["2026-12-08", "pro_labore", 270.00, "e1000000-0000-0000-0000-000000000002"]'::jsonb, 'lançou com a data e o valor da linha');
+select is((select jsonb_build_array(x -> 'retirado', jsonb_array_length(x -> 'no_extrato'))
+           from (select retirada_saldo('2026-12-01') r) s, jsonb_array_elements(r -> 'socios') x where x ->> 'nome' = 'Ana'),
+          '[320.00, 0]'::jsonb, 'Ana: retirado 50 + 270 e nada mais a lançar do extrato');
+select throws_ok($$select lancar_retirada_extrato('e1000000-0000-0000-0000-000000000002', '50c10000-0000-0000-0000-000000000001', 'pro_labore')$$,
+                 '22023', 'Esta linha do extrato já foi lançada', 'a mesma linha não lança duas vezes');
 
 select throws_ok($$select lancar_retirada('50c10000-0000-0000-0000-000000000001', '2026-12-03', 'pro_labore', 0)$$, '22023', null, 'valor zero recusado');
 select throws_ok($$select lancar_retirada('50c10000-0000-0000-0000-000000000001', '2026-12-03', 'vale', 10)$$, '22023', null, 'tipo inválido recusado');
