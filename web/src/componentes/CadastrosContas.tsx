@@ -40,7 +40,7 @@ function useAcao(depois: () => void) {
 
 // ---------------------------------------------------------------- fornecedores
 /** Colunas fixas da lista de fornecedores, no estilo de Categorias de gasto (celular: nome em cima, o resto embaixo). */
-const LINHA_FORN = 'grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1fr)_11rem_9rem_12rem] items-center gap-x-3 gap-y-1'
+const LINHA_FORN = 'grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,9rem)_auto] items-center gap-x-4 gap-y-1'
 
 export function SecaoFornecedores() {
   const { dados, erro: erroCarga, recarregar } = useCarregar(carregarBase)

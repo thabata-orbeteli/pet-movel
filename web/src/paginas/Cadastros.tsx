@@ -699,8 +699,9 @@ function SecaoSocios() {
 }
 
 export default function Cadastros() {
+  // Tata 20/12: no notebook a tela fica mais larga, para os nomes (fornecedores) não espremerem
   return (
-    <main className="p-4 sm:p-6 flex flex-col gap-4 max-w-3xl w-full mx-auto">
+    <main className="p-4 sm:p-6 flex flex-col gap-4 max-w-3xl lg:max-w-5xl w-full mx-auto">
       <h1 className="text-3xl font-bold">Cadastros</h1>
       <AvisosDoAssunto assunto="vans" />
       <SecaoVans />
