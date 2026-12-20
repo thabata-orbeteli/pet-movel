@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import AvisoPredios from '../componentes/AvisoPredios'
+import BotaoFlutuante from '../componentes/BotaoFlutuante'
 import BotaoExportarCadastros from '../componentes/BotaoExportarCadastros'
 import { useCarregar } from '../componentes/Carregavel'
 import { descreverLocal, listarClientes } from '../dados/clientes'
@@ -12,6 +13,7 @@ const nomesPets = (c: { pets?: { nome: string }[] | null }) => (c.pets ?? []).ma
 export default function Clientes() {
   const { dados, erro, recarregar } = useCarregar(listarClientes)
   const [busca, setBusca] = useState('')
+  const navegar = useNavigate()
   const [inativos, setInativos] = useState(false)
   const [soPendencia, setSoPendencia] = useState(false)
 
@@ -26,7 +28,8 @@ export default function Clientes() {
         <h1 className="text-3xl font-bold">Clientes</h1>
         <div className="flex flex-wrap items-start gap-2">
           <BotaoExportarCadastros />
-          <Link to="/admin/clientes/novo" className="botao-principal inline-flex items-center no-underline">
+          {/* Tata 20/12: no celular o "+ Novo cliente" flutua no canto (BotaoFlutuante, no fim da tela) */}
+          <Link to="/admin/clientes/novo" className="botao-principal hidden md:inline-flex items-center no-underline">
             + Novo cliente
           </Link>
         </div>
@@ -66,6 +69,7 @@ export default function Clientes() {
         ))}
         {dados && lista.length === 0 && <li className="px-4 py-3 text-suave md:col-span-full">Nenhum cliente encontrado.</li>}
       </ul>
+      <BotaoFlutuante aria-label="+ Novo cliente (celular)" onClick={() => navegar('/admin/clientes/novo')}>+ Novo cliente</BotaoFlutuante>
     </main>
   )
 }

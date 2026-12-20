@@ -8,6 +8,7 @@ import { CSS } from '@dnd-kit/utilities'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import AtendimentoAvulso from '../componentes/AtendimentoAvulso'
+import BotaoFlutuante from '../componentes/BotaoFlutuante'
 import Botao from '../componentes/Botao'
 import CampoDinheiro from '../componentes/CampoDinheiro'
 import CartaoOntemMeta from '../componentes/CartaoOntemMeta'
@@ -901,7 +902,8 @@ export default function Planejamento() {
         <div className="flex flex-wrap items-center gap-2">
           <input type="search" className="campo w-full sm:w-56" placeholder="🔍 Buscar cliente ou pet" aria-label="Buscar cliente ou pet na Agenda"
             value={busca} onChange={(e) => setBusca(e.target.value)} />
-          <Botao onClick={() => setAvulso(true)} disabled={!doDia || !!semTrabalho}>+ Atendimento avulso</Botao>
+          {/* Tata 20/12: no celular o "+ Atendimento avulso" flutua no canto (BotaoFlutuante, no fim da tela) */}
+          <Botao className="hidden md:inline-flex" onClick={() => setAvulso(true)} disabled={!doDia || !!semTrabalho}>+ Atendimento avulso</Botao>
           <Link to="/admin/encaixar" className="min-h-11 px-4 rounded-xl border-2 border-laranja-forte bg-laranja-fundo text-laranja-escuro font-semibold no-underline inline-flex items-center gap-2">
             Pendências <span className="bg-laranja-forte rounded-full px-2 text-sm" aria-label={`${doDia?.pedidosAbertos ?? 0} pendências (pedidos e mensais na vez)`}>{doDia?.pedidosAbertos ?? '…'}</span>
           </Link>
@@ -1049,6 +1051,11 @@ export default function Planejamento() {
             )}
           </DragOverlay>
         </DndContext>
+      )}
+      {!avulso && doDia && !semTrabalho && (
+        <BotaoFlutuante aria-label="+ Atendimento avulso (celular)" onClick={() => { setAvulso(true); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>
+          + Atendimento avulso
+        </BotaoFlutuante>
       )}
     </div>
   )
