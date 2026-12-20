@@ -345,6 +345,9 @@ function celulaNf(l: Lancamento, d: DespesasDoMes) {
   return l.pago_em ? <span className="bg-aviso px-2 rounded">sem NF</span> : ''
 }
 
+/** Tabelas no estilo dos Relatórios (Tata 20/12): cabeçalho e linhas com borda, py-2 e espaço entre as colunas. */
+const TABELA = 'w-full text-sm [&_th]:py-2 [&_th]:pr-3 [&_th]:whitespace-nowrap [&_td]:py-2 [&_td]:pr-3 [&_td]:align-top'
+
 function DespesasDoMes() {
   const [params, setParams] = useSearchParams()
   const mesAtual = inicioMes(hojeSP())
@@ -405,12 +408,16 @@ function DespesasDoMes() {
       {!d && !erro && <p>Carregando…</p>}
       {d && (
         <>
-          {d.fechado ? (
+          {d.fechado && (
             <p className="border-2 border-amarelo rounded p-3 font-semibold">Mês fechado: só leitura. Para alterar algo, reabra o mês no Fechamento.</p>
-          ) : novo ? (
+          )}
+          {/* Tata 20/12: "Baixar planilha" ao lado de "+ Despesa" */}
+          <div className="flex flex-wrap items-center gap-2">
+            {!d.fechado && !novo && <Botao onClick={() => setNovo(true)}>+ Despesa</Botao>}
+            <BotaoPlanilha relatorio="Despesas" mes={rotuloMes(mes)} abas={() => abasDespesas(d)} />
+          </div>
+          {!d.fechado && novo && (
             <NovoLancamento mes={mes} d={d} aoVoltar={() => setNovo(false)} aoSalvar={(para) => { setNovo(false); setFoiPara(para); void carregar() }} />
-          ) : (
-            <div><Botao onClick={() => setNovo(true)}>+ Despesa</Botao></div>
           )}
           {foiPara && (
             <p role="status" className="border-2 border-amarelo rounded p-3 font-semibold">
@@ -418,15 +425,13 @@ function DespesasDoMes() {
               <Link className="underline" to={`?mes=${foiPara.slice(0, 7)}`}>Ver {rotuloMes(foiPara)}</Link>
             </p>
           )}
-          <BotaoPlanilha relatorio="Despesas" mes={rotuloMes(mes)} abas={() => abasDespesas(d)} />
-
           <section aria-label="Lançamentos" className="overflow-x-auto">
             <h2 className="font-titulo font-bold text-xl uppercase">Lançamentos</h2>
             {d.lancamentos.length === 0 ? <p>Nenhum lançamento neste mês.</p> : (
-              // espaço entre as colunas (Thábata 19/12: Parcela, NF, valores e data estavam colados)
-              <table className="w-full text-sm [&_th]:px-2 [&_td]:px-2 [&_td]:py-1 [&_td]:align-top">
+              // Tata 20/12: tabela no estilo dos Relatórios (linhas com borda, espaço entre as colunas)
+              <table className={TABELA}>
                 <thead>
-                  <tr className="text-left">
+                  <tr className="text-left border-b border-borda">
                     <th>Data</th><th>Categoria</th><th>Descrição</th><th className="text-center">Parcela</th><th>NF</th>
                     <th className="text-right">Valor</th>
                     {vansColunas.map((v) => <th key={v.id} className="text-right whitespace-nowrap">{v.nome}</th>)}
@@ -436,7 +441,7 @@ function DespesasDoMes() {
                 <tbody>
                   {d.lancamentos.map((l) => (
                     <Fragment key={l.id}>
-                      <tr className="border-t">
+                      <tr className="border-b border-borda">
                         <td className="whitespace-nowrap">{diaMes(l.data)}</td>
                         <td>{l.tipo === 'receita' ? 'Receita avulsa' : nomeCategoria.get(l.categoria_id ?? '') ?? '—'}</td>
                         <td>{l.descricao ?? ''}{l.tipo === 'despesa' && !l.pago_em && l.vencimento && (
@@ -450,7 +455,7 @@ function DespesasDoMes() {
                           const r = l.rateio.find((x) => x.van_id === v.id)
                           return <td key={v.id} className="text-right whitespace-nowrap">{r && r.valor > 0 ? formatarReais(r.valor) : ''}</td>
                         })}
-                        <td className="py-1 pl-2">
+                        <td>
                           {l.fatura_cartao_id ? (
                             <Link className="text-sm underline whitespace-nowrap" to="/admin/contabilidade?aba=cartao">Corrigir na fatura</Link>
                           ) : !d.fechado && apagando !== l.id && editando !== l.id && (
@@ -486,19 +491,19 @@ function DespesasDoMes() {
             <p className="text-sm text-suave">Gastos lançados pela equipe no caixa; entram sozinhos como despesa da van.{' '}
               <Link className="underline" to="/admin/caixas">Ver Caixa das vans</Link></p>
             {d.gastosCaixa.length === 0 ? <p>Nenhum gasto no caixa neste mês.</p> : (
-              <table className="w-full text-sm">
-                <thead><tr className="text-left"><th>Data</th><th>Van</th><th>Categoria</th><th>Descrição</th><th>NF</th><th className="text-right">Valor</th><th /></tr></thead>
+              <table className={TABELA}>
+                <thead><tr className="text-left border-b border-borda"><th>Data</th><th>Van</th><th>Categoria</th><th>Descrição</th><th>NF</th><th className="text-right">Valor</th><th /></tr></thead>
                 <tbody>
                   {d.gastosCaixa.map((g) => (
                     <Fragment key={g.id}>
-                      <tr className="border-t">
-                        <td>{diaMes(g.data)}</td>
+                      <tr className="border-b border-borda">
+                        <td className="whitespace-nowrap">{diaMes(g.data)}</td>
                         <td>{d.vans.find((v) => v.id === g.van_id)?.nome ?? ''}</td>
                         <td>{nomeCategoria.get(g.categoria_id ?? '') ?? ''}</td>
                         <td>{g.descricao ?? ''}</td>
                         <td>{g.nf ?? ''}</td>
-                        <td className="text-right">{formatarReais(g.valor)}</td>
-                        <td className="py-1 pl-2 text-right">
+                        <td className="text-right whitespace-nowrap">{formatarReais(g.valor)}</td>
+                        <td className="text-right">
                           {notaDe !== g.id && (
                             <Botao variante="discreto" aria-label={`${g.nf ? 'Editar' : 'Incluir'} NF de ${g.descricao ?? 'gasto'} ${diaMes(g.data)}`}
                               onClick={() => setNotaDe(g.id)}>{g.nf ? 'Editar NF' : 'Incluir NF'}</Botao>
@@ -520,18 +525,18 @@ function DespesasDoMes() {
           {totais && (
             <section aria-label="Totais por van" className="overflow-x-auto">
               <h2 className="font-titulo font-bold text-xl uppercase">Totais por van</h2>
-              <table className="w-full text-sm">
-                <thead><tr className="text-left"><th />{vansColunas.map((v) => <th key={v.id} className="text-right">{v.nome}</th>)}</tr></thead>
+              <table className={TABELA}>
+                <thead><tr className="text-left border-b border-borda"><th />{vansColunas.map((v) => <th key={v.id} className="text-right">{v.nome}</th>)}</tr></thead>
                 <tbody>
                   {([['Despesas lançadas', totais.despesas], ['Do caixa', totais.caixa]] as const).map(([rotulo, t]) => (
-                    <tr key={rotulo} className="border-t"><td>{rotulo}</td>
+                    <tr key={rotulo} className="border-b border-borda"><td>{rotulo}</td>
                       {vansColunas.map((v) => <td key={v.id} className="text-right">{formatarReais(t[v.id] ?? 0)}</td>)}</tr>
                   ))}
-                  <tr className="border-t font-bold"><td>Total de despesas</td>
+                  <tr className="border-b border-borda font-bold"><td>Total de despesas</td>
                     {vansColunas.map((v) => (
                       <td key={v.id} className="text-right">{formatarReais(Math.round((totais.despesas[v.id] ?? 0) * 100 + (totais.caixa[v.id] ?? 0) * 100) / 100)}</td>
                     ))}</tr>
-                  <tr className="border-t"><td>Receitas avulsas</td>
+                  <tr><td>Receitas avulsas</td>
                     {vansColunas.map((v) => <td key={v.id} className="text-right">{formatarReais(totais.receitas[v.id] ?? 0)}</td>)}</tr>
                 </tbody>
               </table>

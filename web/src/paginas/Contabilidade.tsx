@@ -12,7 +12,7 @@ import { extratoMeses, listarContasBancarias } from '../dados/extratoBanco'
 import { listarCartoes, listarFaturasCartao } from '../dados/faturaCartao'
 import { carregarNotasFiscais, carregarPagamentosContador } from '../dados/relatorios'
 import { carregarRetirada } from '../dados/retirada'
-import { inicioMes, rotuloMes, somarMeses } from '../lib/fechamento'
+import { inicioMes, rotuloMes } from '../lib/fechamento'
 import { formatarReais } from '../lib/formatos'
 import { baixarPlanilha, nomeArquivo } from '../lib/planilha'
 import { abasNotasFiscais, abasPagamentos } from '../lib/relatorios'
@@ -69,8 +69,8 @@ const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um :
 
 /** Aba "Enviar ao contador": escolhe o mês e baixa tudo dali. */
 function EnviarContador() {
-  // abre no mês passado: o envio ao contador é feito no começo do mês seguinte
-  const [mes, setMes] = useState(somarMeses(inicioMes(hojeSP()), -1).slice(0, 7))
+  // Tata 20/12: todo calendário de mês abre no mês vigente
+  const [mes, setMes] = useState(inicioMes(hojeSP()).slice(0, 7))
   const mesIso = `${mes}-01`
   const ano = Number(mes.slice(0, 4))
   const [aviso, setAviso] = useState<string | null>(null)

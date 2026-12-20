@@ -47,7 +47,8 @@ function Formulario({ m, onSalvo }: { m: MetaMes; onSalvo: () => void }) {
       </div>
       {contaMeta(m) && <p className="text-sm">Meta calculada: {contaMeta(m)}</p>}
       {erro && <p role="alert" className="text-erro font-semibold">{erro}</p>}
-      <Botao className="self-start" onClick={salvar} disabled={salvando}>{salvando ? 'Salvando…' : 'Salvar meta'}</Botao>
+      {/* Tata 20/12: Salvar à direita */}
+      <Botao className="self-end" onClick={salvar} disabled={salvando}>{salvando ? 'Salvando…' : 'Salvar meta'}</Botao>
     </div>
   )
 }

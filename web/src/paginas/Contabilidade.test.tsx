@@ -24,7 +24,7 @@ const linhaPag = (sem_nf: boolean) => ({ data: '2026-11-10', origem: 'despesa' a
 
 beforeEach(() => {
   vi.resetAllMocks()
-  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-19T15:00:00Z') })
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-19T15:00:00Z') })
   vi.mocked(cartao.listarFaturasCartao).mockResolvedValue([
     { id: 'f1', mes: '2026-11-01', vencimento: '2026-11-20', total: 1234.5, pago_em: '2026-11-20', forma_pagamento: 'pix', cartao_id: 'k1' },
   ])
@@ -48,7 +48,7 @@ describe('Contabilidade (Thábata 19/12)', () => {
     expect(screen.getByText('tela do extrato')).toBeInTheDocument()
   })
 
-  it('Enviar ao contador: mês passado, resumo e baixar a fatura', async () => {
+  it('Enviar ao contador: mês vigente (Tata 20/12), resumo e baixar a fatura', async () => {
     const u = userEvent.setup()
     render(<MemoryRouter initialEntries={['/admin/contabilidade?aba=contador']}><Contabilidade /></MemoryRouter>)
     expect(screen.getByRole('heading', { name: 'Enviar ao contador · novembro de 2026' })).toBeInTheDocument()

@@ -116,9 +116,9 @@ export function SecaoRotina() {
                 <span className="block text-sm text-suave">{nomeVan(t.vanId)} · {textoFrequencia(t)}{!t.ativo && ' · desativada'}</span>
               </span>
               <span className="flex flex-wrap gap-2">
-                <Botao variante="secundario" aria-expanded={verHistorico === t.id}
+                <Botao variante="discreto" className="min-w-24" aria-expanded={verHistorico === t.id}
                   onClick={() => setVerHistorico(verHistorico === t.id ? null : t.id)}>Histórico</Botao>
-                <Botao variante="secundario" onClick={() => { setErro(null); setEditando({ ...t }) }}>Editar</Botao>
+                <Botao variante="discreto" className="min-w-24" onClick={() => { setErro(null); setEditando({ ...t }) }}>Editar</Botao>
               </span>
             </div>
             {verHistorico === t.id && (

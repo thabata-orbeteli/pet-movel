@@ -13,13 +13,13 @@ import { abasFaturaSalva, arquivoFaturaContador } from '../dados/contabilidade'
 import { listarFornecedores } from '../dados/contasPagar'
 import { textoSemNf } from '../lib/contasPagar'
 import {
-  apagarFaturaCartao, apagarRascunhoFatura, guardarRascunhoFatura, listarRascunhosFatura, historicoDespesas, importarFaturaCartao, importarHistoricoParcelas, listarCartoes,
+  apagarFaturaCartao, apagarRascunhoFatura, guardarRascunhoFatura, listarRascunhosFatura, historicoDespesas, importarFaturaCartao, listarCartoes,
   listarFaturasCartao, listarHistoricoParcelas, parcelasAnteriores, type LinhaEnvio,
 } from '../dados/faturaCartao'
 import { acharCategoria, separarGrupo, SEPARADOR } from '../lib/categorias'
 import { inicioMes, rotuloMes } from '../lib/fechamento'
 import {
-  abaContador, acharParcelaAnterior, lerAbas, partesDaAnterior, problemaPartes, type Parte, lerFatura, lerHistorico, lerParcela, lerVan, lerXlsx, problemaVan, sugerir, textoVan,
+  abaContador, acharParcelaAnterior, partesDaAnterior, problemaPartes, type Parte, lerFatura, lerParcela, lerVan, lerXlsx, problemaVan, sugerir, textoVan,
   totalFatura, VAN_POR_VALOR, VAN_TODAS, vanDaAnterior, vanParaEnvio, vencimentoSugerido, type EscolhaVan, type LinhaContador,
 } from '../lib/faturaCartao'
 import { formatarReais, normalizar } from '../lib/formatos'
@@ -81,7 +81,6 @@ export default function FaturaCartao() {
   const [salva, setSalva] = useState<{ mes: string; linhas: LinhaContador[] } | null>(null)
   const [apagando, setApagando] = useState<string | null>(null)
   const [motivo, setMotivo] = useState('')
-  const [msgHistorico, setMsgHistorico] = useState<string | null>(null)
   // categoria criada na conferência ("Grupo › Nome") entra na lista na hora (D-162)
   const [catsCriadas, setCatsCriadas] = useState<Opcao[]>([])
   const [msgRascunho, setMsgRascunho] = useState<string | null>(null)
@@ -237,20 +236,6 @@ export default function FaturaCartao() {
       setCnpjs(novosCnpj)
       setCnpjForn(porForn)
       setJaExiste(d.faturas.some((f) => f.mes === mesIso && f.cartao_id === cartaoId))
-    } catch (e) {
-      setAviso((e as Error).message)
-    }
-  }
-
-  async function subirHistorico(arquivo: File | undefined) {
-    setAviso(null); setMsgHistorico(null)
-    if (!arquivo) return
-    try {
-      const linhas = lerHistorico(lerAbas(new Uint8Array(await arquivo.arrayBuffer())))
-      if (!linhas.length) { setAviso('Não achei parcelas com CNPJ, NF ou observação nessa planilha'); return }
-      const n = await importarHistoricoParcelas(linhas)
-      setMsgHistorico(`${n} ${n === 1 ? 'parcela guardada' : 'parcelas guardadas'} para sugerir NF, CNPJ e categoria nas próximas parcelas.`)
-      recarregar()
     } catch (e) {
       setAviso((e as Error).message)
     }
@@ -520,19 +505,6 @@ export default function FaturaCartao() {
           </div>
         </section>
       )}
-
-      <section aria-label="Histórico de parcelas" className="flex flex-col gap-2 rounded-xl border border-borda bg-white p-3">
-        <h2 className="font-titulo font-bold text-xl uppercase">Parcelas de antes do sistema</h2>
-        <p className="text-sm text-suave">
-          Suba a planilha antiga do cartão (uma aba por mês, com CNPJ, NF ou observação). As próximas parcelas da mesma compra
-          já vêm com esses dados. Não vira despesa. Subir de novo só atualiza ({d.antigas.length} guardadas).
-        </p>
-        <label className="flex flex-col gap-1 w-fit">
-          <span className="font-semibold">Planilha antiga (.xlsx)</span>
-          <input type="file" accept=".xlsx" className="campo" onChange={(e) => { void subirHistorico(e.target.files?.[0]); e.target.value = '' }} />
-        </label>
-        {msgHistorico && <p role="status" className="font-semibold">{msgHistorico}</p>}
-      </section>
 
       <section aria-label="Faturas importadas" className="flex flex-col gap-2">
         <h2 className="font-titulo font-bold text-xl uppercase">Faturas importadas</h2>

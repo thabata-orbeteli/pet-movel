@@ -40,6 +40,9 @@ function useAcao(depois: () => void) {
 }
 
 // ---------------------------------------------------------------- fornecedores
+/** Colunas fixas da lista de fornecedores, no estilo de Categorias de gasto (celular: nome em cima, o resto embaixo). */
+const LINHA_FORN = 'grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1fr)_11rem_9rem_12rem] items-center gap-x-3 gap-y-1'
+
 export function SecaoFornecedores() {
   const { dados, erro: erroCarga, recarregar } = useCarregar(carregarBase)
   const { erro, setErro, rodar } = useAcao(recarregar)
@@ -84,7 +87,11 @@ export function SecaoFornecedores() {
 
   return (
     <section className={caixa} aria-labelledby="sec-fornecedores">
-      <h2 id="sec-fornecedores" className="text-2xl font-bold">Fornecedores</h2>
+      {/* Tata 20/12: layout arrumado: "+ Fornecedor" ao lado do título (como "+ Van"), planilha numa linha própria, lista em colunas */}
+      <div className="flex items-center justify-between gap-3">
+        <h2 id="sec-fornecedores" className="text-2xl font-bold">Fornecedores</h2>
+        {!form && <Botao variante="secundario" onClick={() => setForm({ id: null, nome: '', cnpj: '', categoria: null, recibo: false, texto: '' })}>+ Fornecedor</Botao>}
+      </div>
       {erroCarga && <p role="alert" className="text-red-700">{erroCarga}</p>}
       {form ? (
         <form onSubmit={salvar} className="flex flex-col gap-3" aria-label="Fornecedor">
@@ -101,7 +108,7 @@ export function SecaoFornecedores() {
             onChange={(v) => setForm({ ...form, categoria: v })} />
           <label className="flex items-center gap-2 min-h-11">
             <input type="checkbox" checked={form.recibo} onChange={(e) => setForm({ ...form, recibo: e.target.checked })} />
-            Não emite NF (exceção: Uber, Zul)
+            Não emite NF
           </label>
           {form.recibo && (
             <label className="flex flex-col gap-1">
@@ -118,30 +125,33 @@ export function SecaoFornecedores() {
           </div>
         </form>
       ) : (
-        <div className="flex flex-wrap items-end gap-3">
-          <Botao onClick={() => setForm({ id: null, nome: '', cnpj: '', categoria: null, recibo: false, texto: '' })}>+ Fornecedor</Botao>
-          <label className="flex flex-col gap-1">
-            <span className="font-semibold">Subir planilha (Nome, CNPJ, Categoria)</span>
-            <input type="file" accept=".xlsx" className="campo" onChange={(e) => { void subirPlanilha(e.target.files?.[0]); e.target.value = '' }} />
-          </label>
-        </div>
+        <label className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl bg-fundo p-3">
+          <span className="font-semibold">Subir planilha (Nome, CNPJ, Categoria)</span>
+          <input type="file" accept=".xlsx" className="campo" onChange={(e) => { void subirPlanilha(e.target.files?.[0]); e.target.value = '' }} />
+        </label>
       )}
       {msgPlanilha && <p role="status" className="font-semibold">{msgPlanilha}</p>}
       {!form && <p className="text-sm text-suave">Na planilha, fornecedor com o mesmo nome ou CNPJ de um cadastrado só completa CNPJ e
         categoria que estejam vazios; o que já está preenchido não muda.</p>}
       {!form && erro && <p role="alert" className="text-red-700 font-semibold">{erro}</p>}
-      <ul className="flex flex-col divide-y">
+      {(dados?.fornecedores ?? []).length > 0 && (
+        <div className={`${LINHA_FORN} hidden md:grid text-sm font-semibold text-suave border-b border-borda pb-1`} aria-hidden="true">
+          <span>Fornecedor</span><span>Categoria padrão</span><span>NF</span><span />
+        </div>
+      )}
+      <ul className="flex flex-col divide-y divide-borda">
         {(dados?.fornecedores ?? []).map((f: Fornecedor) => (
-          <li key={f.id} className={`flex flex-wrap items-center gap-2 py-2 ${f.ativo ? '' : 'text-suave'}`}>
-            <span className="font-semibold">{f.nome}</span>
-            <span className="text-sm">{formatarDocumento(f.cnpj)}</span>
+          <li key={f.id} className={`grid ${LINHA_FORN} py-1.5 ${f.ativo ? '' : 'text-suave'}`}>
+            <span className="col-span-full md:col-span-1 min-w-0">
+              <span className="font-semibold break-words">{f.nome}</span>{!f.ativo && ' · inativo'}
+              <span className="block text-sm text-suave">{formatarDocumento(f.cnpj) || 'sem CNPJ'}</span>
+            </span>
             <span className="text-sm">{nomeCat.get(f.categoria_id ?? '') ?? ''}</span>
-            {f.usa_recibo && <span className="text-sm bg-gray-100 px-2 rounded">sem NF: {textoSemNf(f)}</span>}
-            {!f.ativo && <span className="text-sm">(inativo)</span>}
-            <span className="ml-auto flex gap-2">
-              <Botao variante="secundario" aria-label={`Editar ${f.nome}`}
+            <span className="text-sm">{f.usa_recibo ? `sem NF: ${textoSemNf(f)}` : ''}</span>
+            <span className="col-span-full md:col-span-1 flex gap-2 md:justify-end">
+              <Botao variante="discreto" className="min-w-24" aria-label={`Editar ${f.nome}`}
                 onClick={() => setForm({ id: f.id, nome: f.nome, cnpj: formatarDocumento(f.cnpj), categoria: f.categoria_id, recibo: f.usa_recibo, texto: f.sem_nf_texto ?? '' })}>Editar</Botao>
-              <Botao variante="secundario" onClick={() => void rodar(() => editarFornecedor(f.id, { ativo: !f.ativo }))}>
+              <Botao variante="discreto" className="min-w-24" onClick={() => void rodar(() => editarFornecedor(f.id, { ativo: !f.ativo }))}>
                 {f.ativo ? 'Desativar' : 'Ativar'}</Botao>
             </span>
           </li>
@@ -255,9 +265,9 @@ export function SecaoContasFixas() {
             <span className="text-sm">{nomeCat.get(c.categoria_id) ?? ''}</span>
             {!c.ativa && <span className="text-sm">(inativa)</span>}
             <span className="ml-auto flex gap-2">
-              <Botao variante="secundario" aria-label={`Editar ${c.descricao}`}
+              <Botao variante="discreto" className="min-w-24" aria-label={`Editar ${c.descricao}`}
                 onClick={() => { const { ativa: _a, ...r } = c; void _a; setForm(r) }}>Editar</Botao>
-              <Botao variante="secundario" onClick={() => void rodar(() => editarContaFixa(c.id, { ativa: !c.ativa }))}>
+              <Botao variante="discreto" className="min-w-24" onClick={() => void rodar(() => editarContaFixa(c.id, { ativa: !c.ativa }))}>
                 {c.ativa ? 'Desativar' : 'Ativar'}</Botao>
             </span>
           </li>

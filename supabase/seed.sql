@@ -20,7 +20,7 @@ select id, v from _e, unnest(array['Cão','Gato']) v;
 
 insert into public.servico (empresa_id, nome, descricao, ordem)
 select _e.id, s.nome, s.descr, s.ordem from _e, (values
-  ('Banho',        'Já inclui a tosa higiênica', 1),
+  ('Banho',        null, 1),
   ('Tosa da raça', null, 2),
   ('Hidratação',   null, 3),
   ('Trimming',     null, 4),

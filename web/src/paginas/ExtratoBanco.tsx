@@ -18,7 +18,7 @@ import {
   diferenca, ROTULO_DESTINO, textoDestinos, textoParaOnde, lerExtratoAbas, rotuloTipo, TIPOS_ENTRADA, TIPOS_SAIDA, type DestinoSaque, type LinhaExtrato, type TipoDestino, type TipoLinha, type Vinculo,
 } from '../lib/extratoBanco'
 import { lerAbas } from '../lib/faturaCartao'
-import { inicioMes, rotuloMes, somarMeses } from '../lib/fechamento'
+import { inicioMes, rotuloMes } from '../lib/fechamento'
 import { listarVansAtivas } from '../dados/semana'
 import { formatarReais, lerReais, normalizar } from '../lib/formatos'
 import { baixarPlanilha } from '../lib/planilha'
@@ -31,8 +31,8 @@ const SAIDAS_DO_SISTEMA: TipoLinha[] = ['fornecedor', 'prestador', 'cartao', 'ou
 type Filtro = 'todas' | 'pendentes' | 'conferencia' | 'sem_cliente'
 
 export default function ExtratoBanco() {
-  // abre no mês passado: o extrato é exportado no começo do mês seguinte
-  const [mes, setMes] = useState(somarMeses(inicioMes(hojeSP()), -1).slice(0, 7))
+  // Tata 20/12: todo calendário de mês abre no mês vigente
+  const [mes, setMes] = useState(inicioMes(hojeSP()).slice(0, 7))
   const mesIso = `${mes}-01`
   const ano = Number(mes.slice(0, 4))
   // conta bancária (U32): vem escolhida a primeira ativa; a escolha só aparece com mais de uma

@@ -19,7 +19,7 @@ const linha = (x: Partial<LinhaExtrato>): LinhaExtrato => ({
 
 beforeEach(() => {
   vi.resetAllMocks()
-  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-10T15:00:00Z') })
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-11-10T15:00:00Z') })
   m.extratoMeses.mockResolvedValue([{ mes: '2026-10-01', linhas: 5, pendentes: 2 }, { mes: '2026-11-01', linhas: 3, pendentes: 1 }])
   m.extratoMes.mockResolvedValue({
     mes: '2026-11-01',
@@ -48,7 +48,7 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers())
 
 describe('Extrato do banco (U28)', () => {
-  it('abre no mês passado com o valor da NF de serviços, a conferência e as pendências de outros meses', async () => {
+  it('abre no mês vigente (Tata 20/12) com o valor da NF de serviços, a conferência e as pendências de outros meses', async () => {
     render(<MemoryRouter><ExtratoBanco /></MemoryRouter>)
     expect(await screen.findByText(/Valor da NF de serviços: R\$ 830,00/)).toBeInTheDocument()
     expect(vi.mocked(rel).carregarNotasFiscais).toHaveBeenCalledWith('2026-11-01')

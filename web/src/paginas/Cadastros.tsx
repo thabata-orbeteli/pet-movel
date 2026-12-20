@@ -107,7 +107,7 @@ function SecaoBairros() {
               <p className="text-sm text-suave">{descreverOrigem(a)}{a.ceps.length ? ` · CEP ${a.ceps.join(', ')}` : ''}</p>
             </div>
             {a.manual && (
-              <Botao variante="secundario" aria-label={`Remover ${a.bairro}`}
+              <Botao variante="discreto" className="min-w-24" aria-label={`Remover ${a.bairro}`}
                 onClick={() => rodar(() => removerBairroAtendido(a.manual!))}>Remover</Botao>
             )}
           </li>
@@ -183,12 +183,12 @@ function SecaoVans() {
                 </span>
               </span>
               <span className="flex flex-wrap gap-2">
-                <Botao variante="secundario" aria-expanded={documentosDe === v.id}
+                <Botao variante="discreto" className="min-w-24" aria-expanded={documentosDe === v.id}
                   onClick={() => setDocumentosDe(documentosDe === v.id ? null : v.id)} aria-label={`Documentos da ${v.nome}`}>Documentos</Botao>
-                <Botao variante="secundario" aria-expanded={multasDe === v.id}
+                <Botao variante="discreto" className="min-w-24" aria-expanded={multasDe === v.id}
                   onClick={() => setMultasDe(multasDe === v.id ? null : v.id)} aria-label={`Multas da ${v.nome}`}>Multas</Botao>
-                <Botao variante="secundario" onClick={() => abrir(v)} aria-label={`Editar ${v.nome}`}>Editar</Botao>
-                <Botao variante="secundario" onClick={() => rodar(() => dados.ativarVan(v.id, !v.ativa))}
+                <Botao variante="discreto" className="min-w-24" onClick={() => abrir(v)} aria-label={`Editar ${v.nome}`}>Editar</Botao>
+                <Botao variante="discreto" className="min-w-24" onClick={() => rodar(() => dados.ativarVan(v.id, !v.ativa))}
                   aria-label={`${v.ativa ? 'Desativar' : 'Reativar'} ${v.nome}`}>
                   {v.ativa ? 'Desativar' : 'Reativar'}
                 </Botao>
@@ -301,11 +301,11 @@ function SecaoFeriados() {
                   <span className="block text-sm text-suave">{diaDaSemana(x.data)} · {rotuloAbrangencia(x)}</span>
                 </span>
                 <span className="flex gap-2">
-                  <Botao variante="secundario" aria-label={`Editar ${x.nome}`}
+                  <Botao variante="discreto" className="min-w-24" aria-label={`Editar ${x.nome}`}
                     onClick={() => { setErro(null); setEditando({ id: x.id, f: { data: x.data, nome: x.nome, abrangencia: x.abrangencia, cidade: x.cidade, meio_expediente: x.meio_expediente } }) }}>
                     Editar
                   </Botao>
-                  <Botao variante="secundario" aria-label={`Apagar ${x.nome}`}
+                  <Botao variante="discreto" className="min-w-24" aria-label={`Apagar ${x.nome}`}
                     onClick={() => { if (window.confirm(`Apagar o feriado "${x.nome}"?`)) rodar(() => dados.apagarFeriado(x.id)) }}>
                     Apagar
                   </Botao>
@@ -432,9 +432,9 @@ function SecaoCategorias() {
                             )}
                           </span>
                           <span className="col-span-full md:col-span-1 flex gap-2 md:justify-end">
-                            <Botao variante="discreto" className="w-24" aria-label={`Renomear ${c.rotulo}`}
-                              onClick={() => setEditando({ id: c.id, nome: c.nome, grupo: c.grupo })}>Renomear</Botao>
-                            <Botao variante="discreto" className="w-24" aria-label={`${c.ativa ? 'Desativar' : 'Reativar'} ${c.rotulo}`}
+                            <Botao variante="discreto" className="min-w-24" aria-label={`Editar ${c.rotulo}`}
+                              onClick={() => setEditando({ id: c.id, nome: c.nome, grupo: c.grupo })}>Editar</Botao>
+                            <Botao variante="discreto" className="min-w-24" aria-label={`${c.ativa ? 'Desativar' : 'Reativar'} ${c.rotulo}`}
                               onClick={() => rodar(() => dados.ativarCategoriaGasto(c.id, !c.ativa))}>
                               {c.ativa ? 'Desativar' : 'Reativar'}
                             </Botao>
@@ -657,7 +657,7 @@ function SecaoSocios() {
                 {s.retirada_padrao == null ? '—' : formatarReais(s.retirada_padrao)}
               </span>
             </span>
-            <Botao variante="secundario" onClick={() => abrir(s)}>Editar</Botao>
+            <Botao variante="discreto" className="min-w-24" onClick={() => abrir(s)}>Editar</Botao>
           </li>
         ))}
         {lista?.length === 0 && <li className="py-2 text-suave">Nenhum sócio cadastrado.</li>}

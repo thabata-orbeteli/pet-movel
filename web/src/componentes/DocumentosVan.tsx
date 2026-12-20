@@ -80,14 +80,14 @@ export default function DocumentosVan({ vanId, vanNome }: { vanId: string; vanNo
               <span className="block text-sm text-suave">{d.tipo === 'application/pdf' ? 'PDF' : 'Foto'}</span>
             </span>
             <span className="flex flex-wrap gap-2">
-              <Botao variante="secundario" onClick={() => abrir(d.arquivo)} aria-label={`Abrir ${d.nome}`}>Abrir</Botao>
+              <Botao variante="discreto" className="min-w-24" onClick={() => abrir(d.arquivo)} aria-label={`Abrir ${d.nome}`}>Abrir</Botao>
               {apagando === d.id ? (
                 <>
                   <Botao onClick={() => apagar(d)} aria-label={`Confirmar apagar ${d.nome}`}>Apagar mesmo</Botao>
                   <Botao variante="secundario" onClick={() => setApagando(null)}>Não</Botao>
                 </>
               ) : (
-                <Botao variante="secundario" onClick={() => setApagando(d.id)} aria-label={`Apagar ${d.nome}`}>Apagar</Botao>
+                <Botao variante="discreto" className="min-w-24" onClick={() => setApagando(d.id)} aria-label={`Apagar ${d.nome}`}>Apagar</Botao>
               )}
             </span>
           </li>
