@@ -1,4 +1,5 @@
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
+import Abas from '../componentes/Abas'
 import { separarGrupo, SEPARADOR } from '../lib/categorias'
 import { criarCategoriaGasto } from '../dados/cadastros'
 import { Link, useSearchParams } from 'react-router'
@@ -580,15 +581,8 @@ export default function Despesas() {
   }
   return (
     <main className="p-4 flex flex-col gap-4 max-w-6xl">
-      <div role="tablist" aria-label="Abas das despesas" className="flex gap-2">
-        {([['A pagar', true], ['Lançadas', false]] as const).map(([rotulo, ehAPagar]) => (
-          <button key={rotulo} type="button" role="tab" aria-selected={aPagar === ehAPagar}
-            className={`min-h-11 px-4 rounded-xl border-2 font-semibold ${aPagar === ehAPagar ? 'border-escuro bg-amarelo' : 'border-borda bg-white'}`}
-            onClick={() => trocar(ehAPagar)}>
-            {rotulo}
-          </button>
-        ))}
-      </div>
+      <Abas rotulo="Abas das despesas" abas={[['a-pagar', 'A pagar'], ['lancadas', 'Lançadas']] as const}
+        atual={aPagar ? 'a-pagar' : 'lancadas'} onTrocar={(v) => trocar(v === 'a-pagar')} />
       {aPagar ? <ContasPagar embutida /> : <DespesasDoMes />}
     </main>
   )

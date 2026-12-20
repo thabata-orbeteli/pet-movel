@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import Abas from '../componentes/Abas'
 import Botao from '../componentes/Botao'
 import BotaoPlanilha from '../componentes/BotaoPlanilha'
 import { carregarPedidosAdmin, resolverPedido, type DadosPedidosAdmin } from '../dados/pedidosEquipe'
@@ -40,18 +41,8 @@ export default function PedidosEquipe() {
       {/* Tata 19/12: o aviso do pedido não repete aqui (o pedido já está na lista e some do Painel ao resolver);
           reposição e rotina, que não estão na lista, continuam aparecendo */}
       <AvisosDoAssunto assunto="pedidos" ignorar={ehPedidoDaEquipe} />
-      <div role="tablist" aria-label="Abas de pedidos" className="flex gap-2">
-        {ABAS_PEDIDO.map((a) => {
-          const n = (dados?.pedidos ?? []).filter((p) => p.aba === a.valor).length
-          return (
-            <button key={a.valor} type="button" role="tab" aria-selected={aba === a.valor}
-              className={`min-h-11 px-4 rounded-lg font-bold ${aba === a.valor ? 'bg-amarelo' : 'bg-white border border-escuro'}`}
-              onClick={() => setAba(a.valor)}>
-              {a.rotulo} ({n})
-            </button>
-          )
-        })}
-      </div>
+      <Abas rotulo="Abas de pedidos" atual={aba} onTrocar={setAba}
+        abas={ABAS_PEDIDO.map((a) => [a.valor, `${a.rotulo} (${(dados?.pedidos ?? []).filter((p) => p.aba === a.valor).length})`] as const)} />
       {erro && <p role="alert" className="text-erro font-bold">{erro}</p>}
       {dados && abertos.length === 0 && <p className="text-suave">Nenhum pedido aberto nesta aba.</p>}
       {vans.map((v) => (

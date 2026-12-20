@@ -2,6 +2,7 @@
 // fechado: Fatura do cartão (subir e conferir), Extrato bancário (subir e conciliar) e Enviar ao contador (escolhe o
 // mês e baixa cada arquivo, com um resumo do que ainda falta). As telas de fatura e extrato são as mesmas de antes;
 // /admin/fatura-cartao e /admin/extrato-banco continuam funcionando e abrem a aba certa.
+import Abas from '../componentes/Abas'
 import { useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router'
 import Botao from '../componentes/Botao'
@@ -36,15 +37,7 @@ export default function Contabilidade() {
     <div className="flex flex-col">
       <div className="px-4 pt-4 flex flex-wrap items-center gap-2">
         <span className="font-titulo font-bold text-xl uppercase mr-2">Contabilidade</span>
-        <div role="tablist" aria-label="Abas da contabilidade" className="flex flex-wrap gap-2">
-          {ABAS_CONTABILIDADE.map(([k, rotulo]) => (
-            <button key={k} type="button" role="tab" aria-selected={aba === k}
-              className={`min-h-11 px-4 rounded-xl border-2 font-semibold ${aba === k ? 'border-escuro bg-amarelo' : 'border-borda bg-white'}`}
-              onClick={() => setParams({ aba: k })}>
-              {rotulo}
-            </button>
-          ))}
-        </div>
+        <Abas rotulo="Abas da contabilidade" abas={ABAS_CONTABILIDADE} atual={aba} onTrocar={(k) => setParams({ aba: k })} />
       </div>
       {aba === 'cartao' && <div className="px-4 pt-3"><AvisosDoAssunto assunto="cartao" /></div>}
       {aba === 'cartao' ? <FaturaCartao /> : aba === 'extrato' ? <ExtratoBanco /> : <EnviarContador />}

@@ -1,4 +1,5 @@
 import { Fragment, useMemo, useState } from 'react'
+import Abas from '../componentes/Abas'
 import Botao from '../componentes/Botao'
 import { definirNfDespesa } from '../dados/contasPagar'
 import { notaGastoCaixa } from '../dados/caixa'
@@ -659,15 +660,8 @@ export default function Relatorios() {
             onChange={(e) => { if (e.target.value) trocar({ mes: e.target.value }) }} />
         </label>
       </div>
-      <div role="tablist" aria-label="Abas dos relatórios" className="flex gap-2">
-        {([['Mês', 'mes'], ['Previsão', 'previsao'], ['Por cliente', 'cliente']] as const).map(([rotulo, a]) => (
-          <button key={rotulo} type="button" role="tab" aria-selected={aba === a}
-            className={`min-h-11 px-4 rounded-xl border-2 font-semibold ${aba === a ? 'border-escuro bg-amarelo' : 'border-borda bg-white'}`}
-            onClick={() => trocar({ aba: a })}>
-            {rotulo}
-          </button>
-        ))}
-      </div>
+      <Abas rotulo="Abas dos relatórios" abas={[['mes', 'Mês'], ['previsao', 'Previsão'], ['cliente', 'Por cliente']] as const}
+        atual={aba} onTrocar={(a) => trocar({ aba: a })} />
       {previsao && <MetaDoMes mes={mes} />}
       {previsao && <RetiradaSocio mes={mes} />}
       {previsao && <IndicadoresPrevisao mes={mes} />}

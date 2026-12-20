@@ -1,6 +1,7 @@
 // Extrato do banco (U28): o Carlos sobe o .xlsx da Caixa; cada linha cai no mês da Data Movimento, é ligada ao que
 // já está lançado (despesa paga, semana do prestador, vale, fatura do cartão) e ganha a NF. Conferência banco x
 // sistema, NF pendente de qualquer mês e a planilha do ano para o contador (uma aba por mês).
+import { Filtros } from '../componentes/Abas'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import Botao from '../componentes/Botao'
@@ -169,15 +170,10 @@ export default function ExtratoBanco() {
             )}
           </section>
 
-          <div role="tablist" className="flex gap-2">
-            {([['todas', `Todas (${linhas.length})`], ['pendentes', `NF pendente (${d.resumo.pendentes})`],
+          <Filtros rotulo="Filtros do extrato" atual={filtro} onTrocar={setFiltro}
+            opcoes={[['todas', `Todas (${linhas.length})`], ['pendentes', `NF pendente (${d.resumo.pendentes})`],
               ['conferencia', `A conferir (${semBanco.length + diferentes.filter((l) => !semBanco.includes(l)).length})`],
-              ['sem_cliente', `Entradas sem cliente (${semCliente.length})`]] as const)
-              .map(([f, r]) => (
-                <Botao key={f} role="tab" aria-selected={filtro === f} variante={filtro === f ? 'principal' : 'secundario'}
-                  onClick={() => setFiltro(f)}>{r}</Botao>
-              ))}
-          </div>
+              ['sem_cliente', `Entradas sem cliente (${semCliente.length})`]] as const} />
 
           {filtro === 'sem_cliente' && (
             <p className="text-sm text-suave">Pix de clientes ainda sem dono. Nada recebe baixa sem você confirmar; valor menor fica

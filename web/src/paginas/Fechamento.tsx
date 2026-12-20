@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Filtros } from '../componentes/Abas'
 import { Link, useSearchParams } from 'react-router'
 import Botao from '../componentes/Botao'
 import { carregarFechamento, fecharMes, reabrirMes, type DadosFechamento } from '../dados/fechamento'
@@ -201,15 +202,10 @@ export default function Fechamento() {
           </section>
 
 
-          <div role="group" aria-label="Filtros" className="flex flex-wrap gap-2">
-            {/* Tata 20/12: filtro com 0 some (o que está selecionado continua, para dar para voltar) */}
-            {FILTROS.filter(([f]) => f === 'todas' || f === filtro || filtrar(linhas, f).length > 0).map(([f, rotulo]) => (
-              <button key={f} type="button" aria-pressed={filtro === f} onClick={() => setFiltro(f)}
-                className={`min-h-11 px-3 rounded-full border ${filtro === f ? 'bg-escuro text-white border-escuro' : 'bg-white border-borda'}`}>
-                {rotulo} · {filtrar(linhas, f).length}
-              </button>
-            ))}
-          </div>
+          {/* Tata 20/12: filtro com 0 some (o selecionado continua, para dar para voltar) */}
+          <Filtros rotulo="Filtros" atual={filtro} onTrocar={setFiltro}
+            opcoes={FILTROS.filter(([f]) => f === 'todas' || f === filtro || filtrar(linhas, f).length > 0)
+              .map(([f, rotulo]) => [f, `${rotulo} · ${filtrar(linhas, f).length}`] as const)} />
 
           {/* Thábata 16/12: a tabela comprida virou cartões, com busca e o total do que está na tela */}
           <div className="flex flex-wrap items-center gap-3">
