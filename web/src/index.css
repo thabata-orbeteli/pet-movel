@@ -28,6 +28,10 @@
   --color-laranja-fundo: #fdf1dd;
   --color-rosa: #8a1d4f;
   --color-rosa-fundo: #fbe9f1;
+  /* Tata 20/12: mensal sem dia fixo no card da Agenda (roxo claro) */
+  --color-roxo: #5b2a86;
+  --color-roxo-claro: #b79ad6;
+  --color-roxo-fundo: #f3ecfa;
   --color-vermelho: #8a1c1c;
   --color-vermelho-fundo: #fde8e8;
   --color-neutro-fundo: #efeee9;

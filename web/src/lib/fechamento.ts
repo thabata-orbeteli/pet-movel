@@ -119,9 +119,9 @@ export function numerosDoMes(linhas: LinhaFatura[]): Numeros {
 
 export type Filtro = 'todas' | 'com_saldo' | 'prontas' | 'enviadas' | 'conferir' | 'pagas' | 'bloqueadas'
 export const FILTROS: [Filtro, string][] = [
-  // Tata 20/12: "Com saldo" → "Em aberto", "Bloqueadas" → "Mês em andamento" (cliente ainda tem atendimento agendado no mês)
+  // Tata 20/12: "Com saldo" → "Em aberto", "Bloqueadas" → "Mês em andamento" (cliente ainda tem atendimento agendado no mês); depois "Mês em andamento" → "Andamento"
   ['todas', 'Todas'], ['com_saldo', 'Em aberto'], ['prontas', 'Prontas'], ['enviadas', 'Enviadas'],
-  ['conferir', 'A conferir'], ['pagas', 'Pagas'], ['bloqueadas', 'Mês em andamento'],
+  ['conferir', 'A conferir'], ['pagas', 'Pagas'], ['bloqueadas', 'Andamento'],
 ]
 export function filtrar(linhas: LinhaFatura[], f: Filtro): LinhaFatura[] {
   switch (f) {

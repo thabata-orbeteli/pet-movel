@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { detalheCliente } from '../lib/planejamento'
 import { Link, useSearchParams } from 'react-router'
 import Botao from '../componentes/Botao'
 import CampoDinheiro from '../componentes/CampoDinheiro'
@@ -195,7 +196,7 @@ function SecaoProdutos() {
       ) : (
         <form onSubmit={lancar} aria-label="Novo produto para cliente" className="grid gap-3 sm:grid-cols-[2fr_2fr_1fr_auto] sm:items-end">
           <ListaBusca rotulo="Cliente" valor={f.cliente} obrigatorio
-            opcoes={(clientes ?? []).filter((c) => c.ativo).map((c) => ({ valor: c.id, rotulo: c.nome, detalhe: c.pets?.map((p) => p.nome).join(', ') }))}
+            opcoes={(clientes ?? []).filter((c) => c.ativo).map((c) => ({ valor: c.id, rotulo: c.nome, detalhe: detalheCliente(c) }))}
             onChange={(v) => setF({ ...f, cliente: v })} />
           <label className="flex flex-col gap-1">
             <span className="font-semibold">Produto</span>

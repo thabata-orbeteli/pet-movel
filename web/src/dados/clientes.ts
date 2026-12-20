@@ -62,6 +62,8 @@ export type ClienteResumo = {
   torre: string | null
   apto: string | null
   bairro: string | null
+  rua?: string | null
+  numero?: string | null
   ativo: boolean
   completar_endereco: boolean
   /** true quando o cliente não tem nenhum contato cadastrado (veio da migração). */
@@ -75,7 +77,7 @@ export async function listarClientes(): Promise<ClienteResumo[]> {
   const { data, error } = await buscarTudo((de, ate) =>
     banco()
       .from('cliente')
-      .select('id, nome, torre, apto, bairro, ativo, completar_endereco, condominio!cliente_condominio_id_fkey(nome, bairro), contato!contato_cliente_id_fkey(count), pets:pet!pet_cliente_id_fkey(nome)')
+      .select('id, nome, torre, apto, bairro, rua, numero, ativo, completar_endereco, condominio!cliente_condominio_id_fkey(nome, bairro), contato!contato_cliente_id_fkey(count), pets:pet!pet_cliente_id_fkey(nome)')
       .order('nome')
       .order('id')
       .range(de, ate),

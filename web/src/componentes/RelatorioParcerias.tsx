@@ -5,6 +5,7 @@ import ListaBusca from './ListaBusca'
 import Secao from './SecaoRelatorio'
 import { useCarregar } from './Carregavel'
 import { listarClientes } from '../dados/clientes'
+import { detalheCliente } from '../lib/planejamento'
 import {
   carregarAtendimentosClientes, carregarReceitasParcerias, clientesComParceiro, definirReceitaParceria,
   desmarcarClienteDoParceiro, listarClientesDoParceiro, listarParceiros, marcarClienteDoParceiro, type Parceiro,
@@ -220,7 +221,8 @@ export function MarcarClientes({ parceiro, marcados, aoMudar }: { parceiro: Parc
   const [ocupado, setOcupado] = useState(false)
   const opcoes = (dados?.clientes ?? [])
     .filter((c) => c.ativo && !dados?.comParceiro.has(c.id))
-    .map((c) => ({ valor: c.id, rotulo: c.nome, detalhe: (c.pets ?? []).map((p) => p.nome).join(', ') || undefined }))
+    // mesma busca da tela Clientes: nome, pet e casa/condomínio/bairro (Tata 20/12)
+    .map((c) => ({ valor: c.id, rotulo: c.nome, detalhe: detalheCliente(c) || undefined }))
 
   async function mudar(acao: () => Promise<void>) {
     setOcupado(true)
@@ -237,7 +239,7 @@ export function MarcarClientes({ parceiro, marcados, aoMudar }: { parceiro: Parc
   return (
     <div className="border-2 border-amarelo rounded-xl p-3 flex flex-col gap-3" role="group" aria-label={`Clientes ${parceiro.nome}`}>
       <div className="max-w-md">
-        <ListaBusca rotulo="Adicionar cliente" valor={null} opcoes={opcoes} placeholder={dados ? 'Nome do cliente ou do pet' : 'Carregando…'}
+        <ListaBusca rotulo="Adicionar cliente" valor={null} opcoes={opcoes} placeholder={dados ? 'Nome, pet, condomínio ou bairro' : 'Carregando…'}
           onChange={(v) => { if (v && !ocupado) void mudar(() => marcarClienteDoParceiro(v, parceiro.id)) }} />
       </div>
       {erro && <p role="alert" className="text-erro font-semibold">{erro}</p>}

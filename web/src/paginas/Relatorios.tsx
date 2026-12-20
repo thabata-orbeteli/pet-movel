@@ -116,21 +116,18 @@ function ListaNomes({ titulo, itens }: { titulo: string; itens: { chave: string;
   )
 }
 
-/** Atendidos, voltaram e cancelados (Thábata 20/12): carregam sozinhos, como os pagamentos. */
+/** Atendidos e reativados (Thábata 20/12): carregam sozinhos, como os pagamentos. Cancelados saíram da tela (Tata 20/12). */
 function MaisClientes({ mes }: { mes: string }) {
   const { dados, erro } = useCarregar(() => carregarMetricasClientes(mes), mes)
   const m = dados?.mes === mes ? dados : null
   if (erro) return <p role="alert" className="text-erro font-semibold">{erro}</p>
   if (!m) return <p className="text-sm text-suave">Carregando…</p>
-  const vezes = (n: number) => (n === 1 ? '1 vez' : `${n} vezes`)
   return (
     <>
       <ListaNomes titulo="Atendidos no mês"
         itens={m.atendidos.map((x) => ({ chave: x.cliente_id, texto: `${x.nome} · ${x.n === 1 ? '1 atendimento' : `${x.n} atendimentos`}` }))} />
-      <ListaNomes titulo="Voltaram depois de parar (mais de 90 dias sem vir)"
+      <ListaNomes titulo="Reativados (voltaram após mais de 90 dias sem vir)"
         itens={m.voltaram.map((x) => ({ chave: x.cliente_id, texto: `${x.nome} · voltou em ${ddmm(x.voltou)}, ${x.dias} dias sem vir` }))} />
-      <ListaNomes titulo="Cancelaram ou faltaram"
-        itens={m.cancelados.map((x) => ({ chave: x.cliente_id, texto: `${x.nome} · ${vezes(x.n)}`, sub: x.motivos.length ? x.motivos : undefined }))} />
     </>
   )
 }
@@ -143,14 +140,11 @@ function Clientes({ c, mes }: { c: Dados['clientes']; mes: string }) {
       <ListaNomes titulo="Novos no mês" itens={c.novos.map((x) => ({ chave: x.cliente_id, texto: `${x.nome} (desde ${ddmm(x.primeiro)})` }))} />
       <ListaNomes titulo="Pararam (90 dias sem atendimento, sem agenda fixa)"
         itens={c.pararam.map((x) => ({ chave: x.cliente_id, texto: `${x.nome} · último em ${ddmm(x.ultimo)} (${x.dias} dias)` }))} />
-      <p aria-label="Frequências"><span className="font-semibold">Semanal · quinzenal · mensal · avulso:</span> {f.semanal} · {f.quinzenal} · {f.mensal} · {f.avulso}</p>
-      <ListaNomes titulo="Condomínios com mais clientes"
-        itens={c.condominios.map((x) => ({
-          chave: x.chave, texto: `${x.nome} · ${x.clientes}`,
-          sub: x.complexo ? x.condominios.map((cd) => `${cd.nome} · ${cd.clientes}`) : undefined,
-        }))} />
-      <ListaNomes titulo="Maiores faturas do mês"
-        itens={c.maiores_faturas.map((x) => ({ chave: x.fatura_id, texto: `${x.nome} · ${formatarReais(x.total)}` }))} />
+      {/* só estes cinco itens em Clientes (Tata 20/12); mensal com dia fixo só aparece se houver */}
+      <p aria-label="Frequências">
+        <span className="font-semibold">Semanal · quinzenal{f.mensal > 0 ? ' · mensal' : ''} · avulso:</span>{' '}
+        {[f.semanal, f.quinzenal, ...(f.mensal > 0 ? [f.mensal] : []), f.avulso].join(' · ')}
+      </p>
     </div>
   )
 }

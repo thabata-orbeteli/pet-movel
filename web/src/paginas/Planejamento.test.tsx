@@ -176,6 +176,45 @@ describe('Planejamento', () => {
     expect(screen.getByText('Leonardo está na escala da Van 1, mas marcou que não vem (médico).')).toBeInTheDocument()
   })
 
+  it('dia sem trabalho da empresa: só o aviso, sem as colunas das vans; com atendimento marcado, as colunas ficam (Tata 20/12)', async () => {
+    const folga = { id: 'fe', nome: 'Recesso', abrangencia: 'empresa' as const, cidade: null }
+    m.carregarDia.mockResolvedValue(dia({ feriados: [folga], atendimentos: [] }))
+    const { unmount } = abrir()
+    expect(await screen.findByText(/Dia sem trabalho \(Recesso\)/)).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Van 1' })).not.toBeInTheDocument()
+    unmount()
+    m.carregarDia.mockResolvedValue(dia({ feriados: [folga] }))
+    abrir()
+    expect(await screen.findByText(/4 atendimentos marcados precisam mudar de dia/)).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Van 1' })).toBeInTheDocument()
+  })
+
+  it('cor do card pela origem: semanal verde, quinzenal azul, mensal sem dia fixo roxo, pendência amarelo, avulso sem cor (Tata 20/12)', async () => {
+    m.carregarDia.mockResolvedValue(dia({
+      atendimentos: [
+        at('x1', 'v1', 1, cli('Sem', '1')),
+        at('x2', 'v1', 2, cli('Quin', '2'), { frequencia: 'quinzenal' }),
+        at('x3', 'v1', 3, cli('Mens', '3'), { frequencia: null, origem: 'encaixe', mensalSemDia: true }),
+        at('x4', 'v1', 4, cli('Ped', '4'), { frequencia: null, origem: 'encaixe', doPedido: true }),
+        at('x5', 'v1', 5, cli('Avu', '5'), { frequencia: null, origem: 'manual' }),
+      ],
+    }))
+    abrir()
+    const c1 = await screen.findByRole('listitem', { name: /Sem$/ })
+    expect(c1.className).toContain('border-l-verde')
+    expect(within(c1).getByText('semanal')).toBeInTheDocument()
+    expect(screen.getByRole('listitem', { name: /Quin$/ }).className).toContain('border-l-azul')
+    const c3 = screen.getByRole('listitem', { name: /Mens$/ })
+    expect(c3.className).toContain('border-l-roxo-claro')
+    expect(within(c3).getByText('mensal sem dia fixo')).toBeInTheDocument()
+    const c4 = screen.getByRole('listitem', { name: /Ped$/ })
+    expect(c4.className).toContain('border-l-amarelo')
+    expect(within(c4).getByText('pendência')).toBeInTheDocument()
+    const c5 = screen.getByRole('listitem', { name: /Avu$/ })
+    expect(c5.className).not.toContain('border-l-')
+    expect(within(c5).getByText('avulso')).toBeInTheDocument()
+  })
+
   it('cancelar o dia chama a função (sem apagar) e o cancelado fica no fim', async () => {
     const u = userEvent.setup()
     abrir()

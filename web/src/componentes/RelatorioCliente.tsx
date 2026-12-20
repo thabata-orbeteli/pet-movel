@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { detalheCliente } from '../lib/planejamento'
 import { Link, useSearchParams } from 'react-router'
 import ListaBusca, { type Opcao } from './ListaBusca'
 import Secao from './SecaoRelatorio'
@@ -33,7 +34,7 @@ export default function RelatorioCliente({ mes }: { mes: string }) {
   const opcoes = useMemo<Opcao[]>(() => (clientes ?? []).map((c) => ({
     valor: c.id,
     rotulo: c.nome,
-    detalhe: [c.condominio?.nome, (c.pets ?? []).map((p) => p.nome).join(', ')].filter(Boolean).join(' · ') || undefined,
+    detalhe: detalheCliente(c) || undefined,
   })), [clientes])
   const nome = opcoes.find((o) => o.valor === clienteId)?.rotulo ?? ''
   const inicio = desde <= ate ? desde : ate

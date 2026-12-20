@@ -2,6 +2,7 @@
 // já está lançado (despesa paga, semana do prestador, vale, fatura do cartão) e ganha a NF. Conferência banco x
 // sistema, NF pendente de qualquer mês e a planilha do ano para o contador (uma aba por mês).
 import { Filtros } from '../componentes/Abas'
+import { detalheCliente } from '../lib/planejamento'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import Botao from '../componentes/Botao'
@@ -559,7 +560,7 @@ function textoSobra(valor: number, k: Pick<CandidatoCliente, 'em_aberto'>): stri
 
 function EditarBaixa({ l, sugerido, aoSalvar, aoErro }: { l: LinhaExtrato; sugerido: string | null; aoSalvar: () => void; aoErro: (m: string) => void }) {
   const opcoes = (useCarregar(listarClientesAtivos).dados ?? []).map((c) => ({
-    valor: c.id, rotulo: c.nome, detalhe: [c.condominio?.nome, c.torre && `torre ${c.torre}`, c.apto && `apto ${c.apto}`].filter(Boolean).join(' · '),
+    valor: c.id, rotulo: c.nome, detalhe: detalheCliente(c),
   }))
   const [partes, setPartes] = useState<{ cliente: string | null; valor: string }[]>([
     { cliente: sugerido, valor: String(l.valor).replace('.', ',') },

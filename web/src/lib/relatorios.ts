@@ -99,9 +99,6 @@ export function abasClientes(c: Relatorios['clientes']): Aba[] {
     { nome: 'Pararam', colunas: ['Cliente', 'Último atendimento', 'Dias'], linhas: c.pararam.map((x) => [x.nome, x.ultimo, x.dias]) },
     { nome: 'Frequências', colunas: ['Frequência', 'Clientes'],
       linhas: [['Semanal', f.semanal], ['Quinzenal', f.quinzenal], ['Mensal', f.mensal], ['Avulso', f.avulso]] },
-    { nome: 'Condomínios', colunas: ['Complexo', 'Condomínio', 'Clientes'],
-      linhas: c.condominios.flatMap((x) => x.condominios.map((cd) => [x.complexo ?? '', cd.nome, cd.clientes])) },
-    { nome: 'Maiores faturas', colunas: ['Cliente', 'Total'], linhas: c.maiores_faturas.map((x) => [x.nome, r$(x.total)]) },
   ]
 }
 

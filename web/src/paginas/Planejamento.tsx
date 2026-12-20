@@ -30,7 +30,7 @@ import type { ValorItem } from '../lib/valores'
 import {
   ROTULO_ANDAMENTO, agruparPorVan, andamento, avisosDoDia, descreverCliente, diaSemTrabalho, formatarJanela, gruposItens, motivoAlerta,
   horaCurta, moverLocal, numerarParadas, papelDaFuncao, posicaoNoBanco, semanaCiclo, somarDias, tituloDia, totalPets,
-  type AtendimentoDia, type Papel, type Van,
+  ROTULO_TIPO_CARD, tipoDoCard, type AtendimentoDia, type TipoCard, type Papel, type Van,
 } from '../lib/planejamento'
 import { hojeISO, rotuloFuncao } from '../lib/prestadores'
 import { assuntoAviso, rotuloVisto, textoSino } from '../lib/sino'
@@ -66,12 +66,17 @@ type Acoes = {
 }
 
 const ETIQUETA = 'text-xs font-semibold px-2 py-0.5 rounded-full'
-const COR_FREQUENCIA: Record<string, string> = {
-  semanal: 'bg-verde-fundo text-verde',
-  quinzenal: 'bg-aviso text-amarelo-escuro',
-  mensal: 'bg-rosa-fundo text-rosa',
-  avulso: 'bg-neutro-fundo text-suave',
-  encaixe: 'bg-neutro-fundo text-suave',
+/**
+ * Cor de cada tipo de card (Tata 20/12, visão do Carlos): a etiqueta e uma faixa grossa à esquerda do card.
+ * O fundo do card continua dizendo o andamento (finalizado verde, alerta vermelho), por isso a cor vai na faixa.
+ */
+const COR_TIPO: Record<TipoCard, { etiqueta: string; faixa: string }> = {
+  semanal: { etiqueta: 'bg-verde-fundo text-verde', faixa: 'border-l-8 border-l-verde' },
+  quinzenal: { etiqueta: 'bg-azul-fundo text-azul', faixa: 'border-l-8 border-l-azul' },
+  mensal: { etiqueta: 'bg-rosa-fundo text-rosa', faixa: 'border-l-8 border-l-rosa' },
+  mensal_sem_dia: { etiqueta: 'bg-roxo-fundo text-roxo', faixa: 'border-l-8 border-l-roxo-claro' },
+  pendencia: { etiqueta: 'bg-aviso text-amarelo-escuro', faixa: 'border-l-8 border-l-amarelo' },
+  avulso: { etiqueta: 'bg-neutro-fundo text-suave', faixa: '' },
 }
 const COR_ANDAMENTO: Record<string, string> = {
   a_caminho: 'bg-azul-fundo text-azul',
@@ -164,6 +169,7 @@ function Card({ a, posicao, mesmaParada, alerta, vans, acoes, valores, achado = 
   const janela = formatarJanela(a.janela_inicio, a.janela_fim)
   const and = andamento(a)
   const frequencia = a.frequencia ?? (a.origem === 'encaixe' ? 'encaixe' : 'avulso')
+  const tipo = tipoDoCard(a)
   const fundo = alerta || piscar
     ? `bg-erro-fundo border-erro border-2 ${piscar ? 'motion-safe:animate-pulse' : ''}`
     : cancelado
@@ -182,7 +188,7 @@ function Card({ a, posicao, mesmaParada, alerta, vans, acoes, valores, achado = 
       aria-label={nome}
       data-id={a.id}
       data-achado={achado ?? undefined}
-      className={`rounded-xl border p-2 flex gap-1 ${fundo} ${isDragging ? 'opacity-40' : ''} ${mesmaParada ? 'ml-3' : ''} ${
+      className={`rounded-xl border p-2 flex gap-1 ${fundo} ${cancelado ? '' : COR_TIPO[tipo].faixa} ${isDragging ? 'opacity-40' : ''} ${mesmaParada ? 'ml-3' : ''} ${
         achado === true ? 'ring-4 ring-amarelo' : achado === false ? 'opacity-30' : ''}`}
     >
       {cancelado ? (
@@ -230,7 +236,7 @@ function Card({ a, posicao, mesmaParada, alerta, vans, acoes, valores, achado = 
           {a.local && <span className={`${ETIQUETA} bg-aviso text-escuro`}>📍 {a.local}</span>}
           {janela && <span className={`${ETIQUETA} bg-white border border-borda`}>{janela}</span>}
           {a.cliente.restricao_horario && <span className={`${ETIQUETA} bg-erro-fundo text-erro`}>{a.cliente.restricao_horario}</span>}
-          <span className={`${ETIQUETA} ${COR_FREQUENCIA[frequencia]}`}>{frequencia}</span>
+          <span className={`${ETIQUETA} ${COR_TIPO[tipo].etiqueta}`}>{ROTULO_TIPO_CARD[tipo]}</span>
           {and.etapa !== 'agendado' && (
             <span className={`${ETIQUETA} ${COR_ANDAMENTO[and.etapa]}`}>
               {ROTULO_ANDAMENTO[and.etapa]}{and.hora ? ` ${horaCurta(and.hora)}` : ''}
@@ -1008,7 +1014,9 @@ export default function Planejamento() {
 
       {!doDia && !erro && <p className="px-4 sm:px-6 py-4 text-suave">Carregando…</p>}
 
-      {doDia && (
+      {/* Tata 20/12: dia sem trabalho da empresa (dia da semana desmarcado ou folga "Sem expediente") mostra só o aviso,
+          sem as colunas das vans. Se ainda houver atendimento marcado, as colunas ficam para dar para mudar de dia. */}
+      {doDia && !(semTrabalho && marcadosSemTrabalho === 0) && (
         <DndContext
           sensors={sensores}
           collisionDetection={colisao}

@@ -64,6 +64,10 @@ export type AtendimentoDia = {
   fotos?: { foto: string }[]
   conflito_conferir: boolean
   frequencia: Frequencia | null
+  /** Tata 20/12: veio de um pedido da aba Pendências (encaixe do pedido) */
+  doPedido?: boolean
+  /** Tata 20/12: o cliente é mensal sem dia fixo (cadastro ativo) */
+  mensalSemDia?: boolean
   /** U64: endereço do dia (nulos = o do cadastro); `cliente` já vem com o endereço do dia */
   endereco_id?: string | null
   endereco_avulso?: string | null
@@ -451,9 +455,18 @@ export function avisosDoDia(e: EntradaAvisos): Aviso[] {
 
 /** Onde o cliente mora, para a lista suspensa: "Condomínio · torre apto · bairro", ou o bairro, ou "Casa". */
 /** Local do cliente e os pets, para a lista de escolher cliente (Thábata 16/12: busca também pelo pet). */
-export function detalheCliente(c: Parameters<typeof localDoCliente>[0] & { pets?: { nome: string }[] | null }): string {
+/**
+ * Texto que aparece embaixo do nome nas listas de cliente e que a busca também olha (Tata 20/12: "todos os lugares que
+ * buscam cliente pesquisam por nome, endereço e nome do pet"): condomínio, torre/apto, bairro, rua e número, pets.
+ */
+export function detalheCliente(c: Parameters<typeof localDoCliente>[0] & {
+  pets?: { nome: string }[] | null
+  rua?: string | null
+  numero?: string | null
+}): string {
   const pets = (c.pets ?? []).map((p) => p.nome).join(', ')
-  return [localDoCliente(c), pets && `Pets: ${pets}`].filter(Boolean).join(' · ')
+  const rua = [c.rua, c.numero].filter(Boolean).join(', ')
+  return [localDoCliente(c), rua, pets && `Pets: ${pets}`].filter(Boolean).join(' · ')
 }
 
 export function localDoCliente(c: {
@@ -466,3 +479,24 @@ export function localDoCliente(c: {
   return c.bairro ?? 'Casa'
 }
 
+
+// ---------------------------------------------------------------- cor do card (Tata 20/12)
+
+export type TipoCard = 'semanal' | 'quinzenal' | 'mensal' | 'mensal_sem_dia' | 'pendencia' | 'avulso'
+
+/**
+ * De onde vem o card, para a cor na Agenda (visão do Carlos): agenda fixa semanal (verde), quinzenal (azul),
+ * mensal com dia fixo (rosa), mensal sem dia fixo (roxo claro), pedido puxado da aba Pendências (amarelo) e
+ * avulso (sem cor).
+ */
+export function tipoDoCard(a: Pick<AtendimentoDia, 'frequencia' | 'origem' | 'doPedido' | 'mensalSemDia'>): TipoCard {
+  if (a.frequencia) return a.frequencia
+  if (a.mensalSemDia) return 'mensal_sem_dia'
+  if (a.doPedido || a.origem === 'encaixe') return 'pendencia'
+  return 'avulso'
+}
+
+export const ROTULO_TIPO_CARD: Record<TipoCard, string> = {
+  semanal: 'semanal', quinzenal: 'quinzenal', mensal: 'mensal', mensal_sem_dia: 'mensal sem dia fixo',
+  pendencia: 'pendência', avulso: 'avulso',
+}

@@ -156,7 +156,7 @@ describe('tela Relatórios (T77)', () => {
     expect(fat.getByText('− 22% vs novembro')).toBeInTheDocument()
     expect(within(screen.getByRole('listitem', { name: 'Atendimentos' })).getByText('+ 200% vs novembro')).toBeInTheDocument()
     expect(within(screen.getByRole('listitem', { name: 'Em aberto' })).getByText('R$ 295,00')).toBeInTheDocument()
-    expect(screen.getByLabelText('Frequências')).toHaveTextContent('2 · 0 · 0 · 1')
+    expect(screen.getByLabelText('Frequências')).toHaveTextContent('Semanal · quinzenal · avulso: 2 · 0 · 1')
     expect(screen.getByText(/Por van: Van 1 2 · Van 2 1/)).toBeInTheDocument()
     expect(screen.getByText(/Margem da van = faturamento − despesas da van − prestadores\. Resultado = margem/)).toBeInTheDocument()
     const van1 = within(within(screen.getByRole('table', { name: 'Resultado por van' })).getByRole('row', { name: /Van 1/ }))
@@ -164,24 +164,21 @@ describe('tela Relatórios (T77)', () => {
     expect(van1.getByText('R$ 80,00')).toBeInTheDocument()
   })
 
-  it('condomínios do mesmo complexo numa linha com o detalhe; planilha com Complexo, Condomínio e Clientes (U52)', async () => {
+  it('clientes: só os cinco itens; sem condomínios, maiores faturas e cancelados, também na planilha (Tata 20/12)', async () => {
     abrir()
-    const domo = await screen.findByText('Domo · 3')
-    expect(within(domo.closest('li')!).getByText('Domo Life · 2')).toBeInTheDocument()
-    expect(within(domo.closest('li')!).getByText('Domo Prime · 1')).toBeInTheDocument()
-    expect(screen.getByText('Swiss Park · 2').querySelector('ul')).toBeNull()
-    const aba = abasClientes(cheio().clientes).find((x) => x.nome === 'Condomínios')!
-    expect(aba.colunas).toEqual(['Complexo', 'Condomínio', 'Clientes'])
-    expect(aba.linhas).toEqual([['Domo', 'Domo Life', 2], ['Domo', 'Domo Prime', 1], ['', 'Swiss Park', 2]])
+    await screen.findByText('Ana · 2 atendimentos')
+    expect(screen.queryByText(/Condomínios com mais clientes/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Maiores faturas do mês/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Cancelaram ou faltaram/)).not.toBeInTheDocument()
+    expect(abasClientes(cheio().clientes).map((x) => x.nome)).toEqual(['Novos', 'Pararam', 'Frequências'])
   })
 
-  it('clientes: atendidos, voltaram e cancelaram com quantidade e nomes (Thábata 20/12)', async () => {
+  it('clientes: atendidos e reativados com quantidade e nomes (Thábata 20/12)', async () => {
     abrir()
     expect(await screen.findByText('Ana · 2 atendimentos')).toBeInTheDocument()
     expect(screen.getByText('Atendidos no mês:').parentElement).toHaveTextContent('2')
+    expect(screen.getByText(/Reativados/).parentElement).toHaveTextContent('1')
     expect(screen.getByText('Bia · voltou em 05/12, 148 dias sem vir')).toBeInTheDocument()
-    expect(screen.getByText('Duda · 2 vezes')).toBeInTheDocument()
-    expect(screen.getByText('Cliente viajou')).toBeInTheDocument()
   })
 
   it('prestadores: tempo "em N de M", sem motorista (só em Duplas) e ordenação por coluna', async () => {

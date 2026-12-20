@@ -38,10 +38,14 @@ const CAMPOS_ATENDIMENTO = `id, data, van_id, ordem, situacao, janela_inicio, ja
   endereco:endereco_cliente!atendimento_endereco_id_fkey(nome, torre, apto, rua, numero, bairro, cidade, recado_equipe, condominio:condominio!endereco_cliente_condominio_id_fkey(id, nome, bairro, cidade, tipo)),
   cliente!atendimento_cliente_id_fkey(id, nome, torre, apto, rua, numero, bairro, cidade, empresa_nome, restricao_horario, condominio!cliente_condominio_id_fkey(id, nome, bairro, cidade, tipo)),
   itens:atendimento_item!atendimento_item_atendimento_id_fkey(id, origem, feito, g, pet!atendimento_item_pet_id_fkey(id, nome, porte), servico!atendimento_item_servico_id_fkey(id, nome)),
-  fotos:atendimento_foto!atendimento_foto_atendimento_id_fkey(foto)`
+  fotos:atendimento_foto!atendimento_foto_atendimento_id_fkey(foto),
+  pedidos:pedido_encaixe!pedido_encaixe_atendimento_id_fkey(id),
+  mensal:cliente!atendimento_cliente_id_fkey(cliente_mensal!cliente_mensal_cliente_id_fkey(ativo))`
 
 type AtendimentoBanco = Omit<AtendimentoDia, 'frequencia'> & {
   recorrencia: { frequencia: Frequencia } | null
+  pedidos?: { id: string }[] | null
+  mensal?: { cliente_mensal: { ativo: boolean } | { ativo: boolean }[] | null } | null
   endereco: EnderecoDoDia<AtendimentoDia['cliente']['condominio']> | null
 }
 
@@ -67,8 +71,11 @@ export async function carregarDia(data: string): Promise<Dia> {
     data,
     vans: ok<Van[]>(vans),
     // U64: o card mostra o endereço do dia (outro endereço do cliente ou avulso) e a parada segue ele
-    atendimentos: (ok(atendimentos) as unknown as AtendimentoBanco[]).map(({ recorrencia, endereco, ...a }) => ({
+    atendimentos: (ok(atendimentos) as unknown as AtendimentoBanco[]).map(({ recorrencia, endereco, pedidos, mensal, ...a }) => ({
       ...a,
+      // cor do card (Tata 20/12): pedido da aba Pendências e cliente mensal sem dia fixo
+      doPedido: (pedidos ?? []).length > 0,
+      mensalSemDia: [mensal?.cliente_mensal ?? []].flat().some((m) => m.ativo),
       cliente: clienteNoEndereco(a.cliente, endereco, a.endereco_avulso),
       local: nomeDoLocal(endereco, a.endereco_avulso),
       frequencia: recorrencia?.frequencia ?? null,
@@ -178,6 +185,8 @@ export type ClienteOpcao = {
   torre: string | null
   apto: string | null
   bairro: string | null
+  rua?: string | null
+  numero?: string | null
   condominio: { nome: string; bairro: string | null } | null
   /** nomes dos pets: a busca acha o cliente pelo pet e ajuda a separar clientes de mesmo nome (Thábata 16/12) */
   pets?: { nome: string }[] | null
@@ -187,7 +196,7 @@ export async function listarClientesAtivos(): Promise<ClienteOpcao[]> {
   const { data, error } = await buscarTudo((de, ate) =>
     banco()
       .from('cliente')
-      .select('id, nome, torre, apto, bairro, condominio!cliente_condominio_id_fkey(nome, bairro), pets:pet!pet_cliente_id_fkey(nome)')
+      .select('id, nome, torre, apto, bairro, rua, numero, condominio!cliente_condominio_id_fkey(nome, bairro), pets:pet!pet_cliente_id_fkey(nome)')
       .eq('ativo', true)
       .order('nome')
       .order('id')

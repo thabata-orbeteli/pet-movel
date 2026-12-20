@@ -20,7 +20,7 @@ export default function Clientes() {
   const lista = (dados ?? [])
     .filter((c) => inativos || c.ativo)
     .filter((c) => !soPendencia || c.completar_endereco || c.sem_contato)
-    .filter((c) => normalizar(`${c.nome} ${descreverLocal(c)} ${nomesPets(c)}`).includes(normalizar(busca)))
+    .filter((c) => normalizar(`${c.nome} ${descreverLocal(c)} ${c.rua ?? ''} ${c.numero ?? ''} ${nomesPets(c)}`).includes(normalizar(busca)))
 
   return (
     <main className="p-4 sm:p-6 flex flex-col gap-4 max-w-3xl lg:max-w-7xl w-full mx-auto">
@@ -38,7 +38,7 @@ export default function Clientes() {
       <AvisoPredios onMudou={recarregar} />
       {/* busca e filtros ficam parados no alto; só a lista anda (Thábata 16/12) */}
       <div className="sticky top-0 z-10 bg-fundo py-2 flex flex-col gap-1">
-        <input className="campo lg:max-w-xl" placeholder="Buscar por nome, pet, condomínio ou bairro" value={busca}
+        <input className="campo lg:max-w-xl" placeholder="Buscar por nome, pet, condomínio, bairro ou rua" value={busca}
           onChange={(e) => setBusca(e.target.value)} aria-label="Buscar cliente" />
         <div className="flex flex-wrap gap-x-4">
           <label className="flex items-center gap-2 min-h-11">

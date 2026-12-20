@@ -9,7 +9,7 @@ import {
   notaGastoCaixa, reabrirCaixa, type CaixaAdmin, type MovimentoAdmin, type Opcao,
 } from '../dados/caixa'
 import { listarClientesAtivos, type ClienteOpcao } from '../dados/planejamento'
-import { localDoCliente } from '../lib/planejamento'
+import { detalheCliente } from '../lib/planejamento'
 import { SUPRIMENTO, ehEntrada, saldo } from '../lib/caixa'
 import { formatarReais } from '../lib/formatos'
 import { hojeSP, horaCurta } from '../lib/van'
@@ -144,7 +144,7 @@ function LancarPeloCarlos({ vanId, vanNome, data, listas, aoMudar }: {
       {tipo === 'recebimento' && listas && (
         <>
           <ListaBusca rotulo="Cliente" obrigatorio valor={cliente} onChange={(v) => { setCliente(v); mudou() }}
-            opcoes={listas.clientes.map((c) => ({ valor: c.id, rotulo: c.nome, detalhe: localDoCliente(c) }))} />
+            opcoes={listas.clientes.map((c) => ({ valor: c.id, rotulo: c.nome, detalhe: detalheCliente(c) }))} />
           <fieldset className="flex flex-wrap gap-4">
             <legend className="font-semibold">Pagamento</legend>
             <label className="min-h-11 flex items-center gap-2">
