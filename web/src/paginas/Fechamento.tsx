@@ -1,9 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import Botao from '../componentes/Botao'
-import { useCarregar } from '../componentes/Carregavel'
-import SaldoConta from '../componentes/SaldoConta'
-import { carregarGiro } from '../dados/giro'
 import { carregarFechamento, fecharMes, reabrirMes, type DadosFechamento } from '../dados/fechamento'
 import {
   FILTROS, filtrar, inicioMes, montarLinhas, numerosDoMes, rotuloMes, somarMeses, type Filtro, type LinhaFatura,
@@ -25,21 +22,7 @@ const quando = (iso: string) => new Date(iso).toLocaleString('pt-BR', {
   day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo',
 })
 
-/** Saldo da conta no fim do mês, para o giro da empresa (U30, aba Previsão dos Relatórios). */
-function SaldoDoMes({ mes }: { mes: string }) {
-  const { dados, erro, recarregar } = useCarregar(() => carregarGiro(mes), mes)
-  const g = dados?.mes === mes ? dados : null
-  return (
-    <section aria-label="Saldo da conta" className="rounded-xl border border-borda bg-white p-3 flex flex-col gap-2">
-      <p className="font-bold">Saldo da conta no fim do mês (para o giro da empresa)</p>
-      {erro && <p className="text-erro">{erro}</p>}
-      {g && <SaldoConta mes={mes} saldo={g.atual.saldo_conta} extrato={g.atual.saldo_extrato} aoSalvar={recarregar} />}
-      {g && (
-        <Link className="underline text-sm" to={`/admin/relatorios?mes=${mes.slice(0, 7)}&aba=previsao`}>Ver o giro na aba Previsão</Link>
-      )}
-    </section>
-  )
-}
+// Tata 20/12: o saldo da conta no fim do mês saiu daqui; fica só no giro (Relatórios › Previsão)
 
 function Cartao({ titulo, valor, detalhe }: { titulo: string; valor: string; detalhe: string }) {
   return (
@@ -217,7 +200,6 @@ export default function Fechamento() {
             )}
           </section>
 
-          <SaldoDoMes mes={mes} />
 
           <div role="group" aria-label="Filtros" className="flex flex-wrap gap-2">
             {/* Tata 20/12: filtro com 0 some (o que está selecionado continua, para dar para voltar) */}
