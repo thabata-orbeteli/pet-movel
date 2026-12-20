@@ -2,7 +2,7 @@ import { COR_TIPO } from '../lib/coresCard'
 import type { TipoCard } from '../lib/planejamento'
 
 const ITENS: [TipoCard, string][] = [
-  ['semanal', 'Semanal'], ['quinzenal', 'Quinzenal'], ['mensal', 'Mensal com dia fixo'],
+  ['semanal', 'Semanal'], ['quinzenal', 'Quinzenal'],
   ['mensal_sem_dia', 'Mensal sem dia fixo'], ['pendencia', 'Pendências e avulso'],
   ['adiantado', 'Semanal ou quinzenal adiantado'],
 ]
