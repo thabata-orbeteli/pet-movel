@@ -8,7 +8,7 @@ import ReajustePrecosProprios from '../componentes/ReajustePrecosProprios'
 import TiposComissao from '../componentes/TiposComissao'
 import {
   criarRaca, criarReajuste, criarServico, listarEspecies, listarPrecosProprios,
-  listarPrecosServico, listarRacas, listarServicos, listarTabelas, listarTiposComissao, mudarComissao, mudarPorteRaca,
+  listarPrecosServico, listarRacas, listarServicos, listarTabelas, listarTiposComissao, mudarPorteRaca,
   mudarServico, salvarPrecoServico,
 } from '../dados/precos'
 import { formatarReais, lerReais } from '../lib/formatos'
@@ -62,7 +62,7 @@ export default function Precos() {
   const [precos, setPrecos] = useState<Awaited<ReturnType<typeof listarPrecosServico>>>([])
   const [erro, setErro] = useState<string | null>(null)
 
-  // Padrões: tabela vigente hoje e a primeira espécie (Cão)
+  // Padrões: tabela vigente hoje; nas raças, a primeira espécie (Cão)
   const tabelaAtual = tabelaId ?? tabelaVigente(tabelas.dados ?? [], hoje())?.id ?? tabelas.dados?.[0]?.id ?? null
   const especieAtual = especieId ?? especies.dados?.[0]?.id ?? null
   const tabela = tabelas.dados?.find((t) => t.id === tabelaAtual)
@@ -72,10 +72,14 @@ export default function Precos() {
     listarPrecosServico(tabelaAtual).then(setPrecos, (e: Error) => setErro(e.message))
   }, [tabelaAtual])
 
-  const grade = useMemo(() => (especieAtual ? montarGrade(precos, especieAtual) : {}), [precos, especieAtual])
+  // uma grade por espécie (Cão e Gato em tabelas separadas, Tata 20/12)
+  const grades = useMemo(
+    () => Object.fromEntries((especies.dados ?? []).map((e) => [e.id, montarGrade(precos, e.id)])),
+    [precos, especies.dados],
+  )
 
-  async function salvarCelula(servicoId: string, porte: Porte, valor: number | null) {
-    await salvarPrecoServico(tabelaAtual!, servicoId, especieAtual!, porte, valor)
+  async function salvarCelula(especie: string, servicoId: string, porte: Porte, valor: number | null) {
+    await salvarPrecoServico(tabelaAtual!, servicoId, especie, porte, valor)
     setPrecos(await listarPrecosServico(tabelaAtual!))
   }
 
@@ -178,13 +182,6 @@ export default function Precos() {
             valor={tabelaAtual}
             onChange={setTabelaId}
           />
-          <ListaBusca
-            rotulo="Espécie"
-            opcoes={(especies.dados ?? []).map((e) => ({ valor: e.id, rotulo: e.nome }))}
-            valor={especieAtual ?? null}
-            onChange={(v) => { if (v) setEspecieId(v) }}
-            obrigatorio
-          />
         </div>
         {novaTabela ? (
           <form onSubmit={enviarNovaTabela} className="grid sm:grid-cols-3 gap-3 items-end border-t border-borda pt-3" aria-label="Nova tabela">
@@ -215,67 +212,10 @@ export default function Precos() {
         {tabelas.dados && tabelas.dados.length === 0 && (
           <p className="text-suave">Nenhuma tabela ainda. Crie a primeira pelo reajuste abaixo (0%), com a data de início.</p>
         )}
-        {tabela && (
-          <div className="overflow-x-auto">
-            <table className="w-full border-collapse">
-              <thead>
-                <tr className="text-left text-sm text-suave">
-                  <th className="py-2 pr-2">Serviço</th>
-                  {PORTES.map((p) => <th key={p} className="py-2 px-1 text-right">{p}</th>)}
-                  <th className="py-2 pl-3">Comissão</th>
-                  <th />
-                </tr>
-              </thead>
-              <tbody>
-                {(servicos.dados ?? []).map((s) => {
-                  const comissao = comissoes.dados?.find((c) => c.servico_id === s.id)
-                  return (
-                    <tr key={s.id} className={`border-t border-borda ${s.ativo ? '' : 'opacity-50'}`}>
-                      <td className="py-2 pr-2">
-                        <span className="font-semibold">{s.nome}</span>
-                        {s.descricao && <span className="block text-sm text-suave">{s.descricao}</span>}
-                      </td>
-                      {PORTES.map((p) => (
-                        <td key={p} className="py-2 px-1">
-                          <CelulaPreco
-                            key={`${tabelaAtual}-${especieAtual}-${grade[s.id]?.[p] ?? ''}`}
-                            rotulo={`${s.nome} ${p}`}
-                            valor={grade[s.id]?.[p]}
-                            onSalvar={(v) => salvarCelula(s.id, p, v)}
-                          />
-                        </td>
-                      ))}
-                      <td className="py-2 pl-3 min-w-28">
-                        {comissao ? (
-                          <CelulaPreco
-                            key={comissao.valor}
-                            rotulo={`Comissão ${comissao.nome}`}
-                            valor={Number(comissao.valor)}
-                            onSalvar={async (v) => {
-                              if (v == null) throw new Error('vazio')
-                              await mudarComissao(comissao.id, v)
-                              comissoes.recarregar()
-                            }}
-                          />
-                        ) : (
-                          <span className="text-suave">—</span>
-                        )}
-                      </td>
-                      <td className="py-2 pl-2">
-                        <Botao variante="secundario" className="text-sm" onClick={() => mudarServico(s.id, { ativo: !s.ativo }).then(servicos.recarregar, (x: Error) => setErro(x.message))}>
-                          {s.ativo ? 'Desativar' : 'Reativar'}
-                        </Botao>
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
         <p className="text-sm text-suave">
-          O valor grava ao sair do campo. Campo vazio = sem preço nesta tabela. O porte G da tabela não tem relação com a
-          comissão G (cão muito grande, marcada pela equipe). Comissão sem serviço ligado (como a G) fica na seção Comissões, logo abaixo.
+          Uma tabela para cão e outra para gato, logo abaixo. O valor grava ao sair do campo; campo vazio = sem preço nesta
+          tabela. Desativar um serviço tira ele das listas para cão e gato. O porte G da tabela não tem relação com a
+          comissão G (cão muito grande, marcada pela equipe); os valores de comissão ficam na seção Comissões.
         </p>
         {novoServico ? (
           <form onSubmit={enviarServico} className="rounded-xl border-2 border-amarelo p-3 grid sm:grid-cols-3 gap-3 items-end" aria-label="Novo serviço">
@@ -300,12 +240,67 @@ export default function Precos() {
         )}
       </section>
 
+      {/* ------------------------------------------------------------ uma tabela por espécie (Tata 20/12) */}
+      {tabela && (especies.dados ?? []).map((esp) => (
+        <section key={esp.id} aria-labelledby={`grade-${esp.id}`} className="bg-white rounded-2xl border border-borda p-4 flex flex-col gap-2">
+          <h2 id={`grade-${esp.id}`} className="text-xl font-bold">{esp.nome}</h2>
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse" aria-label={`Preços de ${esp.nome}`}>
+              <thead>
+                <tr className="text-left text-sm text-suave">
+                  <th className="py-2 pr-2">Serviço</th>
+                  {PORTES.map((p) => <th key={p} className="py-2 px-1 text-right w-32">{p}</th>)}
+                  <th className="w-28" />
+                </tr>
+              </thead>
+              <tbody>
+                {(servicos.dados ?? []).map((s) => (
+                  <tr key={s.id} className="border-t border-borda">
+                    <td className="py-1.5 pr-2">
+                      <span className={s.ativo ? 'font-semibold' : 'text-suave'}>{s.nome}{!s.ativo && ' · desativado'}</span>
+                      {s.descricao && <span className="block text-sm text-suave">{s.descricao}</span>}
+                    </td>
+                    {PORTES.map((p) => (
+                      <td key={p} className={`py-1.5 px-1 ${s.ativo ? '' : 'opacity-50'}`}>
+                        <CelulaPreco
+                          key={`${tabelaAtual}-${grades[esp.id]?.[s.id]?.[p] ?? ''}`}
+                          rotulo={`${esp.nome} · ${s.nome} ${p}`}
+                          valor={grades[esp.id]?.[s.id]?.[p]}
+                          onSalvar={(v) => salvarCelula(esp.id, s.id, p, v)}
+                        />
+                      </td>
+                    ))}
+                    <td className="py-1.5 pl-2 text-right">
+                      <Botao variante="discreto" className="w-24" aria-label={`${s.ativo ? 'Desativar' : 'Reativar'} ${s.nome} (${esp.nome})`}
+                        onClick={() => mudarServico(s.id, { ativo: !s.ativo }).then(servicos.recarregar, (x: Error) => setErro(x.message))}>
+                        {s.ativo ? 'Desativar' : 'Reativar'}
+                      </Botao>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      ))}
+
       {/* ------------------------------------------------------------ comissões */}
       <TiposComissao tipos={comissoes.dados ?? []} servicos={servicos.dados ?? []} onMudou={comissoes.recarregar} />
 
       {/* ------------------------------------------------------------ raças */}
       <section className="bg-white rounded-2xl border border-borda p-4 flex flex-col gap-3">
-        <h2 className="text-xl font-bold">Raças</h2>
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <h2 className="text-xl font-bold">Raças</h2>
+          <span className="w-44">
+            <ListaBusca
+              rotulo="Espécie"
+              opcoes={(especies.dados ?? []).map((e) => ({ valor: e.id, rotulo: e.nome }))}
+              valor={especieAtual ?? null}
+              onChange={(v) => { if (v) setEspecieId(v) }}
+              obrigatorio
+            />
+          </span>
+        </div>
         <p className="text-sm text-suave">
           O preço vem do pet (na ficha do cliente, seção Preços) ou, sem ele, da tabela por espécie e porte. A raça só
           sugere o porte do pet novo.

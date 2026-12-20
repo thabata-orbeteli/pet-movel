@@ -46,10 +46,11 @@ function LinhaComissao({ tipo, nomeServico, onMudou, onErro }: {
         <span className="w-36">
           <CampoDinheiro rotulo={`Valor padrão ${tipo.nome}`} valor={valor} onChange={setValor} />
         </span>
-        <Botao variante="secundario" disabled={!alterado || salvando} onClick={() => valor != null && mudar({ valor })}>
-          Gravar valor
+        <Botao variante="discreto" className="w-24" disabled={!alterado || salvando} onClick={() => valor != null && mudar({ valor })}>
+          Salvar
         </Botao>
-        <Botao variante="secundario" disabled={salvando} onClick={() => mudar({ ativo: !tipo.ativo })}>
+        <Botao variante="discreto" className="w-24" disabled={salvando} aria-label={`${tipo.ativo ? 'Desativar' : 'Reativar'} ${tipo.nome}`}
+          onClick={() => mudar({ ativo: !tipo.ativo })}>
           {tipo.ativo ? 'Desativar' : 'Reativar'}
         </Botao>
       </span>

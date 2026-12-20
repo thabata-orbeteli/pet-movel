@@ -15,28 +15,36 @@ beforeEach(() => {
     { id: 'tosa', nome: 'Tosa da raça', descricao: null, ordem: 2, ativo: true },
   ])
   m.listarTabelas.mockResolvedValue([{ id: 't1', nome: 'Tabela 2026', vigencia_inicio: '2026-01-01' }])
-  m.listarEspecies.mockResolvedValue([{ id: 'cao', nome: 'Cão' }])
+  m.listarEspecies.mockResolvedValue([{ id: 'cao', nome: 'Cão' }, { id: 'gato', nome: 'Gato' }])
   m.listarRacas.mockResolvedValue([{ id: 'shih', especie_id: 'cao', nome: 'Shih-tzu', porte_padrao: 'P', ativa: true }])
   m.listarTiposComissao.mockResolvedValue([{ id: 'ct', nome: 'Tosa da raça', valor: 25, servico_id: 'tosa', marcada_pela_equipe: false, ativo: true },
     { id: 'g', nome: 'G', valor: 15, servico_id: null, marcada_pela_equipe: true, ativo: true },
   ])
   m.listarPrecosRaca.mockResolvedValue([])
   m.listarPrecosProprios.mockResolvedValue([])
-  m.listarPrecosServico.mockResolvedValue([{ id: 'p1', servico_id: 'banho', especie_id: 'cao', porte: 'P', valor: 85 }])
+  m.listarPrecosServico.mockResolvedValue([
+    { id: 'p1', servico_id: 'banho', especie_id: 'cao', porte: 'P', valor: 85 },
+    { id: 'p2', servico_id: 'banho', especie_id: 'gato', porte: 'P', valor: 90 },
+  ])
+  m.mudarServico.mockResolvedValue()
   m.salvarPrecoServico.mockResolvedValue()
   m.mudarTipoComissao.mockResolvedValue()
   m.criarTipoComissao.mockResolvedValue()
 })
 
 describe('Precos', () => {
-  it('mostra a tabela vigente e grava um preço ao sair do campo', async () => {
+  it('mostra uma tabela para cão e outra para gato e grava o preço da espécie certa ao sair do campo', async () => {
     const u = userEvent.setup()
     render(<MemoryRouter><Precos /></MemoryRouter>)
-    await waitFor(() => expect(screen.getByLabelText('Banho P')).toHaveValue('R$ 85,00'))
-    expect(screen.getByLabelText('Comissão Tosa da raça')).toHaveValue('R$ 25,00')
-    await u.type(screen.getByLabelText('Banho M'), '100')
+    const cao = await screen.findByRole('region', { name: 'Cão' })
+    const gato = screen.getByRole('region', { name: 'Gato' })
+    await waitFor(() => expect(within(cao).getByLabelText('Cão · Banho P')).toHaveValue('R$ 85,00'))
+    expect(within(gato).getByLabelText('Gato · Banho P')).toHaveValue('R$ 90,00')
+    await u.type(within(gato).getByLabelText('Gato · Banho M'), '100')
     await u.tab()
-    await waitFor(() => expect(m.salvarPrecoServico).toHaveBeenCalledWith('t1', 'banho', 'cao', 'M', 100))
+    await waitFor(() => expect(m.salvarPrecoServico).toHaveBeenCalledWith('t1', 'banho', 'gato', 'M', 100))
+    await u.click(within(cao).getByRole('button', { name: 'Desativar Tosa da raça (Cão)' }))
+    expect(m.mudarServico).toHaveBeenCalledWith('tosa', { ativo: false })
   })
 
   it('edita o valor da comissão G, que não tem serviço', async () => {
@@ -48,7 +56,7 @@ describe('Precos', () => {
     const campo = within(secao).getByLabelText('Valor padrão G')
     await u.clear(campo)
     await u.type(campo, '18,50')
-    await u.click(within(campo.closest('li')!).getByRole('button', { name: 'Gravar valor' }))
+    await u.click(within(campo.closest('li')!).getByRole('button', { name: 'Salvar' }))
     await waitFor(() => expect(m.mudarTipoComissao).toHaveBeenCalledWith('g', { valor: 18.5 }))
   })
 
