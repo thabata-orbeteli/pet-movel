@@ -7,6 +7,7 @@ import * as contas from '../dados/contasPagar'
 import * as parcerias from '../dados/parcerias'
 import * as planilha from '../lib/planilha'
 import * as caixa from '../dados/caixa'
+import * as cartao from '../dados/faturaCartao'
 import { montarEnvio, type FormLancamento } from '../lib/despesas'
 import Despesas from './Despesas'
 
@@ -15,6 +16,7 @@ vi.mock('../dados/contasPagar')
 vi.mock('../dados/parcerias')
 const pa = vi.mocked(parcerias)
 vi.mock('../dados/caixa')
+vi.mock('../dados/faturaCartao')
 vi.mock('../lib/planilha', async (orig) => ({ ...(await orig<typeof planilha>()), baixarPlanilha: vi.fn() }))
 const d = vi.mocked(dados)
 const cp = vi.mocked(contas)
@@ -336,15 +338,26 @@ describe('Despesas: editar, NF e gastos do caixa (Thábata 19/12)', () => {
     expect(d.carregarDespesas).toHaveBeenCalledTimes(2)
   })
 
-  it('compra da fatura do cartão não se edita aqui', async () => {
+  it('compra da fatura do cartão: Editar troca a NF e pode dividir entre fornecedores (Thábata 20/12)', async () => {
+    vi.mocked(cartao).editarCompraCartao.mockResolvedValue()
     const m = mes()
     m.lancamentos.push({ id: 'l4', data: '2026-12-08', tipo: 'despesa', categoria_id: 'c1', descricao: 'Compra cartão', valor: 10,
       divisao: 'todas', parcela_numero: null, parcela_total: null, vencimento: '2027-01-15', pago_em: null, fatura_cartao_id: 'fc1',
       rateio: [{ van_id: 'v1', valor: 10 }] })
     d.carregarDespesas.mockResolvedValue(m)
+    const u = userEvent.setup()
     abrir()
     const linha = within((await screen.findByText('Compra cartão')).closest('tr')!)
-    expect(linha.getByRole('link', { name: 'Corrigir na fatura' })).toHaveAttribute('href', '/admin/contabilidade?aba=cartao')
-    expect(linha.queryByRole('button', { name: /Editar/ })).not.toBeInTheDocument()
+    await u.click(linha.getByRole('button', { name: 'Editar Compra cartão 08/12' }))
+    const g = within(screen.getByRole('group', { name: 'Editar compra Compra cartão' }))
+    // dividir sem escolher o fornecedor da nova parte: avisa
+    await u.click(g.getByRole('button', { name: 'Dividir entre fornecedores' }))
+    await u.click(g.getByRole('button', { name: 'Salvar' }))
+    expect(g.getByRole('alert')).toHaveTextContent('Escolha o fornecedor de cada parte')
+    await u.click(g.getByRole('button', { name: 'Tirar a parte 2' }))
+    await u.type(g.getByLabelText('Número da NF'), '99')
+    await u.click(g.getByRole('button', { name: 'Salvar' }))
+    expect(cartao.editarCompraCartao).toHaveBeenCalledWith('l4', [{ fornecedor_id: null, categoria_id: 'c1', nf: '99', valor: undefined }], null)
+    expect(d.carregarDespesas).toHaveBeenCalledTimes(2)
   })
 })

@@ -31,7 +31,7 @@ export type Lancamento = {
   forma_pagamento?: string | null
   nf?: string | null
   conta_fixa_id?: string | null
-  /** compra da fatura do cartão: só se corrige pela fatura */
+  /** compra da fatura do cartão: edita com editar_compra_cartao (Thábata 20/12) */
   fatura_cartao_id?: string | null
   rateio: LinhaVan[]
 }

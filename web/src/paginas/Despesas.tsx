@@ -8,6 +8,7 @@ import Botao from '../componentes/Botao'
 import BotaoFlutuante from '../componentes/BotaoFlutuante'
 import BotaoPlanilha from '../componentes/BotaoPlanilha'
 import CampoDinheiro from '../componentes/CampoDinheiro'
+import EditarCompraCartao from '../componentes/EditarCompraCartao'
 import ListaBusca from '../componentes/ListaBusca'
 import {
   apagarLancamento, carregarDespesas, definirFaturamentoReferencia, salvarLancamento, type DespesasDoMes, type GastoCaixa, type Lancamento,
@@ -473,7 +474,13 @@ function DespesasDoMes() {
                         })}
                         <td className="text-right">
                           {l.fatura_cartao_id ? (
-                            <Link className="text-sm underline whitespace-nowrap" to="/admin/contabilidade?aba=cartao">Corrigir na fatura</Link>
+                            // compra do cartão: edita fornecedor, categoria, NF e van, ou divide (Thábata 20/12)
+                            editando !== l.id && (
+                              <div className="flex gap-2 justify-end">
+                                <Botao variante="discreto" aria-label={`Editar ${l.descricao ?? 'compra'} ${diaMes(l.data)}`}
+                                  onClick={() => { setEditando(l.id); setApagando(null); setNovo(false) }}>Editar</Botao>
+                              </div>
+                            )
                           ) : !d.fechado && apagando !== l.id && editando !== l.id && (
                             <div className="flex gap-2 justify-end">
                               <Botao variante="discreto" aria-label={`Editar ${l.descricao ?? 'lançamento'} ${diaMes(l.data)}`}
@@ -489,7 +496,13 @@ function DespesasDoMes() {
                           <Apagar l={l} aoVoltar={() => setApagando(null)} aoApagar={() => { setApagando(null); void carregar() }} />
                         </td></tr>
                       )}
-                      {editando === l.id && (
+                      {editando === l.id && l.fatura_cartao_id && (
+                        <tr><td colSpan={7 + vansColunas.length} className="py-2">
+                          <EditarCompraCartao l={l} fornecedores={d.fornecedores} categorias={d.categorias} vans={d.vans}
+                            aoVoltar={() => setEditando(null)} aoSalvar={() => { setEditando(null); void carregar() }} />
+                        </td></tr>
+                      )}
+                      {editando === l.id && !l.fatura_cartao_id && (
                         <tr><td colSpan={7 + vansColunas.length} className="py-2">
                           <NovoLancamento mes={mes} d={d} editando={l} aoVoltar={() => setEditando(null)}
                             aoSalvar={(para) => { setEditando(null); setFoiPara(para); void carregar() }} />

@@ -157,3 +157,14 @@ export async function listarParcelasFuturas(): Promise<ParcelaFutura[]> {
   const compras = new Map(await Promise.all([...ultimas.values()].map(async (f) => [f.id, await comprasDaFatura(f.id)] as const)))
   return parcelasFuturas([...ultimas.values()], compras)
 }
+
+/** Parte de uma compra do cartão já salva (fornecedor, categoria, NF e, ao dividir, o valor). */
+export type ParteCompra = { fornecedor_id: string | null; categoria_id: string | null; nf: string; valor?: number | null }
+
+/**
+ * Edita a compra do cartão já salva (Thábata 20/12): uma parte troca fornecedor, categoria e NF; duas ou mais dividem
+ * entre vendedores (somam o valor da compra). `van`: null mantém a divisão entre as vans, 'todas' ou o id de uma van.
+ */
+export async function editarCompraCartao(id: string, partes: ParteCompra[], van: string | null) {
+  ok(await banco().rpc('editar_compra_cartao', { p_id: id, p_partes: partes, p_van: van }))
+}
