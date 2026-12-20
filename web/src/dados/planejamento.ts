@@ -32,7 +32,7 @@ export type Dia = {
   diasTrabalho?: number[]
 }
 
-const CAMPOS_ATENDIMENTO = `id, data, van_id, ordem, situacao, janela_inicio, janela_fim, origem, alterado_manualmente, data_projetada,
+const CAMPOS_ATENDIMENTO = `id, data, van_id, ordem, situacao, janela_inicio, janela_fim, origem, alterado_manualmente, data_projetada, adiantou_semanal, motivo_cancelamento,
   hora_no_local, hora_iniciado, hora_finalizado, hora_entregue, hora_a_caminho, alerta_motivo, alerta_em, mandar_descer_em, recado_equipe, recado_problema, resposta_suporte, resposta_suporte_em, conflito_conferir,
   recorrencia!atendimento_recorrencia_id_fkey(frequencia), endereco_id, endereco_avulso,
   endereco:endereco_cliente!atendimento_endereco_id_fkey(nome, torre, apto, rua, numero, bairro, cidade, recado_equipe, condominio:condominio!endereco_cliente_condominio_id_fkey(id, nome, bairro, cidade, tipo)),
@@ -104,7 +104,7 @@ export async function carregarSemana(segunda: string): Promise<Semana> {
     b.from('van').select('id, nome').eq('ativa', true).order('nome'),
     buscarTudo((de, ate) =>
       b.from('atendimento')
-        .select(`id, data, van_id, situacao, ordem, origem, data_projetada,
+        .select(`id, data, van_id, situacao, ordem, origem, data_projetada, adiantou_semanal,
           recorrencia!atendimento_recorrencia_id_fkey(frequencia),
           pedidos:pedido_encaixe!pedido_encaixe_atendimento_id_fkey(id),
           mensal:cliente!atendimento_cliente_id_fkey(cliente_mensal!cliente_mensal_cliente_id_fkey(ativo)),

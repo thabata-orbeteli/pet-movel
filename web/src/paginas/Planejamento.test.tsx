@@ -233,6 +233,20 @@ describe('Planejamento', () => {
     expect(screen.getByRole('listitem', { name: /Fix$/ }).className).toContain('bg-card-quinzenal')
   })
 
+  it('semanal adiantado: card laranja com etiqueta semanal; dia fixo cancelado mostra o motivo (Tata 20/12)', async () => {
+    m.carregarDia.mockResolvedValue(dia({
+      atendimentos: [
+        at('x1', 'v1', 1, cli('Adi', '1'), { frequencia: null, origem: 'manual', adiantou_semanal: true }),
+        at('x2', 'v1', 2, cli('Fix', '2'), { situacao: 'cancelado', motivo_cancelamento: 'Adiantado para 22/12' }),
+      ],
+    }))
+    abrir()
+    const c1 = await screen.findByRole('listitem', { name: /Adi$/ })
+    expect(c1.className).toContain('bg-card-adiantado')
+    expect(within(c1).getByText('semanal')).toBeInTheDocument()
+    expect(screen.getByText('Adiantado para 22/12')).toBeInTheDocument()
+  })
+
   it('cancelar o dia chama a função (sem apagar) e o cancelado fica no fim', async () => {
     const u = userEvent.setup()
     abrir()

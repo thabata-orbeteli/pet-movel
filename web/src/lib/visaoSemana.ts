@@ -18,6 +18,7 @@ export type AtendimentoSemana = {
   data_projetada?: string | null
   doPedido?: boolean
   mensalSemDia?: boolean
+  adiantou_semanal?: boolean
 }
 /** Um cliente na célula da semana: nome e cor (a mesma do card; agenda fixa mudada de dia fica amarela). */
 export type ClienteSemana = { id: string; nome: string; tipo: TipoCard; cancelado: boolean }
@@ -46,7 +47,7 @@ function contar(lista: AtendimentoSemana[]): Contagem {
 }
 
 function clienteSemana(a: AtendimentoSemana): ClienteSemana {
-  const card = { frequencia: a.frequencia ?? null, origem: a.origem ?? 'projetado', doPedido: a.doPedido, mensalSemDia: a.mensalSemDia }
+  const card = { frequencia: a.frequencia ?? null, origem: a.origem ?? 'projetado', doPedido: a.doPedido, mensalSemDia: a.mensalSemDia, adiantou_semanal: a.adiantou_semanal }
   const tipo = mudouDeDia({ frequencia: card.frequencia, data: a.data, data_projetada: a.data_projetada }) ? 'pendencia' : tipoDoCard(card)
   return { id: a.id, nome: a.cliente.nome ?? '', tipo, cancelado: a.situacao === 'cancelado' }
 }

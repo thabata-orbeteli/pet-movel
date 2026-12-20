@@ -1,5 +1,6 @@
 import { dataCurta, diaDaSemana } from '../lib/lembretes'
 import { COR_TIPO } from '../lib/coresCard'
+import LegendaCores from '../componentes/LegendaCores'
 import { dadosReaisDesde } from '../dados/agendaFixa'
 import {
   DndContext, DragOverlay, KeyboardSensor, PointerSensor, TouchSensor, closestCorners, pointerWithin, useDroppable, useSensor, useSensors,
@@ -212,6 +213,7 @@ function Card({ a, posicao, mesmaParada, alerta, vans, acoes, valores, achado = 
             {opcoes ? 'Fechar' : <>Mais<span aria-hidden="true"> ▾</span></>}
           </Botao>
         </div>
+        {cancelado && a.motivo_cancelamento && <p className="text-sm font-semibold">{a.motivo_cancelamento}</p>}
         {a.itens.length > 0 && (
           <p className={`text-sm text-suave ${cancelado ? 'line-through' : ''}`}>
             {/* Thábata 16/12: o nome do pet abre o cadastro dele (ajustar "Pet 1", raça); ao salvar, volta para este dia */}
@@ -915,6 +917,7 @@ export default function Planejamento() {
         </div>
       </header>
 
+      <LegendaCores className="px-4 sm:px-6 pt-2" />
       {erro && <p role="alert" className="mx-4 sm:mx-6 mt-3 rounded-xl bg-aviso p-3 text-erro font-semibold">{erro}</p>}
 
       {busca.trim() && doDia && (

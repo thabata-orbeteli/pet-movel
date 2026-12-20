@@ -46,6 +46,9 @@ export type AtendimentoDia = {
   alterado_manualmente: boolean
   /** dia em que a agenda fixa caiu (não muda quando o dia é mudado); nulo fora da agenda fixa */
   data_projetada?: string | null
+  /** Tata 20/12: semanal adiantado (tirou pets do dia fixo da semana): card laranja com etiqueta "semanal" */
+  adiantou_semanal?: boolean
+  motivo_cancelamento?: string | null
   hora_no_local: string | null
   hora_iniciado: string | null
   hora_finalizado: string | null
@@ -484,15 +487,16 @@ export function localDoCliente(c: {
 
 // ---------------------------------------------------------------- cor do card (Tata 20/12)
 
-export type TipoCard = 'semanal' | 'quinzenal' | 'mensal' | 'mensal_sem_dia' | 'pendencia' | 'avulso'
+export type TipoCard = 'semanal' | 'quinzenal' | 'mensal' | 'mensal_sem_dia' | 'pendencia' | 'avulso' | 'adiantado'
 
 /**
  * De onde vem o card, para a cor na Agenda (visão do Carlos): agenda fixa semanal (verde), quinzenal (azul),
  * mensal com dia fixo (rosa), mensal sem dia fixo (roxo claro), pedido puxado da aba Pendências (amarelo) e
  * avulso (sem cor).
  */
-export function tipoDoCard(a: Pick<AtendimentoDia, 'frequencia' | 'origem' | 'doPedido' | 'mensalSemDia'>): TipoCard {
+export function tipoDoCard(a: Pick<AtendimentoDia, 'frequencia' | 'origem' | 'doPedido' | 'mensalSemDia' | 'adiantou_semanal'>): TipoCard {
   if (a.frequencia) return a.frequencia
+  if (a.adiantou_semanal) return 'adiantado'
   if (a.mensalSemDia) return 'mensal_sem_dia'
   if (a.doPedido || a.origem === 'encaixe') return 'pendencia'
   return 'avulso'
@@ -505,5 +509,5 @@ export function mudouDeDia(a: Pick<AtendimentoDia, 'frequencia' | 'data' | 'data
 
 export const ROTULO_TIPO_CARD: Record<TipoCard, string> = {
   semanal: 'semanal', quinzenal: 'quinzenal', mensal: 'mensal', mensal_sem_dia: 'mensal sem dia fixo',
-  pendencia: 'pendência', avulso: 'avulso',
+  pendencia: 'pendência', avulso: 'avulso', adiantado: 'semanal',
 }

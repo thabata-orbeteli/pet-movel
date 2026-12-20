@@ -6,6 +6,7 @@ import { carregarSemana } from '../dados/planejamento'
 import { semanaCiclo, somarDias, tituloDia } from '../lib/planejamento'
 import { hojeISO } from '../lib/prestadores'
 import { COR_TIPO } from '../lib/coresCard'
+import LegendaCores from '../componentes/LegendaCores'
 import { segundaDaSemana, textoContagem } from '../lib/visaoSemana'
 
 export default function PlanejamentoSemana() {
@@ -35,6 +36,7 @@ export default function PlanejamentoSemana() {
         </Link>
       </header>
 
+      <LegendaCores className="px-4 sm:px-6 pt-2" />
       {semana.erro && <p role="alert" className="mx-4 sm:mx-6 mt-3 rounded-xl bg-aviso p-3 text-erro font-semibold">{semana.erro}</p>}
       {!dados && !semana.erro && <p className="p-4 text-suave">Carregando…</p>}
 
