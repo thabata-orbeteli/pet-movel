@@ -32,6 +32,12 @@
   --color-roxo: #5b2a86;
   --color-roxo-claro: #b79ad6;
   --color-roxo-fundo: #f3ecfa;
+  /* Tata 20/12: fundo do card da Agenda por tipo, mais forte que os fundos de etiqueta (o Carlos vê de longe) */
+  --color-card-semanal: #bfe6cd;
+  --color-card-quinzenal: #c4d8f7;
+  --color-card-mensal: #f6cadd;
+  --color-card-mensal-sem-dia: #dcc8f3;
+  --color-card-pendencia: #ffe08a;
   --color-vermelho: #8a1c1c;
   --color-vermelho-fundo: #fde8e8;
   --color-neutro-fundo: #efeee9;

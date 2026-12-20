@@ -72,11 +72,11 @@ const ETIQUETA = 'text-xs font-semibold px-2 py-0.5 rounded-full'
  * vermelho e cancelado apagado. Avulso não tem cor.
  */
 const COR_TIPO: Record<TipoCard, { etiqueta: string; fundo: string; finalizado: string }> = {
-  semanal: { etiqueta: 'bg-white text-verde', fundo: 'bg-verde-fundo border-verde/30', finalizado: 'bg-verde-fundo border-verde border-2' },
-  quinzenal: { etiqueta: 'bg-white text-azul', fundo: 'bg-azul-fundo border-azul/30', finalizado: 'bg-azul-fundo border-azul border-2' },
-  mensal: { etiqueta: 'bg-white text-rosa', fundo: 'bg-rosa-fundo border-rosa/30', finalizado: 'bg-rosa-fundo border-rosa border-2' },
-  mensal_sem_dia: { etiqueta: 'bg-white text-roxo', fundo: 'bg-roxo-fundo border-roxo-claro', finalizado: 'bg-roxo-fundo border-roxo border-2' },
-  pendencia: { etiqueta: 'bg-white text-amarelo-escuro', fundo: 'bg-aviso border-amarelo', finalizado: 'bg-aviso border-amarelo-escuro border-2' },
+  semanal: { etiqueta: 'bg-white text-verde', fundo: 'bg-card-semanal border-verde/40', finalizado: 'bg-card-semanal border-verde border-2' },
+  quinzenal: { etiqueta: 'bg-white text-azul', fundo: 'bg-card-quinzenal border-azul/40', finalizado: 'bg-card-quinzenal border-azul border-2' },
+  mensal: { etiqueta: 'bg-white text-rosa', fundo: 'bg-card-mensal border-rosa/40', finalizado: 'bg-card-mensal border-rosa border-2' },
+  mensal_sem_dia: { etiqueta: 'bg-white text-roxo', fundo: 'bg-card-mensal-sem-dia border-roxo-claro', finalizado: 'bg-card-mensal-sem-dia border-roxo border-2' },
+  pendencia: { etiqueta: 'bg-white text-amarelo-escuro', fundo: 'bg-card-pendencia border-amarelo', finalizado: 'bg-card-pendencia border-amarelo-escuro border-2' },
   avulso: { etiqueta: 'bg-neutro-fundo text-suave', fundo: 'bg-white border-borda', finalizado: 'bg-white border-escuro border-2' },
 }
 const COR_ANDAMENTO: Record<string, string> = {
