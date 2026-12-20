@@ -4,6 +4,7 @@ import { criarCategoriaGasto } from '../dados/cadastros'
 import { Link, useSearchParams } from 'react-router'
 import ContasPagar from './ContasPagar'
 import Botao from '../componentes/Botao'
+import BotaoFlutuante from '../componentes/BotaoFlutuante'
 import BotaoPlanilha from '../componentes/BotaoPlanilha'
 import CampoDinheiro from '../componentes/CampoDinheiro'
 import ListaBusca from '../componentes/ListaBusca'
@@ -403,11 +404,15 @@ function DespesasDoMes() {
           <p className="text-sm text-suave">Mês de referência</p>
           <h1 className="font-titulo font-bold text-3xl uppercase">Despesas de {rotuloMes(mes)}</h1>
         </div>
-        <label className="flex flex-col gap-1">
-          <span className="text-sm font-semibold">Mês</span>
-          <input type="month" className="campo" value={mes.slice(0, 7)}
-            onChange={(e) => { if (e.target.value) setParams({ mes: e.target.value }) }} />
-        </label>
+        {/* Tata 20/12: "+ Despesa" no alto, ao lado do mês (notebook e tablet); no celular ele flutua no canto */}
+        <div className="flex flex-wrap items-end gap-2">
+          {d && !d.fechado && !novo && <Botao className="hidden md:inline-flex" onClick={() => setNovo(true)}>+ Despesa</Botao>}
+          <label className="flex flex-col gap-1">
+            <span className="text-sm font-semibold">Mês</span>
+            <input type="month" className="campo" value={mes.slice(0, 7)}
+              onChange={(e) => { if (e.target.value) setParams({ mes: e.target.value }) }} />
+          </label>
+        </div>
       </div>
       {/* Thábata 19/12: os avisos de contas a pagar ficam só no Painel (Avisos) e na própria aba A pagar */}
 
@@ -418,11 +423,11 @@ function DespesasDoMes() {
           {d.fechado && (
             <p className="border-2 border-amarelo rounded p-3 font-semibold">Mês fechado: só leitura. Para alterar algo, reabra o mês no Fechamento.</p>
           )}
-          {/* Tata 20/12: "Baixar planilha" no cabeçalho da tabela, depois da última van; sem lançamentos, fica ao lado de "+ Despesa" */}
-          <div className="flex flex-wrap items-center gap-2">
-            {!d.fechado && !novo && <Botao onClick={() => setNovo(true)}>+ Despesa</Botao>}
-            {d.lancamentos.length === 0 && <BotaoPlanilha relatorio="Despesas" mes={rotuloMes(mes)} abas={() => abasDespesas(d)} />}
-          </div>
+          {/* Tata 20/12: "Baixar planilha" no cabeçalho da tabela, depois da última van; sem lançamentos, fica aqui */}
+          {d.lancamentos.length === 0 && <BotaoPlanilha relatorio="Despesas" mes={rotuloMes(mes)} abas={() => abasDespesas(d)} />}
+          {!d.fechado && !novo && (
+            <BotaoFlutuante aria-label="+ Despesa (celular)" onClick={() => { setNovo(true); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>+ Despesa</BotaoFlutuante>
+          )}
           {!d.fechado && novo && receitaDe && !parceiros && <p>Carregando…</p>}
           {!d.fechado && novo && !(receitaDe && !parceiros) && (
             <NovoLancamento key={comissaoDe?.id ?? 'novo'} mes={mes} d={d} comissaoDe={comissaoDe}
