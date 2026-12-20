@@ -14,6 +14,8 @@ import { inicioMes, rotuloMes } from '../lib/fechamento'
 import { formatarReais } from '../lib/formatos'
 import { hojeSP } from '../lib/van'
 
+/** Colunas fixas: nome | tipo | Lançar comissão | Editar, Desativar, Apagar (celular: um embaixo do outro). */
+const LINHA = 'grid-cols-1 md:grid-cols-[minmax(0,1fr)_13rem_11rem_auto] items-center gap-x-3 gap-y-1'
 const caixa = 'bg-white rounded-2xl border border-borda p-4 flex flex-col gap-3'
 const dataSP = (iso: string) => new Date(iso).toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit' })
 
@@ -89,23 +91,28 @@ function SecaoParceiros() {
                 <Botao variante="secundario" onClick={() => setEditando(null)}>Cancelar</Botao>
               </form>
             ) : (
-              <div className="flex flex-wrap items-center gap-2">
-                <span className={`flex-1 min-w-40 ${p.ativo ? 'font-semibold' : 'text-suave'}`}>{p.nome}{!p.ativo && ' · desativado'}</span>
-                <span className="w-56">
+              <div className={`${LINHA} grid`}>
+                <span className={`col-span-full md:col-span-1 ${p.ativo ? 'font-semibold' : 'text-suave'}`}>{p.nome}{!p.ativo && ' · desativado'}</span>
+                <span className="col-span-full md:col-span-1">
                   <ListaBusca semRotulo rotulo={`Tipo de ${p.nome}`} opcoes={TIPOS_PARCEIRO} valor={p.tipo} obrigatorio
                     onChange={(v) => { if (v && v !== p.tipo) void rodar(() => mudarTipoParceiro(p.id, v as TipoParceiro)) }} />
                 </span>
-                {p.ativo && p.tipo === 'comissao' && (
-                  <Link to={`/admin/despesas?mes=${mes}&receita=${p.id}`} className="botao-secundario inline-flex items-center no-underline">
-                    Lançar comissão
-                  </Link>
-                )}
-                <Botao variante="discreto" className="w-24" aria-label={`Editar ${p.nome}`}
-                  onClick={() => setEditando({ id: p.id, nome: p.nome })}>Editar</Botao>
-                <Botao variante="discreto" className="w-24" aria-label={`${p.ativo ? 'Desativar' : 'Reativar'} ${p.nome}`}
-                  onClick={() => rodar(() => ativarParceiro(p.id, !p.ativo))}>{p.ativo ? 'Desativar' : 'Reativar'}</Botao>
-                <Botao variante="discreto" className="w-24" aria-label={`Apagar ${p.nome}`}
-                  onClick={() => { if (window.confirm(`Apagar o parceiro "${p.nome}"?`)) void rodar(() => apagarParceiro(p.id)) }}>Apagar</Botao>
+                {/* coluna fixa: botões alinhados em todos os parceiros, com ou sem "Lançar comissão" (Tata 20/12) */}
+                <span className="col-span-full md:col-span-1">
+                  {p.ativo && p.tipo === 'comissao' && (
+                    <Link to={`/admin/despesas?mes=${mes}&receita=${p.id}`} className="botao-secundario inline-flex items-center justify-center no-underline w-full">
+                      Lançar comissão
+                    </Link>
+                  )}
+                </span>
+                <span className="col-span-full md:col-span-1 flex gap-2 md:justify-end">
+                  <Botao variante="discreto" className="w-24" aria-label={`Editar ${p.nome}`}
+                    onClick={() => setEditando({ id: p.id, nome: p.nome })}>Editar</Botao>
+                  <Botao variante="discreto" className="w-24" aria-label={`${p.ativo ? 'Desativar' : 'Reativar'} ${p.nome}`}
+                    onClick={() => rodar(() => ativarParceiro(p.id, !p.ativo))}>{p.ativo ? 'Desativar' : 'Reativar'}</Botao>
+                  <Botao variante="discreto" className="w-24" aria-label={`Apagar ${p.nome}`}
+                    onClick={() => { if (window.confirm(`Apagar o parceiro "${p.nome}"?`)) void rodar(() => apagarParceiro(p.id)) }}>Apagar</Botao>
+                </span>
               </div>
             )}
           </li>
