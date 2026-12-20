@@ -18,6 +18,10 @@ beforeEach(() => {
   d.criarParceiro.mockResolvedValue('p3')
   d.renomearParceiro.mockResolvedValue()
   d.mudarTipoParceiro.mockResolvedValue()
+  d.clientesComParceiro.mockResolvedValue(new Map([['c1', 'p3']]))
+  d.listarClientesDoParceiro.mockResolvedValue([{ id: 'c1', nome: 'Bruna' }])
+  d.marcarClienteDoParceiro.mockResolvedValue()
+  d.desmarcarClienteDoParceiro.mockResolvedValue()
   d.ativarParceiro.mockResolvedValue()
   d.apagarParceiro.mockRejectedValue(new Error('Este parceiro já tem lançamentos ou clientes: desative em vez de apagar'))
   d.listarProdutosCliente.mockResolvedValue([
@@ -66,6 +70,21 @@ describe('Equipe › Parceiros', () => {
 
     await u.click(screen.getByRole('button', { name: 'Apagar Petlove' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('desative em vez de apagar')
+  })
+
+  it('clientes do Adriano: marcar e tirar por aqui', async () => {
+    const u = userEvent.setup()
+    abrir()
+    await u.click(await screen.findByRole('button', { name: 'Clientes de Adriano (1)' }))
+    const g = within(await screen.findByRole('group', { name: 'Clientes Adriano' }))
+    expect(g.getByText('Bruna')).toBeInTheDocument()
+    await u.click(g.getByRole('combobox', { name: 'Adicionar cliente' }))
+    // quem já é de um parceiro não aparece de novo
+    expect(screen.queryByRole('option', { name: /Bruna/ })).toBeNull()
+    await u.click(await screen.findByRole('option', { name: /Carla/ }))
+    expect(d.marcarClienteDoParceiro).toHaveBeenCalledWith('c2', 'p3')
+    await u.click(g.getByRole('button', { name: 'Tirar Bruna' }))
+    expect(d.desmarcarClienteDoParceiro).toHaveBeenCalledWith('c1', 'p3')
   })
 
   it('produto para o cliente: lança na fatura do mês e estorna', async () => {

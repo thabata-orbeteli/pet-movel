@@ -6,7 +6,7 @@ import Secao from './SecaoRelatorio'
 import { useCarregar } from './Carregavel'
 import { listarClientes } from '../dados/clientes'
 import {
-  carregarAtendimentosClientes, carregarReceitasParcerias, clientesComParceiro, criarParceiro, definirReceitaParceria,
+  carregarAtendimentosClientes, carregarReceitasParcerias, clientesComParceiro, definirReceitaParceria,
   desmarcarClienteDoParceiro, listarClientesDoParceiro, listarParceiros, marcarClienteDoParceiro, type Parceiro,
 } from '../dados/parcerias'
 import { rotuloMes } from '../lib/fechamento'
@@ -110,10 +110,8 @@ const ehAdriano = (p: Parceiro) => p.nome.trim().toLowerCase() === 'adriano'
  * tira a lista dos atendimentos deles para mandar ao parceiro, que cobra os clientes e repassa o valor.
  */
 export function ClientesDoParceiro({ mes }: { mes: string }) {
-  const [versaoParceiros, setVersaoParceiros] = useState(0)
-  const { dados: parceiros, erro: erroParceiros } = useCarregar(listarParceiros, versaoParceiros)
+  const { dados: parceiros, erro: erroParceiros } = useCarregar(listarParceiros)
   const [escolha, setEscolhido] = useState<string | null>(null)
-  const [marcando, setMarcando] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
   const [copiadoEm, setCopiadoEm] = useState('')
 
@@ -123,7 +121,7 @@ export function ClientesDoParceiro({ mes }: { mes: string }) {
   const escolhido = parceiro?.id ?? null
   const copiado = copiadoEm === `${escolhido}-${mes}`
 
-  const { dados, erro: erroDados, recarregar } = useCarregar(async () => {
+  const { dados, erro: erroDados } = useCarregar(async () => {
     if (!escolhido) return null
     const clientes = await listarClientesDoParceiro(escolhido)
     const { atendimentos, ajustes } = await carregarAtendimentosClientes(clientes.map((c) => c.id), mes)
@@ -131,17 +129,6 @@ export function ClientesDoParceiro({ mes }: { mes: string }) {
   }, `${escolhido}-${mes}`)
   const atual = dados?.chave === `${escolhido}-${mes}` ? dados : null
 
-  async function criar(nome: string) {
-    if (!nome.trim()) return
-    try {
-      const id = await criarParceiro(nome, 'clientes')
-      setEscolhido(id)
-      setVersaoParceiros((v) => v + 1)
-      setErro(null)
-    } catch (e) {
-      setErro((e as Error).message)
-    }
-  }
   async function copiar() {
     if (!atual || !parceiro) return
     try {
@@ -159,14 +146,13 @@ export function ClientesDoParceiro({ mes }: { mes: string }) {
       {parceiros && (
         <div className="max-w-sm">
           <ListaBusca rotulo="Parceiro" valor={escolhido} opcoes={parceiros.filter((p) => p.ativo && p.tipo === 'clientes').map((p) => ({ valor: p.id, rotulo: p.nome }))}
-            onChange={(v) => { setEscolhido(v); setMarcando(false) }} onCriar={(t) => void criar(t)}
-            placeholder="Digite Adriano e toque em criar" />
+            onChange={(v) => setEscolhido(v)} />
         </div>
       )}
       {parceiro && !atual && !erroDados && <p>Carregando…</p>}
       {parceiro && atual && (
         <>
-          {atual.clientes.length === 0 && <p>Nenhum cliente marcado ainda. Toque em “Marcar clientes”.</p>}
+          {atual.clientes.length === 0 && <p>Nenhum cliente marcado ainda.</p>}
           {atual.clientes.length > 0 && atual.linhas.length === 0 && <p>Nenhum atendimento dos clientes {parceiro.nome} em {rotuloMes(mes)}.</p>}
           {atual.linhas.length > 0 && (
             <div className="overflow-x-auto">
@@ -213,21 +199,19 @@ export function ClientesDoParceiro({ mes }: { mes: string }) {
             {atual.linhas.length > 0 && (
               <button type="button" className="botao-secundario min-h-11 px-3" onClick={() => void copiar()}>{copiado ? 'Copiado' : 'Copiar texto'}</button>
             )}
-            <button type="button" className="botao-secundario min-h-11 px-3" aria-expanded={marcando} onClick={() => setMarcando((m) => !m)}>
-              {marcando ? 'Fechar' : `Marcar clientes (${atual.clientes.length})`}
-            </button>
           </div>
-          {marcando && <MarcarClientes parceiro={parceiro} marcados={atual.clientes} aoMudar={recarregar} />}
         </>
       )}
       <p className="text-sm text-suave">
-        Atendimentos do mês dos clientes do parceiro. Copie ou baixe para mandar a ele.
+        Atendimentos do mês dos clientes do parceiro. Copie ou baixe para mandar a ele. Os clientes de cada parceiro são marcados
+        em <Link className="underline" to="/admin/parceiros">Equipe › Parceiros</Link> (botão “Clientes”).
       </p>
     </Secao>
   )
 }
 
-function MarcarClientes({ parceiro, marcados, aoMudar }: { parceiro: Parceiro; marcados: { id: string; nome: string }[]; aoMudar: () => void }) {
+/** Marcar e tirar os clientes do parceiro (usado em Equipe › Parceiros, Tata 20/12; o relatório só exibe). */
+export function MarcarClientes({ parceiro, marcados, aoMudar }: { parceiro: Parceiro; marcados: { id: string; nome: string }[]; aoMudar: () => void }) {
   const { dados } = useCarregar(async () => {
     const [clientes, comParceiro] = await Promise.all([listarClientes(), clientesComParceiro()])
     return { clientes, comParceiro }

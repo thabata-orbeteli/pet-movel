@@ -4,9 +4,10 @@ import Botao from '../componentes/Botao'
 import CampoDinheiro from '../componentes/CampoDinheiro'
 import { useCarregar } from '../componentes/Carregavel'
 import ListaBusca from '../componentes/ListaBusca'
+import { MarcarClientes } from '../componentes/RelatorioParcerias'
 import { listarClientes } from '../dados/clientes'
 import {
-  apagarParceiro, ativarParceiro, criarParceiro, estornarProdutoCliente, lancarProdutoCliente, listarParceiros, listarProdutosCliente,
+  apagarParceiro, ativarParceiro, clientesComParceiro, criarParceiro, listarClientesDoParceiro, type Parceiro, estornarProdutoCliente, lancarProdutoCliente, listarParceiros, listarProdutosCliente,
   mudarTipoParceiro, renomearParceiro,
 } from '../dados/parcerias'
 import { TIPOS_PARCEIRO, type TipoParceiro } from '../lib/parcerias'
@@ -34,7 +35,14 @@ export default function Parceiros() {
 }
 
 function SecaoParceiros() {
-  const { dados, erro: erroCarga, recarregar } = useCarregar(listarParceiros)
+  const { dados, erro: erroCarga, recarregar } = useCarregar(async () => {
+    const [parceiros, comParceiro] = await Promise.all([listarParceiros(), clientesComParceiro()])
+    // quantos clientes marcados em cada parceiro (botão "Clientes (N)")
+    const qtd = new Map<string, number>()
+    for (const id of comParceiro.values()) qtd.set(id, (qtd.get(id) ?? 0) + 1)
+    return parceiros.map((p) => ({ ...p, clientes: qtd.get(p.id) ?? 0 }))
+  })
+  const [abertoClientes, setAbertoClientes] = useState<string | null>(null)
   const [erro, setErro] = useState<string | null>(null)
   const [novo, setNovo] = useState('')
   const [tipoNovo, setTipoNovo] = useState<TipoParceiro>('comissao')
@@ -99,6 +107,13 @@ function SecaoParceiros() {
                 </span>
                 {/* coluna fixa: botões alinhados em todos os parceiros, com ou sem "Lançar comissão" (Tata 20/12) */}
                 <span className="col-span-full md:col-span-1">
+                  {p.tipo === 'clientes' && (
+                    <Botao variante="secundario" className="w-full" aria-expanded={abertoClientes === p.id}
+                      aria-label={`Clientes de ${p.nome} (${p.clientes})`}
+                      onClick={() => setAbertoClientes((x) => (x === p.id ? null : p.id))}>
+                      {abertoClientes === p.id ? 'Fechar' : `Clientes (${p.clientes})`}
+                    </Botao>
+                  )}
                   {p.ativo && p.tipo === 'comissao' && (
                     <Link to={`/admin/despesas?mes=${mes}&receita=${p.id}`} className="botao-secundario inline-flex items-center justify-center no-underline w-full">
                       Lançar comissão
@@ -115,6 +130,7 @@ function SecaoParceiros() {
                 </span>
               </div>
             )}
+            {abertoClientes === p.id && p.tipo === 'clientes' && <ClientesDoParceiroEditar parceiro={p} aoMudar={recarregar} />}
           </li>
         ))}
         {dados && dados.length === 0 && <li className="py-2 text-suave">Nenhum parceiro cadastrado.</li>}
@@ -228,5 +244,18 @@ function SecaoProdutos() {
         </table>
       )}
     </section>
+  )
+}
+
+/** Clientes do parceiro do tipo "Relatório de clientes" (ex.: Adriano): marcar e tirar aqui; o relatório só exibe (Tata 20/12). */
+function ClientesDoParceiroEditar({ parceiro, aoMudar }: { parceiro: Parceiro; aoMudar: () => void }) {
+  const [versao, setVersao] = useState(0)
+  const { dados, erro } = useCarregar(() => listarClientesDoParceiro(parceiro.id), `${parceiro.id}|${versao}`)
+  if (erro) return <p role="alert" className="text-erro">{erro}</p>
+  if (!dados) return <p className="text-suave">Carregando…</p>
+  return (
+    <div className="mt-2">
+      <MarcarClientes parceiro={parceiro} marcados={dados} aoMudar={() => { setVersao((v) => v + 1); aoMudar() }} />
+    </div>
   )
 }

@@ -44,18 +44,11 @@ describe('Clientes Adriano', () => {
     expect(d.carregarAtendimentosClientes).toHaveBeenCalledWith(['c1'], '2026-12-01')
   })
 
-  it('marcar e tirar clientes', async () => {
-    const u = userEvent.setup()
+  it('o relatório só exibe: marcar clientes fica em Equipe › Parceiros', async () => {
     abrir(<ClientesDoParceiro mes="2026-12-01" />)
-    await u.click(await screen.findByRole('button', { name: 'Marcar clientes (1)' }))
-    const g = within(screen.getByRole('group', { name: 'Clientes Adriano' }))
-    await u.click(g.getByRole('combobox', { name: 'Adicionar cliente' }))
-    // quem já é de um parceiro não aparece de novo
-    expect(screen.queryByRole('option', { name: /Bruna/ })).toBeNull()
-    await u.click(await screen.findByRole('option', { name: /Carla/ }))
-    expect(d.marcarClienteDoParceiro).toHaveBeenCalledWith('c2', 'p2')
-    await u.click(g.getByRole('button', { name: 'Tirar Bruna' }))
-    expect(d.desmarcarClienteDoParceiro).toHaveBeenCalledWith('c1', 'p2')
+    expect(await screen.findByRole('heading', { name: 'Clientes Adriano' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Marcar clientes/ })).toBeNull()
+    expect(screen.getByRole('link', { name: 'Equipe › Parceiros' })).toHaveAttribute('href', '/admin/parceiros')
   })
 })
 
