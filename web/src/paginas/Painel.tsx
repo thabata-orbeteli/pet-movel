@@ -205,6 +205,9 @@ function Pendencias({ d }: { d: Dados }) {
   const dia = (iso: string) => `${DIAS_SEMANA[((new Date(`${iso}T12:00:00Z`).getUTCDay() + 6) % 7) + 1]}, ${dataCurta(iso)}`
   return (
     <Cartao titulo="Pendências" link={['/admin/encaixar', 'Abrir Pendências']}>
+      {/* Tata 20/12: rolagem própria; no notebook/tablet o cartão fica da altura da coluna Hoje + Contas e previsão */}
+      <div className="relative flex-1 md:min-h-64">
+      <div className="md:absolute md:inset-0 overflow-y-auto max-md:max-h-[28rem] pr-1 flex flex-col gap-3">
       {nada && <p className="text-verde font-semibold">Nada para resolver agora.</p>}
       {p.pedidos_encaixe > 0 && (
         <section aria-label="Pedidos para encaixar" className="flex flex-col">
@@ -238,6 +241,8 @@ function Pendencias({ d }: { d: Dados }) {
           </ul>
         </section>
       )}
+      </div>
+      </div>
     </Cartao>
   )
 }
