@@ -77,7 +77,7 @@ export default function EnviarCobrancas() {
         : <Link to={`/admin/fechamento?mes=${mes.slice(0, 7)}`} className="underline min-h-11 inline-flex items-center">← Fechamento de {rotuloMes(mes)}</Link>}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="font-titulo font-bold text-3xl uppercase">{clienteId ? 'Enviar cobrança' : 'Enviar cobranças'}</h1>
+          <h1 className="font-titulo font-bold text-3xl uppercase">{clienteId ? 'Enviar cobrança' : 'Cobranças'}</h1>
           {dados && atual && !clienteId && <p className="text-suave">{posicao} de {fila.length} · {nomeMes}</p>}
           {dados && clienteId && <p className="text-suave">{nomeCliente ? `${nomeCliente} · ` : ''}{nomeMes}</p>}
         </div>

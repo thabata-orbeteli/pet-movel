@@ -41,11 +41,13 @@ describe('Painel do negócio (item 10)', () => {
     // Thábata 19/12 (item 9): parte própria de Avisos, com o que a van pediu e o sino
     const avisos = screen.getByRole('region', { name: 'Avisos' })
     expect(within(avisos).getByText(/Maria: portão fechado/)).toBeInTheDocument()
-    expect(within(avisos).getByText('Avisos da agenda (1)')).toBeInTheDocument()
+    expect(within(avisos).getByText('Agenda (1)')).toBeInTheDocument()   // Tata 20/12
     expect(within(avisos).getByText('Van 1 registrou algo estranho')).toBeInTheDocument()
-    expect(within(avisos).getByRole('link', { name: '08/12: 1 sem finalizar' })).toHaveAttribute('href', '/admin?dia=2026-12-08')
-    // pendências do Carlos na mesma linha de Hoje e Contas
+    // Tata 20/12: dias que passaram foram para Pendências, um item por linha com o que fazer
     const pend = screen.getByRole('region', { name: 'Pendências' })
-    expect(within(pend).getByRole('link', { name: '26/12 (Pós Natal): 5 atendimentos para mudar de dia' })).toBeInTheDocument()
+    expect(within(pend).getByText('1 sem finalizar')).toBeInTheDocument()
+    expect(within(pend).getByRole('link', { name: 'Finalizar' })).toHaveAttribute('href', '/admin?dia=2026-12-08')
+    expect(within(pend).getByText(/26\/12 · Pós Natal/)).toBeInTheDocument()
+    expect(within(pend).getByRole('link', { name: 'Mudar de dia' })).toHaveAttribute('href', '/admin?dia=2026-12-26')
   })
 })

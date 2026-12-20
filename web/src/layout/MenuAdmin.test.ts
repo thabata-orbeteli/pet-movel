@@ -44,7 +44,7 @@ describe('Módulos por empresa (item 9)', () => {
   it('módulo desligado some do menu; o núcleo fica', () => {
     const r = rotulos({ nome: 'X', razao_social: null, modulos: [] })
     for (const fora of ['Previsão', 'Despesas', 'E-mail', 'Pedidos da equipe', 'Contabilidade']) expect(r).not.toContain(fora)
-    for (const fica of ['Painel', 'Agenda', 'Caixa das vans', 'Clientes', 'Relatórios', 'Cobrança do mês', 'Enviar cobranças', 'Prestadores', 'Parceiros'])
+    for (const fica of ['Painel', 'Agenda', 'Caixa das vans', 'Clientes', 'Relatórios', 'Fechamento', 'Cobranças', 'Prestadores', 'Parceiros'])
       expect(r).toContain(fica)
   })
 })

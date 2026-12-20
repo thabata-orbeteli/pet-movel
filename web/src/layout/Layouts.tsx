@@ -92,7 +92,7 @@ export const PRINCIPAIS: ItemMenu[] = [
 export const GRUPOS: GrupoMenu[] = [
   { rotulo: 'Gestão', itens: [['/admin/relatorios', 'Relatórios'], ['/admin/relatorios?aba=cliente', 'Atendimentos por cliente'],
     ['/admin/relatorios?aba=previsao', 'Previsão']] },
-  { rotulo: 'Financeiro', itens: [['/admin/fechamento', 'Cobrança do mês'], ['/admin/cobrancas', 'Enviar cobranças'], ['/admin/despesas', 'Despesas'],
+  { rotulo: 'Financeiro', itens: [['/admin/fechamento', 'Fechamento'], ['/admin/cobrancas', 'Cobranças'], ['/admin/despesas', 'Despesas'],
     ['/admin/contabilidade', 'Contabilidade']] },
   // Tata 20/12: só Prestadores e Parceiros; Pagamento semanal, Ponto e Reservas abrem pelos botões da tela Prestadores
   { rotulo: 'Equipe', itens: [['/admin/prestadores', 'Prestadores'], ['/admin/parceiros', 'Parceiros']] },
