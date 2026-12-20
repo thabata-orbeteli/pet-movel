@@ -375,9 +375,12 @@ export default function Painel() {
           )}
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             <Avisos d={d} aoVer={recarregar} />
-            {mes === inicioMes(hoje) && <Hoje d={d} />}
+            {/* Tata 20/12: "Contas e previsão" logo embaixo de "Hoje", na mesma coluna (o Hoje ficava sozinho com espaço em branco) */}
+            <div className="flex flex-col gap-4">
+              {mes === inicioMes(hoje) && <Hoje d={d} />}
+              {financeiro && <Contas d={d} hoje={hoje} />}
+            </div>
             <Pendencias d={d} />
-            {financeiro && <Contas d={d} hoje={hoje} />}
           </div>
           <div className="grid gap-4 md:grid-cols-2">
             <Mes d={d} />
