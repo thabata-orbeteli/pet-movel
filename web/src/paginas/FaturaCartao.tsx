@@ -108,6 +108,8 @@ export default function FaturaCartao() {
   const novos = useMemo(() => [...new Set((linhas ?? []).flatMap((l) => [l.fornecedor, ...(l.partes ?? []).map((x) => x.fornecedor)])
     .filter((f): f is string => !!f && f.startsWith(NOVO)).map((f) => f.slice(NOVO.length)))], [linhas])
 
+  const [cartoesAbertos, setCartoesAbertos] = useState(false)
+  const [novoCartao, setNovoCartao] = useState<string | null>(null)
   const ativos = dados?.cartoes.filter((c) => c.ativo) ?? []
   const cartaoId = cartaoEscolhido ?? (ativos.length === 1 ? ativos[0].id : null)
   const cartao = ativos.find((c) => c.id === cartaoId) ?? null
@@ -348,12 +350,22 @@ export default function FaturaCartao() {
         </section>
       )}
 
-      <CartoesEmpresa cartoes={d.cartoes} aoSalvar={recarregar} />
+      {/* Tata 20/12 (opção A): a lista de cartões só abre por "Editar cartões" ou ao criar um cartão pela lista abaixo;
+          sem nenhum cartão, aparece direto */}
+      {(cartoesAbertos || novoCartao != null || d.cartoes.length === 0) && (
+        <CartoesEmpresa key={novoCartao ?? 'lista'} cartoes={d.cartoes} aoSalvar={recarregar} novoNome={novoCartao}
+          aoFechar={() => setNovoCartao(null)} />
+      )}
 
       <section aria-label="Importar" className="flex flex-wrap items-end gap-3">
         <div className="w-64">
           <ListaBusca rotulo="Cartão" obrigatorio opcoes={ativos.map((c) => ({ valor: c.id, rotulo: c.nome, detalhe: c.final ? `final ${c.final}` : undefined }))}
-            valor={cartaoId} onChange={(v) => { setCartao(v); setVencimento(null); setLinhas(null) }} />
+            valor={cartaoId} onChange={(v) => { setCartao(v); setVencimento(null); setLinhas(null) }}
+            onCriar={(nome) => { setNovoCartao(nome); setCartoesAbertos(false) }} />
+          <button type="button" className="underline text-sm min-h-11" aria-expanded={cartoesAbertos}
+            onClick={() => { setCartoesAbertos((x) => !x); setNovoCartao(null) }}>
+            {cartoesAbertos ? 'Fechar cartões' : 'Editar cartões'}
+          </button>
         </div>
         <label className="flex flex-col gap-1">
           <span className="font-semibold">Mês da fatura</span>

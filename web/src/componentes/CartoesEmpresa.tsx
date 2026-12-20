@@ -8,8 +8,13 @@ type Form = { id: string | null; nome: string; final: string; dia: string; ativo
 const vazio: Form = { id: null, nome: '', final: '', dia: '15', ativo: true }
 
 /** Cartões da empresa (Thábata 10/12): vários, cada um com o dia do vencimento; o Carlos muda quando quiser. */
-export default function CartoesEmpresa({ cartoes, aoSalvar }: { cartoes: Cartao[]; aoSalvar: () => void }) {
-  const [form, setForm] = useState<Form | null>(null)
+export default function CartoesEmpresa({ cartoes, aoSalvar, novoNome, aoFechar }: {
+  cartoes: Cartao[]; aoSalvar: () => void
+  /** Tata 20/12: "+ Novo cartão" digitado na lista Cartão da importação abre o formulário com o nome */
+  novoNome?: string | null
+  aoFechar?: () => void
+}) {
+  const [form, setForm] = useState<Form | null>(novoNome != null ? { ...vazio, nome: novoNome } : null)
   const [erro, setErro] = useState<string | null>(null)
   const [salvando, setSalvando] = useState(false)
   // cada cartão pode ser ligado a uma conta bancária da empresa (U32)
@@ -36,6 +41,7 @@ export default function CartoesEmpresa({ cartoes, aoSalvar }: { cartoes: Cartao[
       await salvarCartao({ id: form.id, nome: form.nome.trim(), final: form.final.trim() || null, dia_vencimento: dia, ativo: form.ativo })
       setForm(null)
       aoSalvar()
+      aoFechar?.()
     } catch (e) {
       setErro((e as Error).message)
     } finally {
@@ -91,7 +97,7 @@ export default function CartoesEmpresa({ cartoes, aoSalvar }: { cartoes: Cartao[
             </label>
           )}
           <Botao onClick={() => void salvar()} disabled={salvando}>Salvar cartão</Botao>
-          <Botao variante="secundario" onClick={() => setForm(null)}>Cancelar</Botao>
+          <Botao variante="secundario" onClick={() => { setForm(null); aoFechar?.() }}>Cancelar</Botao>
         </div>
       )}
       {erro && <p role="alert" className="text-erro font-semibold">{erro}</p>}

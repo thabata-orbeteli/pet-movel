@@ -114,7 +114,20 @@ describe('Fatura do cartão (U24)', () => {
     await userEvent.click(screen.getByLabelText('Cartão'))
     await userEvent.click(screen.getByRole('option', { name: /Cartão Itaú/ }))
     expect(screen.getByLabelText('Vencimento')).toHaveValue('2027-02-28')
+    // Tata 20/12: a lista de cartões fica fechada; abre em "Editar cartões"
+    expect(screen.queryByText('vence dia 31')).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Editar cartões' }))
     expect(screen.getByText('vence dia 31')).toBeInTheDocument()
+  })
+
+  it('"+ Novo cartão" pela lista Cartão abre o cadastro com o nome digitado (Tata 20/12)', async () => {
+    render(<MemoryRouter><FaturaCartao /></MemoryRouter>)
+    const campo = await screen.findByLabelText('Cartão')
+    await userEvent.clear(campo)
+    await userEvent.type(campo, 'Nubank')
+    await userEvent.click(screen.getByRole('option', { name: 'Cadastrar “Nubank”' }))
+    expect(screen.getByRole('group', { name: 'Novo cartão' })).toBeInTheDocument()
+    expect(screen.getByLabelText('Nome do cartão')).toHaveValue('Nubank')
   })
 
   it('parcela seguinte da mesma compra vem com fornecedor, NF, categoria e van da anterior (Thábata 10/12)', async () => {
