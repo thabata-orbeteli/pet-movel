@@ -48,7 +48,7 @@ export default function Prestadores() {
       </label>
       {erro && <p role="alert" className="text-erro">{erro}</p>}
       {!dados && !erro && <p className="text-suave">Carregando…</p>}
-      <ul className="bg-white rounded-2xl border border-borda divide-y divide-borda">
+      <ul className="bg-white rounded-2xl border border-borda divide-y divide-borda rolagem">
         {lista.map((p) => {
           const v = valorVigente(p.valores, hoje)
           const proximo = v ? null : [...p.valores].sort((a, b) => a.vigencia_inicio.localeCompare(b.vigencia_inicio))[0]

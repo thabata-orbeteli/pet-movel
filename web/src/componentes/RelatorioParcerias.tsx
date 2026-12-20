@@ -59,7 +59,7 @@ export function ReceitasParcerias({ mes }: { mes: string }) {
       {r && (
         <>
           {r.doMes.length === 0 ? <p>Nenhuma receita de parceria em {rotuloMes(mes)}.</p> : (
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto rolagem">
               <table className="w-full text-sm" aria-label="Receitas de parcerias do mês">
                 <thead>
                   <tr className="text-left border-b border-borda">
@@ -155,7 +155,7 @@ export function ClientesDoParceiro({ mes }: { mes: string }) {
           {atual.clientes.length === 0 && <p>Nenhum cliente marcado ainda.</p>}
           {atual.clientes.length > 0 && atual.linhas.length === 0 && <p>Nenhum atendimento dos clientes {parceiro.nome} em {rotuloMes(mes)}.</p>}
           {atual.linhas.length > 0 && (
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto rolagem">
               <table className="w-full text-sm" aria-label={`Atendimentos dos clientes ${parceiro.nome}`}>
                 <thead>
                   <tr className="text-left border-b border-borda">

@@ -136,7 +136,7 @@ function Relatorio() {
       {erro && <p role="alert" className="text-erro font-bold">{erro}</p>}
       {dados && linhas.length === 0 && <p className="text-suave">Nenhum pedido no período.</p>}
       {linhas.length > 0 && (
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto rolagem">
           <table className="text-sm w-full">
             <thead><tr>{COLUNAS_RELATORIO.map((c) => <th key={c} className="text-left p-1">{c}</th>)}</tr></thead>
             <tbody>

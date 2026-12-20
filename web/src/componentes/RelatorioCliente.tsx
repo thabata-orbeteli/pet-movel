@@ -91,7 +91,7 @@ export default function RelatorioCliente({ mes }: { mes: string }) {
                   {m.finalizados !== m.atendimentos ? ` (${m.finalizados} finalizados)` : ''} · {formatarReais(m.total)}
                 </span>
               </summary>
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto rolagem">
                 <table className="w-full text-sm" aria-label={`Atendimentos de ${m.rotulo}`}>
                   <thead>
                     <tr className="text-left border-b border-borda">

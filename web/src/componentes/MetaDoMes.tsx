@@ -85,7 +85,7 @@ export default function MetaDoMes({ mes }: { mes: string }) {
           </div>
         ))}
       </dl>
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto rolagem">
         <table className="w-full text-sm" aria-label="Faturado × meta por dia e por van">
           <thead>
             <tr className="text-left border-b border-borda">

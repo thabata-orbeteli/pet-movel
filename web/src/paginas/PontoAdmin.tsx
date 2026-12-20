@@ -116,7 +116,7 @@ export default function PontoAdmin() {
               <h2 className="text-xl font-bold">{p.nome}</h2>
               <p className="font-bold">Semana: {formatarDuracao(total)}</p>
             </div>
-            <ul className="flex flex-col divide-y divide-borda">
+            <ul className="flex flex-col divide-y divide-borda rolagem">
               {dias.map((data) => {
                 const dia = doPrestador.find((d) => d.data === data)
                 const pend = semana.pendentes.find((x) => x.prestador_id === p.id && x.data === data)

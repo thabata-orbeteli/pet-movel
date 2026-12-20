@@ -52,6 +52,17 @@ a {
 }
 
 @layer components {
+  /* Tata 20/12: lista ou tabela longa rola por dentro (32rem); o cabeçalho da tabela fica parado no alto */
+  .rolagem {
+    max-height: 32rem;
+    overflow: auto;
+  }
+  .rolagem thead th {
+    position: sticky;
+    top: 0;
+    background: white;
+    z-index: 1;
+  }
   /* Tata 20/12: quadros de Cadastros com rolagem própria; o título (primeiro filho) fica parado no alto */
   .caixa-rolagem {
     max-height: 36rem;

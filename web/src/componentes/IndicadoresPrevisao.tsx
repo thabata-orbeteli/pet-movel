@@ -49,7 +49,7 @@ export default function IndicadoresPrevisao({ mes }: { mes: string }) {
         <BotaoPlanilha relatorio="Relatório Indicadores" mes={rotuloMes(mes)} abas={() => abasIndicadores(p)} />
       </div>
 
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto rolagem">
         <table className="w-full text-sm" aria-label="Indicadores do mês">
           <thead>
             <tr className="text-left border-b border-borda">
@@ -80,7 +80,7 @@ export default function IndicadoresPrevisao({ mes }: { mes: string }) {
 
       <div>
         <h3 className="font-titulo font-bold text-xl uppercase mb-2">Faturamento por dia da semana</h3>
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto rolagem">
           <table className="w-full text-sm" aria-label="Faturamento médio por dia da semana">
             <thead>
               <tr className="text-left border-b border-borda">
@@ -108,7 +108,7 @@ export default function IndicadoresPrevisao({ mes }: { mes: string }) {
         <h3 className="font-titulo font-bold text-xl uppercase mb-2">Despesas por categoria</h3>
         <p className="text-sm text-suave mb-2">Toque no grupo para ver as categorias dele.</p>
         {p.categorias.length === 0 ? <p>Nenhuma despesa neste mês.</p> : (
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto rolagem">
             <table className="w-full text-sm" aria-label="Despesas por categoria">
               <thead>
                 <tr className="text-left border-b border-borda">
@@ -171,7 +171,7 @@ export default function IndicadoresPrevisao({ mes }: { mes: string }) {
               onChange={(v) => v && setMeses(Number(v))} />
           </div>
         </div>
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto rolagem">
           <table className="w-full text-sm" aria-label="Histórico de 12 meses">
             <thead>
               <tr className="text-left border-b border-borda">

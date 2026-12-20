@@ -172,7 +172,7 @@ function Resultado({ r, ret }: { r: Dados['resultado']; ret?: Dados['retirada'] 
   )
   return (
     <>
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto rolagem">
         <table className="w-full text-sm" aria-label="Resultado por van">
           <thead>
             <tr className="text-left border-b border-borda">
@@ -263,7 +263,7 @@ function Pagamentos({ mes }: { mes: string }) {
       {p && p.linhas.length > 0 && (
         <>
           {semNf > 0 && <p className="font-semibold">{semNf} {semNf === 1 ? 'pagamento sem NF' : 'pagamentos sem NF'} (destacados em amarelo).</p>}
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto rolagem">
             <table className="w-full text-sm" aria-label="Pagamentos para o contador">
               <thead>
                 <tr className="text-left border-b border-borda">
@@ -344,7 +344,7 @@ function NotasFiscais({ mes }: { mes: string }) {
       {n && (
         <>
           {semCpf > 0 && <p className="font-semibold">{semCpf} {semCpf === 1 ? 'cliente marcado' : 'clientes marcados'} sem CPF/CNPJ (destacados em amarelo): preencha no cadastro.</p>}
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto rolagem">
             <table className="w-full max-w-2xl text-sm" aria-label="Notas fiscais do mês">
               <thead>
                 <tr className="text-left border-b border-borda">
@@ -431,7 +431,7 @@ function Prestadores({ linhas }: { linhas: Dados['prestadores'] }) {
   }
   return (
     <>
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto rolagem">
         <table className="w-full text-sm" aria-label="Prestadores">
           <thead>
             <tr className="text-left border-b border-borda">
@@ -484,7 +484,7 @@ function Duplas({ linhas }: { linhas: Dados['duplas'] }) {
   const num = (n: number | null) => (n === null ? '—' : n.toLocaleString('pt-BR', { minimumFractionDigits: 1 }))
   return (
     <>
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto rolagem">
         <table className="w-full text-sm" aria-label="Duplas">
           <thead>
             <tr className="text-left border-b border-borda">
@@ -536,7 +536,7 @@ function NfDoMes({ n, mes }: { n: Dados['nf']; mes: string }) {
   return (
     <>
       {n.pessoas.length === 0 ? <p className="text-suave">Nenhuma semana paga com sábado neste mês.</p> : (
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto rolagem">
           <table className="w-full text-sm" aria-label="NF do mês">
             <thead>
               <tr className="text-left border-b border-borda">
@@ -596,7 +596,7 @@ function Multas({ linhas }: { linhas: Dados['multas'] }) {
   if (linhas.length === 0) return <p className="text-suave">Nenhuma multa neste mês.</p>
   return (
     <>
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto rolagem">
         <table className="w-full text-sm" aria-label="Multas">
           <thead>
             <tr className="text-left border-b border-borda">

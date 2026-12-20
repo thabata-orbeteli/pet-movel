@@ -210,7 +210,7 @@ export default function Acessos() {
 
       <section className={caixa} aria-labelledby="sec-admins">
         <h2 id="sec-admins" className="text-2xl font-bold">Administradores</h2>
-        <ul className="divide-y divide-borda">
+        <ul className="divide-y divide-borda rolagem">
           {admins.map((u) => linha(u))}
           {usuarios.dados && admins.length === 0 && <li className="py-2 text-suave">Nenhum administrador.</li>}
         </ul>
@@ -222,7 +222,7 @@ export default function Acessos() {
       <section className={caixa} aria-labelledby="sec-vans-acesso">
         <h2 id="sec-vans-acesso" className="text-2xl font-bold">Vans · celular da empresa</h2>
         <p className="text-sm text-suave">A equipe nunca digita senha: {oResponsavel()} digita a senha uma vez em cada celular, que fica logado.</p>
-        <ul className="divide-y divide-borda">
+        <ul className="divide-y divide-borda rolagem">
           {doVan.map((u) => linha(u, nomeVan(u.van_id)))}
           {usuarios.dados && doVan.length === 0 && <li className="py-2 text-suave">Nenhum login de van.</li>}
         </ul>

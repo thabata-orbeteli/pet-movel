@@ -58,7 +58,7 @@ export default function PrevisaoProximoMes({ mes }: { mes: string }) {
             </tbody>
           </table>
 
-          <table className="w-full text-left">
+          <div className="rolagem"><table className="w-full text-left">
             <caption className="text-left font-semibold pb-1">Contas a pagar já conhecidas</caption>
             <thead><tr className="border-b border-borda"><th className="py-2 pr-3">Vence</th><th className="py-2 pr-3">Conta</th><th className="py-2 pr-3">Tipo</th><th className="py-2 pr-3 text-right">Valor</th></tr></thead>
             <tbody>
@@ -81,7 +81,7 @@ export default function PrevisaoProximoMes({ mes }: { mes: string }) {
                 </tr>
               ))}
             </tbody>
-          </table>
+          </table></div>
         </>
       )}
     </section>

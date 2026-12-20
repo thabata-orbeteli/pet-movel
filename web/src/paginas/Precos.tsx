@@ -242,7 +242,7 @@ export default function Precos() {
       {tabela && (especies.dados ?? []).map((esp) => (
         <section key={esp.id} aria-labelledby={`grade-${esp.id}`} className="bg-white rounded-2xl border border-borda p-4 flex flex-col gap-2">
           <h2 id={`grade-${esp.id}`} className="text-xl font-bold">{esp.nome}</h2>
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto rolagem">
             <table className="w-full border-collapse" aria-label={`Preços de ${esp.nome}`}>
               <thead>
                 <tr className="text-left text-sm text-suave">

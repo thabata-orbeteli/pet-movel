@@ -88,7 +88,7 @@ function SecaoParceiros() {
       </form>
       {(erro || erroCarga) && <p role="alert" className="text-erro">{erro ?? erroCarga}</p>}
       {!dados && !erroCarga && <p className="text-suave">Carregando…</p>}
-      <ul className="divide-y divide-borda">
+      <ul className="divide-y divide-borda rolagem">
         {(dados ?? []).map((p) => (
           <li key={p.id} className="py-1.5">
             {editando?.id === p.id ? (
@@ -210,7 +210,7 @@ function SecaoProdutos() {
       {!produtos && !erroCarga && <p className="text-suave">Carregando…</p>}
       {produtos && lista.length === 0 && <p className="text-suave">Nenhum produto em {rotuloMes(mes)}.</p>}
       {lista.length > 0 && (
-        <table className="w-full text-sm">
+        <div className="rolagem"><table className="w-full text-sm">
           <thead>
             <tr className="text-left text-suave border-b border-borda">
               <th className="py-1 font-semibold">Dia</th><th className="font-semibold">Cliente</th><th className="font-semibold">Produto</th>
@@ -241,7 +241,7 @@ function SecaoProdutos() {
               <td className="text-right whitespace-nowrap">{formatarReais(total)}</td><td />
             </tr>
           </tfoot>
-        </table>
+        </table></div>
       )}
     </section>
   )

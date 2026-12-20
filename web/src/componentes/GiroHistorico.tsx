@@ -30,7 +30,7 @@ export default function GiroHistorico({ mes }: { mes: string }) {
       {!erro && !lista && <p>Carregando…</p>}
       {antes && <p>O histórico começa em dezembro de 2026.</p>}
       {lista && lista.length > 0 && (
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto rolagem">
           <table className="w-full text-sm" aria-label="Histórico do giro">
             <thead>
               <tr className="text-left border-b border-borda">

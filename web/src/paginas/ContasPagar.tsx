@@ -220,7 +220,7 @@ export default function ContasPagar({ embutida = false }: { embutida?: boolean }
       <section aria-label={titulo} className="flex flex-col gap-2">
         <h2 className={`font-titulo font-bold text-xl uppercase ${vermelho ? 'text-red-700' : ''}`}>{titulo} ({contas.length})</h2>
         {contas.length === 0 ? <p className="text-sm text-suave">Nenhuma.</p> : (
-          <ul className="flex flex-col divide-y">
+          <ul className="flex flex-col divide-y rolagem">
             {contas.map((c) => (
               <li key={c.id} className="py-2 flex flex-col gap-2">
                 <div className={`flex items-center gap-3 ${vermelho ? 'text-red-700' : ''}`}>
@@ -262,7 +262,7 @@ export default function ContasPagar({ embutida = false }: { embutida?: boolean }
       <section aria-label="Já pagas" className="flex flex-col gap-2">
         <h2 className="font-titulo font-bold text-xl uppercase">Já pagas ({contas.length})</h2>
         {contas.length === 0 ? <p className="text-sm text-suave">Nenhuma.</p> : (
-          <ul className="flex flex-col divide-y">
+          <ul className="flex flex-col divide-y rolagem">
             {contas.map((c) => (
               <li key={c.id} className="py-2 flex flex-col gap-2">
                 <div className="flex items-center gap-3">
@@ -308,7 +308,7 @@ export default function ContasPagar({ embutida = false }: { embutida?: boolean }
                 <span className="font-semibold">Fatura de {rotuloMes(m)}:</span>
                 {formatarReais(doMes.reduce((t, p) => t + Math.round(p.valor * 100), 0) / 100)} em parcelas já conhecidas
               </summary>
-              <ul className="flex flex-col divide-y">
+              <ul className="flex flex-col divide-y rolagem">
                 {doMes.map((p, i) => (
                   <li key={i} className="py-2 flex flex-wrap items-center gap-3">
                     <span className="font-semibold w-14">{ddmm(p.vencimento)}</span>

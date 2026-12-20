@@ -113,7 +113,7 @@ export default function EnviarCobrancas() {
           </div>
           <label className="flex flex-col gap-1">
             <span className="text-sm font-semibold">Texto (dá para mudar antes de abrir)</span>
-            <textarea className="campo min-h-72 font-texto" value={texto} onChange={(e) => setTexto(e.target.value)} />
+            <textarea className="campo min-h-96 [field-sizing:content] font-texto" value={texto} onChange={(e) => setTexto(e.target.value)} />
           </label>
           <a className="botao-principal text-center" href={linkWhatsApp(atual.pagador.whatsapp, texto)} target="_blank" rel="noopener noreferrer">
             Abrir no WhatsApp
@@ -136,7 +136,7 @@ export default function EnviarCobrancas() {
       {deParceiro.length > 0 && (
         <section aria-label="Clientes de parceiros" className="rounded-xl bg-white border border-borda p-3 flex flex-col gap-1">
           <h2 className="font-bold">Fora da cobrança: o parceiro cobra</h2>
-          <ul>
+          <ul className="rolagem max-h-48">
             {deParceiro.map((f) => (
               <li key={f.id}>{f.cliente} · cliente {f.parceiro} (vai no relatório Clientes {f.parceiro}, em <Link className="underline" to={`/admin/relatorios?mes=${mes.slice(0, 7)}`}>Relatórios</Link>)</li>
             ))}
@@ -146,7 +146,7 @@ export default function EnviarCobrancas() {
       {pendencias.length > 0 && (
         <section aria-label="Pendências" className="rounded-xl bg-aviso p-3 flex flex-col gap-1">
           <h2 className="font-bold">Pendências</h2>
-          <ul>
+          <ul className="rolagem max-h-48">
             {pendencias.map((p) => (
               <li key={p.fatura.id}>
                 <Link className="underline" to={p.link}>{p.fatura.cliente}</Link>: {p.motivo}
