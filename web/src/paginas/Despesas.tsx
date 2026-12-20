@@ -470,7 +470,7 @@ function DespesasDoMes() {
                           const r = l.rateio.find((x) => x.van_id === v.id)
                           return <td key={v.id} className="text-right whitespace-nowrap">{r && r.valor > 0 ? formatarReais(r.valor) : ''}</td>
                         })}
-                        <td>
+                        <td className="text-right">
                           {l.fatura_cartao_id ? (
                             <Link className="text-sm underline whitespace-nowrap" to="/admin/contabilidade?aba=cartao">Corrigir na fatura</Link>
                           ) : !d.fechado && apagando !== l.id && editando !== l.id && (
