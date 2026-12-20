@@ -1,7 +1,7 @@
 import { mensagemErro } from '../lib/erros'
 import { somarMeses } from '../lib/fechamento'
 import { buscarTudo } from '../lib/paginar'
-import type { AtendimentoParceiro, ReceitaParceria } from '../lib/parcerias'
+import type { AtendimentoParceiro, ReceitaParceria, TipoParceiro } from '../lib/parcerias'
 import { supabase } from '../lib/supabase'
 
 function banco() {
@@ -13,14 +13,14 @@ function ok<T>(r: { data: T | null; error: { code?: string; message?: string } |
   return r.data as T
 }
 
-export type Parceiro = { id: string; nome: string; ativo: boolean }
+export type Parceiro = { id: string; nome: string; ativo: boolean; tipo: TipoParceiro }
 
 export async function listarParceiros(): Promise<Parceiro[]> {
-  return ok(await banco().from('parceiro').select('id, nome, ativo').order('nome')) as Parceiro[]
+  return ok(await banco().from('parceiro').select('id, nome, ativo, tipo').order('nome')) as Parceiro[]
 }
 
-export async function criarParceiro(nome: string): Promise<string> {
-  return ok<{ id: string }>(await banco().from('parceiro').insert({ nome: nome.trim() }).select('id').single()).id
+export async function criarParceiro(nome: string, tipo: TipoParceiro = 'comissao'): Promise<string> {
+  return ok<{ id: string }>(await banco().from('parceiro').insert({ nome: nome.trim(), tipo }).select('id').single()).id
 }
 
 /** Parceiro e NF de uma receita avulsa (depois do salvar_lancamento). NF vazia = ainda não emitida. */
@@ -89,6 +89,10 @@ export async function carregarAtendimentosClientes(clientes: string[], mes: stri
 
 export async function renomearParceiro(id: string, nome: string): Promise<void> {
   ok(await banco().from('parceiro').update({ nome: nome.trim() }).eq('id', id))
+}
+
+export async function mudarTipoParceiro(id: string, tipo: TipoParceiro): Promise<void> {
+  ok(await banco().from('parceiro').update({ tipo }).eq('id', id))
 }
 
 export async function ativarParceiro(id: string, ativo: boolean): Promise<void> {

@@ -7,8 +7,9 @@ import ListaBusca from '../componentes/ListaBusca'
 import { listarClientes } from '../dados/clientes'
 import {
   apagarParceiro, ativarParceiro, criarParceiro, estornarProdutoCliente, lancarProdutoCliente, listarParceiros, listarProdutosCliente,
-  renomearParceiro,
+  mudarTipoParceiro, renomearParceiro,
 } from '../dados/parcerias'
+import { TIPOS_PARCEIRO, type TipoParceiro } from '../lib/parcerias'
 import { inicioMes, rotuloMes } from '../lib/fechamento'
 import { formatarReais } from '../lib/formatos'
 import { hojeSP } from '../lib/van'
@@ -34,6 +35,7 @@ function SecaoParceiros() {
   const { dados, erro: erroCarga, recarregar } = useCarregar(listarParceiros)
   const [erro, setErro] = useState<string | null>(null)
   const [novo, setNovo] = useState('')
+  const [tipoNovo, setTipoNovo] = useState<TipoParceiro>('comissao')
   const [editando, setEditando] = useState<{ id: string; nome: string } | null>(null)
   const mes = inicioMes(hojeSP()).slice(0, 7)
 
@@ -51,7 +53,7 @@ function SecaoParceiros() {
   async function criar(e: FormEvent) {
     e.preventDefault()
     if (!novo.trim()) return
-    if (await rodar(() => criarParceiro(novo))) setNovo('')
+    if (await rodar(() => criarParceiro(novo, tipoNovo))) setNovo('')
   }
   async function salvarEdicao(e: FormEvent) {
     e.preventDefault()
@@ -62,11 +64,16 @@ function SecaoParceiros() {
   return (
     <section className={caixa} aria-labelledby="sec-parceiros">
       <h2 id="sec-parceiros" className="text-2xl font-bold">Cadastro</h2>
-      <p className="text-suave">Empresas ou pessoas com quem o Studio tem parceria. A comissão que o parceiro deposita é lançada como
-        receita avulsa dele; o acumulado fica em <Link className="underline" to="/admin/relatorios">Relatórios › Receitas de parcerias</Link>.</p>
+      <p className="text-suave">Tipo <b>Comissão</b>: o parceiro deposita comissão (ex.: Petlove); lance em "Lançar comissão" e veja o
+        acumulado em <Link className="underline" to="/admin/relatorios">Relatórios › Receitas de parcerias</Link>.
+        Tipo <b>Relatório de clientes</b>: só para tirar a lista dos atendimentos dos clientes dele (ex.: Adriano), em Relatórios.</p>
       <form onSubmit={criar} aria-label="Novo parceiro" className="flex flex-wrap items-end gap-2">
         <input className="campo flex-1" value={novo} maxLength={80} onChange={(e) => setNovo(e.target.value)}
           placeholder="Novo parceiro (ex.: Petlove)" aria-label="Nome do novo parceiro" />
+        <span className="w-56">
+          <ListaBusca rotulo="Tipo do novo parceiro" opcoes={TIPOS_PARCEIRO} valor={tipoNovo} obrigatorio
+            onChange={(v) => { if (v) setTipoNovo(v as TipoParceiro) }} />
+        </span>
         <Botao type="submit">Adicionar</Botao>
       </form>
       {(erro || erroCarga) && <p role="alert" className="text-erro">{erro ?? erroCarga}</p>}
@@ -84,7 +91,11 @@ function SecaoParceiros() {
             ) : (
               <div className="flex flex-wrap items-center gap-2">
                 <span className={`flex-1 min-w-40 ${p.ativo ? 'font-semibold' : 'text-suave'}`}>{p.nome}{!p.ativo && ' · desativado'}</span>
-                {p.ativo && (
+                <span className="w-56">
+                  <ListaBusca semRotulo rotulo={`Tipo de ${p.nome}`} opcoes={TIPOS_PARCEIRO} valor={p.tipo} obrigatorio
+                    onChange={(v) => { if (v && v !== p.tipo) void rodar(() => mudarTipoParceiro(p.id, v as TipoParceiro)) }} />
+                </span>
+                {p.ativo && p.tipo === 'comissao' && (
                   <Link to={`/admin/despesas?mes=${mes}&receita=${p.id}`} className="botao-secundario inline-flex items-center no-underline">
                     Lançar comissão
                   </Link>

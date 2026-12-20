@@ -51,7 +51,7 @@ beforeEach(() => {
   d.salvarLancamento.mockResolvedValue('novo')
   d.apagarLancamento.mockResolvedValue(1)
   d.definirFaturamentoReferencia.mockResolvedValue()
-  pa.listarParceiros.mockResolvedValue([{ id: 'p1', nome: 'Petlove', ativo: true }])
+  pa.listarParceiros.mockResolvedValue([{ id: 'p1', nome: 'Petlove', ativo: true, tipo: 'comissao' }])
   pa.definirReceitaParceria.mockResolvedValue()
 })
 afterEach(() => { vi.useRealTimers() })

@@ -13,7 +13,7 @@ const cl = vi.mocked(clientes)
 
 beforeEach(() => {
   vi.resetAllMocks()
-  d.listarParceiros.mockResolvedValue([{ id: 'p1', nome: 'Petlove', ativo: true }, { id: 'p2', nome: 'Adriano', ativo: true }])
+  d.listarParceiros.mockResolvedValue([{ id: 'p1', nome: 'Petlove', ativo: true, tipo: 'comissao' }, { id: 'p2', nome: 'Adriano', ativo: true, tipo: 'clientes' }])
   d.listarClientesDoParceiro.mockResolvedValue([{ id: 'c1', nome: 'Bruna' }])
   d.carregarAtendimentosClientes.mockResolvedValue({
     atendimentos: [{ data: '2026-12-02', cliente_id: 'c1', itens: [{ feito: true, pet: { nome: 'Rex' }, servico: { nome: 'Tosa' }, valor: { valor: 90 } }] }],

@@ -4,7 +4,7 @@ set client_min_messages = warning;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(15);
+select plan(17);
 
 insert into auth.users (id, email) values
   ('a0000000-0000-0000-0000-000000000001', 'admin@teste.local'),
@@ -40,6 +40,9 @@ select lives_ok($$select apagar_parceiro('9b000000-0000-0000-0000-000000000001')
 select is((select count(*)::int from parceiro where id = '9b000000-0000-0000-0000-000000000001'), 0, 'apagado');
 select lives_ok($$update parceiro set nome = 'Petlove', ativo = false where id = '9b000000-0000-0000-0000-000000000002'$$,
                 'admin renomeia e desativa');
+select is((select tipo from parceiro where id = '9b000000-0000-0000-0000-000000000002'), 'comissao', 'tipo padrão: comissão');
+select throws_ok($$update parceiro set tipo = 'outro' where id = '9b000000-0000-0000-0000-000000000002'$$, '23514', null,
+                 'tipo só comissão ou clientes');
 
 -- produto para o cliente
 select throws_ok($$select lancar_produto_cliente('c8000000-0000-0000-0000-000000000001', (select mes from _m), 50, ' ')$$,

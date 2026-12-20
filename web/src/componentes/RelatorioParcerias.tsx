@@ -117,8 +117,9 @@ export function ClientesDoParceiro({ mes }: { mes: string }) {
   const [erro, setErro] = useState<string | null>(null)
   const [copiadoEm, setCopiadoEm] = useState('')
 
-  // padrão: o Adriano; sem ele, o primeiro parceiro
-  const parceiro = parceiros?.find((p) => p.id === escolha) ?? parceiros?.find(ehAdriano) ?? parceiros?.find((p) => p.ativo) ?? null
+  // só os parceiros do tipo "Relatório de clientes" (Thábata 20/12); padrão: o Adriano; sem ele, o primeiro
+  const doTipo = parceiros?.filter((p) => p.tipo === 'clientes')
+  const parceiro = doTipo?.find((p) => p.id === escolha) ?? doTipo?.find(ehAdriano) ?? doTipo?.find((p) => p.ativo) ?? null
   const escolhido = parceiro?.id ?? null
   const copiado = copiadoEm === `${escolhido}-${mes}`
 
@@ -133,7 +134,7 @@ export function ClientesDoParceiro({ mes }: { mes: string }) {
   async function criar(nome: string) {
     if (!nome.trim()) return
     try {
-      const id = await criarParceiro(nome)
+      const id = await criarParceiro(nome, 'clientes')
       setEscolhido(id)
       setVersaoParceiros((v) => v + 1)
       setErro(null)
@@ -157,7 +158,7 @@ export function ClientesDoParceiro({ mes }: { mes: string }) {
       {(erroParceiros || erroDados || erro) && <p role="alert" className="text-erro font-semibold">{erroParceiros ?? erroDados ?? erro}</p>}
       {parceiros && (
         <div className="max-w-sm">
-          <ListaBusca rotulo="Parceiro" valor={escolhido} opcoes={parceiros.filter((p) => p.ativo).map((p) => ({ valor: p.id, rotulo: p.nome }))}
+          <ListaBusca rotulo="Parceiro" valor={escolhido} opcoes={parceiros.filter((p) => p.ativo && p.tipo === 'clientes').map((p) => ({ valor: p.id, rotulo: p.nome }))}
             onChange={(v) => { setEscolhido(v); setMarcando(false) }} onCriar={(t) => void criar(t)}
             placeholder="Digite Adriano e toque em criar" />
         </div>

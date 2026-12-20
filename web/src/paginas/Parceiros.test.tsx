@@ -13,9 +13,11 @@ const cl = vi.mocked(clientes)
 
 beforeEach(() => {
   vi.resetAllMocks()
-  d.listarParceiros.mockResolvedValue([{ id: 'p1', nome: 'Petlove', ativo: true }, { id: 'p2', nome: 'Antigo', ativo: false }])
+  d.listarParceiros.mockResolvedValue([{ id: 'p1', nome: 'Petlove', ativo: true, tipo: 'comissao' }, { id: 'p2', nome: 'Antigo', ativo: false, tipo: 'comissao' },
+    { id: 'p3', nome: 'Adriano', ativo: true, tipo: 'clientes' }])
   d.criarParceiro.mockResolvedValue('p3')
   d.renomearParceiro.mockResolvedValue()
+  d.mudarTipoParceiro.mockResolvedValue()
   d.ativarParceiro.mockResolvedValue()
   d.apagarParceiro.mockRejectedValue(new Error('Este parceiro já tem lançamentos ou clientes: desative em vez de apagar'))
   d.listarProdutosCliente.mockResolvedValue([
@@ -38,11 +40,19 @@ describe('Equipe › Parceiros', () => {
     abrir()
     expect(await screen.findByText('Petlove')).toBeInTheDocument()
     expect(screen.getByText(/Antigo · desativado/)).toBeInTheDocument()
+    // só o tipo Comissão tem "Lançar comissão" (Adriano é só relatório)
+    expect(screen.getAllByRole('link', { name: 'Lançar comissão' })).toHaveLength(1)
     expect(screen.getByRole('link', { name: 'Lançar comissão' }).getAttribute('href')).toMatch(/\/admin\/despesas\?mes=\d{4}-\d{2}&receita=p1/)
 
     await u.type(screen.getByRole('textbox', { name: 'Nome do novo parceiro' }), 'Cobasi')
     await u.click(screen.getByRole('button', { name: 'Adicionar' }))
-    expect(d.criarParceiro).toHaveBeenCalledWith('Cobasi')
+    expect(d.criarParceiro).toHaveBeenCalledWith('Cobasi', 'comissao')
+
+    const tipo = screen.getByRole('combobox', { name: 'Tipo de Petlove' })
+    await u.clear(tipo)
+    await u.type(tipo, 'Relat')
+    await u.click(await screen.findByRole('option', { name: 'Relatório de clientes' }))
+    expect(d.mudarTipoParceiro).toHaveBeenCalledWith('p1', 'clientes')
 
     await u.click(screen.getByRole('button', { name: 'Editar Petlove' }))
     const nome = screen.getByRole('textbox', { name: 'Novo nome' })

@@ -160,7 +160,7 @@ function NovoLancamento({ mes, d, aoSalvar, aoVoltar, editando = null, comissaoD
       {f.tipo === 'receita' && !editando && (
         <div className="grid gap-3 sm:grid-cols-2" role="group" aria-label="Parceria">
           <ListaBusca rotulo="Parceiro (opcional)" valor={parceria.parceiro} placeholder="Ex.: Petlove"
-            opcoes={(parceiros ?? []).filter((x) => x.ativo).map((x) => ({ valor: x.id, rotulo: x.nome }))}
+            opcoes={(parceiros ?? []).filter((x) => x.ativo && x.tipo === 'comissao').map((x) => ({ valor: x.id, rotulo: x.nome }))}
             onChange={(v) => setParceria({ ...parceria, parceiro: v })} onCriar={(t) => void novoParceiro(t)} />
           <label className="flex flex-col gap-1">
             <span className="font-semibold">NF emitida (opcional)</span>

@@ -168,3 +168,10 @@ export function abasClientesParceiro(linhas: ClienteDoParceiro[], parceiro: stri
   corpo.push(['Total do mês', '', '', '', { reais: totalParceiro(linhas) }])
   return [{ nome: `Clientes ${parceiro}`.slice(0, 31), colunas: ['Cliente', 'Data', 'Pet', 'Serviços', 'Valor'], linhas: corpo }]
 }
+
+/** comissao = paga comissão (receita); clientes = só o relatório de clientes do parceiro (Thábata 20/12) */
+export type TipoParceiro = 'comissao' | 'clientes'
+export const TIPOS_PARCEIRO: { valor: TipoParceiro; rotulo: string }[] = [
+  { valor: 'comissao', rotulo: 'Comissão' },
+  { valor: 'clientes', rotulo: 'Relatório de clientes' },
+]
