@@ -195,11 +195,12 @@ function PagarVarias({ contas, aoPagar, aoVoltar }: { contas: Conta[]; aoPagar: 
 export default function ContasPagar({ embutida = false }: { embutida?: boolean }) {
   const hoje = hojeSP()
   const [params, setParams] = useSearchParams()
+  // abre em "Por mês", no mês atual (Thábata 20/12); ?mes=todas = todas em aberto
   const pedido = params.get('mes') ?? ''
-  const mes = /^\d{4}-\d{2}$/.test(pedido) ? `${pedido}-01` : null
+  const mes = pedido === 'todas' ? null : /^\d{4}-\d{2}$/.test(pedido) ? `${pedido}-01` : inicioMes(hoje)
   function escolherMes(novo: string | null) {
     const p = new URLSearchParams(params)
-    if (novo) p.set('mes', novo.slice(0, 7)); else p.delete('mes')
+    p.set('mes', novo ? novo.slice(0, 7) : 'todas')
     setParams(p)
   }
   const { dados, erro, recarregar } = useCarregar(() => carregar(mes), mes)
@@ -222,19 +223,24 @@ export default function ContasPagar({ embutida = false }: { embutida?: boolean }
           <ul className="flex flex-col divide-y">
             {contas.map((c) => (
               <li key={c.id} className="py-2 flex flex-col gap-2">
-                <div className={`flex flex-wrap items-center gap-3 ${vermelho ? 'text-red-700' : ''}`}>
+                <div className={`flex items-center gap-3 ${vermelho ? 'text-red-700' : ''}`}>
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 flex-1 min-w-0">
                   <input type="checkbox" className="w-6 h-6" checked={escolhidas.has(c.id)} onChange={() => alternar(c.id)}
                     aria-label={`Escolher ${c.descricao ?? dados.categoria.get(c.categoria_id ?? '') ?? 'conta'}`} />
                   <span className="font-semibold w-14">{ddmm(c.vencimento)}</span>
                   <span className="font-semibold">{c.descricao ?? dados.categoria.get(c.categoria_id ?? '') ?? 'Conta'}</span>
                   <span className="text-sm">{dados.fornecedor.get(c.fornecedor_id ?? '') ?? ''}</span>
                   {c.nf && <span className="text-sm text-suave">NF {c.nf}</span>}
-                  <span className="ml-auto font-semibold">{formatarReais(c.valor)}</span>
+                  </div>
+                  {/* valor e botões sempre à direita, na mesma linha (Thábata 20/12) */}
+                  <div className="flex items-center gap-2 shrink-0">
+                  <span className="font-semibold whitespace-nowrap">{formatarReais(c.valor)}</span>
                   {podeNf(c) && pagando !== c.id && notaDe !== c.id && (
                     <Botao variante="discreto" onClick={() => { setNotaDe(c.id); setPagando(null) }}
                       aria-label={`${c.nf ? 'Editar' : 'Incluir'} NF de ${c.descricao ?? 'conta'}`}>{c.nf ? 'Editar NF' : 'Incluir NF'}</Botao>
                   )}
                   {pagando !== c.id && <Botao onClick={() => { setPagando(c.id); setNotaDe(null) }}>Marcar como paga</Botao>}
+                  </div>
                 </div>
                 {notaDe === c.id && <NotaConta c={c} aoVoltar={() => setNotaDe(null)} aoSalvar={recarregar} />}
                 {pagando === c.id && (
@@ -259,17 +265,21 @@ export default function ContasPagar({ embutida = false }: { embutida?: boolean }
           <ul className="flex flex-col divide-y">
             {contas.map((c) => (
               <li key={c.id} className="py-2 flex flex-col gap-2">
-                <div className="flex flex-wrap items-center gap-3">
+                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 flex-1 min-w-0">
                 <span className="font-semibold w-14">{ddmm(c.vencimento)}</span>
                 <span className="font-semibold">{c.descricao ?? dados.categoria.get(c.categoria_id ?? '') ?? 'Conta'}</span>
                 <span className="text-sm">{dados.fornecedor.get(c.fornecedor_id ?? '') ?? ''}</span>
                 <span className="text-sm text-suave">paga {c.pago_em ? ddmm(c.pago_em) : ''}{c.forma_pagamento ? ` · ${rotuloForma(c.forma_pagamento)}` : ''}
                   {!c.fatura && (c.nf ? ` · NF ${c.nf}` : (c.fornecedor_id && dados.semNf.get(c.fornecedor_id)) ? ` · ${dados.semNf.get(c.fornecedor_id!)}` : ' · sem NF')}</span>
-                <span className="ml-auto font-semibold">{formatarReais(c.valor)}</span>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                <span className="font-semibold whitespace-nowrap">{formatarReais(c.valor)}</span>
                 {podeNf(c) && notaDe !== c.id && (
                   <Botao variante="discreto" onClick={() => setNotaDe(c.id)}
                     aria-label={`${c.nf ? 'Editar' : 'Incluir'} NF de ${c.descricao ?? 'conta'}`}>{c.nf ? 'Editar NF' : 'Incluir NF'}</Botao>
                 )}
+                </div>
                 </div>
                 {notaDe === c.id && <NotaConta c={c} aoVoltar={() => setNotaDe(null)} aoSalvar={recarregar} />}
               </li>
@@ -321,9 +331,9 @@ export default function ContasPagar({ embutida = false }: { embutida?: boolean }
     <div className={`flex flex-col gap-4 max-w-4xl ${embutida ? '' : 'p-4'}`}>
       <h1 className="font-titulo font-bold text-3xl uppercase">Contas a pagar{mes ? ` de ${rotuloMes(mes)}` : ''}</h1>
       <div className="flex flex-wrap items-end gap-2" role="group" aria-label="Mês das contas">
-        <Botao variante={mes ? 'discreto' : 'principal'} aria-pressed={!mes} onClick={() => escolherMes(null)}>Todas em aberto</Botao>
         <Botao variante={mes ? 'principal' : 'discreto'} aria-pressed={!!mes}
           onClick={() => escolherMes(mes ?? inicioMes(hoje))}>Por mês</Botao>
+        <Botao variante={mes ? 'discreto' : 'principal'} aria-pressed={!mes} onClick={() => escolherMes(null)}>Todas em aberto</Botao>
         {mes && (
           <>
             <Botao variante="discreto" aria-label="Mês anterior" onClick={() => escolherMes(somarMeses(mes, -1))}>‹</Botao>

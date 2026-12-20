@@ -37,7 +37,7 @@ afterEach(() => vi.useRealTimers())
 
 describe('Contas a pagar (U23)', () => {
   it('separa vencidas, desta semana e próximas, com o total do mês', async () => {
-    render(<MemoryRouter><ContasPagar /></MemoryRouter>)
+    render(<MemoryRouter initialEntries={['/?mes=todas']}><ContasPagar /></MemoryRouter>)
     expect(await screen.findByText('A pagar neste mês: R$ 200,00')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Vencidas (1)' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Desta semana (1)' })).toBeInTheDocument()
@@ -47,7 +47,7 @@ describe('Contas a pagar (U23)', () => {
 
   it('marcar como paga pede a forma; conta de valor variável manda o valor', async () => {
     const u = userEvent.setup()
-    render(<MemoryRouter><ContasPagar /></MemoryRouter>)
+    render(<MemoryRouter initialEntries={['/?mes=todas']}><ContasPagar /></MemoryRouter>)
     await screen.findByText('Aluguel')
     const botoes = screen.getAllByRole('button', { name: 'Marcar como paga' })
     await u.click(botoes[2])
@@ -66,7 +66,7 @@ describe('Contas a pagar (U23)', () => {
 
   it('com NF preenchida paga direto, sem aviso', async () => {
     const u = userEvent.setup()
-    render(<MemoryRouter><ContasPagar /></MemoryRouter>)
+    render(<MemoryRouter initialEntries={['/?mes=todas']}><ContasPagar /></MemoryRouter>)
     await screen.findByText('Aluguel')
     await u.click(screen.getAllByRole('button', { name: 'Marcar como paga' })[2])
     await u.click(screen.getByLabelText(/Forma de pagamento/))
@@ -82,7 +82,7 @@ describe('Contas a pagar (U23)', () => {
       { id: 'fc1', mes: '2026-11-01', vencimento: '2026-12-10', total: 964.8, pago_em: null, forma_pagamento: null, cartao_id: 'k1' },
     ])
     const u = userEvent.setup()
-    render(<MemoryRouter><ContasPagar /></MemoryRouter>)
+    render(<MemoryRouter initialEntries={['/?mes=todas']}><ContasPagar /></MemoryRouter>)
     expect(await screen.findByText(/Fatura do cartão/)).toBeInTheDocument()
     expect(screen.getByText('A pagar neste mês: R$ 1.164,80')).toBeInTheDocument()
     const botoes = screen.getAllByRole('button', { name: 'Marcar como paga' })
@@ -101,7 +101,7 @@ describe('Contas a pagar (U23)', () => {
       { id: 'fc1', mes: '2026-11-01', vencimento: '2026-12-10', total: 964.8, pago_em: null, forma_pagamento: null, cartao_id: 'k1' },
     ])
     const u = userEvent.setup()
-    render(<MemoryRouter><ContasPagar /></MemoryRouter>)
+    render(<MemoryRouter initialEntries={['/?mes=todas']}><ContasPagar /></MemoryRouter>)
     await screen.findByText('Luz')
     await u.click(screen.getByRole('checkbox', { name: 'Escolher Luz' }))
     await u.click(screen.getByRole('checkbox', { name: 'Escolher Fatura do cartão novembro de 2026' }))
@@ -120,7 +120,7 @@ describe('Despesas e contas a pagar numa tela só (item 14)', () => {
     const { default: Despesas } = await import('./Despesas')
     const desp = await import('../dados/despesas')
     vi.mocked(desp.carregarDespesas).mockResolvedValue({ vans: [], categorias: [], fechado: false, lancamentos: [], fornecedores: [], gastosCaixa: [] })
-    render(<MemoryRouter initialEntries={['/admin/despesas?aba=a-pagar']}><Despesas /></MemoryRouter>)
+    render(<MemoryRouter initialEntries={['/admin/despesas?aba=a-pagar&mes=todas']}><Despesas /></MemoryRouter>)
     expect(screen.getByRole('tab', { name: 'A pagar' })).toHaveAttribute('aria-selected', 'true')
     expect(await screen.findByText('A pagar neste mês: R$ 200,00')).toBeInTheDocument()
     expect(desp.carregarDespesas).not.toHaveBeenCalled()
@@ -142,8 +142,9 @@ describe('Contas a pagar por mês (Thábata 19/12)', () => {
     ])
     const u = userEvent.setup()
     render(<MemoryRouter><ContasPagar /></MemoryRouter>)
-    await u.click(await screen.findByRole('button', { name: 'Por mês' }))
+    // abre em "Por mês", no mês atual (Thábata 20/12)
     expect(await screen.findByText('Contas de dezembro de 2026: R$ 500,00')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Por mês' })).toHaveAttribute('aria-pressed', 'true')
     expect(m.listarContasDoMes).toHaveBeenCalledWith('2026-12-01')
     expect(screen.getByText('Pagas: R$ 100,00 · A pagar: R$ 400,00')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Já pagas (1)' })).toBeInTheDocument()
@@ -162,7 +163,7 @@ describe('Contas a pagar por mês (Thábata 19/12)', () => {
     ])
     m.listarContasAPagar.mockResolvedValue([conta('Tarifa', '2026-12-10', { fornecedor_id: 'f2' })])
     const u = userEvent.setup()
-    render(<MemoryRouter><ContasPagar /></MemoryRouter>)
+    render(<MemoryRouter initialEntries={['/?mes=todas']}><ContasPagar /></MemoryRouter>)
     await screen.findByText('Tarifa')
     await u.click(screen.getByRole('button', { name: 'Marcar como paga' }))
     expect(screen.getByText('Este fornecedor não emite NF: sai como "NF-caixa".')).toBeInTheDocument()
@@ -172,7 +173,7 @@ describe('Contas a pagar por mês (Thábata 19/12)', () => {
   it('Incluir NF sem pagar grava só a NF (Thábata 20/12)', async () => {
     const u = userEvent.setup()
     m.definirNfDespesa.mockResolvedValue()
-    render(<MemoryRouter><ContasPagar /></MemoryRouter>)
+    render(<MemoryRouter initialEntries={['/?mes=todas']}><ContasPagar /></MemoryRouter>)
     await screen.findByText('Aluguel')
     await u.click(screen.getByRole('button', { name: 'Incluir NF de Aluguel' }))
     await u.type(screen.getByLabelText('Número da NF'), '987')
@@ -186,7 +187,7 @@ describe('Contas a pagar por mês (Thábata 19/12)', () => {
       { mes: '2027-01-01', vencimento: '2027-01-15', descricao: 'PTD AUTO PECAS 03 DE 05', parcela: '4/5', valor: 100, fornecedor_id: null, cartao_id: 'c1' },
       { mes: '2027-02-01', vencimento: '2027-02-15', descricao: 'PTD AUTO PECAS 03 DE 05', parcela: '5/5', valor: 100, fornecedor_id: null, cartao_id: 'c1' },
     ])
-    render(<MemoryRouter><ContasPagar /></MemoryRouter>)
+    render(<MemoryRouter initialEntries={['/?mes=todas']}><ContasPagar /></MemoryRouter>)
     expect(await screen.findByRole('heading', { name: 'Parcelas do cartão nas próximas faturas (2)' })).toBeInTheDocument()
     expect(screen.getByText('Fatura de janeiro de 2027:')).toBeInTheDocument()
     expect(screen.getByText('parcela 4/5')).toBeInTheDocument()
