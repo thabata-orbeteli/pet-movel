@@ -209,6 +209,8 @@ function Card({ a, posicao, mesmaParada, alerta, vans, acoes, valores, achado = 
         </button>
       )}
       <div className="min-w-0 flex-1 flex flex-col gap-1">
+        {/* Tata 20/12: "Mais" no canto de cima do card, estreito, ao lado do nome */}
+        <div className="flex items-start justify-between gap-2">
         <p className={`font-semibold ${cancelado ? 'line-through' : ''}`}>
           {!cancelado && <span className="font-titulo font-bold mr-1">{posicao}.</span>}
           {/* U72 (Thábata 15/12): o nome abre o cadastro do cliente; "Voltar para a Agenda" volta para este dia */}
@@ -217,6 +219,10 @@ function Card({ a, posicao, mesmaParada, alerta, vans, acoes, valores, achado = 
             {nome}
           </Link>
         </p>
+          <Botao variante="discreto" className="shrink-0 text-sm px-2 min-w-0" aria-expanded={opcoes} onClick={() => setOpcoes(!opcoes)}>
+            {opcoes ? 'Fechar' : <>Mais<span aria-hidden="true"> ▾</span></>}
+          </Botao>
+        </div>
         {a.itens.length > 0 && (
           <p className={`text-sm text-suave ${cancelado ? 'line-through' : ''}`}>
             {/* Thábata 16/12: o nome do pet abre o cadastro dele (ajustar "Pet 1", raça); ao salvar, volta para este dia */}
@@ -269,11 +275,6 @@ function Card({ a, posicao, mesmaParada, alerta, vans, acoes, valores, achado = 
           <Botao variante="secundario" className="self-start text-sm" onClick={() => acoes.conferido(a)}>Conferido</Botao>
         )}
         {/* Thábata 17 e 19/12: sem setas nem Subir/Descer; a ordem e a van mudam só arrastando (no teclado: espaço + setas) */}
-        <div className="flex flex-wrap gap-1">
-          <Botao variante="secundario" className="text-sm" aria-expanded={opcoes} onClick={() => setOpcoes(!opcoes)}>
-            {opcoes ? 'Fechar' : 'Mais'}
-          </Botao>
-        </div>
         {opcoes && (
           <div className="flex flex-col gap-2 border-t border-borda pt-2">
             <ValoresAtendimento a={a} valores={valores} onMudou={acoes.valoresMudaram} />
