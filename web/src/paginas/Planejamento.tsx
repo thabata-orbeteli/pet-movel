@@ -882,7 +882,9 @@ export default function Planejamento() {
       <header className="bg-white border-b border-borda px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <Botao variante="secundario" className="min-w-11 px-0" aria-label="Dia anterior" onClick={() => irPara(somarDias(data, -1))}>‹</Botao>
-          <div className="relative">
+          {/* Tata 20/12: largura fixa para o dia e o "Hoje" sempre ocupando o lugar dele, assim a barra não muda de
+              tamanho nem quebra de linha ao trocar de dia */}
+          <div className="relative w-[17.5rem] max-w-[calc(100vw-8rem)]">
             <p className="text-sm text-suave">{data === hoje ? 'Hoje · ' : ''}Semana {semanaCiclo(data)} do ciclo</p>
             <button type="button" className="min-h-11 text-left inline-flex items-center gap-2" aria-label={`${tituloDia(data)}: escolher outro dia`}
               onClick={() => {
@@ -890,7 +892,7 @@ export default function Planejamento() {
                 if (!campo) return
                 try { campo.showPicker() } catch { campo.focus() }
               }}>
-              <h1 className="font-titulo font-bold text-2xl uppercase leading-tight">{tituloDia(data)}</h1>
+              <h1 className="font-titulo font-bold text-2xl uppercase leading-tight whitespace-nowrap">{tituloDia(data)}</h1>
               <span aria-hidden="true">📅</span>
             </button>
             <label className="sr-only" htmlFor="escolher-dia">Escolher dia</label>
@@ -898,7 +900,8 @@ export default function Planejamento() {
               value={data} onChange={(e) => e.target.value && irPara(e.target.value)} />
           </div>
           <Botao variante="secundario" className="min-w-11 px-0" aria-label="Próximo dia" onClick={() => irPara(somarDias(data, 1))}>›</Botao>
-          {data !== hoje && <Botao variante="secundario" onClick={() => irPara(hoje)}>Hoje</Botao>}
+          <Botao variante="secundario" className={data === hoje ? 'invisible' : ''} aria-hidden={data === hoje || undefined}
+            tabIndex={data === hoje ? -1 : undefined} onClick={() => irPara(hoje)}>Hoje</Botao>
           <nav aria-label="Ver por" className="inline-flex rounded-xl border-2 border-borda overflow-hidden">
             <span aria-current="page" className="min-h-10 px-4 bg-amarelo font-semibold inline-flex items-center">Dia</span>
             <Link to={`/admin/semana?dia=${data}`} className="min-h-10 px-4 bg-white font-semibold no-underline inline-flex items-center">Semana</Link>

@@ -33,7 +33,7 @@ export default function CartaoOntemMeta({ dia, aFinalizar }: { dia: string; aFin
         )
       })}
       {dados.meta == null && linhas.util && (
-        <Link to={`/admin/relatorios?mes=${dia.slice(0, 7)}&aba=previsao`} className="font-semibold">Definir a meta</Link>
+        <Link to={`/admin/relatorios?mes=${dia.slice(0, 7)}&aba=andamento`} className="font-semibold">Definir a meta</Link>
       )}
     </section>
   )

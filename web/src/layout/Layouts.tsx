@@ -91,9 +91,9 @@ export const PRINCIPAIS: ItemMenu[] = [
 
 export const GRUPOS: GrupoMenu[] = [
   { rotulo: 'Gestão', itens: [['/admin/relatorios', 'Relatórios'], ['/admin/relatorios?aba=cliente', 'Atendimentos por cliente'],
-    ['/admin/relatorios?aba=previsao', 'Previsão']] },
+    ['/admin/relatorios?aba=andamento', 'Andamento do mês'], ['/admin/relatorios?aba=proximo', 'Próximo mês']] },
   { rotulo: 'Financeiro', itens: [['/admin/fechamento', 'Fechamento'], ['/admin/cobrancas', 'Cobranças'], ['/admin/despesas', 'Despesas'],
-    ['/admin/contabilidade', 'Contabilidade']] },
+    ['/admin/contabilidade', 'Contabilidade'], ['/admin/giro', 'Giro']] },
   // Tata 20/12: só Prestadores e Parceiros; Pagamento semanal, Ponto e Reservas abrem pelos botões da tela Prestadores
   { rotulo: 'Equipe', itens: [['/admin/prestadores', 'Prestadores'], ['/admin/parceiros', 'Parceiros']] },
   { rotulo: 'Configurações', itens: [['/admin/precos', 'Preços'], ['/admin/condominios', 'Condomínios'], ['/admin/cadastros', 'Cadastros'], ['/admin/acessos', 'Acessos']] },
@@ -104,7 +104,9 @@ export const MENU_ADMIN: (ItemMenu | GrupoMenu)[] = [...PRINCIPAIS, ...GRUPOS]
 
 /** Telas de cada módulo que liga e desliga (200200); as outras são do núcleo e sempre aparecem. */
 const MODULO_DA_TELA: Record<string, Modulo> = {
-  '/admin/relatorios?aba=previsao': 'financeiro',
+  '/admin/relatorios?aba=andamento': 'financeiro',
+  '/admin/relatorios?aba=proximo': 'financeiro',
+  '/admin/giro': 'financeiro',
   '/admin/despesas': 'financeiro',
   '/admin/contas-a-pagar': 'financeiro',
   '/admin/contabilidade': 'financeiro',
@@ -140,7 +142,9 @@ export function itemAtivo(para: string, pathname: string, search: string): boole
   if (caminho === '/admin/relatorios') {
     const aba = new URLSearchParams(search).get('aba')
     const abaDoItem = new URLSearchParams(query ?? '').get('aba')
-    return pathname === caminho && (abaDoItem ? aba === abaDoItem : aba !== 'previsao' && aba !== 'cliente')
+    // ?aba=previsao (links antigos) conta como "Andamento do mês"
+    const abaAberta = aba === 'previsao' ? 'andamento' : aba
+    return pathname === caminho && (abaDoItem ? abaAberta === abaDoItem : !abaAberta || !['andamento', 'proximo', 'cliente'].includes(abaAberta))
   }
   if (caminho === '/admin') return pathname === '/admin' || pathname === '/admin/semana' || pathname === '/admin/lembretes'
   if (caminho === '/admin/fechamento') return pathname.startsWith(caminho) || pathname.startsWith('/admin/faturas/')

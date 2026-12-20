@@ -6,7 +6,7 @@ const todos = MENU_ADMIN.flatMap((m) => (Array.isArray(m) ? [m] : m.itens)).map(
 describe('Menu do admin (opção B, Tata 19/12)', () => {
   it('nenhuma tela some do menu (Pagamento semanal, Ponto e Reservas abrem pela tela Prestadores, Tata 20/12)', () => {
     for (const para of ['/admin', '/admin/encaixar', '/admin/caixas', '/admin/pedidos', '/admin/fechamento', '/admin/despesas',
-      '/admin/relatorios', '/admin/relatorios?aba=previsao', '/admin/painel', '/admin/clientes', '/admin/condominios', '/admin/precos',
+      '/admin/relatorios', '/admin/relatorios?aba=andamento', '/admin/relatorios?aba=proximo', '/admin/giro', '/admin/painel', '/admin/clientes', '/admin/condominios', '/admin/precos',
       '/admin/prestadores', '/admin/parceiros', '/admin/cadastros', '/admin/acessos', '/admin/cobrancas', '/admin/contabilidade'])
       expect(todos).toContain(para)
     expect(GRUPOS.find((g) => g.rotulo === 'Equipe')?.itens.map(([, r]) => r)).toEqual(['Prestadores', 'Parceiros'])
@@ -15,9 +15,11 @@ describe('Menu do admin (opção B, Tata 19/12)', () => {
     expect(PRINCIPAIS.map(([, r]) => r)).toEqual(['Painel', 'Agenda', 'Pendências', 'Clientes', 'Caixa das vans', 'Pedidos da equipe'])
     expect(GRUPOS.map((g) => g.rotulo)).toEqual(['Gestão', 'Financeiro', 'Equipe', 'Configurações'])
   })
-  it('Previsão é a aba dos Relatórios: só um dos dois fica marcado', () => {
-    expect(itemAtivo('/admin/relatorios?aba=previsao', '/admin/relatorios', '?aba=previsao&mes=2026-12')).toBe(true)
+  it('Andamento e Próximo mês são abas dos Relatórios: só um item fica marcado (link antigo ?aba=previsao = Andamento)', () => {
+    expect(itemAtivo('/admin/relatorios?aba=andamento', '/admin/relatorios', '?aba=previsao&mes=2026-12')).toBe(true)
+    expect(itemAtivo('/admin/relatorios?aba=proximo', '/admin/relatorios', '?aba=proximo')).toBe(true)
     expect(itemAtivo('/admin/relatorios', '/admin/relatorios', '?aba=previsao')).toBe(false)
+    expect(itemAtivo('/admin/relatorios', '/admin/relatorios', '?aba=proximo')).toBe(false)
     expect(itemAtivo('/admin/relatorios', '/admin/relatorios', '?mes=2026-12')).toBe(true)
     expect(itemAtivo('/admin/relatorios?aba=cliente', '/admin/relatorios', '?aba=cliente')).toBe(true)
     expect(itemAtivo('/admin/relatorios', '/admin/relatorios', '?aba=cliente')).toBe(false)
@@ -39,11 +41,11 @@ describe('Módulos por empresa (item 9)', () => {
   const rotulos = (e: Parameters<typeof menuDaEmpresa>[0]) =>
     menuDaEmpresa(e).flatMap((m) => (Array.isArray(m) ? [m[1]] : [m.rotulo, ...m.itens.map(([, r]) => r)]))
   it('sem a informação do banco, tudo aparece', () => {
-    expect(rotulos({ nome: 'X', razao_social: null })).toEqual(expect.arrayContaining(['Previsão', 'Despesas', 'E-mail', 'Pedidos da equipe', 'Contabilidade']))
+    expect(rotulos({ nome: 'X', razao_social: null })).toEqual(expect.arrayContaining(['Próximo mês', 'Andamento do mês', 'Giro', 'Despesas', 'E-mail', 'Pedidos da equipe', 'Contabilidade']))
   })
   it('módulo desligado some do menu; o núcleo fica', () => {
     const r = rotulos({ nome: 'X', razao_social: null, modulos: [] })
-    for (const fora of ['Previsão', 'Despesas', 'E-mail', 'Pedidos da equipe', 'Contabilidade']) expect(r).not.toContain(fora)
+    for (const fora of ['Próximo mês', 'Andamento do mês', 'Giro', 'Despesas', 'E-mail', 'Pedidos da equipe', 'Contabilidade']) expect(r).not.toContain(fora)
     for (const fica of ['Painel', 'Agenda', 'Caixa das vans', 'Clientes', 'Relatórios', 'Fechamento', 'Cobranças', 'Prestadores', 'Parceiros'])
       expect(r).toContain(fica)
   })

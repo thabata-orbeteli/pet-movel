@@ -10,6 +10,7 @@ import FaseTestes from './paginas/FaseTestes'
 import PontoAdmin from './paginas/PontoAdmin'
 import Despesas from './paginas/Despesas'
 import Contabilidade from './paginas/Contabilidade'
+import Giro from './paginas/Giro'
 import Relatorios from './paginas/Relatorios'
 import Painel from './paginas/Painel'
 import CaixasDoDia from './paginas/CaixasDoDia'
@@ -61,6 +62,7 @@ export function Rotas() {
           <Route path="/admin/despesas" element={<Despesas />} />
           <Route path="/admin/contas-a-pagar" element={<Navigate to="/admin/despesas?aba=a-pagar" replace />} />
           <Route path="/admin/contabilidade" element={<Contabilidade />} />
+          <Route path="/admin/giro" element={<Giro />} />
           <Route path="/admin/fatura-cartao" element={<Navigate to="/admin/contabilidade?aba=cartao" replace />} />
           <Route path="/admin/extrato-banco" element={<Navigate to="/admin/contabilidade?aba=extrato" replace />} />
           <Route path="/admin/relatorios" element={<Relatorios />} />

@@ -11,7 +11,6 @@ import IndicadoresPrevisao from '../componentes/IndicadoresPrevisao'
 import MetaDoMes from '../componentes/MetaDoMes'
 import RetiradaSocio from '../componentes/RetiradaSocio'
 import PrevisaoProximoMes from '../componentes/PrevisaoProximoMes'
-import GiroEmpresa from '../componentes/GiroEmpresa'
 import FeitoPrestadores from '../componentes/FeitoPrestadores'
 import RelatorioCliente from '../componentes/RelatorioCliente'
 import ComoCalcula from '../componentes/ComoCalcula'
@@ -30,7 +29,10 @@ import { oResponsavel } from '../lib/empresa'
 const ddmm = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`
 const nomeMes = (mes: string) => rotuloMes(mes).split(' ')[0]
 
-type Aba = 'mes' | 'previsao' | 'cliente'
+// Tata 20/12: a Previsão virou duas abas, "Andamento do mês" (meta, indicadores, retirada) e "Próximo mês";
+// o Giro foi para Financeiro › Giro. ?aba=previsao (links antigos) abre o Andamento.
+type Aba = 'mes' | 'andamento' | 'proximo' | 'cliente'
+const ABA_DA_URL: Record<string, Aba> = { previsao: 'andamento', andamento: 'andamento', proximo: 'proximo', cliente: 'cliente' }
 
 const COR_SINAL = { 1: 'text-verde', 0: 'text-suave', [-1]: 'text-erro' } as const
 
@@ -629,8 +631,7 @@ export default function Relatorios() {
   const [params, setParams] = useSearchParams()
   const pedido = params.get('mes') ?? ''
   const mes = /^\d{4}-\d{2}$/.test(pedido) ? `${pedido}-01` : inicioMes(hojeSP())
-  const aba: Aba = params.get('aba') === 'previsao' ? 'previsao' : params.get('aba') === 'cliente' ? 'cliente' : 'mes'
-  const previsao = aba === 'previsao'
+  const aba: Aba = ABA_DA_URL[params.get('aba') ?? ''] ?? 'mes'
   const doMes = aba === 'mes'
   const { dados, erro } = useCarregar(() => (doMes ? carregarRelatorios(mes) : Promise.resolve(null)), `${mes}-${aba}`)
   const atual = doMes && dados?.geral.mes === mes ? dados : null
@@ -654,13 +655,16 @@ export default function Relatorios() {
             onChange={(e) => { if (e.target.value) trocar({ mes: e.target.value }) }} />
         </label>
       </div>
-      <Abas rotulo="Abas dos relatórios" abas={[['mes', 'Mês'], ['previsao', 'Previsão'], ['cliente', 'Por cliente']] as const}
+      <Abas rotulo="Abas dos relatórios"
+        abas={[['mes', 'Mês'], ['andamento', 'Andamento do mês'], ['proximo', 'Próximo mês'], ['cliente', 'Por cliente']] as const}
         atual={aba} onTrocar={(a) => trocar({ aba: a })} />
-      {previsao && <MetaDoMes mes={mes} />}
-      {previsao && <RetiradaSocio mes={mes} />}
-      {previsao && <IndicadoresPrevisao mes={mes} />}
-      {previsao && <PrevisaoProximoMes mes={mes} />}
-      {previsao && <GiroEmpresa mes={mes} />}
+      {aba === 'andamento' && <MetaDoMes mes={mes} />}
+      {aba === 'andamento' && <IndicadoresPrevisao mes={mes} />}
+      {aba === 'andamento' && <RetiradaSocio mes={mes} />}
+      {aba === 'proximo' && <PrevisaoProximoMes mes={mes} />}
+      {aba === 'proximo' && (
+        <p className="text-sm text-suave">O giro da empresa fica em <Link className="underline" to={`/admin/giro?mes=${mes.slice(0, 7)}`}>Financeiro › Giro</Link>.</p>
+      )}
       {aba === 'cliente' && <RelatorioCliente mes={mes} />}
       {doMes && erro && <p role="alert" className="text-erro font-semibold">{erro}</p>}
       {doMes && !atual && !erro && <p>Carregando…</p>}
