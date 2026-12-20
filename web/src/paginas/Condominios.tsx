@@ -38,7 +38,8 @@ export default function Condominios() {
         onChange={(e) => setBusca(e.target.value)} aria-label="Buscar condomínio" />
       {erro && <p role="alert" className="text-erro">{erro}</p>}
       {!dados && !erro && <p className="text-suave">Carregando…</p>}
-      <ul className="bg-white rounded-2xl border border-borda divide-y divide-borda">
+      {/* Tata 20/12: lista com rolagem própria; título e "+ Novo condomínio" ficam parados no alto */}
+      <ul className="bg-white rounded-2xl border border-borda divide-y divide-borda max-h-[70vh] overflow-y-auto" aria-label="Lista de condomínios">
         {lista.map((c) => (
           <li key={c.id}>
             <button className="w-full min-h-11 text-left px-4 py-3 flex justify-between gap-3" onClick={() => setEditando(c)}>
