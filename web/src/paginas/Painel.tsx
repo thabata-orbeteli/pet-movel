@@ -8,9 +8,9 @@ import { marcarAvisoVisto } from '../dados/planejamento'
 import { inicioMes, rotuloMes, somarMeses } from '../lib/fechamento'
 import { moduloLigado, useEmpresa } from '../lib/empresa'
 import { formatarReais } from '../lib/formatos'
-import { DIAS_SEMANA, dataCurta, destaques, larguraBarra, resumoContas, textoDiaPassado, variacaoPct } from '../lib/painel'
+import { DIAS_SEMANA, dataCurta, larguraBarra, resumoContas, textoDiaPassado, variacaoPct } from '../lib/painel'
 import { classificarPorDia, textoPorDia } from '../lib/relatorios'
-import { TELA_DO_ASSUNTO, assuntoAviso, rotuloVisto, type AssuntoAviso } from '../lib/sino'
+import { TELA_DO_ASSUNTO, acaoAviso, assuntoAviso, rotuloVisto, type AssuntoAviso } from '../lib/sino'
 import { horaCurta } from '../lib/planejamento'
 import { hojeSP } from '../lib/van'
 
@@ -83,6 +83,7 @@ function LinhaAviso({ a, aoVisto }: { a: AvisoBanco; aoVisto: (id: string) => vo
   const link = 'underline min-h-11 inline-flex items-center'
   return (
     <li className="flex flex-col gap-1 border-b border-borda pb-2">
+      {acaoAviso(a.tipo) && <span className="font-semibold">{acaoAviso(a.tipo)}</span>}
       <span>{a.texto}</span>
       <span className="flex flex-wrap gap-3">
         {a.link && <Link className={link} to={a.link}>Abrir</Link>}
@@ -98,7 +99,7 @@ function LinhaAviso({ a, aoVisto }: { a: AvisoBanco; aoVisto: (id: string) => vo
  * Thábata 19/12 (item 9): parte própria de Avisos no Painel: o que a van pediu hoje ("Avisar o Carlos"), os
  * avisos do sino com prioridade, os dias que passaram com pendência e, por último, o que pode esperar. É o mesmo sino da Agenda: marcar como visto aqui some de lá.
  */
-function Avisos({ d, aoVer }: { d: Dados; aoVer: () => void }) {
+function Avisos({ d, aoVer, hoje }: { d: Dados; aoVer: () => void; hoje: string }) {
   const p = d.pendencias
   const [erro, setErro] = useState<string | null>(null)
   const [vistos, setVistos] = useState<Set<string>>(new Set())
@@ -110,6 +111,7 @@ function Avisos({ d, aoVer }: { d: Dados; aoVer: () => void }) {
     .map((k) => ({ k, ...TELA_DO_ASSUNTO[k], lista: abertos.filter((a) => assuntoAviso(a.tipo) === k) }))
     .filter((g) => g.lista.length > 0)
   const pediu = p?.avisar_hoje ?? []
+  const aPagar = (d.contas ?? []).filter((c) => c.vencimento <= hoje).sort((x, y) => x.vencimento.localeCompare(y.vencimento))
   async function visto(id: string) {
     try {
       await marcarAvisoVisto(id)
@@ -123,7 +125,7 @@ function Avisos({ d, aoVer }: { d: Dados; aoVer: () => void }) {
   return (
     <Cartao titulo="Avisos" link={['/admin', 'Abrir a agenda']}>
       {erro && <p role="alert" className="text-sm text-erro">{erro}</p>}
-      {!pediu.length && !abertos.length && !p?.dias_passados.length && <p className="text-verde font-semibold">Nenhum aviso agora.</p>}
+      {!pediu.length && !abertos.length && !aPagar.length && <p className="text-verde font-semibold">Nenhum aviso agora.</p>}
       {pediu.length > 0 && (
         <section aria-label="A van pediu hoje" className="flex flex-col gap-1">
           <h3 className="font-semibold text-erro">A van pediu hoje</h3>
@@ -136,63 +138,105 @@ function Avisos({ d, aoVer }: { d: Dados; aoVer: () => void }) {
       )}
       {daAgenda.length > 0 && (
         <section aria-label="Avisos da agenda" className="flex flex-col gap-1">
-          <h3 className="font-semibold">Avisos da agenda ({daAgenda.length})</h3>
+          <h3 className="font-titulo font-bold text-lg uppercase">Agenda ({daAgenda.length})</h3>
           <ul className="flex flex-col gap-2 text-sm">
             {daAgenda.slice(0, 5).map((a) => <LinhaAviso key={a.id} a={a} aoVisto={(id) => void visto(id)} />)}
           </ul>
         </section>
       )}
-      {p && p.dias_passados.length > 0 && (
-        <section aria-label="Dias que passaram com pendência" className="flex flex-col gap-1">
-          <h3 className="font-semibold">Dias que passaram</h3>
-          <ul className="flex flex-col text-sm">
-            {p.dias_passados.map((x) => (
-              <li key={x.data}><Link className={link} to={`/admin?dia=${x.data}`}>{dataCurta(x.data)}: {textoDiaPassado(x)}</Link></li>
+      {daAgenda.length > 5 && <Link className={`${link} text-sm`} to="/admin">Ver todos em Avisos da agenda</Link>}
+      {/* Tata 20/12: Despesas mostra só as contas vencidas ou que vencem hoje (as da semana estão em "Contas e previsão") */}
+      {aPagar.length > 0 && (
+        <section aria-label="Contas vencidas ou que vencem hoje" className="flex flex-col gap-1">
+          <h3 className="font-semibold"><Link className={link} to={TELA_DO_ASSUNTO.contas.rota}>Despesas › A pagar hoje ou vencidas ({aPagar.length})</Link></h3>
+          <ul className="flex flex-col gap-1 text-sm">
+            {aPagar.slice(0, 6).map((c) => (
+              <li key={c.id} className="flex flex-wrap justify-between gap-x-3 border-b border-borda pb-1">
+                <span><span className={`font-semibold ${c.vencimento < hoje ? 'text-erro' : ''}`}>{c.vencimento < hoje ? `Venceu ${dataCurta(c.vencimento)}` : 'Vence hoje'}</span> · {c.descricao ?? 'Conta'}</span>
+                <span className="whitespace-nowrap">{formatarReais(c.valor)}</span>
+              </li>
             ))}
           </ul>
+          {aPagar.length > 6 && <Link className={`${link} text-sm`} to={TELA_DO_ASSUNTO.contas.rota}>Ver as {aPagar.length} em Despesas › A pagar</Link>}
         </section>
       )}
-      {daAgenda.length > 5 && <Link className={`${link} text-sm`} to="/admin">Ver todos em Avisos da agenda</Link>}
-      {porAssunto.map((g) => (
-        <section key={g.k} aria-label={`Avisos de ${g.nome}`} className="flex flex-col gap-1">
-          <h3 className="font-semibold"><Link className={link} to={g.rota}>{g.nome} ({g.lista.length})</Link></h3>
-          <ul className="flex flex-col gap-2 text-sm">
-            {g.lista.slice(0, 2).map((a) => <LinhaAviso key={a.id} a={a} aoVisto={(id) => void visto(id)} />)}
-          </ul>
-          {g.lista.length > 2 && <Link className={`${link} text-sm`} to={g.rota}>Ver os {g.lista.length} em {g.nome}</Link>}
-        </section>
-      ))}
+      {porAssunto.filter((g) => g.k !== 'contas').map((g) => {
+        // Tata 20/12: pedidos da equipe mostram os mais antigos primeiro, quantos couberem
+        const lista = g.k === 'pedidos' ? [...g.lista].sort((x, y) => x.created_at.localeCompare(y.created_at)) : g.lista
+        const quantos = g.k === 'pedidos' ? 5 : 2
+        return (
+          <section key={g.k} aria-label={`Avisos de ${g.nome}`} className="flex flex-col gap-1">
+            <h3 className="font-semibold"><Link className={link} to={g.rota}>{g.nome} ({g.lista.length})</Link></h3>
+            <ul className="flex flex-col gap-2 text-sm">
+              {lista.slice(0, quantos).map((a) => <LinhaAviso key={a.id} a={a} aoVisto={(id) => void visto(id)} />)}
+            </ul>
+            {g.lista.length > quantos && <Link className={`${link} text-sm`} to={g.rota}>Ver os {g.lista.length} em {g.nome}</Link>}
+          </section>
+        )
+      })}
     </Cartao>
   )
 }
 
-/** O que o Carlos precisa arrumar na agenda: atendimento em dia sem trabalho e pedidos para encaixar. */
+/** Uma linha de pendência: número grande à esquerda, o que é e o que fazer, e o link para resolver. */
+function LinhaPendencia({ n, titulo, detalhe, para, acao, cor = 'bg-laranja-fundo text-laranja-escuro' }: {
+  n: number; titulo: string; detalhe?: string; para: string; acao: string; cor?: string
+}) {
+  return (
+    <li className="flex items-center gap-3 border-b border-borda py-2 last:border-b-0">
+      <span className={`min-w-10 h-10 px-2 rounded-xl font-titulo font-bold text-xl inline-flex items-center justify-center ${cor}`}>{n}</span>
+      <span className="flex-1 min-w-0">
+        <span className="block font-semibold">{titulo}</span>
+        {detalhe && <span className="block text-sm text-suave">{detalhe}</span>}
+      </span>
+      <Link className="underline text-sm whitespace-nowrap min-h-11 inline-flex items-center" to={para}>{acao}</Link>
+    </li>
+  )
+}
+
+/**
+ * O que o Carlos precisa arrumar na agenda (Tata 20/12: discriminado, um item por linha): dias que passaram com
+ * atendimento sem finalizar ou sem preço, atendimentos em dia sem trabalho e pedidos para encaixar.
+ */
 function Pendencias({ d }: { d: Dados }) {
   const p = d.pendencias
   if (!p) return null
-  const nada = !p.dias_sem_trabalho.length && !p.pedidos_encaixe
-  const link = 'underline min-h-11 inline-flex items-center'
+  const nada = !p.dias_sem_trabalho.length && !p.pedidos_encaixe && !p.dias_passados.length
+  const dia = (iso: string) => `${DIAS_SEMANA[((new Date(`${iso}T12:00:00Z`).getUTCDay() + 6) % 7) + 1]}, ${dataCurta(iso)}`
   return (
-    <Cartao titulo="Pendências" link={['/admin', 'Abrir a agenda']}>
+    <Cartao titulo="Pendências" link={['/admin/encaixar', 'Abrir Pendências']}>
       {nada && <p className="text-verde font-semibold">Nada para resolver agora.</p>}
-      {p.dias_sem_trabalho.length > 0 && (
-        <section aria-label="Atendimento em dia sem trabalho" className="flex flex-col gap-1">
-          <h3 className="font-semibold">Marcados em dia sem trabalho</h3>
-          <ul className="flex flex-col text-sm">
-            {p.dias_sem_trabalho.map((x) => (
-              <li key={x.data}>
-                <Link className={link} to={`/admin?dia=${x.data}`}>
-                  {dataCurta(x.data)} ({x.motivo}): {x.atendimentos === 1 ? '1 atendimento para mudar de dia' : `${x.atendimentos} atendimentos para mudar de dia`}
-                </Link>
-              </li>
+      {p.pedidos_encaixe > 0 && (
+        <section aria-label="Pedidos para encaixar" className="flex flex-col">
+          <h3 className="font-titulo font-bold text-lg uppercase">Para encaixar</h3>
+          <ul>
+            <LinhaPendencia n={p.pedidos_encaixe} titulo={p.pedidos_encaixe === 1 ? 'Pedido esperando dia' : 'Pedidos esperando dia'}
+              detalhe="Clientes que pediram atendimento e ainda não estão na agenda" para="/admin/encaixar" acao="Encaixar" />
+          </ul>
+        </section>
+      )}
+      {p.dias_passados.length > 0 && (
+        <section aria-label="Dias que passaram com pendência" className="flex flex-col">
+          <h3 className="font-titulo font-bold text-lg uppercase">Dias que passaram</h3>
+          <ul>
+            {p.dias_passados.map((x) => (
+              <LinhaPendencia key={x.data} n={x.sem_finalizar + x.sem_preco} titulo={dia(x.data)} detalhe={textoDiaPassado(x)}
+                para={`/admin?dia=${x.data}`} acao={x.sem_finalizar > 0 ? 'Finalizar' : 'Pôr preço'} cor="bg-vermelho-fundo text-vermelho" />
             ))}
           </ul>
         </section>
       )}
-      {p.pedidos_encaixe > 0 && (
-        <Link className={`${link} text-sm font-semibold`} to="/admin/encaixar">
-          {p.pedidos_encaixe === 1 ? '1 pedido para encaixar na agenda' : `${p.pedidos_encaixe} pedidos para encaixar na agenda`}
-        </Link>
+      {p.dias_sem_trabalho.length > 0 && (
+        <section aria-label="Atendimento em dia sem trabalho" className="flex flex-col">
+          <h3 className="font-titulo font-bold text-lg uppercase">Marcados em dia sem trabalho</h3>
+          <ul>
+            {p.dias_sem_trabalho.map((x) => (
+              <LinhaPendencia key={x.data} n={x.atendimentos} titulo={`${dia(x.data)} · ${x.motivo}`}
+                detalhe={x.atendimentos === 1 ? 'atendimento para mudar de dia' : 'atendimentos para mudar de dia'}
+                para={`/admin?dia=${x.data}`} acao="Mudar de dia" />
+            ))}
+          </ul>
+        </section>
       )}
     </Cartao>
   )
@@ -323,7 +367,6 @@ export default function Painel() {
     return () => clearInterval(t)
   }, [recarregar])
   const d = dados?.mes === mes ? dados : null
-  const frases = d ? destaques(d, hoje) : []
   // Thábata 19/12: o aviso (faixa e som) é do layout, em qualquer tela; aqui só recarrega quando chega algo
   const [permissao, setPermissao] = useState(typeof Notification === 'undefined' ? 'denied' : Notification.permission)
   useEffect(() => {
@@ -365,25 +408,20 @@ export default function Painel() {
       {d && (
         <>
           {d.erros.length > 0 && <p role="alert" className="text-erro text-sm">Parte do painel não carregou: {d.erros.join(' · ')}</p>}
-          {frases.length > 0 && (
-            <section aria-labelledby="painel-destaques" className="bg-escuro text-white rounded-2xl p-4">
-              <h2 id="painel-destaques" className="font-titulo font-bold text-xl uppercase text-amarelo">Destaques</h2>
-              <ul className="list-disc pl-5 mt-2 flex flex-col gap-1">
-                {frases.map((f) => <li key={f}>{f}</li>)}
-              </ul>
-            </section>
-          )}
+          {/* Tata 20/12: sem "Destaques"; no lugar, "O mês até agora" */}
+          <Mes d={d} />
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            <Avisos d={d} aoVer={recarregar} />
-            {/* Tata 20/12: "Contas e previsão" logo embaixo de "Hoje", na mesma coluna (o Hoje ficava sozinho com espaço em branco) */}
-            <div className="flex flex-col gap-4">
-              {mes === inicioMes(hoje) && <Hoje d={d} />}
-              {financeiro && <Contas d={d} hoje={hoje} />}
+            {/* Tata 20/12: Pendências à esquerda, da mesma altura da coluna Hoje + Contas e previsão; Avisos à direita */}
+            <div className="grid gap-4 md:col-span-2 md:grid-cols-2 content-start">
+              <Pendencias d={d} />
+              <div className="flex flex-col gap-4">
+                {mes === inicioMes(hoje) && <Hoje d={d} />}
+                {financeiro && <Contas d={d} hoje={hoje} />}
+              </div>
             </div>
-            <Pendencias d={d} />
+            <Avisos d={d} aoVer={recarregar} hoje={hoje} />
           </div>
           <div className="grid gap-4 md:grid-cols-2">
-            <Mes d={d} />
             <Dinheiro d={d} />
             <Vans d={d} />
             <Servicos d={d} />

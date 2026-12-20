@@ -34,7 +34,7 @@ describe('Painel do negócio (item 10)', () => {
     expect(within(hoje).getByText('2/6')).toBeInTheDocument()
     expect(within(hoje).getByText('2 de 6')).toBeInTheDocument()
     expect(screen.getByRole('list', { name: 'Bairros' })).toHaveTextContent('Jardim')
-    expect(screen.getByRole('region', { name: 'Destaques' })).toHaveTextContent('1 conta vencida')
+    expect(screen.queryByRole('region', { name: 'Destaques' })).not.toBeInTheDocument()   // Tata 20/12: saiu
     expect(screen.getByRole('alert')).toHaveTextContent('Parte do painel não carregou: Sem permissão')
     expect(screen.getByRole('link', { name: 'Previsão de despesas' })).toHaveAttribute('href', '/admin/relatorios?mes=2026-12&aba=previsao')
     expect(d.carregarPainel).toHaveBeenCalledWith('2026-12-01')

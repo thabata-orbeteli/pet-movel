@@ -83,3 +83,19 @@ export function assuntoAviso(tipo: string): AssuntoAviso {
   if (tipo === 'parece_cliente_repetido') return 'clientes'
   return 'agenda'
 }
+
+/** Tata 20/12: no Painel, cada aviso diz o que o Carlos precisa fazer. Tipo sem frase própria fica sem a linha. */
+const ACAO: Record<string, string> = {
+  avisar_carlos: 'Falar com a van', espera: 'Falar com a van ou com o cliente', zona_azul: 'Ligar a zona azul',
+  problema: 'Ver o problema e responder a van', conflito: 'Resolver o horário em conflito',
+  escala_diferente: 'Conferir a escala do dia', nota_pet: 'Ler a anotação do pet', observacao_van: 'Fazer o que a van anotou',
+  parece_cadastro_incompleto: 'Completar os cadastros', parece_agendamento_duplo: 'Conferir o agendamento repetido',
+  parece_nao_finalizado: 'Finalizar os atendimentos', parece_cliente_repetido: 'Conferir o cadastro repetido',
+  parece_valor_estranho: 'Conferir o valor', parece_fatura_parada: 'Enviar a cobrança', sem_preco: 'Colocar o preço',
+  conta_vence: 'Pagar a conta', conta_tres_dias: 'Pagar a conta', pedido_equipe: 'Responder o pedido da equipe',
+  pedido_equipe_reforco: 'Responder o pedido da equipe', reposicao: 'Repor o material', rotina_nao_fiz: 'Ver a tarefa não feita',
+  rotina_sem_resposta: 'Cobrar a tarefa da rotina',
+}
+export function acaoAviso(tipo: string): string | null {
+  return ACAO[tipo] ?? null
+}
