@@ -21,21 +21,21 @@ grant select on _v to authenticated;
 insert into conta_fixa (id, empresa_id, descricao, categoria_id, valor, dia_vencimento, created_at)
 select 'cf000000-0000-0000-0000-0000000000aa', emp, 'Aluguel', cat, 1000, 28, now() - interval '60 days' from _v;
 select priv.gerar_contas_fixas((select emp from _v));
-select is((select mes from lancamento_financeiro where descricao = 'Aluguel'), (select mes from _v), 'nasce no mês do vencimento');
+select is((select mes from lancamento_financeiro where descricao = 'Aluguel' and conta_fixa_mes = (select mes from _v)), (select mes from _v), 'nasce no mês do vencimento');
 
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000001","session_id":"e0000000-0000-0000-0000-000000000001"}';
 -- pago no fim do mês anterior (o Carlos marca depois, com a data em que pagou)
-select marcar_conta_paga((select id from lancamento_financeiro where descricao = 'Aluguel'), (select mes - 2 from _v), 'pix');
-select is((select mes from lancamento_financeiro where descricao = 'Aluguel'), (select (mes - interval '1 month')::date from _v),
+select marcar_conta_paga((select id from lancamento_financeiro where descricao = 'Aluguel' and conta_fixa_mes = (select mes from _v)), (select mes - 2 from _v), 'pix');
+select is((select mes from lancamento_financeiro where descricao = 'Aluguel' and conta_fixa_mes = (select mes from _v)), (select (mes - interval '1 month')::date from _v),
           'paga antes: mês do pagamento');
-select is((select conta_fixa_mes from lancamento_financeiro where descricao = 'Aluguel'), (select mes from _v),
+select is((select conta_fixa_mes from lancamento_financeiro where descricao = 'Aluguel' and conta_fixa_mes = (select mes from _v)), (select mes from _v),
           'continua sendo a conta deste mês');
 reset role;
 
 select priv.gerar_contas_fixas((select emp from _v));
-select is((select count(*)::int from lancamento_financeiro where conta_fixa_id = 'cf000000-0000-0000-0000-0000000000aa'), 1,
-          'a geração do dia 1º não cria a conta de novo');
+select is((select count(*)::int from lancamento_financeiro where conta_fixa_id = 'cf000000-0000-0000-0000-0000000000aa'), 2,
+          'a geração não cria a conta de novo (fica a deste mês e a do mês seguinte)');
 select throws_ok($$insert into lancamento_financeiro (empresa_id, data, mes, categoria_id, valor, divisao, tipo, vencimento, conta_fixa_id)
                    select emp, mes + 27, mes, cat, 1000, 'todas', 'despesa', mes + 27, 'cf000000-0000-0000-0000-0000000000aa' from _v$$,
                  '23505', null, 'uma conta por conta fixa e mês');

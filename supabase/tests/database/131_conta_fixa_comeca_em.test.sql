@@ -32,9 +32,9 @@ set local role authenticated;
 set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000001","session_id":"e0000000-0000-0000-0000-000000000001"}';
 
 select lives_ok($$select atualizar_contas_a_pagar()$$, 'admin atualiza as contas a pagar');
-select is((select count(*)::int from lancamento_financeiro where conta_fixa_id = 'cf000000-0000-0000-0000-000000000001'), 0,
+select is((select count(*)::int from lancamento_financeiro where conta_fixa_id = 'cf000000-0000-0000-0000-000000000001' and conta_fixa_mes = (select mes from _v)), 0,
           'com começa em no mês seguinte: não gera a deste mês');
-select is((select count(*)::int from lancamento_financeiro where conta_fixa_id = 'cf000000-0000-0000-0000-000000000002'), 1,
+select is((select count(*)::int from lancamento_financeiro where conta_fixa_id = 'cf000000-0000-0000-0000-000000000002' and conta_fixa_mes = (select mes from _v)), 1,
           'sem começa em: gera a deste mês como antes');
 select is((select count(*)::int from jsonb_array_elements(previsao_proximo_mes((select mes from _v))->'contas') c
            where c->>'descricao' = 'Aluguel'), 0, 'previsão deste mês não mostra a conta');

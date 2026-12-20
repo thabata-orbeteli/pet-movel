@@ -204,8 +204,9 @@ export function SecaoContasFixas() {
     <section className={caixa} aria-labelledby="sec-contas-fixas">
       <h2 id="sec-contas-fixas" className="text-2xl font-bold">Contas fixas</h2>
       <p className="text-sm text-suave">
-        O sistema cria a conta de cada mês em "Contas a pagar": a partir do mês do cadastro, se o vencimento ainda não passou,
-        senão a partir do mês seguinte, ou a partir do "Começa em", se escolhido. Desativar não apaga as já criadas.
+        A conta de cada mês aparece em "Contas a pagar" um mês antes (a de janeiro já aparece em dezembro), a partir do mês
+        do cadastro (se o vencimento ainda não passou) ou do "Começa em". Se a conta do mês já foi lançada à mão, não
+        duplica. Mudar ou desativar a conta fixa ajusta a do mês seguinte que ainda não foi paga; as do mês atual ficam.
       </p>
       {erroCarga && <p role="alert" className="text-red-700">{erroCarga}</p>}
       {form ? (

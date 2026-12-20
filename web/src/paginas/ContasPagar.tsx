@@ -1,5 +1,7 @@
 // Contas a pagar (U23): vencidas, desta semana e próximas; "Marcar como paga" pede data, forma e NF.
 // A fatura do cartão importada (U24) entra como uma conta só; pagar marca as compras dela (sem lançar de novo).
+// Thábata 20/12: as contas fixas do mês seguinte já aparecem (o banco cria um mês antes), a NF pode ser incluída sem
+// pagar ("Incluir NF") e as parcelas do cartão que ainda vão cair nas próximas faturas aparecem só para consulta.
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import Botao from '../componentes/Botao'
@@ -8,10 +10,10 @@ import { useCarregar } from '../componentes/Carregavel'
 import ListaBusca from '../componentes/ListaBusca'
 import { listarCategoriasGasto } from '../dados/cadastros'
 import {
-  atualizarContasAPagar, idsValorVaria, listarContasAPagar, listarContasDoMes, listarFornecedores, marcarContaPaga, type ContaPagar,
+  atualizarContasAPagar, definirNfDespesa, idsValorVaria, listarContasAPagar, listarContasDoMes, listarFornecedores, marcarContaPaga, type ContaPagar,
 } from '../dados/contasPagar'
-import { listarFaturasAPagar, listarFaturasCartao, pagarFaturaCartao } from '../dados/faturaCartao'
-import { agruparContas, FORMAS, rotuloForma, textoSemNf, totalDoMes, type FormaPagamento } from '../lib/contasPagar'
+import { listarFaturasAPagar, listarFaturasCartao, listarParcelasFuturas, pagarFaturaCartao } from '../dados/faturaCartao'
+import { agruparContas, FORMAS, rotuloForma, textoSemNf, totalDoMes, type FormaPagamento, type ParcelaFutura } from '../lib/contasPagar'
 import { inicioMes, rotuloMes, somarMeses } from '../lib/fechamento'
 import { formatarReais } from '../lib/formatos'
 import { hojeSP } from '../lib/van'
@@ -26,9 +28,11 @@ type Conta = ContaPagar & { fatura?: boolean; pago_em?: string | null; forma_pag
 async function carregar(mes: string | null) {
   // cria as contas fixas do mês e os avisos antes de listar (não duplica)
   await atualizarContasAPagar().catch((e: unknown) => console.error('atualizar_contas_a_pagar falhou', e))
-  const [lancamentos, fornecedores, categorias, variaveis, faturas] = await Promise.all([
+  const [lancamentos, fornecedores, categorias, variaveis, faturas, parcelas] = await Promise.all([
     mes ? listarContasDoMes(mes) : listarContasAPagar(), listarFornecedores(), listarCategoriasGasto(), idsValorVaria(),
     mes ? listarFaturasCartao().then((l) => l.filter((f) => inicioMes(f.vencimento) === mes)) : listarFaturasAPagar(),
+    // só consulta: se falhar, a tela abre sem elas
+    listarParcelasFuturas().catch((e: unknown) => { console.error('parcelas futuras do cartão', e); return [] as ParcelaFutura[] }),
   ])
   const todas: Conta[] = [
     ...lancamentos,
@@ -41,6 +45,7 @@ async function carregar(mes: string | null) {
     contas: todas.filter((c) => !c.pago_em),
     pagas: todas.filter((c) => !!c.pago_em).sort((a, b) => a.vencimento.localeCompare(b.vencimento)),
     variaveis,
+    parcelas: mes ? parcelas.filter((p) => inicioMes(p.vencimento) === mes) : parcelas,
     fornecedor: new Map(fornecedores.map((f) => [f.id, f.nome])),
     // fornecedor que não emite NF (Uber, Zul…): pagar sem NF não gera aviso
     semNf: new Map(fornecedores.filter((f) => f.usa_recibo).map((f) => [f.id, textoSemNf(f)])),
@@ -100,6 +105,38 @@ function Pagar({ c, varia, semNf = null, aoPagar, aoVoltar }:
       {erro && <p role="alert" className="text-red-700 font-semibold">{erro}</p>}
       <div className="flex gap-2">
         <Botao onClick={pagar} disabled={salvando}>{avisouNf && !nf.trim() ? 'Pagar sem NF' : 'Confirmar pagamento'}</Botao>
+        <Botao variante="secundario" onClick={aoVoltar}>Voltar</Botao>
+      </div>
+    </div>
+  )
+}
+
+/** Só a NF, sem pagar (a NF chega antes do pagamento ou depois dele). Vazio tira a NF. */
+function NotaConta({ c, aoSalvar, aoVoltar }: { c: Conta; aoSalvar: () => void; aoVoltar: () => void }) {
+  const [nf, setNf] = useState(c.nf ?? '')
+  const [erro, setErro] = useState<string | null>(null)
+  const [salvando, setSalvando] = useState(false)
+  async function salvar() {
+    setSalvando(true)
+    try {
+      await definirNfDespesa(c.id, nf.trim())
+      aoSalvar()
+    } catch (e) {
+      setErro((e as Error).message)
+    } finally {
+      setSalvando(false)
+    }
+  }
+  return (
+    <div className="flex flex-col gap-3 p-3 bg-gray-50 rounded" role="group" aria-label={`NF de ${c.descricao ?? 'conta'}`}>
+      <label className="flex flex-col gap-1 max-w-md">
+        <span className="font-semibold">Número da NF</span>
+        <input className="campo" value={nf} maxLength={200} title="Mais de uma NF: separe por vírgula" onChange={(e) => setNf(e.target.value)} />
+      </label>
+      <p className="text-sm text-suave">Vale em todo lugar: Despesas, Relatórios e a planilha do contador. Vazio tira a NF.</p>
+      {erro && <p role="alert" className="text-red-700 font-semibold">{erro}</p>}
+      <div className="flex gap-2">
+        <Botao onClick={salvar} disabled={salvando}>Salvar NF</Botao>
         <Botao variante="secundario" onClick={aoVoltar}>Voltar</Botao>
       </div>
     </div>
@@ -167,9 +204,10 @@ export default function ContasPagar({ embutida = false }: { embutida?: boolean }
   }
   const { dados, erro, recarregar } = useCarregar(() => carregar(mes), mes)
   const [pagando, setPagando] = useState<string | null>(null)
+  const [notaDe, setNotaDe] = useState<string | null>(null)
   const [escolhidas, setEscolhidas] = useState<Set<string>>(new Set())
   const [pagandoVarias, setPagandoVarias] = useState(false)
-  useEffect(() => { setPagando(null); setEscolhidas(new Set()); setPagandoVarias(false) }, [dados])
+  useEffect(() => { setPagando(null); setNotaDe(null); setEscolhidas(new Set()); setPagandoVarias(false) }, [dados])
   function alternar(id: string) {
     setEscolhidas((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n })
   }
@@ -190,9 +228,15 @@ export default function ContasPagar({ embutida = false }: { embutida?: boolean }
                   <span className="font-semibold w-14">{ddmm(c.vencimento)}</span>
                   <span className="font-semibold">{c.descricao ?? dados.categoria.get(c.categoria_id ?? '') ?? 'Conta'}</span>
                   <span className="text-sm">{dados.fornecedor.get(c.fornecedor_id ?? '') ?? ''}</span>
+                  {c.nf && <span className="text-sm text-suave">NF {c.nf}</span>}
                   <span className="ml-auto font-semibold">{formatarReais(c.valor)}</span>
-                  {pagando !== c.id && <Botao onClick={() => setPagando(c.id)}>Marcar como paga</Botao>}
+                  {podeNf(c) && pagando !== c.id && notaDe !== c.id && (
+                    <Botao variante="discreto" onClick={() => { setNotaDe(c.id); setPagando(null) }}
+                      aria-label={`${c.nf ? 'Editar' : 'Incluir'} NF de ${c.descricao ?? 'conta'}`}>{c.nf ? 'Editar NF' : 'Incluir NF'}</Botao>
+                  )}
+                  {pagando !== c.id && <Botao onClick={() => { setPagando(c.id); setNotaDe(null) }}>Marcar como paga</Botao>}
                 </div>
+                {notaDe === c.id && <NotaConta c={c} aoVoltar={() => setNotaDe(null)} aoSalvar={recarregar} />}
                 {pagando === c.id && (
                   <Pagar c={c} varia={!!c.conta_fixa_id && dados.variaveis.has(c.conta_fixa_id)}
                     semNf={(c.fornecedor_id && dados.semNf.get(c.fornecedor_id)) || null}
@@ -214,17 +258,60 @@ export default function ContasPagar({ embutida = false }: { embutida?: boolean }
         {contas.length === 0 ? <p className="text-sm text-suave">Nenhuma.</p> : (
           <ul className="flex flex-col divide-y">
             {contas.map((c) => (
-              <li key={c.id} className="py-2 flex flex-wrap items-center gap-3">
+              <li key={c.id} className="py-2 flex flex-col gap-2">
+                <div className="flex flex-wrap items-center gap-3">
                 <span className="font-semibold w-14">{ddmm(c.vencimento)}</span>
                 <span className="font-semibold">{c.descricao ?? dados.categoria.get(c.categoria_id ?? '') ?? 'Conta'}</span>
                 <span className="text-sm">{dados.fornecedor.get(c.fornecedor_id ?? '') ?? ''}</span>
                 <span className="text-sm text-suave">paga {c.pago_em ? ddmm(c.pago_em) : ''}{c.forma_pagamento ? ` · ${rotuloForma(c.forma_pagamento)}` : ''}
                   {!c.fatura && (c.nf ? ` · NF ${c.nf}` : (c.fornecedor_id && dados.semNf.get(c.fornecedor_id)) ? ` · ${dados.semNf.get(c.fornecedor_id!)}` : ' · sem NF')}</span>
                 <span className="ml-auto font-semibold">{formatarReais(c.valor)}</span>
+                {podeNf(c) && notaDe !== c.id && (
+                  <Botao variante="discreto" onClick={() => setNotaDe(c.id)}
+                    aria-label={`${c.nf ? 'Editar' : 'Incluir'} NF de ${c.descricao ?? 'conta'}`}>{c.nf ? 'Editar NF' : 'Incluir NF'}</Botao>
+                )}
+                </div>
+                {notaDe === c.id && <NotaConta c={c} aoVoltar={() => setNotaDe(null)} aoSalvar={recarregar} />}
               </li>
             ))}
           </ul>
         )}
+      </section>
+    )
+  }
+  // NF: não na fatura (as compras têm a NF delas) nem em fornecedor que não emite NF
+  const podeNf = (c: Conta) => !c.fatura && !(c.fornecedor_id && dados?.semNf.has(c.fornecedor_id))
+
+  function listaParcelas(parcelas: ParcelaFutura[]) {
+    if (!dados || parcelas.length === 0) return null
+    const meses = [...new Set(parcelas.map((p) => inicioMes(p.vencimento)))]
+    return (
+      <section aria-label="Parcelas do cartão nas próximas faturas" className="flex flex-col gap-2">
+        <h2 className="font-titulo font-bold text-xl uppercase">Parcelas do cartão nas próximas faturas ({parcelas.length})</h2>
+        <p className="text-sm text-suave">Compras parceladas da última fatura importada. Não se pagam aqui: entram na fatura
+          do mês, quando ela for importada.</p>
+        {meses.map((m) => {
+          const doMes = parcelas.filter((p) => inicioMes(p.vencimento) === m)
+          return (
+            <details key={m} open={!!mes}>
+              <summary className="cursor-pointer min-h-11 flex items-center gap-2">
+                <span className="font-semibold">Fatura de {rotuloMes(m)}:</span>
+                {formatarReais(doMes.reduce((t, p) => t + Math.round(p.valor * 100), 0) / 100)} em parcelas já conhecidas
+              </summary>
+              <ul className="flex flex-col divide-y">
+                {doMes.map((p, i) => (
+                  <li key={i} className="py-2 flex flex-wrap items-center gap-3">
+                    <span className="font-semibold w-14">{ddmm(p.vencimento)}</span>
+                    <span className="font-semibold">{p.descricao}</span>
+                    <span className="text-sm">parcela {p.parcela}</span>
+                    <span className="text-sm">{dados.fornecedor.get(p.fornecedor_id ?? '') ?? ''}</span>
+                    <span className="ml-auto font-semibold">{formatarReais(p.valor)}</span>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )
+        })}
       </section>
     )
   }
@@ -262,7 +349,7 @@ export default function ContasPagar({ embutida = false }: { embutida?: boolean }
               <p className="text-xl font-bold">Contas de {rotuloMes(mes)}: {formatarReais(soma(dados.contas) + soma(dados.pagas))}</p>
               <p>Pagas: {formatarReais(soma(dados.pagas))} · A pagar: {formatarReais(soma(dados.contas))}</p>
               <p className="text-sm text-suave">A conta entra no mês do vencimento; se for paga antes, no mês do pagamento.
-                {mes > inicioMes(hoje) && ' As contas fixas deste mês aparecem no dia 1º.'}</p>
+                {mes > somarMeses(inicioMes(hoje), 1) && ' As contas fixas deste mês aparecem um mês antes.'}</p>
             </div>
           ) : (
             <p className="text-xl font-bold">A pagar neste mês: {formatarReais(totalDoMes(dados.contas, hoje))}</p>
@@ -280,6 +367,7 @@ export default function ContasPagar({ embutida = false }: { embutida?: boolean }
           {lista('Desta semana', grupos.semana)}
           {lista('Próximas', grupos.proximas)}
           {mes && listaPagas(dados.pagas)}
+          {listaParcelas(dados.parcelas)}
         </>
       )}
     </div>

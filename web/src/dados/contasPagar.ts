@@ -99,3 +99,8 @@ export async function definirPagamento(id: string, p: DadosPagamento) {
     p_id: id, p_vencimento: p.vencimento, p_pago_em: p.pagoEm, p_forma: p.forma, p_fornecedor: p.fornecedor, p_nf: p.nf,
   }))
 }
+
+/** Inclui, corrige ou tira (vazio) só a NF de uma despesa, sem pagar (Thábata 20/12). Vale também na compra do cartão. */
+export async function definirNfDespesa(id: string, nf: string) {
+  ok(await banco().rpc('definir_nf_despesa', { p_id: id, p_nf: nf }))
+}

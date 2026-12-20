@@ -1,4 +1,5 @@
 import { mensagemErro } from '../lib/erros'
+import { parcelasFuturas, type ParcelaFutura } from '../lib/contasPagar'
 import { lerParcela, type Historico, type LinhaHistorico, type ParcelaAnterior } from '../lib/faturaCartao'
 import { supabase } from '../lib/supabase'
 
@@ -146,4 +147,13 @@ export async function guardarRascunhoFatura(r: Omit<RascunhoFatura, 'id' | 'upda
 }
 export async function apagarRascunhoFatura(cartaoId: string, mes: string) {
   ok(await banco().from('fatura_cartao_rascunho').delete().eq('cartao_id', cartaoId).eq('mes', mes))
+}
+
+/** Parcelas do cartão que ainda vão cair nas próximas faturas (da última fatura importada de cada cartão). */
+export async function listarParcelasFuturas(): Promise<ParcelaFutura[]> {
+  const faturas = await listarFaturasCartao()
+  const ultimas = new Map<string, FaturaCartao>()
+  for (const f of faturas) if (!ultimas.has(f.cartao_id ?? '') || f.mes > ultimas.get(f.cartao_id ?? '')!.mes) ultimas.set(f.cartao_id ?? '', f)
+  const compras = new Map(await Promise.all([...ultimas.values()].map(async (f) => [f.id, await comprasDaFatura(f.id)] as const)))
+  return parcelasFuturas([...ultimas.values()], compras)
 }

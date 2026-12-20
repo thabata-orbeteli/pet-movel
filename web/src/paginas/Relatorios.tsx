@@ -1,4 +1,7 @@
-import { useMemo, useState } from 'react'
+import { Fragment, useMemo, useState } from 'react'
+import Botao from '../componentes/Botao'
+import { definirNfDespesa } from '../dados/contasPagar'
+import { notaGastoCaixa } from '../dados/caixa'
 import { Link, useSearchParams } from 'react-router'
 import Secao from '../componentes/SecaoRelatorio'
 import { ClientesDoParceiro, ReceitasParcerias } from '../componentes/RelatorioParcerias'
@@ -11,7 +14,7 @@ import GiroEmpresa from '../componentes/GiroEmpresa'
 import FeitoPrestadores from '../componentes/FeitoPrestadores'
 import RelatorioCliente from '../componentes/RelatorioCliente'
 import { useCarregar } from '../componentes/Carregavel'
-import { carregarNotasFiscais, carregarPagamentosContador, carregarRelatorios, type LinhaResultado, type NumerosMes, type Relatorios as Dados } from '../dados/relatorios'
+import { carregarNotasFiscais, carregarPagamentosContador, carregarRelatorios, type LinhaPagamento, type LinhaResultado, type NumerosMes, type Relatorios as Dados } from '../dados/relatorios'
 import { inicioMes, rotuloMes, somarMeses } from '../lib/fechamento'
 import { formatarReais } from '../lib/formatos'
 import {
@@ -187,9 +190,49 @@ function Resultado({ r, ret }: { r: Dados['resultado']; ret?: Dados['retirada'] 
   )
 }
 
+// Thábata 20/12: os pagamentos que podem ter NF ganham "Incluir NF"/"Editar NF" (vale em todo lugar: grava na própria
+// despesa, compra do cartão ou gasto do caixa). Fornecedor que não emite NF não ganha o botão nem o destaque.
+const CUPOM = 'Cupom (foto)'
+const podeNf = (l: LinhaPagamento) => !!l.id && ['despesa', 'cartao', 'caixa'].includes(l.origem) && !l.fornecedor_sem_nf
+const temNf = (l: LinhaPagamento) => !!l.nf && l.nf !== CUPOM
+
+function NotaPagamento({ l, aoSalvar, aoVoltar }: { l: LinhaPagamento; aoSalvar: () => void; aoVoltar: () => void }) {
+  const [nf, setNf] = useState(temNf(l) ? l.nf ?? '' : '')
+  const [erro, setErro] = useState<string | null>(null)
+  const [salvando, setSalvando] = useState(false)
+  async function salvar() {
+    if (!l.id) return
+    setSalvando(true)
+    try {
+      if (l.origem === 'caixa') await notaGastoCaixa(l.id, nf.trim())
+      else await definirNfDespesa(l.id, nf.trim())
+      aoSalvar()
+    } catch (e) {
+      setErro((e as Error).message)
+    } finally {
+      setSalvando(false)
+    }
+  }
+  return (
+    <div className="flex flex-col gap-2 p-2 bg-gray-50" role="group" aria-label={`NF de ${l.descricao ?? 'pagamento'}`}>
+      <label className="flex flex-col gap-1 max-w-md">
+        <span className="text-sm font-semibold">Número da NF</span>
+        <input className="campo" value={nf} maxLength={200} title="Mais de uma NF: separe por vírgula" onChange={(e) => setNf(e.target.value)} />
+      </label>
+      <p className="text-sm text-suave">Vale em todo lugar (Despesas, Contas a pagar, planilha do contador). Vazio tira a NF.</p>
+      {erro && <p role="alert" className="text-erro font-semibold">{erro}</p>}
+      <div className="flex gap-2">
+        <Botao onClick={() => void salvar()} disabled={salvando}>Salvar NF</Botao>
+        <Botao variante="secundario" onClick={aoVoltar}>Voltar</Botao>
+      </div>
+    </div>
+  )
+}
+
 /** Pagamentos do mês para o contador (U28): carrega sozinho, para não atrasar os outros relatórios. */
 function Pagamentos({ mes }: { mes: string }) {
-  const { dados, erro } = useCarregar(() => carregarPagamentosContador(mes), mes)
+  const { dados, erro, recarregar } = useCarregar(() => carregarPagamentosContador(mes), mes)
+  const [notaDe, setNotaDe] = useState<string | null>(null)
   const p = dados?.mes === mes ? dados : null
   const semNf = p?.linhas.filter((l) => l.sem_nf).length ?? 0
   return (
@@ -204,14 +247,15 @@ function Pagamentos({ mes }: { mes: string }) {
             <table className="w-full text-sm" aria-label="Pagamentos para o contador">
               <thead>
                 <tr className="text-left border-b border-borda">
-                  {['Data', 'Fornecedor', 'CNPJ', 'Descrição', 'Categoria', 'Forma', 'Valor', 'NF'].map((c) => (
+                  {['Data', 'Fornecedor', 'CNPJ', 'Descrição', 'Categoria', 'Forma', 'Valor', 'NF', ''].map((c) => (
                     <th key={c} className={`py-2 pr-3 whitespace-nowrap ${c === 'Valor' ? 'text-right' : ''}`}>{c}</th>
                   ))}
                 </tr>
               </thead>
               <tbody>
                 {p.linhas.map((l, i) => (
-                  <tr key={i} className={`border-b border-borda ${l.sem_nf ? 'bg-amarelo/30' : ''}`}>
+                  <Fragment key={i}>
+                  <tr className={`border-b border-borda ${l.sem_nf ? 'bg-amarelo/30' : ''}`}>
                     <td className="py-2 pr-3 whitespace-nowrap">{dataBr(l.data)}</td>
                     <td className="py-2 pr-3">{l.fornecedor ?? '—'}</td>
                     <td className="py-2 pr-3 whitespace-nowrap">{formatarCnpj(l.cnpj)}</td>
@@ -222,11 +266,24 @@ function Pagamentos({ mes }: { mes: string }) {
                     <td className="py-2 pr-3 whitespace-nowrap">
                       {l.sem_nf ? <strong>sem NF</strong> : l.nf ?? (l.valor_nf != null ? `NF do mês: ${formatarReais(l.valor_nf)}` : '')}
                     </td>
+                    <td className="py-1 pr-3 text-right">
+                      {podeNf(l) && notaDe !== l.id && (
+                        <Botao variante="discreto" onClick={() => setNotaDe(l.id)}
+                          aria-label={`${temNf(l) ? 'Editar' : 'Incluir'} NF de ${l.descricao ?? 'pagamento'}`}>{temNf(l) ? 'Editar NF' : 'Incluir NF'}</Botao>
+                      )}
+                    </td>
                   </tr>
+                  {notaDe !== null && notaDe === l.id && (
+                    <tr><td colSpan={9}>
+                      <NotaPagamento l={l} aoVoltar={() => setNotaDe(null)} aoSalvar={() => { setNotaDe(null); recarregar() }} />
+                    </td></tr>
+                  )}
+                  </Fragment>
                 ))}
                 <tr className="font-bold">
                   <th scope="row" colSpan={6} className="py-2 pr-3 text-left">Total pago no mês</th>
                   <td className="py-2 pr-3 text-right whitespace-nowrap">{formatarReais(p.total)}</td>
+                  <td />
                   <td />
                 </tr>
               </tbody>

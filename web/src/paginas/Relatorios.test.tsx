@@ -3,11 +3,13 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as dados from '../dados/relatorios'
+import * as contasPagar from '../dados/contasPagar'
 import * as planilha from '../lib/planilha'
 import { abasClientes, ordenarPrestadores, variacao } from '../lib/relatorios'
 import Relatorios from './Relatorios'
 
 vi.mock('../dados/relatorios')
+vi.mock('../dados/contasPagar')
 vi.mock('../dados/parcerias', () => ({
   listarParceiros: async () => [], carregarReceitasParcerias: async () => [],
 }))
@@ -95,9 +97,9 @@ beforeEach(() => {
   d.carregarPagamentosContador.mockResolvedValue({
     mes: '2026-12-01', total: 150,
     linhas: [
-      { data: '2026-12-05', origem: 'despesa', fornecedor: 'Posto Bom', cnpj: '12345678000190', descricao: 'Combustível', categoria: 'Combustível',
+      { id: 'l1', data: '2026-12-05', origem: 'despesa', fornecedor: 'Posto Bom', cnpj: '12345678000190', descricao: 'Combustível', categoria: 'Combustível',
         forma: 'pix', valor: 100, nf: '123', valor_nf: null, sem_nf: false },
-      { data: '2026-12-10', origem: 'despesa', fornecedor: null, cnpj: null, descricao: 'Contador', categoria: 'Contador',
+      { id: 'l2', data: '2026-12-10', origem: 'despesa', fornecedor: null, cnpj: null, descricao: 'Contador', categoria: 'Contador',
         forma: 'boleto', valor: 50, nf: null, valor_nf: null, sem_nf: true },
     ],
   })
@@ -284,6 +286,19 @@ describe('tela Relatórios (T77)', () => {
     expect(arquivo).toBe('Relatório Pagamentos para o contador dezembro de 2026.xlsx')
     expect(abas[0].linhas[1]).toEqual(['10/12/2026', '', '', 'Contador', 'Contador', 'Boleto', { reais: 50 }, '', null, 'SEM NF'])
     expect(abas[0].linhas.at(-1)?.[6]).toEqual({ reais: 150 })
+  })
+
+  it('pagamentos para o contador: Incluir NF grava na despesa e recarrega; Editar NF quando já tem (Thábata 20/12)', async () => {
+    const u = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+    vi.mocked(contasPagar.definirNfDespesa).mockResolvedValue()
+    abrir()
+    const t = within(await screen.findByRole('table', { name: 'Pagamentos para o contador' }))
+    expect(t.getByRole('button', { name: 'Editar NF de Combustível' })).toBeInTheDocument()
+    await u.click(t.getByRole('button', { name: 'Incluir NF de Contador' }))
+    await u.type(t.getByLabelText('Número da NF'), '555')
+    await u.click(t.getByRole('button', { name: 'Salvar NF' }))
+    expect(contasPagar.definirNfDespesa).toHaveBeenCalledWith('l2', '555')
+    expect(d.carregarPagamentosContador).toHaveBeenCalledTimes(2)
   })
 
   it('notas fiscais do mês: uma por cliente marcado, sem CPF destacado, nota sem tomador, copiar e planilha (U35)', async () => {

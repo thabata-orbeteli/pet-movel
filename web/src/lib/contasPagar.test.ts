@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { agruparContas, formatarDocumento, lerDocumento, opcoesComecaEm, rotuloMesAno, somarDias, lerFornecedores, totalDoMes } from './contasPagar'
+import { agruparContas, parcelasFuturas, somarMesesData, formatarDocumento, lerDocumento, opcoesComecaEm, rotuloMesAno, somarDias, lerFornecedores, totalDoMes } from './contasPagar'
 
 describe('contas a pagar', () => {
   const c = (id: string, vencimento: string, valor = 10) => ({ id, vencimento, valor })
@@ -63,5 +63,33 @@ describe('começa em da conta fixa (U55)', () => {
   it('mantém o valor gravado fora da lista', () => {
     expect(opcoesComecaEm('2026-12-13', '2026-10-01')[0].valor).toBe('2026-10-01')
     expect(opcoesComecaEm('2026-12-13', '2027-01-01')).toHaveLength(12)
+  })
+})
+
+describe('parcelas futuras do cartão (Thábata 20/12)', () => {
+  it('mesmo dia nos meses seguintes; 31 em mês curto = último dia', () => {
+    expect(somarMesesData('2026-12-15', 1)).toBe('2027-01-15')
+    expect(somarMesesData('2027-01-31', 1)).toBe('2027-02-28')
+  })
+  it('da última fatura de cada cartão, as parcelas que faltam', () => {
+    const faturas = [
+      { id: 'nov', mes: '2026-11-01', vencimento: '2026-11-15', cartao_id: 'c1' },
+      { id: 'dez', mes: '2026-12-01', vencimento: '2026-12-15', cartao_id: 'c1' },
+    ]
+    const compras = new Map([
+      ['nov', [{ descricao: 'LOJA 01 DE 05', valor: 50, fornecedor_id: null }]],
+      ['dez', [
+        { descricao: 'PTD AUTO PECAS 03 DE 05', valor: 100, fornecedor_id: 'f1' },
+        { descricao: 'SBC 10 DE 10', valor: 20, fornecedor_id: null },
+        { descricao: 'POSTO SHELL', valor: 200, fornecedor_id: null },
+        { descricao: 'ESTORNO 01 DE 03', valor: -30, fornecedor_id: null },
+      ]],
+    ])
+    const r = parcelasFuturas(faturas, compras)
+    expect(r.map((p) => [p.mes, p.vencimento, p.parcela, p.valor])).toEqual([
+      ['2027-01-01', '2027-01-15', '4/5', 100],
+      ['2027-02-01', '2027-02-15', '5/5', 100],
+    ])
+    expect(r[0].fornecedor_id).toBe('f1')
   })
 })

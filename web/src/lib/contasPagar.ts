@@ -1,4 +1,5 @@
 // Contas a pagar (U23): formas de pagamento, grupos da tela e conferências do cadastro.
+import { lerParcela } from './faturaCartao'
 
 export type FormaPagamento = 'pix' | 'boleto' | 'cartao' | 'debito' | 'dinheiro'
 export const FORMAS: { valor: FormaPagamento; rotulo: string }[] = [
@@ -35,6 +36,64 @@ export function agruparContas<T extends ContaAPagar>(contas: T[], hoje: string):
 export function totalDoMes(contas: ContaAPagar[], hoje: string): number {
   const fim = `${hoje.slice(0, 7)}-31`
   return contas.filter((c) => c.vencimento <= fim).reduce((s, c) => s + Math.round(c.valor * 100), 0) / 100
+}
+
+// ---------------------------------------------------------------- parcelas futuras do cartão (Thábata 20/12)
+export type FaturaBase = { id: string; mes: string; vencimento: string; cartao_id: string | null }
+export type CompraBase = { descricao: string | null; valor: number; fornecedor_id: string | null }
+export type ParcelaFutura = {
+  /** mês da fatura em que a parcela vai cair (AAAA-MM-01) */
+  mes: string
+  vencimento: string
+  descricao: string
+  /** "3/10" */
+  parcela: string
+  valor: number
+  fornecedor_id: string | null
+  cartao_id: string | null
+}
+
+/** Mesmo dia, n meses depois (dia 31 em mês curto = último dia). */
+export function somarMesesData(data: string, n: number): string {
+  const ini = somarMesesInicio(data, n)
+  const [a, m] = ini.split('-').map(Number)
+  const ultimo = new Date(Date.UTC(a, m, 0)).getUTCDate()
+  return `${ini.slice(0, 8)}${String(Math.min(Number(data.slice(8, 10)), ultimo)).padStart(2, '0')}`
+}
+function somarMesesInicio(data: string, n: number): string {
+  const [a, m] = data.split('-').map(Number)
+  const t = a * 12 + (m - 1) + n
+  return `${Math.floor(t / 12)}-${String((t % 12) + 1).padStart(2, '0')}-01`
+}
+
+/**
+ * Parcelas que ainda vão cair nas próximas faturas: da última fatura importada de cada cartão, cada compra "N de M"
+ * com N < M gera as parcelas N+1 … M, uma por mês, no vencimento da fatura (mesmo dia, meses seguintes). Estornos
+ * (valor negativo) ficam fora. Quando a fatura do mês seguinte for importada, ela vira a última e a conta recomeça dela.
+ */
+export function parcelasFuturas(faturas: FaturaBase[], compras: Map<string, CompraBase[]>): ParcelaFutura[] {
+  const ultima = new Map<string, FaturaBase>()
+  for (const f of faturas) {
+    const chave = f.cartao_id ?? ''
+    const atual = ultima.get(chave)
+    if (!atual || f.mes > atual.mes) ultima.set(chave, f)
+  }
+  const saida: ParcelaFutura[] = []
+  for (const f of ultima.values()) {
+    for (const c of compras.get(f.id) ?? []) {
+      if (!c.descricao || c.valor <= 0) continue
+      const p = lerParcela(c.descricao)
+      if (!p || p.numero >= p.total) continue
+      for (let k = 1; k <= p.total - p.numero; k++) {
+        saida.push({
+          mes: somarMesesInicio(f.mes, k), vencimento: somarMesesData(f.vencimento, k),
+          descricao: c.descricao, parcela: `${p.numero + k}/${p.total}`, valor: c.valor,
+          fornecedor_id: c.fornecedor_id, cartao_id: f.cartao_id,
+        })
+      }
+    }
+  }
+  return saida.sort((a, b) => a.vencimento.localeCompare(b.vencimento) || a.descricao.localeCompare(b.descricao))
 }
 
 /** CNPJ (14) ou CPF (11) só com números; vazio = sem documento. */

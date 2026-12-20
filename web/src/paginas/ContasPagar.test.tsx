@@ -30,6 +30,7 @@ beforeEach(() => {
   ])
   m.marcarContaPaga.mockResolvedValue()
   mc.listarFaturasAPagar.mockResolvedValue([])
+  mc.listarParcelasFuturas.mockResolvedValue([])
   mc.pagarFaturaCartao.mockResolvedValue()
 })
 afterEach(() => vi.useRealTimers())
@@ -166,5 +167,30 @@ describe('Contas a pagar por mês (Thábata 19/12)', () => {
     await u.click(screen.getByRole('button', { name: 'Marcar como paga' }))
     expect(screen.getByText('Este fornecedor não emite NF: sai como "NF-caixa".')).toBeInTheDocument()
     expect(screen.queryByLabelText('Número da NF (opcional)')).not.toBeInTheDocument()
+  })
+
+  it('Incluir NF sem pagar grava só a NF (Thábata 20/12)', async () => {
+    const u = userEvent.setup()
+    m.definirNfDespesa.mockResolvedValue()
+    render(<MemoryRouter><ContasPagar /></MemoryRouter>)
+    await screen.findByText('Aluguel')
+    await u.click(screen.getByRole('button', { name: 'Incluir NF de Aluguel' }))
+    await u.type(screen.getByLabelText('Número da NF'), '987')
+    await u.click(screen.getByRole('button', { name: 'Salvar NF' }))
+    expect(m.definirNfDespesa).toHaveBeenCalledWith('Aluguel', '987')
+    expect(m.marcarContaPaga).not.toHaveBeenCalled()
+  })
+
+  it('parcelas do cartão das próximas faturas aparecem por mês, só para consulta (Thábata 20/12)', async () => {
+    mc.listarParcelasFuturas.mockResolvedValue([
+      { mes: '2027-01-01', vencimento: '2027-01-15', descricao: 'PTD AUTO PECAS 03 DE 05', parcela: '4/5', valor: 100, fornecedor_id: null, cartao_id: 'c1' },
+      { mes: '2027-02-01', vencimento: '2027-02-15', descricao: 'PTD AUTO PECAS 03 DE 05', parcela: '5/5', valor: 100, fornecedor_id: null, cartao_id: 'c1' },
+    ])
+    render(<MemoryRouter><ContasPagar /></MemoryRouter>)
+    expect(await screen.findByRole('heading', { name: 'Parcelas do cartão nas próximas faturas (2)' })).toBeInTheDocument()
+    expect(screen.getByText('Fatura de janeiro de 2027:')).toBeInTheDocument()
+    expect(screen.getByText('parcela 4/5')).toBeInTheDocument()
+    // não entram no total a pagar deste mês
+    expect(screen.getByText('A pagar neste mês: R$ 200,00')).toBeInTheDocument()
   })
 })

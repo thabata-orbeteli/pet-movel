@@ -51,28 +51,28 @@ set local role authenticated;
 set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000001","session_id":"e0000000-0000-0000-0000-000000000001"}';
 
 select lives_ok($$select atualizar_contas_a_pagar()$$, 'admin atualiza as contas a pagar');
-select is((select count(*)::int from lancamento_financeiro where conta_fixa_id is not null), 2,
+select is((select count(*)::int from lancamento_financeiro where conta_fixa_id is not null and conta_fixa_mes = (select mes from _v)), 2,
           'cria a conta do mês das 2 contas fixas ativas que já valiam');
-select is((select l.vencimento - v.mes from lancamento_financeiro l, _v v where l.conta_fixa_id = 'cf000000-0000-0000-0000-000000000001'),
+select is((select l.vencimento - v.mes from lancamento_financeiro l, _v v where l.conta_fixa_id = 'cf000000-0000-0000-0000-000000000001' and l.conta_fixa_mes = (select mes from _v)),
           27, 'vencimento no dia 28');
-select is((select vencimento from lancamento_financeiro where conta_fixa_id = 'cf000000-0000-0000-0000-000000000002'),
+select is((select vencimento from lancamento_financeiro where conta_fixa_id = 'cf000000-0000-0000-0000-000000000002' and conta_fixa_mes = (select mes from _v)),
           (select (mes + interval '1 month - 1 day')::date from _v), 'dia 31 em mês curto = último dia');
-select is((select mes from lancamento_financeiro where conta_fixa_id = 'cf000000-0000-0000-0000-000000000001'),
+select is((select mes from lancamento_financeiro where conta_fixa_id = 'cf000000-0000-0000-0000-000000000001' and conta_fixa_mes = (select mes from _v)),
           (select mes from _v), 'mês de referência = mês do vencimento');
 select ok((select pago_em is null and fornecedor_id = 'f0000000-0000-0000-0000-000000000001'
-           from lancamento_financeiro where conta_fixa_id = 'cf000000-0000-0000-0000-000000000001'),
+           from lancamento_financeiro where conta_fixa_id = 'cf000000-0000-0000-0000-000000000001' and conta_fixa_mes = (select mes from _v)),
           'nasce a pagar, com o fornecedor da conta fixa');
 select is((select sum(r.valor) from lancamento_rateio r join lancamento_financeiro l on l.id = r.lancamento_id
-           where l.conta_fixa_id = 'cf000000-0000-0000-0000-000000000001'), 300.00::numeric, 'divisão soma o valor');
+           where l.conta_fixa_id = 'cf000000-0000-0000-0000-000000000001' and l.conta_fixa_mes = (select mes from _v)), 300.00::numeric, 'divisão soma o valor');
 select is((select array_agg(r.van_id) from lancamento_rateio r join lancamento_financeiro l on l.id = r.lancamento_id
-           where l.conta_fixa_id = 'cf000000-0000-0000-0000-000000000002'), (select array[van1] from _v), 'uma van');
+           where l.conta_fixa_id = 'cf000000-0000-0000-0000-000000000002' and l.conta_fixa_mes = (select mes from _v)), (select array[van1] from _v), 'uma van');
 
 select atualizar_contas_a_pagar();
-select is((select count(*)::int from lancamento_financeiro where conta_fixa_id is not null), 2, 'rodar de novo não duplica');
+select is((select count(*)::int from lancamento_financeiro where conta_fixa_id is not null and conta_fixa_mes = (select mes from _v)), 2, 'rodar de novo não duplica');
 -- apagada não volta
-select apagar_lancamento((select id from lancamento_financeiro where conta_fixa_id = 'cf000000-0000-0000-0000-000000000002'), 'teste');
+select apagar_lancamento((select id from lancamento_financeiro where conta_fixa_id = 'cf000000-0000-0000-0000-000000000002' and conta_fixa_mes = (select mes from _v)), 'teste');
 select atualizar_contas_a_pagar();
-select is((select count(*)::int from lancamento_financeiro where conta_fixa_id = 'cf000000-0000-0000-0000-000000000002'), 1,
+select is((select count(*)::int from lancamento_financeiro where conta_fixa_id = 'cf000000-0000-0000-0000-000000000002' and conta_fixa_mes = (select mes from _v)), 1,
           'conta do mês apagada não é criada de novo');
 
 -- despesa sem vencimento: paga na data do lançamento
@@ -106,10 +106,10 @@ select ok((select resolvido_em is not null from aviso where lancamento_id = (sel
 select is((select nf from lancamento_financeiro where descricao = 'Água'), 'NF 123', 'guarda a NF');
 
 -- conta de valor variável: valor corrigido ao pagar refaz a divisão
-select marcar_conta_paga((select id from lancamento_financeiro where conta_fixa_id = 'cf000000-0000-0000-0000-000000000001'),
+select marcar_conta_paga((select id from lancamento_financeiro where conta_fixa_id = 'cf000000-0000-0000-0000-000000000001' and conta_fixa_mes = (select mes from _v)),
   (select hoje from _v), 'boleto', null, 310.00);
 select is((select sum(r.valor) from lancamento_rateio r join lancamento_financeiro l on l.id = r.lancamento_id
-           where l.conta_fixa_id = 'cf000000-0000-0000-0000-000000000001'), 310.00::numeric, 'valor corrigido refaz a divisão');
+           where l.conta_fixa_id = 'cf000000-0000-0000-0000-000000000001' and l.conta_fixa_mes = (select mes from _v)), 310.00::numeric, 'valor corrigido refaz a divisão');
 
 -- mês fechado: pagar é livre, mudar o valor não
 reset role;
@@ -121,7 +121,7 @@ select throws_ok($$select marcar_conta_paga((select id from lancamento_financeir
                     (select hoje from _v), 'boleto', null, 999)$$, '22023',
                  'Só a conta de valor variável muda o valor ao pagar; para as outras, edite em Despesas',
                  'despesa comum não muda o valor ao pagar');
-select throws_ok($$select marcar_conta_paga((select id from lancamento_financeiro where conta_fixa_id = 'cf000000-0000-0000-0000-000000000001'),
+select throws_ok($$select marcar_conta_paga((select id from lancamento_financeiro where conta_fixa_id = 'cf000000-0000-0000-0000-000000000001' and conta_fixa_mes = (select mes from _v)),
                     (select hoje from _v), 'pix', null)$$, '22023',
                  'O mês ' || (select to_char(mes, 'MM/YYYY') from _v) || ' está fechado: reabra o mês para alterar',
                  'mês fechado: a já paga não muda de data');
@@ -167,9 +167,9 @@ update lancamento_financeiro set data = data - 1 where descricao = 'Avulsa';
 select is((select pago_em = data from lancamento_financeiro where descricao = 'Avulsa'), true, 'editar a data leva o "paga em"');
 -- 19/12: a conta fixa pode mudar de mês (paga antes do vencimento), mas o mês de que ela é (conta_fixa_mes) não muda
 update lancamento_financeiro set mes = (mes - interval '1 month')::date, conta_fixa_mes = (mes - interval '1 month')::date
-where conta_fixa_id = 'cf000000-0000-0000-0000-000000000001';
+where conta_fixa_id = 'cf000000-0000-0000-0000-000000000001' and conta_fixa_mes = (select mes from _v);
 select is((select bool_and(conta_fixa_mes = date_trunc('month', vencimento)::date) from lancamento_financeiro
-           where conta_fixa_id = 'cf000000-0000-0000-0000-000000000001'), true, 'conta fixa: o mês da conta não muda');
+           where conta_fixa_id = 'cf000000-0000-0000-0000-000000000001' and conta_fixa_mes = (select mes from _v)), true, 'conta fixa: o mês da conta não muda');
 
 select * from finish();
 rollback;

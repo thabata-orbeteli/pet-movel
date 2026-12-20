@@ -216,6 +216,8 @@ export async function carregarRelatorios(mes: string): Promise<Relatorios> {
 
 /** Pagamentos do mês para o contador (U28): tudo que foi pago no mês, pela data do pagamento. */
 export type LinhaPagamento = {
+  /** despesa/compra do cartão: id do lançamento; caixa: id do gasto; prestador e vale: vazio */
+  id: string | null
   data: string
   origem: 'despesa' | 'cartao' | 'caixa' | 'prestador' | 'vale'
   fornecedor: string | null
@@ -227,6 +229,8 @@ export type LinhaPagamento = {
   nf: string | null
   valor_nf: number | null
   sem_nf: boolean
+  /** fornecedor marcado "não emite NF" (no lugar da NF sai o texto dele) */
+  fornecedor_sem_nf?: boolean
 }
 export type PagamentosContador = { mes: string; linhas: LinhaPagamento[]; total: number }
 
