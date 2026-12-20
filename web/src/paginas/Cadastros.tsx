@@ -46,6 +46,7 @@ function useAcao(depois: () => void) {
 }
 
 const caixa = 'bg-white rounded-2xl border border-borda p-4 flex flex-col gap-3'
+const rolagem = `${caixa} caixa-rolagem`
 
 // ---------------------------------------------------------------- bairros atendidos (U19)
 
@@ -145,7 +146,7 @@ function SecaoVans() {
   }
 
   return (
-    <section className={caixa} aria-labelledby="sec-vans">
+    <section className={rolagem} aria-labelledby="sec-vans">
       <div className="flex items-center justify-between gap-3">
         <h2 id="sec-vans" className="text-2xl font-bold">Vans</h2>
         <Botao variante="secundario" onClick={() => abrir({})}>+ Van</Botao>
@@ -233,7 +234,7 @@ function SecaoFeriados() {
   const f = editando?.f
 
   return (
-    <section className={caixa} aria-labelledby="sec-feriados">
+    <section className={rolagem} aria-labelledby="sec-feriados">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="sec-feriados" className="text-2xl font-bold">Feriados</h2>
         <div className="flex items-center gap-2">
@@ -378,7 +379,7 @@ function SecaoCategorias() {
   )
 
   return (
-    <section className={caixa} aria-labelledby="sec-categorias">
+    <section className={rolagem} aria-labelledby="sec-categorias">
       <h2 id="sec-categorias" className="text-2xl font-bold">Categorias de gasto</h2>
       <p className="text-suave">Cada categoria fica num grupo (ex.: Vans › Manutenção). Escolha se aparece no caixa da van, em
         Despesas ou nos dois.</p>
@@ -477,7 +478,7 @@ function SecaoAlerta() {
   }
 
   return (
-    <section className={caixa} aria-labelledby="sec-alerta">
+    <section className={rolagem} aria-labelledby="sec-alerta">
       <h2 id="sec-alerta" className="text-2xl font-bold">Alerta de espera</h2>
       <p className="text-sm text-suave">
         A van tocou "Cliente demorando"? Você é avisado na hora. Passado este tempo, toca de novo.
@@ -529,7 +530,7 @@ function SecaoEmpresa() {
   )
 
   return (
-    <section className={caixa} aria-labelledby="sec-empresa">
+    <section className={rolagem} aria-labelledby="sec-empresa">
       <h2 id="sec-empresa" className="text-2xl font-bold">Empresa</h2>
       <form onSubmit={salvar} className="flex flex-col gap-3">
         <label className="flex flex-col gap-1">
@@ -642,7 +643,7 @@ function SecaoSocios() {
   }
 
   return (
-    <section className={caixa} aria-labelledby="sec-socios">
+    <section className={rolagem} aria-labelledby="sec-socios">
       <h2 id="sec-socios" className="text-2xl font-bold">Sócios</h2>
       <ul className="flex flex-col divide-y divide-borda">
         {(lista ?? []).map((s) => (

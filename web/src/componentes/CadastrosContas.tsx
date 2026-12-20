@@ -176,7 +176,7 @@ export function SecaoContasFixas() {
   }
 
   return (
-    <section className={caixa} aria-labelledby="sec-contas-fixas">
+    <section className={`${caixa} caixa-rolagem`} aria-labelledby="sec-contas-fixas">
       <h2 id="sec-contas-fixas" className="text-2xl font-bold">Contas fixas</h2>
       <p className="text-sm text-suave">
         A conta de cada mês aparece em Despesas › A pagar um mês antes. Mudar ou desativar ajusta só a do mês seguinte

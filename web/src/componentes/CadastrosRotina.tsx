@@ -9,7 +9,7 @@ import { DIAS_CURTOS, historico, somarDias, textoFrequencia, type TarefaRotina }
 import { useHoje } from '../lib/useHoje'
 import { formatarData } from '../lib/precos'
 
-const caixa = 'bg-white rounded-2xl border border-borda p-4 flex flex-col gap-3'
+const caixa = 'bg-white rounded-2xl border border-borda p-4 flex flex-col gap-3 caixa-rolagem'
 const TODAS = 'todas'
 
 export function SecaoRotina() {

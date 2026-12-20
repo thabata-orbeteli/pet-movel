@@ -52,6 +52,20 @@ a {
 }
 
 @layer components {
+  /* Tata 20/12: quadros de Cadastros com rolagem própria; o título (primeiro filho) fica parado no alto */
+  .caixa-rolagem {
+    max-height: 36rem;
+    overflow-y: auto;
+  }
+  .caixa-rolagem > :first-child {
+    position: sticky;
+    top: -1rem;
+    margin-top: -1rem;
+    padding-top: 1rem;
+    padding-bottom: 0.5rem;
+    background: white;
+    z-index: 10;
+  }
   /* Botões e campos com no mínimo 44 px de altura */
   .campo {
     @apply min-h-11 rounded-xl border border-borda bg-white px-3 text-base font-normal text-escuro;
