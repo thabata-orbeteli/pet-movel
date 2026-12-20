@@ -25,6 +25,23 @@ export type RetiradaResumo = {
   vans: RetiradaVan[]
 }
 
+/** Retiradas lançadas ao longo do mês e saldo de cada sócio (Tata 20/12). */
+export type TipoRetirada = 'pro_labore' | 'distribuicao'
+export type RetiradaLancamento = { id: string; data: string; tipo: TipoRetirada; valor: number; observacao: string | null }
+export type SaldoSocio = {
+  socio_id: string; nome: string; ativo: boolean
+  retirada_padrao: number | null; sugerida: number | null
+  /** o que passou (negativo) ou sobrou (positivo) dos meses anteriores */
+  saldo_anterior: number
+  /** padrão enquanto o mês corre; pelo resultado depois que o mês termina */
+  direito: number | null
+  retirado: number; pro_labore: number; distribuicao: number
+  /** saldo + direito − retirado; negativo = passou (desconta do mês seguinte) */
+  pode_retirar: number | null
+  lancamentos: RetiradaLancamento[]
+}
+export type RetiradaSaldo = { mes: string; mes_terminou: boolean; socios: SaldoSocio[] }
+
 /** Texto da sugestão: por que o sistema sugere esse valor. */
 export function motivoSugestao(r: RetiradaResumo): string {
   if (r.socios.length === 0) return 'Nenhum sócio cadastrado (Cadastros › Sócios).'

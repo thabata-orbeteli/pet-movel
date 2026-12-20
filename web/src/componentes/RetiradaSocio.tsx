@@ -3,9 +3,10 @@ import Botao from './Botao'
 import BotaoRecibo from './BotaoRecibo'
 import CampoDinheiro from './CampoDinheiro'
 import { useCarregar } from './Carregavel'
-import { carregarRetirada, confirmarRetirada } from '../dados/retirada'
+import { apagarRetirada, carregarRetirada, carregarSaldoRetirada, lancarRetirada } from '../dados/retirada'
 import { formatarReais } from '../lib/formatos'
-import { motivoSugestao } from '../lib/retirada'
+import { motivoSugestao, type SaldoSocio, type TipoRetirada } from '../lib/retirada'
+import { hojeISO } from '../lib/pets'
 import ComoCalcula from './ComoCalcula'
 
 const reais = (v: number | null) => (v == null ? '—' : formatarReais(v))
@@ -14,27 +15,13 @@ const cor = (v: number | null) => (v == null || v === 0 ? '' : v > 0 ? 'text-ver
 /** Aba "Previsão" › Retirada do sócio e Capital Pet (U27). */
 export default function RetiradaSocio({ mes }: { mes: string }) {
   const { dados, erro, recarregar } = useCarregar(() => carregarRetirada(mes), mes)
-  const [outro, setOutro] = useState<Record<string, number | null>>({})
-  const [msg, setMsg] = useState<string | null>(null)
-  const [salvando, setSalvando] = useState(false)
+  const saldo = useCarregar(() => carregarSaldoRetirada(mes), mes)
   const r = dados?.mes === mes ? dados : null
   if (erro) return <p role="alert" className="text-erro font-semibold">{erro}</p>
   if (!r) return <p>Carregando…</p>
   const c = r.confirmada
-
-  const confirmar = async (socioId: string, valor: number | null) => {
-    setSalvando(true)
-    setMsg(null)
-    try {
-      await confirmarRetirada(mes, socioId, valor)
-      setOutro((o) => ({ ...o, [socioId]: null }))
-      recarregar()
-    } catch (e) {
-      setMsg((e as Error).message)
-    } finally {
-      setSalvando(false)
-    }
-  }
+  const saldos = saldo.dados?.mes === mes ? saldo.dados : null
+  const mudou = () => { recarregar(); saldo.recarregar() }
 
   return (
     <section aria-labelledby="sec-retirada" className="bg-white rounded-2xl border border-borda p-4 flex flex-col gap-4">
@@ -43,7 +30,7 @@ export default function RetiradaSocio({ mes }: { mes: string }) {
         {([
           ['Resultado do mês (vans somadas)', reais(r.resultado), cor(r.resultado)],
           ['Retirada sugerida (sócios somados)', reais(r.sugerida), ''],
-          ['Retirada confirmada (sócios somados)', c ? reais(c.valor) : 'não confirmada', ''],
+          ['Retirado no mês (sócios somados)', c ? reais(c.valor) : 'nada lançado', ''],
           ['Capital Pet do mês', reais(r.capital_pet), cor(r.capital_pet)],
         ] as const).map(([t, v, k]) => (
           <div key={t} className="rounded-xl bg-fundo p-3">
@@ -54,52 +41,15 @@ export default function RetiradaSocio({ mes }: { mes: string }) {
       </dl>
       <p className="text-sm text-suave">{motivoSugestao(r)}</p>
 
-      {r.socios.length > 0 && (
-        <ul className="flex flex-col gap-3" aria-label="Retirada de cada sócio">
-          {r.socios.map((s) => (
-            <li key={s.socio_id} className="rounded-xl border border-borda p-3 flex flex-col gap-2">
-              <div className="flex flex-wrap justify-between gap-2">
-                <span className="font-semibold">{s.nome}{!s.ativo && <span className="text-suave font-normal"> · inativo</span>}</span>
-                <span className="text-sm text-suave">
-                  padrão {reais(s.retirada_padrao)} · pró-labore {reais(s.pro_labore_padrao)} · sugestão {reais(s.sugerida)}
-                </span>
-              </div>
-              {s.confirmada ? (
-                <p className="text-sm">
-                  Confirmada: <strong>{formatarReais(s.confirmada.valor)}</strong> (pró-labore {formatarReais(s.confirmada.pro_labore)}
-                  {' '}+ distribuição de lucros {formatarReais(s.confirmada.distribuicao)})
-                </p>
-              ) : (
-                <p className="text-sm text-suave">Ainda não confirmada.</p>
-              )}
-              {s.confirmada && s.confirmada.distribuicao > 0 && (
-                <div><BotaoRecibo mes={mes} socioId={s.socio_id} nome={s.nome} /></div>
-              )}
-              {s.ativo && (
-                <div className="flex flex-wrap items-end gap-3">
-                  {s.sugerida != null && (
-                    <Botao onClick={() => confirmar(s.socio_id, null)} disabled={salvando}>
-                      Peguei isso ({formatarReais(s.sugerida)})
-                    </Botao>
-                  )}
-                  <div className="w-48">
-                    <CampoDinheiro rotulo={`Ou quanto ${s.nome} pegou`} valor={outro[s.socio_id] ?? null}
-                      onChange={(v) => setOutro((o) => ({ ...o, [s.socio_id]: v }))} />
-                  </div>
-                  <Botao variante="secundario" onClick={() => { const v = outro[s.socio_id]; if (v != null) confirmar(s.socio_id, v) }}
-                    disabled={salvando || outro[s.socio_id] == null}>
-                    Confirmar este valor
-                  </Botao>
-                </div>
-              )}
-            </li>
+      {saldo.erro && <p role="alert" className="text-erro font-semibold">{saldo.erro}</p>}
+      {saldos && saldos.socios.length > 0 && (
+        <ul className="flex flex-col gap-3" aria-label="Retiradas de cada sócio">
+          {saldos.socios.map((s) => (
+            <CartaoSocio key={s.socio_id} mes={mes} s={s} terminou={saldos.mes_terminou}
+              recibo={(r.socios.find((x) => x.socio_id === s.socio_id)?.confirmada?.distribuicao ?? 0) > 0} aoMudar={mudou} />
           ))}
         </ul>
       )}
-      {r.socios_pendentes > 0 && c && (
-        <p className="text-sm font-semibold">Falta confirmar {r.socios_pendentes === 1 ? '1 sócio' : `${r.socios_pendentes} sócios`}.</p>
-      )}
-      {msg && <p role="alert" className="text-erro font-semibold">{msg}</p>}
 
       {c && (
         <>
@@ -140,13 +90,139 @@ export default function RetiradaSocio({ mes }: { mes: string }) {
           </div>
         </>
       )}
-      <p className="text-sm text-suave">Sugestão = a retirada padrão dos sócios, ou o resultado se for menor. Capital Pet = resultado − retirada.</p>
+      <p className="text-sm text-suave">Lance cada retirada no dia em que saiu da conta. Pró-labore = o valor que caiu na conta. Capital Pet = resultado − retirado.</p>
       <ComoCalcula>
         A retirada não é despesa da van: vem depois do resultado. Sugestão = a soma das retiradas padrão dos sócios, ou o
-        resultado se for menor (zero se negativo), dividida pela retirada padrão de cada um. Pró-labore = o de cada sócio
-        (ou o valor retirado, se menor); distribuição = o resto. Capital Pet = resultado − retirada; o
-        acumulado soma os meses com retirada confirmada. Cada van paga uma parte da retirada proporcional ao resultado dela; van com resultado zero ou negativo não paga. Confirmar de novo corrige o valor.
+        resultado se for menor (zero se negativo), dividida pela retirada padrão de cada um. Cada retirada é lançada
+        com a data, o tipo (pró-labore, pelo valor que caiu na conta, ou distribuição de lucros) e o valor; o retirado do
+        mês é a soma. Direito do mês = a retirada padrão enquanto o mês corre; depois que o mês termina, a sugestão pelo
+        resultado. Ainda pode retirar = saldo dos meses anteriores + direito − retirado: o que passou desconta do mês
+        seguinte e o que sobrou fica para o sócio. Capital Pet = resultado − retirado; o acumulado soma os meses com
+        retirada. Cada van paga uma parte da retirada proporcional ao resultado dela; van com resultado zero ou negativo não paga.
       </ComoCalcula>
     </section>
+  )
+}
+
+const ROTULO_TIPO: Record<TipoRetirada, string> = { pro_labore: 'Pró-labore', distribuicao: 'Distribuição de lucros' }
+const dataCurta = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`
+
+/** Um sócio: saldo, retiradas lançadas no mês e "+ Retirada" (Tata 20/12). */
+function CartaoSocio({ mes, s, terminou, recibo, aoMudar }: {
+  mes: string; s: SaldoSocio; terminou: boolean; recibo: boolean; aoMudar: () => void
+}) {
+  const hoje = hojeISO()
+  const dataPadrao = hoje.slice(0, 7) === mes.slice(0, 7) ? hoje : mes
+  const [aberto, setAberto] = useState(false)
+  const [data, setData] = useState(dataPadrao)
+  const [tipo, setTipo] = useState<TipoRetirada>('distribuicao')
+  const [valor, setValor] = useState<number | null>(null)
+  const [obs, setObs] = useState('')
+  const [apagando, setApagando] = useState<string | null>(null)
+  const [salvando, setSalvando] = useState(false)
+  const [msg, setMsg] = useState<string | null>(null)
+
+  const rodar = async (f: () => Promise<void>) => {
+    setSalvando(true)
+    setMsg(null)
+    try {
+      await f()
+      aoMudar()
+      return true
+    } catch (e) {
+      setMsg((e as Error).message)
+      return false
+    } finally {
+      setSalvando(false)
+    }
+  }
+  const salvar = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (valor == null || valor <= 0) { setMsg('Digite o valor da retirada.'); return }
+    if (await rodar(() => lancarRetirada(s.socio_id, data, tipo, valor, obs.trim()))) {
+      setAberto(false); setValor(null); setObs(''); setData(dataPadrao)
+    }
+  }
+  const pode = s.pode_retirar
+
+  return (
+    <li className="rounded-xl border border-borda p-3 flex flex-col gap-3" aria-label={s.nome}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="font-semibold">{s.nome}{!s.ativo && <span className="text-suave font-normal"> · inativo</span>}</span>
+        {s.ativo && !aberto && (
+          <Botao variante="secundario" onClick={() => { setAberto(true); setMsg(null) }}>+ Retirada</Botao>
+        )}
+      </div>
+      <dl className="grid gap-2 grid-cols-2 sm:grid-cols-4 text-sm">
+        <div><dt className="text-suave">Saldo dos meses anteriores</dt><dd className={`font-bold ${cor(s.saldo_anterior)}`}>{reais(s.saldo_anterior)}</dd></div>
+        <div>
+          <dt className="text-suave">Direito do mês {terminou ? '(pelo resultado)' : '(retirada padrão)'}</dt>
+          <dd className="font-bold">{s.direito == null ? 'sem retirada padrão' : reais(s.direito)}</dd>
+        </div>
+        <div><dt className="text-suave">Retirado no mês</dt><dd className="font-bold">{reais(s.retirado)}</dd></div>
+        <div>
+          <dt className="text-suave">{pode != null && pode < 0 ? 'Passou (desconta do mês seguinte)' : 'Ainda pode retirar'}</dt>
+          <dd className={`font-bold ${cor(pode)}`}>{pode == null ? '—' : reais(Math.abs(pode))}</dd>
+        </div>
+      </dl>
+
+      {s.lancamentos.length > 0 ? (
+        <table className="w-full text-sm" aria-label={`Retiradas de ${s.nome}`}>
+          <tbody>
+            {s.lancamentos.map((l) => (
+              <tr key={l.id} className="border-b border-borda">
+                <td className="py-2 pr-3 whitespace-nowrap">{dataCurta(l.data)}</td>
+                <td className="py-2 pr-3">{ROTULO_TIPO[l.tipo]}{l.observacao && <span className="text-suave"> · {l.observacao}</span>}</td>
+                <td className="py-2 pr-3 text-right whitespace-nowrap font-semibold">{formatarReais(l.valor)}</td>
+                <td className="py-2 text-right whitespace-nowrap">
+                  {apagando === l.id ? (
+                    <span className="inline-flex gap-2">
+                      <Botao variante="perigo" disabled={salvando}
+                        onClick={async () => { if (await rodar(() => apagarRetirada(l.id))) setApagando(null) }}>Apagar</Botao>
+                      <Botao variante="discreto" onClick={() => setApagando(null)}>Cancelar</Botao>
+                    </span>
+                  ) : (
+                    <Botao variante="discreto" className="min-w-24" onClick={() => setApagando(l.id)}>Apagar</Botao>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+          <tfoot>
+            <tr>
+              <td colSpan={4} className="pt-2 text-suave">
+                Pró-labore {formatarReais(s.pro_labore)} + distribuição de lucros {formatarReais(s.distribuicao)}
+              </td>
+            </tr>
+          </tfoot>
+        </table>
+      ) : (
+        <p className="text-sm text-suave">Nenhuma retirada lançada neste mês.</p>
+      )}
+
+      {aberto && (
+        <form onSubmit={salvar} aria-label={`Nova retirada de ${s.nome}`} className="flex flex-wrap items-end gap-3 rounded-xl bg-fundo p-3">
+          <label className="flex flex-col gap-1 font-semibold">Data
+            <input type="date" className="campo" value={data} required onChange={(e) => setData(e.target.value)} />
+          </label>
+          <label className="flex flex-col gap-1 font-semibold">Tipo
+            <select className="campo" value={tipo} onChange={(e) => setTipo(e.target.value as TipoRetirada)}>
+              <option value="pro_labore">Pró-labore (o que caiu na conta)</option>
+              <option value="distribuicao">Distribuição de lucros</option>
+            </select>
+          </label>
+          <div className="w-40"><CampoDinheiro rotulo="Valor" valor={valor} onChange={setValor} /></div>
+          <label className="flex flex-col gap-1 font-semibold grow min-w-40">Observação
+            <input className="campo" value={obs} maxLength={200} onChange={(e) => setObs(e.target.value)} />
+          </label>
+          <div className="flex gap-2">
+            <Botao type="submit" disabled={salvando}>Salvar</Botao>
+            <Botao variante="secundario" type="button" onClick={() => { setAberto(false); setMsg(null) }}>Cancelar</Botao>
+          </div>
+        </form>
+      )}
+      {msg && <p role="alert" className="text-erro font-semibold">{msg}</p>}
+      {recibo && <div><BotaoRecibo mes={mes} socioId={s.socio_id} nome={s.nome} /></div>}
+    </li>
   )
 }

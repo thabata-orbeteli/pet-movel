@@ -23,7 +23,7 @@ insert into teste.lista values
   ('van_nao_le', 'prestador_comissao'), ('van_nao_le', 'disponibilidade'), ('van_nao_le', 'tabela_preco'),
   ('van_nao_le', 'preco_servico'), ('van_nao_le', 'preco_raca'), ('van_nao_le', 'preco_cliente'),
   ('van_nao_le', 'mes_financeiro'), ('van_nao_le', 'meta_mes'), ('van_nao_le', 'fatura_ajuste'), ('van_nao_le', 'multa_van'),
-  ('van_nao_le', 'fornecedor'), ('van_nao_le', 'conta_fixa'), ('van_nao_le', 'fatura_cartao'), ('van_nao_le', 'socio'), ('van_nao_le', 'retirada_socio_mes'), ('van_nao_le', 'recibo_distribuicao'), ('van_nao_le', 'retirada_mes'), ('van_nao_le', 'saldo_conta'), ('van_nao_le', 'cartao'), ('van_nao_le', 'parcela_historico'), ('van_nao_le', 'extrato_linha'), ('van_nao_le', 'extrato_regra'), ('van_nao_le', 'extrato_vinculo'), ('van_nao_le', 'extrato_saque_destino'), ('van_nao_le', 'extrato_cliente'), ('van_nao_le', 'conta_bancaria'), ('van_nao_le', 'fatura_cartao_rascunho'),
+  ('van_nao_le', 'fornecedor'), ('van_nao_le', 'conta_fixa'), ('van_nao_le', 'fatura_cartao'), ('van_nao_le', 'socio'), ('van_nao_le', 'retirada_socio_mes'), ('van_nao_le', 'retirada_lancamento'), ('van_nao_le', 'recibo_distribuicao'), ('van_nao_le', 'retirada_mes'), ('van_nao_le', 'saldo_conta'), ('van_nao_le', 'cartao'), ('van_nao_le', 'parcela_historico'), ('van_nao_le', 'extrato_linha'), ('van_nao_le', 'extrato_regra'), ('van_nao_le', 'extrato_vinculo'), ('van_nao_le', 'extrato_saque_destino'), ('van_nao_le', 'extrato_cliente'), ('van_nao_le', 'conta_bancaria'), ('van_nao_le', 'fatura_cartao_rascunho'),
   ('van_nao_le', 'mes_financeiro_van'), ('van_nao_le', 'log_alteracao'), ('van_nao_le', 'bairro_atendido'), ('van_nao_le', 'preco_cliente_vigencia'), ('van_nao_le', 'cliente_nf'), ('van_nao_le', 'viagem_cliente'), ('van_nao_le', 'cliente_mensal'), ('van_nao_le', 'contato_email'), ('van_nao_le', 'resposta_pronta'), ('van_nao_le', 'predio_ignorado'), ('van_nao_le', 'parceiro'), ('van_nao_le', 'cliente_parceiro'),
   ('van_le', 'atendimento'), ('van_le', 'atendimento_item'), ('van_le', 'escala'), ('van_le', 'endereco_cliente'),
   ('van_nao_le', 'recorrencia'), ('van_nao_le', 'recorrencia_item'), ('van_nao_le', 'pedido_encaixe'),
@@ -233,6 +233,7 @@ insert into fatura_cartao (empresa_id, mes, vencimento, total) values ('00000000
 insert into socio (id, empresa_id, nome, retirada_padrao, pro_labore) values ('50c10000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000001', 'Sócio', 5000, 1500);
 insert into retirada_socio_mes (empresa_id, mes, socio_id, valor, pro_labore) values ('00000000-0000-0000-0000-000000000001', '2026-11-01', '50c10000-0000-0000-0000-000000000001', 5000, 1500);
 insert into retirada_mes (empresa_id, mes, valor, pro_labore) values ('00000000-0000-0000-0000-000000000001', '2026-11-01', 5000, 1500);
+insert into retirada_lancamento (empresa_id, socio_id, data, tipo, valor) values ('00000000-0000-0000-0000-000000000001', '50c10000-0000-0000-0000-000000000001', '2026-11-05', 'pro_labore', 1500);
 insert into recibo_distribuicao (empresa_id, socio_id, mes, numero, valor) values ('00000000-0000-0000-0000-000000000001', '50c10000-0000-0000-0000-000000000001', '2026-11-01', 1, 3500);
 -- Saldo da conta (U30): só o admin vê
 insert into saldo_conta (empresa_id, mes, saldo) values ('00000000-0000-0000-0000-000000000001', '2026-11-01', 1234.56);
