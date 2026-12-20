@@ -81,7 +81,7 @@ export function montarLinhas(faturas: FaturaBanco[], atendimentosPorCliente: Rec
       saldoAnterior: Number(f.saldo_anterior),
       saldo: f.id in emAberto ? Number(emAberto[f.id]) : saldoDaFatura(f),
       situacao: f.situacao,
-      rotulo: f.bloqueada ? 'bloqueada' : ROTULO_SITUACAO[f.situacao],
+      rotulo: f.bloqueada ? 'mês em andamento' : ROTULO_SITUACAO[f.situacao],
       bloqueada: f.bloqueada,
       reenviar: f.reenviar,
       semPreco: f.sem_preco,
@@ -119,8 +119,9 @@ export function numerosDoMes(linhas: LinhaFatura[]): Numeros {
 
 export type Filtro = 'todas' | 'com_saldo' | 'prontas' | 'enviadas' | 'conferir' | 'pagas' | 'bloqueadas'
 export const FILTROS: [Filtro, string][] = [
-  ['todas', 'Todas'], ['com_saldo', 'Com saldo'], ['prontas', 'Prontas'], ['enviadas', 'Enviadas'],
-  ['conferir', 'A conferir'], ['pagas', 'Pagas'], ['bloqueadas', 'Bloqueadas'],
+  // Tata 20/12: "Com saldo" → "Em aberto", "Bloqueadas" → "Mês em andamento" (cliente ainda tem atendimento agendado no mês)
+  ['todas', 'Todas'], ['com_saldo', 'Em aberto'], ['prontas', 'Prontas'], ['enviadas', 'Enviadas'],
+  ['conferir', 'A conferir'], ['pagas', 'Pagas'], ['bloqueadas', 'Mês em andamento'],
 ]
 export function filtrar(linhas: LinhaFatura[], f: Filtro): LinhaFatura[] {
   switch (f) {

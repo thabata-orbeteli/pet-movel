@@ -23,7 +23,7 @@ describe('fechamento', () => {
       f({ id: 'a', bloqueada: true, cliente: { nome: 'Ana', contato: [] } }),
     ], { a: 2 })
     expect(l.map((x) => [x.cliente, x.quemPaga, x.atendimentos, x.rotulo])).toEqual([
-      ['Ana', 'sem pagador', 2, 'bloqueada'], ['Bia', 'Rui', 0, 'paga parcial'],
+      ['Ana', 'sem pagador', 2, 'mês em andamento'], ['Bia', 'Rui', 0, 'paga parcial'],
     ])
   })
 

@@ -18,7 +18,7 @@ const COR: Record<string, string> = {
   'paga parcial': 'bg-laranja-fundo text-laranja',
   'paga a conferir': 'bg-laranja-fundo text-laranja',
   paga: 'bg-verde-fundo text-verde',
-  bloqueada: 'bg-vermelho-fundo text-vermelho',
+  'mês em andamento': 'bg-vermelho-fundo text-vermelho',
 }
 const dataCurta = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`
 const quando = (iso: string) => new Date(iso).toLocaleString('pt-BR', {
@@ -220,7 +220,8 @@ export default function Fechamento() {
           <SaldoDoMes mes={mes} />
 
           <div role="group" aria-label="Filtros" className="flex flex-wrap gap-2">
-            {FILTROS.map(([f, rotulo]) => (
+            {/* Tata 20/12: filtro com 0 some (o que está selecionado continua, para dar para voltar) */}
+            {FILTROS.filter(([f]) => f === 'todas' || f === filtro || filtrar(linhas, f).length > 0).map(([f, rotulo]) => (
               <button key={f} type="button" aria-pressed={filtro === f} onClick={() => setFiltro(f)}
                 className={`min-h-11 px-3 rounded-full border ${filtro === f ? 'bg-escuro text-white border-escuro' : 'bg-white border-borda'}`}>
                 {rotulo} · {filtrar(linhas, f).length}
