@@ -28,4 +28,19 @@ describe('previsão do próximo mês (U29)', () => {
     expect(screen.getByText('Conta fixa (prevista)')).toBeInTheDocument()
     expect(screen.getByText('10/01')).toBeInTheDocument()
   })
+
+  it('linha do cartão com as parcelas do mês, abrindo a lista (Thábata 20/12)', async () => {
+    d.carregarPrevisaoProximoMes.mockResolvedValue({
+      mes: '2027-01-01', dias_uteis: 25, meta: null, meta_digitada: null, diferenca_meta: null,
+      faturamento: { total: 300, atendimentos: 4, atendimentos_projetados: 0, itens: 4, sem_preco: 0, vans: [] },
+      contas: [{ origem: 'parcelas_cartao', vencimento: '2027-01-15', descricao: 'Cartão Caixa: 1 parcela já conhecida', categoria: 'Cartão',
+        fornecedor: null, valor: 100, previsto: true,
+        parcelas: [{ mes: '2027-01-01', vencimento: '2027-01-15', descricao: 'PTD 03 DE 05', parcela: '4/5', valor: 100, fornecedor_id: null, cartao_id: 'c1' }] }],
+      contas_total: 100, saldo: 200,
+    })
+    render(<PrevisaoProximoMes mes="2026-12-01" />)
+    expect(await screen.findByText('Cartão Caixa: 1 parcela já conhecida')).toBeInTheDocument()
+    expect(screen.getByText('Cartão (parcelas)')).toBeInTheDocument()
+    expect(screen.getByText('PTD 03 DE 05 · parcela 4/5 · R$ 100,00')).toBeInTheDocument()
+  })
 })

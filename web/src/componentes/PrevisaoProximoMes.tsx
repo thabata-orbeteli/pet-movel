@@ -6,7 +6,7 @@ import { formatarReais } from '../lib/formatos'
 const reais = (v: number | null) => (v == null ? '—' : formatarReais(v))
 const cor = (v: number | null) => (v == null || v === 0 ? '' : v > 0 ? 'text-verde' : 'text-erro')
 const dia = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`
-const ORIGEM = { despesa: 'Despesa', fatura: 'Fatura do cartão', conta_fixa: 'Conta fixa (prevista)' } as const
+const ORIGEM = { despesa: 'Despesa', fatura: 'Fatura do cartão', conta_fixa: 'Conta fixa (prevista)', parcelas_cartao: 'Cartão (parcelas)' } as const
 
 /** Aba "Previsão" › Previsão do próximo mês (U29): `mes` é o mês escolhido na tela; a previsão é do seguinte. */
 export default function PrevisaoProximoMes({ mes }: { mes: string }) {
@@ -41,7 +41,7 @@ export default function PrevisaoProximoMes({ mes }: { mes: string }) {
           <p className="text-sm text-suave">
             Pela agenda: {f.atendimentos} atendimentos ({f.atendimentos_projetados} da agenda fixa).
             {f.sem_preco > 0 && <strong className="text-erro"> {f.sem_preco} {f.sem_preco === 1 ? 'serviço sem preço cadastrado entrou' : 'serviços sem preço cadastrado entraram'} como R$ 0,00.</strong>}
-            {' '}Contas fixas entram pelo valor previsto.
+            {' '}Contas fixas entram pelo valor previsto. Fatura do cartão ainda não importada entra com a soma das parcelas já conhecidas.
           </p>
 
           <table className="w-full text-left">
@@ -66,7 +66,16 @@ export default function PrevisaoProximoMes({ mes }: { mes: string }) {
               {p.contas.map((c, i) => (
                 <tr key={i} className="border-b border-borda">
                   <td className="py-2 pr-3">{dia(c.vencimento)}</td>
-                  <td className="py-2 pr-3">{c.descricao}{c.fornecedor ? ` · ${c.fornecedor}` : ''}</td>
+                  <td className="py-2 pr-3">
+                    {c.parcelas ? (
+                      <details>
+                        <summary className="cursor-pointer">{c.descricao}</summary>
+                        <ul className="text-sm text-suave pl-4">
+                          {c.parcelas.map((x, k) => <li key={k}>{x.descricao} · parcela {x.parcela} · {reais(x.valor)}</li>)}
+                        </ul>
+                      </details>
+                    ) : <>{c.descricao}{c.fornecedor ? ` · ${c.fornecedor}` : ''}</>}
+                  </td>
                   <td className="py-2 pr-3">{ORIGEM[c.origem]}</td>
                   <td className="py-2 pr-3 text-right">{reais(c.valor)}</td>
                 </tr>
