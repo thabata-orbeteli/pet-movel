@@ -66,6 +66,15 @@ async function gerarComAnteriores(mes: string): Promise<{ aviso: string; mes: st
 }
 
 /**
+ * Deixa as faturas do mês em dia para um relatório: mês aberto (e já começado) gera/atualiza, mês fechado não mexe.
+ * Devolve o aviso quando o banco recusa gerar (ou nulo).
+ */
+export async function atualizarFaturas(mes: string, mesAtual: string): Promise<string | null> {
+  if (mes > mesAtual || (await resumo(mes)).fechado) return null
+  return (await gerarComAnteriores(mes))?.aviso ?? null
+}
+
+/**
  * Mês aberto (e já começado): gera/atualiza as faturas antes do resumo. Mês fechado: só lê.
  * Totais e situações vêm das faturas; as pendências o banco calcula na hora.
  */

@@ -13,6 +13,7 @@ import RetiradaSocio from '../componentes/RetiradaSocio'
 import PrevisaoProximoMes from '../componentes/PrevisaoProximoMes'
 import FeitoPrestadores from '../componentes/FeitoPrestadores'
 import RelatorioCliente from '../componentes/RelatorioCliente'
+import RelatorioFaturamento from '../componentes/RelatorioFaturamento'
 import ComoCalcula from '../componentes/ComoCalcula'
 import { useCarregar } from '../componentes/Carregavel'
 import { carregarMetricasClientes, carregarNotasFiscais, carregarPagamentosContador, carregarRelatorios, type LinhaPagamento, type LinhaResultado, type NumerosMes, type Relatorios as Dados } from '../dados/relatorios'
@@ -665,7 +666,10 @@ export default function Relatorios() {
       {aba === 'proximo' && (
         <p className="text-sm text-suave">O giro da empresa fica em <Link className="underline" to={`/admin/giro?mes=${mes.slice(0, 7)}`}>Financeiro › Giro</Link>.</p>
       )}
-      {aba === 'cliente' && <RelatorioCliente mes={mes} />}
+      {/* a ficha do cliente abre esta aba já com o cliente escolhido: aí o histórico dele vem primeiro */}
+      {aba === 'cliente' && params.get('cliente') && <RelatorioCliente mes={mes} />}
+      {aba === 'cliente' && <RelatorioFaturamento mes={mes} />}
+      {aba === 'cliente' && !params.get('cliente') && <RelatorioCliente mes={mes} />}
       {doMes && erro && <p role="alert" className="text-erro font-semibold">{erro}</p>}
       {doMes && !atual && !erro && <p>Carregando…</p>}
       {atual && (

@@ -1,4 +1,5 @@
-// PDF de uma página só com texto (Helvetica, sem dependência nova). Usado no recibo de distribuição (U34).
+// PDF só com texto e linhas finas (Helvetica, sem dependência nova). Usado no recibo de distribuição (U34) e no
+// faturamento por cliente (várias páginas).
 // Texto em WinAnsi: os acentos do português cabem; o que não couber vira "?".
 
 const LARG = [278, 278, 355, 556, 556, 889, 667, 191, 333, 333, 389, 584, 278, 333, 278, 278, 556, 556, 556, 556, 556,
@@ -33,6 +34,8 @@ export function quebrarTexto(texto: string, largura: number, tamanho: number, ne
 }
 
 export type ItemPdf = { texto: string; y: number; tamanho: number; negrito?: boolean; x?: number; centro?: boolean }
+/** Linha horizontal fina, de x a ate. */
+export type LinhaPdf = { linha: true; y: number; x: number; ate: number }
 
 export const A4 = { largura: 595, altura: 842 }
 
@@ -47,21 +50,38 @@ function winAnsi(texto: string): string {
   return s
 }
 
-/** Monta o PDF (y medido do topo da página, em pontos). */
-export function gerarPdf(itens: ItemPdf[], titulo = 'Documento'): Uint8Array {
+function conteudoPagina(itens: (ItemPdf | LinhaPdf)[]): string {
   const { largura, altura } = A4
-  const conteudo = itens.map((i) => {
+  return itens.map((i) => {
+    if ('linha' in i) return `0.8 G 0.5 w ${i.x.toFixed(2)} ${(altura - i.y).toFixed(2)} m ${i.ate.toFixed(2)} ${(altura - i.y).toFixed(2)} l S`
     const fonte = i.negrito ? 'F2' : 'F1'
     const x = i.centro ? (largura - larguraTexto(i.texto, i.tamanho, i.negrito)) / 2 : (i.x ?? 72)
     return `BT /${fonte} ${i.tamanho} Tf ${x.toFixed(2)} ${(altura - i.y).toFixed(2)} Td (${winAnsi(i.texto)}) Tj ET`
   }).join('\n')
+}
+
+/** Monta o PDF de uma página (y medido do topo da página, em pontos). */
+export function gerarPdf(itens: ItemPdf[], titulo = 'Documento'): Uint8Array {
+  return gerarPdfPaginas([itens], titulo)
+}
+
+/** Monta o PDF com uma lista de itens por página. */
+export function gerarPdfPaginas(paginas: (ItemPdf | LinhaPdf)[][], titulo = 'Documento'): Uint8Array {
+  const { largura, altura } = A4
+  // objetos 1 a 4 fixos; depois, a página e o conteúdo dela, um par por página; por último, as informações
+  const objPagina = (i: number) => 5 + i * 2
   const objetos = [
     '<< /Type /Catalog /Pages 2 0 R >>',
-    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
-    `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${largura} ${altura}] /Resources << /Font << /F1 4 0 R /F2 5 0 R >> >> /Contents 6 0 R >>`,
+    `<< /Type /Pages /Kids [${paginas.map((_, i) => `${objPagina(i)} 0 R`).join(' ')}] /Count ${paginas.length} >>`,
     '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>',
     '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>',
-    `<< /Length ${conteudo.length} >>\nstream\n${conteudo}\nendstream`,
+    ...paginas.flatMap((itens, i) => {
+      const conteudo = conteudoPagina(itens)
+      return [
+        `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${largura} ${altura}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${objPagina(i) + 1} 0 R >>`,
+        `<< /Length ${conteudo.length} >>\nstream\n${conteudo}\nendstream`,
+      ]
+    }),
     `<< /Title (${winAnsi(titulo)}) /Producer (Sistema de gestao) >>`,
   ]
   let pdf = '%PDF-1.4\n%\xe2\xe3\xcf\xd3\n'

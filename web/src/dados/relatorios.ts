@@ -269,3 +269,29 @@ export async function carregarNotasFiscais(mes: string): Promise<NotasFiscaisMes
 export async function carregarFeitoNoMes(mes: string): Promise<FeitoNoMes> {
   return normalizarFeito(ok(await banco().rpc('relatorio_prestadores_mes', { p_mes: mes })) as FeitoNoMes)
 }
+
+/** Faturamento por cliente (Tata 21/12): o que cada cliente gastou no mês e se já pagou, do maior para o menor. */
+export type SituacaoCliente = 'pago' | 'parte' | 'aberto' | 'sem_fatura'
+export type FaturamentoCliente = {
+  cliente_id: string
+  fatura_id: string | null
+  atendimentos: number
+  /** serviços finalizados no mês, sem ajustes da fatura */
+  valor: number
+  sem_preco: number
+  /** falta pagar, com meses anteriores; nulo sem fatura */
+  em_aberto: number | null
+  /** pagamento recebido na van que ainda não foi confirmado */
+  a_conferir: boolean
+  situacao: SituacaoCliente
+  cliente: {
+    nome: string; torre: string | null; apto: string | null; rua: string | null; numero: string | null
+    bairro: string | null; cidade: string | null; empresa_nome: string | null
+    condominio: { nome: string; bairro: string | null; cidade: string | null } | null
+  }
+}
+export type FaturamentoClientes = { mes: string; clientes: FaturamentoCliente[] }
+
+export async function carregarFaturamentoClientes(mes: string): Promise<FaturamentoClientes> {
+  return ok(await banco().rpc('relatorio_faturamento_clientes', { p_mes: mes })) as FaturamentoClientes
+}

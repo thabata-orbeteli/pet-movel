@@ -1,0 +1,114 @@
+import { Link } from 'react-router'
+import { atualizarFaturas } from '../dados/fechamento'
+import { carregarFaturamentoClientes, type SituacaoCliente } from '../dados/relatorios'
+import { nomeEmpresa } from '../lib/empresa'
+import { abasFaturamento, mesEPosicao, nomeComEndereco, pdfFaturamento, textoSituacao, totaisFaturamento } from '../lib/faturamentoClientes'
+import { inicioMes, rotuloMes, somarMeses } from '../lib/fechamento'
+import { formatarReais } from '../lib/formatos'
+import { baixarArquivo, nomeArquivo } from '../lib/planilha'
+import { variacao } from '../lib/relatorios'
+import { hojeSP } from '../lib/van'
+import Botao from './Botao'
+import BotaoPlanilha from './BotaoPlanilha'
+import { useCarregar } from './Carregavel'
+
+const TITULO = 'Faturamento por cliente'
+const COR: Record<SituacaoCliente, string> = {
+  pago: 'bg-verde-fundo text-verde', parte: 'bg-laranja-fundo text-laranja',
+  aberto: 'bg-vermelho-fundo text-vermelho', sem_fatura: 'bg-neutro-fundo text-suave',
+}
+
+/**
+ * Quanto cada cliente gastou no mês e se já pagou, do maior para o menor (Tata 21/12). Baixa em Excel ou PDF em
+ * qualquer dia: o arquivo sai com a posição daquele dia. Antes de ler, deixa as faturas do mês em dia (como o Fechamento).
+ */
+export default function RelatorioFaturamento({ mes }: { mes: string }) {
+  const hoje = hojeSP()
+  const { dados, erro } = useCarregar(async () => {
+    const aviso = await atualizarFaturas(mes, inicioMes(hoje))
+    const [atual, anterior] = await Promise.all([carregarFaturamentoClientes(mes), carregarFaturamentoClientes(somarMeses(mes, -1))])
+    return { atual, anterior, aviso }
+  }, mes)
+  const d = dados?.atual.mes === mes ? dados : null
+  const lista = d?.atual.clientes ?? []
+  const t = totaisFaturamento(lista)
+  const a = d && d.anterior.clientes.length > 0 ? totaisFaturamento(d.anterior.clientes) : null
+  const mesAnterior = rotuloMes(somarMeses(mes, -1)).split(' ')[0]
+  const numeros: [string, string, number, number | null][] = [
+    ['Faturamento', formatarReais(t.faturamento), t.faturamento, a && a.faturamento],
+    ['Clientes atendidos', String(t.clientes), t.clientes, a && a.clientes],
+    ['Já pagaram', `${t.pagos} de ${t.clientes}`, t.pagos, a && a.pagos],
+    ['Falta receber', formatarReais(t.emAberto), t.emAberto, a && a.emAberto],
+  ]
+
+  function baixarPdf() {
+    const arquivo = nomeArquivo(`Relatório ${TITULO}`, mesEPosicao(mes, hoje)).replace(/\.xlsx$/, '.pdf')
+    baixarArquivo(arquivo, pdfFaturamento(lista, mes, hoje, nomeEmpresa()), 'application/pdf')
+  }
+
+  return (
+    <section aria-labelledby="sec-faturamento-cliente" className="bg-white rounded-2xl border border-borda p-4 flex flex-col gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 id="sec-faturamento-cliente" className="font-titulo font-bold text-2xl uppercase">{TITULO} · {rotuloMes(mes).split(' ')[0]}</h2>
+        {lista.length > 0 && (
+          <div className="flex flex-wrap gap-2">
+            <Botao variante="secundario" className="text-sm" aria-label={`Baixar PDF: Relatório ${TITULO}`} onClick={baixarPdf}>Baixar PDF</Botao>
+            <BotaoPlanilha relatorio={`Relatório ${TITULO}`} mes={mesEPosicao(mes, hoje)} abas={() => abasFaturamento(lista, hoje)} />
+          </div>
+        )}
+      </div>
+      {erro && <p role="alert" className="text-erro font-semibold">{erro}</p>}
+      {!d && !erro && <p>Carregando…</p>}
+      {d?.aviso && <p role="status" className="rounded-lg bg-aviso p-3 font-bold">Faturas não atualizadas: {d.aviso}</p>}
+      {d && lista.length === 0 && <p className="text-suave">Nenhum atendimento finalizado no mês.</p>}
+      {lista.length > 0 && (
+        <>
+          <ul className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            {numeros.map(([rotulo, texto, atual, anterior]) => {
+              const v = variacao(atual, anterior)
+              return (
+                <li key={rotulo} aria-label={rotulo} className="rounded-xl border border-borda p-3 flex flex-col gap-1">
+                  <span className="text-sm text-suave">{rotulo}</span>
+                  <span className="text-2xl font-bold">{texto}</span>
+                  <span className="text-sm text-suave">{v ? `${v.texto} vs ${mesAnterior}` : 'sem comparação'}</span>
+                </li>
+              )
+            })}
+          </ul>
+          <div className="overflow-x-auto rolagem">
+            <table className="w-full text-sm" aria-label={TITULO}>
+              <thead>
+                <tr className="text-left border-b border-borda">
+                  <th className="py-2 pr-3">Cliente</th>
+                  <th className="py-2 pr-3 text-right whitespace-nowrap">Valor no mês</th>
+                  <th className="py-2 pr-3">Situação</th>
+                  <th className="py-2 pr-3 text-right whitespace-nowrap hidden sm:table-cell">Falta pagar</th>
+                </tr>
+              </thead>
+              <tbody>
+                {lista.map((l) => (
+                  <tr key={l.cliente_id} className="border-b border-borda">
+                    <th scope="row" className="py-2 pr-3 text-left">
+                      <Link className="underline" to={`/admin/clientes/${l.cliente_id}`}>{nomeComEndereco(l)}</Link>
+                      {l.sem_preco > 0 && <span className="block text-xs font-normal text-erro">{l.sem_preco === 1 ? '1 serviço sem preço' : `${l.sem_preco} serviços sem preço`}</span>}
+                    </th>
+                    <td className="py-2 pr-3 text-right whitespace-nowrap">{formatarReais(l.valor)}</td>
+                    <td className="py-2 pr-3">
+                      <span className={`px-2 py-0.5 rounded-full font-semibold whitespace-nowrap ${COR[l.situacao]}`}>{textoSituacao(l)}</span>
+                      {/* no celular, o que falta fica embaixo da situação, para caber sem rolar de lado */}
+                      {!!l.em_aberto && <span className="block sm:hidden text-xs mt-1">falta {formatarReais(l.em_aberto)}</span>}
+                    </td>
+                    <td className="py-2 pr-3 text-right whitespace-nowrap hidden sm:table-cell">{l.em_aberto ? formatarReais(l.em_aberto) : '—'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="text-sm text-suave">
+            Serviços finalizados no mês, sem descontos nem acréscimos da fatura. “Falta pagar” inclui meses anteriores. O arquivo baixado sai com a situação de hoje.
+          </p>
+        </>
+      )}
+    </section>
+  )
+}

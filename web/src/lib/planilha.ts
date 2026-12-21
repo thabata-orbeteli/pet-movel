@@ -7,7 +7,8 @@ import { strToU8, zipSync } from 'fflate'
 
 /** Célula: texto, número, dinheiro ({ reais }) ou vazia. */
 export type Celula = string | number | { reais: number } | null | undefined
-export type Aba = { nome: string; colunas: string[]; linhas: Celula[][] }
+/** `larguras`: largura de cada coluna em letras (opcional; sem ela, a largura padrão do Excel). */
+export type Aba = { nome: string; colunas: string[]; linhas: Celula[][]; larguras?: number[] }
 
 const esc = (t: string) =>
   t.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '') // controles que o XML não aceita
@@ -44,6 +45,7 @@ function folha(a: Aba): string {
     `<row r="${r + 1}">${l.map((c, i) => celula(`${letraColuna(i)}${r + 1}`, c, r === 0 ? 2 : undefined)).join('')}</row>`)
   return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
     '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+    (a.larguras?.length ? `<cols>${a.larguras.map((l, i) => `<col min="${i + 1}" max="${i + 1}" width="${l}" customWidth="1"/>`).join('')}</cols>` : '') +
     `<sheetData>${linhas.join('')}</sheetData></worksheet>`
 }
 
@@ -99,8 +101,12 @@ export function nomeArquivo(relatorio: string, mes: string): string {
 
 /** Baixa a planilha no navegador. */
 export function baixarPlanilha(arquivo: string, abas: Aba[]): void {
-  const bytes = gerarXlsx(abas)
-  const blob = new Blob([bytes as BlobPart], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })
+  baixarArquivo(arquivo, gerarXlsx(abas), 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
+}
+
+/** Baixa no navegador um arquivo montado na tela (planilha, PDF). */
+export function baixarArquivo(arquivo: string, bytes: Uint8Array, tipo: string): void {
+  const blob = new Blob([bytes as BlobPart], { type: tipo })
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
   a.href = url
