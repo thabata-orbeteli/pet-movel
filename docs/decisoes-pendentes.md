@@ -4,11 +4,19 @@ Cada decisão tomada sem você vem para cá. Nível **A** (estrutural ou bloquea
 
 Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. A próxima sessão aplica.
 
-Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-197.
+Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-198.
 
 ## Nível A
 
 ## Nível B
+
+## D-198 · B · 2026-12-21 · U82 Sugestão de encaixe (parte 1)
+Dúvida: detalhes que o pedido não fechou, e o tamanho da tarefa.
+Escolhi: (1) a U82 foi dividida: esta rodada fez limite por van (Cadastros › Empresa, padrão 10), peso de cada serviço (coluna "Peso na van" em Preços, repetida em cada espécie), até 3 sugestões em Pendências e no "+ Atendimento avulso" e o aviso "Van 2: 11 de 10 (acima do limite)" na Agenda; "Ordem sugerida" e troca entre vans viraram a U89, e os tempos reais/limite por dupla a U90; (2) "Encaixar aí" só preenche o dia e a van, e o Carlos confirma no botão Encaixar; (3) no avulso, que já é de um dia, a sugestão é só a van daquele dia; (4) sugestão só em "Só uma vez" e no mensal da vez, não no fixo; (5) olha os próximos 14 dias a partir de hoje; (6) janela e restrição de horário não mudam a escolha do dia (o dia inteiro está livre), ficam para a ordem do dia (U89); (7) bairro vizinho = mesmos 5 primeiros dígitos do CEP; (8) dia com escala lançada só sugere vans com equipe; dia ainda sem escala sugere todas as vans ativas; folga da empresa e dia fora dos dias de trabalho ficam de fora.
+Alternativa: sugerir também no fixo; olhar mais dias; peso numa seção separada de Preços.
+Se estiver errado: só tela (lib/capacidade.ts e SugestoesEncaixe.tsx); troca barata.
+Arquivos: supabase/migrations/20261221000000_capacidade_van.sql, web/src/lib/capacidade.ts, web/src/dados/capacidade.ts, web/src/componentes/SugestoesEncaixe.tsx, Planejamento.tsx, Precos.tsx, Cadastros.tsx
+Situação: aguardando Thábata
 
 ## D-197 · B · 2026-12-15 · Notas fiscais do mês (U35)
 Dúvida: detalhes de tela que o pedido não definiu.

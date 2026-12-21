@@ -3,6 +3,8 @@ import { supabase } from '../lib/supabase'
 import { mensagemErro } from '../lib/erros'
 import { clienteNoEndereco, nomeDoLocal, type EnderecoDoDia } from '../lib/enderecoCliente'
 import { avisoAparece } from '../lib/sino'
+import type { Pesos } from '../lib/capacidade'
+import { carregarCapacidade } from './capacidade'
 import { diasDaSemana, montarSemana, type AtendimentoSemana, type FeriadoSemana, type Semana } from '../lib/visaoSemana'
 import type {
   AtendimentoDia, DisponibilidadeDia, EscalaDia, FeriadoDia, Frequencia, Papel, PrestadorDia, Van,
@@ -30,6 +32,8 @@ export type Dia = {
   minutosAlerta: number
   /** dias da semana em que a empresa trabalha (ISO: 1 = segunda, 7 = domingo; Cadastros › Empresa) */
   diasTrabalho?: number[]
+  /** U82: limite de pets por van/dia e peso de cada serviço (sem isso, a Agenda não mostra a carga) */
+  capacidade?: { limite: number; pesos: Pesos }
 }
 
 const CAMPOS_ATENDIMENTO = `id, data, van_id, ordem, situacao, janela_inicio, janela_fim, origem, alterado_manualmente, data_projetada, adiantou_semanal, motivo_cancelamento,
@@ -52,7 +56,7 @@ type AtendimentoBanco = Omit<AtendimentoDia, 'frequencia'> & {
 /** Tudo o que a tela do dia mostra, numa ida só. */
 export async function carregarDia(data: string): Promise<Dia> {
   const b = banco()
-  const [vans, atendimentos, escala, prestadores, disponibilidade, feriados, pedidos, empresa, mensais] = await Promise.all([
+  const [vans, atendimentos, escala, prestadores, disponibilidade, feriados, pedidos, empresa, mensais, capacidade] = await Promise.all([
     b.from('van').select('id, nome').eq('ativa', true).order('nome'),
     buscarTudo((de, ate) =>
       b.from('atendimento').select(CAMPOS_ATENDIMENTO).eq('data', data).order('ordem').order('id').range(de, ate),
@@ -65,6 +69,8 @@ export async function carregarDia(data: string): Promise<Dia> {
     b.from('empresa').select('minutos_espera_alerta, dias_trabalho').limit(1).maybeSingle(),
     // mensais sem dia fixo na vez também contam no botão Pendências (Thábata 15/12); erro aqui não derruba o dia
     b.rpc('mensais_a_encaixar'),
+    // U82: erro aqui também não derruba o dia (só some a carga "9 de 10")
+    carregarCapacidade().catch(() => undefined),
   ])
   if (pedidos.error) throw new Error(mensagemErro(pedidos.error))
   return {
@@ -87,6 +93,7 @@ export async function carregarDia(data: string): Promise<Dia> {
     pedidosAbertos: (pedidos.count ?? 0) + (Array.isArray(mensais.data) ? mensais.data.length : 0),
     minutosAlerta: (ok(empresa) as { minutos_espera_alerta: number } | null)?.minutos_espera_alerta ?? 10,
     diasTrabalho: (ok(empresa) as { dias_trabalho?: number[] | null } | null)?.dias_trabalho ?? undefined,
+    capacidade,
   }
 }
 

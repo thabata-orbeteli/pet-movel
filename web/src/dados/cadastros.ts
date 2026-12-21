@@ -166,8 +166,10 @@ export type DadosEmpresa = {
   dias_trabalho?: number[] | null
   /** 200200: módulos ligados */
   modulos?: Modulo[] | null
+  /** U82: limite de pets por van por dia (padrão 10) para as sugestões de encaixe e o aviso da Agenda */
+  limite_pets_van?: number | null
 }
-const CAMPOS_EMPRESA = 'chave_pix, whatsapp, email, site, texto_lembrete, razao_social, cnpj, endereco, cidade_recibo, recibo_numero_inicial, nome_responsavel, dias_trabalho, modulos'
+const CAMPOS_EMPRESA = 'chave_pix, whatsapp, email, site, texto_lembrete, razao_social, cnpj, endereco, cidade_recibo, recibo_numero_inicial, nome_responsavel, dias_trabalho, modulos, limite_pets_van'
 
 export async function lerEmpresa(): Promise<DadosEmpresa | null> {
   return ok<DadosEmpresa | null>(await banco().from('empresa').select(CAMPOS_EMPRESA).limit(1).maybeSingle())
@@ -186,6 +188,7 @@ export async function salvarEmpresa(d: DadosEmpresa): Promise<void> {
     recibo_numero_inicial: d.recibo_numero_inicial, nome_responsavel: limpo(d.nome_responsavel ?? null),
     ...(d.dias_trabalho ? { dias_trabalho: [...d.dias_trabalho].sort() } : {}),
     ...(d.modulos ? { modulos: [...d.modulos].sort() } : {}),
+    ...(d.limite_pets_van ? { limite_pets_van: d.limite_pets_van } : {}),
   }).eq('id', atual.id))
   definirEmpresa({ ...empresaAtual(), nome_responsavel: limpo(d.nome_responsavel ?? null), ...(d.modulos ? { modulos: d.modulos } : {}) })
 }

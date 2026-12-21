@@ -520,6 +520,8 @@ function SecaoEmpresa() {
     e.preventDefault()
     const n = v.recibo_numero_inicial
     if (n != null && !(Number.isInteger(n) && n >= 1 && n <= 999999)) { setErroForm('Número do primeiro recibo: um número inteiro'); return }
+    const lim = v.limite_pets_van
+    if (lim != null && !(Number.isInteger(lim) && lim >= 1 && lim <= 50)) { setErroForm('Limite de pets por van: um número inteiro de 1 a 50'); return }
     setErroForm(null)
     if (await rodar(() => dados.salvarEmpresa(v))) {
       setF(null)
@@ -561,6 +563,12 @@ function SecaoEmpresa() {
           </div>
           <span className="text-sm text-suave">Fora destes dias não aparece ponto pendente.</span>
         </fieldset>
+        <label className="flex flex-col gap-1">
+          <span className="font-semibold">Limite de pets por van por dia</span>
+          <input className="campo w-28" inputMode="numeric" value={v.limite_pets_van ?? 10}
+            onChange={(e) => { const d = e.target.value.replace(/\D/g, ''); setF({ ...v, limite_pets_van: d ? Number(d) : null }); setSalvo(false) }} />
+          <span className="text-sm text-suave">Cada pet conta 1; tosa da raça, trimming e stripping somam +1 e desembolo +0,6 (peso em Preços). As sugestões de encaixe não passam disso e a Agenda avisa quando passa.</span>
+        </label>
         <fieldset className="flex flex-col gap-1">
           <legend className="font-semibold">Módulos</legend>
           <span className="text-sm text-suave">Desligar só tira do menu; nada é apagado.</span>

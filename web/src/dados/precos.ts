@@ -12,7 +12,11 @@ function ok<T>(r: { data: T | null; error: { code?: string; message?: string } |
   return r.data as T
 }
 
-export type Servico = { id: string; nome: string; descricao: string | null; ordem: number; ativo: boolean }
+export type Servico = {
+  id: string; nome: string; descricao: string | null; ordem: number; ativo: boolean
+  /** U82: quanto o serviço soma na capacidade da van (o pet já conta 1) */
+  peso_capacidade?: number | string | null
+}
 export type TabelaPreco = { id: string; nome: string; vigencia_inicio: string }
 export type PrecoServico = { id: string; servico_id: string; especie_id: string; porte: Porte; valor: number }
 export type TipoComissao = {
@@ -34,7 +38,7 @@ export type PrecoProprio = {
 }
 
 export const listarServicos = async () =>
-  ok<Servico[]>(await banco().from('servico').select('id, nome, descricao, ordem, ativo').order('ordem').order('nome'))
+  ok<Servico[]>(await banco().from('servico').select('id, nome, descricao, ordem, ativo, peso_capacidade').order('ordem').order('nome'))
 export const listarTabelas = async () =>
   ok<TabelaPreco[]>(await banco().from('tabela_preco').select('id, nome, vigencia_inicio').order('vigencia_inicio'))
 export const listarEspecies = async () => ok<Especie[]>(await banco().from('especie').select('id, nome').order('nome'))
@@ -81,7 +85,7 @@ export async function criarServico(nome: string, descricao: string | null, comis
   return s.id
 }
 
-export async function mudarServico(id: string, campos: Partial<Pick<Servico, 'nome' | 'descricao' | 'ativo'>>) {
+export async function mudarServico(id: string, campos: Partial<Pick<Servico, 'nome' | 'descricao' | 'ativo'>> & { peso_capacidade?: number }) {
   ok(await banco().from('servico').update(campos).eq('id', id))
 }
 

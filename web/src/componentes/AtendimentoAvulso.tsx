@@ -4,6 +4,7 @@ import { useCarregar } from './Carregavel'
 import EscolherEndereco from './EscolherEndereco'
 import ListaBusca from './ListaBusca'
 import ValorAoAgendar from './ValorAoAgendar'
+import SugestoesEncaixe from './SugestoesEncaixe'
 import { guardarValoresDigitados } from '../dados/precos'
 import { criarAvulso, listarClientesAtivos, listarPetsCliente, listarServicosAtivos } from '../dados/planejamento'
 import { HORARIOS_JANELA, formatarHora, detalheCliente, validarJanela, type Van } from '../lib/planejamento'
@@ -118,6 +119,8 @@ export default function AtendimentoAvulso({ data, vans, jaNoDia, onCriado, onFec
         />
         <ListaBusca rotulo="Van" obrigatorio opcoes={vans.map((v) => ({ valor: v.id, rotulo: v.nome }))} valor={van} onChange={setVan} />
       </div>
+      {/* U82: qual van do dia já passa perto e tem vaga; "Encaixar aí" só escolhe a van */}
+      {cliente && <SugestoesEncaixe clienteId={cliente} inicio={data} soNoDia linhas={linhas} onEscolher={(_, v) => setVan(v)} />}
       {cliente && (
         <EscolherEndereco clienteId={cliente} valor={endereco} avulsoAberto={avulsoAberto}
           onChange={(v, aberto) => { setEndereco(v); setAvulsoAberto(aberto) }} />

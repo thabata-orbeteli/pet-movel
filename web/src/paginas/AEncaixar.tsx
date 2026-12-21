@@ -6,6 +6,7 @@ import { useCarregar } from '../componentes/Carregavel'
 import EscolherEndereco from '../componentes/EscolherEndereco'
 import ListaBusca from '../componentes/ListaBusca'
 import ValorAoAgendar from '../componentes/ValorAoAgendar'
+import SugestoesEncaixe from '../componentes/SugestoesEncaixe'
 import { guardarValoresDigitados } from '../dados/precos'
 import {
   cancelarPedido, criarPedido, encaixarFixo, encaixarMensal, encaixarUmaVez, listarMensaisNaVez, listarPedidosAbertos,
@@ -238,6 +239,12 @@ function FormEncaixe({ pedido, mensal = false, onFeito, onFechar }: {
             onChange={escolherDiaSemana}
           />
         </div>
+      )}
+
+      {/* U82: sugestão de dia + van (só uma vez); "Encaixar aí" só preenche os campos */}
+      {tipo === 'unica' && (
+        <SugestoesEncaixe clienteId={pedido.cliente_id} inicio={hoje} linhas={linhas}
+          onEscolher={(d, v) => { setData(d); setVan(v) }} />
       )}
 
       <div className="grid sm:grid-cols-2 gap-3">

@@ -11,6 +11,7 @@ import { CSS } from '@dnd-kit/utilities'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import AtendimentoAvulso from '../componentes/AtendimentoAvulso'
+import { cargaItens, rotuloCarga } from '../lib/capacidade'
 import BotaoFlutuante from '../componentes/BotaoFlutuante'
 import Botao from '../componentes/Botao'
 import CampoDinheiro from '../componentes/CampoDinheiro'
@@ -596,6 +597,11 @@ function Coluna({ dia, van, lista, acoes, onTrocarEscala, agora, valores, busca 
   const paradas = numerarParadas(lista)
   const nParadas = new Set(paradas.values()).size
   const pets = totalPets(lista)
+  // U82: carga da van (pet = 1 + peso dos serviços) contra o limite de Cadastros › Empresa
+  const carga = dia.capacidade
+    ? rotuloCarga(ativos.reduce((t, a) => t + cargaItens(a.itens.map((i) => ({ pet: i.pet.id, servico: i.servico.id })), dia.capacidade!.pesos), 0),
+      dia.capacidade.limite)
+    : null
 
   return (
     <section aria-label={van.nome} className="bg-white border border-borda rounded-2xl flex flex-col min-w-[300px] flex-1 snap-start">
@@ -606,6 +612,13 @@ function Coluna({ dia, van, lista, acoes, onTrocarEscala, agora, valores, busca 
             {ativos.length} {ativos.length === 1 ? 'atendimento' : 'atendimentos'} · {nParadas} {nParadas === 1 ? 'parada' : 'paradas'} · {pets} {pets === 1 ? 'pet' : 'pets'}
           </span>
         </div>
+        {carga && (
+          <span role={carga.acima ? 'status' : undefined}
+            className={`text-sm ${carga.acima ? 'rounded-xl bg-aviso px-2 py-1 font-semibold' : 'text-suave'}`}
+            title="Capacidade do dia: cada pet conta 1, tosa da raça/trimming/stripping somam +1, desembolo +0,6 (Preços)">
+            {carga.acima ? `${van.nome}: ${carga.texto} (acima do limite)` : `Capacidade: ${carga.texto}`}
+          </span>
+        )}
         <Escala dia={dia} van={van} onTrocar={onTrocarEscala} />
       </div>
       <SortableContext id={van.id} items={ativos.map((a) => a.id)} strategy={verticalListSortingStrategy}>
