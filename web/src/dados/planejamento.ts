@@ -115,7 +115,7 @@ export async function carregarSemana(segunda: string): Promise<Semana> {
           recorrencia!atendimento_recorrencia_id_fkey(frequencia),
           pedidos:pedido_encaixe!pedido_encaixe_atendimento_id_fkey(id),
           mensal:cliente!atendimento_cliente_id_fkey(cliente_mensal!cliente_mensal_cliente_id_fkey(ativo)),
-          cliente!atendimento_cliente_id_fkey(nome, cidade, condominio!cliente_condominio_id_fkey(id, nome, bairro, cidade, tipo)),
+          cliente!atendimento_cliente_id_fkey(nome, torre, apto, rua, numero, bairro, cidade, empresa_nome, condominio!cliente_condominio_id_fkey(id, nome, bairro, cidade, tipo)),
           itens:atendimento_item!atendimento_item_atendimento_id_fkey(pet_id, feito)`)
         .gte('data', segunda).lte('data', sabado).order('id').range(de, ate),
     ),

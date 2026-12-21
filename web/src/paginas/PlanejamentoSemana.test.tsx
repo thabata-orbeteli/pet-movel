@@ -93,4 +93,12 @@ describe('nomes dos clientes na semana (Tata 20/12, opção A)', () => {
       ['Ana', 'adiantado'], ['Bia', 'quinzenal'], ['Caio', 'pendencia'],
     ])
   })
+  it('com o endereço, igual ao card da Agenda (Tata 21/12)', () => {
+    const swiss = { id: 's', nome: 'Swiss Park', bairro: 'Centro', cidade: 'São Bernardo do Campo' }
+    const s = montarSemana('2026-12-14', vans, [
+      { ...at('y1', '2026-12-14', 'v1', ['p1']), ordem: 1, cliente: { cidade: null, condominio: swiss, torre: 'L', apto: '622', nome: 'Ana' } },
+      { ...at('y2', '2026-12-14', 'v1', ['p2']), ordem: 2, cliente: { cidade: 'Santo André', condominio: null, bairro: 'Vila Assunção', nome: 'Ana' } },
+    ], [])
+    expect(s.linhas[0].celulas[0].lista.map((x) => x.nome)).toEqual(['Swiss Park L 622 · Ana', 'Vila Assunção · Ana'])
+  })
 })

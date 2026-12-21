@@ -72,7 +72,7 @@ export default function PlanejamentoSemana() {
                       {c.lista.length > 0 && (
                         <ul className="mt-1 flex flex-col gap-1" aria-label={`Clientes da ${l.van.nome} em ${tituloDia(dados.dias[i].data)}`}>
                           {c.lista.map((x) => (
-                            <li key={x.id} className={`rounded-md border px-1.5 py-0.5 text-xs leading-tight truncate max-w-[9rem] ${COR_TIPO[x.tipo].fundo}`}
+                            <li key={x.id} className={`rounded-md border px-1.5 py-0.5 text-xs leading-tight break-words ${COR_TIPO[x.tipo].fundo}`}
                               title={x.nome}>
                               {x.nome}
                             </li>

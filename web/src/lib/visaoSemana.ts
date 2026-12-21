@@ -1,6 +1,6 @@
 // U58 · Visão da semana no Planejamento: grade de segunda a sábado, uma linha por van ativa.
 import {
-  avisosFeriado, contaComoFeito, mudouDeDia, somarDias, tipoDoCard,
+  avisosFeriado, contaComoFeito, descreverCliente, mudouDeDia, somarDias, tipoDoCard,
   type AtendimentoDia, type ClienteDia, type FeriadoDia, type TipoCard, type Van,
 } from './planejamento'
 
@@ -9,7 +9,8 @@ export type AtendimentoSemana = {
   data: string
   van_id: string
   situacao: AtendimentoDia['situacao']
-  cliente: Pick<ClienteDia, 'cidade' | 'condominio'> & { nome?: string }
+  /** Tata 21/12: com o endereço, para o Carlos diferenciar nomes parecidos (vem o que o banco mandar; nome é o mínimo) */
+  cliente: Pick<ClienteDia, 'cidade' | 'condominio'> & Partial<Omit<ClienteDia, 'cidade' | 'condominio'>>
   itens: { pet_id: string; feito?: boolean | null }[]
   /** Tata 20/12 (opção A): nomes dos clientes na semana, na cor do card da Agenda */
   ordem?: number
@@ -49,7 +50,9 @@ function contar(lista: AtendimentoSemana[]): Contagem {
 function clienteSemana(a: AtendimentoSemana): ClienteSemana {
   const card = { frequencia: a.frequencia ?? null, origem: a.origem ?? 'projetado', doPedido: a.doPedido, mensalSemDia: a.mensalSemDia, adiantou_semanal: a.adiantou_semanal }
   const tipo = mudouDeDia({ frequencia: card.frequencia, data: a.data, data_projetada: a.data_projetada }) ? 'adiantado' : tipoDoCard(card)
-  return { id: a.id, nome: a.cliente.nome ?? '', tipo, cancelado: a.situacao === 'cancelado' }
+  // mesmo texto do card da Agenda: "Swiss Park L 622 · Priscila" (condomínio) ou "Vila Assunção · Márcia" (casa)
+  const nome = descreverCliente({ id: '', torre: null, apto: null, rua: null, numero: null, bairro: null, restricao_horario: null, ...a.cliente, nome: a.cliente.nome ?? '' })
+  return { id: a.id, nome, tipo, cancelado: a.situacao === 'cancelado' }
 }
 
 function celula(lista: AtendimentoSemana[]): CelulaSemana {
