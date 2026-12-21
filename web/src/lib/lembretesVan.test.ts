@@ -3,8 +3,8 @@ import { calcularLembretes, itensAntesDeIrEmbora, type EntradaLembretes } from '
 import type { ItemRotina } from './rotina'
 
 const item = (situacao: ItemRotina['situacao']) => ({ situacao } as ItemRotina)
-const at = (id: string, situacao: 'agendado' | 'finalizado' | 'cancelado' | 'em_andamento') =>
-  ({ id, situacao, hora_finalizado: situacao === 'finalizado' ? '2026-12-21T17:00:00Z' : null })
+const at = (id: string, situacao: 'agendado' | 'finalizado' | 'cancelado' | 'em_andamento', ordem = 1, iniciado = situacao !== 'agendado') =>
+  ({ id, ordem, situacao, hora_iniciado: iniciado ? '2026-12-21T16:00:00Z' : null, hora_finalizado: situacao === 'finalizado' ? '2026-12-21T17:00:00Z' : null })
 const base: EntradaLembretes = { rotina: null, caixa: null, atendimentos: null, ponto: null, aEnviar: [] }
 const pessoa = (id: string, na_escala = true) => ({ id, nome: id, na_escala })
 const vazio = { entrada: null, saida_almoco: null, volta_almoco: null, saida: null }
@@ -40,11 +40,17 @@ describe('calcularLembretes', () => {
     expect(calcularLembretes({ ...base, ponto: { pessoas: [pessoa('b')], hoje: {}, antigo: true } }).ponto).toBe(0)
   })
 
-  it('fim do dia: todos os atendimentos (fora os cancelados) finalizados, inclusive a enviar', () => {
-    expect(calcularLembretes({ ...base, atendimentos: [at('a', 'finalizado'), at('b', 'cancelado')] }).fimDoDia).toBe(true)
-    expect(calcularLembretes({ ...base, atendimentos: [at('a', 'finalizado'), at('b', 'em_andamento')] }).fimDoDia).toBe(false)
-    expect(calcularLembretes({ ...base, atendimentos: [at('a', 'finalizado'), at('b', 'em_andamento')],
-      aEnviar: [{ funcao: 'finalizar_atendimento', args: { p_atendimento: 'b' } }] }).fimDoDia).toBe(true)
+  it('fim do dia: a equipe tocou Iniciar no último cliente do dia (pela ordem, fora os cancelados)', () => {
+    const dia = (ultimo: ReturnType<typeof at>) => ({ ...base, atendimentos: [at('a', 'finalizado', 1), ultimo, at('c', 'cancelado', 3)] })
+    expect(calcularLembretes(dia(at('b', 'agendado', 2))).fimDoDia).toBe(false)
+    expect(calcularLembretes(dia(at('b', 'em_andamento', 2, false))).fimDoDia).toBe(false) // só "No local"
+    expect(calcularLembretes(dia(at('b', 'em_andamento', 2))).fimDoDia).toBe(true)
+    expect(calcularLembretes(dia(at('b', 'finalizado', 2))).fimDoDia).toBe(true)
+    // Iniciar tocado sem sinal (ainda na fila)
+    expect(calcularLembretes({ ...dia(at('b', 'agendado', 2)),
+      aEnviar: [{ funcao: 'registrar_evento', args: { p_atendimento: 'b', p_tipo: 'iniciado' } }] }).fimDoDia).toBe(true)
+    // iniciar um do meio não conta
+    expect(calcularLembretes({ ...base, atendimentos: [at('a', 'em_andamento', 1), at('b', 'agendado', 2)] }).fimDoDia).toBe(false)
     expect(calcularLembretes({ ...base, atendimentos: [] }).fimDoDia).toBe(false)
   })
 })

@@ -5,8 +5,8 @@ import type { Pendente, SituacaoAtendimento } from './van'
 
 /**
  * Lembretes do app da van (Tata 21/12): número de tarefas da Rotina sem "Fiz", aviso no Caixa até a equipe tocar
- * "Conferi o caixa" e no Ponto até todos da escala marcarem a Saída. Quando o último atendimento do dia é finalizado
- * e ainda falta algo, aparece a faixa "Antes de ir embora". Só dentro do app, sem som.
+ * "Conferi o caixa" e no Ponto até todos da escala marcarem a Saída. Quando a equipe toca "Iniciar" no último cliente
+ * do dia (Tata 21/12) e ainda falta algo, aparece a faixa "Antes de ir embora". Só dentro do app, sem som.
  */
 export type EntradaLembretes = {
   /** itens da Rotina (já com o que está a enviar); null = módulo desligado ou sem dados */
@@ -14,7 +14,7 @@ export type EntradaLembretes = {
   /** caixa de hoje; null = ainda não foi aberto */
   caixa: { fechado_em: string | null; equipe_conferiu_em?: string | null } | null
   /** atendimentos de hoje; null = não deu para saber */
-  atendimentos: { id: string; situacao: SituacaoAtendimento; hora_finalizado: string | null }[] | null
+  atendimentos: { id: string; ordem: number | null; situacao: SituacaoAtendimento; hora_iniciado: string | null; hora_finalizado: string | null }[] | null
   /** null = sem aba Ponto (ou não deu para saber) */
   ponto: DadosPonto | null
   /** ações da fila ainda a enviar (o que a equipe tocou sem sinal já conta) */
@@ -25,7 +25,7 @@ export type Lembretes = {
   rotina: number
   caixa: boolean
   ponto: number
-  /** todos os atendimentos do dia finalizados (e havia algum) */
+  /** o último cliente do dia (pela ordem, fora os cancelados) já foi iniciado */
   fimDoDia: boolean
 }
 
@@ -33,9 +33,12 @@ export function calcularLembretes(e: EntradaLembretes): Lembretes {
   // Rotina: tudo o que ainda não tem "Fiz" (inclui "Não fiz", que continua na lista até ser feita)
   const rotina = (e.rotina ?? []).filter((i) => i.situacao !== 'feito').length
 
-  const finalizando = new Set(e.aEnviar.filter((p) => p.funcao === 'finalizar_atendimento').map((p) => String(p.args.p_atendimento ?? '')))
   const ativos = (e.atendimentos ?? []).filter((a) => a.situacao !== 'cancelado')
-  const fimDoDia = ativos.length > 0 && ativos.every((a) => a.situacao === 'finalizado' || !!a.hora_finalizado || finalizando.has(a.id))
+  const ultimo = ativos.reduce<(typeof ativos)[number] | null>((u, a) => (u && (u.ordem ?? 0) > (a.ordem ?? 0) ? u : a), null)
+  const iniciando = new Set(e.aEnviar
+    .filter((p) => p.funcao === 'finalizar_atendimento' || (p.funcao === 'registrar_evento' && p.args.p_tipo === 'iniciado'))
+    .map((p) => String(p.args.p_atendimento ?? '')))
+  const fimDoDia = !!ultimo && (!!ultimo.hora_iniciado || !!ultimo.hora_finalizado || ultimo.situacao === 'finalizado' || iniciando.has(ultimo.id))
 
   // Caixa: só cobra em dia com atendimento; some quando a conferência foi enviada (ou está guardada para enviar)
   const conferindo = e.aEnviar.some((p) => p.funcao === 'conferir_caixa_van')

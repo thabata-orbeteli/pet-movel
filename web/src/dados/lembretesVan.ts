@@ -17,7 +17,7 @@ export async function carregarCaixaEAtendimentos(vanId: string, data: string): P
     if (!supabase) throw new Error('O sistema ainda não está ligado ao banco.')
     const [cx, at] = await Promise.all([
       supabase.from('caixa_van').select('fechado_em, equipe_conferiu_em').eq('van_id', vanId).eq('data', data).maybeSingle(),
-      supabase.from('atendimento').select('id, situacao, hora_finalizado').eq('van_id', vanId).eq('data', data),
+      supabase.from('atendimento').select('id, ordem, situacao, hora_iniciado, hora_finalizado').eq('van_id', vanId).eq('data', data),
     ])
     if (cx.error) throw new Error(mensagemErro(cx.error))
     if (at.error) throw new Error(mensagemErro(at.error))
