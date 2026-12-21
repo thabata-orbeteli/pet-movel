@@ -22,6 +22,21 @@ export function textoSituacao(l: Pick<FaturamentoCliente, 'situacao' | 'a_confer
   }
 }
 
+/** Quem entra no relatório (Tata 21/12). "Em aberto" é todo mundo que ainda não quitou, inclusive quem pagou em parte. */
+export type FiltroFaturamento = 'todos' | 'pagos' | 'aberto'
+export const FILTROS_FATURAMENTO: [FiltroFaturamento, string][] = [['todos', 'Todos'], ['pagos', 'Já pagos'], ['aberto', 'Em aberto']]
+export function filtrarFaturamento(lista: FaturamentoCliente[], f: FiltroFaturamento): FaturamentoCliente[] {
+  return f === 'todos' ? lista : lista.filter((l) => (l.situacao === 'pago') === (f === 'pagos'))
+}
+const rotuloFiltro = (f: FiltroFaturamento) => FILTROS_FATURAMENTO.find(([v]) => v === f)![1].toLowerCase()
+
+/** Na linha do total: "40 de 60 pagos" com todos; "20 clientes" quando a lista é só de pagos ou em aberto. */
+function resumoTotal(lista: FaturamentoCliente[], f: FiltroFaturamento): string {
+  const t = totaisFaturamento(lista)
+  if (f === 'todos') return `${t.pagos} de ${t.clientes} pagos`
+  return `${t.clientes} ${t.clientes === 1 ? 'cliente' : 'clientes'}`
+}
+
 const centavos = (v: number) => Math.round(v * 100) / 100
 
 export function totaisFaturamento(lista: FaturamentoCliente[]) {
@@ -35,12 +50,12 @@ export function totaisFaturamento(lista: FaturamentoCliente[]) {
 
 const dataBr = (d: string) => d.split('-').reverse().join('/')
 
-/** Parte do nome do arquivo: "dezembro de 2026, posição de 21-12-2026" (dá para baixar em dias diferentes sem confundir). */
-export function mesEPosicao(mes: string, hoje: string): string {
-  return `${rotuloMes(mes)} posição de ${dataBr(hoje).replace(/\//g, '-')}`
+/** Parte do nome do arquivo: "dezembro de 2026 em aberto posição de 21-12-2026" (dá para baixar em dias diferentes sem confundir). */
+export function mesEPosicao(mes: string, hoje: string, f: FiltroFaturamento): string {
+  return `${rotuloMes(mes)}${f === 'todos' ? '' : ` ${rotuloFiltro(f)}`} posição de ${dataBr(hoje).replace(/\//g, '-')}`
 }
 
-export function abasFaturamento(lista: FaturamentoCliente[], hoje: string): Aba[] {
+export function abasFaturamento(lista: FaturamentoCliente[], hoje: string, f: FiltroFaturamento): Aba[] {
   const t = totaisFaturamento(lista)
   return [{
     nome: 'Faturamento por cliente',
@@ -49,7 +64,7 @@ export function abasFaturamento(lista: FaturamentoCliente[], hoje: string): Aba[
     linhas: [
       ...lista.map((l) => [nomeComEndereco(l), { reais: l.valor }, textoSituacao(l),
         l.em_aberto === null ? null : { reais: l.em_aberto }]),
-      ['Total', { reais: t.faturamento }, `${t.pagos} de ${t.clientes} pagos`, { reais: t.emAberto }],
+      ['Total', { reais: t.faturamento }, resumoTotal(lista, f), { reais: t.emAberto }],
     ],
   }]
 }
@@ -69,7 +84,7 @@ const ALTURA_LINHA = 18
 const COL = { valor: 370, falta: DIREITA }
 const X_SITUACAO = 385
 
-export function pdfFaturamento(lista: FaturamentoCliente[], mes: string, hoje: string, empresa: string): Uint8Array {
+export function pdfFaturamento(lista: FaturamentoCliente[], mes: string, hoje: string, empresa: string, f: FiltroFaturamento): Uint8Array {
   const paginas: (ItemPdf | LinhaPdf)[][] = []
   let y = 0
   const por = (...i: (ItemPdf | LinhaPdf)[]) => paginas[paginas.length - 1].push(...i)
@@ -88,7 +103,7 @@ export function pdfFaturamento(lista: FaturamentoCliente[], mes: string, hoje: s
     if (paginas.length === 1) {
       por({ texto: empresa, y, tamanho: 11, x: MARGEM })
       y += 22
-      por({ texto: `Faturamento por cliente · ${rotuloMes(mes)}`, y, tamanho: 16, negrito: true, x: MARGEM })
+      por({ texto: `Faturamento por cliente · ${rotuloMes(mes)}${f === 'todos' ? '' : ` · ${rotuloFiltro(f)}`}`, y, tamanho: 16, negrito: true, x: MARGEM })
       y += 18
       por({ texto: `Posição em ${dataBr(hoje)}. "Falta pagar" inclui meses anteriores.`, y, tamanho: 10, x: MARGEM })
       y += 28
@@ -107,7 +122,7 @@ export function pdfFaturamento(lista: FaturamentoCliente[], mes: string, hoje: s
   const t = totaisFaturamento(lista)
   linha({
     nome: 'Total', valor: formatarReais(t.faturamento),
-    situacao: `${t.pagos} de ${t.clientes} pagos`, falta: formatarReais(t.emAberto),
+    situacao: resumoTotal(lista, f), falta: formatarReais(t.emAberto),
   }, true)
   paginas.forEach((p, i) => p.push({ texto: `Página ${i + 1} de ${paginas.length}`, y: A4.altura - 25, tamanho: 9, centro: true }))
   return gerarPdfPaginas(paginas, `Faturamento por cliente - ${rotuloMes(mes)}`)

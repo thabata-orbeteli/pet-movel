@@ -1,13 +1,18 @@
+import { useState } from 'react'
 import { Link } from 'react-router'
 import { atualizarFaturas } from '../dados/fechamento'
 import { carregarFaturamentoClientes, type SituacaoCliente } from '../dados/relatorios'
 import { nomeEmpresa } from '../lib/empresa'
-import { abasFaturamento, mesEPosicao, nomeComEndereco, pdfFaturamento, textoSituacao, totaisFaturamento } from '../lib/faturamentoClientes'
+import {
+  abasFaturamento, FILTROS_FATURAMENTO, filtrarFaturamento, mesEPosicao, nomeComEndereco, pdfFaturamento, textoSituacao, totaisFaturamento,
+  type FiltroFaturamento,
+} from '../lib/faturamentoClientes'
 import { inicioMes, rotuloMes, somarMeses } from '../lib/fechamento'
 import { formatarReais } from '../lib/formatos'
 import { baixarArquivo, nomeArquivo } from '../lib/planilha'
 import { variacao } from '../lib/relatorios'
 import { hojeSP } from '../lib/van'
+import { Filtros } from './Abas'
 import Botao from './Botao'
 import BotaoPlanilha from './BotaoPlanilha'
 import { useCarregar } from './Carregavel'
@@ -31,6 +36,11 @@ export default function RelatorioFaturamento({ mes }: { mes: string }) {
   }, mes)
   const d = dados?.atual.mes === mes ? dados : null
   const lista = d?.atual.clientes ?? []
+  const [escolhido, setEscolhido] = useState<FiltroFaturamento>('todos')
+  // filtro com 0 some (padrão das telas); se o escolhido ficou vazio ao trocar de mês, volta para Todos
+  const filtro = filtrarFaturamento(lista, escolhido).length > 0 ? escolhido : 'todos'
+  // a tabela e os arquivos seguem o filtro; os números do alto são sempre do mês inteiro
+  const visiveis = filtrarFaturamento(lista, filtro)
   const t = totaisFaturamento(lista)
   const a = d && d.anterior.clientes.length > 0 ? totaisFaturamento(d.anterior.clientes) : null
   const mesAnterior = rotuloMes(somarMeses(mes, -1)).split(' ')[0]
@@ -42,8 +52,8 @@ export default function RelatorioFaturamento({ mes }: { mes: string }) {
   ]
 
   function baixarPdf() {
-    const arquivo = nomeArquivo(`Relatório ${TITULO}`, mesEPosicao(mes, hoje)).replace(/\.xlsx$/, '.pdf')
-    baixarArquivo(arquivo, pdfFaturamento(lista, mes, hoje, nomeEmpresa()), 'application/pdf')
+    const arquivo = nomeArquivo(`Relatório ${TITULO}`, mesEPosicao(mes, hoje, filtro)).replace(/\.xlsx$/, '.pdf')
+    baixarArquivo(arquivo, pdfFaturamento(visiveis, mes, hoje, nomeEmpresa(), filtro), 'application/pdf')
   }
 
   return (
@@ -53,7 +63,7 @@ export default function RelatorioFaturamento({ mes }: { mes: string }) {
         {lista.length > 0 && (
           <div className="flex flex-wrap gap-2">
             <Botao variante="secundario" className="text-sm" aria-label={`Baixar PDF: Relatório ${TITULO}`} onClick={baixarPdf}>Baixar PDF</Botao>
-            <BotaoPlanilha relatorio={`Relatório ${TITULO}`} mes={mesEPosicao(mes, hoje)} abas={() => abasFaturamento(lista, hoje)} />
+            <BotaoPlanilha relatorio={`Relatório ${TITULO}`} mes={mesEPosicao(mes, hoje, filtro)} abas={() => abasFaturamento(visiveis, hoje, filtro)} />
           </div>
         )}
       </div>
@@ -75,6 +85,9 @@ export default function RelatorioFaturamento({ mes }: { mes: string }) {
               )
             })}
           </ul>
+          <Filtros rotulo="Quem entra no relatório" atual={filtro} onTrocar={setEscolhido}
+            opcoes={FILTROS_FATURAMENTO.map(([f, rotulo]) => [f, rotulo, filtrarFaturamento(lista, f).length] as const)
+              .filter(([f, , n]) => f === 'todos' || n > 0).map(([f, rotulo, n]) => [f, `${rotulo} · ${n}`] as const)} />
           <div className="overflow-x-auto rolagem">
             <table className="w-full text-sm" aria-label={TITULO}>
               <thead>
@@ -86,7 +99,7 @@ export default function RelatorioFaturamento({ mes }: { mes: string }) {
                 </tr>
               </thead>
               <tbody>
-                {lista.map((l) => (
+                {visiveis.map((l) => (
                   <tr key={l.cliente_id} className="border-b border-borda">
                     <th scope="row" className="py-2 pr-3 text-left">
                       <Link className="underline" to={`/admin/clientes/${l.cliente_id}`}>{nomeComEndereco(l)}</Link>
@@ -105,7 +118,7 @@ export default function RelatorioFaturamento({ mes }: { mes: string }) {
             </table>
           </div>
           <p className="text-sm text-suave">
-            Serviços finalizados no mês, sem descontos nem acréscimos da fatura. “Falta pagar” inclui meses anteriores. O arquivo baixado sai com a situação de hoje.
+            Serviços finalizados no mês, sem descontos nem acréscimos da fatura. “Falta pagar” inclui meses anteriores. O arquivo baixado traz só os clientes do filtro escolhido, com a situação de hoje.
           </p>
         </>
       )}

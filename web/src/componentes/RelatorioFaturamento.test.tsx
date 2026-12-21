@@ -60,9 +60,30 @@ describe('Faturamento por cliente (Tata 21/12)', () => {
     expect(vi.mocked(planilha.baixarArquivo).mock.calls[0][0]).toBe('Relatório Faturamento por cliente dezembro de 2026 posição de 21-12-2026.pdf')
   })
 
+  it('filtro Todos, Já pagos e Em aberto vale para a tabela e para os arquivos (Tata 21/12)', async () => {
+    const tabela = await abrir()
+    const nomes = () => within(tabela).getAllByRole('link').map((l) => l.textContent)
+    expect(nomes()).toHaveLength(3)
+    await userEvent.click(screen.getByRole('button', { name: 'Já pagos · 1' }))
+    expect(nomes()).toEqual(['Swiss Park L 622 · Priscila'])
+    await userEvent.click(screen.getByRole('button', { name: 'Em aberto · 2' }))
+    expect(nomes()).toEqual(['Vila Assunção · Márcia', '3'])
+    // os números do alto continuam do mês inteiro
+    expect(screen.getByRole('listitem', { name: 'Já pagaram' })).toHaveTextContent('1 de 3')
+    await userEvent.click(screen.getByRole('button', { name: /Baixar planilha/ }))
+    const [nome, abas] = vi.mocked(planilha.baixarPlanilha).mock.calls[0]
+    expect(nome).toBe('Relatório Faturamento por cliente dezembro de 2026 em aberto posição de 21-12-2026.xlsx')
+    expect(abas[0].linhas).toHaveLength(3)
+    expect(abas[0].linhas.at(-1)).toEqual(['Total', { reais: 410.5 }, '2 clientes', { reais: 290.5 }])
+    await userEvent.click(screen.getByRole('button', { name: /Baixar PDF/ }))
+    const pdf = texto(vi.mocked(planilha.baixarArquivo).mock.calls[0][1])
+    expect(pdf).toContain('em aberto')
+    expect(pdf).not.toContain('Priscila')
+  })
+
   it('PDF com muitos clientes: várias páginas, todos os clientes e o índice de objetos certo', () => {
     const muitos = Array.from({ length: 130 }, (_, i) => cli(`Cliente ${i}`, {}))
-    const pdf = texto(pdfFaturamento(muitos, '2026-12-01', '2026-12-21', 'Studio'))
+    const pdf = texto(pdfFaturamento(muitos, '2026-12-01', '2026-12-21', 'Studio', 'todos'))
     expect(pdf).toContain('/Count 4')
     expect(pdf).toContain('4 de 4')
     for (let i = 0; i < 130; i++) expect(pdf).toContain(`(Cliente ${i})`)
