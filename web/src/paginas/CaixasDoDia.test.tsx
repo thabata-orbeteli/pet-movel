@@ -1,10 +1,12 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter } from 'react-router'
 import * as dados from '../dados/caixa'
 import * as dadosFatura from '../dados/fatura'
 import * as dadosPlan from '../dados/planejamento'
+import { somarDiasData } from '../lib/pontoAdmin'
+import { hojeSP } from '../lib/van'
 import CaixasDoDia from './CaixasDoDia'
 
 vi.mock('../dados/caixa')
@@ -80,6 +82,43 @@ describe('Caixas do dia (admin)', () => {
     await waitFor(() => expect(d.lancarDinheiroCarlos).toHaveBeenCalledWith(expect.any(String), 'v1', expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/), 200, 'emergência'))
     const v2 = within(screen.getByRole('region', { name: 'Van 2' }))
     expect(v2.getByRole('button', { name: 'Suprimento na Van 2' })).toBeInTheDocument()
+  })
+
+  it('suprimento na véspera: escolhe outro dia no formulário e a tela diz para onde foi (21/12)', async () => {
+    const u = userEvent.setup()
+    d.lancarDinheiroCarlos.mockResolvedValue()
+    const amanha = somarDiasData(hojeSP(), 1)
+    render(<CaixasDoDia />)
+    const v1 = within(await screen.findByRole('region', { name: 'Van 1' }))
+    await u.click(v1.getByRole('button', { name: 'Suprimento na Van 1' }))
+    const f = within(v1.getByRole('group', { name: 'Suprimento' }))
+    expect(f.getByLabelText('Dia')).toHaveValue(hojeSP())
+    fireEvent.change(f.getByLabelText('Dia'), { target: { value: amanha } })
+    await u.type(f.getByLabelText('Valor'), '50')
+    await u.click(f.getByRole('button', { name: 'Lançar' }))
+    await waitFor(() => expect(d.lancarDinheiroCarlos).toHaveBeenCalledWith(expect.any(String), 'v1', amanha, 50, null))
+    expect(await v1.findByRole('status')).toHaveTextContent(`Suprimento de R$ 50,00 lançado no dia ${amanha.slice(8, 10)}/${amanha.slice(5, 7)}.`)
+  })
+
+  it('caixa de hoje fechado: o suprimento abre no dia seguinte (21/12)', async () => {
+    const u = userEvent.setup()
+    d.carregarCaixasDoDia.mockResolvedValue(caixas(true))
+    render(<CaixasDoDia />)
+    const v1 = within(await screen.findByRole('region', { name: 'Van 1' }))
+    await u.click(v1.getByRole('button', { name: 'Suprimento na Van 1' }))
+    expect(v1.getByLabelText('Dia')).toHaveValue(somarDiasData(hojeSP(), 1))
+  })
+
+  it('dia que ainda não chegou: só suprimento, sem fechar nem lançar gasto (21/12)', async () => {
+    render(<CaixasDoDia />)
+    await screen.findByRole('region', { name: 'Van 1' })
+    fireEvent.change(screen.getByLabelText('Dia'), { target: { value: somarDiasData(hojeSP(), 1) } })
+    const v1 = within(screen.getByRole('region', { name: 'Van 1' }))
+    await waitFor(() => expect(v1.queryByRole('button', { name: 'Conferir e fechar' })).toBeNull())
+    expect(v1.queryByRole('button', { name: 'Gasto na Van 1' })).toBeNull()
+    expect(v1.queryByText('Equipe ainda não conferiu o caixa')).toBeNull()
+    expect(v1.getByRole('button', { name: 'Suprimento na Van 1' })).toBeInTheDocument()
+    expect(within(screen.getByRole('region', { name: 'Van 2' })).getByText(/Este dia ainda não chegou/)).toBeInTheDocument()
   })
 
   it('conferência da equipe: ainda não conferiu (U17)', async () => {

@@ -12,11 +12,19 @@ import { listarClientesAtivos, type ClienteOpcao } from '../dados/planejamento'
 import { detalheCliente } from '../lib/planejamento'
 import { SUPRIMENTO, ehEntrada, saldo } from '../lib/caixa'
 import { formatarReais } from '../lib/formatos'
+import { somarDiasData } from '../lib/pontoAdmin'
 import { hojeSP, horaCurta } from '../lib/van'
 import AvisosDoAssunto from '../componentes/AvisosDoAssunto'
 
+const diaMes = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`
+
 /** "Suprimento" (U12; nome da U17): dinheiro que a empresa coloca na van; soma no caixa, fora do resultado e do fluxo de caixa. */
-function CarlosDeixou({ vanId, vanNome, data, aoMudar }: { vanId: string; vanNome: string; data: string; aoMudar: () => void }) {
+function CarlosDeixou({ vanId, vanNome, data, diaInicial = data, aoMudar }: {
+  vanId: string; vanNome: string; data: string; diaInicial?: string; aoMudar: () => void
+}) {
+  // Thábata 21/12: o Carlos planeja na véspera, então o suprimento aceita dia que ainda não chegou
+  const [dia, setDia] = useState(diaInicial)
+  const [lancado, setLancado] = useState<string | null>(null)
   // id gerado ao abrir o formulário: clique repetido em "Lançar" não duplica
   const [id, setId] = useState<string | null>(null)
   const [valor, setValor] = useState<number | null>(null)
@@ -25,14 +33,17 @@ function CarlosDeixou({ vanId, vanNome, data, aoMudar }: { vanId: string; vanNom
   const [salvando, setSalvando] = useState(false)
   // lançamento diferente (outro valor, observação ou dia) = id novo; senão o banco responde "repetido" e o novo some
   const novoId = () => setId((atual) => (atual ? crypto.randomUUID() : atual))
-  useEffect(() => { novoId() }, [data])
+  useEffect(() => { setDia(diaInicial); setLancado(null); novoId() }, [data, diaInicial])
 
   if (!id) {
     return (
-      <Botao variante="secundario" className="self-start" aria-label={`Suprimento na ${vanNome}`}
-        onClick={() => { setId(crypto.randomUUID()); setValor(null); setObs(''); setErro(null) }}>
-        + {SUPRIMENTO}
-      </Botao>
+      <>
+        <Botao variante="secundario" className="self-start" aria-label={`Suprimento na ${vanNome}`}
+          onClick={() => { setId(crypto.randomUUID()); setDia(diaInicial); setValor(null); setObs(''); setErro(null); setLancado(null) }}>
+          + {SUPRIMENTO}
+        </Botao>
+        {lancado && <p role="status" className="text-sm font-semibold text-verde">{lancado}</p>}
+      </>
     )
   }
   async function lancar() {
@@ -41,7 +52,9 @@ function CarlosDeixou({ vanId, vanNome, data, aoMudar }: { vanId: string; vanNom
     setErro(null)
     setSalvando(true)
     try {
-      await lancarDinheiroCarlos(id, vanId, data, valor, obs.trim() || null)
+      await lancarDinheiroCarlos(id, vanId, dia, valor, obs.trim() || null)
+      // em outro dia, o lançamento não aparece neste cartão: diz para onde foi
+      if (dia !== data) setLancado(`${SUPRIMENTO} de ${formatarReais(valor)} lançado no dia ${diaMes(dia)}.`)
       setId(null)
       aoMudar()
     } catch (e) {
@@ -53,6 +66,11 @@ function CarlosDeixou({ vanId, vanNome, data, aoMudar }: { vanId: string; vanNom
   return (
     <div role="group" aria-label={SUPRIMENTO} className="flex flex-col gap-2 border-t border-borda pt-3">
       <p className="font-semibold">Dinheiro que a empresa coloca no caixa da van (soma no caixa; não é recebimento de cliente)</p>
+      <label className="flex flex-col gap-1">
+        <span className="font-semibold">Dia</span>
+        <input type="date" className="campo" value={dia} max={somarDiasData(hojeSP(), 60)}
+          onChange={(e) => { if (e.target.value) { setDia(e.target.value); novoId() } }} />
+      </label>
       <CampoDinheiro rotulo="Valor" valor={valor} onChange={(v) => { setValor(v); novoId() }} />
       <label className="flex flex-col gap-1">
         <span className="font-semibold">Observação (opcional)</span>
@@ -184,13 +202,16 @@ function CaixaDaVan({ c, data, listas, aoMudar }: { c: CaixaAdmin; data: string;
   // U18: com diferença da equipe, o Carlos fecha com o que ela contou (o dinheiro que está na van) ou com o calculado
   const [usarContado, setUsarContado] = useState(true)
 
+  // dia que ainda não chegou: só suprimento (gasto, recebimento, vale e fechamento esperam o dia)
+  const futuro = data > hojeSP()
+
   if (!c.caixa) {
     return (
       <section aria-label={c.vanNome} className="rounded-2xl border border-borda bg-white p-4">
         <h2 className="text-xl font-bold">{c.vanNome}</h2>
-        <p className="text-suave">Caixa não aberto neste dia.</p>
+        <p className="text-suave">{futuro ? 'Este dia ainda não chegou; já dá para deixar o suprimento.' : 'Caixa não aberto neste dia.'}</p>
         <div className="flex flex-col gap-2">
-          <LancarPeloCarlos vanId={c.vanId} vanNome={c.vanNome} data={data} listas={listas} aoMudar={aoMudar} />
+          {!futuro && <LancarPeloCarlos vanId={c.vanId} vanNome={c.vanNome} data={data} listas={listas} aoMudar={aoMudar} />}
           <CarlosDeixou vanId={c.vanId} vanNome={c.vanNome} data={data} aoMudar={aoMudar} />
         </div>
       </section>
@@ -301,7 +322,7 @@ function CaixaDaVan({ c, data, listas, aoMudar }: { c: CaixaAdmin; data: string;
         <p className="font-bold">Saldo calculado: {formatarReais(calculado)}</p>
       </div>
       <p className="text-sm text-suave">
-        Sobrou do dia anterior {formatarReais(cx.saldo_inicial)}
+        Sobrou do dia anterior{futuro ? ' (até agora)' : ''} {formatarReais(cx.saldo_inicial)}
         {soma('dinheiro_carlos') > 0 ? ` · suprimento ${formatarReais(soma('dinheiro_carlos'))}` : ''} · recebido {formatarReais(soma('recebimento'))} · gasto {formatarReais(soma('gasto'))} · vales {formatarReais(soma('vale'))}
       </p>
       <ul className="flex flex-col divide-y divide-borda">
@@ -315,7 +336,7 @@ function CaixaDaVan({ c, data, listas, aoMudar }: { c: CaixaAdmin; data: string;
           <ul className="flex flex-col divide-y divide-borda">{depois.map(linha)}</ul>
         </div>
       )}
-      <p className={`text-sm font-semibold ${conferencia.diferente ? 'text-erro' : ''}`}>{conferencia.texto}</p>
+      {!futuro && <p className={`text-sm font-semibold ${conferencia.diferente ? 'text-erro' : ''}`}>{conferencia.texto}</p>}
       {cx.reaberto_em && (
         <p className="text-sm text-suave">Reaberto às {horaCurta(cx.reaberto_em)}{cx.motivo_reabertura ? ` · ${cx.motivo_reabertura}` : ''}</p>
       )}
@@ -341,8 +362,12 @@ function CaixaDaVan({ c, data, listas, aoMudar }: { c: CaixaAdmin; data: string;
           </div>
         </div>
       ) : (
-        <Botao variante="secundario" className="self-start" onClick={() => setReabrindo(true)}>Reabrir</Botao>
-      )) : fechando ? (
+        <>
+          <Botao variante="secundario" className="self-start" onClick={() => setReabrindo(true)}>Reabrir</Botao>
+          {/* caixa de hoje já fechado (a equipe fecha quando bate): o suprimento abre no dia seguinte */}
+          {data >= hojeSP() && <CarlosDeixou vanId={c.vanId} vanNome={c.vanNome} data={data} diaInicial={somarDiasData(data, 1)} aoMudar={aoMudar} />}
+        </>
+      )) : fechando && !futuro ? (
         <div className="flex flex-col gap-2 border-t border-borda pt-3">
           {conferencia.diferente && cx.equipe_contado !== null ? (
             <label className="min-h-11 flex items-center gap-2">
@@ -364,8 +389,8 @@ function CaixaDaVan({ c, data, listas, aoMudar }: { c: CaixaAdmin; data: string;
         </div>
       ) : (
         <>
-          <Botao className="self-start" onClick={() => { setReposicao(cx.reposicao); setObs(cx.observacao ?? ''); setFechando(true) }}>Conferir e fechar</Botao>
-          <LancarPeloCarlos vanId={c.vanId} vanNome={c.vanNome} data={data} listas={listas} aoMudar={aoMudar} />
+          {!futuro && <Botao className="self-start" onClick={() => { setReposicao(cx.reposicao); setObs(cx.observacao ?? ''); setFechando(true) }}>Conferir e fechar</Botao>}
+          {!futuro && <LancarPeloCarlos vanId={c.vanId} vanNome={c.vanNome} data={data} listas={listas} aoMudar={aoMudar} />}
           <CarlosDeixou vanId={c.vanId} vanNome={c.vanNome} data={data} aoMudar={aoMudar} />
         </>
       )}
