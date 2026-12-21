@@ -96,7 +96,7 @@ describe('Planejamento', () => {
     expect(van1).toHaveTextContent('3 atendimentos · 1 parada · 3 pets')
     expect(van1).toHaveTextContent('9h–10h')
     expect(van1).toHaveTextContent('alterado')
-    expect(van1).toHaveTextContent('confirmada pela van')
+    expect(van1).not.toHaveTextContent('confirmada pela van')
     expect(within(van1).getByRole('combobox', { name: 'Motorista' })).toHaveValue('Rubens')
     expect(within(van1).getByRole('combobox', { name: 'Profissional' })).toHaveValue('Leonardo')
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Terça, 1 de dezembro')

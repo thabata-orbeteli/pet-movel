@@ -417,71 +417,19 @@ describe('App da van · finalização (T30)', () => {
   })
 })
 
-describe('App da van · confirmação da escala (T31)', () => {
-  const comEscala = (confirmado: string | null = null): ListaDia => ({
-    ...lista(),
-    escala: [
-      { prestador_id: 'e2', funcao: 'tosador', confirmado_em: confirmado },
-      { prestador_id: 'e1', funcao: 'motorista', confirmado_em: confirmado },
-    ],
-    equipe: [{ id: 'e1', nome: 'Leonardo', funcao: 'motorista' }, { id: 'e2', nome: 'José Bispo', funcao: 'tosador' }, { id: 'e3', nome: 'Larissa', funcao: 'banhista' }],
-  })
-
-  it('"Confere" vai pela fila com quem a van viu na escala', async () => {
-    const u = userEvent.setup()
-    d.carregarDiaVan.mockResolvedValue(comEscala())
+describe('App da van · escala de hoje (só para ver; Tata 21/12: quem confirma é o Carlos)', () => {
+  it('mostra quem está na van, sem botões de confirmar', async () => {
+    d.carregarDiaVan.mockResolvedValue({
+      ...lista(),
+      escala: [
+        { prestador_id: 'e2', funcao: 'tosador', confirmado_em: null },
+        { prestador_id: 'e1', funcao: 'motorista', confirmado_em: null },
+      ],
+      equipe: [{ id: 'e1', nome: 'Leonardo', funcao: 'motorista' }, { id: 'e2', nome: 'José Bispo', funcao: 'tosador' }],
+    })
     render(<MemoryRouter><VanDia /></MemoryRouter>)
     const e = within(await screen.findByRole('region', { name: 'Escala de hoje' }))
     expect(e.getByText(/Leonardo \(motorista\) e José Bispo \(tosador\)/)).toBeInTheDocument()
-    await u.click(e.getByRole('button', { name: 'Confere' }))
-    expect(await e.findByText('Confirmação a enviar')).toBeInTheDocument()
-    const [a] = await fila.listar()
-    expect(a.funcao).toBe('confirmar_escala')
-    expect(a.args).toMatchObject({ p_confere: true, p_quem_esta: ['e2', 'e1'] })
-    expect(a.args.p_data).toMatch(/^\d{4}-\d{2}-\d{2}$/)
-  })
-
-  it('"Está diferente": motorista e profissional em listas por função; o Carlos é avisado', async () => {
-    const u = userEvent.setup()
-    fila = new Fila({
-      armazem: armazemMemoria(), enviar: async () => ({ data: 'aviso', error: null }),
-      renovarSessao: async () => true, usuarioAtual: async () => 'u1',
-    })
-    d.carregarDiaVan.mockResolvedValue(comEscala())
-    render(<MemoryRouter><VanDia /></MemoryRouter>)
-    const e = within(await screen.findByRole('region', { name: 'Escala de hoje' }))
-    await u.click(e.getByRole('button', { name: 'Está diferente' }))
-    expect(e.getByRole('combobox', { name: 'Motorista' })).toHaveValue('Leonardo')
-    expect(e.getByRole('combobox', { name: 'Profissional' })).toHaveValue('José Bispo')
-    await u.click(e.getByRole('combobox', { name: 'Motorista' }))
-    expect(e.queryByRole('option', { name: 'Larissa' })).toBeNull()
-    await u.keyboard('{Escape}')
-    await u.click(e.getByRole('combobox', { name: 'Profissional' }))
-    expect(e.queryByRole('option', { name: 'Leonardo' })).toBeNull()
-    await u.click(e.getByRole('option', { name: 'Larissa' }))
-    await u.click(e.getByRole('button', { name: 'Avisar o Carlos' }))
-    expect(await e.findByText('O Carlos foi avisado e vai ajustar.')).toBeInTheDocument()
-  })
-
-  it('escala mudou enquanto a van estava sem sinal: pede para conferir de novo', async () => {
-    const u = userEvent.setup()
-    fila = new Fila({
-      armazem: armazemMemoria(), enviar: async () => ({ data: 'mudou', error: null }),
-      renovarSessao: async () => true, usuarioAtual: async () => 'u1',
-    })
-    d.carregarDiaVan.mockResolvedValue(comEscala())
-    render(<MemoryRouter><VanDia /></MemoryRouter>)
-    const e = within(await screen.findByRole('region', { name: 'Escala de hoje' }))
-    await u.click(e.getByRole('button', { name: 'Confere' }))
-    expect(await e.findByText('O Carlos mudou a escala. Confira de novo.')).toBeInTheDocument()
-    expect(e.getByRole('button', { name: 'Confere' })).toBeInTheDocument()
-  })
-
-  it('já confirmada: só mostra o ✓', async () => {
-    d.carregarDiaVan.mockResolvedValue(comEscala('2026-12-03T10:00:00Z'))
-    render(<MemoryRouter><VanDia /></MemoryRouter>)
-    const e = within(await screen.findByRole('region', { name: 'Escala de hoje' }))
-    expect(e.getByText('✓ Escala confirmada')).toBeInTheDocument()
     expect(e.queryByRole('button')).not.toBeInTheDocument()
   })
 })

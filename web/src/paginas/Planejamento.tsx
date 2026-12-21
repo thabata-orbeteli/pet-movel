@@ -571,7 +571,6 @@ function Escala({ dia, van, onTrocar }: { dia: Dia; van: Van; onTrocar: (papel: 
           <div key={papel} className="flex flex-col gap-1 text-sm min-w-0">
             <ListaBusca rotulo={rotulo} opcoes={opcoes} valor={atual?.prestador_id ?? null} placeholder="Ninguém"
               onChange={(v) => onTrocar(papel, v)} />
-            {atual?.confirmado_em && <span className="text-verde font-semibold">✓ confirmada pela van</span>}
           </div>
         )
       })}
