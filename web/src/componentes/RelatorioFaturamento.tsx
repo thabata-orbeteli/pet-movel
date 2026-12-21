@@ -4,8 +4,8 @@ import { atualizarFaturas } from '../dados/fechamento'
 import { carregarFaturamentoClientes, type SituacaoCliente } from '../dados/relatorios'
 import { nomeEmpresa } from '../lib/empresa'
 import {
-  abasFaturamento, FILTROS_FATURAMENTO, filtrarFaturamento, mesEPosicao, nomeComEndereco, pdfFaturamento, textoSituacao, totaisFaturamento,
-  type FiltroFaturamento,
+  abasFaturamento, FILTROS_FATURAMENTO, filtrarFaturamento, mesEPosicao, nomeComEndereco, ordenarFaturamento, pdfFaturamento, textoSituacao, totaisFaturamento,
+  type ColunaFaturamento, type FiltroFaturamento,
 } from '../lib/faturamentoClientes'
 import { inicioMes, rotuloMes, somarMeses } from '../lib/fechamento'
 import { formatarReais } from '../lib/formatos'
@@ -39,8 +39,9 @@ export default function RelatorioFaturamento({ mes }: { mes: string }) {
   const [escolhido, setEscolhido] = useState<FiltroFaturamento>('todos')
   // filtro com 0 some (padrão das telas); se o escolhido ficou vazio ao trocar de mês, volta para Todos
   const filtro = filtrarFaturamento(lista, escolhido).length > 0 ? escolhido : 'todos'
-  // a tabela e os arquivos seguem o filtro; os números do alto são sempre do mês inteiro
-  const visiveis = filtrarFaturamento(lista, filtro)
+  const [ordem, setOrdem] = useState<{ coluna: ColunaFaturamento; crescente: boolean }>({ coluna: 'valor', crescente: false })
+  // a tabela e os arquivos seguem o filtro e a ordem; os números do alto são sempre do mês inteiro
+  const visiveis = ordenarFaturamento(filtrarFaturamento(lista, filtro), ordem.coluna, ordem.crescente)
   const t = totaisFaturamento(lista)
   const a = d && d.anterior.clientes.length > 0 ? totaisFaturamento(d.anterior.clientes) : null
   const mesAnterior = rotuloMes(somarMeses(mes, -1)).split(' ')[0]
@@ -50,6 +51,20 @@ export default function RelatorioFaturamento({ mes }: { mes: string }) {
     ['Já pagaram', `${t.pagos} de ${t.clientes}`, t.pagos, a && a.pagos],
     ['Falta receber', formatarReais(t.emAberto), t.emAberto, a && a.emAberto],
   ]
+
+  // tocar na coluna que já está escolhida inverte; na outra, começa por A→Z ou pelo maior valor
+  const ordenar = (coluna: ColunaFaturamento) =>
+    setOrdem((o) => ({ coluna, crescente: o.coluna === coluna ? !o.crescente : coluna === 'nome' }))
+  const tituloOrdem = (coluna: ColunaFaturamento, texto: string, classe = '') => {
+    const ativa = ordem.coluna === coluna
+    return (
+      <th className={`py-1 pr-3 ${classe}`} aria-sort={ativa ? (ordem.crescente ? 'ascending' : 'descending') : 'none'}>
+        <button type="button" className="min-h-11 font-semibold whitespace-nowrap" onClick={() => ordenar(coluna)}>
+          {texto} <span aria-hidden="true" className={ativa ? '' : 'text-suave'}>{ativa ? (ordem.crescente ? '▲' : '▼') : '↕'}</span>
+        </button>
+      </th>
+    )
+  }
 
   function baixarPdf() {
     const arquivo = nomeArquivo(`Relatório ${TITULO}`, mesEPosicao(mes, hoje, filtro)).replace(/\.xlsx$/, '.pdf')
@@ -92,8 +107,8 @@ export default function RelatorioFaturamento({ mes }: { mes: string }) {
             <table className="w-full text-sm" aria-label={TITULO}>
               <thead>
                 <tr className="text-left border-b border-borda">
-                  <th className="py-2 pr-3">Cliente</th>
-                  <th className="py-2 pr-3 text-right whitespace-nowrap">Valor no mês</th>
+                  {tituloOrdem('nome', 'Cliente')}
+                  {tituloOrdem('valor', 'Valor no mês', 'text-right')}
                   <th className="py-2 pr-3">Situação</th>
                   <th className="py-2 pr-3 text-right whitespace-nowrap hidden sm:table-cell">Falta pagar</th>
                 </tr>
@@ -118,7 +133,7 @@ export default function RelatorioFaturamento({ mes }: { mes: string }) {
             </table>
           </div>
           <p className="text-sm text-suave">
-            Serviços finalizados no mês, sem descontos nem acréscimos da fatura. “Falta pagar” inclui meses anteriores. O arquivo baixado traz só os clientes do filtro escolhido, com a situação de hoje.
+            Serviços finalizados no mês, sem descontos nem acréscimos da fatura. “Falta pagar” inclui meses anteriores. Toque em Cliente ou em Valor no mês para mudar a ordem. O arquivo baixado sai com o filtro e a ordem escolhidos e a situação de hoje.
           </p>
         </>
       )}

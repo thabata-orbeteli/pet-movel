@@ -81,6 +81,27 @@ describe('Faturamento por cliente (Tata 21/12)', () => {
     expect(pdf).not.toContain('Priscila')
   })
 
+  it('ordena pelo nome do cliente ou pelo valor, e os arquivos seguem a ordem (Tata 21/12)', async () => {
+    const tabela = await abrir()
+    const nomes = () => within(tabela).getAllByRole('link').map((l) => l.textContent)
+    const P = 'Swiss Park L 622 · Priscila'
+    const M = 'Vila Assunção · Márcia'
+    expect(nomes()).toEqual([P, M, '3'])
+    expect(within(tabela).getByRole('columnheader', { name: /Valor no mês/ })).toHaveAttribute('aria-sort', 'descending')
+    await userEvent.click(within(tabela).getByRole('button', { name: /Valor no mês/ }))
+    expect(nomes()).toEqual(['3', M, P])
+    await userEvent.click(within(tabela).getByRole('button', { name: /Cliente/ }))
+    expect(nomes()).toEqual(['3', M, P]) // Márcia antes de Priscila: vale o nome, não o endereço
+    await userEvent.click(within(tabela).getByRole('button', { name: /Cliente/ }))
+    expect(nomes()).toEqual([P, M, '3'])
+    await userEvent.click(within(tabela).getByRole('button', { name: /Cliente/ }))
+    await userEvent.click(screen.getByRole('button', { name: /Baixar planilha/ }))
+    expect(vi.mocked(planilha.baixarPlanilha).mock.calls[0][1][0].linhas.map((l) => l[0])).toEqual(['3', M, P, 'Total'])
+    await userEvent.click(screen.getByRole('button', { name: /Baixar PDF/ }))
+    const pdf = texto(vi.mocked(planilha.baixarArquivo).mock.calls[0][1])
+    expect(pdf.indexOf('rcia')).toBeLessThan(pdf.indexOf('Priscila'))
+  })
+
   it('PDF com muitos clientes: várias páginas, todos os clientes e o índice de objetos certo', () => {
     const muitos = Array.from({ length: 130 }, (_, i) => cli(`Cliente ${i}`, {}))
     const pdf = texto(pdfFaturamento(muitos, '2026-12-01', '2026-12-21', 'Studio', 'todos'))

@@ -28,6 +28,13 @@ export const FILTROS_FATURAMENTO: [FiltroFaturamento, string][] = [['todos', 'To
 export function filtrarFaturamento(lista: FaturamentoCliente[], f: FiltroFaturamento): FaturamentoCliente[] {
   return f === 'todos' ? lista : lista.filter((l) => (l.situacao === 'pago') === (f === 'pagos'))
 }
+/** Ordem da lista (Tata 21/12): pelo nome do cliente (não pelo endereço que vem antes dele) ou pelo valor; empate pelo nome. */
+export type ColunaFaturamento = 'nome' | 'valor'
+export function ordenarFaturamento(lista: FaturamentoCliente[], coluna: ColunaFaturamento, crescente: boolean): FaturamentoCliente[] {
+  const nome = (a: FaturamentoCliente, b: FaturamentoCliente) => a.cliente.nome.localeCompare(b.cliente.nome, 'pt-BR')
+  const s = crescente ? 1 : -1
+  return [...lista].sort((a, b) => (coluna === 'nome' ? s * nome(a, b) : s * (a.valor - b.valor) || nome(a, b)))
+}
 const rotuloFiltro = (f: FiltroFaturamento) => FILTROS_FATURAMENTO.find(([v]) => v === f)![1].toLowerCase()
 
 /** Na linha do total: "40 de 60 pagos" com todos; "20 clientes" quando a lista é só de pagos ou em aberto. */
