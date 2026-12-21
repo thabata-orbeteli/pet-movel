@@ -4,11 +4,19 @@ Cada decisão tomada sem você vem para cá. Nível **A** (estrutural ou bloquea
 
 Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. A próxima sessão aplica.
 
-Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-199.
+Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-200.
 
 ## Nível A
 
 ## Nível B
+
+## D-200 · B · 2026-12-21 · U90 Tempos reais e limite sugerido
+Dúvida: como medir "quanto cabe" sem horário de fim de expediente cadastrado.
+Escolhi: (1) nada novo é gravado: os tempos já estão no atendimento (No local/Iniciado/Finalizado) e o turno no ponto; a função `tempos_reais` (só admin, últimos 120 dias) calcula; (2) limite sugerido de um dia = carga feita ÷ parte do turno usada (primeiro No local ao último Finalizado, sobre a primeira entrada à última saída do ponto da equipe); sugestão = mediana dos dias, para baixo, só com 20 dias ou mais; dia sem ponto não conta; (3) o Carlos aceita por van em Cadastros › Tempos reais ("Usar N", coluna nova `van.limite_pets`; "Usar o da empresa" volta ao geral); por dupla é só informativo e acende "Cabe mais 1 pet" na Agenda quando a van chegou ao limite e a dupla do dia costuma render mais; (4) tempo por serviço só de atendimentos de um pet (serviço principal = o de maior peso); deslocamento = Finalizado → próxima chegada, entre 1 e 179 min.
+Alternativa: cadastrar o horário de fim do expediente e medir a folga; limite próprio por dupla.
+Se estiver errado: função e tela; a coluna `van.limite_pets` é opcional.
+Arquivos: supabase/migrations/20261222000000_tempos_reais.sql, web/src/componentes/TemposReais.tsx, web/src/lib/capacidade.ts, Planejamento.tsx
+Situação: aguardando Thábata
 
 ## D-199 · B · 2026-12-21 · U89 Ordem sugerida e troca entre vans
 Dúvida: como agrupar e o que conta como "perto" sem mapa.

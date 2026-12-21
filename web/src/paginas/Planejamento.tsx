@@ -11,7 +11,8 @@ import { CSS } from '@dnd-kit/utilities'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import AtendimentoAvulso from '../componentes/AtendimentoAvulso'
-import { cargaItens, formatarCarga, rotuloCarga } from '../lib/capacidade'
+import { cabeMaisUm, cargaItens, chaveDupla, formatarCarga, rotuloCarga } from '../lib/capacidade'
+import { carregarTemposReais } from '../dados/capacidade'
 import { ordemSugerida, sugerirTrocas } from '../lib/ordemDia'
 import BotaoFlutuante from '../componentes/BotaoFlutuante'
 import Botao from '../componentes/Botao'
@@ -580,8 +581,10 @@ function Escala({ dia, van, onTrocar }: { dia: Dia; van: Van; onTrocar: (papel: 
 
 // ---------------------------------------------------------------- coluna
 
-function Coluna({ dia, van, lista, acoes, onTrocarEscala, agora, valores, busca, onAplicarOrdem }: {
+function Coluna({ dia, van, lista, acoes, onTrocarEscala, agora, valores, busca, onAplicarOrdem, sugeridoDupla }: {
   dia: Dia
+  /** U90: limite que a dupla do dia costuma render (20 dias ou mais de dados) */
+  sugeridoDupla?: number | null
   /** U89: grava a ordem sugerida (ids dos ativos na ordem nova) */
   onAplicarOrdem?: (ids: string[]) => void
   /** busca rápida: o card acha o texto? (vazio = sem busca) */
@@ -604,10 +607,12 @@ function Coluna({ dia, van, lista, acoes, onTrocarEscala, agora, valores, busca,
   const igual = proposta != null && proposta.every((id, i) => id === ativos[i]?.id)
   const nomeAtd = (id: string) => ativos.find((a) => a.id === id)?.cliente.nome ?? ''
   // U82: carga da van (pet = 1 + peso dos serviços) contra o limite de Cadastros › Empresa
-  const carga = dia.capacidade
-    ? rotuloCarga(ativos.reduce((t, a) => t + cargaItens(a.itens.map((i) => ({ pet: i.pet.id, servico: i.servico.id })), dia.capacidade!.pesos), 0),
-      dia.capacidade.limite)
-    : null
+  const cargaNum = dia.capacidade
+    ? ativos.reduce((t, a) => t + cargaItens(a.itens.map((i) => ({ pet: i.pet.id, servico: i.servico.id })), dia.capacidade!.pesos), 0)
+    : 0
+  const limiteVan = van.limite_pets ?? dia.capacidade?.limite ?? 0
+  const carga = dia.capacidade ? rotuloCarga(cargaNum, limiteVan) : null
+  const cabeMais = dia.capacidade ? cabeMaisUm(cargaNum, limiteVan, sugeridoDupla) : false
 
   return (
     <section aria-label={van.nome} className="bg-white border border-borda rounded-2xl flex flex-col min-w-[300px] flex-1 snap-start">
@@ -624,6 +629,9 @@ function Coluna({ dia, van, lista, acoes, onTrocarEscala, agora, valores, busca,
             title="Capacidade do dia: cada pet conta 1, tosa da raça/trimming/stripping somam +1, desembolo +0,6 (Preços)">
             {carga.acima ? `${van.nome}: ${carga.texto} (acima do limite)` : `Capacidade: ${carga.texto}`}
           </span>
+        )}
+        {cabeMais && (
+          <span className="text-sm text-verde font-semibold">Cabe mais 1 pet: esta dupla costuma dar conta de {sugeridoDupla}.</span>
         )}
         {onAplicarOrdem && ativos.length > 1 && !proposta && (
           <Botao variante="discreto" className="self-start" onClick={() => setProposta(ordemSugerida(ativos))}>Ordem sugerida</Botao>
@@ -825,6 +833,15 @@ export default function Planejamento() {
       }
     })
   }
+
+  // U90: quanto cada dupla costuma render (só aparece com 20 dias ou mais de dados); erro não atrapalha a Agenda
+  const [sugeridoPorDupla, setSugeridoPorDupla] = useState<Map<string, number>>(new Map())
+  useEffect(() => {
+    carregarTemposReais().then(
+      (t) => setSugeridoPorDupla(new Map(t.duplas.filter((d) => d.limite_sugerido != null).map((d) => [d.dupla, d.limite_sugerido!]))),
+      () => undefined,
+    )
+  }, [])
 
   // U89: passar um atendimento para outra van do mesmo dia que já vai ao mesmo lugar
   const [trocasIgnoradas, setTrocasIgnoradas] = useState<Set<string>>(new Set())
@@ -1076,10 +1093,9 @@ export default function Planejamento() {
             const a = doDia.atendimentos.find((x) => x.id === t.atendimentoId)!
             const de = doDia.vans.find((v) => v.id === t.deVan)?.nome
             const para = doDia.vans.find((v) => v.id === t.paraVan)?.nome
-            const lim = doDia.capacidade!.limite
             return (
               <div key={`${t.atendimentoId}>${t.paraVan}`} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-borda bg-white px-3 py-1 text-sm">
-                <span>Passar <b>{t.cliente}</b> da {de} para a {para}, que {t.motivo.replace(`${para} `, '')} · {para} fica {formatarCarga(t.cargaDepois)} de {lim}</span>
+                <span>Passar <b>{t.cliente}</b> da {de} para a {para}, que {t.motivo.replace(`${para} `, '')} · {para} fica {formatarCarga(t.cargaDepois)} de {t.limiteVan}</span>
                 <span className="flex gap-2">
                   <Botao variante="secundario" onClick={() => setTrocasIgnoradas((s) => new Set(s).add(`${t.atendimentoId}>${t.paraVan}`))}>Ignorar</Botao>
                   <Botao onClick={() => acoes.mover(a, t.paraVan, t.posicaoNaTela)}>Aceitar</Botao>
@@ -1118,6 +1134,7 @@ export default function Planejamento() {
                   void agir(() => salvarEscala(data, van.id, papel, prestador))
                 }
                 onAplicarOrdem={(ids) => aplicarOrdem(van.id, ids)}
+                sugeridoDupla={sugeridoPorDupla.get(chaveDupla(doDia.escala, van.id) ?? '')}
               />
             ))}
             {colunas.length === 0 && <p className="text-suave">Nenhuma van ativa cadastrada.</p>}

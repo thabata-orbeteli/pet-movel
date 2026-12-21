@@ -80,9 +80,11 @@ export type VanNoDia = {
   vanNome: string
   carga: number
   locais: Local[]
+  /** limite próprio da van (U90); vazio = o da empresa */
+  limite?: number | null
 }
 
-export type Sugestao = VanNoDia & { proximidade: Proximidade; cargaDepois: number; motivo: string }
+export type Sugestao = VanNoDia & { proximidade: Proximidade; cargaDepois: number; motivo: string; limiteVan: number }
 
 /**
  * Até `max` sugestões (dia + van) para encaixar um cliente: só onde cabe no limite, da mais próxima para a menos;
@@ -90,10 +92,10 @@ export type Sugestao = VanNoDia & { proximidade: Proximidade; cargaDepois: numbe
  */
 export function sugerirEncaixe(opcoes: VanNoDia[], local: Local, cargaNova: number, limite: number, max = 3): Sugestao[] {
   return opcoes
-    .filter((o) => o.carga + cargaNova <= limite + 1e-9)
+    .filter((o) => o.carga + cargaNova <= (o.limite ?? limite) + 1e-9)
     .map((o) => {
       const p = o.locais.reduce<Proximidade>((m, l) => Math.min(m, proximidade(local, l)) as Proximidade, 4)
-      return { ...o, proximidade: p, cargaDepois: arred(o.carga + cargaNova), motivo: MOTIVO_PROXIMIDADE[p] }
+      return { ...o, proximidade: p, cargaDepois: arred(o.carga + cargaNova), motivo: MOTIVO_PROXIMIDADE[p], limiteVan: o.limite ?? limite }
     })
     .sort((a, b) => a.proximidade - b.proximidade || a.data.localeCompare(b.data) || a.carga - b.carga
       || a.vanNome.localeCompare(b.vanNome, 'pt-BR', { numeric: true }))
@@ -127,7 +129,7 @@ export function diaSemExpediente(
  */
 export function montarVansNosDias(args: {
   datas: string[]
-  vans: { id: string; nome: string }[]
+  vans: { id: string; nome: string; limite_pets?: number | null }[]
   atendimentos: AtendimentoCarga[]
   escala: { data: string; van_id: string }[]
   feriados: { data: string; abrangencia: string; meio_expediente?: boolean | null }[]
@@ -147,6 +149,7 @@ export function montarVansNosDias(args: {
         vanNome: v.nome,
         carga: arred(doDia.reduce((s, a) => s + cargaItens(a.itens, args.pesos), 0)),
         locais: doDia.map((a) => a.local),
+        limite: v.limite_pets ?? null,
       })
     }
   }
@@ -161,4 +164,17 @@ export function proximasDatas(inicio: string, n: number): string[] {
     x.setDate(d.getDate() + i)
     return x.toLocaleDateString('sv-SE')
   })
+}
+
+// ---------------------------------------------------------------- U90: aprender com os toques
+
+/** Chave da dupla do dia numa van: ids da escala em ordem (igual à do banco em `tempos_reais`). */
+export function chaveDupla(escala: readonly { van_id: string; prestador_id: string }[], vanId: string): string | null {
+  const ids = escala.filter((e) => e.van_id === vanId).map((e) => e.prestador_id).sort()
+  return ids.length ? ids.join(',') : null
+}
+
+/** "Cabe mais 1 pet": a van já chegou ao limite, mas a dupla do dia costuma dar conta de mais. */
+export function cabeMaisUm(carga: number, limite: number, sugeridoDupla: number | null | undefined): boolean {
+  return sugeridoDupla != null && carga + 1 > limite + 1e-9 && carga + 1 <= sugeridoDupla + 1e-9
 }

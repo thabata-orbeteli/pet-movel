@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  cargaItens, diaSemExpediente, montarVansNosDias, proximasDatas, proximidade, rotuloCarga, sugerirEncaixe, type Local, type VanNoDia,
+  cabeMaisUm, cargaItens, chaveDupla, diaSemExpediente, montarVansNosDias, proximasDatas, proximidade, rotuloCarga, sugerirEncaixe, type Local, type VanNoDia,
 } from './capacidade'
 
 const pesos = new Map([['banho', 0], ['tosa', 1], ['desembolo', 0.6], ['hidratacao', 0]])
@@ -90,5 +90,22 @@ describe('dias e vans', () => {
       '2026-12-26 Van 1 2', '2026-12-26 Van 2 0', '2026-12-28 Van 2 1',
     ])
     expect(r[0].locais).toHaveLength(1)
+  })
+})
+
+describe('U90: dupla e "cabe mais 1"', () => {
+  it('chave da dupla: ids da escala da van em ordem', () => {
+    expect(chaveDupla([{ van_id: 'v1', prestador_id: 'b' }, { van_id: 'v1', prestador_id: 'a' }, { van_id: 'v2', prestador_id: 'c' }], 'v1')).toBe('a,b')
+    expect(chaveDupla([], 'v1')).toBeNull()
+  })
+  it('só quando a van chegou ao limite e a dupla costuma render mais', () => {
+    expect(cabeMaisUm(15, 15, 17)).toBe(true)
+    expect(cabeMaisUm(12, 15, 17)).toBe(false) // ainda cabe pelo limite normal
+    expect(cabeMaisUm(15, 15, 15.5)).toBe(false)
+    expect(cabeMaisUm(15, 15, null)).toBe(false)
+  })
+  it('limite próprio da van vale na sugestão', () => {
+    const r = sugerirEncaixe([{ data: '2026-12-22', vanId: 'v1', vanNome: 'Van 1', carga: 8, locais: [], limite: 8 }], L({}), 1, 15)
+    expect(r).toEqual([])
   })
 })

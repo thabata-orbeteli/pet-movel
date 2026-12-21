@@ -92,6 +92,7 @@ export type SugestaoTroca = {
   posicaoNaTela: number
   motivo: string
   cargaDepois: number
+  limiteVan: number
 }
 
 /**
@@ -100,7 +101,7 @@ export type SugestaoTroca = {
  * No máximo uma sugestão por atendimento (a van mais perto; empate: a mais vazia).
  */
 export function sugerirTrocas(args: {
-  vans: { id: string; nome: string }[]
+  vans: { id: string; nome: string; limite_pets?: number | null }[]
   atendimentos: Atd[]
   escala: { van_id: string }[]
   limite: number
@@ -132,7 +133,7 @@ export function sugerirTrocas(args: {
       if (v.id === a.van_id) continue
       const m = melhor(a, v.id)
       if (m.p > 2 || m.p >= aqui) continue
-      if ((cargaVan.get(v.id) ?? 0) + c > args.limite + 1e-9) continue
+      if ((cargaVan.get(v.id) ?? 0) + c > (v.limite_pets ?? args.limite) + 1e-9) continue
       if (!escolhida || m.p < escolhida.p || (m.p === escolhida.p && (cargaVan.get(v.id) ?? 0) < (cargaVan.get(escolhida.van) ?? 0))) {
         escolhida = { van: v.id, p: m.p, ultimo: m.ultimo }
       }
@@ -146,6 +147,7 @@ export function sugerirTrocas(args: {
       posicaoNaTela: escolhida.ultimo + 2,
       motivo: `${nomeVan.get(escolhida.van)} ${MOTIVO_PROXIMIDADE[escolhida.p]}`,
       cargaDepois: Math.round(((cargaVan.get(escolhida.van) ?? 0) + c) * 10) / 10,
+      limiteVan: vans.find((v) => v.id === escolhida!.van)?.limite_pets ?? args.limite,
     })
   }
   return saida

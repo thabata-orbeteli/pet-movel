@@ -81,7 +81,8 @@ export type AtendimentoDia = {
   cliente: ClienteDia
   itens: ItemDia[]
 }
-export type Van = { id: string; nome: string }
+/** `limite_pets`: limite de pets da van aceito em Cadastros (U90); vazio = o da empresa */
+export type Van = { id: string; nome: string; limite_pets?: number | null }
 export type EscalaDia = { id: string; van_id: string; prestador_id: string; funcao: Funcao; confirmado_em: string | null }
 export type PrestadorDia = { id: string; nome: string; funcao: Funcao; funcoes?: Funcao[] | null }
 export type DisponibilidadeDia = { prestador_id: string; vem: boolean; comentario: string | null }

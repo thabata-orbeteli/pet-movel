@@ -27,6 +27,7 @@ import CampoCep from '../componentes/CampoCep'
 import CampoCidade from '../componentes/CampoCidade'
 import { MODULOS, oResponsavel } from '../lib/empresa'
 import AvisosDoAssunto from '../componentes/AvisosDoAssunto'
+import TemposReais from '../componentes/TemposReais'
 
 /** Executa uma ação e mostra o erro na seção, sem quebrar a tela. */
 function useAcao(depois: () => void) {
@@ -728,6 +729,7 @@ export default function Cadastros() {
       <SecaoContasFixas />
       <SecaoAlerta />
       <SecaoEmpresa />
+      <TemposReais className={rolagem} />
       <SecaoSocios />
       <SecaoBairros />
       <AtalhoFaseTestes />

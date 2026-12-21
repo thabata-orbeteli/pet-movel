@@ -48,7 +48,7 @@ export default function SugestoesEncaixe({ clienteId, inicio, soNoDia, linhas, o
           <li key={`${s.data}-${s.vanId}`} className="flex flex-wrap items-center justify-between gap-2 text-sm border-b border-borda py-1">
             <span>
               <span className="font-semibold">{soNoDia ? s.vanNome : `${diaCurto(s.data)} · ${s.vanNome}`}</span>
-              {' '}<span className="text-suave">· {s.motivo} · fica {formatarCarga(s.cargaDepois)} de {dados.limite}</span>
+              {' '}<span className="text-suave">· {s.motivo} · fica {formatarCarga(s.cargaDepois)} de {s.limiteVan}</span>
             </span>
             <Botao variante="secundario" aria-label={`Encaixar aí: ${diaCurto(s.data)} ${s.vanNome}`} onClick={() => onEscolher(s.data, s.vanId)}>
               Encaixar aí

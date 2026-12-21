@@ -57,7 +57,7 @@ type AtendimentoBanco = Omit<AtendimentoDia, 'frequencia'> & {
 export async function carregarDia(data: string): Promise<Dia> {
   const b = banco()
   const [vans, atendimentos, escala, prestadores, disponibilidade, feriados, pedidos, empresa, mensais, capacidade] = await Promise.all([
-    b.from('van').select('id, nome').eq('ativa', true).order('nome'),
+    b.from('van').select('id, nome, limite_pets').eq('ativa', true).order('nome'),
     buscarTudo((de, ate) =>
       b.from('atendimento').select(CAMPOS_ATENDIMENTO).eq('data', data).order('ordem').order('id').range(de, ate),
     ),

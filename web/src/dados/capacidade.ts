@@ -50,7 +50,7 @@ export async function carregarSugestoesEncaixe(clienteId: string, inicio: string
   const fim = datas[datas.length - 1]
   const [cliente, vans, atendimentos, escala, feriados, empresa, capacidade] = await Promise.all([
     b.from('cliente').select(CAMPOS_LOCAL).eq('id', clienteId).maybeSingle(),
-    b.from('van').select('id, nome').eq('ativa', true).order('nome'),
+    b.from('van').select('id, nome, limite_pets').eq('ativa', true).order('nome'),
     buscarTudo((de, ate) =>
       b.from('atendimento')
         .select(`data, van_id, situacao, cliente!atendimento_cliente_id_fkey(${CAMPOS_LOCAL}),
@@ -76,7 +76,7 @@ export async function carregarSugestoesEncaixe(clienteId: string, inicio: string
     pesos: capacidade.pesos,
     opcoes: montarVansNosDias({
       datas,
-      vans: ok<{ id: string; nome: string }[]>(vans),
+      vans: ok<{ id: string; nome: string; limite_pets: number | null }[]>(vans),
       atendimentos: lista,
       escala: ok<{ data: string; van_id: string }[]>(escala),
       feriados: ok<{ data: string; abrangencia: string; meio_expediente: boolean | null }[]>(feriados),
@@ -84,4 +84,22 @@ export async function carregarSugestoesEncaixe(clienteId: string, inicio: string
       pesos: capacidade.pesos,
     }),
   }
+}
+
+// ---------------------------------------------------------------- U90: tempos reais (só o admin)
+export type TemposReais = {
+  dias_minimo: number
+  servicos: { servico: string; porte: string | null; n: number; minutos: number }[]
+  deslocamento: { n: number; minutos: number | null } | null
+  vans: { van_id: string; van: string; limite_pets: number | null; dias: number; carga_media: number | null; uso_medio: number | null; limite_sugerido: number | null }[]
+  duplas: { dupla: string; nomes: string; dias: number; carga_media: number | null; uso_medio: number | null; limite_sugerido: number | null }[]
+}
+
+export async function carregarTemposReais(): Promise<TemposReais> {
+  return ok<TemposReais>(await banco().rpc('tempos_reais', { p_dias: 120 }))
+}
+
+/** Limite próprio da van (vazio = volta ao da empresa). Só o admin. */
+export async function mudarLimiteVan(vanId: string, limite: number | null): Promise<void> {
+  ok(await banco().from('van').update({ limite_pets: limite }).eq('id', vanId))
 }
