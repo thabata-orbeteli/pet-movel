@@ -4,11 +4,19 @@ Cada decisão tomada sem você vem para cá. Nível **A** (estrutural ou bloquea
 
 Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. A próxima sessão aplica.
 
-Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-200.
+Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-201.
 
 ## Nível A
 
 ## Nível B
+
+## D-201 · B · 2026-12-21 · U81 Fatura do cartão em PDF
+Dúvida: detalhes da leitura que o pedido não fechou.
+Escolhi: (1) o mesmo campo ("Fatura (.xlsx ou .pdf)") aceita os dois; o PDF vira a mesma grade da planilha e segue pela conferência de hoje; (2) linha sem data (anuidade) leva a data do fechamento ("aprovadas até dia 30/11/2026") e aparece no aviso "Conferir"; linha de valor zero fica fora; (3) a soma lida (D − C) é comparada com o "Valor total desta fatura"; se não bater, o aviso mostra a diferença; (4) o vencimento continua sendo digitado (não vem do PDF); (5) o PDF de exemplo e o gabarito NÃO entram no repositório (dados reais, repo público): o teste usa uma amostra sintética no mesmo formato, e a conferência com o PDF real foi feita fora do repo: 51 linhas iguais às da planilha gabarito, diferença R$ 0,00; (6) dependência nova `pdfjs-dist` (gratuita), baixada só quando alguém sobe um PDF.
+Alternativa: preencher o vencimento pelo PDF.
+Se estiver errado: só tela (web/src/lib/faturaPdf.ts).
+Arquivos: web/src/lib/faturaPdf.ts, web/src/lib/lerPdf.ts, web/src/paginas/FaturaCartao.tsx, web/package.json
+Situação: aguardando Thábata
 
 ## D-200 · B · 2026-12-21 · U90 Tempos reais e limite sugerido
 Dúvida: como medir "quanto cabe" sem horário de fim de expediente cadastrado.

@@ -1,4 +1,4 @@
-// Fatura do cartão (U24): sobe o .xlsx (Data, Descrição, Valor, C/D), confere linha a linha (fornecedor, CNPJ do
+// Fatura do cartão (U24): sobe o .xlsx (Data, Descrição, Valor, C/D) ou o PDF do cartão (U81), confere linha a linha (fornecedor, CNPJ do
 // novo, NF, categoria sugerida, van) e salva tudo de uma vez. O total D − C vira a conta "Fatura do cartão {mês}".
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
@@ -25,6 +25,8 @@ import {
 import { formatarReais, normalizar } from '../lib/formatos'
 import { baixarPlanilha } from '../lib/planilha'
 import { hojeSP } from '../lib/van'
+import { diferencaTotal, gradeDaLeitura, montarLinhasPdf } from '../lib/faturaPdf'
+import { lerPedacosPdf } from '../lib/lerPdf'
 
 const NOVO = 'novo:'
 const ddmm = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`
@@ -165,7 +167,24 @@ export default function FaturaCartao() {
     setAviso(null); setSalva(null); setLinhas(null); setConfirmar(false)
     if (!arquivo) return
     try {
-      const compras = lerFatura(lerXlsx(new Uint8Array(await arquivo.arrayBuffer())), mesIso)
+      const bytes = new Uint8Array(await arquivo.arrayBuffer())
+      // U81: PDF do cartão vira a mesma grade da planilha; a soma tem que bater com o total do PDF
+      let avisoPdf: string | null = null
+      let grade
+      if (/\.pdf$/i.test(arquivo.name) || arquivo.type === 'application/pdf') {
+        const leitura = montarLinhasPdf(await lerPedacosPdf(bytes))
+        grade = gradeDaLeitura(leitura)
+        const dif = diferencaTotal(leitura)
+        const partes: string[] = []
+        if (dif == null) partes.push('Não achei o "Valor total desta fatura" no PDF: confira a soma.')
+        else if (Math.abs(dif) >= 0.005) partes.push(`A soma lida não bate com o total do PDF (${formatarReais(leitura.total!)}): diferença de ${formatarReais(dif)}. Confira as linhas.`)
+        const incertas = leitura.linhas.filter((l) => l.conferir)
+        if (incertas.length) partes.push(`Conferir: ${incertas.map((l) => `${l.descricao} (${l.conferir})`).join('; ')}.`)
+        avisoPdf = partes.join(' ') || null
+      } else {
+        grade = lerXlsx(bytes)
+      }
+      const compras = lerFatura(grade, mesIso)
       const fornAtivo = new Set(d.fornecedores.filter((f) => f.ativo).map((f) => f.id))
       const catOk = new Set(d.categorias.map((c) => c.id))
       const vanOk = new Set(d.vans.map((v) => v.id))
@@ -238,6 +257,7 @@ export default function FaturaCartao() {
       setCnpjs(novosCnpj)
       setCnpjForn(porForn)
       setJaExiste(d.faturas.some((f) => f.mes === mesIso && f.cartao_id === cartaoId))
+      setAviso(avisoPdf)
     } catch (e) {
       setAviso((e as Error).message)
     }
@@ -376,8 +396,8 @@ export default function FaturaCartao() {
           <input type="date" className="campo" value={vencimento} onChange={(e) => setVencimento(e.target.value)} />
         </label>
         <label className="flex flex-col gap-1">
-          <span className="font-semibold">Planilha (.xlsx)</span>
-          <input type="file" accept=".xlsx" className="campo" onChange={(e) => { void ler(e.target.files?.[0]); e.target.value = '' }} />
+          <span className="font-semibold">Fatura (.xlsx ou .pdf)</span>
+          <input type="file" accept=".xlsx,.pdf" className="campo" onChange={(e) => { void ler(e.target.files?.[0]); e.target.value = '' }} />
         </label>
       </section>
 

@@ -40,7 +40,7 @@ async function subir() {
   render(<MemoryRouter><FaturaCartao /></MemoryRouter>)
   fireEvent.change(await screen.findByLabelText('Mês da fatura'), { target: { value: '2026-11' } })
   fireEvent.change(screen.getByLabelText('Vencimento'), { target: { value: '2026-12-10' } })
-  await userEvent.upload(screen.getByLabelText('Planilha (.xlsx)'), amostra())
+  await userEvent.upload(screen.getByLabelText('Fatura (.xlsx ou .pdf)'), amostra())
   return screen.findByRole('heading', { name: /Conferência/ })
 }
 
