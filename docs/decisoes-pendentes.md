@@ -18,6 +18,14 @@ Se estiver errado: pequeno (web/src/lib/relatorios.ts e o bloco NotasFiscais em 
 Arquivos: supabase/migrations/20261215000187_notas_fiscais_mes.sql, web/src/paginas/Relatorios.tsx, web/src/paginas/ExtratoBanco.tsx, web/src/lib/relatorios.ts
 Situação: aguardando Thábata
 
+## D-196 · B · 2026-12-15 · Raças oficiais dos pets migrados (U66)
+Dúvida: detalhes que a Thábata não definiu. (A parte do idoso, 8 anos, foi aprovada em 21/12 e foi para requisitos.md.)
+Escolhi: (1) os pets do Pet Control com "Collie" viraram "Collie Pelo Longo" (o mais comum); (2) nos pets do Pet Control que ganharam raça agora (Bull Terrier, Collie, Pomsky, Dogo Argentino, Buldogue Campeiro, gato Exótico), o porte passou para o porte-padrão da raça (Collie, Dogo e Campeiro foram de M para G); Poodle e Schnauzer continuam sem raça até alguém escolher o tamanho; (3) os nomes antigos da lista viraram o nome oficial com o popular entre parênteses (os ids não mudam, preços de raça continuam ligados).
+Alternativa: deixar o porte dos pets como estava.
+Se estiver errado: pequeno (porte de 4 pets à mão).
+Arquivos: supabase/migrations/20261215000184_racas_oficiais_e_idoso.sql, supabase/seed.sql, docs/racas.md
+Situação: aguardando Thábata (raças ficam para o final, junto com segurança)
+
 ## D-193 · B · 2026-12-14 · E-mail da empresa no app (envio)
 Dúvida: quem tem e-mail e não tem WhatsApp entra na fila de cobrança/extrato?
 Escolhi: não. O e-mail é um botão a mais ao lado do WhatsApp; a fila e as pendências continuam como estão (WhatsApp obrigatório no contato pagador e no prestador). O extrato em imagem (quem recebe por hora) continua só pelo WhatsApp.
