@@ -18,14 +18,6 @@ Se estiver errado: pequeno (web/src/lib/relatorios.ts e o bloco NotasFiscais em 
 Arquivos: supabase/migrations/20261215000187_notas_fiscais_mes.sql, web/src/paginas/Relatorios.tsx, web/src/paginas/ExtratoBanco.tsx, web/src/lib/relatorios.ts
 Situação: aguardando Thábata
 
-## D-196 · B · 2026-12-15 · Raças oficiais e pet idoso (U66)
-Dúvida: detalhes que a Thábata não definiu.
-Escolhi: (1) idoso a partir de 8 anos pela data de nascimento, igual para cão e gato e para todo porte (a caixa "Pet idoso" marca à mão quem for antes); (2) os pets do Pet Control com "Collie" viraram "Collie Pelo Longo" (o mais comum); (3) nos pets do Pet Control que ganharam raça agora (Bull Terrier, Collie, Pomsky, Dogo Argentino, Buldogue Campeiro, gato Exótico), o porte passou para o porte-padrão da raça (Collie, Dogo e Campeiro foram de M para G); Poodle e Schnauzer continuam sem raça até alguém escolher o tamanho; (4) os nomes antigos da lista viraram o nome oficial com o popular entre parênteses (os ids não mudam, preços de raça continuam ligados).
-Alternativa: idade por porte (P 10, M 8, G 7 anos); deixar o porte dos pets como estava.
-Se estiver errado: pequeno (IDADE_IDOSO em web/src/lib/pets.ts; porte de 4 pets à mão).
-Arquivos: supabase/migrations/20261215000184_racas_oficiais_e_idoso.sql, supabase/seed.sql, docs/racas.md, web/src/lib/pets.ts, web/src/componentes/PetForm.tsx, web/src/paginas/VanDia.tsx
-Situação: aguardando Thábata
-
 ## D-193 · B · 2026-12-14 · E-mail da empresa no app (envio)
 Dúvida: quem tem e-mail e não tem WhatsApp entra na fila de cobrança/extrato?
 Escolhi: não. O e-mail é um botão a mais ao lado do WhatsApp; a fila e as pendências continuam como estão (WhatsApp obrigatório no contato pagador e no prestador). O extrato em imagem (quem recebe por hora) continua só pelo WhatsApp.
