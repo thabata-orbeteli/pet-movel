@@ -37,13 +37,8 @@ export type PrecoProprio = {
   cliente: { nome: string }; pet: { nome: string } | null; servico: { nome: string }
 }
 
-export async function listarServicos(): Promise<Servico[]> {
-  const pedir = (campos: string) => banco().from('servico').select(campos).order('ordem').order('nome')
-  const r = await pedir('id, nome, descricao, ordem, ativo, peso_capacidade')
-  // U82: enquanto a migration do peso não chegou ao banco, a tela segue sem a coluna "Peso na van"
-  if (r.error?.code === '42703') return ok<Servico[]>(await pedir('id, nome, descricao, ordem, ativo') as never)
-  return ok<Servico[]>(r as never)
-}
+export const listarServicos = async () =>
+  ok<Servico[]>(await banco().from('servico').select('id, nome, descricao, ordem, ativo, peso_capacidade').order('ordem').order('nome'))
 export const listarTabelas = async () =>
   ok<TabelaPreco[]>(await banco().from('tabela_preco').select('id, nome, vigencia_inicio').order('vigencia_inicio'))
 export const listarEspecies = async () => ok<Especie[]>(await banco().from('especie').select('id, nome').order('nome'))

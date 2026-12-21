@@ -172,12 +172,7 @@ export type DadosEmpresa = {
 const CAMPOS_EMPRESA = 'chave_pix, whatsapp, email, site, texto_lembrete, razao_social, cnpj, endereco, cidade_recibo, recibo_numero_inicial, nome_responsavel, dias_trabalho, modulos, limite_pets_van'
 
 export async function lerEmpresa(): Promise<DadosEmpresa | null> {
-  const r = await banco().from('empresa').select(CAMPOS_EMPRESA).limit(1).maybeSingle()
-  // U82: enquanto a migration do limite não chegou ao banco, a tela segue sem o campo
-  if (r.error?.code === '42703') {
-    return ok<DadosEmpresa | null>(await banco().from('empresa').select(CAMPOS_EMPRESA.replace(', limite_pets_van', '')).limit(1).maybeSingle() as never)
-  }
-  return ok<DadosEmpresa | null>(r as never)
+  return ok<DadosEmpresa | null>(await banco().from('empresa').select(CAMPOS_EMPRESA).limit(1).maybeSingle())
 }
 
 /** Só o admin (a política do banco recusa a van). Vazio vira nulo (o lembrete volta ao texto padrão). */
