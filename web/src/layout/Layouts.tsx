@@ -5,8 +5,7 @@ import { moduloLigado, useEmpresa, type Modulo, type NomesEmpresa } from '../lib
 import RespostasVan from '../componentes/RespostasVan'
 import AvisoSuporte from '../componentes/AvisoSuporte'
 import SairVan from '../componentes/SairVan'
-import { carregarPonto, mostrarAbaPonto } from '../dados/ponto'
-import { useHoje } from '../lib/useHoje'
+import { AntesDeIrEmbora, Bolinha, useLembretesVan } from '../componentes/LembretesVan'
 import { useNaoLidas, useVigiarNaoLidas } from '../lib/naoLidas'
 import type { Perfil } from '../lib/login'
 import { rotaInicial } from '../lib/login'
@@ -295,27 +294,18 @@ function BarraAdmin({ empresa }: { empresa: NomesEmpresa }) {
   )
 }
 
-/** Se a aba Ponto aparece: confere a escala de hoje ao abrir, ao trocar de aba e quando o dia vira. */
-function useAbaPonto(): boolean {
-  const hoje = useHoje()
-  const { pathname } = useLocation()
-  const [mostrar, setMostrar] = useState(false)
-  useEffect(() => {
-    let vivo = true
-    carregarPonto(hoje).then(
-      (d) => { if (vivo) setMostrar(mostrarAbaPonto(d, false)) },
-      () => { if (vivo) setMostrar(mostrarAbaPonto(null, true)) },
-    )
-    return () => { vivo = false }
-  }, [hoje, pathname])
-  return mostrar
-}
-
 export function LayoutVan() {
   const { usuario } = useSessao()
-  const abaPonto = useAbaPonto()
   const empresa = useEmpresa()
   const rotina = moduloLigado('pedidos_rotina', empresa)
+  // Tata 21/12: número na Rotina e aviso no Caixa e no Ponto até a equipe terminar (só dentro do app, sem som)
+  const { abaPonto, lembretes } = useLembretesVan(usuario?.van_id ?? null, rotina)
+  const bolinha = (para: string) => {
+    if (para === '/van/rotina' && lembretes.rotina) return <Bolinha valor={lembretes.rotina} rotulo={`${lembretes.rotina} a fazer`} />
+    if (para === '/van/caixa' && lembretes.caixa) return <Bolinha valor="!" rotulo="falta conferir" />
+    if (para === '/van/ponto' && lembretes.ponto) return <Bolinha valor={lembretes.ponto} rotulo={`${lembretes.ponto} sem saída`} />
+    return null
+  }
   const comPonto = abaPonto && moduloLigado('ponto', empresa)
   // Tata 20/12: Hoje, Caixa e Ponto são as prioritárias e ficam na primeira linha.
   const abas = [['/van', 'Hoje'], ['/van/caixa', 'Caixa'], ...(comPonto ? [['/van/ponto', 'Ponto']] : []),
@@ -338,11 +328,12 @@ export function LayoutVan() {
           {abas.map(([para, rotulo]) => (
             <NavLink key={para} to={para} end
               className={({ isActive }) => `${tamanhoAba(para)} grow ${abas.length === 6 && prioritarias.has(para) ? 'min-h-14 text-lg' : 'min-h-11'} px-2 inline-flex items-center justify-center rounded-lg font-bold no-underline ${isActive ? 'bg-amarelo text-escuro' : 'bg-white/10 text-white'}`}>
-              {rotulo}
+              {rotulo}{bolinha(para)}
             </NavLink>
           ))}
         </nav>
       </header>
+      <AntesDeIrEmbora lembretes={lembretes} />
       <RespostasVan />
       <Outlet />
       <SairVan />

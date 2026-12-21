@@ -40,7 +40,7 @@ describe('avisos para a equipe no topo do app da van', () => {
     await fila.processar()
     expect(await screen.findByText(TEXTO)).toBeInTheDocument()
 
-    await u.click(screen.getByRole('link', { name: 'Caixa' }))
+    await u.click(screen.getByRole('link', { name: /^Caixa/ }))
     expect(await screen.findByText('Tela Caixa')).toBeInTheDocument()
     expect(screen.getByText(TEXTO)).toBeInTheDocument()
 

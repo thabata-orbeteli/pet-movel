@@ -25,21 +25,21 @@ describe('Aba Ponto da van (só com quem recebe por hora na escala de hoje)', ()
   it('aparece quando o José Bispo está na escala desta van', async () => {
     carregar.mockResolvedValue({ pessoas: [{ id: 'b', nome: 'José Bispo', na_escala: true }], hoje: {} })
     app()
-    expect(await screen.findByRole('link', { name: 'Ponto' })).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: /^Ponto/ })).toBeInTheDocument()
   })
 
   it('some quando ele não está na escala desta van', async () => {
     carregar.mockResolvedValue({ pessoas: [{ id: 'b', nome: 'José Bispo', na_escala: false }], hoje: {} })
     app()
     await waitFor(() => expect(carregar).toHaveBeenCalled())
-    expect(screen.getByRole('link', { name: 'Caixa' })).toBeInTheDocument()
-    expect(screen.queryByRole('link', { name: 'Ponto' })).toBeNull()
+    expect(screen.getByRole('link', { name: /^Caixa/ })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /^Ponto/ })).toBeNull()
   })
 
   it('sem saber a escala de hoje (sem sinal, só pessoas de outro dia), mostra para não impedir a marcação', async () => {
     carregar.mockResolvedValue({ pessoas: [{ id: 'b', nome: 'José Bispo', na_escala: false }], hoje: {}, semSinal: true, antigo: true })
     app()
-    expect(await screen.findByRole('link', { name: 'Ponto' })).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: /^Ponto/ })).toBeInTheDocument()
   })
 })
 
