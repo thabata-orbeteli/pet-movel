@@ -3,7 +3,7 @@
  *
  * Capacidade: cada pet conta 1 (o banho) + o peso dos serviços dele no atendimento (Preços: tosa da raça, trimming e
  * stripping +1; desembolo +0,6; os demais 0). Ex.: banho + tosa da raça = 2. Limite por van/dia em Cadastros › Empresa
- * (padrão 10). O app nunca sugere passar do limite e só avisa na Agenda; nada é bloqueado.
+ * (padrão 15, Tata 21/12). O app nunca sugere passar do limite e só avisa na Agenda; nada é bloqueado.
  *
  * Trânsito: sem serviço de mapas. Aproximação pelas paradas: mesmo condomínio > mesmo complexo > mesmo bairro >
  * bairro vizinho (mesmo começo de CEP, 5 dígitos) > lugar novo no dia.

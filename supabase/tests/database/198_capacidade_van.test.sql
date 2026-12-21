@@ -6,8 +6,8 @@ set search_path = public, extensions;
 
 select plan(6);
 
-select is((select limite_pets_van from empresa where id = '00000000-0000-0000-0000-000000000001'), 10::smallint,
-  'limite padrão: 10 pets por van por dia');
+select is((select limite_pets_van from empresa where id = '00000000-0000-0000-0000-000000000001'), 15::smallint,
+  'limite padrão: 15 pets por van por dia (Tata 21/12)');
 select is((select peso_capacidade from servico where nome = 'Tosa da raça'), 1.0, 'tosa da raça soma +1 (pet com banho + tosa = 2)');
 select is((select peso_capacidade from servico where nome = 'Desembolo'), 0.6, 'desembolo soma +0,6');
 select is((select peso_capacidade from servico where nome = 'Hidratação'), 0.0, 'hidratação não soma');

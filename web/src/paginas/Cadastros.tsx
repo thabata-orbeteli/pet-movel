@@ -565,7 +565,7 @@ function SecaoEmpresa() {
         </fieldset>
         {(atual == null || 'limite_pets_van' in atual) && <label className="flex flex-col gap-1">
           <span className="font-semibold">Limite de pets por van por dia</span>
-          <input className="campo w-28" inputMode="numeric" value={v.limite_pets_van ?? 10}
+          <input className="campo w-28" inputMode="numeric" value={v.limite_pets_van ?? 15}
             onChange={(e) => { const d = e.target.value.replace(/\D/g, ''); setF({ ...v, limite_pets_van: d ? Number(d) : null }); setSalvo(false) }} />
           <span className="text-sm text-suave">Cada pet conta 1; tosa da raça, trimming e stripping somam +1 e desembolo +0,6 (peso em Preços). As sugestões de encaixe não passam disso e a Agenda avisa quando passa.</span>
         </label>}

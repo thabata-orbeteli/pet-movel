@@ -36,7 +36,7 @@ export async function carregarCapacidade(): Promise<{ limite: number; pesos: Pes
     b.from('servico').select('id, peso_capacidade'),
   ])
   return {
-    limite: ok<{ limite_pets_van: number } | null>(empresa)?.limite_pets_van ?? 10,
+    limite: ok<{ limite_pets_van: number } | null>(empresa)?.limite_pets_van ?? 15,
     pesos: new Map(ok<{ id: string; peso_capacidade: number | string }[]>(servicos).map((s) => [s.id, Number(s.peso_capacidade) || 0])),
   }
 }
