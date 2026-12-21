@@ -3,6 +3,7 @@ import { useSessao } from '../auth/sessao'
 import Botao from '../componentes/Botao'
 import { useCarregar } from '../componentes/Carregavel'
 import ListaBusca from '../componentes/ListaBusca'
+import CampoSenha from '../componentes/CampoSenha'
 import * as dados from '../dados/cadastros'
 import type { UsuarioAcesso } from '../dados/cadastros'
 import { validarSenha } from '../lib/feriados'
@@ -77,14 +78,8 @@ function FormNovo({ perfil, vans, onFeito, onCancelar }: {
           opcoes={vans.map((v) => ({ valor: v.id, rotulo: v.nome }))} />
       )}
       <div className="grid gap-3 sm:grid-cols-2">
-        <label className="flex flex-col gap-1 font-semibold">
-          Senha
-          <input type="password" className="campo" value={n.senha} onChange={muda('senha')} autoComplete="new-password" />
-        </label>
-        <label className="flex flex-col gap-1 font-semibold">
-          Repetir senha
-          <input type="password" className="campo" value={n.repetir} onChange={muda('repetir')} autoComplete="new-password" />
-        </label>
+        <CampoSenha rotulo="Senha" value={n.senha} onChange={muda('senha')} autoComplete="new-password" />
+        <CampoSenha rotulo="Repetir senha" value={n.repetir} onChange={muda('repetir')} autoComplete="new-password" />
       </div>
       {erro && <p role="alert" className="text-erro">{erro}</p>}
       <div className="flex gap-2">
@@ -120,14 +115,8 @@ function TrocarSenha({ u, onFeito, onCancelar }: { u: UsuarioAcesso; onFeito: ()
     <form onSubmit={enviar} aria-label={`Trocar senha de ${u.nome}`} className="flex flex-col gap-3 bg-fundo rounded-xl p-3 mt-2">
       <p className="text-sm bg-aviso rounded-lg px-3 py-2">{avisoSenha(u)}</p>
       <div className="grid gap-3 sm:grid-cols-2">
-        <label className="flex flex-col gap-1 font-semibold">
-          Senha nova
-          <input type="password" className="campo" value={senha} onChange={(e) => setSenha(e.target.value)} autoComplete="new-password" />
-        </label>
-        <label className="flex flex-col gap-1 font-semibold">
-          Repetir senha nova
-          <input type="password" className="campo" value={repetir} onChange={(e) => setRepetir(e.target.value)} autoComplete="new-password" />
-        </label>
+        <CampoSenha rotulo="Senha nova" value={senha} onChange={(e) => setSenha(e.target.value)} autoComplete="new-password" />
+        <CampoSenha rotulo="Repetir senha nova" value={repetir} onChange={(e) => setRepetir(e.target.value)} autoComplete="new-password" />
       </div>
       {erro && <p role="alert" className="text-erro">{erro}</p>}
       <div className="flex gap-2">

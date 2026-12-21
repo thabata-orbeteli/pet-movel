@@ -4,6 +4,7 @@ import { useSessao } from '../auth/sessao'
 import { rotaInicial } from '../lib/login'
 import { NOME_PADRAO } from '../lib/empresa'
 import { supabase } from '../lib/supabase'
+import CampoSenha from '../componentes/CampoSenha'
 
 // Antes do login vale o nome do build (VITE_NOME_EMPRESA): a primeira palavra normal, o resto em amarelo
 const [inicioNome, ...restoPalavras] = NOME_PADRAO.split(' ')
@@ -48,17 +49,7 @@ export default function Entrar() {
             required
           />
         </label>
-        <label className="flex flex-col gap-1 font-semibold">
-          Senha
-          <input
-            className="campo"
-            type="password"
-            value={senha}
-            onChange={(e) => setSenha(e.target.value)}
-            autoComplete="current-password"
-            required
-          />
-        </label>
+        <CampoSenha rotulo="Senha" value={senha} onChange={(e) => setSenha(e.target.value)} autoComplete="current-password" required />
         {erro && (
           <p role="alert" className="text-erro font-semibold">
             {erro}
