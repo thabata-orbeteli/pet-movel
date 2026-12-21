@@ -78,6 +78,8 @@ function CampoPeso({ valor, rotulo, onSalvar }: { valor: number; rotulo: string;
 
 export default function Precos() {
   const servicos = useCarregar(listarServicos)
+  // U82: coluna "Peso na van" só quando o banco já tem o campo
+  const temPeso = (servicos.dados ?? []).some((s) => s.peso_capacidade !== undefined)
   const tabelas = useCarregar(listarTabelas)
   const especies = useCarregar(listarEspecies)
   const racas = useCarregar(listarRacas)
@@ -278,7 +280,7 @@ export default function Precos() {
                 <tr className="text-left text-sm text-suave">
                   <th className="py-2 pr-2">Serviço</th>
                   {PORTES.map((p) => <th key={p} className="py-2 px-1 text-right w-32">{p}</th>)}
-                  <th className="py-2 px-1 text-right w-24" title="Quanto o serviço soma na capacidade da van; o pet já conta 1 (banho)">Peso na van</th>
+                  {temPeso && <th className="py-2 px-1 text-right w-24" title="Quanto o serviço soma na capacidade da van; o pet já conta 1 (banho)">Peso na van</th>}
                   <th className="w-28" />
                 </tr>
               </thead>
@@ -299,11 +301,11 @@ export default function Precos() {
                         />
                       </td>
                     ))}
-                    <td className="py-1.5 px-1">
+                    {temPeso && <td className="py-1.5 px-1">
                       <CampoPeso key={`${s.id}-${s.peso_capacidade ?? 0}`} rotulo={`Peso na van · ${s.nome} (${esp.nome})`}
                         valor={Number(s.peso_capacidade ?? 0)}
                         onSalvar={(v) => mudarServico(s.id, { peso_capacidade: v }).then(servicos.recarregar)} />
-                    </td>
+                    </td>}
                     <td className="py-1.5 pl-2 text-right">
                       <Botao variante="discreto" className="w-24" aria-label={`${s.ativo ? 'Desativar' : 'Reativar'} ${s.nome} (${esp.nome})`}
                         onClick={() => mudarServico(s.id, { ativo: !s.ativo }).then(servicos.recarregar, (x: Error) => setErro(x.message))}>

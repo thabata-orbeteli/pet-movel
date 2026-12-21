@@ -11,7 +11,8 @@ import { CSS } from '@dnd-kit/utilities'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import AtendimentoAvulso from '../componentes/AtendimentoAvulso'
-import { cargaItens, rotuloCarga } from '../lib/capacidade'
+import { cargaItens, formatarCarga, rotuloCarga } from '../lib/capacidade'
+import { ordemSugerida, sugerirTrocas } from '../lib/ordemDia'
 import BotaoFlutuante from '../componentes/BotaoFlutuante'
 import Botao from '../componentes/Botao'
 import CampoDinheiro from '../componentes/CampoDinheiro'
@@ -580,8 +581,10 @@ function Escala({ dia, van, onTrocar }: { dia: Dia; van: Van; onTrocar: (papel: 
 
 // ---------------------------------------------------------------- coluna
 
-function Coluna({ dia, van, lista, acoes, onTrocarEscala, agora, valores, busca }: {
+function Coluna({ dia, van, lista, acoes, onTrocarEscala, agora, valores, busca, onAplicarOrdem }: {
   dia: Dia
+  /** U89: grava a ordem sugerida (ids dos ativos na ordem nova) */
+  onAplicarOrdem?: (ids: string[]) => void
   /** busca rápida: o card acha o texto? (vazio = sem busca) */
   busca: string
   valores: Map<string, ValorItem[]>
@@ -597,6 +600,10 @@ function Coluna({ dia, van, lista, acoes, onTrocarEscala, agora, valores, busca 
   const paradas = numerarParadas(lista)
   const nParadas = new Set(paradas.values()).size
   const pets = totalPets(lista)
+  // U89: ordem sugerida (só mostra; grava no "Aceitar")
+  const [proposta, setProposta] = useState<string[] | null>(null)
+  const igual = proposta != null && proposta.every((id, i) => id === ativos[i]?.id)
+  const nomeAtd = (id: string) => ativos.find((a) => a.id === id)?.cliente.nome ?? ''
   // U82: carga da van (pet = 1 + peso dos serviços) contra o limite de Cadastros › Empresa
   const carga = dia.capacidade
     ? rotuloCarga(ativos.reduce((t, a) => t + cargaItens(a.itens.map((i) => ({ pet: i.pet.id, servico: i.servico.id })), dia.capacidade!.pesos), 0),
@@ -618,6 +625,23 @@ function Coluna({ dia, van, lista, acoes, onTrocarEscala, agora, valores, busca 
             title="Capacidade do dia: cada pet conta 1, tosa da raça/trimming/stripping somam +1, desembolo +0,6 (Preços)">
             {carga.acima ? `${van.nome}: ${carga.texto} (acima do limite)` : `Capacidade: ${carga.texto}`}
           </span>
+        )}
+        {onAplicarOrdem && ativos.length > 1 && !proposta && (
+          <Botao variante="discreto" className="self-start" onClick={() => setProposta(ordemSugerida(ativos))}>Ordem sugerida</Botao>
+        )}
+        {proposta && (
+          <div role="region" aria-label={`Ordem sugerida ${van.nome}`} className="rounded-xl border border-amarelo p-2 flex flex-col gap-2 text-sm">
+            {igual ? <p>A ordem de hoje já segue a sugestão.</p> : (
+              <>
+                <p className="text-suave">Agrupa o mesmo condomínio e bairro e respeita janela e restrição de horário.</p>
+                <ol className="m-0 pl-5">{proposta.map((id) => <li key={id}>{nomeAtd(id)}</li>)}</ol>
+              </>
+            )}
+            <div className="flex gap-2 justify-end">
+              <Botao variante="secundario" onClick={() => setProposta(null)}>{igual ? 'Fechar' : 'Manter'}</Botao>
+              {!igual && <Botao onClick={() => { onAplicarOrdem?.(proposta); setProposta(null) }}>Aceitar</Botao>}
+            </div>
+          </div>
         )}
         <Escala dia={dia} van={van} onTrocar={onTrocarEscala} />
       </div>
@@ -789,6 +813,26 @@ export default function Planejamento() {
       recarregar()
     }
   }
+
+  // U89: grava a ordem sugerida, um card por vez, como o arrastar
+  function aplicarOrdem(vanId: string, ids: string[]) {
+    if (!doDia) return
+    void agir(async () => {
+      let lista = doDia.atendimentos
+      for (const [i, id] of ids.entries()) {
+        const pos = posicaoNoBanco(lista.filter((x) => x.van_id === vanId), id, i + 1)
+        lista = moverLocal(lista, id, vanId, pos)
+        await moverAtendimento(id, vanId, pos)
+      }
+    })
+  }
+
+  // U89: passar um atendimento para outra van do mesmo dia que já vai ao mesmo lugar
+  const [trocasIgnoradas, setTrocasIgnoradas] = useState<Set<string>>(new Set())
+  const trocas = doDia?.capacidade
+    ? sugerirTrocas({ vans: doDia.vans, atendimentos: doDia.atendimentos, escala: doDia.escala, ...doDia.capacidade })
+      .filter((t) => !trocasIgnoradas.has(`${t.atendimentoId}>${t.paraVan}`))
+    : []
 
   const acoes: Acoes = {
     editarDesde: desde && desde < hoje ? desde : hoje,
@@ -1027,6 +1071,25 @@ export default function Planejamento() {
 
       {/* Tata 20/12: dia sem trabalho da empresa (dia da semana desmarcado ou folga "Sem expediente") mostra só o aviso,
           sem as colunas das vans. Se ainda houver atendimento marcado, as colunas ficam para dar para mudar de dia. */}
+      {doDia && trocas.length > 0 && (
+        <section aria-label="Sugestões de troca de van" className="px-4 sm:px-6 pb-3 flex flex-col gap-1">
+          {trocas.map((t) => {
+            const a = doDia.atendimentos.find((x) => x.id === t.atendimentoId)!
+            const de = doDia.vans.find((v) => v.id === t.deVan)?.nome
+            const para = doDia.vans.find((v) => v.id === t.paraVan)?.nome
+            const lim = doDia.capacidade!.limite
+            return (
+              <div key={`${t.atendimentoId}>${t.paraVan}`} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-borda bg-white px-3 py-1 text-sm">
+                <span>Passar <b>{t.cliente}</b> da {de} para a {para}, que {t.motivo.replace(`${para} `, '')} · {para} fica {formatarCarga(t.cargaDepois)} de {lim}</span>
+                <span className="flex gap-2">
+                  <Botao variante="secundario" onClick={() => setTrocasIgnoradas((s) => new Set(s).add(`${t.atendimentoId}>${t.paraVan}`))}>Ignorar</Botao>
+                  <Botao onClick={() => acoes.mover(a, t.paraVan, t.posicaoNaTela)}>Aceitar</Botao>
+                </span>
+              </div>
+            )
+          })}
+        </section>
+      )}
       {doDia && !(semTrabalho && marcadosSemTrabalho === 0) && (
         <DndContext
           sensors={sensores}
@@ -1055,6 +1118,7 @@ export default function Planejamento() {
                 onTrocarEscala={(papel, prestador) =>
                   void agir(() => salvarEscala(data, van.id, papel, prestador))
                 }
+                onAplicarOrdem={(ids) => aplicarOrdem(van.id, ids)}
               />
             ))}
             {colunas.length === 0 && <p className="text-suave">Nenhuma van ativa cadastrada.</p>}

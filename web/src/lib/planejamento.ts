@@ -9,7 +9,7 @@ export type Situacao = 'agendado' | 'em_andamento' | 'finalizado' | 'cancelado'
 export type Origem = 'projetado' | 'manual' | 'encaixe'
 export type Frequencia = 'semanal' | 'quinzenal' | 'mensal'
 
-export type CondominioDia = { id: string; nome: string; bairro: string | null; cidade: string | null; tipo?: TipoCondominio }
+export type CondominioDia = { id: string; nome: string; bairro: string | null; cidade: string | null; tipo?: TipoCondominio; complexo?: string | null }
 export type ClienteDia = {
   id: string
   nome: string

@@ -4,11 +4,19 @@ Cada decisão tomada sem você vem para cá. Nível **A** (estrutural ou bloquea
 
 Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. A próxima sessão aplica.
 
-Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-198.
+Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-199.
 
 ## Nível A
 
 ## Nível B
+
+## D-199 · B · 2026-12-21 · U89 Ordem sugerida e troca entre vans
+Dúvida: como agrupar e o que conta como "perto" sem mapa.
+Escolhi: (1) "Ordem sugerida" no topo de cada van: o que já começou ou terminou fica no topo; o resto se agrupa por região (complexo, senão bairro) e por condomínio, e cada grupo vai pelo prazo mais cedo (janela "até" ou "pronto até 11h"), depois pelo início ("a partir das 13h"), depois pela ordem de hoje; "Aceitar" grava como o arrastar, "Manter" não grava; (2) a restrição de horário só é lida quando escrita como "a partir das 13h" ou "até 11h/11h30"; outro texto é ignorado; (3) troca entre vans aparece acima das colunas: só atendimento não começado que está longe de todos na van dele, para uma van que já vai ao mesmo condomínio/complexo/bairro (CEP não conta aqui), com vaga no limite e com equipe na escala (se a escala do dia já foi lançada); empate vai para a van mais vazia; "Ignorar" esconde até recarregar a tela; (4) pode sugerir as duas mãos (A para a Van 2 e B para a Van 1); depois de aceitar uma, a outra some.
+Alternativa: guardar o "Ignorar"; considerar o CEP vizinho na troca.
+Se estiver errado: só tela (web/src/lib/ordemDia.ts); troca barata.
+Arquivos: web/src/lib/ordemDia.ts, web/src/paginas/Planejamento.tsx
+Situação: aguardando Thábata
 
 ## D-198 · B · 2026-12-21 · U82 Sugestão de encaixe (parte 1)
 Dúvida: detalhes que o pedido não fechou, e o tamanho da tarefa.
