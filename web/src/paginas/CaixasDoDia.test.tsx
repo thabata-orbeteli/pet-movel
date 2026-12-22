@@ -102,6 +102,10 @@ describe('Caixas do dia (admin)', () => {
     await u.type(f.getByLabelText('Valor'), '50')
     await u.click(f.getByRole('button', { name: 'Lançar' }))
     await waitFor(() => expect(d.lancarDinheiroCarlos).toHaveBeenCalledWith(expect.any(String), 'v1', amanha, 50, null))
+    // mais de 7 dias à frente: sem suprimento
+    fireEvent.change(screen.getByLabelText('Dia'), { target: { value: somarDiasData(hojeSP(), 8) } })
+    expect(await screen.findByText('Suprimento só até 7 dias à frente.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Suprimento na/ })).toBeNull()
   })
 
   it('conferência da equipe: ainda não conferiu (U17)', async () => {

@@ -1,5 +1,5 @@
 -- Suprimento em dia que ainda não chegou (Thábata 21/12: o Carlos planeja na véspera).
--- 1. lancar_dinheiro_carlos aceita até 60 dias à frente (o limite é só contra data digitada errada). Gasto,
+-- 1. lancar_dinheiro_carlos aceita até 7 dias à frente (o limite é só contra data digitada errada). Gasto,
 --    recebimento e vale (lancar_no_caixa) continuam só até hoje.
 -- 2. O caixa do dia futuro nasce com o saldo de agora e se refaz sozinho conforme os dias anteriores andam
 --    (recalcular_caixas_seguintes). O aviso "o caixa de DD/MM não foi fechado" não sai na véspera, porque o dia ainda
@@ -34,8 +34,8 @@ begin
   if not exists (select 1 from public.van where id = p_van and empresa_id = v_empresa) then
     raise exception 'Van não encontrada' using errcode = '22023';
   end if;
-  if p_data > priv.hoje() + 60 then
-    raise exception 'Dá para lançar suprimento até 60 dias à frente; confira o dia' using errcode = '22023';
+  if p_data > priv.hoje() + 7 then
+    raise exception 'Dá para lançar suprimento até 7 dias à frente; confira o dia' using errcode = '22023';
   end if;
   perform priv.abrir_caixa_dia(v_empresa, p_van, p_data, now());
   select * into v_cx from public.caixa_van where van_id = p_van and data = p_data and empresa_id = v_empresa for update;

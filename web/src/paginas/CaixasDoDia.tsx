@@ -12,8 +12,12 @@ import { listarClientesAtivos, type ClienteOpcao } from '../dados/planejamento'
 import { detalheCliente } from '../lib/planejamento'
 import { SUPRIMENTO, ehEntrada, saldo } from '../lib/caixa'
 import { formatarReais } from '../lib/formatos'
+import { somarDiasData } from '../lib/pontoAdmin'
 import { hojeSP, horaCurta } from '../lib/van'
 import AvisosDoAssunto from '../componentes/AvisosDoAssunto'
+
+/** Até quantos dias à frente o suprimento pode ser lançado (Tata 21/12); o banco confere o mesmo limite. */
+const DIAS_SUPRIMENTO = 7
 
 /** "Suprimento" (U12; nome da U17): dinheiro que a empresa coloca na van; soma no caixa, fora do resultado e do fluxo de caixa. */
 function CarlosDeixou({ vanId, vanNome, data, aoMudar }: { vanId: string; vanNome: string; data: string; aoMudar: () => void }) {
@@ -186,15 +190,16 @@ function CaixaDaVan({ c, data, listas, aoMudar }: { c: CaixaAdmin; data: string;
 
   // dia que ainda não chegou (Thábata 21/12: o Carlos planeja na véspera): só suprimento (gasto, recebimento, vale e fechamento esperam o dia)
   const futuro = data > hojeSP()
+  const longe = data > somarDiasData(hojeSP(), DIAS_SUPRIMENTO)
 
   if (!c.caixa) {
     return (
       <section aria-label={c.vanNome} className="rounded-2xl border border-borda bg-white p-4">
         <h2 className="text-xl font-bold">{c.vanNome}</h2>
-        <p className="text-suave">{futuro ? 'Este dia ainda não chegou; já dá para deixar o suprimento.' : 'Caixa não aberto neste dia.'}</p>
+        <p className="text-suave">{longe ? `Suprimento só até ${DIAS_SUPRIMENTO} dias à frente.` : futuro ? 'Este dia ainda não chegou; já dá para deixar o suprimento.' : 'Caixa não aberto neste dia.'}</p>
         <div className="flex flex-col gap-2">
           {!futuro && <LancarPeloCarlos vanId={c.vanId} vanNome={c.vanNome} data={data} listas={listas} aoMudar={aoMudar} />}
-          <CarlosDeixou vanId={c.vanId} vanNome={c.vanNome} data={data} aoMudar={aoMudar} />
+          {!longe && <CarlosDeixou vanId={c.vanId} vanNome={c.vanNome} data={data} aoMudar={aoMudar} />}
         </div>
       </section>
     )
@@ -369,7 +374,7 @@ function CaixaDaVan({ c, data, listas, aoMudar }: { c: CaixaAdmin; data: string;
         <>
           {!futuro && <Botao className="self-start" onClick={() => { setReposicao(cx.reposicao); setObs(cx.observacao ?? ''); setFechando(true) }}>Conferir e fechar</Botao>}
           {!futuro && <LancarPeloCarlos vanId={c.vanId} vanNome={c.vanNome} data={data} listas={listas} aoMudar={aoMudar} />}
-          <CarlosDeixou vanId={c.vanId} vanNome={c.vanNome} data={data} aoMudar={aoMudar} />
+          {!longe && <CarlosDeixou vanId={c.vanId} vanNome={c.vanNome} data={data} aoMudar={aoMudar} />}
         </>
       )}
       {erro && <p role="alert" className="text-erro">{erro}</p>}

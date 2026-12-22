@@ -76,8 +76,8 @@ select is(lancar_dinheiro_carlos(pg_temp.m(6), (select van1 from _v), priv.hoje(
           'o Carlos lança sem o teto da van');
 select is(lancar_dinheiro_carlos(pg_temp.m(6), (select van1 from _v), priv.hoje(), 1500, 'emergência'), 'repetido',
           'clique repetido do Carlos não duplica');
-select throws_ok($$select lancar_dinheiro_carlos(pg_temp.m(7), (select van1 from _v), priv.hoje() + 61, 10)$$, '22023', null,
-                 'mais de 60 dias à frente é recusado');
+select throws_ok($$select lancar_dinheiro_carlos(pg_temp.m(7), (select van1 from _v), priv.hoje() + 8, 10)$$, '22023', null,
+                 'mais de 7 dias à frente é recusado');
 select is(saldo_caixa((select id from caixa_van where data = priv.hoje() and van_id = (select van1 from _v))), 2070.00::numeric,
           'saldo: 100 − 30 + 50 + 450 + 1500');
 select is(fluxo_caixa((select mes from _v)), (select fluxo from _antes), 'fluxo de caixa não muda');

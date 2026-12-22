@@ -4,7 +4,7 @@ set client_min_messages = warning;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(16);
+select plan(17);
 
 insert into auth.users (id, email) values
   ('a0000000-0000-0000-0000-000000000001', 'admin@teste.local'),
@@ -43,6 +43,7 @@ select is(lancar_dinheiro_carlos(pg_temp.m(1), (select van1 from _v), priv.hoje(
 select is((pg_temp.cx((select van1 from _v), priv.hoje() + 1)).saldo_inicial, 100.00::numeric(10,2), 'amanhã começa com o saldo de hoje');
 select is((select count(*)::int from aviso where tipo = 'caixa_anterior_aberto'), 0, 'sem aviso de caixa não fechado na véspera');
 select is(lancar_dinheiro_carlos(pg_temp.m(2), (select van1 from _v), priv.hoje() + 3, 20), 'aplicado', 'e para daqui a 3 dias');
+select is(lancar_dinheiro_carlos(pg_temp.m(7), (select van1 from _v), priv.hoje() + 7, 20), 'aplicado', '7 dias à frente ainda vale');
 select throws_ok($$select lancar_no_caixa(pg_temp.m(3), (select van1 from _v), priv.hoje() + 1, 'gasto', 10, (select gasolina from _v))$$,
                  '22023', null, 'gasto em dia futuro continua recusado');
 
