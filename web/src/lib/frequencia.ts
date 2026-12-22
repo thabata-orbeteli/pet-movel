@@ -86,3 +86,25 @@ export function proximasDatas(p: Regra & { dia_semana: number }, desde: string, 
 export const regraPelaData = (n: number, data: string) => ({
   frequencia: frequenciaDoIntervalo(n), intervalo_semanas: n, data_base: segundaDaSemana(data), dia_semana: diaDaSemana(data), semana_do_mes: null,
 })
+
+/** Filtro "Frequência" da lista de clientes (Tata 22/12): a mais frequente do cliente; ordem das opções. */
+export const ORDEM_FREQUENCIA_CLIENTE = ['Semanal', 'Quinzenal', 'A cada 3 semanas', 'A cada 4 semanas', 'A cada 5 semanas', 'A cada 6 semanas',
+  'A cada 7 semanas', 'A cada 8 semanas', 'Mensal, dia fixo', 'Mensal, sem dia fixo']
+
+export function frequenciaDoCliente(posicoes: { frequencia: FrequenciaFixa; intervalo_semanas?: number | null }[], mensalSemDia: boolean): string | null {
+  const ns = posicoes.filter((p) => p.frequencia !== 'mensal').map((p) => p.intervalo_semanas ?? (p.frequencia === 'quinzenal' ? 2 : 1))
+  if (ns.length) {
+    const n = Math.min(...ns)
+    return n === 1 ? 'Semanal' : n === 2 ? 'Quinzenal' : `A cada ${n} semanas`
+  }
+  if (posicoes.length) return 'Mensal, dia fixo'
+  return mensalSemDia ? 'Mensal, sem dia fixo' : null
+}
+
+/** Só as frequências que têm cliente (na ordem da lista), com quantos. */
+export function opcoesFiltroFrequencia(frequencias: (string | null)[]): { valor: string; rotulo: string }[] {
+  const conta = new Map<string, number>()
+  for (const f of frequencias) if (f) conta.set(f, (conta.get(f) ?? 0) + 1)
+  const pos = (f: string) => (ORDEM_FREQUENCIA_CLIENTE.indexOf(f) < 0 ? 99 : ORDEM_FREQUENCIA_CLIENTE.indexOf(f))
+  return [...conta].sort((a, b) => pos(a[0]) - pos(b[0])).map(([f, n]) => ({ valor: f, rotulo: `${f} (${n})` }))
+}

@@ -24,3 +24,19 @@ describe('U102 frequência a cada N semanas', () => {
     expect(caiNaRegra({ frequencia: 'mensal', semana_do_mes: 2, dia_semana: 2 }, '2026-12-08')).toBe(true)
   })
 })
+
+describe('filtro de frequência da lista de clientes (Tata 22/12)', () => {
+  it('a mais frequente do cliente; mensal sem dia fixo só sem agenda fixa', async () => {
+    const { frequenciaDoCliente, opcoesFiltroFrequencia } = await import('./frequencia')
+    expect(frequenciaDoCliente([{ frequencia: 'quinzenal', intervalo_semanas: 2 }, { frequencia: 'semanal', intervalo_semanas: 1 }], false)).toBe('Semanal')
+    expect(frequenciaDoCliente([{ frequencia: 'semanas', intervalo_semanas: 3 }], true)).toBe('A cada 3 semanas')
+    expect(frequenciaDoCliente([{ frequencia: 'mensal' }], false)).toBe('Mensal, dia fixo')
+    expect(frequenciaDoCliente([], true)).toBe('Mensal, sem dia fixo')
+    expect(frequenciaDoCliente([], false)).toBeNull()
+    // só as que têm cliente, na ordem; "A cada 3 semanas" sem ninguém não aparece
+    expect(opcoesFiltroFrequencia(['Quinzenal', 'Semanal', null, 'Semanal', 'Mensal, sem dia fixo'])).toEqual([
+      { valor: 'Semanal', rotulo: 'Semanal (2)' }, { valor: 'Quinzenal', rotulo: 'Quinzenal (1)' },
+      { valor: 'Mensal, sem dia fixo', rotulo: 'Mensal, sem dia fixo (1)' },
+    ])
+  })
+})

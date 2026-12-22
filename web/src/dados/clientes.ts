@@ -1,6 +1,8 @@
 import { rotulosUnidade, type TipoCondominio } from '../lib/condominio'
 import type { ClienteSemCondominio } from '../lib/predios'
 import { buscarTudo } from '../lib/paginar'
+import { frequenciaDoCliente } from '../lib/frequencia'
+import type { FrequenciaFixa } from '../lib/encaixe'
 import { supabase } from '../lib/supabase'
 import { mensagemErro } from '../lib/erros'
 import type { Contato, QuemE } from '../lib/contatos'
@@ -86,6 +88,31 @@ export async function listarClientes(): Promise<ClienteResumo[]> {
   return (data as unknown as (Omit<ClienteResumo, 'sem_contato'> & { contato: { count: number }[] | null })[]).map(
     ({ contato, ...c }) => ({ ...c, sem_contato: (contato?.[0]?.count ?? 0) === 0 }),
   )
+}
+
+/**
+ * Tata 22/12: frequência de cada cliente para o filtro da lista (agenda fixa que vale hoje ou começa depois;
+ * sem agenda fixa, "Mensal, sem dia fixo" quando está na lista de mensais). Só leitura.
+ */
+export async function listarFrequenciasClientes(hoje: string): Promise<Map<string, string>> {
+  const [r, m] = await Promise.all([
+    buscarTudo((de, ate) => banco().from('recorrencia').select('cliente_id, frequencia, intervalo_semanas')
+      .or(`vigencia_fim.is.null,vigencia_fim.gt.${hoje}`).order('id').range(de, ate)),
+    buscarTudo((de, ate) => banco().from('cliente_mensal').select('cliente_id').eq('ativo', true).order('id').range(de, ate)),
+  ])
+  if (r.error) throw new Error(mensagemErro(r.error))
+  if (m.error) throw new Error(mensagemErro(m.error))
+  const porCliente = new Map<string, { frequencia: FrequenciaFixa; intervalo_semanas: number | null }[]>()
+  for (const x of (r.data ?? []) as { cliente_id: string; frequencia: FrequenciaFixa; intervalo_semanas: number | null }[]) {
+    porCliente.set(x.cliente_id, [...(porCliente.get(x.cliente_id) ?? []), x])
+  }
+  const mensais = new Set(((m.data ?? []) as { cliente_id: string }[]).map((x) => x.cliente_id))
+  const saida = new Map<string, string>()
+  for (const id of new Set([...porCliente.keys(), ...mensais])) {
+    const f = frequenciaDoCliente(porCliente.get(id) ?? [], mensais.has(id))
+    if (f) saida.set(id, f)
+  }
+  return saida
 }
 
 export type Cliente = {
