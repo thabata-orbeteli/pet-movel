@@ -1,4 +1,4 @@
-import type { TipoCondominio } from '../lib/condominio'
+import { rotulosUnidade, type TipoCondominio } from '../lib/condominio'
 import type { ClienteSemCondominio } from '../lib/predios'
 import { buscarTudo } from '../lib/paginar'
 import { supabase } from '../lib/supabase'
@@ -68,7 +68,7 @@ export type ClienteResumo = {
   completar_endereco: boolean
   /** true quando o cliente não tem nenhum contato cadastrado (veio da migração). */
   sem_contato: boolean
-  condominio: { nome: string; bairro: string | null } | null
+  condominio: { nome: string; bairro: string | null; tipo?: TipoCondominio | null } | null
   /** nomes dos pets (a busca acha o cliente pelo pet; Thábata 16/12) */
   pets?: { nome: string }[] | null
 }
@@ -77,7 +77,7 @@ export async function listarClientes(): Promise<ClienteResumo[]> {
   const { data, error } = await buscarTudo((de, ate) =>
     banco()
       .from('cliente')
-      .select('id, nome, torre, apto, bairro, rua, numero, ativo, completar_endereco, condominio!cliente_condominio_id_fkey(nome, bairro), contato!contato_cliente_id_fkey(count), pets:pet!pet_cliente_id_fkey(nome)')
+      .select('id, nome, torre, apto, bairro, rua, numero, ativo, completar_endereco, condominio!cliente_condominio_id_fkey(nome, bairro, tipo), contato!contato_cliente_id_fkey(count), pets:pet!pet_cliente_id_fkey(nome)')
       .order('nome')
       .order('id')
       .range(de, ate),
@@ -151,10 +151,11 @@ export async function salvarCliente(cliente: Cliente, contatos: Contato[]): Prom
   return data as string
 }
 
-/** "Cond. Bosque · Torre 1, apto 12 · Centro" ou o bairro da casa. */
+/** "Cond. Bosque · Torre 1, apto 12 · Centro" (em condomínio de casas, "Quadra 1, casa 12", U99) ou o bairro da casa. */
 export function descreverLocal(c: Pick<ClienteResumo, 'torre' | 'apto' | 'bairro' | 'condominio'>): string {
   if (c.condominio) {
-    const unidade = [c.torre && `Torre ${c.torre}`, c.apto && `apto ${c.apto}`].filter(Boolean).join(', ')
+    const r = rotulosUnidade(c.condominio.tipo)
+    const unidade = [c.torre && `${r.torre} ${c.torre}`, c.apto && `${r.apto.toLowerCase()} ${c.apto}`].filter(Boolean).join(', ')
     return [c.condominio.nome, unidade, c.condominio.bairro].filter(Boolean).join(' · ')
   }
   return [c.bairro ?? 'Casa', c.apto && `apto ${c.apto}`].filter(Boolean).join(' · ')

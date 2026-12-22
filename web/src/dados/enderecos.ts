@@ -1,4 +1,5 @@
 // U64: outros endereços do cliente (creche, casa de parente). Só o admin grava (RLS); a van lê o do dia dela.
+import { rotulosUnidade, type TipoCondominio } from '../lib/condominio'
 import type { EnderecoExtra, EnderecoExtraNovo } from '../lib/enderecoCliente'
 import { mensagemErro } from '../lib/erros'
 import { supabase } from '../lib/supabase'
@@ -47,14 +48,15 @@ export async function removerEnderecoExtra(id: string): Promise<void> {
 export async function enderecoDoCadastro(clienteId: string): Promise<string | null> {
   type Linha = {
     torre: string | null; apto: string | null; rua: string | null; numero: string | null; bairro: string | null
-    condominio: { nome: string } | null
+    condominio: { nome: string; tipo: TipoCondominio | null } | null
   }
   const c = ok(await banco().from('cliente')
-    .select('torre, apto, rua, numero, bairro, condominio:condominio!cliente_condominio_id_fkey(nome)')
+    .select('torre, apto, rua, numero, bairro, condominio:condominio!cliente_condominio_id_fkey(nome, tipo)')
     .eq('id', clienteId).maybeSingle()) as unknown as Linha | null
   if (!c) return null
   const texto = c.condominio
-    ? [c.condominio.nome, [c.torre, c.apto].filter(Boolean).join(' ')]
+    ? [c.condominio.nome, [c.torre && `${rotulosUnidade(c.condominio.tipo).torre} ${c.torre}`,
+        c.apto && `${rotulosUnidade(c.condominio.tipo).apto} ${c.apto}`].filter(Boolean).join(' ')]
     : [[c.rua, c.numero].filter(Boolean).join(', '), c.apto && `apto ${c.apto}`, c.bairro]
   return texto.filter(Boolean).join(' · ') || null
 }
