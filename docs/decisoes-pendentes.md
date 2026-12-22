@@ -4,11 +4,19 @@ Cada decisão tomada sem você vem para cá. Nível **A** (estrutural ou bloquea
 
 Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. A próxima sessão aplica.
 
-Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-203.
+Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-204.
 
 ## Nível A
 
 ## Nível B
+
+## D-204 · B · 2026-12-22 · U87 Cobrar clientes e Metas e previsão
+Dúvida: detalhes que a prévia não fechou.
+Escolhi: (1) cobrança que mudou depois de enviada ("reenviar") fica em A cobrar, como já é na lista de envio; paga em parte e "paga a conferir" ficam em Enviadas; (2) fechar e reabrir o mês fica na aba A cobrar; (3) o envio um por um continua em tela cheia, aberto por "Enviar cobranças"; (4) no sino, os avisos de Fechamento e de Cobranças viraram um grupo só, "Cobrar clientes"; (5) o texto do WhatsApp ("Fechamento de Dezembro") não mudou.
+Alternativa: aba própria "Pagas em parte".
+Se estiver errado: só tela. Vale mostrar ao Carlos: os nomes Fechamento, Cobranças e Giro saíram do menu.
+Arquivos: web/src/paginas/CobrarClientes.tsx, EnviarCobrancas.tsx, MetasPrevisao.tsx, web/src/lib/fechamento.ts, web/src/lib/sino.ts, web/src/layout/Layouts.tsx
+Situação: aguardando Thábata
 
 ## D-203 · B · 2026-12-22 · U86 Relatórios em 4 abas
 Dúvida: detalhes que a prévia não fechou.

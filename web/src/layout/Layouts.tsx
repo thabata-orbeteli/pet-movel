@@ -76,8 +76,7 @@ type GrupoMenu = { rotulo: string; itens: ItemMenu[] }
  * Menu do admin (Tata 19/12, proposta aceita "opção B"): as 5 telas do dia a dia (Painel primeiro) ficam sempre à vista e o resto
  * entra em 3 grupos. Tela larga (≥ 1024 px): tudo numa linha no topo, cada grupo abre uma lista. Tela estreita
  * (celular, tablet em pé): barra fixa embaixo com as 5 telas + "Mais", que abre os grupos. E-mail vai para o cabeçalho.
- * Os endereços não mudaram. Telas que só abriam por dentro de outras (Enviar cobranças, Ponto, Reservas) ganharam
- * lugar; Fatura do cartão e Extrato bancário são abas de Cartão e banco (Tata 19/12); Semana e Lembretes continuam dentro da Agenda.
+ * Os endereços não mudaram. Fatura do cartão e Extrato bancário são abas de Cartão e banco (Tata 19/12); Semana e Lembretes continuam dentro da Agenda.
  */
 export const PRINCIPAIS: ItemMenu[] = [
   ['/admin/painel', 'Painel'], // Tata 19/12: direto no menu, antes da Agenda (tela inicial)
@@ -90,9 +89,9 @@ export const PRINCIPAIS: ItemMenu[] = [
 ]
 
 export const GRUPOS: GrupoMenu[] = [
-  { rotulo: 'Financeiro', itens: [['/admin/fechamento', 'Fechamento'], ['/admin/cobrancas', 'Cobranças'], ['/admin/despesas', 'Despesas'],
-    ['/admin/contabilidade', 'Cartão e banco'], ['/admin/relatorios?aba=andamento', 'Andamento do mês'], ['/admin/relatorios?aba=proximo', 'Próximo mês'],
-    ['/admin/giro', 'Giro']] },
+  // U87: Cobrar clientes = Fechamento + Cobranças; Metas e previsão = Andamento do mês + Próximo mês + Giro
+  { rotulo: 'Financeiro', itens: [['/admin/cobrar', 'Cobrar clientes'], ['/admin/despesas', 'Despesas'],
+    ['/admin/contabilidade', 'Cartão e banco'], ['/admin/metas', 'Metas e previsão']] },
   // Tata 20/12: só Prestadores e Parceiros; Pagamento semanal, Ponto e Reservas abrem pelos botões da tela Prestadores
   { rotulo: 'Equipe', itens: [['/admin/prestadores', 'Prestadores'], ['/admin/parceiros', 'Parceiros']] },
   { rotulo: 'Configurações', itens: [['/admin/precos', 'Preços'], ['/admin/condominios', 'Condomínios'], ['/admin/cadastros', 'Cadastros'], ['/admin/acessos', 'Acessos']] },
@@ -103,9 +102,7 @@ export const MENU_ADMIN: (ItemMenu | GrupoMenu)[] = [...PRINCIPAIS, ...GRUPOS]
 
 /** Telas de cada módulo que liga e desliga (200200); as outras são do núcleo e sempre aparecem. */
 const MODULO_DA_TELA: Record<string, Modulo> = {
-  '/admin/relatorios?aba=andamento': 'financeiro',
-  '/admin/relatorios?aba=proximo': 'financeiro',
-  '/admin/giro': 'financeiro',
+  '/admin/metas': 'financeiro',
   '/admin/despesas': 'financeiro',
   '/admin/contas-a-pagar': 'financeiro',
   '/admin/contabilidade': 'financeiro',
@@ -134,19 +131,10 @@ export function menuDaEmpresa(e: NomesEmpresa): (ItemMenu | GrupoMenu)[] {
   return [...principaisDaEmpresa(e), ...gruposDaEmpresa(e), ...email]
 }
 
-/** Se o item do menu é a tela aberta (a Previsão é uma aba dos Relatórios, pela query). */
-export function itemAtivo(para: string, pathname: string, search: string): boolean {
-  const [caminho, query] = para.split('?')
-  // Relatórios: Andamento e Próximo mês têm item próprio (até a U87); as outras abas marcam "Relatórios"
-  if (caminho === '/admin/relatorios') {
-    const aba = new URLSearchParams(search).get('aba')
-    const abaDoItem = new URLSearchParams(query ?? '').get('aba')
-    // ?aba=previsao (links antigos) conta como "Andamento do mês"
-    const abaAberta = aba === 'previsao' ? 'andamento' : aba
-    return pathname === caminho && (abaDoItem ? abaAberta === abaDoItem : !abaAberta || !['andamento', 'proximo'].includes(abaAberta))
-  }
+/** Se o item do menu é a tela aberta. */
+export function itemAtivo(caminho: string, pathname: string): boolean {
   if (caminho === '/admin') return pathname === '/admin' || pathname === '/admin/semana' || pathname === '/admin/lembretes'
-  if (caminho === '/admin/fechamento') return pathname.startsWith(caminho) || pathname.startsWith('/admin/faturas/')
+  if (caminho === '/admin/cobrar') return pathname.startsWith(caminho) || pathname.startsWith('/admin/faturas/')
   if (caminho === '/admin/despesas') return pathname.startsWith(caminho) || pathname.startsWith('/admin/contas-a-pagar')
   return pathname === caminho || pathname.startsWith(`${caminho}/`)
 }
@@ -198,13 +186,13 @@ function MenuAdmin({ empresa }: { empresa: NomesEmpresa }) {
   return (
     <nav aria-label="Menu" className="hidden lg:flex bg-white border-b border-borda px-2 xl:px-4 gap-x-0.5 xl:gap-x-1">
       {principaisDaEmpresa(empresa).map(([para, rotulo]) => (
-        <Link key={para} to={para} className={classe(itemAtivo(para, pathname, search))}
-          aria-current={itemAtivo(para, pathname, search) ? 'page' : undefined}>
+        <Link key={para} to={para} className={classe(itemAtivo(para, pathname))}
+          aria-current={itemAtivo(para, pathname) ? 'page' : undefined}>
           {rotulo}
         </Link>
       ))}
       {grupos.map((m, i) => {
-        const ativo = m.itens.some(([para]) => itemAtivo(para, pathname, search))
+        const ativo = m.itens.some(([para]) => itemAtivo(para, pathname))
         const estaAberto = aberto === m.rotulo
         return (
           <div key={m.rotulo} className="relative" data-grupo-menu>
@@ -225,8 +213,8 @@ function MenuAdmin({ empresa }: { empresa: NomesEmpresa }) {
 }
 
 function ItemGrupo({ para, rotulo }: { para: string; rotulo: string }) {
-  const { pathname, search } = useLocation()
-  const ativo = itemAtivo(para, pathname, search)
+  const { pathname } = useLocation()
+  const ativo = itemAtivo(para, pathname)
   return (
     <li>
       <Link to={para} aria-current={ativo ? 'page' : undefined}
@@ -249,8 +237,8 @@ function BarraAdmin({ empresa }: { empresa: NomesEmpresa }) {
   // Celular estreito (< 768 px): Pedidos da equipe e Relatórios (U86) saem da barra e vão para o alto do Mais, para a barra não apertar
   const SO_NO_MAIS_NO_CELULAR = ['/admin/pedidos', '/admin/relatorios']
   const extra = principais.filter(([para]) => SO_NO_MAIS_NO_CELULAR.includes(para))
-  const noMais = grupos.some((g) => g.itens.some(([para]) => itemAtivo(para, pathname, search)))
-  const extraAtivo = extra.some(([para]) => itemAtivo(para, pathname, search))
+  const noMais = grupos.some((g) => g.itens.some(([para]) => itemAtivo(para, pathname)))
+  const extraAtivo = extra.some(([para]) => itemAtivo(para, pathname))
   const classe = (ativo: boolean) =>
     `min-h-14 flex-1 min-w-0 flex flex-col items-center justify-center gap-0.5 px-0.5 text-xs font-semibold leading-tight text-center no-underline ${ativo ? 'text-escuro! shadow-[inset_0_3px_0_var(--color-amarelo)]' : 'text-suave!'}`
   return (
@@ -278,7 +266,7 @@ function BarraAdmin({ empresa }: { empresa: NomesEmpresa }) {
       )}
       <nav aria-label="Menu" className="fixed inset-x-0 bottom-0 z-40 bg-white border-t border-borda flex pb-[env(safe-area-inset-bottom)]">
         {principais.map(([para, rotulo]) => {
-          const ativo = !mais && itemAtivo(para, pathname, search)
+          const ativo = !mais && itemAtivo(para, pathname)
           return (
             <Link key={para} to={para} aria-current={ativo ? 'page' : undefined}
               className={`${classe(ativo)} ${SO_NO_MAIS_NO_CELULAR.includes(para) ? 'hidden md:flex' : ''}`}>

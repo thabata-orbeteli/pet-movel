@@ -4,7 +4,7 @@ import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as dados from '../dados/fechamento'
 import type { FaturaBanco } from '../lib/fechamento'
-import Fechamento from './Fechamento'
+import CobrarClientes from './CobrarClientes'
 
 vi.mock('../dados/fechamento')
 vi.mock('../dados/giro', () => ({ carregarGiro: () => new Promise(() => {}), definirSaldoConta: vi.fn() }))
@@ -30,32 +30,50 @@ const base = (extra: Partial<dados.DadosFechamento> = {}, resumo: Partial<dados.
   saldosLancados: [],
   ...extra,
 })
-const abrir = (url = '/admin/fechamento?mes=2026-11') => render(<MemoryRouter initialEntries={[url]}><Fechamento /></MemoryRouter>)
+const abrir = (url = '/admin/cobrar?mes=2026-11') => render(<MemoryRouter initialEntries={[url]}><CobrarClientes /></MemoryRouter>)
 
 beforeEach(() => vi.resetAllMocks())
 
-describe('Fechamento e cobrança', () => {
+describe('Cobrar clientes', () => {
   it('sem mês na URL, abre no mês atual (Thábata 16/12)', async () => {
     d.carregarFechamento.mockResolvedValue(base({}, { mes: '2026-12-01' }))
-    abrir('/admin/fechamento')
-    expect(await screen.findByRole('heading', { name: 'Fechamento de dezembro de 2026' })).toBeInTheDocument()
+    abrir('/admin/cobrar')
+    expect(await screen.findByRole('heading', { name: 'Cobrar clientes · dezembro de 2026' })).toBeInTheDocument()
     expect(d.carregarFechamento).toHaveBeenCalledWith('2026-12-01', '2026-12-01')
   })
 
   it('mês escolhido: números, tabela e situações com rótulo', async () => {
     d.carregarFechamento.mockResolvedValue(base())
     abrir()
-    expect(await screen.findByRole('heading', { name: 'Fechamento de novembro de 2026' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Cobrar clientes · novembro de 2026' })).toBeInTheDocument()
     expect(d.carregarFechamento).toHaveBeenCalledWith('2026-11-01', '2026-12-01')
     expect(within(screen.getByRole('group', { name: 'A cobrar no mês' })).getByText('R$ 200,00')).toBeInTheDocument()
     const linhas = within(screen.getByRole('list', { name: 'Faturas' })).getAllByRole('listitem').map((r) => r.textContent)
     expect(linhas[0]).toMatch(/Paula.*Pagador Paula.*enviada.*reenviar/)
     expect(linhas[1]).toMatch(/Priscila.*Pagador Priscila.*4 atend.*R\$ 100,00.*pronta/)
-    // Tata 20/12: só quem tem valor em aberto; a Renata (paga) sai da lista e o filtro Pagas não existe mais
+    // a Renata (paga) fica na aba Pagas
     expect(linhas).toHaveLength(2)
-    expect(screen.queryByRole('button', { name: /^Pagas/ })).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Prontas · 1' }))
     expect(within(screen.getByRole('list', { name: 'Faturas' })).getAllByRole('listitem')).toHaveLength(1)
+  })
+
+  it('abas A cobrar, Enviadas e Pagas: cada fatura em uma só, e o envio abre na mesma tela (U87)', async () => {
+    d.carregarFechamento.mockResolvedValue(base({ faturas: [
+      fat({ id: 'f1', nome: 'Priscila' }),
+      fat({ id: 'f2', nome: 'Renata', situacao: 'paga', pagamento: [{ valor: 100, estornado_em: null }] }),
+      fat({ id: 'f3', nome: 'Paula', situacao: 'enviada', enviada_em: '2026-12-01T10:00:00Z' }),
+    ] }))
+    abrir()
+    const nomes = () => within(screen.getByRole('list', { name: 'Faturas' })).getAllByRole('link').map((l) => l.textContent)
+    await userEvent.click(await screen.findByRole('tab', { name: 'Enviadas · 1' }))
+    expect(nomes()).toEqual(['Paula'])
+    expect(screen.queryByRole('button', { name: 'Fechar o mês' })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('tab', { name: 'Pagas · 1' }))
+    expect(nomes()).toEqual(['Renata'])
+    expect(screen.getByRole('list', { name: 'Faturas' })).toHaveTextContent('R$ 100,00')
+    await userEvent.click(screen.getByRole('tab', { name: 'A cobrar · 1' }))
+    expect(nomes()).toEqual(['Priscila'])
+    expect(screen.getByRole('link', { name: 'Enviar cobranças' })).toHaveAttribute('href', '/admin/cobrar?enviar=1&mes=2026-11')
   })
 
   it('pendência impede fechar e mostra por quê, com link para o dia', async () => {
@@ -126,7 +144,7 @@ describe('Fechamento e cobrança', () => {
           { motivo: 'Saldo de novembro de 2026', valor: 150 }, { motivo: 'Saldo de 2025', valor: 50 }, { motivo: 'Produto: ração', valor: 0 }] }),
       ],
     }, { mes: '2026-12-01' }))
-    abrir('/admin/fechamento?mes=2026-12')
+    abrir('/admin/cobrar?mes=2026-12')
     expect(await screen.findByText(/Inclui saldo de antes/)).toHaveTextContent('Inclui saldo de antes: R$ 200,00 (novembro de 2026, 2025)')
     const anterior = within(screen.getByRole('group', { name: 'Novembro ainda em aberto' }))
     expect(anterior.getByText('R$ 200,00')).toBeInTheDocument()

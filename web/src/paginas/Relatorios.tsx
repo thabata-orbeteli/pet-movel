@@ -1,18 +1,15 @@
-import { Link, useSearchParams } from 'react-router'
+import { useSearchParams } from 'react-router'
 import Abas from '../componentes/Abas'
 import BairrosMaisAtendidos from '../componentes/BairrosMaisAtendidos'
 import { useCarregar } from '../componentes/Carregavel'
 import DiasDaSemana from '../componentes/DiasDaSemana'
 import FeitoPrestadores from '../componentes/FeitoPrestadores'
-import IndicadoresPrevisao from '../componentes/IndicadoresPrevisao'
 import LinkCadastro from '../componentes/LinkCadastro'
-import MetaDoMes from '../componentes/MetaDoMes'
-import PrevisaoProximoMes from '../componentes/PrevisaoProximoMes'
+import RedirecionaTela from '../componentes/RedirecionaTela'
 import RelatorioCliente from '../componentes/RelatorioCliente'
 import RelatorioFaturamento from '../componentes/RelatorioFaturamento'
 import { ReceitasParcerias } from '../componentes/RelatorioParcerias'
 import ResultadoDoMes from '../componentes/ResultadoDoMes'
-import RetiradaSocio from '../componentes/RetiradaSocio'
 import Secao from '../componentes/SecaoRelatorio'
 import SeletorMes from '../componentes/SeletorMes'
 import { carregarMetricasClientes, carregarRelatorios, type NumerosMes, type Relatorios as Dados } from '../dados/relatorios'
@@ -28,15 +25,15 @@ import { hojeSP } from '../lib/van'
 const ddmm = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`
 const nomeMes = (mes: string) => rotuloMes(mes).split(' ')[0]
 
-// U86 (Tata 22/12): 4 abas, sem repetidos. "Andamento do mês" e "Próximo mês" abrem pelo menu Financeiro.
+// U86 (Tata 22/12): 4 abas, sem repetidos. "Andamento do mês" e "Próximo mês" ficam em Financeiro › Metas e previsão (U87).
 const ABAS = [['atendimentos', 'Atendimentos'], ['clientes', 'Clientes'], ['resultados', 'Resultados'], ['equipe', 'Equipe']] as const
 type Aba = (typeof ABAS)[number][0]
-type AbaPrevisao = 'andamento' | 'proximo'
-/** Endereços de todas as épocas: ?aba=previsao abre o Andamento e ?aba=cliente, a aba Clientes. */
-const ABA_DA_URL: Record<string, Aba | AbaPrevisao> = {
+/** `?aba=cliente` (links antigos) abre a aba Clientes. */
+const ABA_DA_URL: Record<string, Aba> = {
   atendimentos: 'atendimentos', clientes: 'clientes', cliente: 'clientes', resultados: 'resultados', equipe: 'equipe',
-  previsao: 'andamento', andamento: 'andamento', proximo: 'proximo',
 }
+/** Abas que viraram Metas e previsão (U87): os links antigos vão para lá. */
+const ABA_PREVISAO: Record<string, string> = { previsao: 'andamento', andamento: 'andamento', proximo: 'proximo' }
 
 const COR_SINAL = { 1: 'text-verde', 0: 'text-suave', [-1]: 'text-erro' } as const
 
@@ -259,39 +256,36 @@ function Multas({ linhas }: { linhas: Dados['multas'] }) {
 }
 
 export default function Relatorios() {
+  const [params] = useSearchParams()
+  const previsao = ABA_PREVISAO[params.get('aba') ?? '']
+  return previsao ? <RedirecionaTela para="/admin/metas" mais={{ aba: previsao }} /> : <QuatroAbas />
+}
+
+function QuatroAbas() {
   const [params, setParams] = useSearchParams()
   const pedido = params.get('mes') ?? ''
   const mes = /^\d{4}-\d{2}$/.test(pedido) ? `${pedido}-01` : inicioMes(hojeSP())
   const aba = ABA_DA_URL[params.get('aba') ?? ''] ?? 'atendimentos'
-  const previsao = aba === 'andamento' || aba === 'proximo'
-  const { dados, erro } = useCarregar(() => (previsao ? Promise.resolve(null) : carregarRelatorios(mes)), `${mes}-${previsao}`)
-  const atual = !previsao && dados?.geral.mes === mes ? dados : null
+  const { dados, erro } = useCarregar(() => carregarRelatorios(mes), mes)
+  const atual = dados?.geral.mes === mes ? dados : null
   const trocar = (novo: { mes?: string; aba?: Aba }) => {
     const p: Record<string, string> = { mes: (novo.mes ?? mes).slice(0, 7), aba: novo.aba ?? aba }
     setParams(p)
   }
   const planilha = rotuloMes(mes)
-  const titulo = aba === 'andamento' ? 'Andamento do mês' : aba === 'proximo' ? 'Próximo mês' : 'Relatórios'
 
   return (
     <main className="p-4 flex flex-col gap-4 max-w-6xl">
       <div className="flex flex-wrap items-end gap-4 justify-between">
         <div>
           <p className="text-sm text-suave">Mês do calendário · comparado com {nomeMes(somarMeses(mes, -1))}</p>
-          <h1 className="font-titulo font-bold text-3xl uppercase">{titulo} · {rotuloMes(mes)}</h1>
+          <h1 className="font-titulo font-bold text-3xl uppercase">Relatórios · {rotuloMes(mes)}</h1>
         </div>
         <SeletorMes mes={mes} onTrocar={(m) => trocar({ mes: m })} />
       </div>
-      {!previsao && <Abas rotulo="Abas dos relatórios" abas={ABAS} atual={aba} onTrocar={(a) => trocar({ aba: a })} />}
-      {aba === 'andamento' && <MetaDoMes mes={mes} />}
-      {aba === 'andamento' && <IndicadoresPrevisao mes={mes} />}
-      {aba === 'andamento' && <RetiradaSocio mes={mes} />}
-      {aba === 'proximo' && <PrevisaoProximoMes mes={mes} />}
-      {aba === 'proximo' && (
-        <p className="text-sm text-suave">O giro da empresa fica em <Link className="underline" to={`/admin/giro?mes=${mes.slice(0, 7)}`}>Financeiro › Giro</Link>.</p>
-      )}
-      {!previsao && erro && <p role="alert" className="text-erro font-semibold">{erro}</p>}
-      {!previsao && !atual && !erro && <p>Carregando…</p>}
+      <Abas rotulo="Abas dos relatórios" abas={ABAS} atual={aba} onTrocar={(a) => trocar({ aba: a })} />
+      {erro && <p role="alert" className="text-erro font-semibold">{erro}</p>}
+      {!atual && !erro && <p>Carregando…</p>}
 
       {aba === 'atendimentos' && atual && (
         <>

@@ -33,7 +33,7 @@ const td = 'py-2 pr-3 text-right whitespace-nowrap'
 /** nome da linha parado à esquerda quando a tabela rola para o lado */
 const fixa = 'sticky left-0 z-10 bg-white'
 
-/** Aba "Previsão" › Indicadores, histórico de 12 meses e despesas por categoria (U26). */
+/** Metas e previsão › Indicadores, histórico de 12 meses e despesas por categoria (U26). */
 export default function IndicadoresPrevisao({ mes }: { mes: string }) {
   const [meses, setMeses] = useState(12)
   const [abertos, setAbertos] = useState<Set<string>>(new Set())

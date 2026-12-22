@@ -416,7 +416,7 @@ function DespesasDoMes({ abas }: { abas?: ReactNode }) {
       {d && (
         <>
           {d.fechado && (
-            <p className="border-2 border-amarelo rounded p-3 font-semibold">Mês fechado: só leitura. Para alterar algo, reabra o mês no Fechamento.</p>
+            <p className="border-2 border-amarelo rounded p-3 font-semibold">Mês fechado: só leitura. Para alterar algo, reabra o mês em Cobrar clientes.</p>
           )}
           {/* Tata 20/12: "Baixar planilha" no cabeçalho da tabela, depois da última van; sem lançamentos, fica aqui */}
           {d.lancamentos.length === 0 && <BotaoPlanilha relatorio="Despesas" mes={rotuloMes(mes)} abas={() => abasDespesas(d)} />}

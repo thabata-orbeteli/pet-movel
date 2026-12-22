@@ -37,12 +37,12 @@ function consulta(tabela: string) {
 vi.mock('../lib/supabase', () => ({ supabase: { rpc: (n: string, a: Record<string, unknown>) => rpc(n, a), from: (t: string) => consulta(t) } }))
 vi.mock('../lib/van', async (o) => ({ ...(await o<typeof import('../lib/van')>()), hojeSP: () => '2026-12-03' }))
 
-const { default: Fechamento } = await import('./Fechamento')
-const abrir = () => render(<MemoryRouter initialEntries={['/admin/fechamento?mes=2026-12']}><Fechamento /></MemoryRouter>)
+const { default: CobrarClientes } = await import('./CobrarClientes')
+const abrir = () => render(<MemoryRouter initialEntries={['/admin/cobrar?mes=2026-12']}><CobrarClientes /></MemoryRouter>)
 
 beforeEach(() => { gerados.clear(); recusarNovembro = null; rpc.mockClear() })
 
-describe('Fechamento gera os meses que faltam (R52)', () => {
+describe('Cobrar clientes gera os meses que faltam (R52)', () => {
   it('banco pede novembro antes: gera novembro, depois dezembro, e mostra as faturas sem aviso', async () => {
     abrir()
     expect(await screen.findByText('Priscila')).toBeInTheDocument()
@@ -55,6 +55,6 @@ describe('Fechamento gera os meses que faltam (R52)', () => {
     recusarNovembro = 'O mês 11/2026 está fechado'
     abrir()
     const aviso = await screen.findByText(/Faturas não atualizadas: O mês 11\/2026 está fechado/)
-    expect(aviso.querySelector('a')).toHaveAttribute('href', '/admin/fechamento?mes=2026-11')
+    expect(aviso.querySelector('a')).toHaveAttribute('href', '/admin/cobrar?mes=2026-11')
   })
 })

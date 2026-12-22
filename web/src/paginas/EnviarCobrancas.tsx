@@ -8,7 +8,7 @@ import { linkDaFatura } from '../lib/fatura'
 import { nomeEmpresa } from '../lib/empresa'
 import { inicioMes, rotuloMes } from '../lib/fechamento'
 import { hojeSP } from '../lib/van'
-import AvisosDoAssunto from '../componentes/AvisosDoAssunto'
+import SeletorMes from '../componentes/SeletorMes'
 
 const telefone = (w: string) => {
   const n = w.replace(/\D/g, '')
@@ -16,7 +16,7 @@ const telefone = (w: string) => {
 }
 
 /**
- * "Enviar cobranças" (T55): um por vez, texto editável, abre o WhatsApp e marca enviada.
+ * "Enviar cobranças" (T55; desde a U87, dentro de Cobrar clientes, ?enviar=1): um por vez, texto editável, abre o WhatsApp e marca enviada.
  * Com `?cliente=<id>` (Thábata 19/12, "Cobrar agora" da ficha): só a cobrança desse cliente, mesmo que já
  * tenha sido enviada antes (envio pontual), com link para a lista de todos.
  */
@@ -74,24 +74,18 @@ export default function EnviarCobrancas() {
     <main className="p-4 flex flex-col gap-4 max-w-2xl w-full mx-auto">
       {clienteId
         ? <Link to={`/admin/clientes/${clienteId}`} className="underline min-h-11 inline-flex items-center">← Voltar para {nomeCliente ?? 'o cliente'}</Link>
-        : <Link to={`/admin/fechamento?mes=${mes.slice(0, 7)}`} className="underline min-h-11 inline-flex items-center">← Fechamento de {rotuloMes(mes)}</Link>}
+        : <Link to={`/admin/cobrar?mes=${mes.slice(0, 7)}`} className="underline min-h-11 inline-flex items-center">← Cobrar clientes · {rotuloMes(mes)}</Link>}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="font-titulo font-bold text-3xl uppercase">{clienteId ? 'Enviar cobrança' : 'Cobranças'}</h1>
+          <h1 className="font-titulo font-bold text-3xl uppercase">{clienteId ? 'Enviar cobrança' : 'Enviar cobranças'}</h1>
           {dados && atual && !clienteId && <p className="text-suave">{posicao} de {fila.length} · {nomeMes}</p>}
           {dados && clienteId && <p className="text-suave">{nomeCliente ? `${nomeCliente} · ` : ''}{nomeMes}</p>}
         </div>
-        <label className="flex flex-col gap-1">
-          <span className="text-sm font-semibold">Mês</span>
-          <input type="month" className="campo" value={mes.slice(0, 7)} max={mesAtual.slice(0, 7)}
-            onChange={(e) => {
-              if (!e.target.value) return
-              setVistos([])
-              setParams(clienteId ? { mes: e.target.value, cliente: clienteId } : { mes: e.target.value })
-            }} />
-        </label>
+        <SeletorMes mes={mes} max={mesAtual} onTrocar={(m) => {
+          setVistos([])
+          setParams({ enviar: '1', mes: m.slice(0, 7), ...(clienteId ? { cliente: clienteId } : {}) })
+        }} />
       </div>
-      {!clienteId && <AvisosDoAssunto assunto="envio" />}
       {erro && <p role="alert" className="text-erro font-bold">{erro}</p>}
       {!dados && !erro && <p>Carregando…</p>}
 
@@ -128,7 +122,7 @@ export default function EnviarCobrancas() {
       )}
 
       {clienteId && (
-        <Link to={`/admin/cobrancas?mes=${mes.slice(0, 7)}`} className="underline min-h-11 inline-flex items-center">
+        <Link to={`/admin/cobrar?enviar=1&mes=${mes.slice(0, 7)}`} className="underline min-h-11 inline-flex items-center">
           Ver as cobranças de todos os clientes ({nomeMes})
         </Link>
       )}

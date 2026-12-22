@@ -10,14 +10,14 @@ import FaseTestes from './paginas/FaseTestes'
 import PontoAdmin from './paginas/PontoAdmin'
 import Despesas from './paginas/Despesas'
 import Contabilidade from './paginas/Contabilidade'
-import Giro from './paginas/Giro'
+import MetasPrevisao from './paginas/MetasPrevisao'
+import RedirecionaTela from './componentes/RedirecionaTela'
 import Relatorios from './paginas/Relatorios'
 import Painel from './paginas/Painel'
 import CaixasDoDia from './paginas/CaixasDoDia'
-import Fechamento from './paginas/Fechamento'
+import CobrarClientes from './paginas/CobrarClientes'
 import FaturaCliente from './paginas/FaturaCliente'
 import FaturaPublica from './paginas/FaturaPublica'
-import EnviarCobrancas from './paginas/EnviarCobrancas'
 import Clientes from './paginas/Clientes'
 import Condominios from './paginas/Condominios'
 import Lembretes from './paginas/Lembretes'
@@ -54,15 +54,17 @@ export function Rotas() {
           <Route path="/admin/encaixar" element={<AEncaixar />} />
           <Route path="/admin/caixas" element={<CaixasDoDia />} />
           <Route path="/admin/pedidos" element={<PedidosEquipe />} />
-          <Route path="/admin/fechamento" element={<Fechamento />} />
+          <Route path="/admin/cobrar" element={<CobrarClientes />} />
+          <Route path="/admin/fechamento" element={<RedirecionaTela para="/admin/cobrar" />} />
           <Route path="/admin/faturas/:id" element={<FaturaCliente />} />
-          <Route path="/admin/cobrancas" element={<EnviarCobrancas />} />
+          <Route path="/admin/cobrancas" element={<RedirecionaTela para="/admin/cobrar" mais={{ enviar: '1' }} />} />
           <Route path="/admin/ponto" element={<PontoAdmin />} />
           <Route path="/admin/prestadores/ponto" element={<PontoAdmin />} />
           <Route path="/admin/despesas" element={<Despesas />} />
           <Route path="/admin/contas-a-pagar" element={<Navigate to="/admin/despesas?aba=a-pagar" replace />} />
           <Route path="/admin/contabilidade" element={<Contabilidade />} />
-          <Route path="/admin/giro" element={<Giro />} />
+          <Route path="/admin/metas" element={<MetasPrevisao />} />
+          <Route path="/admin/giro" element={<RedirecionaTela para="/admin/metas" mais={{ aba: 'giro' }} />} />
           <Route path="/admin/fatura-cartao" element={<Navigate to="/admin/contabilidade?aba=cartao" replace />} />
           <Route path="/admin/extrato-banco" element={<Navigate to="/admin/contabilidade?aba=extrato" replace />} />
           <Route path="/admin/relatorios" element={<Relatorios />} />

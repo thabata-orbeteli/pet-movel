@@ -8,9 +8,8 @@ const TELAS: [RegExp, string][] = [
   [/^\/admin\/painel/, 'o Painel'],
   [/^\/admin\/encaixar/, 'Pendências'],
   [/^\/admin\/caixas/, 'o Caixa das vans'],
-  [/^\/admin\/fechamento/, 'o Fechamento'],
+  [/^\/admin\/(cobrar|fechamento|cobrancas)/, 'Cobrar clientes'],
   [/^\/admin\/faturas\//, 'a fatura'],
-  [/^\/admin\/cobrancas/, 'as cobranças'],
   [/^\/admin\/relatorios/, 'os Relatórios'],
   [/^\/admin\/precos/, 'Preços'],
   [/^\/admin\/lembretes/, 'os lembretes'],
@@ -23,7 +22,7 @@ export function voltarSeguro(v: string | null | undefined): string | null {
   return v
 }
 
-/** "Voltar para a Agenda", "Voltar para o Fechamento"…; tela desconhecida: "Voltar". */
+/** "Voltar para a Agenda", "Voltar para Cobrar clientes"…; tela desconhecida: "Voltar". */
 export function rotuloVoltar(v: string): string {
   const t = TELAS.find(([re]) => re.test(v))
   return t ? `Voltar para ${t[1]}` : 'Voltar'

@@ -34,6 +34,8 @@ export type LinhaFatura = {
   situacao: SituacaoFatura
   rotulo: string
   bloqueada: boolean
+  /** a cobrança já foi mandada ao cliente */
+  enviada: boolean
   reenviar: boolean
   semPreco: number
   /** soma dos "Saldo de …" lançados na ficha, já dentro do total (U110) */
@@ -97,6 +99,7 @@ export function montarLinhas(faturas: FaturaBanco[], atendimentosPorCliente: Rec
       situacao: f.situacao,
       rotulo: f.bloqueada ? 'mês em andamento' : ROTULO_SITUACAO[f.situacao],
       bloqueada: f.bloqueada,
+      enviada: !!f.enviada_em,
       reenviar: f.reenviar,
       semPreco: f.sem_preco,
       saldoDeAntes: centavos(saldosDeAntes(f).reduce((s, a) => s + Number(a.valor), 0)),
@@ -133,6 +136,22 @@ export function numerosDoMes(linhas: LinhaFatura[]): Numeros {
     anteriorEmAberto: centavos(anteriores.reduce((s, l) => s + Math.max(l.saldoAnterior, 0) + deAntes(l), 0)),
     clientesAnterior: anteriores.length,
   }
+}
+
+/**
+ * Abas de "Cobrar clientes" (U87). Cada fatura fica em uma só: a cobrar = tem saldo e ainda não foi enviada (ou mudou
+ * depois e pede reenvio), como na fila de envio; enviadas = esperando o pagamento ou a conferência; pagas = quitadas.
+ * Nulo = sem nada a cobrar (total zero ou crédito): não aparece, como antes.
+ */
+export type AbaCobrar = 'a-cobrar' | 'enviadas' | 'pagas'
+export function abaDaFatura(l: Pick<LinhaFatura, 'saldo' | 'situacao' | 'enviada' | 'reenviar'>): AbaCobrar | null {
+  if (l.situacao === 'paga_conferir') return 'enviadas'
+  if (l.saldo > 0) return l.enviada && !l.reenviar ? 'enviadas' : 'a-cobrar'
+  return l.situacao === 'paga' ? 'pagas' : null
+}
+/** Filtros que fazem sentido em cada aba. */
+export const FILTROS_DA_ABA: Record<AbaCobrar, Filtro[]> = {
+  'a-cobrar': ['todas', 'prontas', 'bloqueadas', 'saldo_antes'], enviadas: ['todas', 'conferir', 'saldo_antes'], pagas: ['todas'],
 }
 
 export type Filtro = 'todas' | 'com_saldo' | 'prontas' | 'enviadas' | 'conferir' | 'pagas' | 'bloqueadas' | 'saldo_antes'

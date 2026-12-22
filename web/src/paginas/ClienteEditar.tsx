@@ -182,7 +182,7 @@ function EmAbertoNoTopo({ clienteId }: { clienteId: string }) {
       await anteciparFatura(clienteId)
       const hoje = new Date()
       // Thábata 19/12: abre direto a cobrança deste cliente (a lista de todos fica a um link)
-      navegar(`/admin/cobrancas?mes=${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}&cliente=${clienteId}`)
+      navegar(`/admin/cobrar?enviar=1&mes=${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, '0')}&cliente=${clienteId}`)
     } catch (x) {
       setErro((x as Error).message)
       setOcupado(false)

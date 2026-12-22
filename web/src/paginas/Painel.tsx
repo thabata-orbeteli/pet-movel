@@ -295,7 +295,7 @@ function Contas({ d, hoje }: { d: Dados; hoje: string }) {
   const c = resumoContas(d.contas, hoje)
   const pv = d.previsao
   return (
-    <Cartao titulo="Contas e previsão" link={[`/admin/relatorios?mes=${d.mes.slice(0, 7)}&aba=proximo`, 'Ver a previsão']}>
+    <Cartao titulo="Contas e previsão" link={[`/admin/metas?mes=${d.mes.slice(0, 7)}&aba=proximo`, 'Ver a previsão']}>
       <dl className="grid grid-cols-2 gap-3">
         <Numero rotulo="Vencidas" valor={String(c.vencidas)} detalhe={formatarReais(c.valorVencidas)} cor={c.vencidas ? 'text-erro' : ''} />
         <Numero rotulo="Vencem em 7 dias" valor={String(c.semana)} detalhe={formatarReais(c.valorSemana)} />

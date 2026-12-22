@@ -55,14 +55,13 @@ export function avisoTocaSom(tipo: string): boolean {
  * sino da Agenda e aparece no Painel e na tela do assunto (contas em Despesas, ponto em Ponto...). Marcar como visto
  * em qualquer lugar some de todos (é o mesmo aviso no banco). Tipo novo ou desconhecido fica na Agenda.
  */
-export type AssuntoAviso = 'agenda' | 'caixa' | 'contas' | 'cartao' | 'cobranca' | 'envio' | 'ponto' | 'pagamento' | 'pedidos' | 'vans' | 'clientes'
+export type AssuntoAviso = 'agenda' | 'caixa' | 'contas' | 'cartao' | 'cobranca' | 'ponto' | 'pagamento' | 'pedidos' | 'vans' | 'clientes'
 
 export const TELA_DO_ASSUNTO: Record<Exclude<AssuntoAviso, 'agenda'>, { nome: string; rota: string }> = {
   caixa: { nome: 'Caixa das vans', rota: '/admin/caixas' },
   contas: { nome: 'Despesas › A pagar', rota: '/admin/despesas?aba=a-pagar' },
   cartao: { nome: 'Cartão e banco › Fatura do cartão', rota: '/admin/contabilidade?aba=cartao' },
-  cobranca: { nome: 'Fechamento', rota: '/admin/fechamento' },
-  envio: { nome: 'Cobranças', rota: '/admin/cobrancas' },
+  cobranca: { nome: 'Cobrar clientes', rota: '/admin/cobrar' },
   ponto: { nome: 'Ponto', rota: '/admin/ponto' },
   pagamento: { nome: 'Pagamento semanal', rota: '/admin/prestadores/pagamento' },
   pedidos: { nome: 'Pedidos da equipe', rota: '/admin/pedidos' },
@@ -74,8 +73,7 @@ export function assuntoAviso(tipo: string): AssuntoAviso {
   if (tipo.startsWith('caixa_') || tipo.startsWith('recebimento_')) return 'caixa'
   if (tipo.startsWith('conta_')) return 'contas'
   if (tipo.startsWith('cartao_')) return 'cartao'
-  if (tipo === 'fatura_reenviar' || tipo === 'parece_valor_estranho' || tipo === 'sem_preco') return 'cobranca'
-  if (tipo === 'parece_fatura_parada') return 'envio'
+  if (tipo === 'fatura_reenviar' || tipo === 'parece_valor_estranho' || tipo === 'sem_preco' || tipo === 'parece_fatura_parada') return 'cobranca'
   if (tipo.startsWith('ponto_')) return 'ponto'
   if (tipo === 'semana_negativa' || tipo.startsWith('comiss')) return 'pagamento'
   if (tipo.startsWith('pedido_equipe') || tipo === 'reposicao' || tipo.startsWith('rotina_')) return 'pedidos'

@@ -11,7 +11,7 @@ describe('abrir o cadastro de qualquer tela e voltar (Thábata 16/12)', () => {
     expect(rotuloVoltar('/admin')).toBe('Voltar para a Agenda')
     expect(rotuloVoltar('/admin/faturas/f1')).toBe('Voltar para a fatura')
     expect(rotuloVoltar('/admin/encaixar')).toBe('Voltar para Pendências')
-    expect(rotuloVoltar('/admin/fechamento?mes=2026-12')).toBe('Voltar para o Fechamento')
+    expect(rotuloVoltar('/admin/fechamento?mes=2026-12')).toBe('Voltar para Cobrar clientes')
     expect(rotuloVoltar('/admin/outra')).toBe('Voltar')
   })
   it('o link leva a tela de agora e o pet', () => {

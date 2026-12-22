@@ -27,7 +27,7 @@ const base = (): dados.DadosCobranca => ({
     fat({ id: 'f6', cliente: 'Bruno', pagador: null }),
   ],
 })
-const abrir = () => render(<MemoryRouter initialEntries={['/admin/cobrancas?mes=2026-11']}><EnviarCobrancas /></MemoryRouter>)
+const abrir = () => render(<MemoryRouter initialEntries={['/admin/cobrar?enviar=1&mes=2026-11']}><EnviarCobrancas /></MemoryRouter>)
 beforeEach(() => vi.resetAllMocks())
 
 describe('Enviar cobranças', () => {
@@ -113,12 +113,12 @@ describe('Enviar cobranças', () => {
     b.faturas = [fat({ id: 'f4', cliente: 'Fábio', enviada: true })]
     d.carregarCobranca.mockResolvedValue(b)
     d.marcarEnviada.mockResolvedValue()
-    render(<MemoryRouter initialEntries={['/admin/cobrancas?mes=2026-12&cliente=f4']}><EnviarCobrancas /></MemoryRouter>)
+    render(<MemoryRouter initialEntries={['/admin/cobrar?enviar=1&mes=2026-12&cliente=f4']}><EnviarCobrancas /></MemoryRouter>)
     expect(await screen.findByText('Fábio · já enviada antes')).toBeInTheDocument()
     expect(d.carregarCobranca).toHaveBeenCalledWith('2026-12-01', 'f4')
     expect(screen.getByRole('heading', { name: 'Enviar cobrança' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: '← Voltar para Fábio' })).toHaveAttribute('href', '/admin/clientes/f4')
-    expect(screen.getByRole('link', { name: /Ver as cobranças de todos os clientes/ })).toHaveAttribute('href', '/admin/cobrancas?mes=2026-12')
+    expect(screen.getByRole('link', { name: /Ver as cobranças de todos os clientes/ })).toHaveAttribute('href', '/admin/cobrar?enviar=1&mes=2026-12')
     expect(screen.queryByRole('button', { name: 'Pular esta' })).toBeNull()
     await userEvent.click(screen.getByRole('button', { name: 'Enviei' }))
     expect(d.marcarEnviada).toHaveBeenCalledWith('f4', 300, 0)
@@ -127,22 +127,22 @@ describe('Enviar cobranças', () => {
 
   it('com ?cliente= sem nada em aberto avisa e deixa ir para a lista de todos', async () => {
     d.carregarCobranca.mockResolvedValue({ chavePix: 'x', faturas: [fat({ id: 'f2', cliente: 'Renata', emAberto: 0 })] })
-    render(<MemoryRouter initialEntries={['/admin/cobrancas?mes=2026-12&cliente=f2']}><EnviarCobrancas /></MemoryRouter>)
+    render(<MemoryRouter initialEntries={['/admin/cobrar?enviar=1&mes=2026-12&cliente=f2']}><EnviarCobrancas /></MemoryRouter>)
     expect(await screen.findByRole('status')).toHaveTextContent('Nenhuma cobrança de dezembro para enviar a este cliente.')
     expect(screen.getByRole('link', { name: /Ver as cobranças de todos os clientes/ })).toBeInTheDocument()
   })
 
   it('sem ?mes= abre no mês vigente (dezembro) e o campo Mês troca o mês', async () => {
     d.carregarCobranca.mockResolvedValue({ chavePix: 'x', faturas: [] })
-    render(<MemoryRouter initialEntries={['/admin/cobrancas']}><EnviarCobrancas /></MemoryRouter>)
+    render(<MemoryRouter initialEntries={['/admin/cobrar?enviar=1']}><EnviarCobrancas /></MemoryRouter>)
     expect(await screen.findByRole('status')).toHaveTextContent('Nenhuma cobrança de dezembro para enviar.')
     expect(d.carregarCobranca).toHaveBeenCalledWith('2026-12-01', undefined)
-    expect(screen.getByRole('link', { name: '← Fechamento de dezembro de 2026' })).toHaveAttribute('href', '/admin/fechamento?mes=2026-12')
+    expect(screen.getByRole('link', { name: '← Cobrar clientes · dezembro de 2026' })).toHaveAttribute('href', '/admin/cobrar?mes=2026-12')
     const campo = screen.getByLabelText('Mês') as HTMLInputElement
     expect(campo.value).toBe('2026-12')
     expect(campo.max).toBe('2026-12')
     fireEvent.change(campo, { target: { value: '2026-11' } })
     await waitFor(() => expect(d.carregarCobranca).toHaveBeenCalledWith('2026-11-01', undefined))
-    expect(await screen.findByRole('link', { name: '← Fechamento de novembro de 2026' })).toBeInTheDocument()
+    expect(await screen.findByRole('link', { name: '← Cobrar clientes · novembro de 2026' })).toBeInTheDocument()
   })
 })

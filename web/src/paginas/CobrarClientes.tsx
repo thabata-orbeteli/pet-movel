@@ -1,14 +1,17 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Filtros } from '../componentes/Abas'
+import Abas, { Filtros } from '../componentes/Abas'
 import { Link, useSearchParams } from 'react-router'
 import Botao from '../componentes/Botao'
+import SeletorMes from '../componentes/SeletorMes'
 import { carregarFechamento, fecharMes, reabrirMes, type DadosFechamento } from '../dados/fechamento'
 import {
-  FILTROS, filtrar, inicioMes, montarLinhas, numerosDoMes, rotuloMes, somarMeses, type Filtro, type LinhaFatura,
+  abaDaFatura, FILTROS, FILTROS_DA_ABA, filtrar, inicioMes, montarLinhas, numerosDoMes, rotuloMes, somarMeses,
+  type AbaCobrar, type Filtro, type LinhaFatura,
 } from '../lib/fechamento'
 import { formatarReais, normalizar } from '../lib/formatos'
 import { hojeSP } from '../lib/van'
 import AvisosDoAssunto from '../componentes/AvisosDoAssunto'
+import EnviarCobrancas from './EnviarCobrancas'
 
 const COR: Record<string, string> = {
   pronta: 'bg-aviso text-amarelo-escuro',
@@ -23,7 +26,7 @@ const quando = (iso: string) => new Date(iso).toLocaleString('pt-BR', {
   day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo',
 })
 
-// Tata 20/12: o saldo da conta no fim do mês saiu daqui; fica só no giro (Relatórios › Previsão)
+// Tata 20/12: o saldo da conta no fim do mês saiu daqui; fica só no giro (Metas e previsão › Giro)
 
 function Cartao({ titulo, valor, detalhe }: { titulo: string; valor: string; detalhe: string }) {
   return (
@@ -35,14 +38,32 @@ function Cartao({ titulo, valor, detalhe }: { titulo: string; valor: string; det
   )
 }
 
-export default function Fechamento() {
+const ABAS: [AbaCobrar, string][] = [['a-cobrar', 'A cobrar'], ['enviadas', 'Enviadas'], ['pagas', 'Pagas']]
+
+/**
+ * Financeiro › Cobrar clientes (U87, Tata 22/12): junta Fechamento e Cobranças. As faturas ficam em três abas e
+ * "Enviar cobranças" abre o envio, um por vez, na mesma tela (?enviar=1; com ?cliente=, só o daquele cliente).
+ * /admin/fechamento e /admin/cobrancas continuam funcionando e vêm para cá.
+ */
+export default function CobrarClientes() {
+  const [params] = useSearchParams()
+  return params.get('enviar') ? <EnviarCobrancas /> : <Faturas />
+}
+
+function Faturas() {
   const [params, setParams] = useSearchParams()
   const mesAtual = inicioMes(hojeSP())
   const pedido = params.get('mes') ?? ''
   const mes = /^\d{4}-\d{2}$/.test(pedido) ? `${pedido}-01` : mesAtual   // Thábata 16/12: abre no mês atual
   const [dados, setDados] = useState<DadosFechamento | null>(null)
   const [erro, setErro] = useState<string | null>(null)
+  const abaPedida = params.get('aba')
+  const aba: AbaCobrar = ABAS.find(([a]) => a === abaPedida)?.[0] ?? 'a-cobrar'
   const [filtro, setFiltro] = useState<Filtro>('todas')
+  const ir = (novo: { mes?: string; aba?: AbaCobrar }) => {
+    setFiltro('todas')
+    setParams({ mes: (novo.mes ?? mes).slice(0, 7), aba: novo.aba ?? aba })
+  }
   const [ocupado, setOcupado] = useState(false)
   const [reabrindo, setReabrindo] = useState(false)
   const [motivo, setMotivo] = useState('')
@@ -59,12 +80,15 @@ export default function Fechamento() {
 
   const linhas = useMemo(() => dados ? montarLinhas(dados.faturas, dados.atendimentos, dados.emAberto) : [], [dados])
   const n = useMemo(() => numerosDoMes(linhas), [linhas])
-  // Tata 20/12: só os cards de quem tem valor em aberto (e o pagamento a conferir, que ainda pede ação); pagas saem da lista
-  const abertas = linhas.filter((l) => l.saldo > 0 || l.situacao === 'paga_conferir')
-  const mostradas = filtrar(abertas, filtro)
+  const daAba = (a: AbaCobrar) => linhas.filter((l) => abaDaFatura(l) === a)
+  const lista = daAba(aba)
+  const mostradas = filtrar(lista, filtro)
+  // filtro com 0 some (o selecionado continua, para dar para voltar); sobrando só "Todas", a linha some
+  const filtros = FILTROS.filter(([f]) => FILTROS_DA_ABA[aba].includes(f) && (f === 'todas' || f === filtro || filtrar(lista, f).length > 0))
   const [busca, setBusca] = useState('')
   const visiveis = mostradas.filter((l) => normalizar(`${l.cliente} ${l.quemPaga}`).includes(normalizar(busca)))
-  const totalVisivel = visiveis.reduce((t, l) => t + Math.max(l.saldo, 0), 0)
+  const pagas = aba === 'pagas'
+  const totalVisivel = visiveis.reduce((t, l) => t + Math.max(pagas ? l.total : l.saldo, 0), 0)
   const r = dados?.resumo
   const mesAnterior = rotuloMes(somarMeses(mes, -1)).split(' ')[0]
   const terminou = somarMeses(mes, 1) <= hojeSP()
@@ -101,16 +125,12 @@ export default function Fechamento() {
     <main className="p-4 flex flex-col gap-4 max-w-5xl w-full mx-auto">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="font-titulo font-bold text-3xl uppercase">Fechamento de {rotuloMes(mes)}</h1>
+          <h1 className="font-titulo font-bold text-3xl uppercase">Cobrar clientes · {rotuloMes(mes)}</h1>
         </div>
         {/* Tata 20/12: "Enviar cobranças" junto do calendário do mês */}
         <div className="flex flex-wrap items-end gap-2">
-          <Link to={`/admin/cobrancas?mes=${mes.slice(0, 7)}`} className="botao-principal">Enviar cobranças</Link>
-          <label className="flex flex-col gap-1">
-            <span className="text-sm font-semibold">Mês</span>
-            <input type="month" className="campo" value={mes.slice(0, 7)} max={mesAtual.slice(0, 7)}
-              onChange={(e) => { if (e.target.value) { setParams({ mes: e.target.value }); setFiltro('todas') } }} />
-          </label>
+          <Link to={`/admin/cobrar?enviar=1&mes=${mes.slice(0, 7)}`} className="botao-principal text-escuro!">Enviar cobranças</Link>
+          <SeletorMes mes={mes} max={mesAtual} onTrocar={(m) => ir({ mes: m })} />
         </div>
       </div>
       <AvisosDoAssunto assunto="cobranca" />
@@ -120,7 +140,7 @@ export default function Fechamento() {
         <p role="status" className="rounded-lg bg-aviso p-3 font-bold">
           Faturas não atualizadas: {dados.avisoGerar}
           {dados.avisoGerarMes && dados.avisoGerarMes !== mes && (
-            <> · <Link className="underline" to={`/admin/fechamento?mes=${dados.avisoGerarMes.slice(0, 7)}`}>
+            <> · <Link className="underline" to={`/admin/cobrar?mes=${dados.avisoGerarMes.slice(0, 7)}`}>
               Abrir {rotuloMes(dados.avisoGerarMes)}
             </Link></>
           )}
@@ -132,13 +152,17 @@ export default function Fechamento() {
         <>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
             <Cartao titulo="A cobrar no mês" valor={formatarReais(n.aCobrar)} detalhe={`${n.comSaldo} ${n.comSaldo === 1 ? 'cliente' : 'clientes'} com saldo`} />
-            <Cartao titulo="Enviadas" valor={String(n.enviadas)} detalhe={`${n.prontasParaEnviar} prontas para enviar`} />
+            {/* não se chama "Enviadas" para não divergir da aba, que soma também as pagas em parte e a conferir */}
+            <Cartao titulo="Prontas para enviar" valor={String(n.prontasParaEnviar)} detalhe={`${n.enviadas} ${n.enviadas === 1 ? 'enviada' : 'enviadas'} sem pagamento`} />
             <Cartao titulo="Pagas" valor={String(n.pagas)} detalhe={`${formatarReais(n.recebido)} recebidos`} />
             <Cartao titulo={`${mesAnterior[0].toUpperCase()}${mesAnterior.slice(1)} ainda em aberto`} valor={formatarReais(n.anteriorEmAberto)}
               detalhe={`${n.clientesAnterior} ${n.clientesAnterior === 1 ? 'cliente' : 'clientes'}`} />
           </div>
 
-          {(passados.length > 0 || r.sem_preco > 0) && (
+          <Abas rotulo="Abas de Cobrar clientes" atual={aba} onTrocar={(v) => ir({ aba: v })}
+            abas={ABAS.map(([v, rotulo]) => [v, `${rotulo} · ${daAba(v).length}`] as const)} />
+
+          {aba === 'a-cobrar' && (passados.length > 0 || r.sem_preco > 0) && (
             <section aria-label="Antes de enviar" className="rounded-xl bg-aviso p-3 flex flex-col gap-2">
               <p className="font-bold">
                 Antes de enviar:
@@ -174,7 +198,7 @@ export default function Fechamento() {
             </section>
           )}
 
-          <section aria-label="Situação do mês" className="rounded-xl border border-borda bg-white p-3 flex flex-col gap-2">
+          {aba === 'a-cobrar' && <section aria-label="Situação do mês" className="rounded-xl border border-borda bg-white p-3 flex flex-col gap-2">
             {r.fechado ? (
               <>
                 <p className="font-bold">Mês fechado{r.fechado_em ? ` em ${quando(r.fechado_em)}` : ''}. Para alterar algo, reabra.</p>
@@ -201,11 +225,10 @@ export default function Fechamento() {
                 <Botao disabled={ocupado || motivosNaoFecha.length > 0} onClick={() => void agir(() => fecharMes(mes))}>Fechar o mês</Botao>
               </>
             )}
-          </section>
-
+          </section>}
 
           {/* U110: o saldo de um mês anterior, lançado na ficha, é cobrado na fatura do mês em que foi lançado */}
-          {dados.saldosLancados.length > 0 && (
+          {aba === 'a-cobrar' && dados.saldosLancados.length > 0 && (
             <section aria-label="Saldos lançados na ficha" className="rounded-xl border border-borda bg-white p-3 flex flex-col gap-1">
               <h2 className="font-bold">Saldos de {rotuloMes(mes)} lançados na ficha do cliente</h2>
               <p className="text-sm text-suave">São cobrados na fatura do mês em que foram lançados. Não somam nos números acima.</p>
@@ -222,18 +245,17 @@ export default function Fechamento() {
             </section>
           )}
 
-          {/* Tata 20/12: filtro com 0 some (o selecionado continua, para dar para voltar) */}
-          <Filtros rotulo="Filtros" atual={filtro} onTrocar={setFiltro}
-            opcoes={FILTROS.filter(([f]) => f !== 'com_saldo' && f !== 'pagas')
-              .filter(([f]) => f === 'todas' || f === filtro || filtrar(abertas, f).length > 0)
-              .map(([f, rotulo]) => [f, `${f === 'todas' ? 'Todas em aberto' : rotulo} · ${filtrar(abertas, f).length}`] as const)} />
+          {filtros.length > 1 && (
+            <Filtros rotulo="Filtros" atual={filtro} onTrocar={setFiltro}
+              opcoes={filtros.map(([f, rotulo]) => [f, `${rotulo} · ${filtrar(lista, f).length}`] as const)} />
+          )}
 
           {/* Thábata 16/12: a tabela comprida virou cartões, com busca e o total do que está na tela */}
           <div className="flex flex-wrap items-center gap-3">
             <input className="campo flex-1 min-w-48" placeholder="Buscar cliente ou quem paga" value={busca}
               onChange={(e) => setBusca(e.target.value)} aria-label="Buscar fatura" />
             <p className="text-sm text-suave" aria-live="polite">
-              {visiveis.length} {visiveis.length === 1 ? 'fatura' : 'faturas'} · em aberto <strong className="text-escuro">{formatarReais(totalVisivel)}</strong>
+              {visiveis.length} {visiveis.length === 1 ? 'fatura' : 'faturas'} · {pagas ? 'total' : 'em aberto'} <strong className="text-escuro">{formatarReais(totalVisivel)}</strong>
             </p>
           </div>
           <ul aria-label="Faturas" className="list-none m-0 p-0 grid gap-2 sm:grid-cols-2">
@@ -241,9 +263,9 @@ export default function Fechamento() {
               <li key={l.id} className={`rounded-xl border bg-white p-3 flex flex-col gap-1 ${l.saldo > 0 ? 'border-l-4 border-l-erro border-borda' : 'border-borda'}`}>
                 <div className="flex items-start justify-between gap-2">
                   <Link className="font-semibold text-escuro" to={`/admin/faturas/${l.id}`}>{l.cliente}</Link>
-                  <span className={`font-titulo text-xl font-bold whitespace-nowrap ${l.saldo > 0 ? 'text-erro' : 'text-verde'}`}>{formatarReais(l.saldo)}</span>
+                  <span className={`font-titulo text-xl font-bold whitespace-nowrap ${l.saldo > 0 ? 'text-erro' : 'text-verde'}`}>{formatarReais(pagas ? l.total : l.saldo)}</span>
                 </div>
-                <p className="text-sm text-suave">{l.quemPaga} · {l.atendimentos} atend. · total {formatarReais(l.total)}</p>
+                <p className="text-sm text-suave">{l.quemPaga} · {l.atendimentos} {l.atendimentos === 1 ? 'atendimento' : 'atendimentos'} · total {formatarReais(l.total)}</p>
                 {l.saldoDeAntes !== 0 && (
                   <p className="text-sm">{l.saldoDeAntes < 0 ? 'Desconta crédito' : 'Inclui saldo'} de antes: <strong>{formatarReais(Math.abs(l.saldoDeAntes))}</strong> ({l.periodosDeAntes})</p>
                 )}
@@ -254,7 +276,7 @@ export default function Fechamento() {
                 </p>
               </li>
             ))}
-            {visiveis.length === 0 && <li className="p-2 text-suave">Nenhuma fatura.</li>}
+            {visiveis.length === 0 && <li className="p-2 text-suave">{busca ? 'Nenhuma fatura com esse nome.' : aba === 'a-cobrar' ? 'Nada a cobrar neste mês.' : aba === 'enviadas' ? 'Nenhuma cobrança esperando pagamento.' : 'Nenhuma fatura paga neste mês.'}</li>}
           </ul>
         </>
       )}

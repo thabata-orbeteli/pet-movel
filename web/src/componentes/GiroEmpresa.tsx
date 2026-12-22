@@ -11,7 +11,7 @@ const reais = (v: number | null) => (v == null ? '—' : formatarReais(v))
 const cor = (v: number | null) => (v == null || v === 0 ? '' : v > 0 ? 'text-verde' : 'text-erro')
 const nomeMes = (m: string) => rotuloMes(m).split(' ')[0]
 
-/** Aba "Previsão" › Giro da empresa (U30): saldo da conta + a receber − a pagar no fim do mês. */
+/** Metas e previsão › Giro da empresa (U30): saldo da conta + a receber − a pagar no fim do mês. */
 export default function GiroEmpresa({ mes }: { mes: string }) {
   const { dados, erro, recarregar } = useCarregar(() => carregarGiro(mes), mes)
   const g = dados?.mes === mes ? dados : null
@@ -49,7 +49,7 @@ export default function GiroEmpresa({ mes }: { mes: string }) {
           {a.atendimentos_sem_fatura > 0 && (
             <p role="note" className="rounded-lg bg-aviso p-3 font-semibold">
               {a.atendimentos_sem_fatura === 1 ? '1 atendimento finalizado ainda não está' : `${a.atendimentos_sem_fatura} atendimentos finalizados ainda não estão`} em
-              fatura e não entra no a receber. <Link className="underline" to={`/admin/fechamento?mes=${mes.slice(0, 7)}`}>Gerar as faturas</Link>
+              fatura e não entra no a receber. <Link className="underline" to={`/admin/cobrar?mes=${mes.slice(0, 7)}`}>Gerar as faturas</Link>
             </p>
           )}
 
