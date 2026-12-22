@@ -44,6 +44,8 @@ export type PedidoEmail =
   | { acao: 'testar' }
   | ({ acao: 'enviar' } & Composicao)
   | ({ acao: 'salvar_rascunho' } & Composicao)
+  | ({ acao: 'guardar_enviado' } & Composicao)
+  | { acao: 'juntar_enviados' }
   | { acao: 'enderecos' }
   | { acao: 'pastas' }
   | { acao: 'criar_pasta'; nome: string }
@@ -74,6 +76,7 @@ export function validarPedidoEmail(corpo: unknown): { pedido: PedidoEmail } | { 
   switch (c.acao) {
     case 'testar':
     case 'pastas':
+    case 'juntar_enviados':
       return { pedido: { acao: c.acao } }
     case 'criar_pasta':
     case 'renomear_pasta': {
@@ -120,7 +123,8 @@ export function validarPedidoEmail(corpo: unknown): { pedido: PedidoEmail } | { 
     case 'enderecos':
       return { pedido: { acao: 'enderecos' } }
     case 'enviar':
-    case 'salvar_rascunho': {
+    case 'salvar_rascunho':
+    case 'guardar_enviado': {
       const rascunho = c.acao === 'salvar_rascunho'
       const listas: Record<'para' | 'cc' | 'cco', string[]> = { para: [], cc: [], cco: [] }
       for (const k of ['para', 'cc', 'cco'] as const) {

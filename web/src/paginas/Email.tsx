@@ -7,7 +7,7 @@ import EscreverEmail, { rascunhoVazio, type Rascunho } from '../componentes/Escr
 import ListaBusca from '../componentes/ListaBusca'
 import {
   apagarEmails, apagarPasta, baixarAnexo, carregarContatosApp, criarPasta, lerAssinatura, lerEmail, listarEmails,
-  listarContatosEmail, listarEnderecos, listarRespostasProntas, listarPastas, marcarEmails, moverEmails, renomearPasta, salvarAssinatura,
+  listarContatosEmail, listarEnderecos, listarRespostasProntas, listarPastas, juntarEnviados, marcarEmails, moverEmails, renomearPasta, salvarAssinatura,
   type ContatoEmail, type EmailLido, type Filtro, type Marca, type Pasta, type RespostaPronta, type ResumoEmail,
 } from '../dados/email'
 import {
@@ -59,12 +59,28 @@ export default function Email() {
   const [novaPasta, setNovaPasta] = useState<string | null>(null)
   const [nomePasta, setNomePasta] = useState<string | null>(null)      // renomeando a pasta atual
   const [confirmarApagarPasta, setConfirmarApagarPasta] = useState(false)
+  /** U115: pastas que parecem uma segunda "Enviados" (o app não junta nem apaga sozinho) */
+  const [enviadosRepetidas, setEnviadosRepetidas] = useState<string[]>([])
+  const [juntando, setJuntando] = useState(false)
 
   const falhou = (e: unknown) => setErro((e as Error).message)
 
   const carregarPastas = useCallback(async () => {
-    try { setPastas((await listarPastas()).pastas.filter((p) => p.selecionavel)) } catch (e) { falhou(e) }
+    try {
+      const r = await listarPastas()
+      setPastas(r.pastas.filter((p) => p.selecionavel))
+      setEnviadosRepetidas(r.enviados_repetidas ?? [])
+    } catch (e) { falhou(e) }
   }, [])
+  async function juntarEmEnviados() {
+    setJuntando(true)
+    try {
+      const r = await juntarEnviados()
+      setAviso(r.movidas ? `${r.movidas} ${r.movidas === 1 ? 'e-mail foi' : 'e-mails foram'} para Enviados. A pasta antiga ficou (vazia): apague só se quiser.`
+        : 'Nada para juntar: a pasta antiga já está vazia.')
+      await carregarPastas()
+    } catch (e) { falhou(e) } finally { setJuntando(false) }
+  }
   const carregar = useCallback(async (p: Pasta, termo: string, f: Filtro = 'todas') => {
     setCarregando(true)
     void atualizarNaoLidas()
@@ -435,6 +451,17 @@ export default function Email() {
       </div>
       {erro && <p role="alert" className="text-erro font-bold print:hidden">{erro}</p>}
       {aviso && <p role="status" className="font-semibold print:hidden">{aviso}</p>}
+      {enviadosRepetidas.length > 0 && (
+        <div role="status" className="print:hidden rounded-xl border-2 border-amarelo bg-amarelo/10 p-3 flex flex-wrap items-center gap-2">
+          <p className="flex-1 min-w-60">
+            Há {enviadosRepetidas.length === 1 ? 'uma pasta' : 'pastas'} de enviados repetida{enviadosRepetidas.length === 1 ? '' : 's'}
+            {' '}({enviadosRepetidas.map((n) => n.split(/[./]/).pop()).join(', ')}). Os e-mails dela podem ir para Enviados; nenhuma pasta é apagada.
+          </p>
+          <Botao variante="secundario" disabled={juntando} onClick={() => void juntarEmEnviados()}>
+            {juntando ? 'Juntando…' : 'Juntar em Enviados'}
+          </Botao>
+        </div>
+      )}
       {respostasAbertas && (
         <RespostasProntas respostas={respostas} aoMudar={async () => setRespostas(await listarRespostasProntas())}
           aoFechar={() => setRespostasAbertas(false)} />

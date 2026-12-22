@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react'
-import { enviarEmail, salvarRascunho, type AnexoEnvio, type RespostaPronta } from '../dados/email'
+import { enviarEmail, guardarEnviado, salvarRascunho, type Composicao, type AnexoEnvio, type RespostaPronta } from '../dados/email'
 import { arquivoParaBase64, LIMITE_ANEXOS, tamanhoArquivo } from '../lib/caixaEmail'
 import { htmlParaTextoSimples, htmlVazio, limparHtml, textoParaHtml } from '../lib/editorEmail'
+import { avisoSemCopia } from '../lib/email'
 import Botao from './Botao'
 import CampoEnderecos, { type SugestaoEndereco } from './CampoEnderecos'
 import EditorTexto, { type ControleEditor } from './EditorTexto'
@@ -28,6 +29,8 @@ export default function EscreverEmail({ inicial, sugestoes, respostas = [], aoTe
   const [copias, setCopias] = useState(!!(inicial.cc || inicial.cco))
   const [ocupado, setOcupado] = useState<'enviando' | 'salvando' | null>(null)
   const [erro, setErro] = useState<string | null>(null)
+  /** U115: enviado, mas a cópia não ficou em Enviados. Guarda o que foi enviado para tentar de novo. */
+  const [semCopia, setSemCopia] = useState<{ aviso: string; enviado: Composicao } | null>(null)
   const muda = (m: Partial<Rascunho>) => setR((x) => ({ ...x, ...m }))
   const [htmlInicial] = useState(() => (inicial.html ? limparHtml(inicial.html) : textoParaHtml(inicial.texto)))
   const [html, setHtml] = useState(htmlInicial)
@@ -60,10 +63,25 @@ export default function EscreverEmail({ inicial, sugestoes, respostas = [], aoTe
   async function enviar() {
     setOcupado('enviando')
     try {
-      await enviarEmail(corpo())
+      const enviado = corpo()
+      const resp = await enviarEmail(enviado)
+      if (resp.copia_enviados === false) { setSemCopia({ aviso: avisoSemCopia(resp.erro_copia), enviado }); return }
       aoTerminar(`Enviado para ${r.para.replace(/[,;\s]+$/, '')}.`, !!r.rascunho_uid)
     } catch (e) {
       setErro((e as Error).message)
+    } finally {
+      setOcupado(null)
+    }
+  }
+  async function guardarDeNovo() {
+    if (!semCopia) return
+    setOcupado('enviando')
+    setErro(null)
+    try {
+      await guardarEnviado({ ...semCopia.enviado, rascunho_uid: null })
+      aoTerminar(`Enviado para ${r.para.replace(/[,;\s]+$/, '')}. Cópia guardada em Enviados.`, true)
+    } catch (e) {
+      setErro(`A cópia ainda não ficou em Enviados: ${(e as Error).message}`)
     } finally {
       setOcupado(null)
     }
@@ -120,6 +138,18 @@ export default function EscreverEmail({ inicial, sugestoes, respostas = [], aoTe
           ))}
         </ul>
       )}
+      {semCopia ? (
+        <div role="alert" className="rounded-xl border-2 border-amarelo bg-amarelo/10 p-3 flex flex-col gap-2">
+          <p className="font-semibold">{semCopia.aviso}</p>
+          <p className="text-sm">Não envie de novo: a pessoa já recebeu. Tente só guardar a cópia.</p>
+          <div className="flex flex-wrap gap-2">
+            <Botao className="flex-1" disabled={!!ocupado} onClick={() => void guardarDeNovo()}>
+              {ocupado ? 'Guardando…' : 'Tentar guardar de novo'}
+            </Botao>
+            <Botao variante="voltar" disabled={!!ocupado} onClick={() => aoTerminar(semCopia.aviso, true)}>Fechar</Botao>
+          </div>
+        </div>
+      ) : (
       <div className="flex flex-wrap gap-2">
         <Botao className="flex-1" disabled={!!ocupado || !r.para.trim() || !r.assunto.trim() || htmlVazio(html)} onClick={() => void enviar()}>
           {ocupado === 'enviando' ? 'Enviando…' : 'Enviar'}
@@ -129,6 +159,7 @@ export default function EscreverEmail({ inicial, sugestoes, respostas = [], aoTe
         </Botao>
         <Botao variante="voltar" onClick={aoCancelar}>Cancelar</Botao>
       </div>
+      )}
     </section>
   )
 }

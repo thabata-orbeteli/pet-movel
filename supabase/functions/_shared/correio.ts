@@ -115,19 +115,26 @@ export class Imap {
   }
 }
 
-/** Cópia na pasta Enviados; falha aqui não desfaz o envio. */
-export async function guardarEnviado(host: string, usuario: string, senha: string, mensagem: string) {
+/**
+ * Cópia na pasta Enviados; falha aqui não desfaz o envio. Sem pasta de enviados na conta, cria "Sent" dentro da caixa de
+ * entrada (como o webmail faz) antes de guardar (U115). Devolve o nome da pasta; erro sobe para quem chamou mostrar o motivo.
+ */
+export async function guardarEnviado(host: string, usuario: string, senha: string, mensagem: string): Promise<string> {
   const imap = await Imap.entrar(host, usuario, senha)
   try {
-    const pasta = pastaEnviados(await imap.comando('LIST "" "*"'))
-    if (!pasta) return false
+    const list = await imap.comando('LIST "" "*"')
+    let pasta = pastaEnviados(list)
+    if (!pasta) {
+      pasta = `INBOX${lerPastas(list).separador}Sent`
+      await imap.comando(`CREATE ${aspasImap(pasta)}`)
+      await imap.comando(`SUBSCRIBE ${aspasImap(pasta)}`).catch(() => { /* opcional */ })
+    }
     await imap.comando(`APPEND ${aspasImap(pasta)} (\\Seen)`, mensagem)
-    return true
+    return pasta
   } finally {
     await imap.sair()
   }
 }
-
 
 // ---------------------------------------------------------------- caixa de e-mail
 export type ResumoEmail = {
@@ -144,25 +151,28 @@ async function comImap<T>(host: string, usuario: string, senha: string, fn: (ima
   try { return await fn(imap) } finally { await imap.sair() }
 }
 
+/**
+ * Pastas da conta. U115 (Thábata 22/12): não junta nem apaga nada sozinho (antes, abrir o E-mail apagava a pasta de
+ * enviados repetida e uma cópia podia falhar no meio). Só avisa quais pastas parecem enviados repetidos.
+ */
 export const listarPastas = (host: string, usuario: string, senha: string) =>
   comImap(host, usuario, senha, async (imap) => {
     const list = await imap.comando('LIST "" "*"')
-    const juntar = enviadosRepetidas(list)
-    if (!juntar) return lerPastas(list)
-    // uma pasta de enviados só: as mensagens da repetida vão para a de verdade e a repetida (vazia) é apagada
+    return { ...lerPastas(list), enviados_repetidas: enviadosRepetidas(list)?.repetidas ?? [] }
+  })
+
+/** "Juntar em Enviados" (no toque da Thábata): move as mensagens das pastas repetidas para Enviados. NÃO apaga pasta. */
+export const juntarEnviados = (host: string, usuario: string, senha: string) =>
+  comImap(host, usuario, senha, async (imap) => {
+    const juntar = enviadosRepetidas(await imap.comando('LIST "" "*"'))
+    let movidas = 0
+    if (!juntar) return { movidas }
     for (const pasta of juntar.repetidas) {
-      try {
-        await imap.comando(`SELECT ${aspasImap(pasta)}`)
-        const uids = await buscar(imap, 'ALL', null)
-        if (uids.length) await moverNaSessao(imap, uids, juntar.destino)
-        const sobrou = await imap.comando(`SELECT ${aspasImap(pasta)}`)
-        if (Number(/\* (\d+) EXISTS/.exec(sobrou)?.[1] ?? 0) > 0) continue   // só apaga vazia
-        await imap.comando('EXAMINE INBOX')
-        await imap.comando(`DELETE ${aspasImap(pasta)}`)
-        await imap.comando(`UNSUBSCRIBE ${aspasImap(pasta)}`).catch(() => { /* opcional */ })
-      } catch { /* se não der, a pasta continua aparecendo pelo nome; nada se perde */ }
+      await imap.comando(`SELECT ${aspasImap(pasta)}`)
+      const uids = await buscar(imap, 'ALL', null)
+      if (uids.length) { await moverNaSessao(imap, uids, juntar.destino); movidas += uids.length }
     }
-    return lerPastas(await imap.comando('LIST "" "*"'))
+    return { movidas }
   })
 
 /** Pasta nova dentro da caixa de entrada (como o webmail da Locaweb faz), já assinada. */

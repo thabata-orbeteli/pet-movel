@@ -8,7 +8,7 @@
 // A senha nunca vai para o navegador nem para o repositório.
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import {
-  apagarEmails, apagarPasta, apagarRascunho, baixarAnexo, coletarEnderecos, criarPasta, guardarRascunho, renomearPasta, guardarEnviado, Imap, lerEmail, contarNaoLidas, listarCaixa, listarPastas, marcarEmails, moverEmails, smtp,
+  apagarEmails, apagarPasta, juntarEnviados, apagarRascunho, baixarAnexo, coletarEnderecos, criarPasta, guardarRascunho, renomearPasta, guardarEnviado, Imap, lerEmail, contarNaoLidas, listarCaixa, listarPastas, marcarEmails, moverEmails, smtp,
 } from '../_shared/correio.ts'
 import { erroAmigavel, montarMensagem, validarPedidoEmail } from '../_shared/email.ts'
 
@@ -53,7 +53,7 @@ Deno.serve(async (req) => {
       return resposta({ ok: true, email: usuario })
     }
 
-    if (p.acao === 'enviar' || p.acao === 'salvar_rascunho') {
+    if (p.acao === 'enviar' || p.acao === 'salvar_rascunho' || p.acao === 'guardar_enviado') {
       let nomeDe = Deno.env.get('EMAIL_NOME')?.trim() ?? ''
       if (!nomeDe) {
         const { data: emp } = await servico.from('empresa').select('nome').eq('id', admin.empresa_id).maybeSingle()
@@ -68,17 +68,32 @@ Deno.serve(async (req) => {
         return resposta({ ok: true })
       }
       const mensagem = montarMensagem(base)   // Cco nunca vai no cabeçalho enviado: só no RCPT (e na cópia de Enviados, para saber)
+      const copiaDeEnviados = p.cco.length ? montarMensagem({ ...base, ccoRascunho: p.cco }) : mensagem
+      if (p.acao === 'guardar_enviado') {
+        // U115: "Tentar guardar de novo" depois de uma cópia que falhou (não envia de novo)
+        await guardarEnviado(host, usuario, senha, copiaDeEnviados)
+        return resposta({ ok: true })
+      }
       await smtp(host, usuario, senha, { para: [...p.para, ...p.cc, ...p.cco], mensagem })
       let copia = false
-      try { copia = await guardarEnviado(host, usuario, senha, p.cco.length ? montarMensagem({ ...base, ccoRascunho: p.cco }) : mensagem) } catch (e) { console.error('cópia em Enviados', e) }
+      let erroCopia: string | null = null
+      try {
+        await guardarEnviado(host, usuario, senha, copiaDeEnviados)
+        copia = true
+      } catch (e) {
+        console.error('cópia em Enviados', e)
+        // U115: a tela mostra o motivo (o envio já foi; só a cópia faltou)
+        erroCopia = (e instanceof Error ? e.message : String(e)).replace(/[\r\n]+/g, ' ').slice(0, 200)
+      }
       if (p.rascunho_uid) {
         try { await apagarRascunho(host, usuario, senha, p.rascunho_uid) } catch (e) { console.error('tirar rascunho', e) }
       }
-      return resposta({ ok: true, copia_enviados: copia })
+      return resposta({ ok: true, copia_enviados: copia, ...(erroCopia ? { erro_copia: erroCopia } : {}) })
     }
 
     switch (p.acao) {
       case 'pastas': return resposta(await listarPastas(host, usuario, senha))
+      case 'juntar_enviados': return resposta({ ok: true, ...(await juntarEnviados(host, usuario, senha)) })
       case 'enderecos': return resposta({ enderecos: await coletarEnderecos(host, usuario, senha), conta: usuario })
       case 'criar_pasta': return resposta({ ok: true, nome: await criarPasta(host, usuario, senha, p.nome) })
       case 'renomear_pasta': return resposta({ ok: true, nome: await renomearPasta(host, usuario, senha, p.pasta, p.nome) })

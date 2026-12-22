@@ -411,4 +411,40 @@ describe('E-mail da empresa no app', () => {
     expect(d.apagarEmails).toHaveBeenCalledWith([7], 'INBOX')
     expect(caixa.queryByRole('menu')).not.toBeInTheDocument()
   })
+  it('U115: enviado sem cópia em Enviados avisa e deixa tentar guardar de novo, sem enviar outra vez', async () => {
+    d.enviarEmail.mockResolvedValue({ ok: true, copia_enviados: false, erro_copia: 'IMAP: NO [TRYCREATE]' })
+    d.guardarEnviado.mockResolvedValue({ ok: true })
+    const u = userEvent.setup()
+    render(<Email />)
+    await u.click(await screen.findByRole('button', { name: 'Escrever' }))
+    const form = within(screen.getByRole('region', { name: 'Escrever e-mail' }))
+    await u.type(form.getByLabelText('Para'), 'ana@exemplo.com')
+    await u.type(form.getByLabelText('Assunto'), 'Teste')
+    await u.click(form.getByLabelText('Mensagem'))
+    await u.keyboard('Oi')
+    await u.click(form.getByRole('button', { name: 'Enviar' }))
+    expect(await form.findByText(/foi enviado, mas a cópia não ficou em Enviados \(IMAP: NO \[TRYCREATE\]\)/)).toBeInTheDocument()
+    expect(form.queryByRole('button', { name: 'Enviar' })).not.toBeInTheDocument()
+    await u.click(form.getByRole('button', { name: 'Tentar guardar de novo' }))
+    expect(d.guardarEnviado).toHaveBeenCalledWith(expect.objectContaining({ para: 'ana@exemplo.com', assunto: 'Teste', rascunho_uid: null }))
+    expect(d.enviarEmail).toHaveBeenCalledTimes(1)
+    expect(await screen.findByText(/Cópia guardada em Enviados/)).toBeInTheDocument()
+  })
+
+  it('U115: pasta de enviados repetida só aparece como aviso; juntar não apaga pasta', async () => {
+    d.listarPastas.mockResolvedValue({ separador: '.', enviados_repetidas: ['INBOX.aenviados'], pastas: [
+      { nome: 'INBOX', rotulo: 'Caixa de entrada', especial: 'entrada', selecionavel: true },
+      { nome: 'INBOX.Sent', rotulo: 'Enviados', especial: 'enviados', selecionavel: true },
+      { nome: 'INBOX.aenviados', rotulo: 'aenviados', especial: null, selecionavel: true },
+    ] })
+    d.juntarEnviados.mockResolvedValue({ ok: true, movidas: 3 })
+    const u = userEvent.setup()
+    render(<Email />)
+    expect(await screen.findByText(/pasta de enviados repetida \(aenviados\)/)).toBeInTheDocument()
+    expect(d.juntarEnviados).not.toHaveBeenCalled()
+    await u.click(screen.getByRole('button', { name: 'Juntar em Enviados' }))
+    expect(d.juntarEnviados).toHaveBeenCalledTimes(1)
+    expect(await screen.findByText(/3 e-mails foram para Enviados/)).toBeInTheDocument()
+    expect(d.apagarPasta).not.toHaveBeenCalled()
+  })
 })

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { enviarEmail } from '../dados/email'
+import { avisoSemCopia } from '../lib/email'
 import Botao from './Botao'
 
 /**
@@ -11,6 +12,7 @@ export default function BotaoEmail({ para, assunto, texto, aoEnviar }: {
 }) {
   const [estado, setEstado] = useState<'livre' | 'enviando' | 'enviado'>('livre')
   const [erro, setErro] = useState<string | null>(null)
+  const [semCopia, setSemCopia] = useState<string | null>(null)
   if (!para) return null
 
   async function enviar() {
@@ -18,8 +20,9 @@ export default function BotaoEmail({ para, assunto, texto, aoEnviar }: {
     setEstado('enviando')
     setErro(null)
     try {
-      await enviarEmail({ para, assunto, texto })
+      const r = await enviarEmail({ para, assunto, texto })
       setEstado('enviado')
+      if (r.copia_enviados === false) setSemCopia(avisoSemCopia(r.erro_copia))
       await aoEnviar?.()
     } catch (e) {
       setErro((e as Error).message)
@@ -33,6 +36,7 @@ export default function BotaoEmail({ para, assunto, texto, aoEnviar }: {
         {estado === 'enviando' ? 'Enviando…' : estado === 'enviado' ? `Enviado para ${para}` : `Enviar por e-mail (${para})`}
       </Botao>
       {erro && <p role="alert" className="text-erro font-semibold text-sm">{erro}</p>}
+      {semCopia && <p role="status" className="text-sm font-semibold">{semCopia}</p>}
     </div>
   )
 }

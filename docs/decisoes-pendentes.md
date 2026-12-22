@@ -4,7 +4,7 @@ Cada decisão tomada sem você vem para cá. Nível **A** (estrutural ou bloquea
 
 Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. A próxima sessão aplica.
 
-Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-218.
+Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-219.
 
 ## Nível A
 
@@ -120,4 +120,11 @@ Escolhi: só tela, sem mudar a regra (D-125: a dívida é cobrada na fatura do m
 Alternativa: criar a fatura no próprio mês antigo (mexe na cobrança e no saldo anterior de todos).
 Se estiver errado: rodar `diagnostico/saldo_antes_do_sistema_fechamento.sql` (arquivos do projeto) e ver a fatura do cliente que não aparece.
 Arquivos: web/src/lib/fechamento.ts, web/src/dados/fechamento.ts, web/src/paginas/Fechamento.tsx
+Situação: aguardando Thábata
+
+## D-219 · B · 2026-12-22 · U115 E-mail: cópia em Enviados e pasta repetida
+Escolhi: (1) se a cópia em Enviados falha, o envio continua valendo e a tela de Escrever fica aberta com o aviso "O e-mail foi enviado, mas a cópia não ficou em Enviados (motivo)" e o botão "Tentar guardar de novo" (só guarda a cópia, não envia de novo; a cópia refeita leva a data da nova tentativa). O "Enviar por e-mail" das cobranças mostra o mesmo aviso. (2) Se a conta não tem pasta de enviados, o app cria "Sent" na caixa de entrada antes de guardar. (3) Abrir o E-mail não junta nem apaga mais nenhuma pasta: com pasta de enviados repetida aparece um aviso com "Juntar em Enviados", que move os e-mails para Enviados e deixa a pasta antiga (vazia) para você apagar se quiser.
+Alternativa: juntar sozinho como antes (foi o que fez a pasta antiga sumir em 19/12).
+Se estiver errado: Supabase › Edge Functions › email › Logs, procurar "cópia em Enviados".
+Arquivos: supabase/functions/_shared/correio.ts, supabase/functions/email/index.ts, web/src/componentes/EscreverEmail.tsx, web/src/paginas/Email.tsx
 Situação: aguardando Thábata

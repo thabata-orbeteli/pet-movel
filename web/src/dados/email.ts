@@ -29,7 +29,12 @@ export type Composicao = {
   responde_a?: string | null; anexos?: AnexoEnvio[]; rascunho_uid?: number | null
 }
 
-export const enviarEmail = (e: Composicao) => chamarEmail<{ ok: true; copia_enviados: boolean }>({ acao: 'enviar', ...e })
+/** `copia_enviados` falso = o e-mail FOI enviado, mas a cópia não ficou em Enviados (`erro_copia` diz o motivo). */
+export const enviarEmail = (e: Composicao) =>
+  chamarEmail<{ ok: true; copia_enviados: boolean; erro_copia?: string }>({ acao: 'enviar', ...e })
+/** Só guarda a cópia em Enviados (não envia de novo): para o "Tentar guardar de novo" (U115). */
+export const guardarEnviado = (e: Composicao) => chamarEmail<{ ok: true }>({ acao: 'guardar_enviado', ...e })
+
 export const salvarRascunho = (e: Composicao) => chamarEmail<{ ok: true }>({ acao: 'salvar_rascunho', ...e })
 
 export type Pasta = {
@@ -49,7 +54,11 @@ export type EmailLido = {
   html?: string | null
 }
 
-export const listarPastas = () => chamarEmail<{ pastas: Pasta[]; separador: string }>({ acao: 'pastas' })
+/** `enviados_repetidas`: pastas que parecem uma segunda "Enviados" (o app só avisa; juntar é no toque). */
+export const listarPastas = () =>
+  chamarEmail<{ pastas: Pasta[]; separador: string; enviados_repetidas?: string[] }>({ acao: 'pastas' })
+/** Move as mensagens das pastas de enviados repetidas para Enviados. Não apaga nenhuma pasta. */
+export const juntarEnviados = () => chamarEmail<{ ok: true; movidas: number }>({ acao: 'juntar_enviados' })
 export const criarPasta = (nome: string) => chamarEmail<{ ok: true; nome: string }>({ acao: 'criar_pasta', nome })
 
 /** 30 mais recentes da pasta (mais novas primeiro); `antesDe` = menor uid já mostrado; `busca` procura no remetente, assunto e texto. */

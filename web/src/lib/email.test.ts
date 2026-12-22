@@ -6,6 +6,12 @@ import {
 } from '../../../supabase/functions/_shared/email.ts'
 
 describe('validarPedidoEmail', () => {
+  it('U115: guardar_enviado valida como envio e juntar_enviados não leva nada', () => {
+    expect(validarPedidoEmail({ acao: 'juntar_enviados' })).toEqual({ pedido: { acao: 'juntar_enviados' } })
+    const g = validarPedidoEmail({ acao: 'guardar_enviado', para: 'a@b.com', assunto: 'Oi', texto: 'x' })
+    expect('pedido' in g && g.pedido.acao).toBe('guardar_enviado')
+    expect(validarPedidoEmail({ acao: 'guardar_enviado', para: '', assunto: 'Oi', texto: 'x' })).toHaveProperty('erro')
+  })
   it('aceita testar e um envio válido, normalizando o destinatário', () => {
     expect(validarPedidoEmail({ acao: 'testar' })).toEqual({ pedido: { acao: 'testar' } })
     expect(validarPedidoEmail({ acao: 'enviar', para: ' Ana@Exemplo.com ', assunto: 'Fatura\r\nBcc: x@y.z', texto: 'Oi' }))
