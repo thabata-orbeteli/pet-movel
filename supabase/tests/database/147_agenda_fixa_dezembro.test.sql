@@ -57,8 +57,8 @@ select lives_ok($$select public.alterar_recorrencia((select id from recorrencia 
                    (select ini from _v) + 7, jsonb_build_object('van_id', (select id from van where nome = 'Van 2')))$$,
                 'mudar a partir de um dia passado (depois dos dados reais) é aceito');
 select is((select count(*)::int from atendimento a join van v on v.id = a.van_id
-           where a.cliente_id = 'c1000000-0000-0000-0000-000000000001' and a.data >= (select ini from _v) + 7 and v.nome = 'Van 1'), 0,
-          'os dias desde a mudança, inclusive os que já passaram, vão para a van nova');
+           where a.cliente_id = 'c1000000-0000-0000-0000-000000000001' and a.data >= (select ini from _v) + 7 and v.nome = 'Van 2'), 0,
+          'U105: mudar a posição não troca a van dos dias (a van vem do dia, não da posição)');
 
 select * from finish();
 rollback;

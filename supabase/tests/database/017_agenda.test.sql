@@ -130,9 +130,9 @@ select is(
 select ok(exists (select 1 from atendimento where id = (select id from _alterado) and van_id = (select van1 from _v)),
   'o dia que o Carlos alterou fica como ele deixou');
 select ok(
-  (select bool_and(van_id = (select van2 from _v)) from atendimento where recorrencia_id = (select id from _nova)
+  (select bool_and(van_id = (select van1 from _v)) from atendimento where recorrencia_id = (select id from _nova)
                                                     and id <> (select id from _alterado)),
-  'dias refeitos já saem na Van 2 (o alterado pelo Carlos passa para a posição nova, mas fica na Van 1)'
+  'U105: a van não vem mais da posição; dias refeitos seguem na última van do cliente (Van 1)'
 );
 select is(
   (select count(*)::int from atendimento where data >= priv.hoje() + 14 and data <= priv.hoje() + 55

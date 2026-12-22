@@ -17,7 +17,7 @@ select is(
         'empresa_id', 'enderecos_da_van', 'escala_um_por_lugar', 'garantir_principal', 'hoje', 'is_admin', 'marca_completar_endereco',
         'marcar_alterado', 'marcar_alterado_item', 'marcar_plano_alterado', 'marcar_plano_alterado_item',
         'paradas', 'pet_porte_da_raca', 'pets_da_van', 'preco_cliente_valida_pet', 'recorrencia_item_pet_do_cliente',
-        'refazer_dias', 'sessao_valida', 'set_updated_at', 'travar_escala', 'van_id']::text[],
+        'refazer_dias', 'sessao_valida', 'set_updated_at', 'travar_escala', 'van_da_projecao', 'van_id']::text[],
   'funções de priv que authenticated executa: só as conhecidas');
 
 insert into auth.users (id, email) values ('a0000000-0000-0000-0000-000000000002', 'van01@teste.local');
