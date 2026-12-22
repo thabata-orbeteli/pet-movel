@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import SeletorDia from './SeletorDia'
 import Botao from './Botao'
 import CampoDinheiro from './CampoDinheiro'
 import { carregarGiroNoDia, type GiroNoDia as Giro } from '../dados/giro'
@@ -34,10 +35,7 @@ export default function GiroNoDia() {
     <section aria-labelledby="sec-giro-dia" className="rounded-xl border border-borda p-3 flex flex-col gap-3">
       <h3 id="sec-giro-dia" className="font-titulo font-bold text-xl uppercase">Giro num dia (ex.: dia da venda)</h3>
       <div className="flex flex-wrap items-end gap-3">
-        <label className="flex flex-col gap-1">
-          <span className="font-semibold">Dia</span>
-          <input type="date" className="campo" value={data} max={hojeSP()} onChange={(e) => { setData(e.target.value); setG(null) }} />
-        </label>
+        <SeletorDia dia={data} max={hojeSP()} onTrocar={(d) => { setData(d); setG(null) }} />
         <div className="w-56">
           <CampoDinheiro rotulo="Saldo da conta nesse dia (sem extrato importado)" valor={saldo} onChange={(v) => { setSaldo(v); setG(null) }} aceitaNegativo />
         </div>

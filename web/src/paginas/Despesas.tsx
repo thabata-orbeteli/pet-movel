@@ -1,4 +1,5 @@
 import { Fragment, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import SeletorMes from '../componentes/SeletorMes'
 import Abas from '../componentes/Abas'
 import { separarGrupo, SEPARADOR } from '../lib/categorias'
 import { criarCategoriaGasto } from '../dados/cadastros'
@@ -401,11 +402,7 @@ function DespesasDoMes({ abas }: { abas?: ReactNode }) {
         {/* Tata 20/12: "+ Despesa" no alto, ao lado do mês (notebook e tablet); no celular ele flutua no canto */}
         <div className="flex flex-wrap items-end gap-2">
           {d && !d.fechado && !novo && <Botao className="hidden md:inline-flex" onClick={() => setNovo(true)}>+ Nova despesa</Botao>}
-          <label className="flex flex-col gap-1">
-            <span className="text-sm font-semibold">Mês</span>
-            <input type="month" className="campo" value={mes.slice(0, 7)}
-              onChange={(e) => { if (e.target.value) setParams({ mes: e.target.value }) }} />
-          </label>
+          <SeletorMes mes={mes} onTrocar={(m) => setParams({ mes: m.slice(0, 7) })} />
         </div>
       </div>
       {abas}

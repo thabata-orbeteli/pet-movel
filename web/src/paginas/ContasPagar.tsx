@@ -3,6 +3,7 @@
 // Thábata 20/12: as contas fixas do mês seguinte já aparecem (o banco cria um mês antes), a NF pode ser incluída sem
 // pagar ("Incluir NF") e as parcelas do cartão que ainda vão cair nas próximas faturas aparecem só para consulta.
 import { useEffect, useState, type ReactNode } from 'react'
+import SeletorMes from '../componentes/SeletorMes'
 import { Link, useSearchParams } from 'react-router'
 import Botao from '../componentes/Botao'
 import CampoDinheiro from '../componentes/CampoDinheiro'
@@ -336,13 +337,7 @@ export default function ContasPagar({ embutida = false, abas }: { embutida?: boo
         <Botao variante={mes ? 'discreto' : 'principal'} aria-pressed={!mes} onClick={() => escolherMes(null)}>Todas em aberto</Botao>
         {mes && (
           <>
-            <Botao variante="discreto" aria-label="Mês anterior" onClick={() => escolherMes(somarMeses(mes, -1))}>‹</Botao>
-            <label className="flex flex-col gap-1">
-              <span className="text-sm font-semibold">Mês</span>
-              <input type="month" className="campo" value={mes.slice(0, 7)}
-                onChange={(e) => { if (e.target.value) escolherMes(`${e.target.value}-01`) }} />
-            </label>
-            <Botao variante="discreto" aria-label="Próximo mês" onClick={() => escolherMes(somarMeses(mes, 1))}>›</Botao>
+            <SeletorMes mes={mes} onTrocar={escolherMes} />
           </>
         )}
       </div>

@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
+import SeletorMes from '../componentes/SeletorMes'
 import { Link } from 'react-router'
 import { useCarregar } from '../componentes/Carregavel'
 import { carregarPainel, type Painel as Dados } from '../dados/painel'
@@ -377,11 +378,7 @@ export default function Painel() {
           <h1 className="font-titulo font-bold text-3xl uppercase">Painel do negócio</h1>
         </div>
         <div className="flex flex-wrap items-end gap-2">
-          <label className="flex flex-col gap-1">
-            <span className="text-sm font-semibold">Mês</span>
-            <input type="month" className="campo" value={mes.slice(0, 7)} max={hoje.slice(0, 7)}
-              onChange={(e) => { if (e.target.value) setMes(`${e.target.value}-01`) }} />
-          </label>
+          <SeletorMes mes={mes} max={inicioMes(hoje)} onTrocar={setMes} />
           {mes !== inicioMes(hoje) && <button type="button" className="botao-secundario min-h-11" onClick={() => setMes(inicioMes(hoje))}>Este mês</button>}
           <button type="button" className="botao-secundario min-h-11" onClick={recarregar}>Atualizar</button>
           {/* Tata 20/12: atalhos Relatórios/Previsão saíram do Painel (estão no menu) */}

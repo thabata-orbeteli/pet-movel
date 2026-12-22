@@ -2,6 +2,7 @@
 // já está lançado (despesa paga, semana do prestador, vale, fatura do cartão) e ganha a NF. Conferência banco x
 // sistema, NF pendente de qualquer mês e a planilha do ano para o contador (uma aba por mês).
 import { Filtros } from '../componentes/Abas'
+import SeletorMes from '../componentes/SeletorMes'
 import { detalheCliente } from '../lib/planejamento'
 import { useState } from 'react'
 import { Link } from 'react-router'
@@ -128,10 +129,7 @@ export default function ExtratoBanco() {
             </select>
           </label>
         )}
-        <label className="flex flex-col gap-1">
-          <span className="font-semibold">Mês</span>
-          <input type="month" className="campo" value={mes} onChange={(e) => e.target.value && setMes(e.target.value)} />
-        </label>
+        <SeletorMes mes={`${mes}-01`} onTrocar={(m) => setMes(m.slice(0, 7))} />
         <label className="flex flex-col gap-1">
           <span className="font-semibold">Enviar extrato (.xlsx)</span>
           <input type="file" accept=".xlsx" className="campo" disabled={enviando || !conta}
