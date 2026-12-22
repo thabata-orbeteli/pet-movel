@@ -307,14 +307,22 @@ function Contas({ d, hoje }: { d: Dados; hoje: string }) {
   )
 }
 
+/** Só um resumo (U86): o detalhe fica em Relatórios. */
+const linkRelatorio = (d: Dados, aba: string): [string, string] => [`/admin/relatorios?mes=${d.mes.slice(0, 7)}&aba=${aba}`, 'Ver o relatório']
+
 function Vans({ d }: { d: Dados }) {
   const r = d.relatorios?.resultado
   if (!r?.vans.length) return null
   return (
-    <Cartao titulo="Resultado por van">
-      <Barras rotulo="Faturamento por van" itens={r.vans.filter((v) => v.ativa || v.faturamento).map((v) => ({
-        nome: v.nome, valor: Math.max(v.faturamento, 0), texto: `${formatarReais(v.faturamento)} · resultado ${formatarReais(v.resultado)}`,
-      }))} />
+    <Cartao titulo="Resultado por van" link={linkRelatorio(d, 'resultados')}>
+      <ul aria-label="Resultado por van" className="divide-y divide-borda">
+        {r.vans.filter((v) => v.ativa || v.faturamento).map((v) => (
+          <li key={v.van_id} className="py-2 flex flex-wrap justify-between gap-x-3 text-sm">
+            <span className="font-semibold">{v.nome}</span>
+            <span>faturou {formatarReais(v.faturamento)} · <span className={v.resultado < 0 ? 'text-erro' : ''}>sobrou {formatarReais(v.resultado)}</span></span>
+          </li>
+        ))}
+      </ul>
     </Cartao>
   )
 }
@@ -322,26 +330,8 @@ function Vans({ d }: { d: Dados }) {
 function Servicos({ d }: { d: Dados }) {
   const l = d.relatorios?.procedimentos ?? []
   return (
-    <Cartao titulo="Serviços mais feitos">
-      <Barras rotulo="Serviços mais feitos" itens={l.slice(0, 6).map((p) => ({ nome: p.servico, valor: p.quantidade, texto: String(p.quantidade) }))} />
-    </Cartao>
-  )
-}
-
-function Regioes({ d }: { d: Dados }) {
-  const l = d.painel?.regioes ?? []
-  return (
-    <Cartao titulo="Bairros mais atendidos">
-      <Barras rotulo="Bairros" itens={l.slice(0, 8).map((r) => ({ nome: r.bairro, valor: r.atendimentos, texto: `${r.atendimentos} atend. · ${r.pets} pets` }))} />
-    </Cartao>
-  )
-}
-
-function Semana({ d }: { d: Dados }) {
-  const l = d.painel?.semana ?? []
-  return (
-    <Cartao titulo="Dias mais cheios">
-      <Barras rotulo="Pets por dia da semana" itens={l.map((s) => ({ nome: DIAS_SEMANA[s.dia_semana], valor: s.pets, texto: `${s.pets} pets` }))} />
+    <Cartao titulo="Serviços mais feitos" link={linkRelatorio(d, 'atendimentos')}>
+      <Barras rotulo="Serviços mais feitos" itens={l.slice(0, 3).map((p) => ({ nome: p.servico, valor: p.quantidade, texto: String(p.quantidade) }))} />
     </Cartao>
   )
 }
@@ -394,7 +384,7 @@ export default function Painel() {
           </label>
           {mes !== inicioMes(hoje) && <button type="button" className="botao-secundario min-h-11" onClick={() => setMes(inicioMes(hoje))}>Este mês</button>}
           <button type="button" className="botao-secundario min-h-11" onClick={recarregar}>Atualizar</button>
-          {/* Tata 20/12: atalhos Relatórios/Previsão saíram do Painel (estão no menu Gestão) */}
+          {/* Tata 20/12: atalhos Relatórios/Previsão saíram do Painel (estão no menu) */}
         </div>
       </div>
       {permissao === 'default' && (
@@ -427,8 +417,6 @@ export default function Painel() {
             <Vans d={d} />
             <Servicos d={d} />
             <Equipe d={d} />
-            <Regioes d={d} />
-            <Semana d={d} />
           </div>
         </>
       )}

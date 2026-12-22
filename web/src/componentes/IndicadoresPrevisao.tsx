@@ -79,32 +79,6 @@ export default function IndicadoresPrevisao({ mes }: { mes: string }) {
       </ComoCalcula>
 
       <div>
-        <h3 className="font-titulo font-bold text-xl uppercase mb-2">Faturamento por dia da semana</h3>
-        <div className="overflow-x-auto rolagem">
-          <table className="w-full text-sm" aria-label="Faturamento médio por dia da semana">
-            <thead>
-              <tr className="text-left border-b border-borda">
-                <th className="py-2 pr-3">Dia</th>
-                <th className={th}>Dias com atendimento</th>
-                <th className={th}>Faturamento</th>
-                <th className={th}>Média por dia</th>
-              </tr>
-            </thead>
-            <tbody>
-              {p.dia_semana.map((d) => (
-                <tr key={d.dia_semana} className="border-b border-borda">
-                  <th scope="row" className="py-2 pr-3 text-left font-normal">{d.nome}</th>
-                  <td className={td}>{d.dias}</td>
-                  <td className={td}>{formatarReais(d.faturamento)}</td>
-                  <td className={`${td} font-semibold`}>{reais(d.media)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <div>
         <h3 className="font-titulo font-bold text-xl uppercase mb-2">Despesas por categoria</h3>
         <p className="text-sm text-suave mb-2">Toque no grupo para ver as categorias dele.</p>
         {p.categorias.length === 0 ? <p>Nenhuma despesa neste mês.</p> : (

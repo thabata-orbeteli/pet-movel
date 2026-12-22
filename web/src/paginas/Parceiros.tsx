@@ -5,7 +5,8 @@ import Botao from '../componentes/Botao'
 import CampoDinheiro from '../componentes/CampoDinheiro'
 import { useCarregar } from '../componentes/Carregavel'
 import ListaBusca from '../componentes/ListaBusca'
-import { MarcarClientes } from '../componentes/RelatorioParcerias'
+import SeletorMes from '../componentes/SeletorMes'
+import { ClientesDoParceiro, MarcarClientes } from '../componentes/RelatorioParcerias'
 import { listarClientes } from '../dados/clientes'
 import {
   apagarParceiro, ativarParceiro, clientesComParceiro, criarParceiro, listarClientesDoParceiro, type Parceiro, estornarProdutoCliente, lancarProdutoCliente, listarParceiros, listarProdutosCliente,
@@ -28,6 +29,10 @@ const dataSP = (iso: string) => new Date(iso).toLocaleDateString('pt-BR', { time
 export default function Parceiros() {
   // Tata 20/12 (padrão das telas): "+ Novo parceiro" à direita do título abre o formulário
   const [criando, setCriando] = useState(false)
+  // o mês vale para os produtos e para os clientes do parceiro
+  const [params, setParams] = useSearchParams()
+  const pedido = params.get('mes') ?? ''
+  const mes = /^\d{4}-\d{2}$/.test(pedido) ? `${pedido}-01` : inicioMes(hojeSP())
   return (
     <main className="p-4 sm:p-6 flex flex-col gap-4 max-w-4xl w-full mx-auto">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -35,7 +40,13 @@ export default function Parceiros() {
         {!criando && <Botao onClick={() => setCriando(true)}>+ Novo parceiro</Botao>}
       </div>
       <SecaoParceiros criando={criando} aoFecharNovo={() => setCriando(false)} />
-      <SecaoProdutos />
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="font-titulo font-bold text-2xl uppercase">Do mês · {rotuloMes(mes)}</h2>
+        <SeletorMes mes={mes} onTrocar={(m) => setParams({ mes: m.slice(0, 7) })} />
+      </div>
+      <SecaoProdutos mes={mes} />
+      {/* U86: saiu de Relatórios; a lista dos atendimentos dos clientes do parceiro fica só aqui */}
+      <ClientesDoParceiro mes={mes} />
     </main>
   )
 }
@@ -81,8 +92,8 @@ function SecaoParceiros({ criando, aoFecharNovo }: { criando: boolean; aoFecharN
     <section className={caixa} aria-labelledby="sec-parceiros">
       <h2 id="sec-parceiros" className="text-2xl font-bold">Cadastro</h2>
       <p className="text-suave">Tipo <b>Comissão</b>: o parceiro deposita comissão (ex.: Petlove); lance em "Lançar comissão" e veja o
-        acumulado em <Link className="underline" to="/admin/relatorios">Relatórios › Receitas de parcerias</Link>.
-        Tipo <b>Relatório de clientes</b>: só para tirar a lista dos atendimentos dos clientes dele (ex.: Adriano), em Relatórios.</p>
+        acumulado em <Link className="underline" to="/admin/relatorios?aba=resultados">Relatórios › Receitas de parcerias</Link>.
+        Tipo <b>Relatório de clientes</b>: só para tirar a lista dos atendimentos dos clientes dele (ex.: Adriano), no fim desta tela.</p>
       {criando && <form onSubmit={criar} aria-label="Novo parceiro" className="flex flex-wrap items-end gap-2">
         <input className="campo flex-1" value={novo} maxLength={80} onChange={(e) => setNovo(e.target.value)}
           placeholder="Novo parceiro (ex.: Petlove)" aria-label="Nome do novo parceiro" />
@@ -146,11 +157,8 @@ function SecaoParceiros({ criando, aoFecharNovo }: { criando: boolean; aoFecharN
   )
 }
 
-function SecaoProdutos() {
-  const [params, setParams] = useSearchParams()
+function SecaoProdutos({ mes }: { mes: string }) {
   const mesAtual = inicioMes(hojeSP())
-  const pedido = params.get('mes') ?? ''
-  const mes = /^\d{4}-\d{2}$/.test(pedido) ? `${pedido}-01` : mesAtual
   const { dados: clientes } = useCarregar(listarClientes)
   const [versao, setVersao] = useState(0)
   const { dados: produtos, erro: erroCarga } = useCarregar(() => listarProdutosCliente(mes), `${mes}|${versao}`)
@@ -187,14 +195,7 @@ function SecaoProdutos() {
 
   return (
     <section className={caixa} aria-labelledby="sec-produtos">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <h2 id="sec-produtos" className="text-2xl font-bold">Produtos comprados para clientes</h2>
-        <label className="flex flex-col gap-1">
-          <span className="text-sm font-semibold">Mês</span>
-          <input type="month" className="campo" value={mes.slice(0, 7)}
-            onChange={(e) => { if (e.target.value) setParams({ mes: e.target.value }) }} />
-        </label>
-      </div>
+      <h2 id="sec-produtos" className="text-2xl font-bold">Produtos comprados para clientes</h2>
       <p className="text-suave">O Studio compra para o cliente (ex.: ração) e ele paga o mesmo valor na fatura do mês. Sai na cobrança
         como "Produto: …". É reembolso: não entra no faturamento nem nas notas fiscais do mês.</p>
       {futuro ? (

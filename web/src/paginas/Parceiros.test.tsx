@@ -15,6 +15,7 @@ beforeEach(() => {
   vi.resetAllMocks()
   d.listarParceiros.mockResolvedValue([{ id: 'p1', nome: 'Petlove', ativo: true, tipo: 'comissao' }, { id: 'p2', nome: 'Antigo', ativo: false, tipo: 'comissao' },
     { id: 'p3', nome: 'Adriano', ativo: true, tipo: 'clientes' }])
+  d.carregarAtendimentosClientes.mockResolvedValue({ atendimentos: [], ajustes: {} })
   d.criarParceiro.mockResolvedValue('p3')
   d.renomearParceiro.mockResolvedValue()
   d.mudarTipoParceiro.mockResolvedValue()

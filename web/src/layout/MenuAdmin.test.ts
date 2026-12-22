@@ -11,9 +11,9 @@ describe('Menu do admin (opção B, Tata 19/12)', () => {
       expect(todos).toContain(para)
     expect(GRUPOS.find((g) => g.rotulo === 'Equipe')?.itens.map(([, r]) => r)).toEqual(['Prestadores', 'Parceiros'])
   })
-  it('5 telas do dia a dia à vista e 4 grupos', () => {
-    expect(PRINCIPAIS.map(([, r]) => r)).toEqual(['Painel', 'Agenda', 'Pendências', 'Clientes', 'Caixa das vans', 'Pedidos da equipe'])
-    expect(GRUPOS.map((g) => g.rotulo)).toEqual(['Gestão', 'Financeiro', 'Equipe', 'Configurações'])
+  it('telas do dia a dia e Relatórios à vista e 3 grupos (U86)', () => {
+    expect(PRINCIPAIS.map(([, r]) => r)).toEqual(['Painel', 'Agenda', 'Pendências', 'Clientes', 'Caixa das vans', 'Pedidos da equipe', 'Relatórios'])
+    expect(GRUPOS.map((g) => g.rotulo)).toEqual(['Financeiro', 'Equipe', 'Configurações'])
   })
   it('Andamento e Próximo mês são abas dos Relatórios: só um item fica marcado (link antigo ?aba=previsao = Andamento)', () => {
     expect(itemAtivo('/admin/relatorios?aba=andamento', '/admin/relatorios', '?aba=previsao&mes=2026-12')).toBe(true)
@@ -21,8 +21,8 @@ describe('Menu do admin (opção B, Tata 19/12)', () => {
     expect(itemAtivo('/admin/relatorios', '/admin/relatorios', '?aba=previsao')).toBe(false)
     expect(itemAtivo('/admin/relatorios', '/admin/relatorios', '?aba=proximo')).toBe(false)
     expect(itemAtivo('/admin/relatorios', '/admin/relatorios', '?mes=2026-12')).toBe(true)
-    expect(itemAtivo('/admin/relatorios?aba=cliente', '/admin/relatorios', '?aba=cliente')).toBe(true)
-    expect(itemAtivo('/admin/relatorios', '/admin/relatorios', '?aba=cliente')).toBe(false)
+    expect(itemAtivo('/admin/relatorios', '/admin/relatorios', '?aba=cliente')).toBe(true)
+    expect(itemAtivo('/admin/relatorios', '/admin/relatorios', '?aba=resultados')).toBe(true)
   })
   it('marca o item certo', () => {
     expect(itemAtivo('/admin', '/admin/clientes', '')).toBe(false)

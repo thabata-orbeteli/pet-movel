@@ -39,15 +39,13 @@ export type PrevisaoIndicadores = {
 
 const r = (v: number | null | undefined): Celula => (v == null ? null : { reais: v })
 
-/** Linhas da tabela de indicadores: [rótulo, valor do total, valor de cada van]. */
+/** Só as médias: faturamento e custo do mês ficam em Relatórios › Resultado do mês (U86). Linhas da tabela: [rótulo, valor do total, valor de cada van]. */
 export function linhasIndicadores(p: PrevisaoIndicadores): { rotulo: string; dinheiro: boolean; total: number | null; vans: (number | null)[] }[] {
   const t = p.indicadores.total
   const vs = p.indicadores.vans
   const campos: [string, keyof LinhaIndicadores, boolean][] = [
     ['Dias trabalhados', 'dias_trabalhados', false],
     ['Procedimentos (pets)', 'procedimentos', false],
-    ['Faturamento', 'faturamento', true],
-    ['Custo', 'custo', true],
     ['Faturamento por dia trabalhado', 'faturamento_dia', true],
     ['Procedimentos por dia', 'procedimentos_dia', false],
     ['Ticket médio por procedimento', 'ticket_medio', true],
@@ -128,7 +126,7 @@ export function linhasHistorico(p: PrevisaoIndicadores): { rotulo: string; dinhe
   return linhas
 }
 
-/** Planilha: indicadores (total e vans), dias da semana, histórico de 12 meses, categorias e fornecedores. */
+/** Planilha: indicadores (total e vans), dias perdidos, histórico de 12 meses, categorias e fornecedores. */
 export function abasIndicadores(p: PrevisaoIndicadores): Aba[] {
   const cel = (dinheiro: boolean, v: number | null) => (dinheiro ? r(v) : v)
   const vs = p.indicadores.vans
@@ -142,11 +140,6 @@ export function abasIndicadores(p: PrevisaoIndicadores): Aba[] {
       nome: 'Dias perdidos',
       colunas: ['Van', 'Dia'],
       linhas: vs.flatMap((v) => v.datas_perdidas.map((d) => [v.nome, `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`])),
-    },
-    {
-      nome: 'Dia da semana',
-      colunas: ['Dia da semana', 'Dias com atendimento', 'Faturamento', 'Média por dia'],
-      linhas: p.dia_semana.map((d) => [d.nome, d.dias, r(d.faturamento), r(d.media)]),
     },
     {
       nome: 'Histórico',

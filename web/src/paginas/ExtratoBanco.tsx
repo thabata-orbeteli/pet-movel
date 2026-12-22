@@ -225,7 +225,7 @@ function Resumo({ d }: { d: ExtratoMes }) {
       <p className="p-3 rounded bg-aviso">
         <b>Valor da NF de serviços: {nf === null ? (notas.erro ? '—' : 'calculando…') : formatarReais(nf)}</b> (serviços
         finalizados no mês, pagos ou não; uma nota por cliente marcado e a nota sem tomador em{' '}
-        <Link className="underline" to={`/admin/relatorios?mes=${d.mes.slice(0, 7)}`}>Relatórios → Notas fiscais do mês</Link>).
+        <Link className="underline" to={`/admin/contabilidade?aba=contador&mes=${d.mes.slice(0, 7)}`}>Para o contador › Notas fiscais do mês</Link>).
       </p>
     </section>
   )

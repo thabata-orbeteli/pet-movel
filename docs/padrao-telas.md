@@ -2,7 +2,7 @@
 
 Regras aprovadas pela Thábata (dezembro/2026). Vale para toda tela nova ou alterada, no admin e na van. Confira cada item antes de publicar. Se a mudança pedir uma regra que não está aqui, não invente um padrão novo: registre em `docs/decisoes-pendentes.md`. Cores e fontes: `docs/tema.md`.
 
-Parte destas regras ainda está chegando às telas antigas pela fila (abas de Relatórios U86, Cobrar clientes e Metas e previsão U87, Cadastros U88, botões U106, setas de data U112). Tela nova já nasce no padrão.
+Parte destas regras ainda está chegando às telas antigas pela fila (Cobrar clientes e Metas e previsão U87, Cadastros U88, botões U106, setas de data U112). Tela nova já nasce no padrão.
 
 ## Princípios
 
@@ -38,6 +38,7 @@ Parte destas regras ainda está chegando às telas antigas pela fila (abas de Re
 ## Datas
 
 - Todo calendário de dia ou mês abre no dia ou mês atual.
+- Mês para escolher o que ver: use `SeletorMes`.
 - Data que serve para escolher o que ver tem setas: ‹ [data ou mês] ›. A seta anda 1 dia ou 1 mês; tocar no meio abre o calendário.
 - Data de formulário (de um lançamento) não tem setas.
 

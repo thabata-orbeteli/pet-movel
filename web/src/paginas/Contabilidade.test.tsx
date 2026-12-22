@@ -1,8 +1,9 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as contab from '../dados/contabilidade'
+import * as contasPagar from '../dados/contasPagar'
 import * as extrato from '../dados/extratoBanco'
 import * as cartao from '../dados/faturaCartao'
 import * as relatorios from '../dados/relatorios'
@@ -11,6 +12,7 @@ import * as planilha from '../lib/planilha'
 import Contabilidade from './Contabilidade'
 
 vi.mock('../dados/contabilidade')
+vi.mock('../dados/contasPagar')
 vi.mock('../dados/extratoBanco')
 vi.mock('../dados/faturaCartao')
 vi.mock('../dados/relatorios')
@@ -67,5 +69,51 @@ describe('Contabilidade (Thábata 19/12)', () => {
     render(<MemoryRouter initialEntries={['/admin/contabilidade?aba=contador']}><Contabilidade /></MemoryRouter>)
     expect(await screen.findByText(/Extrato não subido ✗ · Fatura não importada ✗/)).toBeInTheDocument()
     expect(screen.getByText('Extrato de novembro de 2026 ainda não subido.')).toBeInTheDocument()
+  })
+
+  it('pagamentos do mês (saíram de Relatórios, U86): CNPJ, linha sem NF e Incluir NF grava e recarrega', async () => {
+    const u = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+    vi.mocked(relatorios.carregarPagamentosContador).mockResolvedValue({
+    mes: '2026-11-01', total: 150,
+    linhas: [
+      { id: 'l1', data: '2026-12-05', origem: 'despesa', fornecedor: 'Posto Bom', cnpj: '12345678000190', descricao: 'Combustível', categoria: 'Combustível',
+        forma: 'pix', valor: 100, nf: '123', valor_nf: null, sem_nf: false },
+      { id: 'l2', data: '2026-12-10', origem: 'despesa', fornecedor: null, cnpj: null, descricao: 'Contador', categoria: 'Contador',
+        forma: 'boleto', valor: 50, nf: null, valor_nf: null, sem_nf: true },
+    ],
+  })
+    vi.mocked(contasPagar.definirNfDespesa).mockResolvedValue()
+    render(<MemoryRouter initialEntries={['/admin/contabilidade?aba=contador&mes=2026-11']}><Contabilidade /></MemoryRouter>)
+    const t = within(await screen.findByRole('table', { name: 'Pagamentos do mês' }))
+    expect(t.getByRole('row', { name: /Posto Bom/ })).toHaveTextContent('12.345.678/0001-90')
+    expect(t.getByRole('button', { name: 'Editar NF de Combustível' })).toBeInTheDocument()
+    expect(screen.getByText('1 pagamento sem NF (destacados em amarelo).')).toBeInTheDocument()
+    await u.click(t.getByRole('button', { name: 'Incluir NF de Contador' }))
+    await u.type(t.getByLabelText('Número da NF'), '555')
+    await u.click(t.getByRole('button', { name: 'Salvar NF' }))
+    expect(contasPagar.definirNfDespesa).toHaveBeenCalledWith('l2', '555')
+    expect(relatorios.carregarPagamentosContador).toHaveBeenCalledTimes(2)
+  })
+
+  it('notas fiscais do mês (saíram de Relatórios, U86): uma por cliente marcado, sem CPF destacado, copiar (U35)', async () => {
+    const u = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+    const escrever = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: escrever }, configurable: true })
+    vi.mocked(relatorios.carregarNotasFiscais).mockResolvedValue({
+    mes: '2026-11-01', total: 500, sem_tomador: 230,
+    notas: [
+      { cliente_id: 'c1', nome: 'Ana', documento: '52998224725', tipo: 'PF', sem_cpf: false, valor: 120 },
+      { cliente_id: 'c2', nome: 'Bia Pet Ltda', documento: '11222333000181', tipo: 'PJ', sem_cpf: false, valor: 90 },
+      { cliente_id: 'c3', nome: 'Cris', documento: null, tipo: null, sem_cpf: true, valor: 60 },
+    ],
+  })
+    render(<MemoryRouter initialEntries={['/admin/contabilidade?aba=contador']}><Contabilidade /></MemoryRouter>)
+    const t = within(await screen.findByRole('table', { name: 'Notas fiscais do mês' }))
+    expect(t.getByRole('row', { name: /Ana/ })).toHaveTextContent('529.982.247-25')
+    expect(t.getByRole('row', { name: /Cris/ })).toHaveTextContent('sem CPF')
+    expect(t.getByRole('row', { name: /Sem tomador/ })).toHaveTextContent('R$ 230,00')
+    expect(t.getByRole('row', { name: /Total do mês/ })).toHaveTextContent('R$ 500,00')
+    await u.click(screen.getByRole('button', { name: 'Copiar lista' }))
+    expect(escrever.mock.calls[0][0]).toContain('4. Sem tomador: R$')
   })
 })

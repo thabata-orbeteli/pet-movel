@@ -39,12 +39,12 @@ describe('indicadores (U26)', () => {
   })
   it('planilha: dinheiro como R$, contagem como número', () => {
     const abas = abasIndicadores(p)
-    expect(abas.map((a) => a.nome)).toEqual(['Indicadores', 'Dias perdidos', 'Dia da semana', 'Histórico', 'Categorias', 'Fornecedores'])
-    expect(abas[0].linhas[2]).toEqual(['Faturamento', { reais: 240 }, { reais: 240 }])
+    expect(abas.map((a) => a.nome)).toEqual(['Indicadores', 'Dias perdidos', 'Histórico', 'Categorias', 'Fornecedores'])
+    expect(abas[0].linhas[2]).toEqual(['Faturamento por dia trabalhado', { reais: 120 }, { reais: 120 }])
     expect(abas[0].linhas[0]).toEqual(['Dias trabalhados', 0.7, 2])
     expect(abas[1].linhas).toEqual([['Van 1', '01/12/2026']])
-    expect(abas[3].colunas).toEqual(['Item', 'nov/26', 'dez/26', 'Média'])
-    expect(abas[4].linhas[0]).toEqual(['Contador', { reais: 1000 }, 100, { reais: 750 }, { reais: 250 }])
+    expect(abas[2].colunas).toEqual(['Item', 'nov/26', 'dez/26', 'Média'])
+    expect(abas[3].linhas[0]).toEqual(['Contador', { reais: 1000 }, 100, { reais: 750 }, { reais: 250 }])
   })
 })
 

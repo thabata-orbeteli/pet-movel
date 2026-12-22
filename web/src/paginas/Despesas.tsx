@@ -14,7 +14,7 @@ import {
   apagarLancamento, carregarDespesas, definirFaturamentoReferencia, salvarLancamento, type DespesasDoMes, type GastoCaixa, type Lancamento,
 } from '../dados/despesas'
 import {
-  abasDespesas, mesDaDespesa, montarEnvio, PEDE_REFERENCIA, ROTULO_DIVISAO, parcelaDoLancamento, rotuloParcela, somarPorVan, type Divisao, type FormLancamento,
+  abasDespesas, mesDaDespesa, montarEnvio, PEDE_REFERENCIA, ROTULO_DIVISAO, parcelaDoLancamento, rotuloParcela, type Divisao, type FormLancamento,
 } from '../lib/despesas'
 import { inicioMes, rotuloMes, somarMeses } from '../lib/fechamento'
 import { formatarReais } from '../lib/formatos'
@@ -391,14 +391,6 @@ function DespesasDoMes({ abas }: { abas?: ReactNode }) {
     return d.vans.filter((v) => v.ativa || usadas.has(v.id))
   }, [d])
 
-  const totais = useMemo(() => {
-    if (!d) return null
-    const despesas = somarPorVan(d.lancamentos.filter((l) => l.tipo === 'despesa').flatMap((l) => l.rateio))
-    const caixa = somarPorVan(d.gastosCaixa)
-    const receitas = somarPorVan(d.lancamentos.filter((l) => l.tipo === 'receita').flatMap((l) => l.rateio))
-    return { despesas, caixa, receitas }
-  }, [d])
-
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-end gap-4 justify-between">
@@ -551,26 +543,10 @@ function DespesasDoMes({ abas }: { abas?: ReactNode }) {
             )}
           </section>
 
-          {totais && (
-            <section aria-label="Totais por van" className="overflow-x-auto">
-              <h2 className="font-titulo font-bold text-xl uppercase">Totais por van</h2>
-              <table className={TABELA}>
-                <thead><tr className="text-left border-b border-borda"><th />{vansColunas.map((v) => <th key={v.id} className="text-right">{v.nome}</th>)}</tr></thead>
-                <tbody>
-                  {([['Despesas lançadas', totais.despesas], ['Do caixa', totais.caixa]] as const).map(([rotulo, t]) => (
-                    <tr key={rotulo} className="border-b border-borda"><td>{rotulo}</td>
-                      {vansColunas.map((v) => <td key={v.id} className="text-right">{formatarReais(t[v.id] ?? 0)}</td>)}</tr>
-                  ))}
-                  <tr className="border-b border-borda font-bold"><td>Total de despesas</td>
-                    {vansColunas.map((v) => (
-                      <td key={v.id} className="text-right">{formatarReais(Math.round((totais.despesas[v.id] ?? 0) * 100 + (totais.caixa[v.id] ?? 0) * 100) / 100)}</td>
-                    ))}</tr>
-                  <tr><td>Receitas avulsas</td>
-                    {vansColunas.map((v) => <td key={v.id} className="text-right">{formatarReais(totais.receitas[v.id] ?? 0)}</td>)}</tr>
-                </tbody>
-              </table>
-            </section>
-          )}
+          {/* U86: os totais por van viraram um lugar só, o Resultado do mês */}
+          <p className="text-sm">
+            O total de cada van fica em <Link className="underline" to={`/admin/relatorios?mes=${mes.slice(0, 7)}&aba=resultados`}>Relatórios › Resultado do mês</Link>.
+          </p>
         </>
       )}
     </div>
@@ -579,7 +555,7 @@ function DespesasDoMes({ abas }: { abas?: ReactNode }) {
 
 /**
  * Item 14 (Thábata 16/12): Despesas e Contas a pagar numa tela só, em duas abas, sem juntar as listas.
- * "Lançadas" = lançamentos e totais do mês; "A pagar" = contas por vencimento, com o pagar várias de uma vez.
+ * "Lançadas" = lançamentos do mês; "A pagar" = contas por vencimento, com o pagar várias de uma vez.
  * A aba fica no endereço (?aba=a-pagar), e /admin/contas-a-pagar leva direto para ela. "A pagar" vem primeiro (Thábata 19/12).
  */
 export default function Despesas() {

@@ -52,7 +52,7 @@ describe('Extrato do banco (U28)', () => {
     render(<MemoryRouter><ExtratoBanco /></MemoryRouter>)
     expect(await screen.findByText(/Valor da NF de serviços: R\$ 830,00/)).toBeInTheDocument()
     expect(vi.mocked(rel).carregarNotasFiscais).toHaveBeenCalledWith('2026-11-01')
-    expect(screen.getByRole('link', { name: /Notas fiscais do mês/ })).toHaveAttribute('href', '/admin/relatorios?mes=2026-11')
+    expect(screen.getByRole('link', { name: /Notas fiscais do mês/ })).toHaveAttribute('href', '/admin/contabilidade?aba=contador&mes=2026-11')
     expect(m.extratoMes).toHaveBeenCalledWith('2026-11-01', 'cb1')
     expect(screen.getByText(/NF pendente em outros meses/)).toHaveTextContent('(2)')
     expect(screen.getByRole('region', { name: 'Conferência' })).toHaveTextContent('No sistema e não no banco: 2')

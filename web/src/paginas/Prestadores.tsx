@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import AbasPrestadores from '../componentes/AbasPrestadores'
+import NotaDoMesPrestadores from '../componentes/NotaDoMesPrestadores'
 import { useCarregar } from '../componentes/Carregavel'
 import { listarPrestadores } from '../dados/prestadores'
 import { formatarReais, normalizar } from '../lib/formatos'
@@ -59,6 +60,7 @@ export default function Prestadores() {
         })}
         {dados && lista.length === 0 && <li className="px-4 py-3 text-suave">Nenhum prestador encontrado.</li>}
       </ul>
+      <NotaDoMesPrestadores />
     </main>
   )
 }

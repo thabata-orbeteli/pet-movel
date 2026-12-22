@@ -205,13 +205,13 @@ export function ClientesDoParceiro({ mes }: { mes: string }) {
       )}
       <p className="text-sm text-suave">
         Atendimentos do mês dos clientes do parceiro. Copie ou baixe para mandar a ele. Os clientes de cada parceiro são marcados
-        em <Link className="underline" to="/admin/parceiros">Equipe › Parceiros</Link> (botão “Clientes”).
+        no Cadastro, no alto desta tela (botão “Clientes”).
       </p>
     </Secao>
   )
 }
 
-/** Marcar e tirar os clientes do parceiro (usado em Equipe › Parceiros, Tata 20/12; o relatório só exibe). */
+/** Marcar e tirar os clientes do parceiro (Cadastro de Equipe › Parceiros, Tata 20/12; a lista do mês só exibe). */
 export function MarcarClientes({ parceiro, marcados, aoMudar }: { parceiro: Parceiro; marcados: { id: string; nome: string }[]; aoMudar: () => void }) {
   const { dados } = useCarregar(async () => {
     const [clientes, comParceiro] = await Promise.all([listarClientes(), clientesComParceiro()])

@@ -9,7 +9,7 @@ vi.mock('../lib/van', async (orig) => ({ ...(await orig<typeof import('../lib/va
 const d = vi.mocked(dados)
 
 describe('Painel do negócio (item 10)', () => {
-  it('mostra hoje e bairros, sem atalhos no título; parte que falhou não derruba o resto', async () => {
+  it('mostra hoje, sem bairros e sem atalhos no título; parte que falhou não derruba o resto', async () => {
     d.carregarPainel.mockResolvedValue({
       mes: '2026-12-01', relatorios: null, meta: null, previsao: null,
       contas: [{ id: 'c', vencimento: '2026-12-10', valor: 120, descricao: 'Luz', categoria_id: null, fornecedor_id: null, conta_fixa_id: null, nf: null, mes: '2026-12-01' }],
@@ -33,7 +33,7 @@ describe('Painel do negócio (item 10)', () => {
     const hoje = await screen.findByRole('region', { name: 'Hoje' })
     expect(within(hoje).getByText('2/6')).toBeInTheDocument()
     expect(within(hoje).getByText('2 de 6')).toBeInTheDocument()
-    expect(screen.getByRole('list', { name: 'Bairros' })).toHaveTextContent('Jardim')
+    expect(screen.queryByText('Jardim')).not.toBeInTheDocument()   // U86: bairros e dias da semana ficam em Relatórios
     expect(screen.queryByRole('region', { name: 'Destaques' })).not.toBeInTheDocument()   // Tata 20/12: saiu
     expect(screen.getByRole('alert')).toHaveTextContent('Parte do painel não carregou: Sem permissão')
     expect(screen.queryByRole('navigation', { name: 'Atalhos' })).not.toBeInTheDocument()   // Tata 20/12: saiu do Painel

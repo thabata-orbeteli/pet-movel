@@ -172,7 +172,7 @@ export type LinhaMulta = {
 }
 
 export type Relatorios = {
-  /** retirada do sócio do mês (U27); a parte de cada van entra no Resultado por van */
+  /** retirada do sócio do mês (U27); a parte de cada van entra no Resultado do mês */
   retirada?: RetiradaResumo
   geral: RelatorioGeral
   procedimentos: Procedimento[]
@@ -182,13 +182,12 @@ export type Relatorios = {
   duplas: LinhaDupla[]
   multas: LinhaMulta[]
   fluxo: FluxoCaixa
-  nf: NfMes
 }
 
 /** Todos os relatórios de um mês (`mes` = 'AAAA-MM-01'). Só o admin (o banco recusa a van). */
 export async function carregarRelatorios(mes: string): Promise<Relatorios> {
   const b = banco()
-  const [g, p, c, r, pr, du, mu, fx, nf, rt] = await Promise.all([
+  const [g, p, c, r, pr, du, mu, fx, rt] = await Promise.all([
     b.rpc('relatorio_geral', { p_mes: mes }),
     b.rpc('relatorio_procedimentos', { p_mes: mes }),
     b.rpc('relatorio_clientes', { p_mes: mes }),
@@ -197,7 +196,6 @@ export async function carregarRelatorios(mes: string): Promise<Relatorios> {
     b.rpc('relatorio_duplas', { p_mes: mes }),
     b.rpc('relatorio_multas', { p_mes: mes }),
     b.rpc('fluxo_caixa', { p_mes: mes }),
-    b.rpc('nf_do_mes', { p_mes: mes }),
     b.rpc('retirada_mes_resumo', { p_mes: mes }),
   ])
   return {
@@ -209,9 +207,18 @@ export async function carregarRelatorios(mes: string): Promise<Relatorios> {
     duplas: ok(du) as LinhaDupla[],
     multas: ok(mu) as LinhaMulta[],
     fluxo: ok(fx) as FluxoCaixa,
-    nf: ok(nf) as NfMes,
     retirada: ok(rt) as RetiradaResumo,
   }
+}
+
+/** Só o resultado de um mês (para comparar com o mês anterior). */
+export async function carregarResultado(mes: string): Promise<ResultadoMes> {
+  return ok(await banco().rpc('resultado_mes', { p_mes: mes })) as ResultadoMes
+}
+
+/** Nota do mês de cada prestador (R87): semanas pagas com sábado no mês. Fica no fim da tela Prestadores (U86). */
+export async function carregarNfDoMes(mes: string): Promise<NfMes> {
+  return ok(await banco().rpc('nf_do_mes', { p_mes: mes })) as NfMes
 }
 
 /** Pagamentos do mês para o contador (U28): tudo que foi pago no mês, pela data do pagamento. */

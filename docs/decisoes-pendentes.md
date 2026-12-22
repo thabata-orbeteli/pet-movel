@@ -4,11 +4,19 @@ Cada decisão tomada sem você vem para cá. Nível **A** (estrutural ou bloquea
 
 Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. A próxima sessão aplica.
 
-Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-202.
+Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-203.
 
 ## Nível A
 
 ## Nível B
+
+## D-203 · B · 2026-12-22 · U86 Relatórios em 4 abas
+Dúvida: detalhes que a prévia não fechou.
+Escolhi: (1) as tabelas de pagamentos (com "Incluir NF") e de notas fiscais foram inteiras para Cartão e banco › Para o contador, embaixo dos arquivos, porque lá só havia o "Baixar"; (2) "Clientes Adriano" foi para o fim de Equipe › Parceiros; (3) nota do mês dos prestadores: com WhatsApp no cadastro abre a conversa com o texto pronto, sem ele copia o texto; (4) na barra de baixo do celular, Relatórios fica no alto do "Mais".
+Alternativa: Relatórios fixo na barra do celular, no lugar de outra tela.
+Se estiver errado: só tela.
+Arquivos: web/src/paginas/Relatorios.tsx, Contabilidade.tsx, Parceiros.tsx, web/src/componentes/NotaDoMesPrestadores.tsx, web/src/layout/Layouts.tsx
+Situação: aguardando Thábata
 
 ## D-201 · B · 2026-12-21 · U81 Fatura do cartão em PDF
 Dúvida: detalhes da leitura que o pedido não fechou.

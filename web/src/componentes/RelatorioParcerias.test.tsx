@@ -44,11 +44,11 @@ describe('Clientes Adriano', () => {
     expect(d.carregarAtendimentosClientes).toHaveBeenCalledWith(['c1'], '2026-12-01')
   })
 
-  it('o relatório só exibe: marcar clientes fica em Equipe › Parceiros', async () => {
+  it('a lista só exibe: marcar clientes fica no Cadastro, na mesma tela (U86)', async () => {
     abrir(<ClientesDoParceiro mes="2026-12-01" />)
     expect(await screen.findByRole('heading', { name: 'Clientes Adriano' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Marcar clientes/ })).toBeNull()
-    expect(screen.getByRole('link', { name: 'Equipe › Parceiros' })).toHaveAttribute('href', '/admin/parceiros')
+    expect(screen.getByText(/no Cadastro, no alto desta tela/)).toBeInTheDocument()
   })
 })
 

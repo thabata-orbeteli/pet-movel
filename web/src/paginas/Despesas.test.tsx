@@ -70,7 +70,7 @@ async function preencher(u: ReturnType<typeof userEvent.setup>, categoria: strin
 }
 
 describe('Despesas do mês (T72)', () => {
-  it('lista com parcela "2/4", valor por van, o bloco do caixa e os totais por van', async () => {
+  it('lista com parcela "2/4", valor por van, o bloco do caixa e o link do Resultado do mês', async () => {
     abrir()
     const l = within(await screen.findByRole('region', { name: 'Lançamentos' }))
     expect(d.carregarDespesas).toHaveBeenCalledWith('2026-12-01')
@@ -81,9 +81,8 @@ describe('Despesas do mês (T72)', () => {
     const caixa = within(screen.getByRole('region', { name: 'Do caixa das vans' }))
     expect(caixa.getByText('Posto')).toBeInTheDocument()
     expect(caixa.getByRole('link', { name: 'Ver Caixa das vans' })).toHaveAttribute('href', '/admin/caixas')
-    const total = within(within(screen.getByRole('region', { name: 'Totais por van' })).getByText('Total de despesas').closest('tr')!)
-    expect(total.getByText('R$ 83,34')).toBeInTheDocument() // Van 1: 33,34 + 50 do caixa
-    expect(total.getByText('R$ 58,33')).toBeInTheDocument() // Van 2: 33,33 + 25
+    // U86: o total por van fica só no Resultado do mês
+    expect(screen.getByRole('link', { name: 'Relatórios › Resultado do mês' })).toHaveAttribute('href', '/admin/relatorios?mes=2026-12&aba=resultados')
   })
 
   it('"Baixar planilha" baixa lançamentos e caixa com o nome e o mês (T78)', async () => {

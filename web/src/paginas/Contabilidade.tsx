@@ -20,6 +20,9 @@ import { abasNotasFiscais, abasPagamentos } from '../lib/relatorios'
 import { hojeSP } from '../lib/van'
 import ExtratoBanco from './ExtratoBanco'
 import FaturaCartao from './FaturaCartao'
+import NotasFiscaisMes from '../componentes/NotasFiscaisMes'
+import PagamentosContador from '../componentes/PagamentosContador'
+import SeletorMes from '../componentes/SeletorMes'
 import AvisosDoAssunto from '../componentes/AvisosDoAssunto'
 
 export const ABAS_CONTABILIDADE = [
@@ -63,7 +66,11 @@ const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um :
 /** Aba "Para o contador": escolhe o mês e baixa tudo dali. */
 function EnviarContador() {
   // Tata 20/12: todo calendário de mês abre no mês vigente
-  const [mes, setMes] = useState(inicioMes(hojeSP()).slice(0, 7))
+  const [params] = useSearchParams()
+  const [mes, setMes] = useState(() => {
+    const pedido = params.get('mes') ?? ''
+    return /^\d{4}-\d{2}$/.test(pedido) ? pedido : inicioMes(hojeSP()).slice(0, 7)
+  })
   const mesIso = `${mes}-01`
   const ano = Number(mes.slice(0, 4))
   const [aviso, setAviso] = useState<string | null>(null)
@@ -106,10 +113,7 @@ function EnviarContador() {
     <main className="p-4 flex flex-col gap-4 max-w-4xl">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <h1 className="font-titulo font-bold text-3xl uppercase">Para o contador · {rotuloMes(mesIso)}</h1>
-        <label className="flex flex-col gap-1">
-          <span className="text-sm font-semibold">Mês</span>
-          <input type="month" className="campo" value={mes} onChange={(e) => e.target.value && setMes(e.target.value)} />
-        </label>
+        <SeletorMes mes={mesIso} onTrocar={(m) => setMes(m.slice(0, 7))} />
       </div>
       <p role="status" aria-label="Resumo do mês" className="p-3 rounded-xl bg-white border border-borda font-semibold">
         {marca(extratoOk, 'Extrato subido', 'Extrato não subido')}
@@ -175,6 +179,9 @@ function EnviarContador() {
         Cartão: compras com NF e categoria. Extratos: o ano, uma aba por mês. Pagamentos: tudo pago no mês.
         Notas fiscais: o que emitir aos clientes.
       </p>
+      {/* U86: saíram de Relatórios; aqui é o único lugar */}
+      {pag && <PagamentosContador p={pag} recarregar={pagC.recarregar} />}
+      {nf && <NotasFiscaisMes n={nf} />}
     </main>
   )
 }

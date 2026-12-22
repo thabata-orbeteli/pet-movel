@@ -1,7 +1,10 @@
 import { Fragment, useState } from 'react'
 import Secao from './SecaoRelatorio'
 import { useCarregar } from './Carregavel'
-import { carregarFeitoNoMes } from '../dados/relatorios'
+import { carregarFeitoNoMes, type LinhaPrestador } from '../dados/relatorios'
+import { abasPrestadores } from '../lib/relatorios'
+import ProducaoPrestadores, { soQuemDaBanho } from './ProducaoPrestadores'
+import { Link } from 'react-router'
 import { abasFeito, horasMin, rotuloSemana, totalFeito, type PartesFeito } from '../lib/feitoNoMes'
 import { rotuloMes } from '../lib/fechamento'
 import { formatarReais } from '../lib/formatos'
@@ -27,19 +30,26 @@ function Celulas({ x }: { x: PartesFeito }) {
   )
 }
 
-/** Quanto cada prestador fez no mês: semanas, diárias, comissões (Thábata 19/12/2026). Carrega sozinho. */
-export default function FeitoPrestadores({ mes }: { mes: string }) {
+/**
+ * Quanto cada prestador fez e custou (U86): junta "Prestadores" (pets por dia, tempos) e "Quanto cada prestador fez"
+ * (diárias, comissões, semana a semana; Thábata 19/12/2026), que carrega sozinho.
+ */
+export default function FeitoPrestadores({ mes, producao }: { mes: string; producao: LinhaPrestador[] }) {
   const { dados, erro } = useCarregar(() => carregarFeitoNoMes(mes), mes)
   const [aberto, setAberto] = useState<string | null>(null)
   const f = dados?.mes === mes ? dados : null
   return (
-    <Secao titulo="Quanto cada prestador fez" planilha={f ? { mes: rotuloMes(mes), abas: () => abasFeito(f) } : undefined}>
+    <Secao titulo="Quanto cada prestador fez e custou"
+      planilha={f ? { mes: rotuloMes(mes), abas: () => [...abasPrestadores(soQuemDaBanho(producao)), ...abasFeito(f)] } : undefined}>
+      <h3 className="font-titulo font-bold text-xl uppercase">O que cada um fez</h3>
+      <ProducaoPrestadores linhas={soQuemDaBanho(producao)} />
+      <h3 className="font-titulo font-bold text-xl uppercase">Quanto cada um custou</h3>
       {erro && <p role="alert" className="text-erro font-semibold">{erro}</p>}
       {!f && !erro && <p>Carregando…</p>}
       {f && f.pessoas.length === 0 && <p className="text-suave">Ninguém trabalhou neste mês.</p>}
       {f && f.pessoas.length > 0 && (
         <div className="overflow-x-auto">
-          <table className="w-full text-sm" aria-label="Quanto cada prestador fez">
+          <table className="w-full text-sm" aria-label="Quanto cada um custou">
             <thead>
               <tr className="text-left border-b border-borda">
                 <th className="py-2 pr-3">Prestador</th>
@@ -79,13 +89,12 @@ export default function FeitoPrestadores({ mes }: { mes: string }) {
           </table>
         </div>
       )}
-      <p className="text-sm text-suave">Tudo o que cada um fez no mês, pago ou não. Toque no nome para ver por semana. Para a NF, veja NF do mês.</p>
+      <p className="text-sm text-suave">Tudo o que cada um fez no mês, pago ou não. Toque no nome para ver por semana. O valor da nota de cada um fica no fim de <Link className="underline" to="/admin/prestadores">Equipe › Prestadores</Link>.</p>
       <ComoCalcula>
         O que cada um fez dentro do mês, pago ou não: diárias dos dias na escala (inclusive os que ainda vão chegar,
         marcados como previstas), horas pelo ponto, comissões e G dos atendimentos finalizados. A semana que atravessa a
         virada do mês entra só com os dias do mês; o extra, que é da semana, entra no mês do sábado. Toque no nome para
-        ver semana a semana. Vales são adiantamento e não diminuem o total. Para o valor da nota fiscal (semanas pagas),
-        veja NF do mês.
+        ver semana a semana. Vales são adiantamento e não diminuem o total.
       </ComoCalcula>
     </Secao>
   )

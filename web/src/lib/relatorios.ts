@@ -2,6 +2,7 @@
 import { primeiroNome } from './cobranca'
 import { formatarReais } from './formatos'
 import type { FluxoCaixa, LinhaNf, LinhaPrestador, NfMes, NotasFiscaisMes, PagamentosContador, Relatorios } from '../dados/relatorios'
+import { DIAS_SEMANA } from './painel'
 import type { Aba } from './planilha'
 import { oResponsavel } from './empresa'
 
@@ -102,30 +103,80 @@ export function abasClientes(c: Relatorios['clientes']): Aba[] {
   ]
 }
 
-export function abasResultado(r: Relatorios['resultado'], ret?: Relatorios['retirada']): Aba[] {
-  const cols: [keyof Relatorios['resultado']['total'], string][] = [
-    ['visitas', 'Visitas'], ['atendimentos', 'Atendimentos'], ['faturamento', 'Faturamento'], ['despesas_van', 'Despesas da van'],
-    ['prestadores', 'Prestadores'], ['margem', 'Margem da van'], ['receitas', 'Receitas'], ['rateio', 'Rateio'], ['das', 'Impostos'],
-    ['reservas', 'Reserva de férias'], ['resultado', 'Resultado'],
-  ]
-  const comRetirada = !!ret?.confirmada
-  const parte = new Map((ret?.vans ?? []).map((v) => [v.van_id, v]))
-  const linha = (nome: string, v: Relatorios['resultado']['total'], van?: string) => {
-    const base = [nome, ...cols.map(([k]) => (k === 'visitas' || k === 'atendimentos' ? v[k] : r$(v[k])))]
-    if (!comRetirada) return base
-    const ret_ = van ? parte.get(van)?.retirada ?? 0 : ret!.confirmada!.valor
-    return [...base, r$(ret_), r$(v.resultado - ret_)]
+type TotalResultado = Relatorios['resultado']['total']
+const cent = (v: number) => Math.round(v * 100) / 100
+
+/** Os três números do Resultado do mês (U86). Sobrou é o `resultado` do banco; saiu = entrou − sobrou, por grupo. */
+export function entrouSaiuSobrou(t: TotalResultado): { entrou: number; saiu: number; sobrou: number } {
+  return {
+    entrou: cent(t.faturamento + t.receitas),
+    saiu: cent(t.despesas_van + t.prestadores + t.rateio + t.das + t.reservas),
+    sobrou: t.resultado,
   }
+}
+
+export type LinhaDoResultado = { rotulo: string; dinheiro: boolean; soma: boolean; total: number; vans: number[] }
+
+/** Linhas do Resultado do mês: o que entrou, o que saiu por grupo e o que sobrou, no total e por van (tela e planilha). */
+export function linhasResultado(r: Relatorios['resultado'], ret?: Relatorios['retirada']): LinhaDoResultado[] {
+  const linha = (rotulo: string, valor: (t: TotalResultado) => number, soma = false, dinheiro = true): LinhaDoResultado =>
+    ({ rotulo, dinheiro, soma, total: valor(r.total), vans: r.vans.map(valor) })
+  const linhas = [
+    linha('Atendimentos', (t) => t.atendimentos, false, false),
+    linha('Faturamento', (t) => t.faturamento),
+    linha('Receitas', (t) => t.receitas),
+    linha('Entrou', (t) => entrouSaiuSobrou(t).entrou, true),
+    linha('Despesas da van', (t) => t.despesas_van),
+    linha('Prestadores', (t) => t.prestadores),
+    linha('Rateio', (t) => t.rateio),
+    linha('Impostos', (t) => t.das),
+    linha('Férias', (t) => t.reservas),
+    linha('Saiu', (t) => entrouSaiuSobrou(t).saiu, true),
+    linha('Sobrou', (t) => t.resultado, true),
+    linha('Margem da van', (t) => t.margem),
+  ]
+  const c = ret?.confirmada
+  if (c) {
+    const parte = new Map(ret.vans.map((v) => [v.van_id, v.retirada ?? 0]))
+    const vans = r.vans.map((v) => parte.get(v.van_id) ?? 0)
+    linhas.push(
+      { rotulo: 'Retirada do sócio', dinheiro: true, soma: false, total: c.valor, vans },
+      { rotulo: 'Fica na empresa', dinheiro: true, soma: true, total: cent(r.total.resultado - c.valor), vans: r.vans.map((v, i) => cent(v.resultado - vans[i])) },
+    )
+  }
+  return linhas
+}
+
+export function abasResultado(r: Relatorios['resultado'], ret?: Relatorios['retirada']): Aba[] {
   return [{
-    nome: 'Resultado por van',
-    colunas: ['Van', ...cols.map(([, rot]) => rot), ...(comRetirada ? ['Retirada do sócio', 'Fica na empresa'] : [])],
-    linhas: [...r.vans.map((v) => linha(v.nome, v, v.van_id)), linha('Total', r.total)],
+    nome: 'Resultado do mês', colunas: ['Item', 'Total', ...r.vans.map((v) => v.nome)],
+    linhas: linhasResultado(r, ret).map((l) => [l.rotulo, ...[l.total, ...l.vans].map((v) => (l.dinheiro ? r$(v) : v))]),
+  }]
+}
+
+export type DiaSemana = { dia: number; nome: string; pets: number; dias: number; faturamento: number; media: number | null }
+
+/** Junta os pets (painel_negocio) e o faturamento (previsao_indicadores) por dia da semana; 1 = segunda. */
+export function juntarDiasSemana(
+  pets: { dia_semana: number; pets: number }[], fat: { dia_semana: number; dias: number; faturamento: number; media: number | null }[],
+): DiaSemana[] {
+  const p = new Map(pets.map((x) => [x.dia_semana, x.pets]))
+  const f = new Map(fat.map((x) => [x.dia_semana, x]))
+  return [1, 2, 3, 4, 5, 6, 7].filter((d) => p.has(d) || f.has(d)).map((d) => ({
+    dia: d, nome: DIAS_SEMANA[d], pets: p.get(d) ?? 0, dias: f.get(d)?.dias ?? 0, faturamento: f.get(d)?.faturamento ?? 0, media: f.get(d)?.media ?? null,
+  }))
+}
+
+export function abasDiasSemana(l: DiaSemana[]): Aba[] {
+  return [{
+    nome: 'Dias da semana', colunas: ['Dia da semana', 'Pets', 'Dias com atendimento', 'Faturamento', 'Média por dia'],
+    linhas: l.map((d) => [d.nome, d.pets, d.dias, r$(d.faturamento), r$(d.media)]),
   }]
 }
 
 export function abasPrestadores(l: Relatorios['prestadores']): Aba[] {
   return [{
-    nome: 'Prestadores',
+    nome: 'O que cada um fez',
     colunas: ['Prestador', 'Função', 'Dias', 'Atendimentos', 'Pets', 'Pets por dia', 'Intervalo entre finalizações (min)',
       'Tempo de serviço (min)', 'Com os dois toques', 'Tosas',
       'Recados', 'Recados de problema'],
@@ -208,7 +259,7 @@ export function textoNf(l: LinhaNf, rotuloDoMes: string): string {
 
 export function abasNf(n: NfMes): Aba[] {
   return [{
-    nome: 'NF do mês',
+    nome: 'Nota do mês',
     colunas: ['Prestador', 'Semana', 'Comissões', 'Extra', 'Correções', 'Ajuste à mão', 'Total da NF', 'Semanas pagas'],
     linhas: n.pessoas.map((p) => [p.nome, { reais: p.semana }, { reais: p.comissoes }, { reais: p.extra }, { reais: p.correcoes },
       { reais: p.ajuste }, { reais: p.total }, p.semanas_pagas.length]),

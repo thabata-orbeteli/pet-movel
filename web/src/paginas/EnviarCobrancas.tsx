@@ -138,7 +138,7 @@ export default function EnviarCobrancas() {
           <h2 className="font-bold">Fora da cobrança: o parceiro cobra</h2>
           <ul className="rolagem max-h-48">
             {deParceiro.map((f) => (
-              <li key={f.id}>{f.cliente} · cliente {f.parceiro} (vai no relatório Clientes {f.parceiro}, em <Link className="underline" to={`/admin/relatorios?mes=${mes.slice(0, 7)}`}>Relatórios</Link>)</li>
+              <li key={f.id}>{f.cliente} · cliente {f.parceiro} (vai na lista Clientes {f.parceiro}, em <Link className="underline" to={`/admin/parceiros?mes=${mes.slice(0, 7)}`}>Equipe › Parceiros</Link>)</li>
             ))}
           </ul>
         </section>
