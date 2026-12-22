@@ -3,7 +3,7 @@ import Botao from './Botao'
 import ListaBusca from './ListaBusca'
 import { salvarPet, type Especie, type Pet, type PetCadastrado } from '../dados/pets'
 import {
-  IDADE_IDOSO, PORTES, idadeEmAnos, porteAoTrocarRaca, racaAoTrocarEspecie, racasDaEspecie, validarPet,
+  IDADE_IDOSO, PORTES, idadeEmAnos, porteAoTrocarRaca, opcoesPelagem, racaAoTrocarEspecie, racasDaEspecie, validarPet,
   type Porte, type RacaOpcao, type Sexo,
 } from '../lib/pets'
 
@@ -29,7 +29,7 @@ export default function PetForm({ clienteId, pet, especies, racas, onSalvo, onCa
   const [porte, setPorte] = useState<Porte | null>(pet?.porte ?? null)
   const [porteDaRaca, setPorteDaRaca] = useState(false)
   const [sexo, setSexo] = useState<Sexo | null>(pet?.sexo ?? null)
-  const [pelagem, setPelagem] = useState(pet?.pelagem ?? '')
+  const [pelagem, setPelagem] = useState<string | null>(pet?.pelagem ?? null)
   const [nascimento, setNascimento] = useState(pet?.nascimento ?? '')
   const [idoso, setIdoso] = useState(pet?.idoso ?? false)
   const [observacoes, setObservacoes] = useState(pet?.observacoes ?? '')
@@ -49,9 +49,11 @@ export default function PetForm({ clienteId, pet, especies, racas, onSalvo, onCa
 
   function trocarRaca(nova: string | null) {
     setRacaId(nova)
-    const r = porteAoTrocarRaca(racas.find((x) => x.id === nova), porte)
+    const raca = racas.find((x) => x.id === nova)
+    const r = porteAoTrocarRaca(raca, porte)
     setPorte(r.porte)
     setPorteDaRaca(r.sugerido)
+    if (raca?.pelagem_padrao) setPelagem(raca.pelagem_padrao) // U91: vem da raça e pode ser trocada
   }
 
   async function enviar() {
@@ -62,7 +64,7 @@ export default function PetForm({ clienteId, pet, especies, racas, onSalvo, onCa
     try {
       const dados: Pet = {
         id: pet?.id, cliente_id: clienteId, nome: nome.trim(), especie_id: especieId, raca_id: racaId, sexo, porte,
-        pelagem: pelagem.trim() || null, nascimento: nascimento || null, idoso, observacoes: observacoes.trim() || null,
+        pelagem, nascimento: nascimento || null, idoso, observacoes: observacoes.trim() || null,
         ...(pet ? { nota_equipe: notaEquipe.trim() || null } : {}),
         ativo,
       }
@@ -119,10 +121,7 @@ export default function PetForm({ clienteId, pet, especies, racas, onSalvo, onCa
       />
 
       <div className="grid sm:grid-cols-2 gap-3">
-        <label className="flex flex-col gap-1 font-semibold">
-          Pelagem
-          <input className="campo" value={pelagem} onChange={(e) => setPelagem(e.target.value)} placeholder="curta, longa, dupla…" />
-        </label>
+        <ListaBusca rotulo="Pelagem" opcoes={opcoesPelagem(pelagem)} valor={pelagem} onChange={setPelagem} placeholder="Não informada" />
         <label className="flex flex-col gap-1 font-semibold">
           Nascimento
           <input className="campo" type="date" value={nascimento} onChange={(e) => setNascimento(e.target.value)} />

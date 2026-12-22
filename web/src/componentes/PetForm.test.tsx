@@ -9,10 +9,10 @@ const m = vi.mocked(dados)
 
 const especies = [{ id: 'cao', nome: 'Cachorro' }, { id: 'gato', nome: 'Gato' }]
 const racas = [
-  { id: 'poodle', especie_id: 'cao', nome: 'Poodle', porte_padrao: 'P' as const },
-  { id: 'labrador', especie_id: 'cao', nome: 'Labrador', porte_padrao: 'G' as const },
-  { id: 'srd', especie_id: 'cao', nome: 'Vira-lata', porte_padrao: null },
-  { id: 'siames', especie_id: 'gato', nome: 'Siamês', porte_padrao: 'P' as const },
+  { id: 'poodle', especie_id: 'cao', nome: 'Poodle', porte_padrao: 'P' as const, pelagem_padrao: 'Encaracolada' },
+  { id: 'labrador', especie_id: 'cao', nome: 'Labrador', porte_padrao: 'G' as const, pelagem_padrao: 'Dupla' },
+  { id: 'srd', especie_id: 'cao', nome: 'Vira-lata', porte_padrao: null, pelagem_padrao: null },
+  { id: 'siames', especie_id: 'gato', nome: 'Siamês', porte_padrao: 'P' as const, pelagem_padrao: 'Curta' },
 ]
 
 function abrir() {
@@ -74,7 +74,7 @@ describe('PetForm', () => {
     const [pet] = m.salvarPet.mock.calls[0]
     expect(pet).toMatchObject({
       cliente_id: 'c1', nome: 'Thor', especie_id: 'cao', raca_id: 'poodle', porte: 'M', sexo: 'macho',
-      observacoes: 'medo de secador', pelagem: null, nascimento: null, idoso: false, ativo: true,
+      observacoes: 'medo de secador', pelagem: 'Encaracolada', nascimento: null, idoso: false, ativo: true,
     })
     await waitFor(() => expect(onSalvo).toHaveBeenCalled())
   })
@@ -109,5 +109,32 @@ describe('PetForm', () => {
     await u.click(screen.getByRole('button', { name: 'Salvar pet' }))
     await waitFor(() => expect(m.salvarPet).toHaveBeenCalled())
     expect(m.salvarPet.mock.calls.at(-1)![0]).toMatchObject({ idoso: true })
+  })
+  it('U91: a raça preenche a pelagem, que pode ser trocada; raça sem padrão mantém a atual', async () => {
+    const u = userEvent.setup()
+    abrir()
+    await u.type(screen.getByLabelText('Nome do pet'), 'Thor')
+    await escolher(u, 'Espécie', 'cach', /Cachorro/)
+    await escolher(u, 'Raça', 'labra', /Labrador/)
+    const pelagem = screen.getByRole('combobox', { name: 'Pelagem' })
+    expect(pelagem).toHaveValue('Dupla')
+    await u.click(screen.getByRole('button', { name: 'Limpar Pelagem' }))
+    await escolher(u, 'Pelagem', 'cur', /Curta/)
+    await u.click(screen.getByRole('button', { name: 'Limpar Raça' }))
+    await escolher(u, 'Raça', 'vira', /Vira-lata/)
+    expect(pelagem).toHaveValue('Curta')
+    await u.click(screen.getByRole('button', { name: 'Salvar pet' }))
+    await waitFor(() => expect(m.salvarPet).toHaveBeenCalled())
+    expect(m.salvarPet.mock.calls.at(-1)![0]).toMatchObject({ raca_id: 'srd', pelagem: 'Curta' })
+  })
+  it('U91: texto antigo fora da lista continua no pet', async () => {
+    const u = userEvent.setup()
+    const pet = { id: 'p1', cliente_id: 'c1', nome: 'Thor', especie_id: 'cao', raca_id: null, sexo: null, porte: 'M' as const,
+      pelagem: 'média', nascimento: null, idoso: false, observacoes: null, ativo: true }
+    render(<PetForm clienteId="c1" pet={pet} especies={especies} racas={racas} onSalvo={() => {}} onCancelar={() => {}} />)
+    expect(screen.getByRole('combobox', { name: 'Pelagem' })).toHaveValue('média')
+    await u.click(screen.getByRole('button', { name: 'Salvar pet' }))
+    await waitFor(() => expect(m.salvarPet).toHaveBeenCalled())
+    expect(m.salvarPet.mock.calls.at(-1)![0]).toMatchObject({ pelagem: 'média' })
   })
 })

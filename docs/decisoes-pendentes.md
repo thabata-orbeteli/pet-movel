@@ -4,11 +4,19 @@ Cada decisão tomada sem você vem para cá. Nível **A** (estrutural ou bloquea
 
 Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. A próxima sessão aplica.
 
-Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-205.
+Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-206.
 
 ## Nível A
 
 ## Nível B
+
+## D-206 · B · 2026-12-22 · U91 Pelagem padrão por raça
+Dúvida: a pelagem de cada uma das 111 raças e detalhes da tela.
+Escolhi: (1) a tabela está em `docs/racas.md`; casos discutíveis: Labrador Dupla, Shih Tzu, Lhasa e Yorkshire Longa, Fox Terrier Dura, Jack Russell, Chihuahua e Dachshund Curta, Collie Pelo Longo Longa, gatos de pelo longo Longa; (2) "Sem pelo" só em Sphynx e Cão de Crista Chinês; (3) a pelagem de cada raça pode ser trocada em Preços › Raças (vai para Configurações › Raças na U96); (4) trocar a raça do pet troca a pelagem, menos quando a raça não tem padrão (SRD); (5) o texto antigo dos pets que tinham raça fica no histórico de alterações.
+Alternativa: Labrador como Curta.
+Se estiver errado: trocar a raça em Preços › Raças vale para os próximos pets; os já cadastrados mudam por migration.
+Arquivos: supabase/migrations/20261222120000_pelagem_padrao.sql, web/src/componentes/PetForm.tsx, web/src/lib/pets.ts, web/src/paginas/Precos.tsx
+Situação: aguardando Thábata
 
 ## D-205 · B · 2026-12-22 · U88 Cadastros dividido
 Dúvida: a prévia dizia o que vai em cada tela, mas não onde ficam as outras seções da antiga Cadastros.

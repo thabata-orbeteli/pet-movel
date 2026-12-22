@@ -23,7 +23,7 @@ export type TipoComissao = {
   id: string; nome: string; valor: number; servico_id: string | null; marcada_pela_equipe: boolean; ativo: boolean
 }
 export type Especie = { id: string; nome: string }
-export type Raca = { id: string; especie_id: string; nome: string; porte_padrao: Porte | null; ativa: boolean }
+export type Raca = { id: string; especie_id: string; nome: string; porte_padrao: Porte | null; pelagem_padrao: string | null; ativa: boolean }
 /** valor null = preço exclusivo encerrado a partir da data (volta a valer a tabela). */
 export type PrecoRaca = { id: string; raca_id: string; servico_id: string; valor: number | null; vigencia_inicio: string }
 /** U59: valor do preço próprio a partir de uma data */
@@ -43,7 +43,7 @@ export const listarTabelas = async () =>
   ok<TabelaPreco[]>(await banco().from('tabela_preco').select('id, nome, vigencia_inicio').order('vigencia_inicio'))
 export const listarEspecies = async () => ok<Especie[]>(await banco().from('especie').select('id, nome').order('nome'))
 export const listarRacas = async () =>
-  ok<Raca[]>(await banco().from('raca').select('id, especie_id, nome, porte_padrao, ativa').order('nome'))
+  ok<Raca[]>(await banco().from('raca').select('id, especie_id, nome, porte_padrao, pelagem_padrao, ativa').order('nome'))
 export const listarTiposComissao = async () =>
   ok<TipoComissao[]>(await banco().from('tipo_comissao').select('id, nome, valor, servico_id, marcada_pela_equipe, ativo').order('nome'))
 export const listarPrecosRaca = async () =>
@@ -112,8 +112,12 @@ export async function mudarPorteRaca(id: string, porte: Porte | null) {
   ok(await banco().from('raca').update({ porte_padrao: porte }).eq('id', id))
 }
 
-export async function criarRaca(especieId: string, nome: string, porte: Porte | null) {
-  ok(await banco().from('raca').insert({ especie_id: especieId, nome, porte_padrao: porte }))
+export async function mudarPelagemRaca(id: string, pelagem: string | null) {
+  ok(await banco().from('raca').update({ pelagem_padrao: pelagem }).eq('id', id))
+}
+
+export async function criarRaca(especieId: string, nome: string, porte: Porte | null, pelagem: string | null) {
+  ok(await banco().from('raca').insert({ especie_id: especieId, nome, porte_padrao: porte, pelagem_padrao: pelagem }))
 }
 
 export async function salvarPrecoRaca(racaId: string, servicoId: string, valor: number | null, inicio: string) {

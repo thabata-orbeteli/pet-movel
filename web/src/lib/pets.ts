@@ -3,7 +3,18 @@ export type Sexo = 'macho' | 'femea'
 
 export const PORTES: Porte[] = ['P', 'M', 'G']
 
-export type RacaOpcao = { id: string; especie_id: string; nome: string; porte_padrao: Porte | null }
+/** U91: opções de pelagem (gravadas como texto no pet; texto antigo que não casou com a lista continua valendo). */
+export const PELAGENS = ['Curta', 'Longa', 'Dupla', 'Encaracolada', 'Dura', 'Sem pelo'] as const
+const DETALHE_PELAGEM: Record<string, string> = { Dupla: 'com subpelo', Dura: 'leva trimming ou stripping' }
+
+/** Lista de pelagem; o texto antigo do pet, se for outro, entra como opção para não sumir da tela. */
+export function opcoesPelagem(atual?: string | null): { valor: string; rotulo: string; detalhe?: string }[] {
+  const lista: string[] = [...PELAGENS]
+  if (atual && !lista.includes(atual)) lista.push(atual)
+  return lista.map((p) => ({ valor: p, rotulo: p, detalhe: DETALHE_PELAGEM[p] }))
+}
+
+export type RacaOpcao = { id: string; especie_id: string; nome: string; porte_padrao: Porte | null; pelagem_padrao: string | null }
 
 /** Porte-padrão da raça, ou null quando a raça manda "definir no pet" (ou não há raça). */
 export function porteSugerido(raca: Pick<RacaOpcao, 'porte_padrao'> | null | undefined): Porte | null {

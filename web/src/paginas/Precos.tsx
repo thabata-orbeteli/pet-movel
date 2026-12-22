@@ -8,11 +8,12 @@ import ReajustePrecosProprios from '../componentes/ReajustePrecosProprios'
 import TiposComissao from '../componentes/TiposComissao'
 import {
   criarRaca, criarReajuste, criarServico, listarEspecies, listarPrecosProprios,
-  listarPrecosServico, listarRacas, listarServicos, listarTabelas, listarTiposComissao, mudarPorteRaca,
+  listarPrecosServico, listarRacas, listarServicos, listarTabelas, listarTiposComissao, mudarPelagemRaca, mudarPorteRaca,
   mudarServico, salvarPrecoServico,
 } from '../dados/precos'
 import { formatarReais, lerReais } from '../lib/formatos'
 import { PORTES, formatarData, montarGrade, tabelaVigente, valorProprioNaData, vigenciasFuturas, type Porte } from '../lib/precos'
+import { opcoesPelagem } from '../lib/pets'
 
 const hoje = () => new Date().toLocaleDateString('sv-SE') // AAAA-MM-DD local
 
@@ -128,12 +129,12 @@ export default function Precos() {
     }
   }
 
-  const [novaRaca, setNovaRaca] = useState<{ nome: string; porte: Porte | null } | null>(null)
+  const [novaRaca, setNovaRaca] = useState<{ nome: string; porte: Porte | null; pelagem: string | null } | null>(null)
   async function enviarRaca(e: FormEvent) {
     e.preventDefault()
     if (!novaRaca?.nome.trim() || !especieAtual) return setErro('Informe o nome da raça.')
     try {
-      await criarRaca(especieAtual, novaRaca.nome.trim(), novaRaca.porte)
+      await criarRaca(especieAtual, novaRaca.nome.trim(), novaRaca.porte, novaRaca.pelagem)
       setNovaRaca(null)
       setErro(null)
       racas.recarregar()
@@ -328,7 +329,7 @@ export default function Precos() {
         <div className="flex flex-wrap items-end justify-between gap-3">
           <h2 className="text-xl font-bold">Raças</h2>
           <span className="flex flex-wrap items-end gap-2">
-          {!novaRaca && <Botao variante="secundario" onClick={() => setNovaRaca({ nome: '', porte: null })}>+ Raça</Botao>}
+          {!novaRaca && <Botao variante="secundario" onClick={() => setNovaRaca({ nome: '', porte: null, pelagem: null })}>+ Raça</Botao>}
           <span className="w-44">
             <ListaBusca
               rotulo="Espécie"
@@ -342,7 +343,7 @@ export default function Precos() {
         </div>
         <p className="text-sm text-suave">
           O preço vem do pet (na ficha do cliente, seção Preços) ou, sem ele, da tabela por espécie e porte. A raça só
-          sugere o porte do pet novo.
+          sugere o porte e a pelagem do pet novo.
         </p>
         {/* Tata 20/12: lista com rolagem própria; título e espécie ficam parados no alto */}
         <ul className="divide-y divide-borda max-h-[32rem] overflow-y-auto pr-1" aria-label="Lista de raças">
@@ -352,6 +353,16 @@ export default function Precos() {
                 <span>
                   <span className="font-semibold">{r.nome}</span>
                 </span>
+                <span className="flex flex-wrap gap-2">
+                <span className="w-44">
+                  <ListaBusca
+                    rotulo={`Pelagem padrão de ${r.nome}`}
+                    opcoes={opcoesPelagem()}
+                    valor={r.pelagem_padrao}
+                    placeholder="no pet"
+                    onChange={(p) => mudarPelagemRaca(r.id, p).then(racas.recarregar, (x: Error) => setErro(x.message))}
+                  />
+                </span>
                 <span className="w-36">
                   <ListaBusca
                     rotulo={`Porte-padrão de ${r.nome}`}
@@ -360,6 +371,7 @@ export default function Precos() {
                     placeholder="no pet"
                     onChange={(p) => mudarPorteRaca(r.id, p as Porte | null).then(racas.recarregar, (x: Error) => setErro(x.message))}
                   />
+                </span>
                 </span>
               </li>
             )
@@ -378,6 +390,15 @@ export default function Precos() {
                 valor={novaRaca.porte}
                 placeholder="no pet"
                 onChange={(p) => setNovaRaca({ ...novaRaca, porte: p as Porte | null })}
+              />
+            </span>
+            <span className="w-44">
+              <ListaBusca
+                rotulo="Pelagem padrão da nova raça"
+                opcoes={opcoesPelagem()}
+                valor={novaRaca.pelagem}
+                placeholder="no pet"
+                onChange={(p) => setNovaRaca({ ...novaRaca, pelagem: p })}
               />
             </span>
             <Botao variante="secundario" onClick={() => setNovaRaca(null)}>Cancelar</Botao>

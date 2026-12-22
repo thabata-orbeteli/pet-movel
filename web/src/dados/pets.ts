@@ -38,7 +38,7 @@ export async function listarEspecies(): Promise<Especie[]> {
 export async function listarRacas(): Promise<RacaOpcao[]> {
   const { data, error } = await banco()
     .from('raca')
-    .select('id, especie_id, nome, porte_padrao')
+    .select('id, especie_id, nome, porte_padrao, pelagem_padrao')
     .eq('ativa', true)
     .order('nome')
   if (error) throw new Error(mensagemErro(error))

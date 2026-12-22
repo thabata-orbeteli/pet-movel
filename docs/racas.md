@@ -4,125 +4,127 @@ Lista do app (Configurações › Preços › Raças). Nomes oficiais da CBKC/FC
 
 Critério do porte-padrão (pet shops e fabricantes de ração): **P** até cerca de 10 kg, **M** de 11 a 25 kg, **G** acima de 25 kg. O porte de cada pet pode ser mudado no cadastro. Raça nova: o Carlos cadastra em Preços › Raças (U66, Thábata 15/12/2026).
 
+Critério da pelagem padrão (U91, Thábata 22/12/2026): **Curta**, **Longa**, **Dupla** (com subpelo), **Encaracolada**, **Dura** (leva trimming/stripping) ou **Sem pelo**. Raça com variedades na mesma linha usa a mais comum. A raça só sugere: a pelagem de cada pet pode ser mudada no cadastro.
+
 ## Cães
 
-| Raça | Porte |
-| --- | --- |
-| Pomsky (mestiço Husky × Spitz) | definir no pet |
-| SRD (vira-lata) | definir no pet |
-| Bichon Frisé | P |
-| Bichon Havanês | P |
-| Border Terrier | P |
-| Boston Terrier | P |
-| Buldogue Francês (Bulldog Francês) | P |
-| Bull Terrier Miniatura | P |
-| Cairn Terrier | P |
-| Cavalier King Charles Spaniel | P |
-| Chihuahua | P |
-| Coton de Tulear | P |
-| Cão de Crista Chinês | P |
-| Dachshund (Teckel, Salsicha) | P |
-| Dachshund Miniatura | P |
-| Fox Terrier | P |
-| Griffon de Bruxelas | P |
-| Jack Russell Terrier | P |
-| Lhasa Apso | P |
-| Maltês | P |
-| Papillon | P |
-| Pequeno Lebrel Italiano (Galgo Italiano) | P |
-| Pequinês | P |
-| Pinscher Miniatura (Pinscher) | P |
-| Poodle Anão (Mini) | P |
-| Poodle Toy (Micro) | P |
-| Pug | P |
-| Schnauzer Miniatura | P |
-| Scottish Terrier | P |
-| Shih Tzu | P |
-| Spitz Alemão Anão (Lulu da Pomerânia) | P |
-| Spitz Alemão Pequeno | P |
-| Spitz Japonês | P |
-| Terrier Brasileiro (Fox Paulistinha) | P |
-| West Highland White Terrier | P |
-| Yorkshire Terrier | P |
-| Airedale Terrier | M |
-| American Bully | M |
-| American Staffordshire Terrier | M |
-| Basset Hound | M |
-| Beagle | M |
-| Border Collie | M |
-| Buldogue Inglês (Bulldog Inglês) | M |
-| Bull Terrier | M |
-| Chow Chow | M |
-| Cocker Spaniel Americano | M |
-| Cocker Spaniel Inglês | M |
-| Cão d'Água Português | M |
-| Husky Siberiano | M |
-| Pastor Australiano | M |
-| Pastor de Shetland (Sheltie) | M |
-| Poodle Médio | M |
-| Samoieda (Samoyed) | M |
-| Schnauzer Standard (Médio) | M |
-| Shar Pei | M |
-| Shiba Inu | M |
-| Spitz Alemão Grande | M |
-| Spitz Alemão Lobo (Keeshond) | M |
-| Spitz Alemão Médio | M |
-| Springer Spaniel Inglês | M |
-| Staffordshire Bull Terrier | M |
-| Welsh Corgi Cardigan | M |
-| Welsh Corgi Pembroke (Corgi) | M |
-| Whippet | M |
-| Akita Americano | G |
-| Akita Inu | G |
-| Boiadeiro Bernês (Bernese) | G |
-| Boxer | G |
-| Buldogue Campeiro (Bulldog Campeiro) | G |
-| Bullmastiff | G |
-| Cane Corso | G |
-| Collie Pelo Curto | G |
-| Collie Pelo Longo | G |
-| Dobermann | G |
-| Dogo Argentino | G |
-| Dogue Alemão (Dog Alemão) | G |
-| Dogue de Bordeaux | G |
-| Dálmata | G |
-| Fila Brasileiro | G |
-| Golden Retriever | G |
-| Labrador Retriever | G |
-| Leonberger | G |
-| Malamute do Alasca | G |
-| Mastim Inglês (Mastiff) | G |
-| Mastim Napolitano | G |
-| Pastor Alemão | G |
-| Pastor Belga | G |
-| Pastor Branco Suíço | G |
-| Pit Bull (American Pit Bull Terrier) | G |
-| Poodle Gigante (Standard) | G |
-| Rhodesian Ridgeback | G |
-| Rottweiler | G |
-| Schnauzer Gigante | G |
-| São Bernardo | G |
-| Terra Nova | G |
-| Weimaraner | G |
+| Raça | Porte | Pelagem |
+| --- | --- | --- |
+| Pomsky (mestiço Husky × Spitz) | definir no pet | Dupla |
+| SRD (vira-lata) | definir no pet | definir no pet |
+| Bichon Frisé | P | Encaracolada |
+| Bichon Havanês | P | Longa |
+| Border Terrier | P | Dura |
+| Boston Terrier | P | Curta |
+| Buldogue Francês (Bulldog Francês) | P | Curta |
+| Bull Terrier Miniatura | P | Curta |
+| Cairn Terrier | P | Dura |
+| Cavalier King Charles Spaniel | P | Longa |
+| Chihuahua | P | Curta |
+| Coton de Tulear | P | Longa |
+| Cão de Crista Chinês | P | Sem pelo |
+| Dachshund (Teckel, Salsicha) | P | Curta |
+| Dachshund Miniatura | P | Curta |
+| Fox Terrier | P | Dura |
+| Griffon de Bruxelas | P | Dura |
+| Jack Russell Terrier | P | Curta |
+| Lhasa Apso | P | Longa |
+| Maltês | P | Longa |
+| Papillon | P | Longa |
+| Pequeno Lebrel Italiano (Galgo Italiano) | P | Curta |
+| Pequinês | P | Longa |
+| Pinscher Miniatura (Pinscher) | P | Curta |
+| Poodle Anão (Mini) | P | Encaracolada |
+| Poodle Toy (Micro) | P | Encaracolada |
+| Pug | P | Curta |
+| Schnauzer Miniatura | P | Dura |
+| Scottish Terrier | P | Dura |
+| Shih Tzu | P | Longa |
+| Spitz Alemão Anão (Lulu da Pomerânia) | P | Dupla |
+| Spitz Alemão Pequeno | P | Dupla |
+| Spitz Japonês | P | Dupla |
+| Terrier Brasileiro (Fox Paulistinha) | P | Curta |
+| West Highland White Terrier | P | Dura |
+| Yorkshire Terrier | P | Longa |
+| Airedale Terrier | M | Dura |
+| American Bully | M | Curta |
+| American Staffordshire Terrier | M | Curta |
+| Basset Hound | M | Curta |
+| Beagle | M | Curta |
+| Border Collie | M | Dupla |
+| Buldogue Inglês (Bulldog Inglês) | M | Curta |
+| Bull Terrier | M | Curta |
+| Chow Chow | M | Dupla |
+| Cocker Spaniel Americano | M | Longa |
+| Cocker Spaniel Inglês | M | Longa |
+| Cão d'Água Português | M | Encaracolada |
+| Husky Siberiano | M | Dupla |
+| Pastor Australiano | M | Dupla |
+| Pastor de Shetland (Sheltie) | M | Dupla |
+| Poodle Médio | M | Encaracolada |
+| Samoieda (Samoyed) | M | Dupla |
+| Schnauzer Standard (Médio) | M | Dura |
+| Shar Pei | M | Curta |
+| Shiba Inu | M | Dupla |
+| Spitz Alemão Grande | M | Dupla |
+| Spitz Alemão Lobo (Keeshond) | M | Dupla |
+| Spitz Alemão Médio | M | Dupla |
+| Springer Spaniel Inglês | M | Longa |
+| Staffordshire Bull Terrier | M | Curta |
+| Welsh Corgi Cardigan | M | Dupla |
+| Welsh Corgi Pembroke (Corgi) | M | Dupla |
+| Whippet | M | Curta |
+| Akita Americano | G | Dupla |
+| Akita Inu | G | Dupla |
+| Boiadeiro Bernês (Bernese) | G | Dupla |
+| Boxer | G | Curta |
+| Buldogue Campeiro (Bulldog Campeiro) | G | Curta |
+| Bullmastiff | G | Curta |
+| Cane Corso | G | Curta |
+| Collie Pelo Curto | G | Curta |
+| Collie Pelo Longo | G | Longa |
+| Dobermann | G | Curta |
+| Dogo Argentino | G | Curta |
+| Dogue Alemão (Dog Alemão) | G | Curta |
+| Dogue de Bordeaux | G | Curta |
+| Dálmata | G | Curta |
+| Fila Brasileiro | G | Curta |
+| Golden Retriever | G | Dupla |
+| Labrador Retriever | G | Dupla |
+| Leonberger | G | Dupla |
+| Malamute do Alasca | G | Dupla |
+| Mastim Inglês (Mastiff) | G | Curta |
+| Mastim Napolitano | G | Curta |
+| Pastor Alemão | G | Dupla |
+| Pastor Belga | G | Dupla |
+| Pastor Branco Suíço | G | Dupla |
+| Pit Bull (American Pit Bull Terrier) | G | Curta |
+| Poodle Gigante (Standard) | G | Encaracolada |
+| Rhodesian Ridgeback | G | Curta |
+| Rottweiler | G | Curta |
+| Schnauzer Gigante | G | Dura |
+| São Bernardo | G | Dupla |
+| Terra Nova | G | Dupla |
+| Weimaraner | G | Curta |
 
 ## Gatos
 
-| Raça | Porte |
-| --- | --- |
-| Abissínio | P |
-| Angorá Turco (Angorá) | P |
-| Azul Russo | P |
-| Bengal | P |
-| British Shorthair (Britânico de Pelo Curto) | P |
-| Exótico de Pelo Curto (Exótico) | P |
-| Himalaia | P |
-| Maine Coon | P |
-| Norueguês da Floresta | P |
-| Persa | P |
-| Ragdoll | P |
-| Sagrado da Birmânia | P |
-| Savannah | P |
-| Scottish Fold | P |
-| Siamês | P |
-| Sphynx (sem pelo) | P |
-| SRD (sem raça definida) | P |
+| Raça | Porte | Pelagem |
+| --- | --- | --- |
+| Abissínio | P | Curta |
+| Angorá Turco (Angorá) | P | Longa |
+| Azul Russo | P | Curta |
+| Bengal | P | Curta |
+| British Shorthair (Britânico de Pelo Curto) | P | Curta |
+| Exótico de Pelo Curto (Exótico) | P | Curta |
+| Himalaia | P | Longa |
+| Maine Coon | P | Longa |
+| Norueguês da Floresta | P | Longa |
+| Persa | P | Longa |
+| Ragdoll | P | Longa |
+| Sagrado da Birmânia | P | Longa |
+| Savannah | P | Curta |
+| Scottish Fold | P | Curta |
+| Siamês | P | Curta |
+| Sphynx (sem pelo) | P | Sem pelo |
+| SRD (sem raça definida) | P | definir no pet |
