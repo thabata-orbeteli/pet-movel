@@ -10,66 +10,6 @@ Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai pa
 
 ## Nível B
 
-## D-218 · B · 2026-12-22 · U113 Painel "Hoje" e Contas a pagar
-Dúvida: o overview do Painel ainda espera seu ok; dava para fazer só a parte aprovada?
-Escolhi: fiz só o aprovado (quadro "Hoje" e Contas a pagar). Como o nome "Hoje" era do quadro do andamento das vans, ele virou "Agora nas vans" (o nome do overview), sem mudar o conteúdo. "Cobranças para enviar" = faturas do mês passado sem envio e não bloqueadas (só para quem tem o financeiro); "Caixa para conferir" = caixa de dia anterior que você ainda não fechou. O resto do overview ficou na fila como U113, bloqueada até o seu ok.
-Alternativa: esperar o ok do overview e fazer tudo junto.
-
-## D-217 · B · 2026-12-22 · U111 Pedidos e Rotina da van
-Dúvida: onde fica o cadastro, que itens começam e como fica o "Fiz" da Rotina.
-Escolhi: cadastro em Configurações › Vans e região › Vans, logo abaixo da Rotina (a antiga "Cadastros" virou três telas na U88). Começa com "Repor shampoo", "Repor hidratante" e "Adesivo" (os da sua mensagem); o Carlos edita. "Fiz" e "Não fiz" continuam abrindo o comentário opcional com "Confirmar" (só saiu a escolha de quem). Pedido ou resposta antiga que ainda estava na fila do celular com a pessoa escolhida continua valendo. Dois banhistas na escala da van: grava sem pessoa.
-Alternativa: "Fiz" gravar com um toque, sem a caixa de comentário (mais rápido, perde o comentário do "Fiz").
-
-## D-216 · B · 2026-12-22 · U108 Despesas do mês
-Dúvida: o que entra no total e como separar os prestadores.
-Escolhi: total = custo do Resultado do mês sem as reservas (teste confere). Prestadores numa linha só ("Diárias, horas, comissões e extras", o mesmo número do Resultado), sem abrir em diárias/comissões/vales: vale é adiantamento do próprio ganho, e separar exigiria uma conta nova. Multas da tela Multas não somam à parte (entram quando lançadas em Despesas), para não contar duas vezes. Reservas guardadas fora (o dinheiro não sai).
-Alternativa: abrir Prestadores em diárias, comissões e extras (dá para fazer depois, se quiser).
-
-## D-215 · B · 2026-12-22 · U106 Revisão de botões
-Dúvida: até onde ir tela por tela.
-Escolhi: as regras globais (contorno 1 px cinza em todo o app; 48 telas com Voltar/Cancelar virando texto cinza à esquerda; botão de arquivo no mesmo contorno) e tirar o amarelo das ações repetidas por linha ("Marcar como pago" de cada prestador no Pagamento semanal, "Dar baixa com este Pix" no Extrato). O "Cancelar" do atendimento na Agenda continua botão (cancela o atendimento, não só fecha). O "Marcar como paga" de Contas a pagar fica para a U113, que redesenha essa tela. Menus ▾ já feitos na U101 (Agendar) e U103 (Lançar); nenhum outro grupo de 3+ do mesmo assunto pareceu pedir menu.
-Alternativa: revisar e reescrever cada tela à mão (bem mais demorado, mesmo efeito visual na maior parte).
-
-## D-214 · B · 2026-12-22 · U105 Van na agenda fixa
-Dúvida: de onde vem a van do dia projetado quando o cliente nunca foi atendido, e o que fazer com as posições que já tinham van.
-Escolhi: última finalizada → última agendada → a van antiga da posição (mantida no banco, sem aparecer na tela) → van com mais folga no dia. "Refazer dias" não troca mais a van dos dias já projetados. Sem finalizado, a van pré-preenchida ao agendar é a do último agendado.
-Alternativa: apagar a van das posições antigas (perderia a referência das ~posições sem histórico).
-
-## D-213 · B · 2026-12-22 · U103 Caixas do dia
-Dúvida: detalhes que a prévia não mostra.
-Escolhi: (1) "Lançar ▾" abre para cima, como na prévia; no dia que ainda não chegou só mostra "Suprimento"; (2) gasto sem comprovante continua com o aviso "sem comprovante (não vai para o contador)" na linha; (3) vale e caixa fechado continuam sem "Apagar" (o ⋯ some); (4) caixa fechado mantém "Reabrir" como botão de contorno; (5) o "Lançar" da prévia do celular (CNPJ no gasto) fica para a U109.
-Situação:
-
-## D-212 · B · 2026-12-22 · U101 Ficha do cliente
-Dúvida: detalhes que a prévia não mostra.
-Escolhi: (1) "Dar baixa" saiu do topo (a prévia só tem "Ver fatura" e "Cobrar agora"; a baixa continua na fatura); (2) Contatos, Endereços (principal) e Nota fiscal mostram o que está gravado e um botão "Editar …" que abre o formulário de dados (o formulário salva tudo junto, como antes); (3) cliente com cadastro pendente (veio sem contato ou endereço) já abre no formulário; (4) cada seção só busca os dados quando é aberta; (5) "Um dia" abre a Agenda de hoje (o Carlos troca o dia ali).
-Situação:
-
-## D-211 · B · 2026-12-22 · U98 Motivo ao inativar o pet
-Dúvida: detalhes de como o pet sai da agenda.
-Escolhi: (1) "Outro" com texto fica gravado como "Outro: texto" (até 120 letras); (2) atendimento cancelado por isso leva o motivo "Pet inativo"; (3) posição da agenda fixa que fica sem pet termina hoje (não é apagada); (4) reativar o pet NÃO devolve os agendamentos (o Carlos agenda de novo); (5) desmarcar "ativo" por outro caminho (sem a tela) também grava a data, sem motivo.
-Situação:
-
-## D-210 · B · 2026-12-22 · U97 Tempo do serviço
-Dúvida: como ligar o tempo ao cálculo sem mexer no resto.
-Escolhi: (1) servico.tempo_min guarda os minutos; o banco recalcula sozinho servico.peso_capacidade (tempo ÷ tempo do banho, 1 casa) quando o Carlos muda um tempo, então sugestões, Agenda e "tempos reais" seguem iguais; (2) banho = serviço cujo nome começa com "Banho"; sem tempo do banho, vale 40 min; (3) pela casa decimal, unhas fica 0,4 (1,4 por pet) e hidratação 0,1; (4) serviço novo nasce com 0 min.
-Situação:
-
-## D-209 · B · 2026-12-22 · U96 Tabela de preços só com preços
-Dúvida: detalhes que a prévia não fixou.
-Escolhi: (1) a tabela nova se chama "Tabela DD/MM/AAAA" (pela data; sem campo de nome); (2) a escolha dos pets que sobem é por preço (pet · serviço), não por cliente; para isso criar_reajuste ganhou a lista de preços (migration 20261222170000; sem a lista, sobe todos como antes); (3) a lista "Preços dos pets" que ficava no fim da tela saiu (cada preço continua na ficha do cliente); (4) Comissões entrou no menu Equipe entre Prestadores e Parceiros; Raças em Configurações logo depois de Preços; (5) aviso "GG sem valor" embaixo de cada grade enquanto faltar valor GG.
-Situação:
-
-## D-208 · B · 2026-12-22 · U95 Filhote muda de porte com a idade
-Dúvida: detalhes da rotina.
-Escolhi: (1) idade em meses completos; (2) a rotina só mexe no pet até o mês em que ele chega no porte da raça (adulto com porte diferente da raça nunca muda sozinho); (3) cadastro novo não trava: se o Carlos cadastra um filhote com o porte da raça, no dia seguinte a rotina ajusta pela idade e avisa; mudar o porte à mão depois disso trava; (4) trocar a raça solta a trava; (5) roda às 6h20 (Brasília) pelo pg_cron do banco.
-Situação:
-
-## D-207 · B · 2026-12-22 · U94 Nome do pet pela raça
-Dúvida: detalhes da regra de nome genérico.
-Escolhi: (1) raça SRD não vira nome (o pet "Srd" sem nome segue assim); (2) os nomes populares do parêntese contam como genéricos ("Salsicha", "Micro", "Pinscher"), além dos do Pet Control da tarefa; (3) a correção dos pets já cadastrados roda uma vez na publicação do banco e o número de pets renomeados aparece no registro do "Publicar banco" (não dá para ver daqui, sem acesso ao banco); (4) mesma regra na tela e no banco (priv.nome_pet_generico).
-Situação:
-
 ## D-206 · B · 2026-12-22 · U91 Pelagem padrão por raça
 Dúvida: a pelagem de cada uma das 111 raças e detalhes da tela.
 Escolhi: (1) a tabela está em `docs/racas.md`; casos discutíveis: Labrador Dupla, Shih Tzu, Lhasa e Yorkshire Longa, Fox Terrier Dura, Jack Russell, Chihuahua e Dachshund Curta, Collie Pelo Longo Longa, gatos de pelo longo Longa; (2) "Sem pelo" só em Sphynx e Cão de Crista Chinês; (3) a pelagem de cada raça pode ser trocada em Preços › Raças (vai para Configurações › Raças na U96); (4) trocar a raça do pet troca a pelagem, menos quando a raça não tem padrão (SRD); (5) o texto antigo dos pets que tinham raça fica no histórico de alterações.
