@@ -19,7 +19,7 @@ export default defineConfig(({ mode }) => {
   // Nome da empresa no build (U40): título da página e manifesto do PWA; padrão = o de hoje
   const env = loadEnv(mode, process.cwd(), '')
   const nome = env.VITE_NOME_EMPRESA?.trim() || 'Studio Pet Móvel'
-  const curto = env.VITE_NOME_CURTO?.trim() || 'Pet Móvel'
+  const curto = env.VITE_NOME_CURTO?.trim() || nome
   const escuro = corTema('escuro')
   return {
   // amostras .xlsx embutidas nos testes (src/test/amostraFatura.ts)

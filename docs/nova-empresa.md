@@ -46,7 +46,7 @@ São variáveis do build (lista em `web/.env.example`), usadas antes do login; d
 | --- | --- |
 | `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` | do projeto novo (Project Settings → API; só a chave pública, nunca a `service_role`) |
 | `VITE_NOME_EMPRESA` | nome que aparece na tela Entrar, no título da página e no app instalado |
-| `VITE_NOME_CURTO` | nome curto do app instalado no celular |
+| `VITE_NOME_CURTO` | nome curto do app instalado no celular (opcional; vazio = `VITE_NOME_EMPRESA`) |
 | `VITE_DOMINIO_LOGIN` | o mesmo valor do `DOMINIO_LOGIN` da função `acessos` |
 | `VITE_NOME_RESPONSAVEL` | nome do responsável nos textos antes do login (ex.: fatura pública) |
 
