@@ -44,8 +44,9 @@ export default function RelatorioCliente({ mes }: { mes: string }) {
     let vivo = true
     setMeses(null)
     ;(async () => {
-      const lista = await listarAtendimentosClientePeriodo(clienteId, `${inicio}-01`, ultimoDia(ate))
-      const valores = await carregarValores(lista.filter((a) => a.situacao !== 'cancelado').map((a) => a.id))
+      // U104 (Tata 22/12): só finalizado e agendado importam; cancelado não aparece (tela e planilha)
+      const lista = (await listarAtendimentosClientePeriodo(clienteId, `${inicio}-01`, ultimoDia(ate))).filter((a) => a.situacao !== 'cancelado')
+      const valores = await carregarValores(lista.map((a) => a.id))
       if (vivo) {
         setMeses(agruparPorMes(lista, valores))
         setErro(null)
@@ -123,7 +124,7 @@ export default function RelatorioCliente({ mes }: { mes: string }) {
       )}
       {clienteId && <ObservacoesEquipe clienteId={clienteId} desde={`${inicio}-01`} ate={ultimoDia(ate)} titulo="Observações da equipe" />}
       <p className="text-sm text-suave">
-        Só para você, com valores (não vai ao cliente). Não finalizado aparece como previsto; cancelado, riscado.
+        Só para você, com valores (não vai ao cliente). Não finalizado aparece como previsto; cancelado não aparece.
       </p>
     </Secao>
   )

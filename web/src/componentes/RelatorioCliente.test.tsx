@@ -18,6 +18,7 @@ describe('Atendimentos por cliente (Thábata 19/12)', () => {
     const lista = vi.mocked(valores.listarAtendimentosClientePeriodo).mockResolvedValue([
       { id: 'a1', data: '2026-11-10', situacao: 'finalizado', van: { nome: 'Van 1' }, cliente: { id: 'c1' }, itens: [] },
       { id: 'a2', data: '2026-12-03', situacao: 'finalizado', van: { nome: 'Van 2' }, cliente: { id: 'c1' }, itens: [] },
+      { id: 'a3', data: '2026-12-10', situacao: 'cancelado', van: { nome: 'Van 2' }, cliente: { id: 'c1' }, itens: [] },
     ])
     vi.mocked(valores.carregarValores).mockResolvedValue(new Map([
       ['a1', [{ atendimento_id: 'a1', atendimento_item_id: 'i1', valor: 80, gravado: true, ajustado: false, motivo: null, valor_original: null }]],
@@ -32,6 +33,7 @@ describe('Atendimentos por cliente (Thábata 19/12)', () => {
     const dez = screen.getByRole('table', { name: 'Atendimentos de dezembro de 2026' })
     expect(within(dez).getByText('03/12')).toBeInTheDocument()
     expect(within(dez).getByText('R$ 90,00')).toBeInTheDocument()
+    expect(within(dez).queryByText('10/12')).not.toBeInTheDocument() // U104: cancelado não aparece
     expect(screen.getByRole('table', { name: 'Atendimentos de novembro de 2026' })).toBeInTheDocument()
   })
   it('vindo da ficha (?cliente=), já abre o cliente', async () => {

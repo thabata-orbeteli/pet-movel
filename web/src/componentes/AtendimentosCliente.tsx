@@ -27,8 +27,9 @@ export default function AtendimentosCliente({ clienteId }: { clienteId: string }
   useEffect(() => {
     let vivo = true
     ;(async () => {
-      const l = await listarAtendimentosCliente(clienteId, mes)
-      const v = await carregarValores(l.filter((a) => a.situacao !== 'cancelado').map((a) => a.id))
+      // U104 (Tata 22/12): só finalizado e agendado importam; cancelado não aparece
+      const l = (await listarAtendimentosCliente(clienteId, mes)).filter((a) => a.situacao !== 'cancelado')
+      const v = await carregarValores(l.map((a) => a.id))
       if (!vivo) return
       setLista(l)
       setValores(v ?? new Map())
