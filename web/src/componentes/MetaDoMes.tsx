@@ -120,7 +120,7 @@ export default function MetaDoMes({ mes }: { mes: string }) {
       </div>
       <p className="text-sm text-suave">Meta por dia útil (sem feriados e folgas). Projeção = média dos dias já passados × dias úteis do mês.</p>
       <ComoCalcula>
-        Dias úteis: os dias de trabalho da empresa (Cadastros › Empresa), menos feriados nacionais e estaduais e folgas da empresa; meio expediente conta meio dia, com metade da meta. Faturado = atendimentos finalizados. Dia
+        Dias úteis: os dias de trabalho da empresa (Configurações › Empresa), menos feriados nacionais e estaduais e folgas da empresa; meio expediente conta meio dia, com metade da meta. Faturado = atendimentos finalizados. Dia
         sem trabalho e feriado não têm meta: o que entrar é a mais. Projeção = faturado dos dias úteis já passados ÷ esses dias × dias úteis do
         mês. Meta por van = meta do dia ÷ vans ativas.
       </ComoCalcula>

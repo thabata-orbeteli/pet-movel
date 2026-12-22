@@ -27,7 +27,7 @@ Em Supabase → Edge Functions → Secrets (vale para a função `acessos`), cri
 | `categoria_gasto` (todos os blocos) | manter (são a lista padrão de categorias) |
 | `prestador`, `prestador_valor`, `prestador_comissao` | **apagar** (são as pessoas da Studio; a empresa cadastra as dela em Prestadores) |
 | `feriado` nacionais e estaduais (SP) | manter se a empresa for de SP; senão, trocar os estaduais |
-| `feriado` municipais | **apagar** e cadastrar os da cidade da empresa em Cadastros › Feriados |
+| `feriado` municipais | **apagar** e cadastrar os da cidade da empresa em Vans e região › Feriados |
 | `raca` | manter |
 | `fornecedor` | **apagar** |
 | `cartao`, `conta_bancaria` | manter (são genéricos; a empresa completa nos cadastros) |
@@ -40,7 +40,7 @@ Siga `docs/publicacao.md` passo 4, trocando `acesso.studiopetmovel.com.br` pelo 
 
 ## 4. Nome, responsável e domínio de login no site (U40, U41)
 
-São variáveis do build (lista em `web/.env.example`), usadas antes do login; depois do login, nome e responsável vêm da tabela `empresa` (Cadastros › Empresa):
+São variáveis do build (lista em `web/.env.example`), usadas antes do login; depois do login, nome e responsável vêm da tabela `empresa` (Configurações › Empresa):
 
 | Variável | Valor |
 | --- | --- |
@@ -61,7 +61,7 @@ Siga `docs/publicacao.md` passo 5 com um projeto do Pages novo (raiz `web`, buil
 ## 7. Conferir
 
 - Entrar com o login do administrador: o nome da empresa e as cores certas aparecem.
-- Cadastros › Empresa mostra os dados novos; Prestadores e Fornecedores começam vazios.
+- Configurações › Empresa mostra os dados novos; Prestadores e Fornecedores começam vazios.
 - Criar um login de van em Acessos e entrar com ele no celular.
 
 ## 8. Backup diário

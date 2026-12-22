@@ -21,7 +21,7 @@ Resumo prático do backup, das tarefas diárias (pg_cron) e da fase de testes: `
 | 7 | C | Contatos do celular (passo 4c); completar CEP, endereço e pets dos clientes migrados (lista "com pendência" em Clientes) | Todo cliente com pagador principal com WhatsApp |
 | 8 | C | Prestadores: WhatsApp, chave Pix, comissões liberadas (ver D-115.2), disponibilidade | Pagamento semanal sem "sem valor" |
 | 9 | C | Acessos: `VAN 01`, `VAN 02`, `VAN 03`; instalar o app em cada celular (passo 6), com bloqueio de tela no celular | Cada celular abre o dia da sua van |
-| 10 | C | Cadastros: conferir os feriados municipais de 2027 já cadastrados (Santo André, São Caetano do Sul e São Bernardo do Campo), categorias de gasto, alerta de espera | Feriados de 2027 conferidos |
+| 10 | C | Vans e região › Feriados e Configurações: conferir os feriados municipais de 2027 já cadastrados (Santo André, São Caetano do Sul e São Bernardo do Campo), categorias de gasto, alerta de espera | Feriados de 2027 conferidos |
 | 11 | T + C | Treinar uma van por vez com o `docs/guia-equipe.md` (papel como plano B na primeira semana); o Carlos usa o `docs/guia-carlos.md` | Equipe faz um dia inteiro sozinha |
 | 12 | C | Primeira semana: conferir a escala todo dia, fechar o caixa de cada van e pagar o primeiro sábado pelo sistema **e** pela planilha, comparando | Os dois dão o mesmo valor |
 | 12b | C | Quem fica devendo dezembro: na fatura de janeiro de cada um, lançar o saldo de dezembro como ajuste à mão na fatura (botão da S09, com o motivo "saldo de dezembro"); o sistema não tem saldo de abertura (Thábata 04/12, D-115.4) | Fatura de janeiro de cada devedor com o saldo de dezembro |
@@ -57,7 +57,7 @@ No painel do Supabase, **Edge Functions → Secrets → Add new secret**, crie:
 | `EMAIL_USUARIO` | `falecom@studiopetmovel.com` |
 | `EMAIL_SENHA` | a senha desse e-mail na Locaweb |
 
-A senha fica só no Supabase (nunca no GitHub nem no código). Depois, no app, **Cadastros → Empresa → Testar envio de e-mail pelo app**. Se trocar a senha na Locaweb, troque aqui também.
+A senha fica só no Supabase (nunca no GitHub nem no código). Depois, no app, **Configurações › Empresa → Testar envio de e-mail pelo app**. Se trocar a senha na Locaweb, troque aqui também.
 
 ## 3. Dados iniciais (uma vez só)
 
@@ -155,7 +155,7 @@ Faça com um celular de verdade, logado como `VAN 01`, e o computador logado com
 | 1 | Abrir o app (aba **Hoje**) | Lista na ordem do planejamento, com "Parada 1" nos dois do mesmo condomínio, endereço com **Waze** e **Maps**, janela, recado, quem leva e busca **sem telefone**, pets com observações. Nenhum R$ na tela. |
 | 2 | No topo, **Confere** na escala | Aparece "✓ Escala confirmada"; no Planejamento, o selo de confirmado aparece na Van 1. |
 | 3 | No primeiro atendimento: **No local** | O botão vira **Iniciado**; o segundo atendimento do mesmo condomínio também mostra "No local" (vale para a parada). No Planejamento, os dois cards mudam sozinhos. |
-| 4 | Suporte → **Cliente demorando** e esperar o tempo do alerta (Cadastros → Alerta de espera; pode baixar para 1 minuto no teste) | Aviso na hora; passado o tempo, o aviso toca de novo e o card mostra "Cliente demorando há N min". |
+| 4 | Suporte → **Cliente demorando** e esperar o tempo do alerta (Vans e região › Vans (Alerta de espera); pode baixar para 1 minuto no teste) | Aviso na hora; passado o tempo, o aviso toca de novo e o card mostra "Cliente demorando há N min". |
 | 5 | **Avisar o Carlos (cliente não trouxe o pet)** | O card acende na hora com o motivo da equipe. |
 | 6 | **Iniciado**, depois **Finalizado**: desmarcar um serviço, "+ Fiz outro serviço" (outro pet do cliente), marcar **G** num pet, escrever um recado e **Confirmar Finalizado** | O botão vira **Entregue**. No Planejamento: finalizado, recado da equipe visível. |
 | 7 | **Ligar o modo avião** e tocar **No local**, **Iniciado** e **Finalizado** no próximo atendimento | Tudo aparece na hora com "a enviar" e "N ações a enviar" no topo. |

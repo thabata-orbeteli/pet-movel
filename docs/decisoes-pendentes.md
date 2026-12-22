@@ -4,11 +4,19 @@ Cada decisão tomada sem você vem para cá. Nível **A** (estrutural ou bloquea
 
 Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. A próxima sessão aplica.
 
-Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-204.
+Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-205.
 
 ## Nível A
 
 ## Nível B
+
+## D-205 · B · 2026-12-22 · U88 Cadastros dividido
+Dúvida: a prévia dizia o que vai em cada tela, mas não onde ficam as outras seções da antiga Cadastros.
+Escolhi: (1) Empresa com as abas Dados, Sócios, Fornecedores e Contas fixas; (2) Vans e região com as abas Vans (também tarefas da rotina, alerta de espera e tempos reais), Condomínios, Bairros e Feriados; (3) Condomínios saiu do menu e virou aba; (4) os endereços antigos redirecionam; (5) duas mensagens de erro do banco (recibo e retirada) ainda dizem "Cadastros › Empresa/Sócios", porque o item era sem mudança de banco.
+Alternativa: Fornecedores e Contas fixas em Financeiro › Despesas.
+Se estiver errado: só tela.
+Arquivos: web/src/paginas/Cadastros.tsx, web/src/componentes/SecaoCondominios.tsx, web/src/layout/Layouts.tsx, web/src/App.tsx
+Situação: aguardando Thábata
 
 ## D-204 · B · 2026-12-22 · U87 Cobrar clientes e Metas e previsão
 Dúvida: detalhes que a prévia não fechou.

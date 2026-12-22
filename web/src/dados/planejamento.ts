@@ -30,7 +30,7 @@ export type Dia = {
   pedidosAbertos: number
   /** minutos de espera até o card acender (Cadastros) */
   minutosAlerta: number
-  /** dias da semana em que a empresa trabalha (ISO: 1 = segunda, 7 = domingo; Cadastros › Empresa) */
+  /** dias da semana em que a empresa trabalha (ISO: 1 = segunda, 7 = domingo; Configurações › Empresa) */
   diasTrabalho?: number[]
   /** U82: limite de pets por van/dia e peso de cada serviço (sem isso, a Agenda não mostra a carga) */
   capacidade?: { limite: number; pesos: Pesos }

@@ -5,7 +5,7 @@ import AEncaixar from './paginas/AEncaixar'
 import ClienteEditar from './paginas/ClienteEditar'
 import Acessos from './paginas/Acessos'
 import Email from './paginas/Email'
-import Cadastros from './paginas/Cadastros'
+import { CategoriasGasto, Empresa, VansRegiao } from './paginas/Cadastros'
 import FaseTestes from './paginas/FaseTestes'
 import PontoAdmin from './paginas/PontoAdmin'
 import Despesas from './paginas/Despesas'
@@ -19,7 +19,6 @@ import CobrarClientes from './paginas/CobrarClientes'
 import FaturaCliente from './paginas/FaturaCliente'
 import FaturaPublica from './paginas/FaturaPublica'
 import Clientes from './paginas/Clientes'
-import Condominios from './paginas/Condominios'
 import Lembretes from './paginas/Lembretes'
 import Planejamento from './paginas/Planejamento'
 import PlanejamentoSemana from './paginas/PlanejamentoSemana'
@@ -72,9 +71,12 @@ export function Rotas() {
           <Route path="/admin/clientes" element={<Clientes />} />
           <Route path="/admin/clientes/novo" element={<ClienteEditar />} />
           <Route path="/admin/clientes/:id" element={<ClienteEditar />} />
-          <Route path="/admin/condominios" element={<Condominios />} />
+          <Route path="/admin/condominios" element={<RedirecionaTela para="/admin/vans-regiao" mais={{ aba: 'condominios' }} />} />
           <Route path="/admin/precos" element={<Precos />} />
-          <Route path="/admin/cadastros" element={<Cadastros />} />
+          <Route path="/admin/empresa" element={<Empresa />} />
+          <Route path="/admin/vans-regiao" element={<VansRegiao />} />
+          <Route path="/admin/categorias" element={<CategoriasGasto />} />
+          <Route path="/admin/cadastros" element={<RedirecionaTela para="/admin/empresa" />} />
           <Route path="/admin/fase-de-testes" element={<FaseTestes />} />
           <Route path="/admin/acessos" element={<Acessos />} />
           <Route path="/admin/email" element={<Email />} />

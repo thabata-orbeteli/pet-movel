@@ -115,7 +115,7 @@ export function assinarSuporte(hoje: string, aoChegar: (n: Novidade) => void): (
   return () => { void s.removeChannel(canal) }
 }
 
-/** Atendimentos de hoje (só os campos da conferida do suporte) e o limite de espera de Cadastros › Empresa. */
+/** Atendimentos de hoje (só os campos da conferida do suporte) e o limite de espera de Configurações › Empresa. */
 export async function listarSuporteHoje(hoje: string): Promise<{ lista: AtendimentoSuporte[]; minutos: number }> {
   if (!supabase) return { lista: [], minutos: 10 }
   const [at, emp] = await Promise.all([

@@ -2,7 +2,7 @@
 
 Regras aprovadas pela Thábata (dezembro/2026). Vale para toda tela nova ou alterada, no admin e na van. Confira cada item antes de publicar. Se a mudança pedir uma regra que não está aqui, não invente um padrão novo: registre em `docs/decisoes-pendentes.md`. Cores e fontes: `docs/tema.md`.
 
-Parte destas regras ainda está chegando às telas antigas pela fila (Cobrar clientes e Metas e previsão U87, Cadastros U88, botões U106, setas de data U112). Tela nova já nasce no padrão.
+Parte destas regras ainda está chegando às telas antigas pela fila (Cobrar clientes e Metas e previsão U87, botões U106, setas de data U112). Tela nova já nasce no padrão.
 
 ## Princípios
 

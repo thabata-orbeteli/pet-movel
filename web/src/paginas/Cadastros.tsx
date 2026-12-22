@@ -1,5 +1,7 @@
 import { textoPadrao } from '../lib/lembretes'
-import { useState, type FormEvent } from 'react'
+import { useState, type FormEvent, type ReactNode } from 'react'
+import { useSearchParams } from 'react-router'
+import Abas from '../componentes/Abas'
 import Botao from '../componentes/Botao'
 import CampoDinheiro from '../componentes/CampoDinheiro'
 import { useCarregar } from '../componentes/Carregavel'
@@ -8,6 +10,7 @@ import TestarEmail from '../componentes/TestarEmail'
 import MultasVan from '../componentes/MultasVan'
 import DocumentosVan from '../componentes/DocumentosVan'
 import { SecaoContasFixas, SecaoFornecedores } from '../componentes/CadastrosContas'
+import SecaoCondominios from '../componentes/SecaoCondominios'
 import { SecaoRotina } from '../componentes/CadastrosRotina'
 import { AtalhoFaseTestes } from './FaseTestes'
 import * as dados from '../dados/cadastros'
@@ -715,24 +718,59 @@ function SecaoSocios() {
   )
 }
 
-export default function Cadastros() {
-  // Tata 20/12: no notebook a tela fica mais larga, para os nomes (fornecedores) não espremerem
+/** Tata 20/12: no notebook a tela fica mais larga, para os nomes (fornecedores) não espremerem. */
+function Tela({ titulo, children }: { titulo: string; children: ReactNode }) {
   return (
     <main className="p-4 sm:p-6 flex flex-col gap-4 max-w-3xl lg:max-w-5xl w-full mx-auto">
-      <h1 className="font-titulo font-bold text-3xl uppercase">Cadastros</h1>
-      <AvisosDoAssunto assunto="vans" />
-      <SecaoVans />
-      <SecaoRotina />
-      <SecaoFeriados />
-      <SecaoCategorias />
-      <SecaoFornecedores />
-      <SecaoContasFixas />
-      <SecaoAlerta />
-      <SecaoEmpresa />
-      <TemposReais className={rolagem} />
-      <SecaoSocios />
-      <SecaoBairros />
-      <AtalhoFaseTestes />
+      <h1 className="font-titulo font-bold text-3xl uppercase">{titulo}</h1>
+      {children}
     </main>
   )
+}
+
+/** Aba guardada no endereço (?aba=); a primeira é a padrão. */
+function useAba<T extends string>(abas: readonly (readonly [T, string])[]): [T, (a: T) => void] {
+  const [params, setParams] = useSearchParams()
+  return [abas.find(([a]) => a === params.get('aba'))?.[0] ?? abas[0][0], (aba) => setParams({ aba })]
+}
+
+const ABAS_EMPRESA = [['dados', 'Dados'], ['socios', 'Sócios'], ['fornecedores', 'Fornecedores'], ['contas-fixas', 'Contas fixas']] as const
+
+/**
+ * Configurações › Empresa (U88, Tata 22/12): a antiga tela "Cadastros" virou três: Empresa, Vans e região e Categorias
+ * de gasto. /admin/cadastros vem para cá.
+ */
+export function Empresa() {
+  const [aba, ir] = useAba(ABAS_EMPRESA)
+  return (
+    <Tela titulo="Empresa">
+      <Abas rotulo="Abas de Empresa" abas={ABAS_EMPRESA} atual={aba} onTrocar={ir} />
+      {aba === 'dados' && <><SecaoEmpresa /><AtalhoFaseTestes /></>}
+      {aba === 'socios' && <SecaoSocios />}
+      {aba === 'fornecedores' && <SecaoFornecedores />}
+      {aba === 'contas-fixas' && <SecaoContasFixas />}
+    </Tela>
+  )
+}
+
+const ABAS_VANS = [['vans', 'Vans'], ['condominios', 'Condomínios'], ['bairros', 'Bairros'], ['feriados', 'Feriados']] as const
+
+/** Configurações › Vans e região (U88): o que é das vans e onde e quando elas atendem. /admin/condominios vem para cá. */
+export function VansRegiao() {
+  const [aba, ir] = useAba(ABAS_VANS)
+  return (
+    <Tela titulo="Vans e região">
+      <AvisosDoAssunto assunto="vans" />
+      <Abas rotulo="Abas de Vans e região" abas={ABAS_VANS} atual={aba} onTrocar={ir} />
+      {aba === 'vans' && <><SecaoVans /><SecaoRotina /><SecaoAlerta /><TemposReais className={rolagem} /></>}
+      {aba === 'condominios' && <SecaoCondominios />}
+      {aba === 'bairros' && <SecaoBairros />}
+      {aba === 'feriados' && <SecaoFeriados />}
+    </Tela>
+  )
+}
+
+/** Configurações › Categorias de gasto (U88). */
+export function CategoriasGasto() {
+  return <Tela titulo="Categorias de gasto"><SecaoCategorias /></Tela>
 }

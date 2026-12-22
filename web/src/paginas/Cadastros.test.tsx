@@ -1,9 +1,11 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import type { ReactElement } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as dados from '../dados/cadastros'
 import * as contas from '../dados/contasPagar'
-import Cadastros from './Cadastros'
+import { MemoryRouter } from 'react-router'
+import { CategoriasGasto, Empresa, VansRegiao } from './Cadastros'
 
 vi.mock('../dados/cadastros')
 vi.mock('../dados/clientes', () => ({
@@ -23,6 +25,8 @@ vi.mock('../dados/contasPagar', () => ({
 vi.mock('../dados/faseTestes', () => ({ lerModoTeste: () => Promise.resolve(false) }))
 vi.mock('../dados/rotina', () => ({ listarTarefasRotina: () => Promise.resolve([]), respostasRotina: () => Promise.resolve([]), salvarTarefaRotina: vi.fn() }))
 const m = vi.mocked(dados)
+
+const abrir = (tela: ReactElement, aba = '') => render(<MemoryRouter initialEntries={[`/x${aba && `?aba=${aba}`}`]}>{tela}</MemoryRouter>)
 
 beforeEach(() => {
   vi.resetAllMocks()
@@ -46,7 +50,7 @@ beforeEach(() => {
 
 describe('Cadastros', () => {
   it('lista feriados por data com dia da semana e abrangência', async () => {
-    render(<Cadastros />)
+    abrir(<VansRegiao />, 'feriados')
     expect(await screen.findByText('25/12/2026 · Natal')).toBeInTheDocument()
     expect(screen.getByText('sexta-feira · Nacional')).toBeInTheDocument()
     expect(screen.getByText(/Municipal · Santo André/)).toBeInTheDocument()
@@ -54,7 +58,7 @@ describe('Cadastros', () => {
 
   it('feriado municipal exige cidade', async () => {
     const u = userEvent.setup()
-    render(<Cadastros />)
+    abrir(<VansRegiao />, 'feriados')
     await screen.findByText('25/12/2026 · Natal')
     await u.click(screen.getByRole('button', { name: '+ Feriado' }))
     const form = screen.getByRole('form', { name: 'Feriado' })
@@ -80,7 +84,7 @@ describe('Cadastros', () => {
 describe('Cadastros · alerta de espera (T32)', () => {
   it('mostra os minutos atuais e salva um valor de 1 a 120', async () => {
     const u = userEvent.setup()
-    render(<Cadastros />)
+    abrir(<VansRegiao />)
     const sec = within(screen.getByRole('region', { name: 'Alerta de espera' }))
     const campo = sec.getByRole('textbox', { name: 'Minutos de espera' })
     await waitFor(() => expect(campo).toHaveValue('10'))
@@ -107,7 +111,7 @@ describe('Cadastros · categorias de gasto (T67)', () => {
     const u = userEvent.setup()
     m.listarCategoriasGasto.mockResolvedValue(cats)
     m.criarCategoriaGasto.mockResolvedValue('nova')
-    render(<Cadastros />)
+    abrir(<CategoriasGasto />)
     const sec = within(await screen.findByRole('region', { name: 'Categorias de gasto' }))
     expect(sec.getByRole('heading', { name: 'Vans' })).toBeInTheDocument()
     await u.click(sec.getByRole('button', { name: '+ Categoria' }))
@@ -124,7 +128,7 @@ describe('Cadastros · categorias de gasto (T67)', () => {
     const u = userEvent.setup()
     m.listarCategoriasGasto.mockResolvedValue(cats)
     m.mudarUsoCategoriaGasto.mockResolvedValue(undefined)
-    render(<Cadastros />)
+    abrir(<CategoriasGasto />)
     const lista = await screen.findByRole('combobox', { name: 'Onde Vans › Combustível aparece' })
     expect(lista).toHaveValue('As duas')
     await u.click(lista)
@@ -134,7 +138,7 @@ describe('Cadastros · categorias de gasto (T67)', () => {
 
   it('DAS é fixa: sem renomear, desativar nem mudar onde aparece', async () => {
     m.listarCategoriasGasto.mockResolvedValue(cats)
-    render(<Cadastros />)
+    abrir(<CategoriasGasto />)
     expect(await screen.findByText(/fixa · Despesas do mês/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Renomear DAS' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Desativar DAS' })).not.toBeInTheDocument()
@@ -144,7 +148,7 @@ describe('Cadastros · categorias de gasto (T67)', () => {
 
   it('dados da empresa: muda o texto do lembrete e salva; vazio volta ao padrão (R80)', async () => {
     const u = userEvent.setup()
-    render(<Cadastros />)
+    abrir(<Empresa />)
     const sec = within(await screen.findByRole('region', { name: 'Empresa' }))
     expect(await sec.findByDisplayValue('19780608000104')).toBeInTheDocument()
     await u.type(sec.getByLabelText(/Texto do lembrete de amanhã/), 'Oi {{nome}, amanhã tem banho!')
@@ -158,7 +162,7 @@ describe('Cadastros · categorias de gasto (T67)', () => {
 
   it('dados do recibo de distribuição: número do primeiro recibo e cidade (U34)', async () => {
     const u = userEvent.setup()
-    render(<Cadastros />)
+    abrir(<Empresa />)
     const sec = within(await screen.findByRole('region', { name: 'Empresa' }))
     await u.type(await sec.findByLabelText(/Número do primeiro recibo/), '12a')
     await u.type(sec.getByLabelText('Cidade que vai antes da data do recibo'), 'Cidade Exemplo')
@@ -171,7 +175,7 @@ describe('Cadastros · licenciamento e multas das vans (U10)', () => {
   it('mostra o vencimento do licenciamento e grava ao editar', async () => {
     const u = userEvent.setup()
     m.editarVan.mockResolvedValue(undefined)
-    render(<Cadastros />)
+    abrir(<VansRegiao />)
     expect(await screen.findByText(/licenciamento vence 15\/03\/2027/)).toBeInTheDocument()
     await u.click(screen.getByRole('button', { name: 'Editar Van 1' }))
     const form = screen.getByRole('form', { name: 'Van' })
@@ -193,7 +197,7 @@ describe('Cadastros · licenciamento e multas das vans (U10)', () => {
     ])
     m.criarMulta.mockResolvedValue(undefined)
     m.marcarMultaPaga.mockResolvedValue(undefined)
-    render(<Cadastros />)
+    abrir(<VansRegiao />)
     await u.click(await screen.findByRole('button', { name: 'Multas da Van 1' }))
     const regiao = screen.getByRole('region', { name: 'Multas da Van 1' })
     expect(await within(regiao).findByText('20/11/2026 10:30 · R$ 130,16')).toBeInTheDocument()
@@ -217,7 +221,7 @@ describe('Cadastros · licenciamento e multas das vans (U10)', () => {
   })
   it('bairros atendidos montados pelos clientes, com busca (U19)', async () => {
     const u = userEvent.setup()
-    render(<Cadastros />)
+    abrir(<VansRegiao />, 'bairros')
     expect(await screen.findByRole('heading', { name: 'Bairros atendidos (2)' })).toBeInTheDocument()
     expect(screen.getByText('2 clientes · CEP 09010-000, 09010-100')).toBeInTheDocument()
     await u.type(screen.getByLabelText('Buscar bairro'), 'rudge')
@@ -228,7 +232,7 @@ describe('Cadastros · licenciamento e multas das vans (U10)', () => {
 
 describe('Cadastros · sócios (U33)', () => {
   it('lista os sócios com CPF, pró-labore e retirada padrão e edita', async () => {
-    render(<Cadastros />)
+    abrir(<Empresa />, 'socios')
     expect(await screen.findByText(/CPF 123\.456\.789-09/)).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Editar' }))
     const form = screen.getByRole('form', { name: 'Sócio' })
@@ -241,7 +245,7 @@ describe('Cadastros · sócios (U33)', () => {
   })
 
   it('novo sócio com CPF inválido não salva', async () => {
-    render(<Cadastros />)
+    abrir(<Empresa />, 'socios')
     await userEvent.click(await screen.findByRole('button', { name: '+ Sócio' }))
     const form = screen.getByRole('form', { name: 'Sócio' })
     fireEvent.change(within(form).getByLabelText('Nome'), { target: { value: 'Bia' } })
@@ -252,7 +256,7 @@ describe('Cadastros · sócios (U33)', () => {
   })
 
   it('fornecedor que não emite NF: diz o que sai no lugar da NF (Thábata 10 e 12/12)', async () => {
-    render(<Cadastros />)
+    abrir(<Empresa />, 'fornecedores')
     await userEvent.click(await screen.findByRole('button', { name: '+ Fornecedor' }))
     const form = screen.getByRole('form', { name: 'Fornecedor' })
     fireEvent.change(within(form).getByLabelText('Nome'), { target: { value: 'Zul' } })
@@ -268,7 +272,7 @@ describe('Cadastros · sócios (U33)', () => {
     limparCacheCnpj()
     const buscar = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
       new Response(JSON.stringify({ nome_fantasia: 'PET LEGAL', razao_social: 'PET LEGAL LTDA' }), { status: 200 }))
-    render(<Cadastros />)
+    abrir(<Empresa />, 'fornecedores')
     await userEvent.click(await screen.findByRole('button', { name: '+ Fornecedor' }))
     const form = screen.getByRole('form', { name: 'Fornecedor' })
     fireEvent.change(within(form).getByLabelText('CNPJ (ou CPF)'), { target: { value: '529.982.247-25' } })
@@ -287,7 +291,7 @@ describe('Cadastros · sócios (U33)', () => {
     const { limparCacheCnpj } = await import('../lib/consultaCnpj')
     limparCacheCnpj()
     const buscar = vi.spyOn(globalThis, 'fetch').mockRejectedValue(new TypeError('Failed to fetch'))
-    render(<Cadastros />)
+    abrir(<Empresa />, 'fornecedores')
     await userEvent.click(await screen.findByRole('button', { name: '+ Fornecedor' }))
     const form = screen.getByRole('form', { name: 'Fornecedor' })
     fireEvent.change(within(form).getByLabelText('CNPJ (ou CPF)'), { target: { value: '11222333000181' } })
@@ -296,5 +300,15 @@ describe('Cadastros · sócios (U33)', () => {
     await userEvent.click(within(form).getByRole('button', { name: 'Salvar' }))
     await waitFor(() => expect(vi.mocked(contas).criarFornecedor).toHaveBeenCalledWith(expect.objectContaining({ nome: 'Loja X' })))
     buscar.mockRestore()
+  })
+})
+
+describe('Configurações dividida em telas (U88)', () => {
+  it('Vans e região troca de aba e mostra os condomínios', async () => {
+    abrir(<VansRegiao />)
+    expect(await screen.findByRole('region', { name: 'Vans' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('tab', { name: 'Condomínios' }))
+    expect(await screen.findByRole('button', { name: '+ Novo condomínio' })).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Vans' })).not.toBeInTheDocument()
   })
 })

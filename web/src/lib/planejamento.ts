@@ -361,7 +361,7 @@ export function motivoAlerta(a: AtendimentoDia, listaDaVan: AtendimentoDia[], mi
 const DIAS_ISO = ['', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado', 'domingo']
 
 /**
- * Thábata 19/12: dia em que a empresa não trabalha (dia da semana desmarcado em Cadastros › Empresa ou folga da
+ * Thábata 19/12: dia em que a empresa não trabalha (dia da semana desmarcado em Configurações › Empresa ou folga da
  * empresa "Sem expediente"). Devolve o motivo, igual ao do banco (priv.dia_sem_trabalho), ou null.
  * Feriado nacional/estadual não entra: fica só sem meta e com aviso, o Carlos decide.
  */

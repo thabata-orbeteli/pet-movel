@@ -189,7 +189,7 @@ export default function FaseTestes() {
       <main className="p-4 sm:p-6 flex flex-col gap-4 max-w-3xl w-full mx-auto">
         <h1 className="text-3xl font-bold">Fase de testes</h1>
         <p>A fase de testes foi encerrada. Nada mais se exclui.</p>
-        <Link to="/admin/cadastros" className="min-h-11 inline-flex items-center underline">Voltar para Cadastros</Link>
+        <Link to="/admin/empresa" className="min-h-11 inline-flex items-center underline">Voltar para Empresa</Link>
       </main>
     )
   }
@@ -221,7 +221,7 @@ export default function FaseTestes() {
   )
 }
 
-/** Atalho em Cadastros: só aparece com a fase de testes ligada. */
+/** Atalho em Empresa: só aparece com a fase de testes ligada. */
 export function AtalhoFaseTestes() {
   const { dados: modoTeste } = useCarregar(dados.lerModoTeste)
   if (!modoTeste) return null

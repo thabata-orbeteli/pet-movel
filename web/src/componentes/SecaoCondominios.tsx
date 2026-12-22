@@ -1,11 +1,12 @@
 import { useState } from 'react'
-import Botao from '../componentes/Botao'
-import { useCarregar } from '../componentes/Carregavel'
-import CondominioForm from '../componentes/CondominioForm'
+import Botao from './Botao'
+import { useCarregar } from './Carregavel'
+import CondominioForm from './CondominioForm'
 import { listarCondominios, type Condominio } from '../dados/clientes'
 import { formatarCep, normalizar } from '../lib/formatos'
 
-export default function Condominios() {
+/** Condomínios (aba de Vans e região, U88). */
+export default function SecaoCondominios() {
   const { dados, erro, recarregar } = useCarregar(listarCondominios)
   const [busca, setBusca] = useState('')
   const [editando, setEditando] = useState<Partial<Condominio> | null>(null)
@@ -15,14 +16,14 @@ export default function Condominios() {
   const complexos = [...new Set((dados ?? []).map((c) => c.complexo).filter((x): x is string => !!x))]
 
   return (
-    <main className="p-4 sm:p-6 flex flex-col gap-4 max-w-3xl w-full mx-auto">
+    <section className="flex flex-col gap-4" aria-labelledby="sec-condominios">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="font-titulo font-bold text-3xl uppercase">Condomínios</h1>
+        <h2 id="sec-condominios" className="text-2xl font-bold">Condomínios</h2>
         <Botao onClick={() => setEditando({})}>+ Novo condomínio</Botao>
       </div>
       {editando && (
         <section className="bg-white rounded-2xl border border-borda p-4">
-          <h2 className="text-xl font-bold mb-3">{editando.id ? 'Editar condomínio' : 'Novo condomínio'}</h2>
+          <h3 className="text-xl font-bold mb-3">{editando.id ? 'Editar condomínio' : 'Novo condomínio'}</h3>
           <CondominioForm
             inicial={editando}
             complexos={complexos}
@@ -59,6 +60,6 @@ export default function Condominios() {
         ))}
         {dados && lista.length === 0 && <li className="px-4 py-3 text-suave">Nenhum condomínio encontrado.</li>}
       </ul>
-    </main>
+    </section>
   )
 }

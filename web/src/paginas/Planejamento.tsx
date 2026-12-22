@@ -606,7 +606,7 @@ function Coluna({ dia, van, lista, acoes, onTrocarEscala, agora, valores, busca,
   const [proposta, setProposta] = useState<string[] | null>(null)
   const igual = proposta != null && proposta.every((id, i) => id === ativos[i]?.id)
   const nomeAtd = (id: string) => ativos.find((a) => a.id === id)?.cliente.nome ?? ''
-  // U82: carga da van (pet = 1 + peso dos serviços) contra o limite de Cadastros › Empresa
+  // U82: carga da van (pet = 1 + peso dos serviços) contra o limite de Configurações › Empresa
   const cargaNum = dia.capacidade
     ? ativos.reduce((t, a) => t + cargaItens(a.itens.map((i) => ({ pet: i.pet.id, servico: i.servico.id })), dia.capacidade!.pesos), 0)
     : 0

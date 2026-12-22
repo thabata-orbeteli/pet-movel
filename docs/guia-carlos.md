@@ -27,7 +27,7 @@ Entre pelo computador ou celular com o login `admin`. O menu fica no alto.
 
 ## Cadastros
 
-Clientes (com contatos e pets), Condomínios, Preços (tabela por porte e raça), Prestadores (valor, comissões liberadas, Pix), Cadastros (categorias, feriados, alerta de espera) e Acessos (senhas das vans; trocar a senha corta um celular perdido na hora).
+Clientes (com contatos e pets), Condomínios, Preços (tabela por porte e raça), Prestadores (valor, comissões liberadas, Pix), Vans e região (vans, condomínios, bairros, feriados, alerta de espera), Categorias de gasto, Empresa (dados, sócios, fornecedores, contas fixas) e Acessos (senhas das vans; trocar a senha corta um celular perdido na hora).
 
 **Aviso amarelo em Clientes:** quando 3 ou mais clientes estão no mesmo endereço sem condomínio, aparece "N clientes na Rua X, 100. Cadastrar como condomínio?". Toque em "Cadastrar condomínio", escolha o condomínio ou digite só o nome de um novo e toque em "Ligar os clientes". Depois complete a torre e o apto de cada um. Se não for prédio, toque em "Ignorar" e o aviso não volta.
 

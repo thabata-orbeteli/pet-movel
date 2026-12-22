@@ -47,8 +47,8 @@ export type RetiradaSaldo = { mes: string; mes_terminou: boolean; socios: SaldoS
 
 /** Texto da sugestão: por que o sistema sugere esse valor. */
 export function motivoSugestao(r: RetiradaResumo): string {
-  if (r.socios.length === 0) return 'Nenhum sócio cadastrado (Cadastros › Sócios).'
-  if (r.retirada_padrao == null) return 'Sem retirada padrão cadastrada (Cadastros › Sócios): digite quanto cada um pegou.'
+  if (r.socios.length === 0) return 'Nenhum sócio cadastrado (Empresa › Sócios).'
+  if (r.retirada_padrao == null) return 'Sem retirada padrão cadastrada (Empresa › Sócios): digite quanto cada um pegou.'
   if (r.resultado <= 0) return 'O resultado do mês ficou negativo ou zero: a sugestão é não retirar.'
   if (r.resultado < r.retirada_padrao)
     return 'O resultado do mês ficou abaixo da soma das retiradas padrão: a sugestão é o resultado, dividido pela retirada padrão de cada sócio.'

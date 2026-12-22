@@ -141,7 +141,7 @@ export default function EnderecosCliente({ clienteId }: { clienteId: string }) {
               <ListaBusca rotulo="Condomínio" placeholder="Digite o nome ou o bairro"
                 opcoes={(condominios.dados ?? []).map((c) => ({ valor: c.id, rotulo: c.nome, detalhe: c.bairro ?? undefined }))}
                 valor={editando.condominio_id} onChange={muda('condominio_id')} />
-              <p className="text-xs text-suave">Condomínio novo: cadastre antes em Cadastros → Condomínios.</p>
+              <p className="text-xs text-suave">Condomínio novo: cadastre antes em Vans e região › Condomínios.</p>
               <div className="grid grid-cols-2 gap-3">
                 <Texto rotulo={rotulosUnidade(condominio?.tipo).torre} valor={editando.torre} onChange={muda('torre')} />
                 <Texto rotulo={rotulosUnidade(condominio?.tipo).apto} valor={editando.apto} onChange={muda('apto')} />

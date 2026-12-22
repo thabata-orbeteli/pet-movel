@@ -65,7 +65,7 @@ export const TELA_DO_ASSUNTO: Record<Exclude<AssuntoAviso, 'agenda'>, { nome: st
   ponto: { nome: 'Ponto', rota: '/admin/ponto' },
   pagamento: { nome: 'Pagamento semanal', rota: '/admin/prestadores/pagamento' },
   pedidos: { nome: 'Pedidos da equipe', rota: '/admin/pedidos' },
-  vans: { nome: 'Cadastros › Vans', rota: '/admin/cadastros' },
+  vans: { nome: 'Vans e região', rota: '/admin/vans-regiao' },
   clientes: { nome: 'Clientes', rota: '/admin/clientes' },
 }
 

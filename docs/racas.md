@@ -1,6 +1,6 @@
 # Raças e porte-padrão
 
-Lista do app (Cadastros › Preços › Raças). Nomes oficiais da CBKC/FCI (cães) e da FIFe/TICA (gatos), com o nome popular entre parênteses quando é diferente; a busca da lista suspensa acha pelos dois. Raças que têm tamanhos oficiais diferentes (Poodle, Spitz Alemão, Schnauzer, Dachshund, Bull Terrier, Collie) aparecem uma vez por tamanho. Mestiços com nome próprio (ex.: Pomsky) entram com "(mestiço)" e porte definido no pet.
+Lista do app (Configurações › Preços › Raças). Nomes oficiais da CBKC/FCI (cães) e da FIFe/TICA (gatos), com o nome popular entre parênteses quando é diferente; a busca da lista suspensa acha pelos dois. Raças que têm tamanhos oficiais diferentes (Poodle, Spitz Alemão, Schnauzer, Dachshund, Bull Terrier, Collie) aparecem uma vez por tamanho. Mestiços com nome próprio (ex.: Pomsky) entram com "(mestiço)" e porte definido no pet.
 
 Critério do porte-padrão (pet shops e fabricantes de ração): **P** até cerca de 10 kg, **M** de 11 a 25 kg, **G** acima de 25 kg. O porte de cada pet pode ser mudado no cadastro. Raça nova: o Carlos cadastra em Preços › Raças (U66, Thábata 15/12/2026).
 

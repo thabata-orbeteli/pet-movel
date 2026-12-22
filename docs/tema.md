@@ -17,4 +17,4 @@ Tudo o que muda a cara do sistema fica em dois lugares. Para outra empresa, troq
 
 ## Nome da empresa e do responsável
 
-Ficam no banco (tabela `empresa`, tela Cadastros > Empresa) e, antes do login, nas variáveis de `web/.env.example` (U40, U41).
+Ficam no banco (tabela `empresa`, tela Configurações › Empresa) e, antes do login, nas variáveis de `web/.env.example` (U40, U41).
