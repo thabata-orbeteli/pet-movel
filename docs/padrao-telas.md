@@ -42,12 +42,12 @@ Parte destas regras ainda está chegando às telas antigas pela fila (Cobrar cli
 - Data que serve para escolher o que ver tem setas: ‹ [data ou mês] ›. A seta anda 1 dia ou 1 mês; tocar no meio abre o calendário.
 - Data de formulário (de um lançamento) não tem setas.
 
-## Botões (`Botao`, variantes `principal`, `secundario`, `discreto`, `perigo`)
+## Botões (`Botao`, variantes `principal`, `secundario`, `discreto`, `perigo`, `voltar`)
 
 As 5 regras aprovadas em 22/12:
 
 1. **Contorno leve:** borda cinza de 1 px, que escurece ao passar o mouse. Nunca borda preta grossa.
-2. **Voltar e Cancelar são texto** cinza, à esquerda do botão amarelo.
+2. **Voltar e Cancelar são texto** cinza, à esquerda do botão amarelo: `variante="voltar"` (classe `.botao-voltar`; numa fileira `flex` ele vai sozinho para a esquerda). Na van, `${BOTAO} text-suave` com 44 px.
 3. **Ação de linha é discreta:** o que só abre algo (Cupom, Nota, Fatura) é link; Editar e Apagar ficam em botão discreto ou no ⋯.
 4. **Menu ▾ só onde ajuda:** com 3 ou mais ações do mesmo assunto, junte em "Agendar ▾" ou "Lançar ▾", que é o padrão do app. Se separado for mais intuitivo, deixe separado.
 5. **Um amarelo por quadro:** só o que fecha a tarefa. Formulário aberto dentro do quadro mantém o seu "Salvar" amarelo.

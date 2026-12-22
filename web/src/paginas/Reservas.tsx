@@ -108,7 +108,7 @@ function FormReserva({ dados, reserva, aoSalvar, aoCancelar }: {
       {erro && <p role="alert" className="text-erro">{erro}</p>}
       <div className="flex gap-2">
         <Botao onClick={salvar} disabled={salvando}>Salvar reserva</Botao>
-        <Botao variante="secundario" onClick={aoCancelar}>Cancelar</Botao>
+        <Botao variante="voltar" onClick={aoCancelar}>Cancelar</Botao>
       </div>
     </fieldset>
   )
@@ -148,7 +148,7 @@ function FormUsar({ reserva, aoUsar, aoCancelar }: { reserva: Reserva; aoUsar: (
       {erro && <p role="alert" className="text-erro">{erro}</p>}
       <div className="flex gap-2">
         <Botao onClick={usar} disabled={salvando}>Confirmar uso</Botao>
-        <Botao variante="secundario" onClick={aoCancelar}>Cancelar</Botao>
+        <Botao variante="voltar" onClick={aoCancelar}>Cancelar</Botao>
       </div>
     </div>
   )

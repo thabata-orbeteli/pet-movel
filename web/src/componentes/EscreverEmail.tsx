@@ -127,7 +127,7 @@ export default function EscreverEmail({ inicial, sugestoes, respostas = [], aoTe
         <Botao variante="secundario" disabled={!!ocupado} onClick={() => void salvar()}>
           {ocupado === 'salvando' ? 'Salvando…' : 'Salvar rascunho'}
         </Botao>
-        <Botao variante="secundario" onClick={aoCancelar}>Cancelar</Botao>
+        <Botao variante="voltar" onClick={aoCancelar}>Cancelar</Botao>
       </div>
     </section>
   )

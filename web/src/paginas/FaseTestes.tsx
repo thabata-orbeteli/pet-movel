@@ -46,7 +46,7 @@ function Confirmar({ palavra, aviso, botao, onConfirmar }: {
       {erro && <p role="alert" className="text-erro">{erro}</p>}
       <div className="flex flex-wrap gap-2">
         <Botao disabled={rodando || texto.trim().toUpperCase() !== palavra} onClick={confirmar}>{botao}</Botao>
-        <Botao variante="secundario" onClick={() => { setAberto(false); setTexto(''); setErro(null) }}>Cancelar</Botao>
+        <Botao variante="voltar" onClick={() => { setAberto(false); setTexto(''); setErro(null) }}>Cancelar</Botao>
       </div>
     </div>
   )
@@ -121,7 +121,7 @@ function ExcluirUm({ aoExcluir }: { aoExcluir: () => void }) {
           {contarFotos(previa) > 0 && <p>{textoFotos(contarFotos(previa))}</p>}
           <div className="flex flex-wrap gap-2">
             <Botao disabled={rodando} onClick={excluir}>Sim, excluir</Botao>
-            <Botao variante="secundario" onClick={() => setPrevia(null)}>Cancelar</Botao>
+            <Botao variante="voltar" onClick={() => setPrevia(null)}>Cancelar</Botao>
           </div>
         </div>
       )}

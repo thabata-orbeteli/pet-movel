@@ -126,7 +126,7 @@ export default function TiposComissao({ tipos, servicos, onMudou }: Props) {
             </label>
           )}
           <div className="sm:col-span-3 flex gap-2 justify-end">
-            <Botao variante="secundario" onClick={() => { setNovo(null); setErro(null) }}>Cancelar</Botao>
+            <Botao variante="voltar" onClick={() => { setNovo(null); setErro(null) }}>Cancelar</Botao>
             <Botao type="submit">Salvar</Botao>
           </div>
         </form>

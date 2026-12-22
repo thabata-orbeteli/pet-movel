@@ -167,7 +167,7 @@ function ItemPedido({ pedido: p, enfileirar }: {
               if (!t) { setErro('Escreva o pedido.'); return }
               void feito(enfileirar('editar_pedido_equipe', () => ({ p_pedido: p.id, p_texto: t })))
             }}>Guardar</button>
-            <button type="button" className={`${BOTAO} border border-escuro`} onClick={() => setModo('ver')}>Voltar</button>
+            <button type="button" className={`${BOTAO} text-suave underline-offset-4 hover:underline`} onClick={() => setModo('ver')}>Voltar</button>
           </div>
         </>
       )}

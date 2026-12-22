@@ -79,7 +79,7 @@ export default function ApagarPetTemporario({ clienteId }: { clienteId: string }
               <Botao disabled={!fica || trabalhando} onClick={passarTudo}>{trabalhando ? 'Aguarde…' : 'Passar tudo e apagar'}</Botao>
             )}
             <Botao variante="secundario" disabled={trabalhando} onClick={soApagar}>Só apagar</Botao>
-            <Botao variante="secundario" disabled={trabalhando} onClick={() => setEscolhido(null)}>Voltar</Botao>
+            <Botao variante="voltar" disabled={trabalhando} onClick={() => setEscolhido(null)}>Voltar</Botao>
           </div>
         </>
       )}

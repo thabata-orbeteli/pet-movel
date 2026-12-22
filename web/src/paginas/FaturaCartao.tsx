@@ -533,7 +533,7 @@ export default function FaturaCartao() {
           <div className="flex flex-wrap gap-2">
             <Botao onClick={salvar} disabled={salvando}>Salvar fatura</Botao>
             <Botao variante="secundario" onClick={guardar} disabled={salvando}>Guardar e continuar depois</Botao>
-            <Botao variante="secundario" onClick={() => setLinhas(null)}>Cancelar</Botao>
+            <Botao variante="voltar" onClick={() => setLinhas(null)}>Cancelar</Botao>
           </div>
         </section>
       )}
@@ -559,7 +559,7 @@ export default function FaturaCartao() {
                       <input className="campo" maxLength={300} value={motivo} onChange={(e) => setMotivo(e.target.value)} />
                     </label>
                     <Botao variante="perigo" onClick={() => apagar(f.id)} aria-label="Apagar a fatura e as compras">Apagar</Botao>
-                    <Botao variante="secundario" onClick={() => setApagando(null)}>Voltar</Botao>
+                    <Botao variante="voltar" onClick={() => setApagando(null)}>Voltar</Botao>
                   </div>
                 )}
               </li>

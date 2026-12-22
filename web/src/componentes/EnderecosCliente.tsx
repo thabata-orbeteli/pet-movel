@@ -113,7 +113,7 @@ export default function EnderecosCliente({ clienteId }: { clienteId: string }) {
             {removendo === e.id ? (
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-sm">Remover este endereço? Os dias que já usaram continuam mostrando onde foi.</span>
-                <Botao variante="secundario" onClick={() => setRemovendo(null)}>Voltar</Botao>
+                <Botao variante="voltar" onClick={() => setRemovendo(null)}>Voltar</Botao>
                 <Botao variante="perigo" disabled={salvando} onClick={() => void remover(e.id)}>{salvando ? 'Removendo…' : 'Remover'}</Botao>
               </div>
             ) : (
@@ -168,7 +168,7 @@ export default function EnderecosCliente({ clienteId }: { clienteId: string }) {
               onChange={(e) => muda('recado_equipe')(e.target.value || null)} />
           </label>
           <div className="flex gap-2 justify-end">
-            <Botao variante="secundario" onClick={() => { setEditando(null); setErro(null) }}>Voltar</Botao>
+            <Botao variante="voltar" onClick={() => { setEditando(null); setErro(null) }}>Voltar</Botao>
             <Botao type="submit" disabled={salvando}>{salvando ? 'Salvando…' : 'Salvar endereço'}</Botao>
           </div>
         </form>

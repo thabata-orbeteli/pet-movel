@@ -452,7 +452,7 @@ export default function Email() {
           </label>
           <div className="flex gap-2">
             <Botao type="submit" disabled={ocupado}>Salvar assinatura</Botao>
-            <Botao variante="secundario" onClick={() => setEditandoAssinatura(null)}>Cancelar</Botao>
+            <Botao variante="voltar" onClick={() => setEditandoAssinatura(null)}>Cancelar</Botao>
           </div>
         </form>
       )}
@@ -478,7 +478,7 @@ export default function Email() {
               </label>
               <div className="flex gap-2">
                 <Botao type="submit" disabled={ocupado || !novaPasta.trim()}>Criar</Botao>
-                <Botao variante="secundario" onClick={() => setNovaPasta(null)}>Cancelar</Botao>
+                <Botao variante="voltar" onClick={() => setNovaPasta(null)}>Cancelar</Botao>
               </div>
             </form>
           )}
@@ -501,7 +501,7 @@ export default function Email() {
                     <input className="campo" maxLength={60} value={nomePasta} onChange={(e) => setNomePasta(e.target.value)} autoFocus />
                   </label>
                   <Botao type="submit" disabled={ocupado || !nomePasta.trim()}>Salvar</Botao>
-                  <Botao variante="secundario" onClick={() => setNomePasta(null)}>Cancelar</Botao>
+                  <Botao variante="voltar" onClick={() => setNomePasta(null)}>Cancelar</Botao>
                 </form>
               )}
               {confirmarApagarPasta && <p className="text-sm">As mensagens desta pasta vão para a Lixeira antes.</p>}

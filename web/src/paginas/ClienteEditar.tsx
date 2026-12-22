@@ -295,7 +295,7 @@ function JuntarRepetido({ clienteId, nome }: { clienteId: string; nome: string }
           {erro && <p role="alert" className="text-erro font-semibold">{erro}</p>}
           <div className="flex gap-2">
             <Botao disabled={!escolhido || juntando} onClick={juntar}>{juntando ? 'Juntando…' : 'Juntar'}</Botao>
-            <Botao variante="secundario" onClick={() => { setAberto(false); setOutro(null) }}>Voltar</Botao>
+            <Botao variante="voltar" onClick={() => { setAberto(false); setOutro(null) }}>Voltar</Botao>
           </div>
         </>
       )}
@@ -732,7 +732,7 @@ export default function ClienteEditar() {
         )}
         <div className="flex justify-end gap-2 sticky bottom-[calc(3.5rem+env(safe-area-inset-bottom))] lg:bottom-0 bg-fundo py-3">
           {id
-            ? <Botao variante="secundario" onClick={() => { setEditandoDados(false); setErros([]) }}>Cancelar</Botao>
+            ? <Botao variante="voltar" onClick={() => { setEditandoDados(false); setErros([]) }}>Cancelar</Botao>
             : <Link to={voltarPara} onClick={aoClicarVoltar} className="botao-secundario inline-flex items-center no-underline">{rotuloVolta ?? 'Cancelar'}</Link>}
           <Botao type="submit" disabled={salvando}>{salvando ? 'Salvando…' : 'Salvar cliente'}</Botao>
         </div>

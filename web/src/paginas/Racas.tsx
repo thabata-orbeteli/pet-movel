@@ -69,7 +69,7 @@ export default function Racas() {
               <ListaBusca rotulo="Pelagem padrão da nova raça" opcoes={opcoesPelagem()} valor={novaRaca.pelagem}
                 placeholder="no pet" onChange={(p) => setNovaRaca({ ...novaRaca, pelagem: p })} />
             </span>
-            <Botao variante="secundario" onClick={() => setNovaRaca(null)}>Cancelar</Botao>
+            <Botao variante="voltar" onClick={() => setNovaRaca(null)}>Cancelar</Botao>
             <Botao type="submit">Salvar</Botao>
           </form>
         )}

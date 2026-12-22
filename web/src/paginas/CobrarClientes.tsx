@@ -212,7 +212,7 @@ function Faturas() {
                     </label>
                     <div className="flex gap-2">
                       <Botao disabled={ocupado} onClick={() => void agir(() => reabrirMes(mes, motivo.trim() || 'Reaberto pelo administrador'))}>Reabrir o mês</Botao>
-                      <Botao variante="secundario" onClick={() => { setReabrindo(false); setMotivo('') }}>Voltar</Botao>
+                      <Botao variante="voltar" onClick={() => { setReabrindo(false); setMotivo('') }}>Voltar</Botao>
                     </div>
                   </div>
                 )}

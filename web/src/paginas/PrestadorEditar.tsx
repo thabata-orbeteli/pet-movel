@@ -439,7 +439,7 @@ export default function PrestadorEditar() {
         <Erro erros={erros} />
         {salvo && id && <p role="status" className="text-suave">Cadastro salvo.</p>}
         <div className="flex justify-end gap-2">
-          <Link to="/admin/prestadores" className="botao-secundario inline-flex items-center no-underline">Cancelar</Link>
+          <Link to="/admin/prestadores" className="botao-voltar no-underline">Cancelar</Link>
           <Botao type="submit" disabled={salvando}>{salvando ? 'Salvando…' : 'Salvar prestador'}</Botao>
         </div>
       </form>

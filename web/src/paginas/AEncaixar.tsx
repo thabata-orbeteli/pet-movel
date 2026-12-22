@@ -79,7 +79,7 @@ function NovoPedido({ onCriado, onCancelar, clienteInicial }: { onCriado: () => 
         />
       </div>
       <div className="flex justify-end gap-2">
-        <Botao variante="secundario" onClick={onCancelar}>Cancelar</Botao>
+        <Botao variante="voltar" onClick={onCancelar}>Cancelar</Botao>
         <Botao type="submit" disabled={salvando}>{salvando ? 'Salvando…' : 'Anotar pedido'}</Botao>
       </div>
     </form>
@@ -338,7 +338,7 @@ function FormEncaixe({ pedido, mensal = false, onFeito, onFechar }: {
       </div>
 
       <div className="flex gap-2 justify-end">
-        <Botao variante="secundario" onClick={onFechar}>Voltar</Botao>
+        <Botao variante="voltar" onClick={onFechar}>Voltar</Botao>
         <Botao type="submit" disabled={salvando}>{salvando ? 'Salvando…' : tipo === 'fixo' ? 'Encaixar como fixo' : 'Encaixar'}</Botao>
       </div>
     </form>

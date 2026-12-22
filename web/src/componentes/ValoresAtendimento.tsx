@@ -79,7 +79,7 @@ function Ajuste({ item, proximas, onFeito, onVoltar }: {
       {erro && <p role="alert" className="text-sm text-erro">{erro}</p>}
       <div className="flex gap-1">
         <Botao disabled={!pode} onClick={() => void salvar()}>Salvar valor</Botao>
-        <Botao variante="secundario" onClick={onVoltar}>Voltar</Botao>
+        <Botao variante="voltar" onClick={onVoltar}>Voltar</Botao>
       </div>
     </div>
   )
@@ -177,7 +177,7 @@ function Correcao({ a, onFeito, onVoltar }: { a: AtendimentoValores; onFeito: ()
       {erro && <p role="alert" className="text-sm text-erro">{erro}</p>}
       <div className="flex gap-1">
         <Botao disabled={!pode} onClick={() => void salvar()}>Salvar correção</Botao>
-        <Botao variante="secundario" onClick={onVoltar}>Voltar</Botao>
+        <Botao variante="voltar" onClick={onVoltar}>Voltar</Botao>
       </div>
     </fieldset>
   )

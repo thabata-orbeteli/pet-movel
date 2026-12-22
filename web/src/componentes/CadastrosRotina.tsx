@@ -102,7 +102,7 @@ export function SecaoRotina() {
           </label>
           <div className="flex gap-2">
             <Botao type="submit">Salvar</Botao>
-            <Botao variante="secundario" onClick={() => { setEditando(null); setErro(null) }}>Cancelar</Botao>
+            <Botao variante="voltar" onClick={() => { setEditando(null); setErro(null) }}>Cancelar</Botao>
           </div>
         </form>
       )}

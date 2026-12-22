@@ -97,7 +97,7 @@ function SecaoBairros() {
             <CampoCidade valor={novo.cidade || null} onChange={(x) => setNovo((a) => a && { ...a, cidade: x ?? '' })} />
           </div>
           <div className="flex gap-2 justify-end">
-            <Botao variante="secundario" onClick={() => { setErro(null); setNovo(null) }}>Cancelar</Botao>
+            <Botao variante="voltar" onClick={() => { setErro(null); setNovo(null) }}>Cancelar</Botao>
             <Botao type="submit">Salvar bairro</Botao>
           </div>
         </form>
@@ -172,7 +172,7 @@ function SecaoVans() {
           </label>
           <div className="flex gap-2">
             <Botao type="submit">Salvar</Botao>
-            <Botao variante="secundario" onClick={() => setEditando(null)}>Cancelar</Botao>
+            <Botao variante="voltar" onClick={() => setEditando(null)}>Cancelar</Botao>
           </div>
         </form>
       )}
@@ -290,7 +290,7 @@ function SecaoFeriados() {
           )}
           <div className="flex gap-2">
             <Botao type="submit">Salvar feriado</Botao>
-            <Botao variante="secundario" onClick={() => setEditando(null)}>Cancelar</Botao>
+            <Botao variante="voltar" onClick={() => setEditando(null)}>Cancelar</Botao>
           </div>
         </form>
       )}
@@ -397,7 +397,7 @@ function SecaoCategorias() {
         <input className="campo flex-1" value={novo} onChange={(e) => setNovo(e.target.value)}
           placeholder="Nova categoria (ex.: Pneus)" aria-label="Nome da nova categoria" />
         <EscolherUso valor={usoNovo} rotulo="Onde a nova categoria aparece" mudar={setUsoNovo} />
-        <Botao variante="secundario" onClick={() => { setNovo(''); setCriando(false) }}>Cancelar</Botao>
+        <Botao variante="voltar" onClick={() => { setNovo(''); setCriando(false) }}>Cancelar</Botao>
         <Botao type="submit">Salvar</Botao>
       </form>}
       {(erro || erroCarga) && <p role="alert" className="text-erro">{erro ?? erroCarga}</p>}
@@ -420,7 +420,7 @@ function SecaoCategorias() {
                       <input className="campo flex-1" value={editando.nome} aria-label="Novo nome"
                         onChange={(e) => setEditando({ ...editando, nome: e.target.value })} />
                       <Botao type="submit">Salvar</Botao>
-                      <Botao variante="secundario" onClick={() => setEditando(null)}>Cancelar</Botao>
+                      <Botao variante="voltar" onClick={() => setEditando(null)}>Cancelar</Botao>
                     </form>
                   ) : (
                     <div className={`${LINHA_CAT} grid`}>
@@ -710,7 +710,7 @@ function SecaoSocios() {
           </p>
           <div className="flex gap-2">
             <Botao type="submit">Salvar sócio</Botao>
-            <Botao variante="secundario" onClick={() => { setEdit(null); setErro(null) }}>Cancelar</Botao>
+            <Botao variante="voltar" onClick={() => { setEdit(null); setErro(null) }}>Cancelar</Botao>
           </div>
         </form>
       )}

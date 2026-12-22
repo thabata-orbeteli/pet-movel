@@ -81,7 +81,7 @@ function FormExtra({ linha, aoSalvar, aoVoltar, semana }: {
       {erro && <p role="alert" className="text-erro font-semibold">{erro}</p>}
       <div className="flex gap-2">
         <Botao disabled={salvando} onClick={() => void salvar()}>Salvar extra</Botao>
-        <Botao variante="secundario" onClick={aoVoltar}>Voltar</Botao>
+        <Botao variante="voltar" onClick={aoVoltar}>Voltar</Botao>
       </div>
     </div>
   )
@@ -147,7 +147,7 @@ function FormDesmarcar({ linha, semana, aoSalvar, aoVoltar }: {
       {erro && <p role="alert" className="text-erro font-semibold">{erro}</p>}
       <div className="flex gap-2">
         <Botao disabled={salvando} onClick={() => void salvar()}>Desmarcar pago</Botao>
-        <Botao variante="secundario" onClick={aoVoltar}>Voltar</Botao>
+        <Botao variante="voltar" onClick={aoVoltar}>Voltar</Botao>
       </div>
     </div>
   )
@@ -186,7 +186,7 @@ function FormComissao({ c, banhoTosa, aoSalvar, aoVoltar }: {
       {erro && <p role="alert" className="text-erro font-semibold">{erro}</p>}
       <div className="flex gap-2">
         <Botao disabled={salvando} onClick={() => void salvar()}>Salvar comissão</Botao>
-        {aoVoltar && <Botao variante="secundario" onClick={aoVoltar}>Voltar</Botao>}
+        {aoVoltar && <Botao variante="voltar" onClick={aoVoltar}>Voltar</Botao>}
       </div>
     </div>
   )
@@ -256,7 +256,7 @@ function FormVale({ linha, de, ate, aoSalvar, aoVoltar }: {
       {erro && <p role="alert" className="text-erro font-semibold">{erro}</p>}
       <div className="flex gap-2">
         <Botao disabled={salvando} onClick={() => void salvar()}>Lançar vale</Botao>
-        <Botao variante="secundario" onClick={aoVoltar}>Voltar</Botao>
+        <Botao variante="voltar" onClick={aoVoltar}>Voltar</Botao>
       </div>
     </div>
   )
@@ -287,7 +287,7 @@ function FormApagarVale({ v, aoSalvar, aoVoltar }: { v: ValeSemana; aoSalvar: ()
       {erro && <p role="alert" className="text-erro font-semibold">{erro}</p>}
       <div className="flex gap-2">
         <Botao variante="perigo" disabled={salvando} onClick={() => void salvar()} aria-label="Apagar vale">Apagar</Botao>
-        <Botao variante="secundario" onClick={aoVoltar}>Voltar</Botao>
+        <Botao variante="voltar" onClick={aoVoltar}>Voltar</Botao>
       </div>
     </div>
   )
@@ -405,7 +405,7 @@ function Linha({ l, semana, de, ate, pagoPor, comissoes, vales, banhoTosa, edita
                 + Extra
               </Botao>
             )}
-            <Botao disabled={!!naoPagar || pagando} aria-label={`Marcar ${l.nome} como pago`} onClick={() => void pagar()}>
+            <Botao variante="secundario" disabled={!!naoPagar || pagando} aria-label={`Marcar ${l.nome} como pago`} onClick={() => void pagar()}>
               Pago
             </Botao>
           </>
@@ -523,7 +523,7 @@ function OutraPessoa({ ativos, naSemana, semana, de, ate, aoSalvar, aoVoltar }: 
       )}
       {linha && tipo === 'vale' && <FormVale linha={linha} de={de} ate={ate} aoVoltar={() => setTipo(null)} aoSalvar={aoSalvar} />}
       {linha && tipo === 'extra' && <FormExtra linha={linha} semana={semana} aoVoltar={() => setTipo(null)} aoSalvar={aoSalvar} />}
-      {!tipo && <Botao variante="secundario" className="self-start" onClick={aoVoltar}>Voltar</Botao>}
+      {!tipo && <Botao variante="voltar" className="self-start" onClick={aoVoltar}>Voltar</Botao>}
     </section>
   )
 }
@@ -617,7 +617,7 @@ export default function PagamentoSemanal() {
                 </p>
                 <div className="flex gap-2">
                   <Botao onClick={() => void pagarTodos()}>Confirmar</Botao>
-                  <Botao variante="secundario" onClick={() => setConfirmarTodos(false)}>Voltar</Botao>
+                  <Botao variante="voltar" onClick={() => setConfirmarTodos(false)}>Voltar</Botao>
                 </div>
               </div>
             )}

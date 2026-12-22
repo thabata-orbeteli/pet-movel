@@ -99,8 +99,17 @@ a {
   .botao-principal {
     @apply inline-flex min-h-11 items-center justify-center rounded-xl bg-amarelo px-4 text-center font-bold text-escuro disabled:opacity-60;
   }
+  /* U106 (Tata 22/12): contorno fino e cinza, escurece no hover (o de 2 px preto deixava as telas pesadas) */
   .botao-secundario {
-    @apply inline-flex min-h-11 items-center justify-center rounded-xl border-2 border-escuro bg-white px-4 text-center font-semibold text-escuro;
+    @apply inline-flex min-h-11 items-center justify-center rounded-xl border border-claro bg-white px-4 text-center font-semibold text-escuro hover:border-escuro;
+  }
+  /* U106: Voltar e Cancelar só fecham, então são texto cinza (mesma altura, para o dedo) */
+  .botao-voltar {
+    @apply inline-flex min-h-11 items-center justify-center rounded-xl px-3 text-center font-semibold text-suave underline-offset-4 hover:text-escuro hover:underline;
+  }
+  /* na fileira de botões, Voltar/Cancelar fica à esquerda do amarelo */
+  .flex:not(.flex-col) > .botao-voltar {
+    order: -1;
   }
   /* Tata 20/12: vermelho só na confirmação de algo que apaga ("Apagar") */
   .botao-perigo {
@@ -116,7 +125,7 @@ a {
   /* Escolher arquivo (planilha, backup, anexo): texto centralizado na altura e botão com cara de botão */
   input[type='file'] {
     @apply min-h-11 py-1.5 leading-8;
-    @apply file:mr-3 file:h-8 file:cursor-pointer file:rounded-lg file:border-2 file:border-escuro file:bg-white file:px-3 file:font-semibold file:text-escuro;
+    @apply file:mr-3 file:h-8 file:cursor-pointer file:rounded-lg file:border file:border-claro file:bg-white file:px-3 file:font-semibold file:text-escuro;
   }
 }
 
@@ -126,7 +135,7 @@ a {
  * O app da van não é afetado (fica fora de .admin).
  */
 @media (pointer: fine) {
-  .admin :is(.min-h-11, .campo, .botao-principal, .botao-secundario, .botao-discreto, .botao-perigo, .botao-secundario-escuro, input[type='file']) {
+  .admin :is(.min-h-11, .campo, .botao-principal, .botao-secundario, .botao-discreto, .botao-perigo, .botao-voltar, .botao-secundario-escuro, input[type='file']) {
     min-height: 2.25rem;
   }
   .admin .min-w-11 {

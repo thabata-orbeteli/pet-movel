@@ -55,7 +55,7 @@ function CarlosDeixou({ vanId, data, aoMudar, onFechar }: { vanId: string; data:
       </label>
       <div className="flex gap-2">
         <Botao disabled={salvando} onClick={() => void lancar()}>Lançar</Botao>
-        <Botao variante="secundario" onClick={onFechar}>Voltar</Botao>
+        <Botao variante="voltar" onClick={onFechar}>Voltar</Botao>
       </div>
       {erro && <p role="alert" className="text-erro">{erro}</p>}
     </div>
@@ -188,7 +188,7 @@ function LancarPeloCarlos({ vanId, vanNome, data, listas, aoMudar, tipo, onFecha
       </label>
       <div className="flex gap-2">
         <Botao disabled={salvando || !listas} onClick={() => void lancar()}>Lançar</Botao>
-        <Botao variante="secundario" onClick={onFechar}>Voltar</Botao>
+        <Botao variante="voltar" onClick={onFechar}>Voltar</Botao>
       </div>
       {erro && <p role="alert" className="text-erro">{erro}</p>}
     </div>
@@ -399,7 +399,7 @@ function CaixaDaVan({ c, data, listas, aoMudar }: { c: CaixaAdmin; data: string;
           </label>
           <div className="flex gap-2">
             <Botao onClick={() => void reabrir()}>Reabrir o caixa</Botao>
-            <Botao variante="secundario" onClick={() => { setReabrindo(false); setErro(null) }}>Voltar</Botao>
+            <Botao variante="voltar" onClick={() => { setReabrindo(false); setErro(null) }}>Voltar</Botao>
           </div>
         </div>
       ) : (
@@ -421,7 +421,7 @@ function CaixaDaVan({ c, data, listas, aoMudar }: { c: CaixaAdmin; data: string;
           </label>
           <div className="flex gap-2">
             <Botao onClick={() => void fechar()}>Fechar o caixa do dia</Botao>
-            <Botao variante="secundario" onClick={() => setFechando(false)}>Voltar</Botao>
+            <Botao variante="voltar" onClick={() => setFechando(false)}>Voltar</Botao>
           </div>
         </div>
       ) : (

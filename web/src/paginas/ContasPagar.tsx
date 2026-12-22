@@ -105,7 +105,7 @@ function Pagar({ c, varia, semNf = null, aoPagar, aoVoltar }:
       {erro && <p role="alert" className="text-red-700 font-semibold">{erro}</p>}
       <div className="flex gap-2">
         <Botao onClick={pagar} disabled={salvando}>{avisouNf && !nf.trim() ? 'Pagar sem NF' : 'Confirmar pagamento'}</Botao>
-        <Botao variante="secundario" onClick={aoVoltar}>Voltar</Botao>
+        <Botao variante="voltar" onClick={aoVoltar}>Voltar</Botao>
       </div>
     </div>
   )
@@ -137,7 +137,7 @@ function NotaConta({ c, aoSalvar, aoVoltar }: { c: Conta; aoSalvar: () => void; 
       {erro && <p role="alert" className="text-red-700 font-semibold">{erro}</p>}
       <div className="flex gap-2">
         <Botao onClick={salvar} disabled={salvando}>Salvar NF</Botao>
-        <Botao variante="secundario" onClick={aoVoltar}>Voltar</Botao>
+        <Botao variante="voltar" onClick={aoVoltar}>Voltar</Botao>
       </div>
     </div>
   )
@@ -186,7 +186,7 @@ function PagarVarias({ contas, aoPagar, aoVoltar }: { contas: Conta[]; aoPagar: 
       {erro && <p role="alert" className="text-red-700 font-semibold">{erro}</p>}
       <div className="flex gap-2">
         <Botao onClick={pagar} disabled={salvando}>Confirmar pagamento</Botao>
-        <Botao variante="secundario" onClick={aoVoltar}>Voltar</Botao>
+        <Botao variante="voltar" onClick={aoVoltar}>Voltar</Botao>
       </div>
     </div>
   )

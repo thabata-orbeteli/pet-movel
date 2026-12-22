@@ -67,7 +67,7 @@ export default function AjustesFatura({ clienteId, mes, ajustes, fechado, aoMuda
           </label>
           <div className="flex gap-2">
             <Botao disabled={ocupado} onClick={() => void guardar()}>Guardar ajuste</Botao>
-            <Botao variante="secundario" onClick={() => { setAberto(false); setErro(null) }}>Voltar</Botao>
+            <Botao variante="voltar" onClick={() => { setAberto(false); setErro(null) }}>Voltar</Botao>
           </div>
         </div>
       )}

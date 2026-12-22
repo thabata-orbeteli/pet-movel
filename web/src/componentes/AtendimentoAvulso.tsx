@@ -190,7 +190,7 @@ export default function AtendimentoAvulso({ data, vans, jaNoDia, onCriado, onFec
         <ListaBusca rotulo="até" opcoes={opcoesHora(HORARIOS_JANELA.slice(1))} valor={fim} onChange={setFim} />
       </div>
       <div className="flex gap-2 justify-end">
-        <Botao variante="secundario" onClick={onFechar}>Cancelar</Botao>
+        <Botao variante="voltar" onClick={onFechar}>Cancelar</Botao>
         <Botao type="submit" disabled={salvando}>{salvando ? 'Salvando…' : 'Incluir no dia'}</Botao>
       </div>
     </form>

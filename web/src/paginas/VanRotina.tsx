@@ -135,7 +135,7 @@ function ItemTarefa({ item, hoje, opcoesQuem, enfileirar }: {
           </label>
           <div className="flex gap-2">
             <button type="button" className={`${BOTAO} flex-1 bg-amarelo`} onClick={() => void confirmar()}>Confirmar</button>
-            <button type="button" className={`${BOTAO} border border-escuro`} onClick={() => { setModo('ver'); setErro(null) }}>Voltar</button>
+            <button type="button" className={`${BOTAO} text-suave underline-offset-4 hover:underline`} onClick={() => { setModo('ver'); setErro(null) }}>Voltar</button>
           </div>
         </div>
       )}

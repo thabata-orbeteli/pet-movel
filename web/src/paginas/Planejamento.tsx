@@ -345,7 +345,7 @@ function Card({ a, posicao, mesmaParada, alerta, vans, acoes, valores, achado = 
                       <Botao variante="secundario" className="text-erro border-erro" onClick={() => { setPerguntaCancelar(false); acoes.cancelar(a) }}>
                         Não, só cancelar
                       </Botao>
-                      <Botao variante="secundario" onClick={() => setPerguntaCancelar(false)}>Voltar</Botao>
+                      <Botao variante="voltar" onClick={() => setPerguntaCancelar(false)}>Voltar</Botao>
                     </div>
                   </div>
                 ) : (
@@ -367,7 +367,7 @@ function Card({ a, posicao, mesmaParada, alerta, vans, acoes, valores, achado = 
                     <Botao onClick={() => { acoes.naoAtendido(a, motivo.trim() || 'Não atendido'); setMotivo(null); setOpcoes(false) }}>
                       Confirmar não atendido
                     </Botao>
-                    <Botao variante="secundario" onClick={() => setMotivo(null)}>Voltar</Botao>
+                    <Botao variante="voltar" onClick={() => setMotivo(null)}>Voltar</Botao>
                   </div>
                 </div>
               )
@@ -433,7 +433,7 @@ function Card({ a, posicao, mesmaParada, alerta, vans, acoes, valores, achado = 
                     }}>
                       Confirmar
                     </Botao>
-                    <Botao variante="secundario" onClick={() => setFinalizando(false)}>Voltar</Botao>
+                    <Botao variante="voltar" onClick={() => setFinalizando(false)}>Voltar</Botao>
                   </div>
                 </fieldset>
               ) : gravando ? (

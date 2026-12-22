@@ -143,7 +143,7 @@ export default function NovosPrecos({ proprios, temTabela, hoje, onCriada, onCan
 
       {msg && <p role="status" className="font-semibold">{msg}</p>}
       <div className="flex gap-2 justify-end">
-        <Botao variante="secundario" onClick={onCancelar}>Cancelar</Botao>
+        <Botao variante="voltar" onClick={onCancelar}>Cancelar</Botao>
         <Botao type="submit" disabled={ocupado}>Criar</Botao>
       </div>
     </form>

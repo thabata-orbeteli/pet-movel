@@ -51,7 +51,7 @@ function Pagamento({ p, aoMudar, setErro }: { p: PagamentoFatura; aoMudar: () =>
           </label>
           <div className="flex gap-2">
             <Botao disabled={ocupado} onClick={() => void agir(() => estornarPagamento(p.id, motivo.trim() || 'Estornado pelo administrador'))}>Estornar este pagamento</Botao>
-            <Botao variante="secundario" onClick={() => { setEstornando(false); setMotivo('') }}>Voltar</Botao>
+            <Botao variante="voltar" onClick={() => { setEstornando(false); setMotivo('') }}>Voltar</Botao>
           </div>
         </div>
       )}
@@ -200,7 +200,7 @@ export default function FaturaCliente() {
             </label>
             <div className="flex gap-2">
               <Botao disabled={ocupado} onClick={() => void salvarBaixa()}>Guardar baixa</Botao>
-              <Botao variante="secundario" onClick={() => setBaixa(false)}>Voltar</Botao>
+              <Botao variante="voltar" onClick={() => setBaixa(false)}>Voltar</Botao>
             </div>
           </div>
         )}

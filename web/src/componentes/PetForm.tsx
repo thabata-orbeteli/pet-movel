@@ -215,7 +215,7 @@ export default function PetForm({ clienteId, pet, especies, racas, onSalvo, onCa
         </div>
       )}
       <div className="flex justify-end gap-2">
-        <Botao variante="secundario" onClick={onCancelar}>Cancelar</Botao>
+        <Botao variante="voltar" onClick={onCancelar}>Cancelar</Botao>
         <Botao disabled={salvando} onClick={enviar}>{salvando ? 'Salvando…' : 'Salvar pet'}</Botao>
       </div>
     </div>

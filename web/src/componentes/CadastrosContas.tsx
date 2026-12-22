@@ -103,7 +103,7 @@ export function SecaoFornecedores() {
           {erro && <p role="alert" className="text-red-700 font-semibold">{erro}</p>}
           <div className="flex gap-2">
             <Botao type="submit">Salvar</Botao>
-            <Botao variante="secundario" onClick={() => { setForm(null); setErro(null) }}>Cancelar</Botao>
+            <Botao variante="voltar" onClick={() => { setForm(null); setErro(null) }}>Cancelar</Botao>
           </div>
         </form>
       ) : null /* Tata 20/12: "Subir planilha" saiu (já usado na migração); novos entram por "+ Fornecedor" ou sozinhos */}
@@ -227,7 +227,7 @@ export function SecaoContasFixas() {
           {erro && <p role="alert" className="text-red-700 font-semibold">{erro}</p>}
           <div className="flex gap-2">
             <Botao type="submit">Salvar</Botao>
-            <Botao variante="secundario" onClick={() => { setForm(null); setErro(null) }}>Voltar</Botao>
+            <Botao variante="voltar" onClick={() => { setForm(null); setErro(null) }}>Voltar</Botao>
           </div>
         </form>
       ) : null}

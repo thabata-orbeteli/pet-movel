@@ -99,7 +99,7 @@ export default function CartoesEmpresa({ cartoes, aoSalvar, novoNome, aoFechar }
             </label>
           )}
           <Botao onClick={() => void salvar()} disabled={salvando}>Salvar cartão</Botao>
-          <Botao variante="secundario" onClick={() => { setForm(null); aoFechar?.() }}>Cancelar</Botao>
+          <Botao variante="voltar" onClick={() => { setForm(null); aoFechar?.() }}>Cancelar</Botao>
         </div>
       )}
       {erro && <p role="alert" className="text-erro font-semibold">{erro}</p>}

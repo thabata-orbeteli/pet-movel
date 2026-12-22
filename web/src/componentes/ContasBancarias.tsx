@@ -65,7 +65,7 @@ export default function ContasBancarias({ contas, aoSalvar }: { contas: ContaBan
             </label>
           )}
           <Botao onClick={() => void salvar()} disabled={salvando}>Salvar conta</Botao>
-          <Botao variante="secundario" onClick={() => setForm(null)}>Cancelar</Botao>
+          <Botao variante="voltar" onClick={() => setForm(null)}>Cancelar</Botao>
         </div>
       )}
       {erro && <p role="alert" className="text-erro font-semibold">{erro}</p>}

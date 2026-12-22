@@ -169,7 +169,7 @@ export default function Precos() {
             </label>
             <CampoDinheiro rotulo="Comissão (opcional)" valor={novoServico.comissao} onChange={(v) => setNovoServico({ ...novoServico, comissao: v })} />
             <div className="sm:col-span-3 flex gap-2 justify-end">
-              <Botao variante="secundario" onClick={() => setNovoServico(null)}>Cancelar</Botao>
+              <Botao variante="voltar" onClick={() => setNovoServico(null)}>Cancelar</Botao>
               <Botao type="submit">Salvar</Botao>
             </div>
           </form>

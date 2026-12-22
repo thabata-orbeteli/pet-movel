@@ -90,7 +90,7 @@ export default function ViagensCliente({ clienteId }: { clienteId: string }) {
             {removendo === v.id ? (
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-sm">Remover a viagem? Os dias voltam para a agenda.</span>
-                <Botao variante="secundario" onClick={() => setRemovendo(null)}>Voltar</Botao>
+                <Botao variante="voltar" onClick={() => setRemovendo(null)}>Voltar</Botao>
                 <Botao disabled={salvando} onClick={() => void remover(v.id)}>{salvando ? 'Removendo…' : 'Remover'}</Botao>
               </div>
             ) : (
@@ -125,7 +125,7 @@ export default function ViagensCliente({ clienteId }: { clienteId: string }) {
             </p>
           )}
           <div className="flex gap-2 justify-end">
-            <Botao variante="secundario" onClick={() => { setAberto(false); setErro(null) }}>Voltar</Botao>
+            <Botao variante="voltar" onClick={() => { setAberto(false); setErro(null) }}>Voltar</Botao>
             <Botao type="submit" disabled={salvando}>{salvando ? 'Salvando…' : 'Anotar viagem'}</Botao>
           </div>
         </form>

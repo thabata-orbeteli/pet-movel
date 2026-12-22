@@ -235,7 +235,7 @@ function FormPosicao({ clienteId, velha, parte = 'tudo', onFeito, onFechar }: {
       )}
 
       <div className="flex gap-2 justify-end">
-        <Botao variante="secundario" onClick={onFechar}>Voltar</Botao>
+        <Botao variante="voltar" onClick={onFechar}>Voltar</Botao>
         <Botao type="submit" disabled={salvando}>{salvando ? 'Salvando…' : velha ? 'Confirmar' : 'Criar posição'}</Botao>
       </div>
     </form>
@@ -296,7 +296,7 @@ function FormData({ p, acao, onFeito, onFechar }: {
       </div>
       <p className="text-sm text-suave">Dias já mudados na Agenda ficam como estão.</p>
       <div className="flex gap-2 justify-end">
-        <Botao variante="secundario" onClick={onFechar}>Voltar</Botao>
+        <Botao variante="voltar" onClick={onFechar}>Voltar</Botao>
         <Botao type="submit" disabled={salvando}>{salvando ? 'Salvando…' : rotulo}</Botao>
       </div>
     </form>
@@ -362,7 +362,7 @@ function MensalSemDia({ clienteId, temPosicao }: { clienteId: string; temPosicao
             </p>
           )}
           <div className="flex gap-2 justify-end">
-            <Botao variante="secundario" onClick={() => setAbrindo(false)}>Voltar</Botao>
+            <Botao variante="voltar" onClick={() => setAbrindo(false)}>Voltar</Botao>
             <Botao type="submit" disabled={salvando}>{salvando ? 'Salvando…' : 'Passar a mensal'}</Botao>
           </div>
         </form>
@@ -449,7 +449,7 @@ export default function AgendaFixa({ clienteId, destacar, novo }: { clienteId: s
                     <Botao variante="secundario" onClick={() => abrir({ tipo: 'mudar', id: p.id, parte: 'endereco' })}>Endereço</Botao>
                     <Botao variante="secundario" onClick={() => abrir({ tipo: 'mudar', id: p.id, parte: 'tudo' })}>Outra coisa (frequência, horário)</Botao>
                   </div>
-                  <Botao variante="secundario" className="self-end" onClick={() => setAberto(null)}>Voltar</Botao>
+                  <Botao variante="voltar" className="self-end" onClick={() => setAberto(null)}>Voltar</Botao>
                 </div>
               )}
               {este === 'mudar' && (

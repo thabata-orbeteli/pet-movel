@@ -247,7 +247,7 @@ export default function VanCaixa() {
               <CampoDinheiro rotulo={form === 'recebi' ? 'Valor recebido' : 'Valor'} valor={valor} onChange={setValor} />
               <div className="flex gap-2">
                 <button type="button" className={`${BOTAO} flex-1 bg-amarelo`} onClick={() => void salvar()}>Guardar</button>
-                <button type="button" className={`${BOTAO} border border-escuro`} onClick={limpar}>Voltar</button>
+                <button type="button" className={`${BOTAO} text-suave underline-offset-4 hover:underline`} onClick={limpar}>Voltar</button>
               </div>
             </section>
           )}
@@ -327,7 +327,7 @@ function GastosSemCupom({ gastos, aEnviar, enviar }: {
                 {erro && <p role="alert" className="text-erro font-bold">{erro}</p>}
                 <div className="flex gap-2">
                   <button type="button" className={`${BOTAO} flex-1 bg-amarelo`} onClick={() => void guardar(g.id)}>Guardar foto</button>
-                  <button type="button" className={`${BOTAO} border border-escuro`} onClick={fechar}>Voltar</button>
+                  <button type="button" className={`${BOTAO} text-suave underline-offset-4 hover:underline`} onClick={fechar}>Voltar</button>
                 </div>
               </>
             ) : (
@@ -387,7 +387,7 @@ function ConferiOCaixa({ atual, caixa, pendentes, fechado, enviar }: {
             <button type="button" className={`${BOTAO} min-h-14 bg-amarelo`} onClick={() => void mandar(Math.max(0, atual))}>Bate</button>
             <button type="button" className={`${BOTAO} min-h-14 bg-white border-2 border-escuro`} onClick={() => setEtapa('lancamentos')}>Não bate</button>
           </div>
-          <button type="button" className={`${BOTAO} border border-escuro`} onClick={() => setEtapa('fechado')}>Voltar</button>
+          <button type="button" className={`${BOTAO} text-suave underline-offset-4 hover:underline`} onClick={() => setEtapa('fechado')}>Voltar</button>
         </>
       )}
       {etapa === 'lancamentos' && (
@@ -409,7 +409,7 @@ function ConferiOCaixa({ atual, caixa, pendentes, fechado, enviar }: {
               onClick={() => { if (contado === null || contado < 0) { setErro('Digite quanto tem na van.'); return } void mandar(contado) }}>
               Guardar
             </button>
-            <button type="button" className={`${BOTAO} border border-escuro`} onClick={() => setEtapa('perguntar')}>Voltar</button>
+            <button type="button" className={`${BOTAO} text-suave underline-offset-4 hover:underline`} onClick={() => setEtapa('perguntar')}>Voltar</button>
           </div>
         </>
       )}

@@ -66,7 +66,7 @@ function Corrigir({ prestadorId, nome, data, dia, aoSalvar, aoVoltar }: {
       {erro && <p role="alert" className="text-erro font-semibold">{erro}</p>}
       <div className="flex gap-2">
         <Botao disabled={salvando} onClick={() => void salvar()}>Salvar correção</Botao>
-        <Botao variante="secundario" onClick={aoVoltar}>Voltar</Botao>
+        <Botao variante="voltar" onClick={aoVoltar}>Voltar</Botao>
       </div>
     </div>
   )

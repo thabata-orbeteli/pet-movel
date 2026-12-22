@@ -4,11 +4,16 @@ Cada decisão tomada sem você vem para cá. Nível **A** (estrutural ou bloquea
 
 Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. A próxima sessão aplica.
 
-Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-214.
+Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-215.
 
 ## Nível A
 
 ## Nível B
+
+## D-215 · B · 2026-12-22 · U106 Revisão de botões
+Dúvida: até onde ir tela por tela.
+Escolhi: as regras globais (contorno 1 px cinza em todo o app; 48 telas com Voltar/Cancelar virando texto cinza à esquerda; botão de arquivo no mesmo contorno) e tirar o amarelo das ações repetidas por linha ("Marcar como pago" de cada prestador no Pagamento semanal, "Dar baixa com este Pix" no Extrato). O "Cancelar" do atendimento na Agenda continua botão (cancela o atendimento, não só fecha). O "Marcar como paga" de Contas a pagar fica para a U113, que redesenha essa tela. Menus ▾ já feitos na U101 (Agendar) e U103 (Lançar); nenhum outro grupo de 3+ do mesmo assunto pareceu pedir menu.
+Alternativa: revisar e reescrever cada tela à mão (bem mais demorado, mesmo efeito visual na maior parte).
 
 ## D-214 · B · 2026-12-22 · U105 Van na agenda fixa
 Dúvida: de onde vem a van do dia projetado quando o cliente nunca foi atendido, e o que fazer com as posições que já tinham van.

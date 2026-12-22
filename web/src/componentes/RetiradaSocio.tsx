@@ -243,7 +243,7 @@ function CartaoSocio({ mes, s, terminou, recibo, aoMudar }: {
           </label>
           <div className="flex gap-2">
             <Botao type="submit" disabled={salvando}>Salvar</Botao>
-            <Botao variante="secundario" type="button" onClick={() => { setAberto(false); setMsg(null) }}>Cancelar</Botao>
+            <Botao variante="voltar" type="button" onClick={() => { setAberto(false); setMsg(null) }}>Cancelar</Botao>
           </div>
         </form>
       )}

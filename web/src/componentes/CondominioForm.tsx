@@ -106,7 +106,7 @@ export default function CondominioForm({ inicial, onSalvo, onCancelar, complexos
       />
       {erro && <p role="alert" className="text-erro font-semibold">{erro}</p>}
       <div className="flex gap-2 justify-end">
-        <Botao variante="secundario" onClick={onCancelar}>Cancelar</Botao>
+        <Botao variante="voltar" onClick={onCancelar}>Cancelar</Botao>
         <Botao type="submit" disabled={salvando}>{salvando ? 'Salvando…' : 'Salvar condomínio'}</Botao>
       </div>
     </form>

@@ -195,7 +195,7 @@ export default function ExtratoBanco() {
             {apagar && (<>
               <span className="font-semibold">Apagar as {linhas.length} linhas e as ligações delas? (quem é quem continua salvo)</span>
               <Botao variante="perigo" onClick={() => void confirmarApagar()}>Apagar</Botao>
-              <Botao variante="secundario" onClick={() => setApagar(false)}>Cancelar</Botao>
+              <Botao variante="voltar" onClick={() => setApagar(false)}>Cancelar</Botao>
             </>)}
           </section>
         </>
@@ -539,7 +539,7 @@ function EmAbertoComPix({ a, aoMudar, aoErro }: { a: { clientes: AbertoComPix[];
                   {p.nivel === 'provavel' ? 'Provável' : 'Talvez'}</span>
                 <p className="text-sm grow">Pode ter pago: Pix de <b>{p.nome ?? '—'}</b>, {formatarReais(p.valor)} em {ddmm(p.data)}
                   {' '}· {p.motivo}{textoSobra(p.valor, c)}</p>
-                <Botao disabled={salvando} onClick={() => void darBaixa(c, p)}>Dar baixa com este Pix</Botao>
+                <Botao variante="secundario" disabled={salvando} onClick={() => void darBaixa(c, p)}>Dar baixa com este Pix</Botao>
                 <Botao variante="secundario" onClick={() => setIgnorados(new Set(ignorados).add(`${c.cliente_id}|${p.linha_id}`))}>Não é</Botao>
               </div>
             ))}

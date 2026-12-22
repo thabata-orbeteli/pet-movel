@@ -67,7 +67,7 @@ export default function DocumentosVan({ vanId, vanNome }: { vanId: string; vanNo
           </label>
           <div className="flex gap-2">
             <Botao type="submit" disabled={gravando}>{gravando ? 'Enviando…' : 'Salvar documento'}</Botao>
-            <Botao variante="secundario" onClick={() => { setAberto(false); setNome(''); setArquivo(null) }}>Cancelar</Botao>
+            <Botao variante="voltar" onClick={() => { setAberto(false); setNome(''); setArquivo(null) }}>Cancelar</Botao>
           </div>
         </form>
       )}

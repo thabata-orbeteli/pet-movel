@@ -101,7 +101,7 @@ function SecaoParceiros({ criando, aoFecharNovo }: { criando: boolean; aoFecharN
           <ListaBusca rotulo="Tipo do novo parceiro" opcoes={TIPOS_PARCEIRO} valor={tipoNovo} obrigatorio
             onChange={(v) => { if (v) setTipoNovo(v as TipoParceiro) }} />
         </span>
-        <Botao variante="secundario" onClick={() => { setNovo(''); aoFecharNovo() }}>Cancelar</Botao>
+        <Botao variante="voltar" onClick={() => { setNovo(''); aoFecharNovo() }}>Cancelar</Botao>
         <Botao type="submit">Salvar</Botao>
       </form>}
       {(erro || erroCarga) && <p role="alert" className="text-erro">{erro ?? erroCarga}</p>}
@@ -114,7 +114,7 @@ function SecaoParceiros({ criando, aoFecharNovo }: { criando: boolean; aoFecharN
                 <input className="campo flex-1" value={editando.nome} maxLength={80} aria-label="Novo nome"
                   onChange={(e) => setEditando({ ...editando, nome: e.target.value })} />
                 <Botao type="submit">Salvar</Botao>
-                <Botao variante="secundario" onClick={() => setEditando(null)}>Cancelar</Botao>
+                <Botao variante="voltar" onClick={() => setEditando(null)}>Cancelar</Botao>
               </form>
             ) : (
               <div className={`${LINHA} grid`}>

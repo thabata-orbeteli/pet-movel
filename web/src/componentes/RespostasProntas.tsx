@@ -68,7 +68,7 @@ export default function RespostasProntas({ respostas, inicial, aoMudar, aoFechar
           </label>
           <div className="flex gap-2">
             <Botao type="submit" disabled={ocupado}>Salvar resposta pronta</Botao>
-            <Botao variante="secundario" onClick={() => { setForm(null); setErro(null) }}>Cancelar</Botao>
+            <Botao variante="voltar" onClick={() => { setForm(null); setErro(null) }}>Cancelar</Botao>
           </div>
         </form>
       )}

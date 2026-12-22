@@ -84,7 +84,7 @@ function FormNovo({ perfil, vans, onFeito, onCancelar }: {
       {erro && <p role="alert" className="text-erro">{erro}</p>}
       <div className="flex gap-2">
         <Botao type="submit" disabled={enviando}>Criar acesso</Botao>
-        <Botao variante="secundario" onClick={onCancelar}>Cancelar</Botao>
+        <Botao variante="voltar" onClick={onCancelar}>Cancelar</Botao>
       </div>
     </form>
   )
@@ -121,7 +121,7 @@ function TrocarSenha({ u, onFeito, onCancelar }: { u: UsuarioAcesso; onFeito: ()
       {erro && <p role="alert" className="text-erro">{erro}</p>}
       <div className="flex gap-2">
         <Botao type="submit" disabled={enviando}>Salvar senha</Botao>
-        <Botao variante="secundario" onClick={onCancelar}>Cancelar</Botao>
+        <Botao variante="voltar" onClick={onCancelar}>Cancelar</Botao>
       </div>
     </form>
   )

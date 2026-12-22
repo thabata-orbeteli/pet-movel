@@ -125,7 +125,7 @@ export default function MultasVan({ vanId, vanNome }: { vanId: string; vanNome: 
           </label>
           <div className="flex gap-2">
             <Botao type="submit" disabled={gravando}>{gravando ? 'Gravando…' : 'Salvar multa'}</Botao>
-            <Botao variante="secundario" onClick={() => { setNovo(null); setFoto(null) }}>Cancelar</Botao>
+            <Botao variante="voltar" onClick={() => { setNovo(null); setFoto(null) }}>Cancelar</Botao>
           </div>
         </form>
       )}

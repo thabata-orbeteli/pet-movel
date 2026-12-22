@@ -40,7 +40,7 @@ function NotaPagamento({ l, aoSalvar, aoVoltar }: { l: LinhaPagamento; aoSalvar:
       {erro && <p role="alert" className="text-erro font-semibold">{erro}</p>}
       <div className="flex gap-2">
         <Botao onClick={() => void salvar()} disabled={salvando}>Salvar NF</Botao>
-        <Botao variante="secundario" onClick={aoVoltar}>Voltar</Botao>
+        <Botao variante="voltar" onClick={aoVoltar}>Voltar</Botao>
       </div>
     </div>
   )

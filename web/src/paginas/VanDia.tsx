@@ -60,7 +60,7 @@ function FotosDoCard({ a, cabem, anexar }: { a: AtendimentoVan; cabem: number; a
       <div className="flex gap-2">
         <button type="button" className={`${BOTAO} bg-amarelo`} disabled={fotos.length === 0}
           onClick={() => { anexar(fotos); setFotos([]); setAberto(false) }}>Enviar {fotos.length > 1 ? 'fotos' : 'foto'}</button>
-        <button type="button" className={`${BOTAO} border border-escuro`} onClick={() => { setFotos([]); setAberto(false) }}>Cancelar</button>
+        <button type="button" className={`${BOTAO} text-suave underline-offset-4 hover:underline`} onClick={() => { setFotos([]); setAberto(false) }}>Cancelar</button>
       </div>
     </div>
   )
@@ -87,7 +87,7 @@ function AnotarNoPet({ nome, atual, salvar }: { nome: string; atual: string | nu
       <div className="flex gap-2">
         <button type="button" className={`${BOTAO} bg-amarelo`} disabled={texto.trim() === '' || texto.trim() === (atual ?? '')}
           onClick={() => { salvar(texto.trim()); setAberto(false) }}>Salvar anotação</button>
-        <button type="button" className={`${BOTAO} border border-escuro`} onClick={() => setAberto(false)}>Cancelar</button>
+        <button type="button" className={`${BOTAO} text-suave underline-offset-4 hover:underline`} onClick={() => setAberto(false)}>Cancelar</button>
       </div>
     </div>
   )
@@ -364,7 +364,7 @@ function Finalizar({ a, pets, servicos, fotosCabem, aoConfirmar, aoFechar }: {
           <ListaBusca rotulo="Serviço" opcoes={servicos.map((s) => ({ valor: s.id, rotulo: s.nome }))} valor={novoServico} onChange={setNovoServico} />
           <div className="flex gap-2">
             <button type="button" className={`${BOTAO} bg-amarelo`} disabled={!novoPet || !novoServico} onClick={incluir}>Incluir</button>
-            <button type="button" className={`${BOTAO} border border-escuro`} onClick={() => setAbrirOutro(false)}>Cancelar</button>
+            <button type="button" className={`${BOTAO} text-suave underline-offset-4 hover:underline`} onClick={() => setAbrirOutro(false)}>Cancelar</button>
           </div>
         </div>
       ) : (
@@ -428,7 +428,7 @@ function Finalizar({ a, pets, servicos, fotosCabem, aoConfirmar, aoFechar }: {
             notas: Object.entries(notas).map(([pet_id, t]) => ({ pet_id, texto: t.trim() })).filter((x) => x.texto !== ''), fotos })}>
           Confirmar Finalizado
         </button>
-        <button type="button" className={`${BOTAO} border border-escuro`} onClick={aoFechar}>Voltar</button>
+        <button type="button" className={`${BOTAO} text-suave underline-offset-4 hover:underline`} onClick={aoFechar}>Voltar</button>
       </div>
     </section>
     </div>

@@ -85,7 +85,7 @@ export default function ContatosEmail({ contatos, inicial, aoMudar, aoFechar }: 
             placeholder="Contabilidade, Fornecedores…" />
           <div className="flex gap-2 sm:col-span-3">
             <Botao type="submit" disabled={ocupado}>Salvar contato</Botao>
-            <Botao variante="secundario" onClick={() => { setForm(null); setErro(null) }}>Cancelar</Botao>
+            <Botao variante="voltar" onClick={() => { setForm(null); setErro(null) }}>Cancelar</Botao>
           </div>
         </form>
       )}

@@ -108,7 +108,7 @@ export default function EditarCompraCartao({ l, fornecedores, categorias, vans, 
       {erro && <p role="alert" className="text-red-700 font-semibold">{erro}</p>}
       <div className="flex gap-2">
         <Botao onClick={() => void salvar()} disabled={salvando}>Salvar</Botao>
-        <Botao variante="secundario" onClick={aoVoltar}>Voltar</Botao>
+        <Botao variante="voltar" onClick={aoVoltar}>Voltar</Botao>
       </div>
     </div>
   )

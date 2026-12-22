@@ -136,7 +136,7 @@ export default function EditarDia({ a, vans, onFeito, onFechar, desde }: {
         <ListaBusca rotulo="até" opcoes={opcoesHora(HORARIOS_JANELA.slice(1))} valor={fim} onChange={setFim} />
       </div>
       <div className="flex gap-2 justify-end">
-        <Botao variante="secundario" onClick={onFechar}>Voltar</Botao>
+        <Botao variante="voltar" onClick={onFechar}>Voltar</Botao>
         <Botao type="submit" disabled={salvando}>{salvando ? 'Salvando…' : 'Salvar este dia'}</Botao>
       </div>
     </form>
