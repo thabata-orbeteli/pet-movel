@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useSessao } from '../auth/sessao'
 import { useHoje } from '../lib/useHoje'
-import ListaBusca from '../componentes/ListaBusca'
 import NaoAceitas from '../componentes/NaoAceitas'
 import { carregarPedidosVan, type DadosPedidosVan } from '../dados/pedidosEquipe'
+import { itensReposicaoVan } from '../dados/itensReposicao'
 import { filaDaVan, type Acao } from '../lib/fila'
 import {
   ABAS_PEDIDO, FUNCOES_PEDIDOS, aplicarPendentes, diaMes, pedidosDoDia, type AbaPedido, type Pedido,
@@ -17,7 +17,8 @@ const DICA: Record<AbaPedido, string> = {
 }
 
 /**
- * U47: pedidos da equipe em duas abas (Reposição e Reparos). Texto livre, com quem pediu (escala de hoje).
+ * U47: pedidos da equipe em duas abas (Reposição e Reparos). U111 (Thábata 22/12): Reposição com itens prontos (um toque
+ * pede) e "+ Outro"; Reparos em texto livre. A van não diz nem vê quem pediu: o banco grava pela escala do dia.
  * A van vê só os pedidos de hoje (Thábata 14/12: no dia seguinte a lista começa vazia; sem "Também precisa");
  * o histórico fica com o Carlos. Tudo pela fila offline.
  */
@@ -29,7 +30,8 @@ export default function VanPedidos() {
   const [dados, setDados] = useState<DadosPedidosVan | null>(null)
   const [erro, setErro] = useState<string | null>(null)
   const [pendentes, setPendentes] = useState<Acao[]>([])
-  const [quem, setQuem] = useState<string | null>(null)
+  const [itens, setItens] = useState<string[]>([])
+  const [outro, setOutro] = useState(false)
   const [texto, setTexto] = useState('')
 
   const carregar = useCallback(async () => {
@@ -43,6 +45,11 @@ export default function VanPedidos() {
   }, [vanId, data])
 
   useEffect(() => { void carregar() }, [carregar])
+  useEffect(() => {
+    let vivo = true
+    void itensReposicaoVan().then((l) => { if (vivo) setItens(l) })
+    return () => { vivo = false }
+  }, [])
 
   useEffect(() => {
     const fila = filaDaVan()
@@ -61,13 +68,6 @@ export default function VanPedidos() {
   }, [dados, pendentes, nome, vanId])
   const daAba = pedidosDoDia(lista, aba, data)
 
-  // quem pode pedir: a escala de hoje; sem escala (ou sem sinal), toda a equipe ativa
-  const opcoesQuem = useMemo(() => {
-    const equipe = dados?.equipe ?? []
-    const escala = equipe.filter((p) => dados?.escalados.includes(p.id))
-    return (escala.length ? escala : equipe).map((p) => ({ valor: p.id, rotulo: p.nome }))
-  }, [dados])
-
   if (!vanId) return <main className="p-4"><p>Este login não está ligado a uma van. Fale com {oResponsavel()}.</p></main>
 
   async function enfileirar(funcao: string, montar: (id: string, hora: string) => Record<string, unknown>) {
@@ -83,15 +83,17 @@ export default function VanPedidos() {
     }
   }
 
-  async function pedir() {
-    const t = texto.trim()
-    if (!quem) { setErro('Escolha quem está pedindo.'); return }
+  async function pedir(textoPronto?: string) {
+    const t = (textoPronto ?? texto).trim()
     if (!t) { setErro('Escreva o que precisa.'); return }
     setErro(null)
-    if (await enfileirar('registrar_pedido_equipe', (id, hora) => ({ p_id: id, p_aba: aba, p_texto: t, p_quem: quem, p_hora_celular: hora }))) {
-      setTexto('')
+    // p_quem null: o banco grava quem pediu pela escala do dia (U111)
+    if (await enfileirar('registrar_pedido_equipe', (id, hora) => ({ p_id: id, p_aba: aba, p_texto: t, p_quem: null, p_hora_celular: hora }))) {
+      if (textoPronto == null) { setTexto(''); setOutro(false) }
     }
   }
+  const comItens = aba === 'reposicao' && itens.length > 0
+  const mostrarTexto = !comItens || outro
 
   return (
     <main className="p-4 flex flex-col gap-3 max-w-xl w-full mx-auto">
@@ -111,14 +113,30 @@ export default function VanPedidos() {
       {dados?.semSinal && <p role="status" className="rounded-lg bg-aviso p-3 text-sm font-bold">Sem sinal · mostrando os pedidos guardados no celular</p>}
 
       <section aria-label="Novo pedido" className="rounded-xl border-2 border-amarelo bg-white p-4 flex flex-col gap-3">
-        <p className="text-sm text-suave">{DICA[aba]}</p>
-        <ListaBusca rotulo="Quem está pedindo" opcoes={opcoesQuem} valor={quem} onChange={setQuem} />
-        <label className="flex flex-col gap-1">
-          <span className="font-semibold">O que precisa</span>
-          <textarea className="rounded-lg border border-borda p-2 min-h-20" maxLength={300} value={texto}
-            onChange={(e) => setTexto(e.target.value)} />
-        </label>
-        <button type="button" className={`${BOTAO} min-h-14 bg-amarelo`} onClick={() => void pedir()}>Pedir</button>
+        {comItens && (
+          <div className="grid grid-cols-2 gap-2">
+            {itens.map((i) => (
+              <button key={i} type="button" className={`${BOTAO} min-h-14 bg-white border border-claro`} aria-label={`Pedir: ${i}`}
+                onClick={() => void pedir(i)}>
+                {i}
+              </button>
+            ))}
+            {!outro && (
+              <button type="button" className={`${BOTAO} min-h-14 bg-white border border-claro`} onClick={() => setOutro(true)}>+ Outro</button>
+            )}
+          </div>
+        )}
+        {mostrarTexto && (
+          <>
+            {!comItens && <p className="text-sm text-suave">{DICA[aba]}</p>}
+            <label className="flex flex-col gap-1">
+              <span className="font-semibold">O que precisa</span>
+              <textarea className="rounded-lg border border-borda p-2 min-h-20" maxLength={300} value={texto}
+                onChange={(e) => setTexto(e.target.value)} />
+            </label>
+            <button type="button" className={`${BOTAO} min-h-14 bg-amarelo`} onClick={() => void pedir()}>Pedir</button>
+          </>
+        )}
       </section>
 
       <ul aria-label="Pedidos" className="flex flex-col gap-2">
@@ -145,7 +163,7 @@ function ItemPedido({ pedido: p, enfileirar }: {
   return (
     <li aria-label={`Pedido ${p.texto}`} className={`rounded-xl border p-3 flex flex-col gap-2 ${aberto ? 'border-borda bg-white' : 'border-borda bg-fundo'}`}>
       <p className="font-semibold">{p.texto}</p>
-      <p className="text-sm text-suave">{p.quemNome} · {diaMes(p.hora)}{p.aEnviar ? ' · a enviar' : ''}</p>
+      <p className="text-sm text-suave">{diaMes(p.hora)}{p.aEnviar ? ' · a enviar' : ''}</p>
       {!aberto && (
         <p className="text-sm font-semibold">Resolvido em {diaMes(p.resolvidoEm!)}{p.comentario ? ` · ${p.comentario}` : ''}</p>
       )}

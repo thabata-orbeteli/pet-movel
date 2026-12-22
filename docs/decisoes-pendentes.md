@@ -4,11 +4,16 @@ Cada decisão tomada sem você vem para cá. Nível **A** (estrutural ou bloquea
 
 Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. A próxima sessão aplica.
 
-Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-216.
+Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-217.
 
 ## Nível A
 
 ## Nível B
+
+## D-217 · B · 2026-12-22 · U111 Pedidos e Rotina da van
+Dúvida: onde fica o cadastro, que itens começam e como fica o "Fiz" da Rotina.
+Escolhi: cadastro em Configurações › Vans e região › Vans, logo abaixo da Rotina (a antiga "Cadastros" virou três telas na U88). Começa com "Repor shampoo", "Repor hidratante" e "Adesivo" (os da sua mensagem); o Carlos edita. "Fiz" e "Não fiz" continuam abrindo o comentário opcional com "Confirmar" (só saiu a escolha de quem). Pedido ou resposta antiga que ainda estava na fila do celular com a pessoa escolhida continua valendo. Dois banhistas na escala da van: grava sem pessoa.
+Alternativa: "Fiz" gravar com um toque, sem a caixa de comentário (mais rápido, perde o comentário do "Fiz").
 
 ## D-216 · B · 2026-12-22 · U108 Despesas do mês
 Dúvida: o que entra no total e como separar os prestadores.

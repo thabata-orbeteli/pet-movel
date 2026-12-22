@@ -1,4 +1,5 @@
 import { textoPadrao } from '../lib/lembretes'
+import ItensReposicao from '../componentes/ItensReposicao'
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router'
 import Abas from '../componentes/Abas'
@@ -763,7 +764,7 @@ export function VansRegiao() {
     <Tela titulo="Vans e região">
       <AvisosDoAssunto assunto="vans" />
       <Abas rotulo="Abas de Vans e região" abas={ABAS_VANS} atual={aba} onTrocar={ir} />
-      {aba === 'vans' && <><SecaoVans /><SecaoRotina /><SecaoAlerta /><TemposReais className={rolagem} /></>}
+      {aba === 'vans' && <><SecaoVans /><SecaoRotina /><ItensReposicao className={rolagem} /><SecaoAlerta /><TemposReais className={rolagem} /></>}
       {aba === 'condominios' && <SecaoCondominios />}
       {aba === 'bairros' && <SecaoBairros />}
       {aba === 'feriados' && <SecaoFeriados />}

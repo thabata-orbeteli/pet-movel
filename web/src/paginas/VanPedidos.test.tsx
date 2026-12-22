@@ -8,6 +8,7 @@ import { Fila, armazemMemoria, type Enviar } from '../lib/fila'
 import VanPedidos from './VanPedidos'
 
 vi.mock('../dados/pedidosEquipe')
+vi.mock('../dados/itensReposicao', () => ({ itensReposicaoVan: async () => ['Repor shampoo', 'Adesivo'] }))
 vi.mock('../auth/sessao', () => ({ useSessao: () => ({ usuario: { id: 'u1', nome: 'VAN 01', perfil: 'van', van_id: 'v1', empresa_id: 'e1' } }) }))
 const d = vi.mocked(dados)
 
@@ -49,23 +50,33 @@ describe('Pedidos da equipe na van (U47)', () => {
     expect(lista.getByText('Torneira pingando')).toBeInTheDocument()
   })
 
-  it('pedido novo: só quem está na escala; vai pela fila e aparece "a enviar"', async () => {
+  it('Reposição: item pronto pede com um toque, sem dizer quem (U111)', async () => {
     const u = userEvent.setup()
     abrir()
     const f = within(await screen.findByRole('region', { name: 'Novo pedido' }))
+    expect(f.queryByRole('combobox', { name: 'Quem está pedindo' })).not.toBeInTheDocument()
+    await u.click(await f.findByRole('button', { name: 'Pedir: Adesivo' }))
+    const lista = within(screen.getByRole('list', { name: 'Pedidos' }))
+    expect(await lista.findByText('Adesivo')).toBeInTheDocument()
+    expect(lista.queryByText(/Larissa/)).not.toBeInTheDocument()
+    const [a] = await fila.listar()
+    expect(a.funcao).toBe('registrar_pedido_equipe')
+    expect(a.args).toMatchObject({ p_id: a.id, p_aba: 'reposicao', p_texto: 'Adesivo', p_quem: null, p_hora_celular: a.hora })
+  })
+
+  it('"+ Outro" abre o campo; vazio avisa; escrito vai pela fila "a enviar"', async () => {
+    const u = userEvent.setup()
+    abrir()
+    const f = within(await screen.findByRole('region', { name: 'Novo pedido' }))
+    expect(f.queryByLabelText('O que precisa')).not.toBeInTheDocument()
+    await u.click(await f.findByRole('button', { name: '+ Outro' }))
     await u.click(f.getByRole('button', { name: 'Pedir' }))
-    expect(screen.getByRole('alert')).toHaveTextContent('Escolha quem está pedindo.')
-    await u.click(f.getByRole('combobox', { name: 'Quem está pedindo' }))
-    expect(f.queryByRole('option', { name: 'José' })).not.toBeInTheDocument()
-    await u.click(f.getByRole('option', { name: 'Larissa' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Escreva o que precisa.')
     await u.type(f.getByLabelText('O que precisa'), 'Perfume de coco')
     await u.click(f.getByRole('button', { name: 'Pedir' }))
     const lista = within(screen.getByRole('list', { name: 'Pedidos' }))
     expect(await lista.findByText('Perfume de coco')).toBeInTheDocument()
-    expect(lista.getByText(/Larissa · .* · a enviar/)).toBeInTheDocument()
-    const [a] = await fila.listar()
-    expect(a.funcao).toBe('registrar_pedido_equipe')
-    expect(a.args).toMatchObject({ p_id: a.id, p_aba: 'reposicao', p_texto: 'Perfume de coco', p_quem: 'l', p_hora_celular: a.hora })
+    expect(lista.getByText(/a enviar/)).toBeInTheDocument()
   })
 
   it('editar e apagar vão pela fila', async () => {

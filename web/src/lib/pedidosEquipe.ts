@@ -16,7 +16,7 @@ export const DIAS_RESOLVIDO_VISIVEL = 7
 export type Reforco = { prestadorId: string; nome: string; hora: string }
 export type Pedido = {
   id: string; vanId: string; aba: AbaPedido; texto: string
-  quemPediu: string; quemNome: string; hora: string
+  quemPediu: string | null; quemNome: string; hora: string
   resolvidoEm: string | null; comentario: string | null
   reforcos: Reforco[]
   /** ainda no celular (pedido novo, edição ou reforço) */

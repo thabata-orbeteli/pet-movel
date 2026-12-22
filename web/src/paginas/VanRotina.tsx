@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useSessao } from '../auth/sessao'
 import { useHoje } from '../lib/useHoje'
-import ListaBusca from '../componentes/ListaBusca'
 import NaoAceitas from '../componentes/NaoAceitas'
 import { carregarRotinaVan, type DadosRotinaVan } from '../dados/rotina'
 import { filaDaVan, type Acao } from '../lib/fila'
@@ -13,7 +12,7 @@ type Enfileirar = (montar: (id: string, hora: string) => Record<string, unknown>
 
 /**
  * U14: tarefas da rotina da van (cadastradas pelo Carlos). As do dia e as atrasadas, com "Fiz" ou "Não fiz"
- * + comentário e quem respondeu (escala de hoje). Tudo pela fila offline.
+ * + comentário; quem fez vem da escala do dia, gravado pelo banco (U111: a van não escolhe nem vê o nome). Tudo pela fila offline.
  */
 export default function VanRotina() {
   const { usuario } = useSessao()
@@ -51,13 +50,6 @@ export default function VanRotina() {
     return itensDoDia(dados?.tarefas ?? [], aplicarPendentesRotina(dados?.registros ?? [], aEnviar, nome, vanId ?? ''), vanId ?? '', hoje)
   }, [dados, pendentes, nome, vanId, hoje])
 
-  // quem responde: a escala de hoje; sem escala (ou sem sinal), toda a equipe ativa
-  const opcoesQuem = useMemo(() => {
-    const equipe = dados?.equipe ?? []
-    const escala = equipe.filter((p) => dados?.escalados.includes(p.id))
-    return (escala.length ? escala : equipe).map((p) => ({ valor: p.id, rotulo: p.nome }))
-  }, [dados])
-
   if (!vanId) return <main className="p-4"><p>Este login não está ligado a uma van. Fale com {oResponsavel()}.</p></main>
 
   const enfileirar: Enfileirar = async (montar) => {
@@ -81,7 +73,7 @@ export default function VanRotina() {
       {dados?.semSinal && <p role="status" className="rounded-lg bg-aviso p-3 text-sm font-bold">Sem sinal · mostrando a rotina guardada no celular</p>}
       <ul aria-label="Tarefas da rotina" className="flex flex-col gap-2">
         {itens.map((i) => (
-          <ItemTarefa key={`${i.tarefa.id}|${i.data}`} item={i} hoje={hoje} opcoesQuem={opcoesQuem} enfileirar={enfileirar} />
+          <ItemTarefa key={`${i.tarefa.id}|${i.data}`} item={i} hoje={hoje} enfileirar={enfileirar} />
         ))}
         {dados && itens.length === 0 && <li className="text-suave">Nenhuma tarefa da rotina para hoje.</li>}
       </ul>
@@ -89,21 +81,20 @@ export default function VanRotina() {
   )
 }
 
-function ItemTarefa({ item, hoje, opcoesQuem, enfileirar }: {
-  item: ItemRotina; hoje: string; opcoesQuem: { valor: string; rotulo: string }[]; enfileirar: Enfileirar
+function ItemTarefa({ item, hoje, enfileirar }: {
+  item: ItemRotina; hoje: string; enfileirar: Enfileirar
 }) {
   const [modo, setModo] = useState<'ver' | 'fiz' | 'nao_fiz'>('ver')
-  const [quem, setQuem] = useState<string | null>(null)
   const [comentario, setComentario] = useState('')
   const [erro, setErro] = useState<string | null>(null)
   const { tarefa: t, resposta: r } = item
 
   async function confirmar() {
-    if (!quem) { setErro('Escolha quem da equipe.'); return }
     const feito = modo === 'fiz'
     const c = comentario.trim() || null
     if (await enfileirar((id, hora) => ({
-      p_id: id, p_tarefa: t.id, p_data: item.data, p_feito: feito, p_quem: quem, p_comentario: c, p_hora_celular: hora,
+      p_id: id, p_tarefa: t.id, p_data: item.data, p_feito: feito, p_quem: null, // U111: o banco grava o motorista da escala do dia
+      p_comentario: c, p_hora_celular: hora,
     }))) {
       setModo('ver'); setErro(null); setComentario('')
     }
@@ -116,7 +107,7 @@ function ItemTarefa({ item, hoje, opcoesQuem, enfileirar }: {
       {item.atrasada && item.situacao !== 'feito' && <p className="text-sm font-bold text-erro">{textoAtrasada(item.data, hoje)}</p>}
       {r && (
         <p className="text-sm font-semibold">
-          {r.feito ? 'Fiz' : 'Não fiz'} · {r.quemNome}{r.comentario ? ` · ${r.comentario}` : ''}{r.aEnviar ? ' · a enviar' : ''}
+          {r.feito ? 'Fiz' : 'Não fiz'}{r.comentario ? ` · ${r.comentario}` : ''}{r.aEnviar ? ' · a enviar' : ''}
         </p>
       )}
       {item.situacao !== 'feito' && modo === 'ver' && (
@@ -127,7 +118,6 @@ function ItemTarefa({ item, hoje, opcoesQuem, enfileirar }: {
       )}
       {modo !== 'ver' && (
         <div role="group" aria-label={modo === 'fiz' ? 'Fiz' : 'Não fiz'} className="flex flex-col gap-2">
-          <ListaBusca rotulo={modo === 'fiz' ? 'Quem fez' : 'Quem está respondendo'} opcoes={opcoesQuem} valor={quem} onChange={setQuem} />
           <label className="flex flex-col gap-1">
             <span className="font-semibold">{modo === 'fiz' ? 'Comentário (opcional)' : 'Por que não deu? (opcional)'}</span>
             <textarea className="rounded-lg border border-borda p-2 min-h-16" maxLength={300} value={comentario}

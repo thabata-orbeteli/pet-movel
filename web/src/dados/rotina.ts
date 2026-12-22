@@ -15,7 +15,7 @@ function ok<T>(r: { data: T | null; error: { code?: string; message?: string } |
 
 type Opcao = { id: string; nome: string }
 type TarefaBanco = { id: string; nome: string; van_id: string | null; dias_semana: number[] | null; a_cada_dias: number | null; data_inicio: string; ativo: boolean }
-type RegistroBanco = { id: string; tarefa_id: string; van_id: string; data: string; feito: boolean; quem: string; comentario: string | null; hora_celular: string }
+type RegistroBanco = { id: string; tarefa_id: string; van_id: string; data: string; feito: boolean; quem: string | null; comentario: string | null; hora_celular: string }
 
 const CAMPOS_TAREFA = 'id, nome, van_id, dias_semana, a_cada_dias, data_inicio, ativo'
 const CAMPOS_REGISTRO = 'id, tarefa_id, van_id, data, feito, quem, comentario, hora_celular'
@@ -25,7 +25,7 @@ const tarefa = (t: TarefaBanco): TarefaRotina => ({
 })
 const registro = (r: RegistroBanco, nomes: Opcao[]): RegistroRotina => ({
   id: r.id, tarefaId: r.tarefa_id, vanId: r.van_id, data: r.data, feito: r.feito, quem: r.quem,
-  quemNome: nomes.find((n) => n.id === r.quem)?.nome ?? '', comentario: r.comentario, hora: r.hora_celular,
+  quemNome: r.quem ? nomes.find((n) => n.id === r.quem)?.nome ?? '' : 'sem escala', comentario: r.comentario, hora: r.hora_celular,
 })
 
 /** Quantos dias de respostas a van guarda: o bastante para a tarefa "a cada N dias" mais longa ficar atrasada. */

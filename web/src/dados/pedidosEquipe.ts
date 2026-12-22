@@ -15,7 +15,7 @@ function ok<T>(r: { data: T | null; error: { code?: string; message?: string } |
 
 type Opcao = { id: string; nome: string }
 type PedidoBanco = {
-  id: string; van_id: string; aba: AbaPedido; texto: string; quem_pediu: string; hora_celular: string
+  id: string; van_id: string; aba: AbaPedido; texto: string; quem_pediu: string | null; hora_celular: string
   resolvido_em: string | null; comentario_resolucao: string | null
 }
 type ReforcoBanco = { pedido_id: string; prestador_id: string; hora_celular: string }
@@ -25,7 +25,7 @@ const CAMPOS = 'id, van_id, aba, texto, quem_pediu, hora_celular, resolvido_em, 
 function montar(pedidos: PedidoBanco[], reforcos: ReforcoBanco[], nomes: Opcao[]): Pedido[] {
   const nome = (id: string) => nomes.find((n) => n.id === id)?.nome ?? ''
   return pedidos.map((p) => ({
-    id: p.id, vanId: p.van_id, aba: p.aba, texto: p.texto, quemPediu: p.quem_pediu, quemNome: nome(p.quem_pediu),
+    id: p.id, vanId: p.van_id, aba: p.aba, texto: p.texto, quemPediu: p.quem_pediu, quemNome: p.quem_pediu ? nome(p.quem_pediu) : 'sem escala',
     hora: p.hora_celular, resolvidoEm: p.resolvido_em, comentario: p.comentario_resolucao,
     reforcos: reforcos.filter((r) => r.pedido_id === p.id).map((r) => ({ prestadorId: r.prestador_id, nome: nome(r.prestador_id), hora: r.hora_celular })),
   }))

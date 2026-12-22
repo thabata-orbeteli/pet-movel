@@ -24,7 +24,7 @@ export type TarefaRotina = {
 
 export type RegistroRotina = {
   id: string; tarefaId: string; vanId: string; data: string; feito: boolean
-  quem: string; quemNome: string; comentario: string | null; hora: string
+  quem: string | null; quemNome: string; comentario: string | null; hora: string
   /** ainda no celular */
   aEnviar?: boolean
 }
