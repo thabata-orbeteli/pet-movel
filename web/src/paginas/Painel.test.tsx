@@ -56,4 +56,30 @@ describe('Painel do negócio (item 10)', () => {
     expect(within(pend).getByText(/26\/12 · Pós Natal/)).toBeInTheDocument()
     expect(within(pend).getByRole('link', { name: 'Mudar de dia' })).toHaveAttribute('href', '/admin?dia=2026-12-26')
   })
+  it('U113: Resumo do mês com Recebido · Pago · Saldo do mês; Pago = total de Despesas do mês', async () => {
+    const n = { mes: '2026-12-01', faturamento: 10000, visitas: 40, atendimentos: 40, pets_atendidos: 50, clientes_ativos: 30, media_por_cliente: 333.33, em_aberto: 1500 }
+    d.carregarPainel.mockResolvedValue({
+      mes: '2026-12-01', meta: null, previsao: null, contas: [], painel: null, pendencias: null, avisos: [], erros: [],
+      relatorios: { geral: { mes: '2026-12-01', atual: n, anterior: { ...n, faturamento: 8000, pets_atendidos: 40 } },
+        fluxo: { entradas: 9000 }, clientes: { novos: [{ cliente_id: 'x', nome: 'Novo', primeiro: '2026-12-02' }] }, procedimentos: [], prestadores: [] } as never,
+      despesas: { mes: '2026-12-01', anterior: '2026-11-01', retirada: null, retirada_anterior: null, linhas: [
+        { grupo: 'Prestadores', categoria: 'Banhistas', valor: 3000, anterior: 2500 },
+        { grupo: 'Cartão', categoria: 'Combustível', valor: 1200.5, anterior: 1000 },
+        { grupo: 'Caixa das vans', categoria: 'Estacionamento', valor: 99.5, anterior: 0 },
+      ] },
+      metricas: { mes: '2026-12-01', atendidos: [], voltaram: [], cancelados: [{ cliente_id: 'c', nome: 'Ana', n: 1, motivos: [] }] },
+    })
+    render(<MemoryRouter><Painel /></MemoryRouter>)
+    const dinheiro = await screen.findByRole('region', { name: 'Dinheiro' })
+    expect(within(dinheiro).getByText('Recebido').nextSibling).toHaveTextContent('9.000,00')
+    expect(within(dinheiro).getByText('Pago').nextSibling).toHaveTextContent('4.300,00')
+    expect(within(dinheiro).getByText('Saldo do mês').nextSibling).toHaveTextContent('4.700,00')
+    expect(within(dinheiro).getByRole('link', { name: 'Ver as despesas do mês' })).toHaveAttribute('href', '/admin/relatorios?mes=2026-12&aba=resultados')
+    expect(screen.queryByText('Entrou')).not.toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Dinheiro do mês' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'Contas e previsão' })).not.toBeInTheDocument()
+    const at = screen.getByRole('region', { name: 'Atendimentos' })
+    expect(within(at).getByText('Ticket médio por pet').nextSibling).toHaveTextContent('200,00')
+    expect(within(at).getByText('Cancelaram ou faltaram').nextSibling).toHaveTextContent('1')
+  })
 })

@@ -55,3 +55,19 @@ describe('larguraBarra', () => {
     expect(larguraBarra(1, 100)).toBe(4)
   })
 })
+
+describe('U113 Pago do Painel', () => {
+  it('é o mesmo "Total de saídas" de Despesas do mês', async () => {
+    const { pagoNoMes } = await import('./painel')
+    const { agruparSaidas, numerosSaidas } = await import('./resumoDespesas')
+    const linhas = [
+      { grupo: 'Impostos', categoria: 'DAS', valor: 410.1, anterior: 380 },
+      { grupo: 'Contas e boletos', categoria: 'Aluguel', valor: 1500, anterior: 1500 },
+      { grupo: 'Prestadores', categoria: 'Tosa', valor: 2200.45, anterior: 2000 },
+    ]
+    const r = { mes: '2026-12-01', anterior: '2026-11-01', retirada: null, retirada_anterior: null, linhas }
+    expect(pagoNoMes(r)).toEqual({ valor: numerosSaidas(agruparSaidas(linhas))[0].valor, anterior: 3880 })
+    expect(pagoNoMes(r)?.valor).toBe(4110.55)
+    expect(pagoNoMes(null)).toBeNull()
+  })
+})

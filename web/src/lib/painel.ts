@@ -1,6 +1,7 @@
 import type { ContaPagar } from '../dados/contasPagar'
 import type { Painel } from '../dados/painel'
 import { formatarReais } from './formatos'
+import { agruparSaidas, numerosSaidas, type ResumoDespesasBanco } from './resumoDespesas'
 
 export const DIAS_SEMANA = ['', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo']
 
@@ -69,3 +70,16 @@ export function larguraBarra(valor: number, max: number, de?: number) {
   if (de != null) return de > 0 ? Math.min(100, Math.max(0, (valor / de) * 100)) : 0
   return Math.max(4, (valor / max) * 100)
 }
+
+/**
+ * U113 (Tata 22/12): "Pago" do Painel = o "Total de saídas" de Relatórios › Resultados › Despesas do mês (mesma conta);
+ * "Saldo do mês" = Recebido − Pago.
+ */
+export function pagoNoMes(r: ResumoDespesasBanco | null | undefined): { valor: number; anterior: number } | null {
+  if (!r) return null
+  const t = numerosSaidas(agruparSaidas(r.linhas))[0]
+  return { valor: t.valor, anterior: t.anterior }
+}
+
+/** Ticket médio por pet; nulo sem pet atendido. */
+export const ticketPorPet = (faturamento: number, pets: number): number | null => (pets > 0 ? Math.round((faturamento / pets) * 100) / 100 : null)

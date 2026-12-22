@@ -7,10 +7,10 @@ import { carregarHojeExtra, type HojeExtra } from '../dados/hojePainel'
 import type { AvisoBanco } from '../dados/planejamento'
 import { EVENTO_NOVIDADE } from '../componentes/AvisoSuporte'
 import { marcarAvisoVisto } from '../dados/planejamento'
-import { inicioMes, rotuloMes } from '../lib/fechamento'
+import { inicioMes } from '../lib/fechamento'
 import { moduloLigado, useEmpresa } from '../lib/empresa'
 import { formatarReais } from '../lib/formatos'
-import { DIAS_SEMANA, dataCurta, larguraBarra, resumoContas, textoDiaPassado, variacaoPct } from '../lib/painel'
+import { DIAS_SEMANA, dataCurta, larguraBarra, pagoNoMes, textoDiaPassado, ticketPorPet, variacaoPct } from '../lib/painel'
 import { classificarPorDia, textoPorDia } from '../lib/relatorios'
 import { TELA_DO_ASSUNTO, acaoAviso, assuntoAviso, rotuloVisto, type AssuntoAviso } from '../lib/sino'
 import { horaCurta } from '../lib/planejamento'
@@ -249,62 +249,57 @@ function Hoje({ d, extra, hoje, financeiro }: { d: Dados; extra: HojeExtra | nul
   )
 }
 
-function Mes({ d }: { d: Dados }) {
+/**
+ * U113 (Tata 22/12): "Resumo do mês" em duas linhas. Dinheiro: Faturamento, Recebido, Pago (todas as saídas, igual a
+ * Despesas do mês), Saldo do mês, A receber, Meta e previsão. Atendimentos: pets, ticket por pet, média por cliente,
+ * clientes ativos, novos, cancelaram ou faltaram. Comparação com o mês anterior onde há.
+ */
+function Mes({ d, financeiro }: { d: Dados; financeiro: boolean }) {
   const g = d.relatorios?.geral
   const a = d.meta?.acumulado
-  if (!g && !a) return null
-  return (
-    <Cartao titulo="Resumo do mês" link={[`/admin/relatorios?mes=${d.mes.slice(0, 7)}`, 'Relatórios']} largo>
-      <dl className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        {g && <Numero rotulo="Faturamento" valor={formatarReais(g.atual.faturamento)} detalhe={pct(variacaoPct(g.atual.faturamento, g.anterior.faturamento))} />}
-        {d.meta && <Numero rotulo="Meta do mês" valor={reais(d.meta.meta)} detalhe={a?.meta_ate_hoje != null ? `Até hoje: ${formatarReais(a.meta_ate_hoje)}` : undefined} />}
-        {a && <Numero rotulo="Previsão de fechamento" valor={reais(a.projecao)}
-          detalhe={a.diferenca == null ? 'no ritmo de hoje' : a.diferenca >= 0 ? `${formatarReais(a.diferenca)} acima da meta até hoje` : `${formatarReais(-a.diferenca)} abaixo da meta até hoje`}
-          cor={a.diferenca == null ? '' : a.diferenca >= 0 ? 'text-verde' : 'text-erro'} />}
-        {g && <Numero rotulo="Pets atendidos" valor={String(g.atual.pets_atendidos)} detalhe={pct(variacaoPct(g.atual.pets_atendidos, g.anterior.pets_atendidos))} />}
-        {g && <Numero rotulo="Clientes ativos" valor={String(g.atual.clientes_ativos)} />}
-        {g && <Numero rotulo="Média por cliente" valor={reais(g.atual.media_por_cliente)} />}
-        {g && <Numero rotulo="A receber" valor={reais(g.atual.em_aberto)} detalhe={g.atual.em_aberto == null ? 'faturas ainda não geradas' : 'faturas em aberto'} />}
-        {d.relatorios && <Numero rotulo="Clientes novos" valor={String(d.relatorios.clientes.novos.length)} />}
-      </dl>
-    </Cartao>
-  )
-}
-
-function Dinheiro({ d }: { d: Dados }) {
   const f = d.relatorios?.fluxo
-  if (!f) return null
-  const saidas = [
-    { nome: 'Despesas da empresa', valor: f.despesas },
-    { nome: 'Gastos das vans', valor: f.gastos_caixa },
-    { nome: 'Prestadores', valor: f.prestadores },
-    { nome: 'Vales', valor: f.vales },
-  ].filter((s) => s.valor > 0)
+  const pago = pagoNoMes(d.despesas)
+  if (!g && !a) return null
+  const mes = d.mes.slice(0, 7)
+  const ticket = g ? ticketPorPet(g.atual.faturamento, g.atual.pets_atendidos) : null
+  const ticketAnt = g ? ticketPorPet(g.anterior.faturamento, g.anterior.pets_atendidos) : null
+  const saldo = f && pago ? Math.round((f.entradas - pago.valor) * 100) / 100 : null
   return (
-    <Cartao titulo="Dinheiro do mês" link={['/admin/despesas', 'Despesas']}>
-      <dl className="grid grid-cols-3 gap-3">
-        <Numero rotulo="Entrou" valor={formatarReais(f.entradas)} cor="text-verde" />
-        <Numero rotulo="Saiu" valor={formatarReais(f.saidas)} cor="text-erro" />
-        <Numero rotulo="Saldo" valor={formatarReais(f.saldo)} cor={f.saldo >= 0 ? 'text-verde' : 'text-erro'} />
-      </dl>
-      <Barras rotulo="Para onde foi o dinheiro" itens={saidas.map((s) => ({ ...s, texto: formatarReais(s.valor) }))} />
-    </Cartao>
-  )
-}
-
-function Contas({ d, hoje }: { d: Dados; hoje: string }) {
-  if (!d.contas) return null
-  const c = resumoContas(d.contas, hoje)
-  const pv = d.previsao
-  return (
-    <Cartao titulo="Contas e previsão" link={[`/admin/metas?mes=${d.mes.slice(0, 7)}&aba=proximo`, 'Ver a previsão']}>
-      <dl className="grid grid-cols-2 gap-3">
-        <Numero rotulo="Vencidas" valor={String(c.vencidas)} detalhe={formatarReais(c.valorVencidas)} cor={c.vencidas ? 'text-erro' : ''} />
-        <Numero rotulo="Vencem em 7 dias" valor={String(c.semana)} detalhe={formatarReais(c.valorSemana)} />
-        {pv && <Numero rotulo={`A pagar em ${rotuloMes(pv.mes).split(' ')[0]}`} valor={formatarReais(pv.contas_total)} detalhe="contas ainda não pagas do mês" />}
-        {pv && <Numero rotulo={`Faturamento de ${rotuloMes(pv.mes).split(' ')[0]} pela agenda`} valor={formatarReais(pv.faturamento.total)} detalhe="feito + agendado no mês" />}
-      </dl>
-      <Link className="underline text-sm" to="/admin/despesas?aba=a-pagar">Abrir contas a pagar</Link>
+    <Cartao titulo="Resumo do mês" link={[`/admin/relatorios?mes=${mes}`, 'Relatórios']} largo>
+      {financeiro && (
+        <section aria-label="Dinheiro" className="flex flex-col gap-2">
+          <h3 className="text-sm font-semibold text-suave uppercase">Dinheiro</h3>
+          <dl className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3">
+            {g && <Numero rotulo="Faturamento" valor={formatarReais(g.atual.faturamento)} detalhe={pct(variacaoPct(g.atual.faturamento, g.anterior.faturamento))} />}
+            {f && <Numero rotulo="Recebido" valor={formatarReais(f.entradas)} cor="text-verde" />}
+            {pago && (
+              <div className="flex flex-col">
+                <Numero rotulo="Pago" valor={formatarReais(pago.valor)} cor="text-erro" detalhe={pct(variacaoPct(pago.valor, pago.anterior))} />
+                <Link className="underline text-sm min-h-11 inline-flex items-center" to={`/admin/relatorios?mes=${mes}&aba=resultados`}>Ver as despesas do mês</Link>
+              </div>
+            )}
+            {saldo != null && <Numero rotulo="Saldo do mês" valor={formatarReais(saldo)} cor={saldo >= 0 ? 'text-verde' : 'text-erro'} />}
+            {g && <Numero rotulo="A receber" valor={reais(g.atual.em_aberto)} detalhe={g.atual.em_aberto == null ? 'faturas ainda não geradas' : 'faturas em aberto'} />}
+            {d.meta && <Numero rotulo="Meta e previsão" valor={reais(d.meta.meta)}
+              detalhe={a?.projecao != null ? `Previsão: ${formatarReais(a.projecao)}${a.diferenca == null ? '' : a.diferenca >= 0 ? ' · acima da meta até hoje' : ' · abaixo da meta até hoje'}` : undefined}
+              cor={a?.diferenca == null ? '' : a.diferenca >= 0 ? 'text-verde' : 'text-erro'} />}
+          </dl>
+        </section>
+      )}
+      {g && (
+        <section aria-label="Atendimentos" className="flex flex-col gap-2">
+          <h3 className="text-sm font-semibold text-suave uppercase">Atendimentos</h3>
+          <dl className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3">
+            <Numero rotulo="Pets atendidos" valor={String(g.atual.pets_atendidos)} detalhe={pct(variacaoPct(g.atual.pets_atendidos, g.anterior.pets_atendidos))} />
+            <Numero rotulo="Ticket médio por pet" valor={reais(ticket)} detalhe={ticket != null && ticketAnt != null ? pct(variacaoPct(ticket, ticketAnt)) : undefined} />
+            <Numero rotulo="Média por cliente" valor={reais(g.atual.media_por_cliente)}
+              detalhe={g.atual.media_por_cliente != null && g.anterior.media_por_cliente != null ? pct(variacaoPct(g.atual.media_por_cliente, g.anterior.media_por_cliente)) : undefined} />
+            <Numero rotulo="Clientes ativos" valor={String(g.atual.clientes_ativos)} detalhe={pct(variacaoPct(g.atual.clientes_ativos, g.anterior.clientes_ativos))} />
+            {d.relatorios && <Numero rotulo="Novos" valor={String(d.relatorios.clientes.novos.length)} />}
+            {d.metricas && <Numero rotulo="Cancelaram ou faltaram" valor={String(d.metricas.cancelados.length)} cor={d.metricas.cancelados.length ? 'text-erro' : ''} />}
+          </dl>
+        </section>
+      )}
     </Cartao>
   )
 }
@@ -399,20 +394,18 @@ export default function Painel() {
         <>
           {d.erros.length > 0 && <p role="alert" className="text-erro text-sm">Parte do painel não carregou: {d.erros.join(' · ')}</p>}
           {/* Tata 20/12: sem "Destaques"; no lugar, "Resumo do mês" */}
-          <Mes d={d} />
+          <Mes d={d} financeiro={financeiro} />
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {/* Tata 20/12: Falta resolver à esquerda, da mesma altura da coluna Hoje + Contas e previsão; Avisos à direita */}
             <div className="grid gap-4 md:col-span-2 md:grid-cols-2 content-start">
               <Hoje d={d} extra={extra.dados ?? null} hoje={hoje} financeiro={financeiro} />
               <div className="flex flex-col gap-4">
                 {mes === inicioMes(hoje) && <AgoraNasVans d={d} />}
-                {financeiro && <Contas d={d} hoje={hoje} />}
               </div>
             </div>
             <Avisos d={d} aoVer={recarregar} hoje={hoje} />
           </div>
           <div className="grid gap-4 md:grid-cols-2">
-            <Dinheiro d={d} />
             <Vans d={d} />
             <Servicos d={d} />
             <Equipe d={d} />
