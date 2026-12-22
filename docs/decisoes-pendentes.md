@@ -4,7 +4,7 @@ Cada decisão tomada sem você vem para cá. Nível **A** (estrutural ou bloquea
 
 Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. A próxima sessão aplica.
 
-Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-219.
+Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-220.
 
 ## Nível A
 
@@ -127,4 +127,11 @@ Escolhi: (1) se a cópia em Enviados falha, o envio continua valendo e a tela de
 Alternativa: juntar sozinho como antes (foi o que fez a pasta antiga sumir em 19/12).
 Se estiver errado: Supabase › Edge Functions › email › Logs, procurar "cópia em Enviados".
 Arquivos: supabase/functions/_shared/correio.ts, supabase/functions/email/index.ts, web/src/componentes/EscreverEmail.tsx, web/src/paginas/Email.tsx
+Situação: aguardando Thábata
+
+## D-220 · B · 2026-12-22 · U100 Semanais duplicados viram uma semanal
+Escolhi: a correção roda sozinha na publicação, pela regra da prévia (duas quinzenais vigentes, A e C + B e D, mesmo dia, mesmos pets e serviços), sem nome de cliente no código. As quinzenais terminam no dia da publicação e nasce uma semanal no mesmo dia, com van, ordem, janela e endereço da quinzenal que vale na próxima ocorrência. Os dias já marcados só passam a apontar para a semanal: nada é apagado e o que o Carlos mudou à mão fica. Não pus trava para impedir novos pares: a U102 (frequência "a cada N semanas", sem letras) tira a causa.
+Alternativa: rodar um SQL à mão no Supabase.
+Se estiver errado: a prévia `migracao/semanais_duplicados_1_previa.sql` deve voltar vazia na parte 1.
+Arquivos: supabase/migrations/20261222230000_juntar_quinzenais_em_semanal.sql, supabase/tests/database/212_juntar_quinzenais_em_semanal.test.sql
 Situação: aguardando Thábata
