@@ -211,6 +211,7 @@ describe('Agenda fixa na ficha do cliente', () => {
 
 describe('Agenda fixa · mensal sem dia fixo', () => {
   it('Tata 22/12: sem o botão separado; passa a mensal pela lista de Frequência da + Posição', async () => {
+    p.listarPetsCliente.mockResolvedValue([{ id: 'pet1', nome: 'Thor', porte: 'P' }, { id: 'pet2', nome: 'Mel', porte: 'P' }])
     const u = userEvent.setup()
     render(<AgendaFixa clienteId="c1" />)
     await posicao()
@@ -219,17 +220,20 @@ describe('Agenda fixa · mensal sem dia fixo', () => {
     await u.click(screen.getByRole('button', { name: '+ Posição' }))
     const form = await screen.findByRole('form', { name: 'Nova posição' })
     await escolher('Frequência', 'Mensal, sem dia fixo', form)
-    expect(within(form).getByRole('note')).toHaveTextContent('Tem agenda fixa')
+    // Tata 22/12: o pet da agenda fixa (Thor) fica desmarcado; só o outro vira mensal, sem encerrar a fixa
+    expect(within(form).getByRole('checkbox', { name: 'Thor (está na agenda fixa)' })).not.toBeChecked()
+    expect(within(form).getByRole('checkbox', { name: 'Mel' })).toBeChecked()
     fireEvent.change(within(form).getByLabelText('Entra na lista a partir de'), { target: { value: '2027-01-01' } })
     await u.click(within(form).getByRole('button', { name: 'Passar a mensal' }))
-    await waitFor(() => expect(a.ligarMensal).toHaveBeenCalledWith('c1', '2027-01-01'))
+    await waitFor(() => expect(a.ligarMensal).toHaveBeenCalledWith('c1', '2027-01-01', ['pet2']))
   })
 
   it('mostra a próxima vez e deixa de ser mensal', async () => {
     const u = userEvent.setup()
-    a.buscarMensal.mockResolvedValue({ registro: { id: 'm1', inicio: '2027-01-01', ativo: true, vence: '2027-01-01' } })
+    a.buscarMensal.mockResolvedValue({ registro: { id: 'm1', inicio: '2027-01-01', ativo: true, vence: '2027-01-01', pets: [{ id: 'pet2', nome: 'Mel' }] } })
     render(<AgendaFixa clienteId="c1" />)
     expect(await screen.findByText(/Volta para Pendências a partir de 01\/01\/2027/)).toBeInTheDocument()
+    expect(screen.getByText('Só Mel')).toBeInTheDocument()
     await u.click(screen.getByRole('button', { name: 'Deixar de ser mensal' }))
     await waitFor(() => expect(a.desligarMensal).toHaveBeenCalledWith('m1'))
   })

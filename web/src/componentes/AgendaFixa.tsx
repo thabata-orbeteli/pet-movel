@@ -53,10 +53,10 @@ function DatasDaRegra({ datas, texto }: { datas: string[]; texto: string }) {
   )
 }
 
-function FormPosicao({ clienteId, velha, parte = 'tudo', temPosicao = false, onFeito, onFechar }: {
+function FormPosicao({ clienteId, velha, parte = 'tudo', petsNaFixa = [], onFeito, onFechar }: {
   clienteId: string
-  /** já tem agenda fixa ativa (aviso no "Mensal, sem dia fixo") */
-  temPosicao?: boolean
+  /** pets que já estão em posição ativa: no "Mensal, sem dia fixo" ficam desmarcados (Tata 22/12) */
+  petsNaFixa?: string[]
   /** undefined = posição nova */
   velha?: Posicao
   parte?: Parte
@@ -96,6 +96,9 @@ function FormPosicao({ clienteId, velha, parte = 'tudo', temPosicao = false, onF
   )
   const [erro, setErro] = useState<string | null>(null)
   const [salvando, setSalvando] = useState(false)
+  // Tata 22/12: mensal sem dia fixo só de alguns pets (os outros seguem na agenda fixa)
+  const [petsMensal, setPetsMensal] = useState<string[] | null>(null)
+  const petsMensalMarcados = petsMensal ?? (pets.dados ?? []).map((p) => p.id).filter((id) => !petsNaFixa.includes(id))
 
   // Posição nova: uma linha por pet do cliente, com o primeiro serviço já escolhido
   useEffect(() => {
@@ -143,11 +146,15 @@ function FormPosicao({ clienteId, velha, parte = 'tudo', temPosicao = false, onF
     // U102: "Mensal, sem dia fixo" é a lista de Pendências (cliente_mensal)
     if (!velha && opcao === 'mensal_sem_dia') {
       if (!data) return setErro('Escolha a data.')
+      const todos = (pets.dados ?? []).map((p) => p.id)
+      if (todos.length && !petsMensalMarcados.length) return setErro('Marque pelo menos um pet.')
+      const soAlguns = petsNaFixa.length > 0 || petsMensalMarcados.length < todos.length
       setSalvando(true)
       setErro(null)
       try {
-        await ligarMensal(clienteId, data)
-        onFeito(`Mensal sem dia fixo: entra na lista de Pendências a partir de ${formatarData(data)}.`)
+        await ligarMensal(clienteId, data, soAlguns ? petsMensalMarcados : [])
+        const nomes = (pets.dados ?? []).filter((p) => petsMensalMarcados.includes(p.id)).map((p) => p.nome).join(', ')
+        onFeito(`Mensal sem dia fixo${soAlguns && nomes ? ` (${nomes})` : ''}: entra na lista de Pendências a partir de ${formatarData(data)}.`)
       } catch (x) {
         setErro((x as Error).message)
       } finally {
@@ -260,10 +267,18 @@ function FormPosicao({ clienteId, velha, parte = 'tudo', temPosicao = false, onF
           {n != null && !soData && regraPelaDataDoForm && <p className="text-sm text-suave">O dia da semana sai desta data.</p>}
           {!soData && regraPelaDataDoForm && (regraNova || regraMensal) && <DatasDaRegra texto={textoRegraNova} datas={proximas} />}
           {semDiaFixo && <p className="text-sm text-suave">Vai para Pendências todo mês. O Carlos escolhe o dia ao agendar.</p>}
-          {semDiaFixo && temPosicao && (
-            <p role="note" className="rounded-xl bg-aviso p-2 text-sm font-semibold">
-              Tem agenda fixa, por isso não aparece em Pendências. Se virou mensal, encerre a agenda fixa acima.
-            </p>
+          {semDiaFixo && (pets.dados?.length ?? 0) > 1 && (
+            <fieldset className="flex flex-col gap-1 mt-2">
+              <legend className="font-semibold">Quais pets são mensais?</legend>
+              {(pets.dados ?? []).map((p) => (
+                <label key={p.id} className="flex items-center gap-2 min-h-11">
+                  <input type="checkbox" className="size-5" checked={petsMensalMarcados.includes(p.id)}
+                    onChange={(e) => setPetsMensal(e.target.checked ? [...petsMensalMarcados, p.id] : petsMensalMarcados.filter((x) => x !== p.id))} />
+                  {p.nome}{petsNaFixa.includes(p.id) ? ' (está na agenda fixa)' : ''}
+                </label>
+              ))}
+              {petsNaFixa.length > 0 && <p className="text-sm text-suave">Os pets da agenda fixa seguem nela; só os marcados entram em Pendências todo mês.</p>}
+            </fieldset>
           )}
         </div>
       )}
@@ -419,6 +434,7 @@ function MensalSemDia({ clienteId }: { clienteId: string }) {
       {(erro || mensal.erro) && <p role="alert" className="text-erro font-semibold">{erro ?? mensal.erro}</p>}
       {m?.ativo && (
         <>
+          {m.pets.length > 0 && <p className="text-sm font-semibold">Só {m.pets.map((p) => p.nome).join(', ')}</p>}
           <p className="text-sm">
             {m.vence ? `Volta para Pendências a partir de ${formatarData(m.vence)}.` : 'Volta para Pendências no mês seguinte ao último banho.'}
           </p>
@@ -515,7 +531,7 @@ export default function AgendaFixa({ clienteId, destacar, novo }: { clienteId: s
         })}
       </ul>
 
-      {aberto?.tipo === 'nova' && <FormPosicao clienteId={clienteId} temPosicao={ativas.length > 0} onFeito={feito} onFechar={() => setAberto(null)} />}
+      {aberto?.tipo === 'nova' && <FormPosicao clienteId={clienteId} petsNaFixa={[...new Set(ativas.flatMap((p) => p.itens.map((i) => i.pet_id)))]} onFeito={feito} onFechar={() => setAberto(null)} />}
 
       <MensalSemDia key={aviso ?? ''} clienteId={clienteId} />
 

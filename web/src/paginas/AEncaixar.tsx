@@ -12,6 +12,7 @@ import {
   cancelarPedido, criarPedido, encaixarFixo, encaixarMensal, encaixarUmaVez, listarMensaisNaVez, listarPedidosAbertos,
   listarVans, pularMesMensal, ultimaVanCliente, type MensalNaVez, type PedidoAberto,
 } from '../dados/encaixe'
+import { petsDoMensal } from '../dados/agendaFixa'
 import { listarClientesAtivos, listarPetsCliente, listarServicosAtivos } from '../dados/planejamento'
 import {
   DIAS_DA_SEMANA, SEMANAS_DO_MES, esperaLonga, proximoDiaDaSemana, rotuloEspera, validarEncaixe,
@@ -130,19 +131,21 @@ function FormEncaixe({ pedido, mensal = false, onFeito, onFechar }: {
   // Uma linha por pet do cliente, com o primeiro serviço (o mais comum) já escolhido
   useEffect(() => {
     let vivo = true
-    listarPetsCliente(pedido.cliente_id).then(
-      (lista) => {
+    Promise.all([listarPetsCliente(pedido.cliente_id), mensal ? petsDoMensal(pedido.id).catch(() => [] as string[]) : Promise.resolve([] as string[])]).then(
+      ([lista, doMensal]) => {
         if (!vivo) return
         setPets(lista)
         const padrao = servicos.dados?.[0]?.id ?? null
-        setLinhas(lista.length ? lista.map((p) => ({ chave: ++seq, pet: p.id, servico: padrao })) : [{ chave: ++seq, pet: null, servico: null }])
+        // Tata 22/12: mensal só de alguns pets já vem só com eles (os outros estão na agenda fixa)
+        const linhasPets = doMensal.length ? lista.filter((p) => doMensal.includes(p.id)) : lista
+        setLinhas(linhasPets.length ? linhasPets.map((p) => ({ chave: ++seq, pet: p.id, servico: padrao })) : [{ chave: ++seq, pet: null, servico: null }])
       },
       (e: Error) => vivo && setErro(e.message),
     )
     return () => {
       vivo = false
     }
-  }, [pedido.cliente_id, servicos.dados])
+  }, [pedido.cliente_id, pedido.id, mensal, servicos.dados])
 
   // trocou o pet ou o serviço: o valor volta a ser o do dia
   const mudarLinha = (chave: number, campo: 'pet' | 'servico', v: string | null) =>
