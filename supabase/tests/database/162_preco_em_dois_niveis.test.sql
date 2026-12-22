@@ -5,7 +5,7 @@ set client_min_messages = warning;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(13);
+select plan(15);
 
 insert into auth.users (id, email) values
   ('a0000000-0000-0000-0000-000000000001', 'admin@teste.local'),
@@ -70,6 +70,13 @@ select is(pg_temp.p('2099-02-02'), 125::numeric, 'valor anotado pelo Carlos na d
 select criar_reajuste('Tabela digitada', '2099-03-01', 0);
 select is((select count(*)::int from preco_cliente_vigencia where vigencia_inicio = '2099-03-01'), 0,
   'tabela nova com 0% não mexe nos preços dos pets');
+-- U96: o Carlos desmarca quem não sobe (p_precos vazio = nenhum pet; com o id = só ele)
+select criar_reajuste('Tabela sem pets', '2099-04-01', 10, '{}'::uuid[]);
+select is((select count(*)::int from preco_cliente_vigencia where vigencia_inicio = '2099-04-01'), 0,
+  'pet desmarcado não sobe com o reajuste');
+select criar_reajuste('Tabela com o pet', '2099-05-01', 10, array(select id from preco_cliente));
+select is((select count(*)::int from preco_cliente_vigencia where vigencia_inicio = '2099-05-01'),
+  (select count(*)::int from preco_cliente), 'pet marcado sobe com o reajuste');
 
 reset role;
 set local role authenticated;
