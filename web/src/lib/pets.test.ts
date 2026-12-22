@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ehIdoso, idadeEmAnos, nomeAoTrocarRaca, nomeCurtoRaca, nomeGenerico, porteAoTrocarRaca, porteSugerido, racaAoTrocarEspecie, racasDaEspecie, validarPet } from './pets'
+import { ehIdoso, idadeEmAnos, motivoParaGravar, textoInativo, nomeAoTrocarRaca, nomeCurtoRaca, nomeGenerico, porteAoTrocarRaca, porteSugerido, racaAoTrocarEspecie, racasDaEspecie, validarPet } from './pets'
 
 const racas = [
   { id: 'r1', especie_id: 'cao', nome: 'Poodle', porte_padrao: 'P' as const },
@@ -87,5 +87,19 @@ describe('U94: nome do pet pela raça', () => {
     expect(nomeAoTrocarRaca('Thor', racas[0], racas)).toBe('Thor')
     expect(nomeAoTrocarRaca('Srd', racas[3], racas)).toBe('Srd')
     expect(nomeAoTrocarRaca('Pet 1', null, racas)).toBe('Pet 1')
+  })
+})
+
+describe('U98: pet inativo', () => {
+  it('texto na ficha', () => {
+    expect(textoInativo({ ativo: true })).toBeNull()
+    expect(textoInativo({ ativo: false, inativo_motivo: 'Faleceu', inativo_em: '2026-12-22' })).toBe('Faleceu em 22/12/2026')
+    expect(textoInativo({ ativo: false, inativo_motivo: 'Não atende mais', inativo_em: '2026-12-22' })).toBe('Inativo desde 22/12/2026')
+    expect(textoInativo({ ativo: false })).toBe('Inativo')
+  })
+  it('motivo gravado', () => {
+    expect(motivoParaGravar('Outro', ' mudou ')).toBe('Outro: mudou')
+    expect(motivoParaGravar('Outro', '')).toBe('Outro')
+    expect(motivoParaGravar('Faleceu', 'x')).toBe('Faleceu')
   })
 })

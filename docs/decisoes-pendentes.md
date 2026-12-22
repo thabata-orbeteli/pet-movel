@@ -4,11 +4,16 @@ Cada decisão tomada sem você vem para cá. Nível **A** (estrutural ou bloquea
 
 Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. A próxima sessão aplica.
 
-Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-210.
+Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-211.
 
 ## Nível A
 
 ## Nível B
+
+## D-211 · B · 2026-12-22 · U98 Motivo ao inativar o pet
+Dúvida: detalhes de como o pet sai da agenda.
+Escolhi: (1) "Outro" com texto fica gravado como "Outro: texto" (até 120 letras); (2) atendimento cancelado por isso leva o motivo "Pet inativo"; (3) posição da agenda fixa que fica sem pet termina hoje (não é apagada); (4) reativar o pet NÃO devolve os agendamentos (o Carlos agenda de novo); (5) desmarcar "ativo" por outro caminho (sem a tela) também grava a data, sem motivo.
+Situação:
 
 ## D-210 · B · 2026-12-22 · U97 Tempo do serviço
 Dúvida: como ligar o tempo ao cálculo sem mexer no resto.

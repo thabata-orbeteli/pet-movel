@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as dados from '../dados/pets'
 import PetForm from './PetForm'
 
-vi.mock('../dados/pets', () => ({ salvarPet: vi.fn() }))
+vi.mock('../dados/pets', () => ({ salvarPet: vi.fn(), inativarPet: vi.fn() }))
 const m = vi.mocked(dados)
 
 const especies = [{ id: 'cao', nome: 'Cachorro' }, { id: 'gato', nome: 'Gato' }]
@@ -60,6 +60,25 @@ describe('PetForm', () => {
     await u.click(screen.getByRole('button', { name: 'Limpar Raça' }))
     await escolher(u, 'Raça', 'poo', /Poodle/)
     expect(screen.getByLabelText('Nome do pet')).toHaveValue('Jack')
+  })
+
+  it('U98: desmarcar "Pet ativo" pede o motivo, mostra de quantos agendamentos sai e inativa pelo banco', async () => {
+    const u = userEvent.setup()
+    m.inativarPet.mockResolvedValue({ agendamentos: 2, cancelados: 1, agenda_fixa: 1 })
+    const pet = { id: 'p1', cliente_id: 'c1', nome: 'Thor', especie_id: 'cao', raca_id: null, sexo: null, porte: 'M' as const,
+      pelagem: null, nascimento: null, idoso: false, observacoes: null, ativo: true }
+    const onSalvo = vi.fn()
+    render(<PetForm clienteId="c1" pet={pet} especies={especies} racas={racas} onSalvo={onSalvo} onCancelar={() => {}} />)
+    await u.click(screen.getByRole('checkbox', { name: 'Pet ativo' }))
+    expect(await screen.findByText(/O pet sai de 2 agendamentos \(1 fica sem pet e é cancelado\) e de 1 posição da agenda fixa/)).toBeInTheDocument()
+    await u.click(screen.getByRole('button', { name: 'Salvar pet' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('Escolha o motivo')
+    await escolher(u, 'Motivo', 'out', /Outro/)
+    await u.type(screen.getByLabelText('Qual? (opcional)'), 'mudou de cidade')
+    await u.click(screen.getByRole('button', { name: 'Salvar pet' }))
+    await waitFor(() => expect(m.inativarPet).toHaveBeenLastCalledWith('p1', 'Outro: mudou de cidade', true))
+    expect(m.salvarPet).toHaveBeenCalledWith(expect.objectContaining({ ativo: true }))
+    expect(onSalvo).toHaveBeenCalled()
   })
 
   it('só oferece raças da espécie escolhida', async () => {

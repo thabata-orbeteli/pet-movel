@@ -1,9 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Botao from './Botao'
 import ListaBusca from './ListaBusca'
-import { salvarPet, type Especie, type Pet, type PetCadastrado } from '../dados/pets'
+import { inativarPet, salvarPet, type Especie, type Pet, type PetCadastrado } from '../dados/pets'
 import {
-  IDADE_IDOSO, PORTES, idadeEmAnos, nomeAoTrocarRaca, porteAoTrocarRaca, opcoesPelagem, racaAoTrocarEspecie, racasDaEspecie, validarPet,
+  IDADE_IDOSO, MOTIVOS_INATIVO, PORTES, idadeEmAnos, motivoParaGravar, nomeAoTrocarRaca, type MotivoInativo, porteAoTrocarRaca, opcoesPelagem, racaAoTrocarEspecie, racasDaEspecie, validarPet,
   type Porte, type RacaOpcao, type Sexo,
 } from '../lib/pets'
 
@@ -35,6 +35,17 @@ export default function PetForm({ clienteId, pet, especies, racas, onSalvo, onCa
   const [observacoes, setObservacoes] = useState(pet?.observacoes ?? '')
   const [notaEquipe, setNotaEquipe] = useState(pet?.nota_equipe ?? '')
   const [ativo, setAtivo] = useState(pet?.ativo ?? true)
+  // U98: ao desmarcar "Pet ativo" de um pet ativo, pede o motivo e mostra de quantos agendamentos ele sai
+  const inativando = !!pet?.id && pet.ativo && !ativo
+  const [motivo, setMotivo] = useState<MotivoInativo | null>(null)
+  const [detalhe, setDetalhe] = useState('')
+  const [previa, setPrevia] = useState<{ agendamentos: number; cancelados: number; agenda_fixa: number } | null>(null)
+  useEffect(() => {
+    if (!inativando || !pet?.id) { setPrevia(null); return }
+    let vivo = true
+    inativarPet(pet.id, null, false).then((r) => { if (vivo) setPrevia(r) }, () => { if (vivo) setPrevia(null) })
+    return () => { vivo = false }
+  }, [inativando, pet?.id])
   const [erros, setErros] = useState<string[]>([])
   const [salvando, setSalvando] = useState(false)
 
@@ -59,6 +70,7 @@ export default function PetForm({ clienteId, pet, especies, racas, onSalvo, onCa
 
   async function enviar() {
     const encontrados = validarPet({ nome, especie_id: especieId, porte, nascimento: nascimento || null })
+    if (inativando && !motivo) encontrados.push('Escolha o motivo de inativar o pet.')
     setErros(encontrados)
     if (encontrados.length || !especieId || !porte) return
     setSalvando(true)
@@ -67,9 +79,10 @@ export default function PetForm({ clienteId, pet, especies, racas, onSalvo, onCa
         id: pet?.id, cliente_id: clienteId, nome: nome.trim(), especie_id: especieId, raca_id: racaId, sexo, porte,
         pelagem, nascimento: nascimento || null, idoso, observacoes: observacoes.trim() || null,
         ...(pet ? { nota_equipe: notaEquipe.trim() || null } : {}),
-        ativo,
+        ativo: inativando ? true : ativo, // U98: inativar vai pela inativarPet, que também limpa a agenda
       }
       await salvarPet(dados)
+      if (inativando && pet?.id && motivo) await inativarPet(pet.id, motivoParaGravar(motivo, detalhe), true)
       onSalvo()
     } catch (x) {
       setErros([(x as Error).message])
@@ -170,6 +183,29 @@ export default function PetForm({ clienteId, pet, especies, racas, onSalvo, onCa
           <input type="checkbox" className="size-5" checked={ativo} onChange={(e) => setAtivo(e.target.checked)} />
           Pet ativo
         </label>
+      )}
+      {inativando && (
+        <div className="rounded-xl border-2 border-amarelo p-3 flex flex-col gap-2">
+          <span className="w-full sm:w-72">
+            <ListaBusca rotulo="Motivo" obrigatorio opcoes={MOTIVOS_INATIVO.map((m) => ({ valor: m, rotulo: m }))}
+              valor={motivo} onChange={(v) => setMotivo(v as MotivoInativo | null)} />
+          </span>
+          {motivo === 'Outro' && (
+            <label className="flex flex-col gap-1 font-semibold">
+              Qual? (opcional)
+              <input className="campo" maxLength={120} value={detalhe} onChange={(e) => setDetalhe(e.target.value)} />
+            </label>
+          )}
+          {previa && (previa.agendamentos > 0 || previa.agenda_fixa > 0) && (
+            <p className="text-sm">
+              O pet sai de {[
+                previa.agendamentos > 0 && `${previa.agendamentos} ${previa.agendamentos === 1 ? 'agendamento' : 'agendamentos'}${previa.cancelados > 0 ? ` (${previa.cancelados} ${previa.cancelados === 1 ? 'fica sem pet e é cancelado' : 'ficam sem pet e são cancelados'})` : ''}`,
+                previa.agenda_fixa > 0 && `${previa.agenda_fixa} ${previa.agenda_fixa === 1 ? 'posição' : 'posições'} da agenda fixa`,
+              ].filter(Boolean).join(' e de ')}.
+            </p>
+          )}
+          <p className="text-sm text-suave">O histórico e as faturas passadas não mudam. A data de hoje fica gravada.</p>
+        </div>
       )}
 
       {erros.length > 0 && (

@@ -117,3 +117,23 @@ export function nomeAoTrocarRaca(nomeAtual: string, raca: Pick<RacaOpcao, 'nome'
   if (!curto || semAcento(curto) === 'srd') return nomeAtual // SRD não vira nome
   return nomeGenerico(nomeAtual, racas) ? curto : nomeAtual
 }
+
+// ---------------------------------------------------------------- U98: motivo ao inativar (Tata 22/12)
+
+export const MOTIVOS_INATIVO = ['Faleceu', 'Não atende mais', 'Outro'] as const
+export type MotivoInativo = (typeof MOTIVOS_INATIVO)[number]
+
+/** O que vai para o banco: "Outro" com o texto opcional vira "Outro: texto". */
+export function motivoParaGravar(motivo: MotivoInativo, detalhe: string): string {
+  const d = detalhe.trim().slice(0, 120)
+  return motivo === 'Outro' && d ? `Outro: ${d}` : motivo
+}
+
+const dataBr = (iso: string) => iso.split('-').reverse().join('/')
+
+/** Ficha do cliente: "Faleceu em 22/12/2026" ou "Inativo desde 22/12/2026" (sem data: "Inativo"). */
+export function textoInativo(p: { ativo: boolean; inativo_motivo?: string | null; inativo_em?: string | null }): string | null {
+  if (p.ativo) return null
+  if (!p.inativo_em) return 'Inativo'
+  return p.inativo_motivo === 'Faleceu' ? `Faleceu em ${dataBr(p.inativo_em)}` : `Inativo desde ${dataBr(p.inativo_em)}`
+}

@@ -28,7 +28,7 @@ import { agruparAreas, bairroNovo } from '../lib/areas'
 import { formatarReais } from '../lib/formatos'
 import { listarEspecies, listarPets, listarRacas, type PetCadastrado } from '../dados/pets'
 import { condominiosDaForma, formaDoCondominio, rotulosUnidade } from '../lib/condominio'
-import { ehIdoso } from '../lib/pets'
+import { ehIdoso, textoInativo } from '../lib/pets'
 import {
   PAPEIS, QUEM_E, ajustarPrincipais, contatoEmBranco, contatoVazio, faltaCompletar, tornarPrincipal, validarCliente,
   type Contato, type Papel, type Pendencias, type QuemE,
@@ -98,12 +98,12 @@ function SecaoPets({ clienteId, abrirPet, onPetSalvo }: {
         {pets.dados?.map((p) => (
           <li key={p.id}>
             <button type="button" onClick={() => setEditando(p)}
-              className="w-full min-h-11 text-left rounded-xl border border-borda px-3 py-2 bg-fundo">
+              className={`w-full min-h-11 text-left rounded-xl border border-borda px-3 py-2 bg-fundo ${p.ativo ? '' : 'opacity-60'}`}>
               <span className="font-semibold">
                 {[p.nome, nomeRaca(p.raca_id), `porte ${p.porte}`].filter(Boolean).join(' · ')}
               </span>
               {ehIdoso(p) && <span className="ml-2 rounded-lg bg-amarelo px-2 text-sm">idoso</span>}
-              {!p.ativo && <span className="ml-2 rounded-lg bg-aviso px-2 text-sm">inativo</span>}
+              {!p.ativo && <span className="ml-2 rounded-lg bg-aviso px-2 text-sm">{textoInativo(p)}</span>}
               {p.observacoes && <span className="block text-sm text-suave">{p.observacoes}</span>}
               {p.nota_equipe && <span className="block text-sm"><strong>Equipe:</strong> {p.nota_equipe}</span>}
             </button>
