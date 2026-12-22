@@ -4,11 +4,16 @@ Cada decisão tomada sem você vem para cá. Nível **A** (estrutural ou bloquea
 
 Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. A próxima sessão aplica.
 
-Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-207.
+Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-208.
 
 ## Nível A
 
 ## Nível B
+
+## D-208 · B · 2026-12-22 · U95 Filhote muda de porte com a idade
+Dúvida: detalhes da rotina.
+Escolhi: (1) idade em meses completos; (2) a rotina só mexe no pet até o mês em que ele chega no porte da raça (adulto com porte diferente da raça nunca muda sozinho); (3) cadastro novo não trava: se o Carlos cadastra um filhote com o porte da raça, no dia seguinte a rotina ajusta pela idade e avisa; mudar o porte à mão depois disso trava; (4) trocar a raça solta a trava; (5) roda às 6h20 (Brasília) pelo pg_cron do banco.
+Situação:
 
 ## D-207 · B · 2026-12-22 · U94 Nome do pet pela raça
 Dúvida: detalhes da regra de nome genérico.
