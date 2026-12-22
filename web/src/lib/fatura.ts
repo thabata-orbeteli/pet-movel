@@ -44,6 +44,17 @@ export function montarAtendimentos(atendimentos: AtendimentoBruto[], valores: Ma
 export const pagamentoConta = (p: Pick<PagamentoFatura, 'estornado_em'>) => !p.estornado_em
 export const aConferir = (p: Pick<PagamentoFatura, 'estornado_em' | 'conferido_em'>) => !p.estornado_em && !p.conferido_em
 
-export function linkDaFatura(token: string, origem: string): string {
-  return `${origem.replace(/\/$/, '')}/f/${token}`
+/**
+ * Link da fatura para o cliente. Tata 22/12: com VITE_DOMINIO_COBRANCA (ex.: https://cobranca.studiopetmovel.com.br),
+ * o link usa o endereço só de cobrança, que não tem tela de login; sem a variável, o endereço do app (como antes).
+ */
+export function linkDaFatura(token: string, origem: string, cobranca: string | undefined = import.meta.env.VITE_DOMINIO_COBRANCA): string {
+  const base = cobranca?.trim() || origem
+  return `${base.replace(/\/$/, '')}/f/${token}`
+}
+
+/** O app está aberto no endereço de cobrança? Lá só abre a fatura do link. */
+export function ehEnderecoCobranca(host: string, cobranca: string | undefined = import.meta.env.VITE_DOMINIO_COBRANCA): boolean {
+  if (host.startsWith('cobranca.')) return true
+  try { return !!cobranca?.trim() && new URL(cobranca.trim()).host === host } catch { return false }
 }

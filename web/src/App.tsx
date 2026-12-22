@@ -39,6 +39,8 @@ import PedidosEquipe from './paginas/PedidosEquipe'
 import Parceiros from './paginas/Parceiros'
 import Entrar from './paginas/Entrar'
 import AbrirBackup from './paginas/AbrirBackup'
+import SoCobranca from './paginas/SoCobranca'
+import { ehEnderecoCobranca } from './lib/fatura'
 
 export function Rotas() {
   return (
@@ -107,7 +109,24 @@ export function Rotas() {
   )
 }
 
+/** Tata 22/12: no endereço de cobrança só abre a fatura do link; o resto mostra uma página neutra (sem login). */
+export function RotasCobranca() {
+  return (
+    <Routes>
+      <Route path="/f/:token" element={<FaturaPublica />} />
+      <Route path="*" element={<SoCobranca />} />
+    </Routes>
+  )
+}
+
 export default function App() {
+  if (ehEnderecoCobranca(window.location.host)) {
+    return (
+      <BrowserRouter>
+        <RotasCobranca />
+      </BrowserRouter>
+    )
+  }
   return (
     <ProvedorSessao>
       <BrowserRouter>

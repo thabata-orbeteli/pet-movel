@@ -8,4 +8,6 @@ interface ImportMetaEnv {
   readonly VITE_DOMINIO_LOGIN?: string
   /** Nome do responsável antes de ler o banco (ex.: fatura pública); padrão "Carlos". Depois do login vem da tabela empresa. */
   readonly VITE_NOME_RESPONSAVEL?: string
+  /** Endereço só de cobrança (links das faturas), ex.: "https://cobranca.studiopetmovel.com.br"; vazio = o do app. */
+  readonly VITE_DOMINIO_COBRANCA?: string
 }

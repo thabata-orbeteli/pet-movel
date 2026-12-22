@@ -25,3 +25,13 @@ describe('fatura do cliente', () => {
     expect(linkDaFatura('abc', 'https://app.exemplo/')).toBe('https://app.exemplo/f/abc')
   })
 })
+
+describe('Tata 22/12: endereço só de cobrança', () => {
+  it('link usa o endereço de cobrança quando configurado; sem ele, o do app', async () => {
+    const { linkDaFatura, ehEnderecoCobranca } = await import('./fatura')
+    expect(linkDaFatura('abc', 'https://app.studiopetmovel.com.br', 'https://cobranca.studiopetmovel.com.br/')).toBe('https://cobranca.studiopetmovel.com.br/f/abc')
+    expect(linkDaFatura('abc', 'https://app.studiopetmovel.com.br/', '')).toBe('https://app.studiopetmovel.com.br/f/abc')
+    expect(ehEnderecoCobranca('cobranca.studiopetmovel.com.br', undefined)).toBe(true)
+    expect(ehEnderecoCobranca('app.studiopetmovel.com.br', 'https://cobranca.studiopetmovel.com.br')).toBe(false)
+  })
+})
