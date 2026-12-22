@@ -9,6 +9,7 @@ import RedirecionaTela from '../componentes/RedirecionaTela'
 import RelatorioCliente from '../componentes/RelatorioCliente'
 import RelatorioFaturamento from '../componentes/RelatorioFaturamento'
 import { ReceitasParcerias } from '../componentes/RelatorioParcerias'
+import ResumoDespesas from '../componentes/ResumoDespesas'
 import ResultadoDoMes from '../componentes/ResultadoDoMes'
 import Secao from '../componentes/SecaoRelatorio'
 import SeletorMes from '../componentes/SeletorMes'
@@ -313,6 +314,7 @@ function QuatroAbas() {
       {aba === 'resultados' && atual && (
         <>
           <ResultadoDoMes mes={mes} r={atual.resultado} ret={atual.retirada} />
+          <ResumoDespesas mes={mes} />
           <Secao titulo="Entradas e saídas" planilha={{ mes: planilha, abas: () => abasFluxo(atual.fluxo) }}>
             <Fluxo f={atual.fluxo} />
           </Secao>

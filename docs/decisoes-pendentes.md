@@ -4,11 +4,16 @@ Cada decisão tomada sem você vem para cá. Nível **A** (estrutural ou bloquea
 
 Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. A próxima sessão aplica.
 
-Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-215.
+Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-216.
 
 ## Nível A
 
 ## Nível B
+
+## D-216 · B · 2026-12-22 · U108 Despesas do mês
+Dúvida: o que entra no total e como separar os prestadores.
+Escolhi: total = custo do Resultado do mês sem as reservas (teste confere). Prestadores numa linha só ("Diárias, horas, comissões e extras", o mesmo número do Resultado), sem abrir em diárias/comissões/vales: vale é adiantamento do próprio ganho, e separar exigiria uma conta nova. Multas da tela Multas não somam à parte (entram quando lançadas em Despesas), para não contar duas vezes. Reservas guardadas fora (o dinheiro não sai).
+Alternativa: abrir Prestadores em diárias, comissões e extras (dá para fazer depois, se quiser).
 
 ## D-215 · B · 2026-12-22 · U106 Revisão de botões
 Dúvida: até onde ir tela por tela.
