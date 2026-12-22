@@ -3,6 +3,7 @@ import SeletorMes from '../componentes/SeletorMes'
 import { Link } from 'react-router'
 import { useCarregar } from '../componentes/Carregavel'
 import { carregarPainel, type Painel as Dados } from '../dados/painel'
+import { carregarHojeExtra, type HojeExtra } from '../dados/hojePainel'
 import type { AvisoBanco } from '../dados/planejamento'
 import { EVENTO_NOVIDADE } from '../componentes/AvisoSuporte'
 import { marcarAvisoVisto } from '../dados/planejamento'
@@ -62,12 +63,12 @@ function Barras({ itens, rotulo }: { itens: { nome: string; valor: number; texto
 const pct = (v: number | null) => (v == null ? undefined : `${v >= 0 ? '+' : ''}${v}% sobre o mês passado`)
 const reais = (v: number | null | undefined) => (v == null ? '—' : formatarReais(v))
 
-function Hoje({ d }: { d: Dados }) {
+function AgoraNasVans({ d }: { d: Dados }) {
   const h = d.painel?.hoje
   if (!h) return null
   const total = h.agendados + h.em_andamento + h.finalizados
   return (
-    <Cartao titulo="Hoje" link={['/admin', 'Abrir a agenda']}>
+    <Cartao titulo="Agora nas vans" link={['/admin', 'Abrir a agenda']}>
       <dl className="grid grid-cols-3 gap-3">
         <Numero rotulo="A fazer" valor={String(h.agendados)} />
         <Numero rotulo="Em andamento" valor={String(h.em_andamento)} />
@@ -196,53 +197,53 @@ function LinhaPendencia({ n, titulo, detalhe, para, acao, cor = 'bg-laranja-fund
 }
 
 /**
- * O que o Carlos precisa arrumar na agenda (Tata 20/12: discriminado, um item por linha): dias que passaram com
- * atendimento sem finalizar ou sem preço, atendimentos em dia sem trabalho e pedidos para encaixar.
+ * U113 (Thábata 22/12, prévia aprovada com o nome "Hoje"): só a lista do que fazer, cada linha com número, detalhe e o
+ * link da ação. Absorve o antigo "Falta resolver"; contas entram no dia em que vencem (vencidas e de hoje).
  */
-function Pendencias({ d }: { d: Dados }) {
+function Hoje({ d, extra, hoje, financeiro }: { d: Dados; extra: HojeExtra | null; hoje: string; financeiro: boolean }) {
   const p = d.pendencias
-  if (!p) return null
-  const nada = !p.dias_sem_trabalho.length && !p.pedidos_encaixe && !p.dias_passados.length
   const dia = (iso: string) => `${DIAS_SEMANA[((new Date(`${iso}T12:00:00Z`).getUTCDay() + 6) % 7) + 1]}, ${dataCurta(iso)}`
+  const contas = financeiro && d.contas ? d.contas.filter((c) => c.vencimento <= hoje) : []
+  const textoConta = (c: { vencimento: string; descricao: string | null; valor: number }) =>
+    `${c.vencimento < hoje ? 'Venceu' : 'Vence hoje'}: ${c.descricao ?? 'conta'} ${formatarReais(c.valor)}`
+  const linhas: ReactNode[] = []
+  if (contas.length) {
+    linhas.push(<LinhaPendencia key="contas" n={contas.length} titulo={contas.length === 1 ? 'Conta para pagar' : 'Contas para pagar'}
+      detalhe={contas.slice(0, 3).map(textoConta).join(' · ') + (contas.length > 3 ? ' …' : '')}
+      para={`/admin/despesas?aba=a-pagar&marcar=${contas.map((c) => c.id).join(',')}`} acao="Pagar" cor="bg-vermelho-fundo text-vermelho" />)
+  }
+  if (financeiro && extra?.cobrancas) {
+    linhas.push(<LinhaPendencia key="cobrancas" n={extra.cobrancas} titulo={extra.cobrancas === 1 ? 'Cobrança para enviar' : 'Cobranças para enviar'}
+      detalhe="Faturas do mês passado ainda sem envio" para="/admin/cobrar?enviar=1" acao="Enviar" />)
+  }
+  if (extra?.caixas.length) {
+    linhas.push(<LinhaPendencia key="caixas" n={extra.caixas.length} titulo={extra.caixas.length === 1 ? 'Caixa para conferir' : 'Caixas para conferir'}
+      detalhe={extra.caixas.slice(0, 3).map((c) => `${c.van}, ${dataCurta(c.data)}`).join(' · ')} para="/admin/caixas" acao="Conferir" />)
+  }
+  if (p?.pedidos_encaixe) {
+    linhas.push(<LinhaPendencia key="encaixe" n={p.pedidos_encaixe} titulo={p.pedidos_encaixe === 1 ? 'Pedido para encaixar' : 'Pedidos para encaixar'}
+      detalhe="Clientes esperando dia na agenda" para="/admin/encaixar" acao="Encaixar" />)
+  }
+  for (const x of p?.dias_passados ?? []) {
+    linhas.push(<LinhaPendencia key={`passado-${x.data}`} n={x.sem_finalizar + x.sem_preco} titulo={`Dia que passou: ${dia(x.data)}`} detalhe={textoDiaPassado(x)}
+      para={`/admin?dia=${x.data}`} acao={x.sem_finalizar > 0 ? 'Finalizar' : 'Pôr preço'} cor="bg-vermelho-fundo text-vermelho" />)
+  }
+  for (const x of p?.dias_sem_trabalho ?? []) {
+    linhas.push(<LinhaPendencia key={`folga-${x.data}`} n={x.atendimentos} titulo={`${dia(x.data)} · ${x.motivo}`}
+      detalhe={x.atendimentos === 1 ? 'atendimento marcado em dia sem trabalho' : 'atendimentos marcados em dia sem trabalho'}
+      para={`/admin?dia=${x.data}`} acao="Mudar de dia" />)
+  }
+  if (extra?.pedidos.length) {
+    linhas.push(<LinhaPendencia key="pedidos" n={extra.pedidos.length} titulo={extra.pedidos.length === 1 ? 'Pedido da equipe' : 'Pedidos da equipe'}
+      detalhe={extra.pedidos.slice(0, 3).join(' · ') + (extra.pedidos.length > 3 ? ' …' : '')} para="/admin/pedidos" acao="Ver" />)
+  }
   return (
-    <Cartao titulo="Falta resolver" link={['/admin/encaixar', 'Abrir Pendências']}>
-      {/* Tata 20/12: rolagem própria; no notebook/tablet o cartão fica da altura da coluna Hoje + Contas e previsão */}
+    <Cartao titulo="Hoje">
+      <p className="text-sm text-suave -mt-2">{dia(hoje)}</p>
       <div className="relative flex-1 md:min-h-64">
-      <div className="md:absolute md:inset-0 overflow-y-auto max-md:max-h-[28rem] pr-1 flex flex-col gap-3">
-      {nada && <p className="text-verde font-semibold">Nada para resolver agora.</p>}
-      {p.pedidos_encaixe > 0 && (
-        <section aria-label="Pedidos para encaixar" className="flex flex-col">
-          <h3 className="font-titulo font-bold text-lg uppercase">Para encaixar</h3>
-          <ul>
-            <LinhaPendencia n={p.pedidos_encaixe} titulo={p.pedidos_encaixe === 1 ? 'Pedido esperando dia' : 'Pedidos esperando dia'}
-              detalhe="Clientes que pediram atendimento e ainda não estão na agenda" para="/admin/encaixar" acao="Encaixar" />
-          </ul>
-        </section>
-      )}
-      {p.dias_passados.length > 0 && (
-        <section aria-label="Dias que passaram com pendência" className="flex flex-col">
-          <h3 className="font-titulo font-bold text-lg uppercase">Dias que passaram</h3>
-          <ul>
-            {p.dias_passados.map((x) => (
-              <LinhaPendencia key={x.data} n={x.sem_finalizar + x.sem_preco} titulo={dia(x.data)} detalhe={textoDiaPassado(x)}
-                para={`/admin?dia=${x.data}`} acao={x.sem_finalizar > 0 ? 'Finalizar' : 'Pôr preço'} cor="bg-vermelho-fundo text-vermelho" />
-            ))}
-          </ul>
-        </section>
-      )}
-      {p.dias_sem_trabalho.length > 0 && (
-        <section aria-label="Atendimento em dia sem trabalho" className="flex flex-col">
-          <h3 className="font-titulo font-bold text-lg uppercase">Marcados em dia sem trabalho</h3>
-          <ul>
-            {p.dias_sem_trabalho.map((x) => (
-              <LinhaPendencia key={x.data} n={x.atendimentos} titulo={`${dia(x.data)} · ${x.motivo}`}
-                detalhe={x.atendimentos === 1 ? 'atendimento para mudar de dia' : 'atendimentos para mudar de dia'}
-                para={`/admin?dia=${x.data}`} acao="Mudar de dia" />
-            ))}
-          </ul>
-        </section>
-      )}
-      </div>
+        <div className="md:absolute md:inset-0 overflow-y-auto max-md:max-h-[28rem] pr-1">
+          {linhas.length === 0 ? <p className="text-verde font-semibold">Tudo em dia hoje ✓</p> : <ul aria-label="Para fazer hoje">{linhas}</ul>}
+        </div>
       </div>
     </Cartao>
   )
@@ -354,12 +355,13 @@ export default function Painel() {
   const hoje = hojeSP()
   const [mes, setMes] = useState(inicioMes(hoje))
   const { dados, erro, recarregar } = useCarregar(() => carregarPainel(mes), mes)
+  const extra = useCarregar(() => carregarHojeExtra(hoje), hoje)
   const [hora, setHora] = useState('')
   useEffect(() => {
     if (dados) setHora(new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }))
   }, [dados])
   useEffect(() => {
-    const t = setInterval(recarregar, INTERVALO_MS)
+    const t = setInterval(() => { recarregar(); extra.recarregar() }, INTERVALO_MS)
     return () => clearInterval(t)
   }, [recarregar])
   const d = dados?.mes === mes ? dados : null
@@ -380,7 +382,7 @@ export default function Painel() {
         <div className="flex flex-wrap items-end gap-2">
           <SeletorMes mes={mes} max={inicioMes(hoje)} onTrocar={setMes} />
           {mes !== inicioMes(hoje) && <button type="button" className="botao-secundario min-h-11" onClick={() => setMes(inicioMes(hoje))}>Este mês</button>}
-          <button type="button" className="botao-secundario min-h-11" onClick={recarregar}>Atualizar</button>
+          <button type="button" className="botao-secundario min-h-11" onClick={() => { recarregar(); extra.recarregar() }}>Atualizar</button>
           {/* Tata 20/12: atalhos Relatórios/Previsão saíram do Painel (estão no menu) */}
         </div>
       </div>
@@ -401,9 +403,9 @@ export default function Painel() {
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {/* Tata 20/12: Falta resolver à esquerda, da mesma altura da coluna Hoje + Contas e previsão; Avisos à direita */}
             <div className="grid gap-4 md:col-span-2 md:grid-cols-2 content-start">
-              <Pendencias d={d} />
+              <Hoje d={d} extra={extra.dados ?? null} hoje={hoje} financeiro={financeiro} />
               <div className="flex flex-col gap-4">
-                {mes === inicioMes(hoje) && <Hoje d={d} />}
+                {mes === inicioMes(hoje) && <AgoraNasVans d={d} />}
                 {financeiro && <Contas d={d} hoje={hoje} />}
               </div>
             </div>

@@ -4,11 +4,16 @@ Cada decisão tomada sem você vem para cá. Nível **A** (estrutural ou bloquea
 
 Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. A próxima sessão aplica.
 
-Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-217.
+Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-218.
 
 ## Nível A
 
 ## Nível B
+
+## D-218 · B · 2026-12-22 · U113 Painel "Hoje" e Contas a pagar
+Dúvida: o overview do Painel ainda espera seu ok; dava para fazer só a parte aprovada?
+Escolhi: fiz só o aprovado (quadro "Hoje" e Contas a pagar). Como o nome "Hoje" era do quadro do andamento das vans, ele virou "Agora nas vans" (o nome do overview), sem mudar o conteúdo. "Cobranças para enviar" = faturas do mês passado sem envio e não bloqueadas (só para quem tem o financeiro); "Caixa para conferir" = caixa de dia anterior que você ainda não fechou. O resto do overview ficou na fila como U113, bloqueada até o seu ok.
+Alternativa: esperar o ok do overview e fazer tudo junto.
 
 ## D-217 · B · 2026-12-22 · U111 Pedidos e Rotina da van
 Dúvida: onde fica o cadastro, que itens começam e como fica o "Fiz" da Rotina.

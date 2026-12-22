@@ -5,6 +5,7 @@ import * as dados from '../dados/painel'
 import Painel from './Painel'
 
 vi.mock('../dados/painel')
+vi.mock('../dados/hojePainel', () => ({ carregarHojeExtra: async () => ({ cobrancas: 0, caixas: [{ van: 'Van 1', data: '2026-12-15' }], pedidos: ['Repor shampoo'] }) }))
 vi.mock('../lib/van', async (orig) => ({ ...(await orig<typeof import('../lib/van')>()), hojeSP: () => '2026-12-16' }))
 const d = vi.mocked(dados)
 
@@ -30,9 +31,9 @@ describe('Painel do negócio (item 10)', () => {
       erros: ['Sem permissão'],
     })
     render(<MemoryRouter><Painel /></MemoryRouter>)
-    const hoje = await screen.findByRole('region', { name: 'Hoje' })
-    expect(within(hoje).getByText('2/6')).toBeInTheDocument()
-    expect(within(hoje).getByText('2 de 6')).toBeInTheDocument()
+    const agora = await screen.findByRole('region', { name: 'Agora nas vans' })
+    expect(within(agora).getByText('2/6')).toBeInTheDocument()
+    expect(within(agora).getByText('2 de 6')).toBeInTheDocument()
     expect(screen.queryByText('Jardim')).not.toBeInTheDocument()   // U86: bairros e dias da semana ficam em Relatórios
     expect(screen.queryByRole('region', { name: 'Destaques' })).not.toBeInTheDocument()   // Tata 20/12: saiu
     expect(screen.getByRole('alert')).toHaveTextContent('Parte do painel não carregou: Sem permissão')
@@ -43,8 +44,13 @@ describe('Painel do negócio (item 10)', () => {
     expect(within(avisos).getByText(/Maria: portão fechado/)).toBeInTheDocument()
     expect(within(avisos).getByText('Agenda (1)')).toBeInTheDocument()   // Tata 20/12
     expect(within(avisos).getByText('Van 1 registrou algo estranho')).toBeInTheDocument()
-    // Tata 20/12: dias que passaram foram para Pendências, um item por linha com o que fazer
-    const pend = screen.getByRole('region', { name: 'Falta resolver' })
+    // U113: "Hoje" é a lista do que fazer (absorveu "Falta resolver"), cada linha com o link da ação
+    const pend = screen.getByRole('region', { name: 'Hoje' })
+    expect(within(pend).getByText(/Venceu: Luz/)).toBeInTheDocument()
+    expect(within(pend).getByRole('link', { name: 'Pagar' })).toHaveAttribute('href', '/admin/despesas?aba=a-pagar&marcar=c')
+    expect(await within(pend).findByText('Van 1, 15/12')).toBeInTheDocument()
+    expect(within(pend).getByRole('link', { name: 'Conferir' })).toHaveAttribute('href', '/admin/caixas')
+    expect(within(pend).getByText('Repor shampoo')).toBeInTheDocument()
     expect(within(pend).getByText('1 sem finalizar')).toBeInTheDocument()
     expect(within(pend).getByRole('link', { name: 'Finalizar' })).toHaveAttribute('href', '/admin?dia=2026-12-08')
     expect(within(pend).getByText(/26\/12 · Pós Natal/)).toBeInTheDocument()

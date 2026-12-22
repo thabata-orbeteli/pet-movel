@@ -35,12 +35,18 @@ beforeEach(() => {
 })
 afterEach(() => vi.useRealTimers())
 
+/** U113: marca a caixinha da conta e toca em "Pagar" na barra de baixo (sem botão por linha). */
+async function pagarSo(u: ReturnType<typeof userEvent.setup>, nome: string) {
+  await u.click(screen.getByRole('checkbox', { name: `Escolher ${nome}` }))
+  await u.click(screen.getByRole('button', { name: 'Pagar' }))
+}
+
 describe('Contas a pagar (U23)', () => {
   it('separa vencidas, desta semana e próximas, com o total do mês', async () => {
     render(<MemoryRouter initialEntries={['/?mes=todas']}><ContasPagar /></MemoryRouter>)
     expect(await screen.findByText('A pagar neste mês: R$ 200,00')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Vencidas (1)' })).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Desta semana (1)' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Esta semana (1)' })).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: 'Próximas (1)' })).toBeInTheDocument()
     expect(m.atualizarContasAPagar).toHaveBeenCalled()
   })
@@ -49,8 +55,7 @@ describe('Contas a pagar (U23)', () => {
     const u = userEvent.setup()
     render(<MemoryRouter initialEntries={['/?mes=todas']}><ContasPagar /></MemoryRouter>)
     await screen.findByText('Aluguel')
-    const botoes = screen.getAllByRole('button', { name: 'Marcar como paga' })
-    await u.click(botoes[2])
+    await pagarSo(u, 'Aluguel')
     await u.click(screen.getByRole('button', { name: 'Confirmar pagamento' }))
     expect(screen.getByRole('alert')).toHaveTextContent('Escolha a forma de pagamento')
     await u.click(screen.getByLabelText(/Forma de pagamento/))
@@ -68,7 +73,7 @@ describe('Contas a pagar (U23)', () => {
     const u = userEvent.setup()
     render(<MemoryRouter initialEntries={['/?mes=todas']}><ContasPagar /></MemoryRouter>)
     await screen.findByText('Aluguel')
-    await u.click(screen.getAllByRole('button', { name: 'Marcar como paga' })[2])
+    await pagarSo(u, 'Aluguel')
     await u.click(screen.getByLabelText(/Forma de pagamento/))
     await u.click(screen.getByRole('option', { name: 'Pix' }))
     await u.type(screen.getByLabelText(/Número da NF/), '123')
@@ -85,8 +90,7 @@ describe('Contas a pagar (U23)', () => {
     render(<MemoryRouter initialEntries={['/?mes=todas']}><ContasPagar /></MemoryRouter>)
     expect(await screen.findByText(/Fatura do cartão/)).toBeInTheDocument()
     expect(screen.getByText('A pagar neste mês: R$ 1.164,80')).toBeInTheDocument()
-    const botoes = screen.getAllByRole('button', { name: 'Marcar como paga' })
-    await u.click(botoes[1])
+    await pagarSo(u, 'Fatura do cartão novembro de 2026')
     await u.click(screen.getByLabelText(/Forma de pagamento/))
     expect(screen.queryByRole('option', { name: 'Cartão' })).not.toBeInTheDocument()
     await u.click(screen.getByRole('option', { name: 'Boleto' }))
@@ -105,13 +109,27 @@ describe('Contas a pagar (U23)', () => {
     await screen.findByText('Luz')
     await u.click(screen.getByRole('checkbox', { name: 'Escolher Luz' }))
     await u.click(screen.getByRole('checkbox', { name: 'Escolher Fatura do cartão novembro de 2026' }))
-    await u.click(screen.getByRole('button', { name: 'Marcar as 2 escolhidas como pagas' }))
+    expect(screen.getByRole('region', { name: 'Pagar as escolhidas' })).toHaveTextContent('2 escolhidas · R$ 1.064,80')
+    await u.click(screen.getByRole('button', { name: 'Pagar' }))
     await u.click(screen.getByLabelText(/Forma de pagamento/))
     expect(screen.queryByRole('option', { name: 'Cartão' })).not.toBeInTheDocument()
     await u.click(screen.getByRole('option', { name: 'Pix' }))
     await u.click(screen.getByRole('button', { name: 'Confirmar pagamento' }))
     expect(m.marcarContaPaga).toHaveBeenCalledWith('Luz', '2026-12-09', 'pix', null, null)
     expect(mc.pagarFaturaCartao).toHaveBeenCalledWith('fc1', '2026-12-09', 'pix')
+  })
+})
+
+describe('Contas a pagar: um caminho só (U113)', () => {
+  it('sem botão por linha; vem marcada do Painel (?marcar=) e "Vencem hoje" separado', async () => {
+    m.listarContasAPagar.mockResolvedValue([conta('Luz', '2026-12-05'), conta('Internet', '2026-12-09'), conta('Água', '2026-12-11')])
+    render(<MemoryRouter initialEntries={['/?mes=todas&marcar=Luz,Internet']}><ContasPagar /></MemoryRouter>)
+    await screen.findByText('Água')
+    expect(screen.queryByRole('button', { name: 'Marcar como paga' })).not.toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Vencem hoje (1)' })).toBeInTheDocument()
+    expect(screen.getByRole('checkbox', { name: 'Escolher Luz' })).toBeChecked()
+    expect(screen.getByRole('checkbox', { name: 'Escolher Água' })).not.toBeChecked()
+    expect(screen.getByRole('region', { name: 'Pagar as escolhidas' })).toHaveTextContent('2 escolhidas · R$ 200,00')
   })
 })
 
@@ -165,7 +183,7 @@ describe('Contas a pagar por mês (Thábata 19/12)', () => {
     const u = userEvent.setup()
     render(<MemoryRouter initialEntries={['/?mes=todas']}><ContasPagar /></MemoryRouter>)
     await screen.findByText('Tarifa')
-    await u.click(screen.getByRole('button', { name: 'Marcar como paga' }))
+    await pagarSo(u, 'Tarifa')
     expect(screen.getByText('Este fornecedor não emite NF: sai como "NF-caixa".')).toBeInTheDocument()
     expect(screen.queryByLabelText('Número da NF (opcional)')).not.toBeInTheDocument()
   })

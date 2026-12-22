@@ -2,7 +2,7 @@
 // A fatura do cartão importada (U24) entra como uma conta só; pagar marca as compras dela (sem lançar de novo).
 // Thábata 20/12: as contas fixas do mês seguinte já aparecem (o banco cria um mês antes), a NF pode ser incluída sem
 // pagar ("Incluir NF") e as parcelas do cartão que ainda vão cair nas próximas faturas aparecem só para consulta.
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import SeletorMes from '../componentes/SeletorMes'
 import { Link, useSearchParams } from 'react-router'
 import Botao from '../componentes/Botao'
@@ -205,11 +205,20 @@ export default function ContasPagar({ embutida = false, abas }: { embutida?: boo
     setParams(p)
   }
   const { dados, erro, recarregar } = useCarregar(() => carregar(mes), mes)
-  const [pagando, setPagando] = useState<string | null>(null)
   const [notaDe, setNotaDe] = useState<string | null>(null)
-  const [escolhidas, setEscolhidas] = useState<Set<string>>(new Set())
+  // U113: ?marcar=id1,id2 (vem do "Pagar" do Painel) já abre com essas contas marcadas
+  const marcar = params.get('marcar')
+  const [escolhidas, setEscolhidas] = useState<Set<string>>(() => new Set(marcar ? marcar.split(',') : []))
   const [pagandoVarias, setPagandoVarias] = useState(false)
-  useEffect(() => { setPagando(null); setNotaDe(null); setEscolhidas(new Set()); setPagandoVarias(false) }, [dados])
+  const primeira = useRef(true)
+  useEffect(() => {
+    setNotaDe(null); setPagandoVarias(false)
+    // a 1ª carga mantém o que veio marcado do Painel (só as que existem); depois de pagar, limpa
+    if (primeira.current && dados) {
+      primeira.current = false
+      setEscolhidas((s) => new Set([...s].filter((id) => dados.contas.some((c) => c.id === id))))
+    } else if (dados) setEscolhidas(new Set())
+  }, [dados])
   function alternar(id: string) {
     setEscolhidas((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n })
   }
@@ -236,19 +245,13 @@ export default function ContasPagar({ embutida = false, abas }: { embutida?: boo
                   {/* valor e botões sempre à direita, na mesma linha (Thábata 20/12) */}
                   <div className="flex items-center gap-2 shrink-0">
                   <span className="font-semibold whitespace-nowrap">{formatarReais(c.valor)}</span>
-                  {podeNf(c) && pagando !== c.id && notaDe !== c.id && (
-                    <Botao variante="discreto" onClick={() => { setNotaDe(c.id); setPagando(null) }}
+                  {podeNf(c) && notaDe !== c.id && (
+                    <Botao variante="discreto" onClick={() => { setNotaDe(c.id); setPagandoVarias(false) }}
                       aria-label={`${c.nf ? 'Editar' : 'Incluir'} NF de ${c.descricao ?? 'conta'}`}>{c.nf ? 'Editar NF' : 'Incluir NF'}</Botao>
                   )}
-                  {pagando !== c.id && <Botao onClick={() => { setPagando(c.id); setNotaDe(null) }}>Marcar como paga</Botao>}
                   </div>
                 </div>
                 {notaDe === c.id && <NotaConta c={c} aoVoltar={() => setNotaDe(null)} aoSalvar={recarregar} />}
-                {pagando === c.id && (
-                  <Pagar c={c} varia={!!c.conta_fixa_id && dados.variaveis.has(c.conta_fixa_id)}
-                    semNf={(c.fornecedor_id && dados.semNf.get(c.fornecedor_id)) || null}
-                    aoVoltar={() => setPagando(null)} aoPagar={recarregar} />
-                )}
               </li>
             ))}
           </ul>
@@ -327,14 +330,15 @@ export default function ContasPagar({ embutida = false, abas }: { embutida?: boo
     )
   }
   const soma = (l: Conta[]) => l.reduce((t, c) => t + Math.round(c.valor * 100), 0) / 100
+  const escolhidasLista = dados ? dados.contas.filter((c) => escolhidas.has(c.id)) : []
 
   return (
     <div className={`flex flex-col gap-4 max-w-4xl ${embutida ? '' : 'p-4'}`}>
       <h1 className="font-titulo font-bold text-3xl uppercase">Contas a pagar{mes ? ` de ${rotuloMes(mes)}` : ''}</h1>
       <div className="flex flex-wrap items-end gap-2" role="group" aria-label="Mês das contas">
-        <Botao variante={mes ? 'principal' : 'discreto'} aria-pressed={!!mes}
+        <Botao variante={mes ? 'secundario' : 'discreto'} aria-pressed={!!mes}
           onClick={() => escolherMes(mes ?? inicioMes(hoje))}>Por mês</Botao>
-        <Botao variante={mes ? 'discreto' : 'principal'} aria-pressed={!mes} onClick={() => escolherMes(null)}>Todas em aberto</Botao>
+        <Botao variante={mes ? 'discreto' : 'secundario'} aria-pressed={!mes} onClick={() => escolherMes(null)}>Todas em aberto</Botao>
         {mes && (
           <>
             <SeletorMes mes={mes} onTrocar={escolherMes} />
@@ -361,20 +365,31 @@ export default function ContasPagar({ embutida = false, abas }: { embutida?: boo
           ) : (
             <p className="text-xl font-bold">A pagar neste mês: {formatarReais(totalDoMes(dados.contas, hoje))}</p>
           )}
-          {escolhidas.size > 0 && !pagandoVarias && (
-            <Botao className="self-start" onClick={() => setPagandoVarias(true)}>
-              {escolhidas.size === 1 ? 'Marcar a escolhida como paga' : `Marcar as ${escolhidas.size} escolhidas como pagas`}
-            </Botao>
-          )}
-          {pagandoVarias && (
-            <PagarVarias contas={dados.contas.filter((c) => escolhidas.has(c.id))}
-              aoVoltar={() => setPagandoVarias(false)} aoPagar={recarregar} />
-          )}
           {lista('Vencidas', grupos.vencidas, true)}
-          {lista('Desta semana', grupos.semana)}
+          {lista('Vencem hoje', grupos.semana.filter((c) => c.vencimento === hoje), true)}
+          {lista('Esta semana', grupos.semana.filter((c) => c.vencimento !== hoje))}
           {lista('Próximas', grupos.proximas)}
           {mes && listaPagas(dados.pagas)}
           {listaParcelas(dados.parcelas)}
+          {/* U113 (prévia aprovada 22/12): um caminho só para pagar. Marca as caixinhas e toca em "Pagar" na barra de baixo */}
+          {escolhidas.size > 0 && (
+            <div role="region" aria-label="Pagar as escolhidas" className="sticky bottom-0 z-10 -mx-4 px-4 py-3 bg-white border-t border-borda shadow flex flex-col gap-3">
+              {!pagandoVarias ? (
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-semibold">
+                    {escolhidas.size === 1 ? '1 escolhida' : `${escolhidas.size} escolhidas`} · {formatarReais(soma(escolhidasLista))}
+                  </span>
+                  <Botao onClick={() => { setPagandoVarias(true); setNotaDe(null) }}>Pagar</Botao>
+                </div>
+              ) : escolhidasLista.length === 1 ? (
+                <Pagar c={escolhidasLista[0]} varia={!!escolhidasLista[0].conta_fixa_id && dados.variaveis.has(escolhidasLista[0].conta_fixa_id)}
+                  semNf={(escolhidasLista[0].fornecedor_id && dados.semNf.get(escolhidasLista[0].fornecedor_id)) || null}
+                  aoVoltar={() => setPagandoVarias(false)} aoPagar={recarregar} />
+              ) : (
+                <PagarVarias contas={escolhidasLista} aoVoltar={() => setPagandoVarias(false)} aoPagar={recarregar} />
+              )}
+            </div>
+          )}
         </>
       )}
     </div>
