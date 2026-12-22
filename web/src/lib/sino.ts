@@ -60,7 +60,7 @@ export type AssuntoAviso = 'agenda' | 'caixa' | 'contas' | 'cartao' | 'cobranca'
 export const TELA_DO_ASSUNTO: Record<Exclude<AssuntoAviso, 'agenda'>, { nome: string; rota: string }> = {
   caixa: { nome: 'Caixa das vans', rota: '/admin/caixas' },
   contas: { nome: 'Despesas › A pagar', rota: '/admin/despesas?aba=a-pagar' },
-  cartao: { nome: 'Contabilidade › Fatura do cartão', rota: '/admin/contabilidade?aba=cartao' },
+  cartao: { nome: 'Cartão e banco › Fatura do cartão', rota: '/admin/contabilidade?aba=cartao' },
   cobranca: { nome: 'Fechamento', rota: '/admin/fechamento' },
   envio: { nome: 'Cobranças', rota: '/admin/cobrancas' },
   ponto: { nome: 'Ponto', rota: '/admin/ponto' },

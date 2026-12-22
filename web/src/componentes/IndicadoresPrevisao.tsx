@@ -74,7 +74,7 @@ export default function IndicadoresPrevisao({ mes }: { mes: string }) {
       <p className="text-sm text-suave">Procedimento = pet atendido. Dia perdido = dia útil passado sem atendimento na van.</p>
       <ComoCalcula>
         Dias trabalhados do total = dias com atendimento finalizado de todas as vans ÷ vans ativas ({p.indicadores.total.dias_van} ÷{' '}
-        {p.indicadores.total.vans_ativas}). Procedimento = pet atendido. Custo = despesas, prestadores, rateio, DAS e reservas. Dia
+        {p.indicadores.total.vans_ativas}). Procedimento = pet atendido. Custo = despesas, prestadores, rateio, impostos e reservas. Dia
         perdido = dia útil já passado sem atendimento finalizado da van.
       </ComoCalcula>
 

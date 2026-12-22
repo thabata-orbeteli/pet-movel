@@ -23,7 +23,7 @@ Entre pelo computador ou celular com o login `admin`. O menu fica no alto.
 2. **Fechamento** → mês que terminou: resolva as pendências (atendimento ainda agendado, serviço sem preço) e **Fechar o mês**.
 3. **Enviar cobranças**: uma por vez, abre o WhatsApp do pagador com o texto e o link da fatura. Toque **Enviei · próxima**.
 4. Quando chegar o comprovante: na fatura do cliente, **Dar baixa**. Recebimento feito pela van chega "a conferir": confirme ou estorne.
-5. **Relatórios**: números do mês, resultado por van, fluxo de caixa, clientes e prestadores. **Baixar planilha** em cada bloco.
+5. **Relatórios**: números do mês, resultado por van, entradas e saídas, clientes e prestadores. **Baixar planilha** em cada bloco.
 
 ## Cadastros
 

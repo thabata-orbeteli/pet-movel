@@ -1,5 +1,5 @@
 // Contabilidade (Thábata 19/12): as planilhas que vão para o contador, montadas num lugar só para a tela
-// Fatura do cartão, a do Extrato bancário e a aba "Enviar ao contador" usarem o mesmo arquivo.
+// Fatura do cartão, a do Extrato bancário e a aba "Para o contador" usarem o mesmo arquivo.
 import { listarCategoriasGasto, listarVans } from './cadastros'
 import { listarFornecedores } from './contasPagar'
 import { extratoMes, extratoMeses } from './extratoBanco'

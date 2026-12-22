@@ -1,5 +1,5 @@
-// Contabilidade (Thábata 19/12): tudo que vai para o contador num lugar só, em três abas, na ordem em que o mês é
-// fechado: Fatura do cartão (subir e conferir), Extrato bancário (subir e conciliar) e Enviar ao contador (escolhe o
+// Cartão e banco, antes Contabilidade (Thábata 19/12): tudo que vai para o contador num lugar só, em três abas, na ordem em que o mês é
+// fechado: Fatura do cartão (subir e conferir), Extrato bancário (subir e conciliar) e Para o contador (escolhe o
 // mês e baixa cada arquivo, com um resumo do que ainda falta). As telas de fatura e extrato são as mesmas de antes;
 // /admin/fatura-cartao e /admin/extrato-banco continuam funcionando e abrem a aba certa.
 import Abas from '../componentes/Abas'
@@ -25,7 +25,7 @@ import AvisosDoAssunto from '../componentes/AvisosDoAssunto'
 export const ABAS_CONTABILIDADE = [
   ['cartao', 'Fatura do cartão'],
   ['extrato', 'Extrato bancário'],
-  ['contador', 'Enviar ao contador'],
+  ['contador', 'Para o contador'],
 ] as const
 type Aba = (typeof ABAS_CONTABILIDADE)[number][0]
 
@@ -36,8 +36,8 @@ export default function Contabilidade() {
   return (
     <div className="flex flex-col">
       <div className="px-4 pt-4 flex flex-wrap items-center gap-2">
-        <span className="font-titulo font-bold text-xl uppercase mr-2">Contabilidade</span>
-        <Abas rotulo="Abas da contabilidade" abas={ABAS_CONTABILIDADE} atual={aba} onTrocar={(k) => setParams({ aba: k })} />
+        <span className="font-titulo font-bold text-xl uppercase mr-2">Cartão e banco</span>
+        <Abas rotulo="Abas de Cartão e banco" abas={ABAS_CONTABILIDADE} atual={aba} onTrocar={(k) => setParams({ aba: k })} />
       </div>
       {aba === 'cartao' && <div className="px-4 pt-3"><AvisosDoAssunto assunto="cartao" /></div>}
       {aba === 'cartao' ? <FaturaCartao /> : aba === 'extrato' ? <ExtratoBanco /> : <EnviarContador />}
@@ -60,7 +60,7 @@ function Item({ titulo, situacao, falta, children }: { titulo: string; situacao:
 
 const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`
 
-/** Aba "Enviar ao contador": escolhe o mês e baixa tudo dali. */
+/** Aba "Para o contador": escolhe o mês e baixa tudo dali. */
 function EnviarContador() {
   // Tata 20/12: todo calendário de mês abre no mês vigente
   const [mes, setMes] = useState(inicioMes(hojeSP()).slice(0, 7))
@@ -105,7 +105,7 @@ function EnviarContador() {
   return (
     <main className="p-4 flex flex-col gap-4 max-w-4xl">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <h1 className="font-titulo font-bold text-3xl uppercase">Enviar ao contador · {rotuloMes(mesIso)}</h1>
+        <h1 className="font-titulo font-bold text-3xl uppercase">Para o contador · {rotuloMes(mesIso)}</h1>
         <label className="flex flex-col gap-1">
           <span className="text-sm font-semibold">Mês</span>
           <input type="month" className="campo" value={mes} onChange={(e) => e.target.value && setMes(e.target.value)} />

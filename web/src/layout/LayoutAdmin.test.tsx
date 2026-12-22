@@ -24,7 +24,7 @@ describe('LayoutAdmin com o menu novo (Tata 19/12)', () => {
     await userEvent.click(within(barra).getByRole('button', { name: /Mais/ }))
     const mais = screen.getByRole('navigation', { name: 'Mais telas' })
     for (const g of ['Gestão', 'Financeiro', 'Equipe', 'Configurações']) expect(within(mais).getByRole('region', { name: g })).toBeInTheDocument()
-    expect(within(mais).getByRole('link', { name: 'Contabilidade' })).toHaveAttribute('href', '/admin/contabilidade')
+    expect(within(mais).getByRole('link', { name: 'Cartão e banco' })).toHaveAttribute('href', '/admin/contabilidade')
   })
   it('E-mail fica no cabeçalho', () => {
     abrir()

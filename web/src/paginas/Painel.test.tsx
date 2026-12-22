@@ -44,7 +44,7 @@ describe('Painel do negócio (item 10)', () => {
     expect(within(avisos).getByText('Agenda (1)')).toBeInTheDocument()   // Tata 20/12
     expect(within(avisos).getByText('Van 1 registrou algo estranho')).toBeInTheDocument()
     // Tata 20/12: dias que passaram foram para Pendências, um item por linha com o que fazer
-    const pend = screen.getByRole('region', { name: 'Pendências' })
+    const pend = screen.getByRole('region', { name: 'Falta resolver' })
     expect(within(pend).getByText('1 sem finalizar')).toBeInTheDocument()
     expect(within(pend).getByRole('link', { name: 'Finalizar' })).toHaveAttribute('href', '/admin?dia=2026-12-08')
     expect(within(pend).getByText(/26\/12 · Pós Natal/)).toBeInTheDocument()

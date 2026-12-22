@@ -48,10 +48,10 @@ describe('Contabilidade (Thábata 19/12)', () => {
     expect(screen.getByText('tela do extrato')).toBeInTheDocument()
   })
 
-  it('Enviar ao contador: mês vigente (Tata 20/12), resumo e baixar a fatura', async () => {
+  it('Para o contador: mês vigente (Tata 20/12), resumo e baixar a fatura', async () => {
     const u = userEvent.setup()
     render(<MemoryRouter initialEntries={['/admin/contabilidade?aba=contador']}><Contabilidade /></MemoryRouter>)
-    expect(screen.getByRole('heading', { name: 'Enviar ao contador · novembro de 2026' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Para o contador · novembro de 2026' })).toBeInTheDocument()
     const resumo = screen.getByRole('status', { name: 'Resumo do mês' })
     expect(await screen.findByText(/Extrato subido ✓ · Fatura importada ✓ · 1 pagamento sem NF/)).toBe(resumo)
     expect(screen.getByText('novembro de 2026 no sistema: 40 linhas, 3 sem NF')).toBeInTheDocument()

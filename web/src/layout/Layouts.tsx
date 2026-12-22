@@ -77,7 +77,7 @@ type GrupoMenu = { rotulo: string; itens: ItemMenu[] }
  * entra em 4 grupos. Tela larga (≥ 1024 px): tudo numa linha no topo, cada grupo abre uma lista. Tela estreita
  * (celular, tablet em pé): barra fixa embaixo com as 5 telas + "Mais", que abre os grupos. E-mail vai para o cabeçalho.
  * Os endereços não mudaram. Telas que só abriam por dentro de outras (Enviar cobranças, Ponto, Reservas) ganharam
- * lugar; Fatura do cartão e Extrato bancário são abas da Contabilidade (Tata 19/12); Semana e Lembretes continuam dentro da Agenda.
+ * lugar; Fatura do cartão e Extrato bancário são abas de Cartão e banco (Tata 19/12); Semana e Lembretes continuam dentro da Agenda.
  */
 export const PRINCIPAIS: ItemMenu[] = [
   ['/admin/painel', 'Painel'], // Tata 19/12: direto no menu, antes da Agenda (tela inicial)
@@ -92,7 +92,7 @@ export const GRUPOS: GrupoMenu[] = [
   { rotulo: 'Gestão', itens: [['/admin/relatorios', 'Relatórios'], ['/admin/relatorios?aba=cliente', 'Atendimentos por cliente'],
     ['/admin/relatorios?aba=andamento', 'Andamento do mês'], ['/admin/relatorios?aba=proximo', 'Próximo mês']] },
   { rotulo: 'Financeiro', itens: [['/admin/fechamento', 'Fechamento'], ['/admin/cobrancas', 'Cobranças'], ['/admin/despesas', 'Despesas'],
-    ['/admin/contabilidade', 'Contabilidade'], ['/admin/giro', 'Giro']] },
+    ['/admin/contabilidade', 'Cartão e banco'], ['/admin/giro', 'Giro']] },
   // Tata 20/12: só Prestadores e Parceiros; Pagamento semanal, Ponto e Reservas abrem pelos botões da tela Prestadores
   { rotulo: 'Equipe', itens: [['/admin/prestadores', 'Prestadores'], ['/admin/parceiros', 'Parceiros']] },
   { rotulo: 'Configurações', itens: [['/admin/precos', 'Preços'], ['/admin/condominios', 'Condomínios'], ['/admin/cadastros', 'Cadastros'], ['/admin/acessos', 'Acessos']] },

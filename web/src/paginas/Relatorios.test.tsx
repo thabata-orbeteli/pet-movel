@@ -203,7 +203,7 @@ describe('tela Relatórios (T77)', () => {
     expect(linha).toHaveTextContent('R$ 125,00')
   })
 
-  it('multas × motorista: data em Brasília, situação e quem estava na escala (U11)', async () => {
+  it('multas: data em Brasília, situação e quem estava na escala (U11)', async () => {
     const u = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
     abrir()
     const t = within(await screen.findByRole('table', { name: 'Multas' }))
@@ -216,9 +216,9 @@ describe('tela Relatórios (T77)', () => {
     const m2 = t.getByRole('row', { name: /12\/11\/2026 08:00/ })
     expect(m2).toHaveTextContent('Paga em 19/11/2026')
     expect(m2).toHaveTextContent('ninguém na escala')
-    await u.click(screen.getByRole('button', { name: 'Baixar planilha: Relatório Multas × motorista' }))
+    await u.click(screen.getByRole('button', { name: 'Baixar planilha: Relatório Multas' }))
     const [arquivo, abas] = vi.mocked(planilha.baixarPlanilha).mock.calls[0]
-    expect(arquivo).toBe('Relatório Multas motorista dezembro de 2026.xlsx')
+    expect(arquivo).toBe('Relatório Multas dezembro de 2026.xlsx')
     expect(abas[0].linhas[0]).toEqual(['10/11/2026 09:15', 'Van 1', 'Av. Kennedy', 'Auto 1', { reais: 130.16 }, '25/11/2026',
       'Vencida', '', 'Rui', 'Angela'])
   })
@@ -337,13 +337,13 @@ describe('tela Relatórios (T77)', () => {
   it('fluxo de caixa do mês com os números do banco e a planilha (R74)', async () => {
     const u = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
     abrir()
-    const t = within(await screen.findByRole('table', { name: 'Fluxo de caixa' }))
+    const t = within(await screen.findByRole('table', { name: 'Entradas e saídas' }))
     expect(t.getByRole('row', { name: /Recebido dos clientes/ })).toHaveTextContent('R$ 1.000,00')
     expect(t.getByRole('row', { name: /Prestadores pagos/ })).toHaveTextContent('− R$ 600,00')
     expect(t.getByRole('row', { name: /Saldo do mês/ })).toHaveTextContent('R$ 85,00')
-    await u.click(screen.getByRole('button', { name: 'Baixar planilha: Relatório Fluxo de caixa' }))
+    await u.click(screen.getByRole('button', { name: 'Baixar planilha: Relatório Entradas e saídas' }))
     const [arquivo, abas] = vi.mocked(planilha.baixarPlanilha).mock.calls[0]
-    expect(arquivo).toBe('Relatório Fluxo de caixa dezembro de 2026.xlsx')
+    expect(arquivo).toBe('Relatório Entradas e saídas dezembro de 2026.xlsx')
     expect(abas[0].linhas.at(-1)).toEqual(['Saldo do mês', { reais: 85 }])
   })
 

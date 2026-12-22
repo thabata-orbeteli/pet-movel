@@ -204,7 +204,7 @@ function Pendencias({ d }: { d: Dados }) {
   const nada = !p.dias_sem_trabalho.length && !p.pedidos_encaixe && !p.dias_passados.length
   const dia = (iso: string) => `${DIAS_SEMANA[((new Date(`${iso}T12:00:00Z`).getUTCDay() + 6) % 7) + 1]}, ${dataCurta(iso)}`
   return (
-    <Cartao titulo="Pendências" link={['/admin/encaixar', 'Abrir Pendências']}>
+    <Cartao titulo="Falta resolver" link={['/admin/encaixar', 'Abrir Pendências']}>
       {/* Tata 20/12: rolagem própria; no notebook/tablet o cartão fica da altura da coluna Hoje + Contas e previsão */}
       <div className="relative flex-1 md:min-h-64">
       <div className="md:absolute md:inset-0 overflow-y-auto max-md:max-h-[28rem] pr-1 flex flex-col gap-3">
@@ -252,7 +252,7 @@ function Mes({ d }: { d: Dados }) {
   const a = d.meta?.acumulado
   if (!g && !a) return null
   return (
-    <Cartao titulo="O mês até agora" link={[`/admin/relatorios?mes=${d.mes.slice(0, 7)}`, 'Relatórios']} largo>
+    <Cartao titulo="Resumo do mês" link={[`/admin/relatorios?mes=${d.mes.slice(0, 7)}`, 'Relatórios']} largo>
       <dl className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         {g && <Numero rotulo="Faturamento" valor={formatarReais(g.atual.faturamento)} detalhe={pct(variacaoPct(g.atual.faturamento, g.anterior.faturamento))} />}
         {d.meta && <Numero rotulo="Meta do mês" valor={reais(d.meta.meta)} detalhe={a?.meta_ate_hoje != null ? `Até hoje: ${formatarReais(a.meta_ate_hoje)}` : undefined} />}
@@ -322,7 +322,7 @@ function Vans({ d }: { d: Dados }) {
 function Servicos({ d }: { d: Dados }) {
   const l = d.relatorios?.procedimentos ?? []
   return (
-    <Cartao titulo="O que mais faz">
+    <Cartao titulo="Serviços mais feitos">
       <Barras rotulo="Serviços mais feitos" itens={l.slice(0, 6).map((p) => ({ nome: p.servico, valor: p.quantidade, texto: String(p.quantidade) }))} />
     </Cartao>
   )
@@ -409,10 +409,10 @@ export default function Painel() {
       {d && (
         <>
           {d.erros.length > 0 && <p role="alert" className="text-erro text-sm">Parte do painel não carregou: {d.erros.join(' · ')}</p>}
-          {/* Tata 20/12: sem "Destaques"; no lugar, "O mês até agora" */}
+          {/* Tata 20/12: sem "Destaques"; no lugar, "Resumo do mês" */}
           <Mes d={d} />
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {/* Tata 20/12: Pendências à esquerda, da mesma altura da coluna Hoje + Contas e previsão; Avisos à direita */}
+            {/* Tata 20/12: Falta resolver à esquerda, da mesma altura da coluna Hoje + Contas e previsão; Avisos à direita */}
             <div className="grid gap-4 md:col-span-2 md:grid-cols-2 content-start">
               <Pendencias d={d} />
               <div className="flex flex-col gap-4">

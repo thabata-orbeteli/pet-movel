@@ -153,8 +153,8 @@ function Clientes({ c, mes }: { c: Dados['clientes']; mes: string }) {
 }
 
 const COLUNAS_RESULTADO: [keyof Omit<LinhaResultado, 'nome'>, string][] = [
-  ['atendimentos', 'Atend.'], ['faturamento', 'Faturamento'], ['despesas_van', 'Despesas'], ['prestadores', 'Prestadores'],
-  ['margem', 'Margem da van'], ['receitas', 'Receitas'], ['rateio', 'Rateio'], ['das', 'DAS'], ['reservas', 'Férias'],
+  ['atendimentos', 'Atendimentos'], ['faturamento', 'Faturamento'], ['despesas_van', 'Despesas'], ['prestadores', 'Prestadores'],
+  ['margem', 'Margem da van'], ['receitas', 'Receitas'], ['rateio', 'Rateio'], ['das', 'Impostos'], ['reservas', 'Férias'],
   ['resultado', 'Resultado'],
 ]
 
@@ -196,10 +196,10 @@ function Resultado({ r, ret }: { r: Dados['resultado']; ret?: Dados['retirada'] 
           </tbody>
         </table>
       </div>
-      <p className="text-sm text-suave">Resultado = o que sobra da van depois de despesas, prestadores, rateio, DAS e férias.</p>
+      <p className="text-sm text-suave">Resultado = o que sobra da van depois de despesas, prestadores, rateio, impostos e férias.</p>
       <ComoCalcula>
         Resultado = o que sobra da van depois de todas as despesas (é o que fica para {oResponsavel()}). Margem da van = faturamento −
-        despesas da van − prestadores. Resultado = margem + receitas − rateio das despesas divididas − DAS (pelo faturamento
+        despesas da van − prestadores. Resultado = margem + receitas − rateio das despesas divididas − impostos (DAS, pelo faturamento
         do mês anterior) − reserva de férias. Prestadores = valor total das semanas pagas com sábado no mês (diárias ou horas,
         comissões, G, extra e correções de ganho), na van onde o trabalho aconteceu; os vales não entram (são adiantamento).
         {c ? ' Com a retirada do mês confirmada (Previsão), ela aparece dividida pelas vans de acordo com o resultado de cada uma (van com resultado zero ou negativo não paga parte); "Fica na empresa" = resultado − retirada (Capital Pet).' : ' Quando a retirada do mês for confirmada (aba Previsão), aparecem a parte de cada van e o que fica na empresa.'}
@@ -312,7 +312,7 @@ function Pagamentos({ mes }: { mes: string }) {
       <RecibosDoMes mes={mes} />
       <p className="text-sm text-suave">
         Tudo o que foi pago no mês, pela data do pagamento. O extrato com NF fica em{' '}
-        <Link className="underline" to="/admin/contabilidade?aba=extrato">Contabilidade › Extrato bancário</Link>.
+        <Link className="underline" to="/admin/contabilidade?aba=extrato">Cartão e banco › Extrato bancário</Link>.
       </p>
     </Secao>
   )
@@ -385,7 +385,7 @@ function Fluxo({ f }: { f: Dados['fluxo'] }) {
   const sinal = (v: number) => (v < 0 ? `− ${formatarReais(-v)}` : formatarReais(v))
   return (
     <>
-      <table className="w-full max-w-xl text-sm" aria-label="Fluxo de caixa">
+      <table className="w-full max-w-xl text-sm" aria-label="Entradas e saídas">
         <tbody>
           {linhasFluxo(f).map(([rot, v]) => (
             <tr key={rot} className="border-b border-borda">
@@ -677,7 +677,7 @@ export default function Relatorios() {
           <Secao titulo="Números do mês" planilha={{ mes: rotuloMes(mes), abas: () => abasNumeros(atual.geral, nomeMes(mes), nomeMes(atual.geral.anterior.mes)) }}>
             <Numeros atual={atual.geral.atual} anterior={atual.geral.anterior} />
           </Secao>
-          <Secao titulo="Procedimentos mais feitos" planilha={{ mes: rotuloMes(mes), abas: () => abasProcedimentos(atual.procedimentos) }}>
+          <Secao titulo="Serviços mais feitos" planilha={{ mes: rotuloMes(mes), abas: () => abasProcedimentos(atual.procedimentos) }}>
             <Procedimentos lista={atual.procedimentos} />
           </Secao>
           <Secao titulo="Clientes" planilha={{ mes: rotuloMes(mes), abas: () => abasClientes(atual.clientes) }}>
@@ -686,7 +686,7 @@ export default function Relatorios() {
           <Secao titulo="Resultado por van" planilha={{ mes: rotuloMes(mes), abas: () => abasResultado(atual.resultado, atual.retirada) }}>
             <Resultado r={atual.resultado} ret={atual.retirada} />
           </Secao>
-          <Secao titulo="Fluxo de caixa" planilha={{ mes: rotuloMes(mes), abas: () => abasFluxo(atual.fluxo) }}>
+          <Secao titulo="Entradas e saídas" planilha={{ mes: rotuloMes(mes), abas: () => abasFluxo(atual.fluxo) }}>
             <Fluxo f={atual.fluxo} />
           </Secao>
           <Pagamentos mes={mes} />
@@ -699,7 +699,7 @@ export default function Relatorios() {
           <Secao titulo="Duplas" planilha={{ mes: rotuloMes(mes), abas: () => abasDuplas(atual.duplas) }}>
             <Duplas linhas={atual.duplas} />
           </Secao>
-          <Secao titulo="Multas × motorista" planilha={{ mes: rotuloMes(mes), abas: () => abasMultas(atual.multas) }}>
+          <Secao titulo="Multas" planilha={{ mes: rotuloMes(mes), abas: () => abasMultas(atual.multas) }}>
             <Multas linhas={atual.multas} />
           </Secao>
           <Secao titulo="NF do mês" planilha={{ mes: rotuloMes(mes), abas: () => abasNf(atual.nf) }}>

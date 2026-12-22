@@ -105,7 +105,7 @@ export function abasClientes(c: Relatorios['clientes']): Aba[] {
 export function abasResultado(r: Relatorios['resultado'], ret?: Relatorios['retirada']): Aba[] {
   const cols: [keyof Relatorios['resultado']['total'], string][] = [
     ['visitas', 'Visitas'], ['atendimentos', 'Atendimentos'], ['faturamento', 'Faturamento'], ['despesas_van', 'Despesas da van'],
-    ['prestadores', 'Prestadores'], ['margem', 'Margem da van'], ['receitas', 'Receitas'], ['rateio', 'Rateio'], ['das', 'DAS'],
+    ['prestadores', 'Prestadores'], ['margem', 'Margem da van'], ['receitas', 'Receitas'], ['rateio', 'Rateio'], ['das', 'Impostos'],
     ['reservas', 'Reserva de férias'], ['resultado', 'Resultado'],
   ]
   const comRetirada = !!ret?.confirmada
@@ -191,7 +191,7 @@ export function linhasFluxo(f: FluxoCaixa): [string, number][] {
 
 export function abasFluxo(f: FluxoCaixa): Aba[] {
   return [{
-    nome: 'Fluxo de caixa', colunas: ['Item', 'Valor'],
+    nome: 'Entradas e saídas', colunas: ['Item', 'Valor'],
     linhas: [...linhasFluxo(f).map(([rot, v]) => [rot, { reais: v }]), ['Entradas', { reais: f.entradas }],
       ['Saídas', { reais: -f.saidas }], ['Saldo do mês', { reais: f.saldo }]],
   }]

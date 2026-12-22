@@ -41,11 +41,11 @@ describe('Módulos por empresa (item 9)', () => {
   const rotulos = (e: Parameters<typeof menuDaEmpresa>[0]) =>
     menuDaEmpresa(e).flatMap((m) => (Array.isArray(m) ? [m[1]] : [m.rotulo, ...m.itens.map(([, r]) => r)]))
   it('sem a informação do banco, tudo aparece', () => {
-    expect(rotulos({ nome: 'X', razao_social: null })).toEqual(expect.arrayContaining(['Próximo mês', 'Andamento do mês', 'Giro', 'Despesas', 'E-mail', 'Pedidos da equipe', 'Contabilidade']))
+    expect(rotulos({ nome: 'X', razao_social: null })).toEqual(expect.arrayContaining(['Próximo mês', 'Andamento do mês', 'Giro', 'Despesas', 'E-mail', 'Pedidos da equipe', 'Cartão e banco']))
   })
   it('módulo desligado some do menu; o núcleo fica', () => {
     const r = rotulos({ nome: 'X', razao_social: null, modulos: [] })
-    for (const fora of ['Próximo mês', 'Andamento do mês', 'Giro', 'Despesas', 'E-mail', 'Pedidos da equipe', 'Contabilidade']) expect(r).not.toContain(fora)
+    for (const fora of ['Próximo mês', 'Andamento do mês', 'Giro', 'Despesas', 'E-mail', 'Pedidos da equipe', 'Cartão e banco']) expect(r).not.toContain(fora)
     for (const fica of ['Painel', 'Agenda', 'Caixa das vans', 'Clientes', 'Relatórios', 'Fechamento', 'Cobranças', 'Prestadores', 'Parceiros'])
       expect(r).toContain(fica)
   })
