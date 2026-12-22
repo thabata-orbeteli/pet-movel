@@ -632,7 +632,7 @@ O Carlos passa dezembro inteiro para o sistema (agenda, cobrança, escala e reci
 ## Depois do sistema atual
 
 - **Próxima fase:** emissão automática da nota fiscal por cliente e da nota sem tomador (o cadastro e o cálculo já existem, U35); lembretes automáticos pela API do WhatsApp; cobrança de falta e cancelamento; Pix com confirmação automática; pacote mensal para o contador; portal do cliente; aniversariantes.
-- **Futuro:** agendamento pelo cliente; produto para outros pet móveis. Anexar o PDF da NF: descartado (Thábata 15/12). Otimização de rota no GPS: descartada (Tata 21/12). Teto de gasto do cartão na Previsão: descartado (Tata 21/12).
+- **Futuro:** agendamento pelo cliente; produto para outros pet móveis. Anexar o PDF da NF: descartado (Thábata 15/12). Otimização de rota no GPS: descartada (Tata 21/12). Teto de gasto do cartão na Previsão: descartado (Tata 21/12). Campo "Castrado" (opcional) e data de óbito no cadastro do pet: para o futuro (Tata 22/12).
 
 ## Riscos
 
