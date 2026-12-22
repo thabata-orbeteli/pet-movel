@@ -24,7 +24,7 @@ insert into teste.lista values
   ('van_nao_le', 'preco_servico'), ('van_nao_le', 'preco_raca'), ('van_nao_le', 'preco_cliente'),
   ('van_nao_le', 'mes_financeiro'), ('van_nao_le', 'meta_mes'), ('van_nao_le', 'fatura_ajuste'), ('van_nao_le', 'multa_van'),
   ('van_nao_le', 'fornecedor'), ('van_nao_le', 'conta_fixa'), ('van_nao_le', 'fatura_cartao'), ('van_nao_le', 'socio'), ('van_nao_le', 'retirada_socio_mes'), ('van_nao_le', 'retirada_lancamento'), ('van_nao_le', 'recibo_distribuicao'), ('van_nao_le', 'retirada_mes'), ('van_nao_le', 'saldo_conta'), ('van_nao_le', 'cartao'), ('van_nao_le', 'parcela_historico'), ('van_nao_le', 'extrato_linha'), ('van_nao_le', 'extrato_regra'), ('van_nao_le', 'extrato_vinculo'), ('van_nao_le', 'extrato_saque_destino'), ('van_nao_le', 'extrato_cliente'), ('van_nao_le', 'conta_bancaria'), ('van_nao_le', 'fatura_cartao_rascunho'),
-  ('van_nao_le', 'mes_financeiro_van'), ('van_nao_le', 'log_alteracao'), ('van_nao_le', 'bairro_atendido'), ('van_nao_le', 'preco_cliente_vigencia'), ('van_nao_le', 'cliente_nf'), ('van_nao_le', 'viagem_cliente'), ('van_nao_le', 'cliente_mensal'), ('van_nao_le', 'contato_email'), ('van_nao_le', 'resposta_pronta'), ('van_nao_le', 'predio_ignorado'), ('van_nao_le', 'parceiro'), ('van_nao_le', 'cliente_parceiro'),
+  ('van_nao_le', 'mes_financeiro_van'), ('van_nao_le', 'log_alteracao'), ('van_nao_le', 'bairro_atendido'), ('van_nao_le', 'preco_cliente_vigencia'), ('van_nao_le', 'cliente_nf'), ('van_nao_le', 'viagem_cliente'), ('van_nao_le', 'cliente_mensal'), ('van_nao_le', 'cliente_mensal_pet'), ('van_nao_le', 'contato_email'), ('van_nao_le', 'resposta_pronta'), ('van_nao_le', 'predio_ignorado'), ('van_nao_le', 'parceiro'), ('van_nao_le', 'cliente_parceiro'),
   ('van_le', 'atendimento'), ('van_le', 'atendimento_item'), ('van_le', 'escala'), ('van_le', 'endereco_cliente'),
   ('van_nao_le', 'recorrencia'), ('van_nao_le', 'recorrencia_item'), ('van_nao_le', 'pedido_encaixe'),
   ('van_nao_le', 'atendimento_evento'), ('van_nao_le', 'aviso'), ('van_nao_le', 'observacao_equipe'),
@@ -246,6 +246,9 @@ insert into viagem_cliente (empresa_id, cliente_id, ida, volta)
 values ('00000000-0000-0000-0000-000000000001', 'c1000000-0000-0000-0000-000000000001', '2027-03-01', '2027-03-05');
 insert into cliente_mensal (empresa_id, cliente_id, inicio)
 values ('00000000-0000-0000-0000-000000000001', 'c1000000-0000-0000-0000-000000000001', '2027-01-01');
+insert into cliente_mensal_pet (empresa_id, cliente_mensal_id, pet_id)
+select '00000000-0000-0000-0000-000000000001', m.id, (select id from pet where cliente_id = 'c1000000-0000-0000-0000-000000000001' limit 1)
+from cliente_mensal m where m.cliente_id = 'c1000000-0000-0000-0000-000000000001';
 -- Parcerias: só o admin vê
 insert into parceiro (id, empresa_id, nome) values ('9a000000-0000-0000-0000-000000000001', '00000000-0000-0000-0000-000000000001', 'Parceiro teste');
 insert into cliente_parceiro (empresa_id, cliente_id, parceiro_id)
