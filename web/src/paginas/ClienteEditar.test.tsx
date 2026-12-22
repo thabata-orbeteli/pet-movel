@@ -136,8 +136,12 @@ describe('ClienteEditar', () => {
         leva_busca: true, principal_paga: true, principal_agenda: true, principal_leva_busca: true,
       }],
     })
+    const u = userEvent.setup()
     abrir('/admin/clientes/x2')
     expect(await screen.findByRole('heading', { name: 'Renata' })).toBeInTheDocument()
+    // U101: a ficha abre no resumo (com Quadra/Casa); "Editar" abre o formulário
+    expect(screen.getByRole('region', { name: 'Resumo do cliente' })).toHaveTextContent('Quadra L, casa 668 · Villa Casas')
+    await u.click(screen.getByRole('button', { name: 'Editar' }))
     await waitFor(() => expect(screen.getByRole('radio', { name: 'Casa' })).toBeChecked())
     expect(screen.getByRole('radio', { name: 'Sim' })).toBeChecked()
     expect(screen.getByRole('combobox', { name: 'Condomínio' })).toHaveValue('Villa Casas')
@@ -199,8 +203,11 @@ describe('ClienteEditar', () => {
         leva_busca: true, principal_paga: true, principal_agenda: true, principal_leva_busca: true,
       }],
     })
+    const u = userEvent.setup()
     abrir('/admin/clientes/x1')
     expect(await screen.findByRole('heading', { name: 'Bruno' })).toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Resumo do cliente' })).toHaveTextContent('(11) 95555-0188 · Bruno')
+    await u.click(screen.getByRole('button', { name: 'Editar' }))
     expect(screen.getByLabelText('CEP')).toHaveValue('09010-000')
     expect(screen.getByLabelText('WhatsApp')).toHaveValue('(11) 95555-0188')
     expect(screen.queryByRole('combobox', { name: 'Forma de cobrança' })).not.toBeInTheDocument() // sem forma de cobrança desde 19/12
@@ -284,6 +291,7 @@ describe('ClienteEditar', () => {
     })
     abrir('/admin/clientes/x1')
     await screen.findByRole('heading', { name: 'Bruno' })
+    await u.click(screen.getByRole('button', { name: 'Editar' }))
     expect(screen.queryByLabelText(/CPF ou CNPJ/)).not.toBeInTheDocument()
     await u.click(screen.getByRole('combobox', { name: 'Emitir NF' }))
     await u.click(await screen.findByRole('option', { name: 'Sim' }))
@@ -323,5 +331,32 @@ describe('ClienteEditar', () => {
     await screen.findByRole('heading', { name: 'Bruno' })
     expect(screen.getByRole('combobox', { name: 'Emitir NF' })).toHaveValue('Sim')
     expect(screen.getByLabelText(/CPF ou CNPJ/)).toHaveValue('123.456.789-09')
+  })
+
+  it('U101: ficha com "Agendar ▾" (3 jeitos), seções em lista e faixa de cliente salvo', async () => {
+    const u = userEvent.setup()
+    m.buscarCliente.mockResolvedValue({
+      cliente: {
+        id: 'x1', nome: 'Bruno', condominio_id: null, torre: null, apto: null, cep: '09010000', rua: 'Rua A',
+        numero: '1', bairro: 'Centro', cidade: 'Santo André', restricao_horario: null, recado_equipe: null,
+        forma_cobranca: 'plano', cliente_desde: null, ativo: true,
+      },
+      contatos: [{
+        id: 'k1', chave: 'k1', nome: 'Bruno', whatsapp: '+5511955550188', quem_e: 'dono', paga: true, agenda: true,
+        leva_busca: true, principal_paga: true, principal_agenda: true, principal_leva_busca: true,
+      }],
+    })
+    abrir('/admin/clientes/x1?salvo=1')
+    await screen.findByRole('heading', { name: 'Bruno' })
+    expect(screen.getByRole('status')).toHaveTextContent('Cliente salvo.')
+    await u.click(screen.getByRole('button', { name: /Agendar/ }))
+    expect(screen.getByRole('menuitem', { name: /Um dia/ })).toHaveAttribute('href', '/admin?avulso=x1')
+    expect(screen.getByRole('menuitem', { name: /Pôr em Pendências/ })).toHaveAttribute('href', '/admin/encaixar?cliente=x1')
+    expect(screen.getByRole('menuitem', { name: /Agenda fixa/ })).toBeInTheDocument()
+    for (const t of ['Pets', 'Agenda fixa', 'Contatos', 'Endereços', 'Preços', 'Atendimentos', 'Viagens', 'Observações da equipe',
+      'Nota fiscal', 'Saldo de antes do sistema', 'Histórico de alterações', 'Cadastro repetido?'])
+      expect(screen.getByRole('button', { name: new RegExp(`^${t.replace('?', '\\?')}`) })).toBeInTheDocument()
+    await u.click(screen.getByRole('button', { name: /^Contatos/ }))
+    expect(screen.getByRole('button', { name: 'Editar contatos' })).toBeInTheDocument()
   })
 })

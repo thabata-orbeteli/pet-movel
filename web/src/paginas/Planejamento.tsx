@@ -724,7 +724,9 @@ export default function Planejamento() {
   }, [])
   const [erro, setErro] = useState<string | null>(null)
   const [versao, setVersao] = useState(0)
-  const [avulso, setAvulso] = useState(false)
+  // U101: "Agendar › Um dia" da ficha do cliente abre o avulso com o cliente escolhido (?avulso=<id>)
+  const clienteAvulso = params.get('avulso')
+  const [avulso, setAvulso] = useState(!!clienteAvulso)
   const [editando, setEditando] = useState<AtendimentoDia | null>(null)
   const [aviso, setAviso] = useState<{ texto: string; dia: string } | null>(null)
   const recarregar = useCallback(() => setVersao((v) => v + 1), [])
@@ -1071,6 +1073,7 @@ export default function Planejamento() {
       {avulso && doDia && (
         <div className="px-4 sm:px-6 pb-3">
           <AtendimentoAvulso
+            clienteInicial={clienteAvulso}
             data={data}
             vans={doDia.vans}
             jaNoDia={itensNoDia(doDia.atendimentos)}

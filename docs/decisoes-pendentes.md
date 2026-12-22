@@ -4,11 +4,16 @@ Cada decisão tomada sem você vem para cá. Nível **A** (estrutural ou bloquea
 
 Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. A próxima sessão aplica.
 
-Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-211.
+Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-212.
 
 ## Nível A
 
 ## Nível B
+
+## D-212 · B · 2026-12-22 · U101 Ficha do cliente
+Dúvida: detalhes que a prévia não mostra.
+Escolhi: (1) "Dar baixa" saiu do topo (a prévia só tem "Ver fatura" e "Cobrar agora"; a baixa continua na fatura); (2) Contatos, Endereços (principal) e Nota fiscal mostram o que está gravado e um botão "Editar …" que abre o formulário de dados (o formulário salva tudo junto, como antes); (3) cliente com cadastro pendente (veio sem contato ou endereço) já abre no formulário; (4) cada seção só busca os dados quando é aberta; (5) "Um dia" abre a Agenda de hoje (o Carlos troca o dia ali).
+Situação:
 
 ## D-211 · B · 2026-12-22 · U98 Motivo ao inativar o pet
 Dúvida: detalhes de como o pet sai da agenda.

@@ -16,7 +16,7 @@ type Linha = { chave: number; pet: string | null; servico: string | null; valor?
 let seq = 0
 
 /** Formulário do atendimento avulso: entra no fim da lista da van escolhida. */
-export default function AtendimentoAvulso({ data, vans, jaNoDia, onCriado, onFechar }: {
+export default function AtendimentoAvulso({ data, vans, jaNoDia, onCriado, onFechar, clienteInicial }: {
   data: string
   vans: Van[]
   /**
@@ -26,10 +26,12 @@ export default function AtendimentoAvulso({ data, vans, jaNoDia, onCriado, onFec
   jaNoDia?: ReadonlyMap<string, ReadonlyMap<string, string>>
   onCriado: () => void
   onFechar: () => void
+  /** U101: cliente já escolhido (vindo da ficha do cliente) */
+  clienteInicial?: string | null
 }) {
   const clientes = useCarregar(listarClientesAtivos)
   const servicos = useCarregar(listarServicosAtivos)
-  const [cliente, setCliente] = useState<string | null>(null)
+  const [cliente, setCliente] = useState<string | null>(clienteInicial ?? null)
   const [van, setVan] = useState<string | null>(vans[0]?.id ?? null)
   const [pets, setPets] = useState<{ id: string; nome: string; porte: string | null }[]>([])
   const [linhas, setLinhas] = useState<Linha[]>([{ chave: ++seq, pet: null, servico: null }])

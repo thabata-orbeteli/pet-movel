@@ -25,7 +25,7 @@ import { listarClientesAtivos } from '../dados/planejamento'
 import { detalheCliente } from '../lib/planejamento'
 import { erroDocumento, mascararDocumento, nfVazia, tipoDocumento, type NotaFiscalCliente } from '../lib/notaFiscal'
 import { agruparAreas, bairroNovo } from '../lib/areas'
-import { formatarReais } from '../lib/formatos'
+import { formatarReais, formatarWhatsApp } from '../lib/formatos'
 import { listarEspecies, listarPets, listarRacas, type PetCadastrado } from '../dados/pets'
 import { condominiosDaForma, formaDoCondominio, rotulosUnidade } from '../lib/condominio'
 import { ehIdoso, textoInativo } from '../lib/pets'
@@ -34,6 +34,8 @@ import {
   type Contato, type Papel, type Pendencias, type QuemE,
 } from '../lib/contatos'
 import ObservacoesEquipe from '../componentes/ObservacoesEquipe'
+import { listarPosicoes } from '../dados/agendaFixa'
+import { listarEnderecosExtras } from '../dados/enderecos'
 
 const clienteVazio: Cliente = {
   nome: '', condominio_id: null, torre: null, apto: null, cep: null, rua: null, numero: null,
@@ -154,16 +156,64 @@ function Escolha<T extends string>({ rotulo, opcoes, valor, onChange }: {
   )
 }
 
-/** Parte da ficha que abre e fecha com um toque (Thábata 16/12: a ficha estava comprida demais). */
-function Recolher({ titulo, aberto = false, children }: { titulo: string; aberto?: boolean; children: ReactNode }) {
+/**
+ * U101 (Tata 22/12, prévia v2): cada seção da ficha é uma linha leve de 44 px (nome, resumo cinza, ›) que abre ali
+ * mesmo. O conteúdo só é montado quando abre (a ficha abre rápido e não busca o que ninguém vai ver).
+ */
+function Linha({ titulo, resumo, aberto, onTrocar, children }: {
+  titulo: string; resumo?: ReactNode; aberto: boolean; onTrocar: () => void; children: ReactNode
+}) {
   return (
-    <details open={aberto || undefined} className="mt-4 group">
-      <summary className="min-h-11 flex items-center justify-between gap-2 cursor-pointer rounded-2xl border border-borda bg-white px-4 py-2 font-titulo text-xl font-bold">
-        {titulo}
-        <span aria-hidden="true" className="text-suave group-open:rotate-180 transition-transform">▾</span>
-      </summary>
-      {children}
-    </details>
+    <li className="border-t border-borda first:border-t-0">
+      <button type="button" aria-expanded={aberto} onClick={onTrocar}
+        className="w-full min-h-11 px-4 py-2 flex items-center justify-between gap-2 text-left">
+        <span className="font-semibold">{titulo}</span>
+        <span className="flex items-center gap-2 text-suave text-sm">
+          {resumo}
+          <span aria-hidden="true" className={`text-lg transition-transform ${aberto ? 'rotate-90' : ''}`}>›</span>
+        </span>
+      </button>
+      {aberto && <div className="px-2 pb-3">{children}</div>}
+    </li>
+  )
+}
+
+function Grupo({ titulo, children }: { titulo?: string; children: ReactNode }) {
+  return (
+    <div className="mt-4">
+      {titulo && <h2 className="px-1 pb-1 text-sm font-semibold uppercase text-suave">{titulo}</h2>}
+      <ul className="bg-white rounded-2xl border border-borda">{children}</ul>
+    </div>
+  )
+}
+
+const DIAS = ['', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado']
+const FREQ: Record<string, string> = { semanal: 'Semanal', quinzenal: 'Quinzenal', mensal: 'Mensal' }
+
+/** "Agendar ▾" (U101): os 3 jeitos de agendar num botão só. */
+function Agendar({ clienteId, onAgendaFixa }: { clienteId: string; onAgendaFixa: () => void }) {
+  const [aberto, setAberto] = useState(false)
+  const item = 'block min-h-11 px-4 py-2 text-left no-underline text-escuro hover:bg-fundo'
+  return (
+    <div className="relative ml-auto">
+      <Botao aria-expanded={aberto} onClick={() => setAberto((a) => !a)}>Agendar {aberto ? '▴' : '▾'}</Botao>
+      {aberto && (
+        <div role="menu" className="absolute right-0 z-30 mt-1 w-72 bg-white border border-borda rounded-xl shadow-lg py-1">
+          <Link role="menuitem" to={`/admin?avulso=${clienteId}`} className={item}>
+            <span className="font-semibold">Um dia</span>
+            <span className="block text-sm text-suave">Abre a Agenda com este cliente escolhido</span>
+          </Link>
+          <Link role="menuitem" to={`/admin/encaixar?cliente=${clienteId}`} className={item}>
+            <span className="font-semibold">Pôr em Pendências</span>
+            <span className="block text-sm text-suave">Sem dia ainda; o Carlos escolhe depois</span>
+          </Link>
+          <button type="button" role="menuitem" className={`${item} w-full`} onClick={() => { setAberto(false); onAgendaFixa() }}>
+            <span className="font-semibold">Agenda fixa</span>
+            <span className="block text-sm text-suave">Toda semana, quinzenal, mensal…</span>
+          </button>
+        </div>
+      )}
+    </div>
   )
 }
 
@@ -191,18 +241,17 @@ function EmAbertoNoTopo({ clienteId }: { clienteId: string }) {
   const a = aberto.dados
   if (aberto.erro || a === undefined) return null
   const deve = !!a && a.valor > 0
+  // U101: faixa fina, borda vermelha se deve, verde se em dia; "Ver fatura" e "Cobrar agora" são links
   return (
-    <div className={`mb-4 rounded-2xl border p-3 flex flex-wrap items-center justify-between gap-2 ${deve ? 'border-erro bg-erro-fundo' : 'border-borda bg-verde-claro'}`}>
-      <p className="font-titulo text-2xl font-bold">
+    <div className={`mb-3 rounded-xl border border-borda border-l-4 bg-white px-3 py-2 flex flex-wrap items-center justify-between gap-2 ${deve ? 'border-l-erro' : 'border-l-verde'}`}>
+      <p className="font-semibold">
         {!a ? 'Sem fatura ainda' : a.valor > 0 ? `Em aberto: ${formatarReais(a.valor)}` : a.valor < 0 ? `Crédito: ${formatarReais(-a.valor)}` : 'Em dia'}
-        {a && <span className="block font-sans text-sm font-normal text-suave">até a fatura de {a.mes.slice(5, 7)}/{a.mes.slice(0, 4)}</span>}
+        {a && <span className="ml-2 text-sm font-normal text-suave">até a fatura de {a.mes.slice(5, 7)}/{a.mes.slice(0, 4)}</span>}
       </p>
-      <div className="flex flex-wrap gap-2">
-        {a && <Link to={`/admin/faturas/${a.faturaId}`} className="botao-secundario inline-flex items-center no-underline">Ver fatura</Link>}
-        {deve && a && (
-          <Link to={`/admin/faturas/${a.faturaId}?baixa=1`} className="botao-principal inline-flex items-center no-underline">Dar baixa</Link>
-        )}
-        <Botao variante="secundario" disabled={ocupado} onClick={() => void cobrarAgora()}>Cobrar agora</Botao>
+      <div className="flex flex-wrap gap-4">
+        {a && <Link to={`/admin/faturas/${a.faturaId}`} className="min-h-11 inline-flex items-center font-semibold">Ver fatura</Link>}
+        <button type="button" disabled={ocupado} onClick={() => void cobrarAgora()}
+          className="min-h-11 inline-flex items-center font-semibold underline text-escuro disabled:opacity-50">Cobrar agora</button>
       </div>
       {erro && <p role="alert" className="w-full text-erro font-semibold">{erro}</p>}
     </div>
@@ -299,6 +348,14 @@ export default function ClienteEditar() {
   const [nfExiste, setNfExiste] = useState(false)
   // Thábata 16/12: antes de criar, pergunta se já não existe (mesmo nome e unidade, ou mesmo WhatsApp)
   const [parecidos, setParecidos] = useState<ClienteParecido[] | null>(null)
+  // U101: ficha salva abre com o resumo; "Editar" abre o formulário de dados
+  const [editandoDados, setEditandoDados] = useState(false)
+  const [linha, setLinha] = useState<string | null>(busca.get('secao') === 'agenda-fixa' ? 'agenda' : busca.get('pet') ? 'pets' : null)
+  const [fixaNova, setFixaNova] = useState(false)
+  const trocarLinha = (nome: string) => () => setLinha((l) => (l === nome ? null : nome))
+  const posicoes = useCarregar(() => (id ? listarPosicoes(id) : Promise.resolve([])), `${id}-${linha === 'agenda'}`)
+  const petsResumo = useCarregar(() => (id ? listarPets(id) : Promise.resolve([])), `${id}-${linha === 'pets'}`)
+  const extras = useCarregar(() => (id ? listarEnderecosExtras(id) : Promise.resolve([])), `${id}-${linha === 'enderecos'}`)
 
   const aplicar = (c: Cliente, lista: Contato[]) => {
     setCliente(c)
@@ -385,9 +442,11 @@ export default function ClienteEditar() {
       if (nf.emite_nf || nfExiste) setNfExiste(true)
       // aberto pela Agenda: salvou, volta para o dia em que estava (Thábata 16/12)
       if (voltarAgenda) return voltar()
-      navegar(`/admin/clientes/${novoId}`, { replace: true })
+      // U101: cliente novo abre a ficha com a faixa "Cliente salvo"
+      navegar(id ? `/admin/clientes/${novoId}` : `/admin/clientes/${novoId}?salvo=1`, { replace: true })
       if (id) {
         setErros([])
+        setEditandoDados(false)
         // recarrega: o banco pode ter tirado a marca "completar endereço"
         buscarCliente(id).then(({ cliente, contatos }) => aplicar(cliente, contatos), () => {})
       }
@@ -400,6 +459,21 @@ export default function ClienteEditar() {
 
   if (carregando) return <p className="p-6 text-suave">Carregando…</p>
 
+  // cadastro com pendência (veio da migração sem contato ou endereço) já abre o formulário
+  const mostrarForm = !id || editandoDados || erros.length > 0 || falta.length > 0 || !!pendencias?.contatos || !!pendencias?.endereco
+  const contato1 = contatos.find((c) => c.whatsapp) ?? contatos[0]
+  const r = rotulosUnidade(condominio?.tipo)
+  const enderecoPrincipal = cliente.condominio_id
+    ? [[cliente.torre && `${r.torre} ${cliente.torre}`, cliente.apto && `${r.apto.toLowerCase()} ${cliente.apto}`].filter(Boolean).join(', '), condominio?.nome]
+      .filter(Boolean).join(' · ')
+    : [[cliente.rua, cliente.numero].filter(Boolean).join(', '), cliente.apto, cliente.bairro].filter(Boolean).join(' · ')
+  const ativasFixa = (posicoes.dados ?? []).filter((p) => !p.vigencia_fim || p.vigencia_fim > new Date().toLocaleDateString('sv-SE'))
+  const resumoFixa = ativasFixa.length === 0 ? 'sem'
+    : `${FREQ[ativasFixa[0].frequencia] ?? ''}, ${DIAS[ativasFixa[0].dia_semana] ?? ''}${ativasFixa.length > 1 ? ` +${ativasFixa.length - 1}` : ''}`
+  const petsAtivos = (petsResumo.dados ?? []).filter((p) => p.ativo)
+  const contatosSalvos = contatos.filter((c) => !contatoEmBranco(c))
+  const editar = () => { setEditandoDados(true); window.scrollTo?.({ top: 0 }) }
+
   return (
     <main className="p-4 sm:p-6 max-w-3xl w-full mx-auto">
       <div className="flex items-center gap-2 mb-4">
@@ -407,11 +481,28 @@ export default function ClienteEditar() {
           ‹
         </Link>
         <h1 className="font-titulo font-bold text-3xl uppercase">{id ? cliente.nome || 'Cliente' : 'Novo cliente'}</h1>
+        {id && <Agendar clienteId={id} onAgendaFixa={() => { setFixaNova(true); setLinha('agenda') }} />}
       </div>
       {id && <EmAbertoNoTopo clienteId={id} />}
+      {id && busca.get('salvo') && (
+        <p role="status" className="mb-3 rounded-xl border border-verde bg-verde-fundo p-3">
+          <strong>Cliente salvo.</strong> Agora cadastre os pets e use "Agendar" quando quiser.
+        </p>
+      )}
 
-      {/* Thábata 16/12: ficha comprida demais; cliente já salvo abre com o cadastro recolhido */}
-      <Recolher titulo="Dados do cliente, endereço e contatos" aberto={!id || erros.length > 0}>
+      {id && !mostrarForm && (
+        <section aria-label="Resumo do cliente" className="bg-white rounded-2xl border border-borda p-4 flex items-start justify-between gap-3">
+          <div className="flex flex-col gap-1">
+            <p className="font-semibold">{cliente.nome}{cliente.tratamento && <span className="font-normal text-suave"> · "{cliente.tratamento}"</span>}</p>
+            {enderecoPrincipal && <p>{enderecoPrincipal}</p>}
+            {contato1?.whatsapp && <p className="text-suave">{formatarWhatsApp(contato1.whatsapp)}{contato1.nome && ` · ${contato1.nome}`}</p>}
+            {!cliente.ativo && <p className="text-sm font-semibold text-erro">Cliente inativo</p>}
+          </div>
+          <Botao variante="discreto" onClick={editar}>Editar</Botao>
+        </section>
+      )}
+
+      {mostrarForm && (
       <form onSubmit={enviar} className="flex flex-col gap-4">
         <section className="bg-white rounded-2xl border border-borda p-4 flex flex-col gap-3">
           <h2 className="text-xl font-bold">Cliente</h2>
@@ -431,6 +522,64 @@ export default function ClienteEditar() {
               Cliente ativo
             </label>
           )}
+        </section>
+
+        <section className="bg-white rounded-2xl border border-borda p-4 flex flex-col gap-3">
+          <h2 className="text-xl font-bold">Contatos</h2>
+          <p className="text-sm text-suave">
+            <strong>Paga:</strong> recebe a cobrança. <strong>Agenda:</strong> marca e remarca.{' '}
+            <strong>Leva e busca:</strong> entrega o pet (a van vê só o nome).
+          </p>
+          {contatos.map((c, i) => (
+            <fieldset key={c.chave} className="rounded-xl border border-borda p-3 flex flex-col gap-3">
+              <legend className="px-1 font-semibold">Contato {i + 1}</legend>
+              <div className="grid sm:grid-cols-2 gap-3">
+                <Texto rotulo="Nome" valor={c.nome} onChange={(v) => mudaContato(c.chave, { nome: v ?? '' })} />
+                <CampoWhatsApp key={`${c.chave}-wa`} valor={c.whatsapp} onChange={(w) => mudaContato(c.chave, { whatsapp: w })} />
+                <label className="flex flex-col gap-1 font-semibold">
+                  E-mail (opcional)
+                  <input className="campo" type="email" inputMode="email" autoComplete="off" value={c.email ?? ''}
+                    onChange={(e) => mudaContato(c.chave, { email: e.target.value.trim() || null })} />
+                </label>
+              </div>
+              <ListaBusca
+                rotulo="Quem é"
+                opcoes={QUEM_E.map((q) => ({ valor: q.valor, rotulo: q.rotulo }))}
+                valor={c.quem_e}
+                onChange={(v) => mudaContato(c.chave, { quem_e: v as QuemE | null })}
+                placeholder="Dono(a), familiar, funcionária…"
+              />
+              <div className="flex flex-col gap-1">
+                <span className="font-semibold">Papéis</span>
+                {PAPEIS.map((p) => (
+                  <div key={p.valor} className="flex flex-wrap items-center gap-x-4">
+                    <label className="flex items-center gap-2 min-h-11">
+                      <input type="checkbox" className="size-5" checked={c[p.valor]}
+                        onChange={(e) => mudaContato(c.chave, { [p.valor]: e.target.checked } as Partial<Contato>)} />
+                      {p.rotulo} <span className="text-sm text-suave">({p.ajuda})</span>
+                    </label>
+                    {c[p.valor] && contatos.filter((o) => o[p.valor]).length > 1 && (
+                      <label className="flex items-center gap-2 min-h-11 text-sm">
+                        <input type="radio" className="size-5" name={`principal-${p.valor}`}
+                          checked={c[`principal_${p.valor}` as `principal_${Papel}`]}
+                          onChange={() => setContatos((l) => tornarPrincipal(l, c.chave, p.valor))} />
+                        principal
+                      </label>
+                    )}
+                  </div>
+                ))}
+              </div>
+              {contatos.length > 1 && (
+                <Botao variante="secundario" className="self-start"
+                  onClick={() => setContatos((l) => ajustarPrincipais(l.filter((o) => o.chave !== c.chave)))}>
+                  Remover contato
+                </Botao>
+              )}
+            </fieldset>
+          ))}
+          <Botao variante="secundario" className="self-start" onClick={() => setContatos((l) => [...l, contatoVazio(novaChave())])}>
+            + Adicionar contato
+          </Botao>
         </section>
 
         <section className="bg-white rounded-2xl border border-borda p-4 flex flex-col gap-3">
@@ -554,64 +703,6 @@ export default function ClienteEditar() {
           )}
         </section>
 
-        <section className="bg-white rounded-2xl border border-borda p-4 flex flex-col gap-3">
-          <h2 className="text-xl font-bold">Contatos</h2>
-          <p className="text-sm text-suave">
-            <strong>Paga:</strong> recebe a cobrança. <strong>Agenda:</strong> marca e remarca.{' '}
-            <strong>Leva e busca:</strong> entrega o pet (a van vê só o nome).
-          </p>
-          {contatos.map((c, i) => (
-            <fieldset key={c.chave} className="rounded-xl border border-borda p-3 flex flex-col gap-3">
-              <legend className="px-1 font-semibold">Contato {i + 1}</legend>
-              <div className="grid sm:grid-cols-2 gap-3">
-                <Texto rotulo="Nome" valor={c.nome} onChange={(v) => mudaContato(c.chave, { nome: v ?? '' })} />
-                <CampoWhatsApp key={`${c.chave}-wa`} valor={c.whatsapp} onChange={(w) => mudaContato(c.chave, { whatsapp: w })} />
-                <label className="flex flex-col gap-1 font-semibold">
-                  E-mail (opcional)
-                  <input className="campo" type="email" inputMode="email" autoComplete="off" value={c.email ?? ''}
-                    onChange={(e) => mudaContato(c.chave, { email: e.target.value.trim() || null })} />
-                </label>
-              </div>
-              <ListaBusca
-                rotulo="Quem é"
-                opcoes={QUEM_E.map((q) => ({ valor: q.valor, rotulo: q.rotulo }))}
-                valor={c.quem_e}
-                onChange={(v) => mudaContato(c.chave, { quem_e: v as QuemE | null })}
-                placeholder="Dono(a), familiar, funcionária…"
-              />
-              <div className="flex flex-col gap-1">
-                <span className="font-semibold">Papéis</span>
-                {PAPEIS.map((p) => (
-                  <div key={p.valor} className="flex flex-wrap items-center gap-x-4">
-                    <label className="flex items-center gap-2 min-h-11">
-                      <input type="checkbox" className="size-5" checked={c[p.valor]}
-                        onChange={(e) => mudaContato(c.chave, { [p.valor]: e.target.checked } as Partial<Contato>)} />
-                      {p.rotulo} <span className="text-sm text-suave">({p.ajuda})</span>
-                    </label>
-                    {c[p.valor] && contatos.filter((o) => o[p.valor]).length > 1 && (
-                      <label className="flex items-center gap-2 min-h-11 text-sm">
-                        <input type="radio" className="size-5" name={`principal-${p.valor}`}
-                          checked={c[`principal_${p.valor}` as `principal_${Papel}`]}
-                          onChange={() => setContatos((l) => tornarPrincipal(l, c.chave, p.valor))} />
-                        principal
-                      </label>
-                    )}
-                  </div>
-                ))}
-              </div>
-              {contatos.length > 1 && (
-                <Botao variante="secundario" className="self-start"
-                  onClick={() => setContatos((l) => ajustarPrincipais(l.filter((o) => o.chave !== c.chave)))}>
-                  Remover contato
-                </Botao>
-              )}
-            </fieldset>
-          ))}
-          <Botao variante="secundario" className="self-start" onClick={() => setContatos((l) => [...l, contatoVazio(novaChave())])}>
-            + Adicionar contato
-          </Botao>
-        </section>
-
         {falta.length > 0 && (
           <div role="status" className="rounded-xl bg-aviso border border-amarelo p-3">
             <p className="font-semibold">Falta completar: {falta.join('; ')}.</p>
@@ -640,25 +731,77 @@ export default function ClienteEditar() {
           </div>
         )}
         <div className="flex justify-end gap-2 sticky bottom-[calc(3.5rem+env(safe-area-inset-bottom))] lg:bottom-0 bg-fundo py-3">
-          <Link to={voltarPara} onClick={aoClicarVoltar} className="botao-secundario inline-flex items-center no-underline">{rotuloVolta ?? 'Cancelar'}</Link>
+          {id
+            ? <Botao variante="secundario" onClick={() => { setEditandoDados(false); setErros([]) }}>Cancelar</Botao>
+            : <Link to={voltarPara} onClick={aoClicarVoltar} className="botao-secundario inline-flex items-center no-underline">{rotuloVolta ?? 'Cancelar'}</Link>}
           <Botao type="submit" disabled={salvando}>{salvando ? 'Salvando…' : 'Salvar cliente'}</Botao>
         </div>
       </form>
-      </Recolher>
+      )}
 
-      {id ? <SecaoPets clienteId={id} abrirPet={busca.get('pet')}
-        onPetSalvo={voltarAgenda && busca.get('pet') ? voltar : undefined} /> : (
+      {id ? (
+        <>
+          <Grupo>
+            <Linha titulo="Pets" resumo={petsAtivos.length ? petsAtivos.map((p) => p.nome).join(', ') : 'nenhum ainda'} aberto={linha === 'pets'} onTrocar={trocarLinha('pets')}>
+              <SecaoPets clienteId={id} abrirPet={busca.get('pet')} onPetSalvo={voltarAgenda && busca.get('pet') ? voltar : undefined} />
+            </Linha>
+            <Linha titulo="Agenda fixa" resumo={posicoes.dados ? resumoFixa : undefined} aberto={linha === 'agenda'} onTrocar={trocarLinha('agenda')}>
+              <AgendaFixa key={String(fixaNova)} clienteId={id} destacar={busca.get('secao') === 'agenda-fixa'} novo={fixaNova} />
+            </Linha>
+            <Linha titulo="Contatos" resumo={contatosSalvos.length || undefined} aberto={linha === 'contatos'} onTrocar={trocarLinha('contatos')}>
+              <ul className="px-2 flex flex-col gap-1">
+                {contatosSalvos.map((c) => (
+                  <li key={c.chave}>
+                    <span className="font-semibold">{c.nome}</span>
+                    {c.whatsapp && <span> · {formatarWhatsApp(c.whatsapp)}</span>}
+                    <span className="text-sm text-suave"> · {PAPEIS.filter((p) => c[p.valor]).map((p) => p.rotulo).join(', ') || 'sem papel'}</span>
+                  </li>
+                ))}
+              </ul>
+              <Botao variante="secundario" className="mt-2 ml-2" onClick={editar}>Editar contatos</Botao>
+            </Linha>
+            <Linha titulo="Endereços" resumo={extras.dados ? (extras.dados.length ? `principal + ${extras.dados.length}` : 'principal') : undefined}
+              aberto={linha === 'enderecos'} onTrocar={trocarLinha('enderecos')}>
+              <p className="px-2"><span className="font-semibold">Principal:</span> {enderecoPrincipal || 'sem endereço'}</p>
+              <Botao variante="secundario" className="mt-2 ml-2" onClick={editar}>Editar endereço principal</Botao>
+              <EnderecosCliente clienteId={id} />
+            </Linha>
+            <Linha titulo="Preços" aberto={linha === 'precos'} onTrocar={trocarLinha('precos')}>
+              <PrecosCliente clienteId={id} />
+            </Linha>
+          </Grupo>
+          <Grupo titulo="Histórico">
+            <Linha titulo="Atendimentos" aberto={linha === 'atendimentos'} onTrocar={trocarLinha('atendimentos')}>
+              <AtendimentosCliente clienteId={id} />
+            </Linha>
+            <Linha titulo="Viagens" aberto={linha === 'viagens'} onTrocar={trocarLinha('viagens')}>
+              <ViagensCliente clienteId={id} />
+            </Linha>
+            <Linha titulo="Observações da equipe" aberto={linha === 'observacoes'} onTrocar={trocarLinha('observacoes')}>
+              <ObservacoesEquipe clienteId={id} />
+            </Linha>
+          </Grupo>
+          <Grupo titulo="Mais">
+            <Linha titulo="Nota fiscal" resumo={nf.emite_nf ? 'emite' : 'não emite'} aberto={linha === 'nf'} onTrocar={trocarLinha('nf')}>
+              <p className="px-2">
+                {nf.emite_nf ? `Emite NF${nf.nf_nome ? ` para ${nf.nf_nome}` : ''}${nf.nf_documento ? ` (${nf.nf_documento})` : ' (sem CPF/CNPJ)'}.` : 'Não emite NF.'}
+              </p>
+              <Botao variante="secundario" className="mt-2 ml-2" onClick={editar}>Editar nota fiscal</Botao>
+            </Linha>
+            <Linha titulo="Saldo de antes do sistema" aberto={linha === 'saldo'} onTrocar={trocarLinha('saldo')}>
+              <SaldoAnterior clienteId={id} />
+            </Linha>
+            <Linha titulo="Histórico de alterações" aberto={linha === 'historico'} onTrocar={trocarLinha('historico')}>
+              <HistoricoCliente clienteId={id} />
+            </Linha>
+            <Linha titulo="Cadastro repetido?" aberto={linha === 'repetido'} onTrocar={trocarLinha('repetido')}>
+              <JuntarRepetido clienteId={id} nome={cliente.nome} />
+            </Linha>
+          </Grupo>
+        </>
+      ) : (
         <p className="mt-4 text-suave">Salve o cliente para cadastrar os pets.</p>
       )}
-      {id && <Recolher titulo="Preços"><PrecosCliente clienteId={id} /></Recolher>}
-      {id && <Recolher titulo="Outros endereços"><EnderecosCliente clienteId={id} /></Recolher>}
-      {id && <AgendaFixa clienteId={id} destacar={busca.get('secao') === 'agenda-fixa'} />}
-      {id && <Recolher titulo="Viagens"><ViagensCliente clienteId={id} /></Recolher>}
-      {id && <Recolher titulo="Atendimentos"><AtendimentosCliente clienteId={id} /></Recolher>}
-      {id && <Recolher titulo="Observações da equipe"><ObservacoesEquipe clienteId={id} /></Recolher>}
-      {id && <Recolher titulo="Saldo de antes do sistema"><SaldoAnterior clienteId={id} /></Recolher>}
-      {id && <Recolher titulo="Histórico de alterações"><HistoricoCliente clienteId={id} /></Recolher>}
-      {id && <Recolher titulo="Cadastro repetido?"><JuntarRepetido clienteId={id} nome={cliente.nome} /></Recolher>}
     </main>
   )
 }

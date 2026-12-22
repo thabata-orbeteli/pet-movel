@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import LinkCadastro from '../componentes/LinkCadastro'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import Botao from '../componentes/Botao'
 import { useCarregar } from '../componentes/Carregavel'
 import EscolherEndereco from '../componentes/EscolherEndereco'
@@ -31,9 +31,9 @@ const opcoesHora = (lista: string[]) => lista.map((h) => ({ valor: h, rotulo: fo
 
 // ---------------------------------------------------------------- novo pedido
 
-function NovoPedido({ onCriado, onCancelar }: { onCriado: () => void; onCancelar: () => void }) {
+function NovoPedido({ onCriado, onCancelar, clienteInicial }: { onCriado: () => void; onCancelar: () => void; clienteInicial?: string | null }) {
   const clientes = useCarregar(listarClientesAtivos)
-  const [cliente, setCliente] = useState<string | null>(null)
+  const [cliente, setCliente] = useState<string | null>(clienteInicial ?? null)
   const [texto, setTexto] = useState('')
   const [erro, setErro] = useState<string | null>(null)
   const [salvando, setSalvando] = useState(false)
@@ -418,7 +418,10 @@ export default function AEncaixar() {
   const [erro, setErro] = useState<string | null>(null)
   const hoje = hojeISO()
   const [busca, setBusca] = useState('')
-  const [novoPedido, setNovoPedido] = useState(false)
+  // U101: "Agendar › Pôr em Pendências" da ficha do cliente abre o pedido com o cliente escolhido (?cliente=<id>)
+  const [params] = useSearchParams()
+  const clientePedido = params.get('cliente')
+  const [novoPedido, setNovoPedido] = useState(!!clientePedido)
 
   async function cancelar(p: PedidoAberto) {
     setErro(null)
@@ -471,6 +474,7 @@ export default function AEncaixar() {
 
       {novoPedido && (
         <NovoPedido
+          clienteInicial={clientePedido}
           onCancelar={() => setNovoPedido(false)}
           onCriado={() => {
             setNovoPedido(false)

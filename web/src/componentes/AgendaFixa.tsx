@@ -386,14 +386,15 @@ function MensalSemDia({ clienteId, temPosicao }: { clienteId: string; temPosicao
 
 type Aberto = { tipo: 'nova' } | { tipo: 'escolher' | 'quinzena' | 'encerrar'; id: string } | { tipo: 'mudar'; id: string; parte: Parte } | null
 
-export default function AgendaFixa({ clienteId, destacar }: { clienteId: string; destacar?: boolean }) {
+export default function AgendaFixa({ clienteId, destacar, novo }: { clienteId: string; destacar?: boolean; novo?: boolean }) {
   // vindo do "Cancelar → reagendar → mudar a agenda fixa" da Agenda: rola até aqui (Thábata 16/12)
   useEffect(() => {
-    if (destacar) setTimeout(() => document.getElementById('titulo-agenda-fixa')?.scrollIntoView?.({ behavior: 'smooth' }), 0)
-  }, [destacar])
+    if (destacar || novo) setTimeout(() => document.getElementById('titulo-agenda-fixa')?.scrollIntoView?.({ behavior: 'smooth' }), 0)
+  }, [destacar, novo])
   const hoje = hojeISO()
   const posicoes = useCarregar(() => listarPosicoes(clienteId), clienteId)
-  const [aberto, setAberto] = useState<Aberto>(null)
+  // U101: "Agendar › Agenda fixa" da ficha abre direto a nova posição
+  const [aberto, setAberto] = useState<Aberto>(novo ? { tipo: 'nova' } : null)
   const [aviso, setAviso] = useState<string | null>(null)
   const [verEncerradas, setVerEncerradas] = useState(false)
 
