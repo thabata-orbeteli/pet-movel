@@ -29,7 +29,7 @@ export type Procedimento = {
   servico_id: string
   servico: string
   quantidade: number
-  por_porte: { P: number; M: number; G: number }
+  por_porte: { P: number; M: number; G: number; GG?: number }
   por_van: { van_id: string; van: string; quantidade: number }[]
 }
 

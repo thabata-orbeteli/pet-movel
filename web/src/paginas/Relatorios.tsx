@@ -88,7 +88,7 @@ function Procedimentos({ lista }: { lista: Dados['procedimentos'] }) {
                 <span className="w-12 text-right font-bold">{p.quantidade}</span>
               </summary>
               <p className="text-sm pl-2">
-                Por porte: P {p.por_porte.P} · M {p.por_porte.M} · G {p.por_porte.G}
+                Por porte: P {p.por_porte.P} · M {p.por_porte.M} · G {p.por_porte.G} · GG {p.por_porte.GG ?? 0}
                 <br />
                 Por van: {p.por_van.map((v) => `${v.van} ${v.quantidade}`).join(' · ')}
               </p>

@@ -90,7 +90,7 @@ select is((select g -> 'anterior' from _r),
 
 select is((select (p -> 0 ->> 'servico') || ':' || (p -> 0 ->> 'quantidade') from _r), 'Banho:3', 'banho é o mais feito');
 select is((select jsonb_array_length(p) from _r), 2, 'pet com 2 serviços conta 2 procedimentos; desmarcado fora');
-select is((select p -> 0 -> 'por_porte' from _r), '{"P": 1, "M": 1, "G": 1}'::jsonb, 'detalhe por porte');
+select is((select p -> 0 -> 'por_porte' from _r), '{"P": 1, "M": 1, "G": 1, "GG": 0}'::jsonb, 'detalhe por porte (com GG)');
 select is((select jsonb_agg(x ->> 'van' || ':' || (x ->> 'quantidade') order by x ->> 'van') from _r, jsonb_array_elements(p -> 0 -> 'por_van') x),
           '["Van 1:2", "Van 2:1"]'::jsonb, 'detalhe por van');
 

@@ -1,7 +1,7 @@
-export type Porte = 'P' | 'M' | 'G'
+export type Porte = 'P' | 'M' | 'G' | 'GG'
 export type Sexo = 'macho' | 'femea'
 
-export const PORTES: Porte[] = ['P', 'M', 'G']
+export const PORTES: Porte[] = ['P', 'M', 'G', 'GG']
 
 /** U91: opções de pelagem (gravadas como texto no pet; texto antigo que não casou com a lista continua valendo). */
 export const PELAGENS = ['Curta', 'Longa', 'Dupla', 'Encaracolada', 'Dura', 'Sem pelo'] as const

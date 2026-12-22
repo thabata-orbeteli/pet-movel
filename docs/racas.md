@@ -2,7 +2,7 @@
 
 Lista do app (Configurações › Preços › Raças). Nomes oficiais da CBKC/FCI (cães) e da FIFe/TICA (gatos), com o nome popular entre parênteses quando é diferente; a busca da lista suspensa acha pelos dois. Raças que têm tamanhos oficiais diferentes (Poodle, Spitz Alemão, Schnauzer, Dachshund, Bull Terrier, Collie) aparecem uma vez por tamanho. Mestiços com nome próprio (ex.: Pomsky) entram com "(mestiço)" e porte definido no pet.
 
-Critério do porte-padrão (pet shops e fabricantes de ração): **P** até cerca de 10 kg, **M** de 11 a 25 kg, **G** acima de 25 kg. O porte de cada pet pode ser mudado no cadastro. Raça nova: o Carlos cadastra em Preços › Raças (U66, Thábata 15/12/2026).
+Critério do porte-padrão (pet shops e fabricantes de ração): **P** até cerca de 10 kg, **M** de 11 a 25 kg, **G** acima de 25 kg, **GG** adulto acima de 40 kg (U93, Thábata 22/12/2026). Exceções pelo trabalho do banho (muito pelo): Chow Chow, Pastor Australiano, Samoieda e os gatos grandes (Maine Coon, Norueguês da Floresta, Ragdoll, Savannah) ficam G. Pet já cadastrado não muda em lote: o porte é corrigido no agendamento. O porte de cada pet pode ser mudado no cadastro. Raça nova: o Carlos cadastra em Preços › Raças (U66, Thábata 15/12/2026).
 
 Critério da pelagem padrão (U91, Thábata 22/12/2026): **Curta**, **Longa**, **Dupla** (com subpelo), **Encaracolada**, **Dura** (leva trimming/stripping) ou **Sem pelo**. Raça com variedades na mesma linha usa a mais comum. A raça só sugere: a pelagem de cada pet pode ser mudada no cadastro.
 
@@ -54,15 +54,15 @@ Critério da pelagem padrão (U91, Thábata 22/12/2026): **Curta**, **Longa**, *
 | Border Collie | M | Dupla |
 | Buldogue Inglês (Bulldog Inglês) | M | Curta |
 | Bull Terrier | M | Curta |
-| Chow Chow | M | Dupla |
+| Chow Chow | G | Dupla |
 | Cocker Spaniel Americano | M | Longa |
 | Cocker Spaniel Inglês | M | Longa |
 | Cão d'Água Português | M | Encaracolada |
 | Husky Siberiano | M | Dupla |
-| Pastor Australiano | M | Dupla |
+| Pastor Australiano | G | Dupla |
 | Pastor de Shetland (Sheltie) | M | Dupla |
 | Poodle Médio | M | Encaracolada |
-| Samoieda (Samoyed) | M | Dupla |
+| Samoieda (Samoyed) | G | Dupla |
 | Schnauzer Standard (Médio) | M | Dura |
 | Shar Pei | M | Curta |
 | Shiba Inu | M | Dupla |
@@ -74,27 +74,27 @@ Critério da pelagem padrão (U91, Thábata 22/12/2026): **Curta**, **Longa**, *
 | Welsh Corgi Cardigan | M | Dupla |
 | Welsh Corgi Pembroke (Corgi) | M | Dupla |
 | Whippet | M | Curta |
-| Akita Americano | G | Dupla |
+| Akita Americano | GG | Dupla |
 | Akita Inu | G | Dupla |
-| Boiadeiro Bernês (Bernese) | G | Dupla |
+| Boiadeiro Bernês (Bernese) | GG | Dupla |
 | Boxer | G | Curta |
 | Buldogue Campeiro (Bulldog Campeiro) | G | Curta |
-| Bullmastiff | G | Curta |
-| Cane Corso | G | Curta |
+| Bullmastiff | GG | Curta |
+| Cane Corso | GG | Curta |
 | Collie Pelo Curto | G | Curta |
 | Collie Pelo Longo | G | Longa |
 | Dobermann | G | Curta |
 | Dogo Argentino | G | Curta |
-| Dogue Alemão (Dog Alemão) | G | Curta |
-| Dogue de Bordeaux | G | Curta |
+| Dogue Alemão (Dog Alemão) | GG | Curta |
+| Dogue de Bordeaux | GG | Curta |
 | Dálmata | G | Curta |
-| Fila Brasileiro | G | Curta |
+| Fila Brasileiro | GG | Curta |
 | Golden Retriever | G | Dupla |
 | Labrador Retriever | G | Dupla |
-| Leonberger | G | Dupla |
+| Leonberger | GG | Dupla |
 | Malamute do Alasca | G | Dupla |
-| Mastim Inglês (Mastiff) | G | Curta |
-| Mastim Napolitano | G | Curta |
+| Mastim Inglês (Mastiff) | GG | Curta |
+| Mastim Napolitano | GG | Curta |
 | Pastor Alemão | G | Dupla |
 | Pastor Belga | G | Dupla |
 | Pastor Branco Suíço | G | Dupla |
@@ -103,9 +103,13 @@ Critério da pelagem padrão (U91, Thábata 22/12/2026): **Curta**, **Longa**, *
 | Rhodesian Ridgeback | G | Curta |
 | Rottweiler | G | Curta |
 | Schnauzer Gigante | G | Dura |
-| São Bernardo | G | Dupla |
-| Terra Nova | G | Dupla |
+| São Bernardo | GG | Dupla |
+| Terra Nova | GG | Dupla |
 | Weimaraner | G | Curta |
+| Old English Sheepdog (Bobtail) | G | Dupla |
+| Basenji | P | Curta |
+| Chin Japonês (Spaniel Japonês) | P | Longa |
+| Setter Irlandês | G | Longa |
 
 ## Gatos
 
@@ -118,12 +122,12 @@ Critério da pelagem padrão (U91, Thábata 22/12/2026): **Curta**, **Longa**, *
 | British Shorthair (Britânico de Pelo Curto) | P | Curta |
 | Exótico de Pelo Curto (Exótico) | P | Curta |
 | Himalaia | P | Longa |
-| Maine Coon | P | Longa |
-| Norueguês da Floresta | P | Longa |
+| Maine Coon | G | Longa |
+| Norueguês da Floresta | G | Longa |
 | Persa | P | Longa |
-| Ragdoll | P | Longa |
+| Ragdoll | G | Longa |
 | Sagrado da Birmânia | P | Longa |
-| Savannah | P | Curta |
+| Savannah | G | Curta |
 | Scottish Fold | P | Curta |
 | Siamês | P | Curta |
 | Sphynx (sem pelo) | P | Sem pelo |

@@ -1,5 +1,5 @@
-export type Porte = 'P' | 'M' | 'G'
-export const PORTES: Porte[] = ['P', 'M', 'G']
+export type Porte = 'P' | 'M' | 'G' | 'GG'
+export const PORTES: Porte[] = ['P', 'M', 'G', 'GG']
 
 /** Tabela vigente numa data (AAAA-MM-DD): a de início mais recente até a data. */
 export function tabelaVigente<T extends { vigencia_inicio: string }>(tabelas: T[], data: string): T | null {

@@ -87,8 +87,8 @@ export function abasNumeros(g: Relatorios['geral'], nomeAtual: string, nomeAnter
 export function abasProcedimentos(lista: Relatorios['procedimentos']): Aba[] {
   const vans = [...new Set(lista.flatMap((p) => p.por_van.map((v) => v.van)))].sort((a, b) => a.localeCompare(b, 'pt-BR'))
   return [{
-    nome: 'Procedimentos', colunas: ['Serviço', 'Quantidade', 'Porte P', 'Porte M', 'Porte G', ...vans],
-    linhas: lista.map((p) => [p.servico, p.quantidade, p.por_porte.P, p.por_porte.M, p.por_porte.G,
+    nome: 'Procedimentos', colunas: ['Serviço', 'Quantidade', 'Porte P', 'Porte M', 'Porte G', 'Porte GG', ...vans],
+    linhas: lista.map((p) => [p.servico, p.quantidade, p.por_porte.P, p.por_porte.M, p.por_porte.G, p.por_porte.GG ?? 0,
       ...vans.map((v) => p.por_van.find((x) => x.van === v)?.quantidade ?? 0)]),
   }]
 }
