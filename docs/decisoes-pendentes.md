@@ -4,11 +4,16 @@ Cada decisão tomada sem você vem para cá. Nível **A** (estrutural ou bloquea
 
 Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. A próxima sessão aplica.
 
-Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-209.
+Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-210.
 
 ## Nível A
 
 ## Nível B
+
+## D-210 · B · 2026-12-22 · U97 Tempo do serviço
+Dúvida: como ligar o tempo ao cálculo sem mexer no resto.
+Escolhi: (1) servico.tempo_min guarda os minutos; o banco recalcula sozinho servico.peso_capacidade (tempo ÷ tempo do banho, 1 casa) quando o Carlos muda um tempo, então sugestões, Agenda e "tempos reais" seguem iguais; (2) banho = serviço cujo nome começa com "Banho"; sem tempo do banho, vale 40 min; (3) pela casa decimal, unhas fica 0,4 (1,4 por pet) e hidratação 0,1; (4) serviço novo nasce com 0 min.
+Situação:
 
 ## D-209 · B · 2026-12-22 · U96 Tabela de preços só com preços
 Dúvida: detalhes que a prévia não fixou.

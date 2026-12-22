@@ -30,7 +30,7 @@ import CampoCep from '../componentes/CampoCep'
 import CampoCidade from '../componentes/CampoCidade'
 import { MODULOS, oResponsavel } from '../lib/empresa'
 import AvisosDoAssunto from '../componentes/AvisosDoAssunto'
-import PesosNaVan from '../componentes/PesosNaVan'
+import TempoServicos from '../componentes/TempoServicos'
 import TemposReais from '../componentes/TemposReais'
 
 /** Executa uma ação e mostra o erro na seção, sem quebrar a tela. */
@@ -572,7 +572,7 @@ function SecaoEmpresa() {
           <span className="font-semibold">Limite de pets por van por dia</span>
           <input className="campo w-28" inputMode="numeric" value={v.limite_pets_van ?? 15}
             onChange={(e) => { const d = e.target.value.replace(/\D/g, ''); setF({ ...v, limite_pets_van: d ? Number(d) : null }); setSalvo(false) }} />
-          <span className="text-sm text-suave">Cada pet conta 1; tosa da raça, trimming e stripping somam +1 e desembolo +0,6 (peso em Preços). As sugestões de encaixe não passam disso e a Agenda avisa quando passa.</span>
+          <span className="text-sm text-suave">Cada pet conta 1 (o banho); os outros serviços somam pelo tempo deles (Tempo do serviço, abaixo): banho + tosa = 2. As sugestões de encaixe não passam disso e a Agenda avisa quando passa.</span>
         </label>}
         <fieldset className="flex flex-col gap-1">
           <legend className="font-semibold">Módulos</legend>
@@ -746,7 +746,7 @@ export function Empresa() {
   return (
     <Tela titulo="Empresa">
       <Abas rotulo="Abas de Empresa" abas={ABAS_EMPRESA} atual={aba} onTrocar={ir} />
-      {aba === 'dados' && <><SecaoEmpresa /><PesosNaVan /><AtalhoFaseTestes /></>}
+      {aba === 'dados' && <><SecaoEmpresa /><TempoServicos /><AtalhoFaseTestes /></>}
       {aba === 'socios' && <SecaoSocios />}
       {aba === 'fornecedores' && <SecaoFornecedores />}
       {aba === 'contas-fixas' && <SecaoContasFixas />}
