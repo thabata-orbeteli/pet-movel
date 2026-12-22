@@ -19,7 +19,7 @@ const fat = (x: Partial<FaturaBanco> & { id: string; nome: string }): FaturaBanc
 const base = (extra: Partial<dados.DadosFechamento> = {}, resumo: Partial<dados.Resumo> = {}): dados.DadosFechamento => ({
   resumo: { mes: '2026-11-01', fechado: false, fechado_em: null, faturas: 3, bloqueadas: 0, sem_preco: 0, pendentes: [], ...resumo },
   faturas: [
-    fat({ id: 'f1', nome: 'Priscila' }),
+    fat({ id: 'f1', nome: 'Priscila', cliente: { nome: 'Priscila', torre: 'T2', apto: '31', condominio: { nome: 'Domo' }, contato: [{ nome: 'Pagador Priscila', principal_paga: true }] } }),
     fat({ id: 'f2', nome: 'Renata', situacao: 'paga', pagamento: [{ valor: 100, estornado_em: null }] }),
     fat({ id: 'f3', nome: 'Paula', situacao: 'enviada', enviada_em: '2026-12-01T10:00:00Z', reenviar: true }),
   ],
@@ -50,7 +50,7 @@ describe('Cobrar clientes', () => {
     expect(within(screen.getByRole('group', { name: 'A cobrar no mês' })).getByText('R$ 200,00')).toBeInTheDocument()
     const linhas = within(screen.getByRole('list', { name: 'Faturas' })).getAllByRole('listitem').map((r) => r.textContent)
     expect(linhas[0]).toMatch(/Paula.*Pagador Paula.*enviada.*reenviar/)
-    expect(linhas[1]).toMatch(/Priscila.*Pagador Priscila.*4 atend.*R\$ 100,00.*pronta/)
+    expect(linhas[1]).toMatch(/Priscila.*Domo T2 31.*Pagador Priscila.*4 atend.*R\$ 100,00.*pronta/)   // Tata 22/12: endereço junto
     // a Renata (paga) fica na aba Pagas
     expect(linhas).toHaveLength(2)
     await userEvent.click(screen.getByRole('button', { name: 'Prontas · 1' }))

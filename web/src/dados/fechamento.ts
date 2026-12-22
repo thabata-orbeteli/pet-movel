@@ -115,7 +115,7 @@ export async function carregarFechamento(mes: string, mesAtual: string): Promise
   }
   const [fs, at, saldosLancados] = await Promise.all([
     buscarTudo((de, ate) => b.from('fatura')
-      .select('id, cliente_id, total, saldo_anterior, situacao, bloqueada, sem_preco, enviada_em, reenviar, cliente!fatura_cliente_id_fkey(nome, contato!contato_cliente_id_fkey(nome, principal_paga)), pagamento!pagamento_fatura_id_fkey(valor, estornado_em), ajustes:fatura_ajuste!fatura_ajuste_fatura_id_fkey(motivo, valor)')
+      .select('id, cliente_id, total, saldo_anterior, situacao, bloqueada, sem_preco, enviada_em, reenviar, cliente!fatura_cliente_id_fkey(nome, torre, apto, bairro, rua, numero, condominio!cliente_condominio_id_fkey(nome), contato!contato_cliente_id_fkey(nome, principal_paga)), pagamento!pagamento_fatura_id_fkey(valor, estornado_em), ajustes:fatura_ajuste!fatura_ajuste_fatura_id_fkey(motivo, valor)')
       .eq('mes', mes).order('id').range(de, ate)),
     buscarTudo((de, ate) => b.from('atendimento').select('cliente_id')
       .eq('situacao', 'finalizado').gte('data', mes).lt('data', somarMeses(mes, 1)).order('data').order('ordem').order('id').range(de, ate)),

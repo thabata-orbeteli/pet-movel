@@ -86,7 +86,7 @@ function Faturas() {
   // filtro com 0 some (o selecionado continua, para dar para voltar); sobrando só "Todas", a linha some
   const filtros = FILTROS.filter(([f]) => FILTROS_DA_ABA[aba].includes(f) && (f === 'todas' || f === filtro || filtrar(lista, f).length > 0))
   const [busca, setBusca] = useState('')
-  const visiveis = mostradas.filter((l) => normalizar(`${l.cliente} ${l.quemPaga}`).includes(normalizar(busca)))
+  const visiveis = mostradas.filter((l) => normalizar(`${l.cliente} ${l.local} ${l.quemPaga}`).includes(normalizar(busca)))
   const pagas = aba === 'pagas'
   const totalVisivel = visiveis.reduce((t, l) => t + Math.max(pagas ? l.total : l.saldo, 0), 0)
   const r = dados?.resumo
@@ -262,7 +262,10 @@ function Faturas() {
             {visiveis.map((l: LinhaFatura) => (
               <li key={l.id} className={`rounded-xl border bg-white p-3 flex flex-col gap-1 ${l.saldo > 0 ? 'border-l-4 border-l-erro border-borda' : 'border-borda'}`}>
                 <div className="flex items-start justify-between gap-2">
-                  <Link className="font-semibold text-escuro" to={`/admin/faturas/${l.id}`}>{l.cliente}</Link>
+                  <div className="min-w-0">
+                    <Link className="font-semibold text-escuro" to={`/admin/faturas/${l.id}`}>{l.cliente}</Link>
+                    {l.local && <p className="text-sm text-suave">{l.local}</p>}
+                  </div>
                   <span className={`font-titulo text-xl font-bold whitespace-nowrap ${l.saldo > 0 ? 'text-erro' : 'text-verde'}`}>{formatarReais(pagas ? l.total : l.saldo)}</span>
                 </div>
                 <p className="text-sm text-suave">{l.quemPaga} · {l.atendimentos} {l.atendimentos === 1 ? 'atendimento' : 'atendimentos'} · total {formatarReais(l.total)}</p>

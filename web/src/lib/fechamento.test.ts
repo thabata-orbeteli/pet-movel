@@ -67,3 +67,12 @@ describe('fechamento', () => {
   })
 })
 
+
+describe('Tata 22/12: endereço na cobrança', () => {
+  it('condomínio com torre e apto; casa com rua e bairro', async () => {
+    const { localDaFatura } = await import('./fechamento')
+    expect(localDaFatura({ nome: 'Ana', contato: [], torre: 'T2', apto: '31', condominio: { nome: 'Domo' } })).toBe('Domo T2 31')
+    expect(localDaFatura({ nome: 'Bia', contato: [], rua: 'Rua A', numero: '10', bairro: 'Centro', condominio: null })).toBe('Rua A, 10 · Centro')
+    expect(localDaFatura(null)).toBe('')
+  })
+})

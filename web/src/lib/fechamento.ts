@@ -14,7 +14,12 @@ export type FaturaBanco = {
   sem_preco: number
   enviada_em: string | null
   reenviar: boolean
-  cliente: { nome: string; contato: { nome: string; principal_paga: boolean }[] } | null
+  cliente: {
+    nome: string; contato: { nome: string; principal_paga: boolean }[]
+    /** Tata 22/12: onde o cliente mora, como na visão da semana */
+    torre?: string | null; apto?: string | null; bairro?: string | null; rua?: string | null; numero?: string | null
+    condominio?: { nome: string } | null
+  } | null
   pagamento: { valor: number; estornado_em: string | null }[]
   /** ajustes à mão; os "Saldo de …" são o saldo de antes do sistema (U110) */
   ajustes?: AjusteFechamento[]
@@ -26,6 +31,8 @@ export type SaldoLancado = { faturaId: string; mesFatura: string; cliente: strin
 export type LinhaFatura = {
   id: string
   cliente: string
+  /** "Condomínio Torre Apto", ou o bairro/rua da casa (como na visão da semana); '' sem endereço */
+  local: string
   quemPaga: string
   atendimentos: number
   total: number
@@ -91,6 +98,7 @@ export function montarLinhas(faturas: FaturaBanco[], atendimentosPorCliente: Rec
     .map((f) => ({
       id: f.id,
       cliente: f.cliente?.nome ?? '',
+      local: localDaFatura(f.cliente),
       quemPaga: quemPaga(f.cliente),
       atendimentos: atendimentosPorCliente[f.cliente_id] ?? 0,
       total: Number(f.total),
@@ -184,4 +192,12 @@ export function periodosSaldo(mesAtual: string): { valor: string; rotulo: string
   const ano = Number(mesAtual.slice(0, 4))
   const anos = Array.from({ length: 5 }, (_, i) => ano - 1 - i).map((a) => ({ valor: String(a), rotulo: `ano de ${a}` }))
   return [...meses, ...anos]
+}
+
+/** Tata 22/12: o lugar do cliente na cobrança, igual à visão da semana (condomínio + torre + apto; casa: bairro ou rua). */
+export function localDaFatura(c: FaturaBanco['cliente']): string {
+  if (!c) return ''
+  if (c.condominio) return [c.condominio.nome, c.torre, c.apto].filter(Boolean).join(' ')
+  const rua = c.rua ? [c.rua, c.numero].filter(Boolean).join(', ') : ''
+  return [rua, c.bairro].filter(Boolean).join(' · ')
 }
