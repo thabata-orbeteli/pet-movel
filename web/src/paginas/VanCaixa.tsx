@@ -202,7 +202,7 @@ export default function VanCaixa() {
           {!fechado && !form && (
             <div className="grid grid-cols-3 gap-2">
               <button type="button" className={`${BOTAO} min-h-14 bg-white border-2 border-escuro`} onClick={() => setForm('gasto')}>− Gastei</button>
-              <button type="button" className={`${BOTAO} min-h-14 bg-amarelo`} onClick={() => setForm('recebi')}>+ Recebi</button>
+              <button type="button" className={`${BOTAO} min-h-14 bg-white border-2 border-escuro`} onClick={() => setForm('recebi')}>+ Recebi</button>
               <button type="button" className={`${BOTAO} min-h-14 bg-white border-2 border-escuro`} onClick={() => setForm('vale')}>Vale</button>
             </div>
           )}

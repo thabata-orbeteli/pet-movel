@@ -20,33 +20,24 @@ import AvisosDoAssunto from '../componentes/AvisosDoAssunto'
 const DIAS_SUPRIMENTO = 7
 
 /** "Suprimento" (U12; nome da U17): dinheiro que a empresa coloca na van; soma no caixa, fora do resultado e do fluxo de caixa. */
-function CarlosDeixou({ vanId, vanNome, data, aoMudar }: { vanId: string; vanNome: string; data: string; aoMudar: () => void }) {
+function CarlosDeixou({ vanId, data, aoMudar, onFechar }: { vanId: string; data: string; aoMudar: () => void; onFechar: () => void }) {
   // id gerado ao abrir o formulário: clique repetido em "Lançar" não duplica
-  const [id, setId] = useState<string | null>(null)
+  const [id, setId] = useState<string>(() => crypto.randomUUID())
   const [valor, setValor] = useState<number | null>(null)
   const [obs, setObs] = useState('')
   const [erro, setErro] = useState<string | null>(null)
   const [salvando, setSalvando] = useState(false)
   // lançamento diferente (outro valor, observação ou dia) = id novo; senão o banco responde "repetido" e o novo some
-  const novoId = () => setId((atual) => (atual ? crypto.randomUUID() : atual))
-  useEffect(() => { novoId() }, [data])
+  const novoId = () => setId(crypto.randomUUID())
+  useEffect(() => { setId(crypto.randomUUID()) }, [data])
 
-  if (!id) {
-    return (
-      <Botao variante="secundario" className="self-start" aria-label={`Suprimento na ${vanNome}`}
-        onClick={() => { setId(crypto.randomUUID()); setValor(null); setObs(''); setErro(null) }}>
-        + {SUPRIMENTO}
-      </Botao>
-    )
-  }
   async function lancar() {
-    if (!id) return
     if (!valor || valor <= 0) { setErro('Digite o valor.'); return }
     setErro(null)
     setSalvando(true)
     try {
       await lancarDinheiroCarlos(id, vanId, data, valor, obs.trim() || null)
-      setId(null)
+      onFechar()
       aoMudar()
     } catch (e) {
       setErro((e as Error).message)
@@ -64,10 +55,57 @@ function CarlosDeixou({ vanId, vanNome, data, aoMudar }: { vanId: string; vanNom
       </label>
       <div className="flex gap-2">
         <Botao disabled={salvando} onClick={() => void lancar()}>Lançar</Botao>
-        <Botao variante="secundario" onClick={() => setId(null)}>Voltar</Botao>
+        <Botao variante="secundario" onClick={onFechar}>Voltar</Botao>
       </div>
       {erro && <p role="alert" className="text-erro">{erro}</p>}
     </div>
+  )
+}
+
+type Lancamento = TipoLanc | 'suprimento'
+
+/** U103 (prévia aprovada 22/12): tudo que lança fica num "Lançar ▾" igual em todas as vans. */
+function MenuLancar({ vanNome, tipos, onEscolher }: { vanNome: string; tipos: Lancamento[]; onEscolher: (t: Lancamento) => void }) {
+  const [aberto, setAberto] = useState(false)
+  if (!tipos.length) return null
+  return (
+    <div className="relative">
+      <Botao variante="secundario" aria-expanded={aberto} aria-label={`Lançar na ${vanNome}`} onClick={() => setAberto((a) => !a)}>
+        Lançar {aberto ? '▴' : '▾'}
+      </Botao>
+      {aberto && (
+        <div role="menu" className="absolute left-0 bottom-full z-30 mb-1 w-48 bg-white border border-borda rounded-xl shadow-lg py-1">
+          {tipos.map((t) => (
+            <button key={t} type="button" role="menuitem" aria-label={`${t === 'suprimento' ? SUPRIMENTO : ROTULO_TIPO[t]} na ${vanNome}`}
+              className="block w-full min-h-11 px-4 text-left hover:bg-fundo" onClick={() => { setAberto(false); onEscolher(t) }}>
+              {t === 'suprimento' ? SUPRIMENTO : ROTULO_TIPO[t]}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** "⋯" da linha do movimento: ações raras (Apagar pede confirmação). */
+function MaisDaLinha({ rotulo, acoes }: { rotulo: string; acoes: { nome: string; fazer: () => void }[] }) {
+  const [aberto, setAberto] = useState(false)
+  if (!acoes.length) return <span className="inline-block w-11" />
+  return (
+    <span className="relative inline-block">
+      <button type="button" aria-label={`Mais: ${rotulo}`} aria-expanded={aberto} onClick={() => setAberto((a) => !a)}
+        className="min-h-11 min-w-11 rounded-lg hover:bg-fundo text-lg">⋯</button>
+      {aberto && (
+        <span role="menu" className="absolute right-0 top-full z-30 mt-1 w-40 bg-white border border-borda rounded-xl shadow-lg py-1 block">
+          {acoes.map((a) => (
+            <button key={a.nome} type="button" role="menuitem" aria-label={`${a.nome} ${rotulo}`}
+              className="block w-full min-h-11 px-4 text-left text-erro hover:bg-fundo" onClick={() => { setAberto(false); a.fazer() }}>
+              {a.nome}
+            </button>
+          ))}
+        </span>
+      )}
+    </span>
   )
 }
 
@@ -80,12 +118,11 @@ const ROTULO_TIPO: Record<TipoLanc, string> = { gasto: 'Gasto', recebimento: 'Re
  * U68 (Thábata 15/12): o Carlos lança gasto, recebimento ou vale no caixa de qualquer van e dia até hoje, para
  * passar para o app os dias que já passaram. Recebimento já entra conferido; vale desconta na semana de pagamento.
  */
-function LancarPeloCarlos({ vanId, vanNome, data, listas, aoMudar }: {
-  vanId: string; vanNome: string; data: string; listas: Listas | null; aoMudar: () => void
+function LancarPeloCarlos({ vanId, vanNome, data, listas, aoMudar, tipo, onFechar }: {
+  vanId: string; vanNome: string; data: string; listas: Listas | null; aoMudar: () => void; tipo: TipoLanc; onFechar: () => void
 }) {
-  const [tipo, setTipo] = useState<TipoLanc | null>(null)
   // id gerado ao abrir o formulário: clique repetido em "Lançar" não duplica
-  const [id, setId] = useState<string>('')
+  const [id, setId] = useState<string>(() => crypto.randomUUID())
   const [valor, setValor] = useState<number | null>(null)
   const [categoria, setCategoria] = useState<string | null>(null)
   const [cliente, setCliente] = useState<string | null>(null)
@@ -96,27 +133,7 @@ function LancarPeloCarlos({ vanId, vanNome, data, listas, aoMudar }: {
   const [salvando, setSalvando] = useState(false)
   // lançamento diferente (outro valor, pessoa, dia...) = id novo; senão o banco responde "repetido" e o novo some
   const mudou = () => setId(crypto.randomUUID())
-  useEffect(() => { setTipo(null) }, [data])
-
-  function abrir(t: TipoLanc) {
-    setTipo(t); setId(crypto.randomUUID()); setValor(null); setCategoria(null); setCliente(null); setDe('fatura')
-    setPessoa(null); setObs(''); setErro(null)
-  }
-
-  if (!tipo) {
-    return (
-      <div className="flex flex-wrap gap-2" role="group" aria-label={`Lançar na ${vanNome}`}>
-        {(Object.keys(ROTULO_TIPO) as TipoLanc[]).map((t) => (
-          <Botao key={t} variante="secundario" onClick={() => abrir(t)} aria-label={`${ROTULO_TIPO[t]} na ${vanNome}`}>
-            + {ROTULO_TIPO[t]}
-          </Botao>
-        ))}
-      </div>
-    )
-  }
-
   async function lancar() {
-    if (!tipo) return
     if (!valor || valor <= 0) { setErro('Digite o valor.'); return }
     if (tipo === 'gasto' && !categoria) { setErro('Escolha a categoria.'); return }
     if (tipo === 'recebimento' && !cliente) { setErro('Escolha o cliente.'); return }
@@ -128,7 +145,7 @@ function LancarPeloCarlos({ vanId, vanNome, data, listas, aoMudar }: {
         : tipo === 'recebimento' ? { tipo, cliente: cliente!, de }
         : { tipo, prestador: pessoa! }
       await lancarNoCaixa(id, vanId, data, valor, l, obs.trim() || null)
-      setTipo(null)
+      onFechar()
       aoMudar()
     } catch (e) {
       setErro((e as Error).message)
@@ -171,7 +188,7 @@ function LancarPeloCarlos({ vanId, vanNome, data, listas, aoMudar }: {
       </label>
       <div className="flex gap-2">
         <Botao disabled={salvando || !listas} onClick={() => void lancar()}>Lançar</Botao>
-        <Botao variante="secundario" onClick={() => setTipo(null)}>Voltar</Botao>
+        <Botao variante="secundario" onClick={onFechar}>Voltar</Botao>
       </div>
       {erro && <p role="alert" className="text-erro">{erro}</p>}
     </div>
@@ -191,16 +208,22 @@ function CaixaDaVan({ c, data, listas, aoMudar }: { c: CaixaAdmin; data: string;
   // dia que ainda não chegou (Thábata 21/12: o Carlos planeja na véspera): só suprimento (gasto, recebimento, vale e fechamento esperam o dia)
   const futuro = data > hojeSP()
   const longe = data > somarDiasData(hojeSP(), DIAS_SUPRIMENTO)
+  const [lancando, setLancando] = useState<Lancamento | null>(null)
+  useEffect(() => { setLancando(null) }, [data])
+  const tiposLanc: Lancamento[] = [...(futuro ? [] : (['gasto', 'recebimento', 'vale'] as const)), ...(longe ? [] : (['suprimento'] as const))]
+  const areaLancar = lancando === null
+    ? <MenuLancar vanNome={c.vanNome} tipos={tiposLanc} onEscolher={setLancando} />
+    : lancando === 'suprimento'
+      ? <CarlosDeixou vanId={c.vanId} data={data} aoMudar={aoMudar} onFechar={() => setLancando(null)} />
+      : <LancarPeloCarlos key={lancando} tipo={lancando} vanId={c.vanId} vanNome={c.vanNome} data={data} listas={listas} aoMudar={aoMudar}
+          onFechar={() => setLancando(null)} />
 
   if (!c.caixa) {
     return (
       <section aria-label={c.vanNome} className="rounded-2xl border border-borda bg-white p-4">
         <h2 className="text-xl font-bold">{c.vanNome}</h2>
         <p className="text-suave">{longe ? `Suprimento só até ${DIAS_SUPRIMENTO} dias à frente.` : futuro ? 'Este dia ainda não chegou; já dá para deixar o suprimento.' : 'Caixa não aberto neste dia.'}</p>
-        <div className="flex flex-col gap-2">
-          {!futuro && <LancarPeloCarlos vanId={c.vanId} vanNome={c.vanNome} data={data} listas={listas} aoMudar={aoMudar} />}
-          {!longe && <CarlosDeixou vanId={c.vanId} vanNome={c.vanNome} data={data} aoMudar={aoMudar} />}
-        </div>
+        <div className="mt-2 flex flex-col gap-2">{areaLancar}</div>
       </section>
     )
   }
@@ -278,49 +301,80 @@ function CaixaDaVan({ c, data, listas, aoMudar }: { c: CaixaAdmin; data: string;
     }
   }
 
+  // U103: movimentos em tabela (como em Relatórios); Cupom e Nota como links; Apagar no ⋯
   const linha = (m: MovimentoAdmin) => (
-    <li key={m.id} className="py-2 flex items-center justify-between gap-2">
-      <div>
-        <p>{m.descricao}</p>
-        <p className="text-sm text-suave">{horaCurta(m.hora)}
-          {m.tipo === 'gasto' && (m.nf ? ` · nota ${m.nf}` : !m.foto ? ' · sem comprovante (não vai para o contador)' : '')}</p>
-      </div>
-      <div className="flex items-center gap-2">
-        {m.foto && <Botao variante="secundario" className="text-sm" onClick={() => void verFoto(m.foto!)}>Ver cupom</Botao>}
-        {m.tipo === 'gasto' && (
-          <Botao variante="secundario" className="text-sm" aria-label={`Nota de ${m.descricao}`} onClick={() => void nota(m)}>
-            {m.nf ? 'Nota' : '+ Nota'}</Botao>
-        )}
-        {!cx.fechado_em && m.tipo !== 'vale' && (
-          <Botao variante="discreto" className="min-w-24" aria-label={`Apagar ${m.descricao}`}
-            onClick={() => void apagar(m)}>Apagar</Botao>
-        )}
-        <span className={`font-bold whitespace-nowrap ${ehEntrada(m.tipo) ? '' : 'text-erro'}`}>
-          {ehEntrada(m.tipo) ? '+' : '−'} {formatarReais(m.valor)}
+    <tr key={m.id} className="border-t border-borda align-top">
+      <td className="py-2 pr-2 whitespace-nowrap text-suave">{horaCurta(m.hora)}</td>
+      <td className="py-2 pr-2">
+        <span>{m.descricao}</span>
+        <span className="flex flex-wrap gap-x-3 text-sm">
+          {m.foto && <button type="button" className="min-h-11 underline font-semibold" onClick={() => void verFoto(m.foto!)}>Cupom</button>}
+          {m.tipo === 'gasto' && (
+            <button type="button" className="min-h-11 underline font-semibold" aria-label={`Nota de ${m.descricao}`} onClick={() => void nota(m)}>
+              {m.nf ? `Nota ${m.nf}` : '+ Nota'}
+            </button>
+          )}
+          {m.tipo === 'gasto' && !m.nf && !m.foto && <span className="min-h-11 inline-flex items-center text-suave">sem comprovante (não vai para o contador)</span>}
         </span>
-      </div>
-    </li>
+      </td>
+      <td className={`py-2 pl-2 text-right font-bold whitespace-nowrap ${ehEntrada(m.tipo) ? '' : 'text-erro'}`}>
+        {ehEntrada(m.tipo) ? '+' : '−'} {formatarReais(m.valor)}
+      </td>
+      <td className="py-1 pl-1 text-right w-12">
+        <MaisDaLinha rotulo={m.descricao}
+          acoes={!cx.fechado_em && m.tipo !== 'vale' ? [{ nome: 'Apagar', fazer: () => void apagar(m) }] : []} />
+      </td>
+    </tr>
   )
+  const tabela = (lista: MovimentoAdmin[], rotulo: string) => (
+    <div className="overflow-x-auto rolagem">
+      <table className="w-full border-collapse" aria-label={rotulo}>
+        <thead>
+          <tr className="text-left text-sm text-suave">
+            <th className="py-1 pr-2 font-semibold">Hora</th>
+            <th className="py-1 pr-2 font-semibold">O quê</th>
+            <th className="py-1 pl-2 text-right font-semibold">Valor</th>
+            <th className="w-12" />
+          </tr>
+        </thead>
+        <tbody>
+          {lista.map(linha)}
+          {lista.length === 0 && <tr><td colSpan={4} className="py-2 text-suave">Nenhum movimento.</td></tr>}
+        </tbody>
+      </table>
+    </div>
+  )
+  const resumo: [string, number][] = [
+    [futuro ? 'Sobrou de ontem (até agora)' : 'Sobrou de ontem', cx.saldo_inicial],
+    ['Recebido', soma('recebimento')],
+    ['Gasto', soma('gasto')],
+    ['Vales', soma('vale')],
+    ...(soma('dinheiro_carlos') > 0 ? [[SUPRIMENTO, soma('dinheiro_carlos')] as [string, number]] : []),
+  ]
 
   return (
     <section aria-label={c.vanNome} className="rounded-2xl border border-borda bg-white p-4 flex flex-col gap-3">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
+      <div className="flex flex-wrap items-end justify-between gap-2">
         <h2 className="text-xl font-bold">{c.vanNome}</h2>
-        <p className="font-bold">Saldo calculado: {formatarReais(calculado)}</p>
+        <p className="text-right">
+          <span className="block font-titulo text-3xl font-bold" aria-label={`Saldo calculado: ${formatarReais(calculado)}`}>{formatarReais(calculado)}</span>
+          <span className="text-sm text-suave">{cx.fechado_em ? 'fechado e conferido' : 'saldo calculado'}</span>
+        </p>
       </div>
-      <p className="text-sm text-suave">
-        Sobrou do dia anterior{futuro ? ' (até agora)' : ''} {formatarReais(cx.saldo_inicial)}
-        {soma('dinheiro_carlos') > 0 ? ` · suprimento ${formatarReais(soma('dinheiro_carlos'))}` : ''} · recebido {formatarReais(soma('recebimento'))} · gasto {formatarReais(soma('gasto'))} · vales {formatarReais(soma('vale'))}
-      </p>
-      <ul className="flex flex-col divide-y divide-borda">
-        {noCaixa.map(linha)}
-        {noCaixa.length === 0 && <li className="py-2 text-suave">Nenhum movimento.</li>}
-      </ul>
+      <dl className="grid grid-cols-2 sm:grid-cols-4 gap-2" aria-label={`Resumo da ${c.vanNome}`}>
+        {resumo.map(([rotulo, valor]) => (
+          <div key={rotulo} className="rounded-xl bg-fundo px-3 py-2">
+            <dt className="text-sm text-suave">{rotulo}</dt>
+            <dd className="font-semibold">{formatarReais(valor)}</dd>
+          </div>
+        ))}
+      </dl>
+      {tabela(noCaixa, `Movimentos da ${c.vanNome}`)}
       {depois.length > 0 && (
         <div aria-label="Depois do fechamento" role="group" className="rounded-xl border border-erro p-3">
           <p className="font-bold text-erro">Depois do fechamento ({depois.length}) · fora do saldo conferido</p>
           <p className="text-sm text-suave">Chegaram com o caixa já fechado. Reabra o caixa para que entrem na conta.</p>
-          <ul className="flex flex-col divide-y divide-borda">{depois.map(linha)}</ul>
+          {tabela(depois, 'Movimentos depois do fechamento')}
         </div>
       )}
       {!futuro && <p className={`text-sm font-semibold ${conferencia.diferente ? 'text-erro' : ''}`}>{conferencia.texto}</p>}
@@ -372,9 +426,11 @@ function CaixaDaVan({ c, data, listas, aoMudar }: { c: CaixaAdmin; data: string;
         </div>
       ) : (
         <>
-          {!futuro && <Botao className="self-start" onClick={() => { setReposicao(cx.reposicao); setObs(cx.observacao ?? ''); setFechando(true) }}>Conferir e fechar</Botao>}
-          {!futuro && <LancarPeloCarlos vanId={c.vanId} vanNome={c.vanNome} data={data} listas={listas} aoMudar={aoMudar} />}
-          {!longe && <CarlosDeixou vanId={c.vanId} vanNome={c.vanNome} data={data} aoMudar={aoMudar} />}
+          {lancando !== null && areaLancar}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            {lancando === null ? areaLancar : <span />}
+            {!futuro && <Botao onClick={() => { setReposicao(cx.reposicao); setObs(cx.observacao ?? ''); setFechando(true) }}>Conferir e fechar</Botao>}
+          </div>
         </>
       )}
       {erro && <p role="alert" className="text-erro">{erro}</p>}
