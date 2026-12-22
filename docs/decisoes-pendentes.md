@@ -4,11 +4,16 @@ Cada decisão tomada sem você vem para cá. Nível **A** (estrutural ou bloquea
 
 Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. A próxima sessão aplica.
 
-Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-206.
+Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-207.
 
 ## Nível A
 
 ## Nível B
+
+## D-207 · B · 2026-12-22 · U94 Nome do pet pela raça
+Dúvida: detalhes da regra de nome genérico.
+Escolhi: (1) raça SRD não vira nome (o pet "Srd" sem nome segue assim); (2) os nomes populares do parêntese contam como genéricos ("Salsicha", "Micro", "Pinscher"), além dos do Pet Control da tarefa; (3) a correção dos pets já cadastrados roda uma vez na publicação do banco e o número de pets renomeados aparece no registro do "Publicar banco" (não dá para ver daqui, sem acesso ao banco); (4) mesma regra na tela e no banco (priv.nome_pet_generico).
+Situação:
 
 ## D-206 · B · 2026-12-22 · U91 Pelagem padrão por raça
 Dúvida: a pelagem de cada uma das 111 raças e detalhes da tela.

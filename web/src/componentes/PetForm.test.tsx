@@ -45,6 +45,23 @@ describe('PetForm', () => {
     expect(screen.getByRole('combobox', { name: 'Porte' })).toHaveValue('G')
   })
 
+  it('U94: nome vazio ou genérico vira o nome da raça; nome de verdade fica', async () => {
+    const u = userEvent.setup()
+    abrir()
+    await escolher(u, 'Espécie', 'cach', /Cachorro/)
+    await escolher(u, 'Raça', 'poo', /Poodle/)
+    expect(screen.getByLabelText('Nome do pet')).toHaveValue('Poodle')
+    await u.click(screen.getByRole('button', { name: 'Limpar Raça' }))
+    await escolher(u, 'Raça', 'labra', /Labrador/)
+    expect(screen.getByLabelText('Nome do pet')).toHaveValue('Labrador')
+
+    await u.clear(screen.getByLabelText('Nome do pet'))
+    await u.type(screen.getByLabelText('Nome do pet'), 'Jack')
+    await u.click(screen.getByRole('button', { name: 'Limpar Raça' }))
+    await escolher(u, 'Raça', 'poo', /Poodle/)
+    expect(screen.getByLabelText('Nome do pet')).toHaveValue('Jack')
+  })
+
   it('só oferece raças da espécie escolhida', async () => {
     const u = userEvent.setup()
     abrir()

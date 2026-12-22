@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ehIdoso, idadeEmAnos, porteAoTrocarRaca, porteSugerido, racaAoTrocarEspecie, racasDaEspecie, validarPet } from './pets'
+import { ehIdoso, idadeEmAnos, nomeAoTrocarRaca, nomeCurtoRaca, nomeGenerico, porteAoTrocarRaca, porteSugerido, racaAoTrocarEspecie, racasDaEspecie, validarPet } from './pets'
 
 const racas = [
   { id: 'r1', especie_id: 'cao', nome: 'Poodle', porte_padrao: 'P' as const },
@@ -66,5 +66,26 @@ describe('U66: pet idoso', () => {
     expect(ehIdoso({ idoso: false, nascimento: '2018-12-15' }, hoje)).toBe(true)
     expect(ehIdoso({ idoso: false, nascimento: '2020-01-01' }, hoje)).toBe(false)
     expect(ehIdoso({ idoso: false, nascimento: null }, hoje)).toBe(false)
+  })
+})
+
+describe('U94: nome do pet pela raça', () => {
+  const racas = [{ nome: 'Poodle Toy (Micro)' }, { nome: 'Dachshund (Teckel, Salsicha)' }, { nome: 'Jack Russell Terrier' }, { nome: 'SRD (vira-lata)' }]
+  it('nome curto tira o parêntese', () => {
+    expect(nomeCurtoRaca('Poodle Toy (Micro)')).toBe('Poodle Toy')
+    expect(nomeCurtoRaca('Pug')).toBe('Pug')
+  })
+  it('genéricos: vazio, Pet N, Srd, Cão, nomes do Pet Control e de raças (ignora acento e caixa)', () => {
+    for (const n of ['', 'Pet', 'pet 2', 'SRD', 'Cão', 'cachorro', 'Spitz Alemão', 'Schinauzer', 'Pomsky', 'poodle toy', 'salsicha', 'micro', 'Jack Russell Terrier'])
+      expect(nomeGenerico(n, racas), n).toBe(true)
+  })
+  it('nome de verdade não é genérico, nem a 1ª palavra de uma raça', () => {
+    for (const n of ['Jack', 'Thor', 'Dachs', 'Mel']) expect(nomeGenerico(n, racas), n).toBe(false)
+  })
+  it('ao trocar a raça', () => {
+    expect(nomeAoTrocarRaca('Pet 1', racas[0], racas)).toBe('Poodle Toy')
+    expect(nomeAoTrocarRaca('Thor', racas[0], racas)).toBe('Thor')
+    expect(nomeAoTrocarRaca('Srd', racas[3], racas)).toBe('Srd')
+    expect(nomeAoTrocarRaca('Pet 1', null, racas)).toBe('Pet 1')
   })
 })

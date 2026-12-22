@@ -3,7 +3,7 @@ import Botao from './Botao'
 import ListaBusca from './ListaBusca'
 import { salvarPet, type Especie, type Pet, type PetCadastrado } from '../dados/pets'
 import {
-  IDADE_IDOSO, PORTES, idadeEmAnos, porteAoTrocarRaca, opcoesPelagem, racaAoTrocarEspecie, racasDaEspecie, validarPet,
+  IDADE_IDOSO, PORTES, idadeEmAnos, nomeAoTrocarRaca, porteAoTrocarRaca, opcoesPelagem, racaAoTrocarEspecie, racasDaEspecie, validarPet,
   type Porte, type RacaOpcao, type Sexo,
 } from '../lib/pets'
 
@@ -54,6 +54,7 @@ export default function PetForm({ clienteId, pet, especies, racas, onSalvo, onCa
     setPorte(r.porte)
     setPorteDaRaca(r.sugerido)
     if (raca?.pelagem_padrao) setPelagem(raca.pelagem_padrao) // U91: vem da raça e pode ser trocada
+    setNome((n) => nomeAoTrocarRaca(n, raca, racas)) // U94: nome vazio/genérico vira o nome da raça (nome de verdade fica)
   }
 
   async function enviar() {

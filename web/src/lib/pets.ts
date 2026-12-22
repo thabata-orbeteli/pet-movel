@@ -83,3 +83,37 @@ export function ehIdoso(p: { idoso?: boolean | null; nascimento?: string | null 
   const idade = idadeEmAnos(p.nascimento, agora)
   return idade !== null && idade >= IDADE_IDOSO
 }
+
+// ---------------------------------------------------------------- U94: nome do pet pela raça (Tata 22/12)
+
+/** "Buldogue Francês (Bulldog Francês)" → "Buldogue Francês"; "Poodle Toy" fica igual. */
+export function nomeCurtoRaca(nomeRaca: string): string {
+  return nomeRaca.replace(/\s*\(.*\)\s*$/, '').trim()
+}
+
+const semAcento = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim()
+
+/** Nomes que não são nome de verdade (vieram do Pet Control ou da migração). Igual à lista do banco (priv.nome_pet_generico). */
+export const NOMES_GENERICOS = [
+  'srd', 'sem raca definida', 'cao', 'cachorro', 'gato',
+  'spitz', 'spitz alemao', 'poodle', 'schnauzer', 'schinauzer', 'akita', 'ponsky', 'pomsky',
+]
+
+/** Nome vazio ou genérico ("Pet 2", "Srd", "Poodle", o nome de qualquer raça do app): pode virar o nome da raça. */
+export function nomeGenerico(nome: string, racas: Pick<RacaOpcao, 'nome'>[]): boolean {
+  const n = semAcento(nome)
+  if (!n || /^pet\s*\d*$/.test(n) || NOMES_GENERICOS.includes(n)) return true
+  return racas.some((r) => {
+    const cheio = semAcento(r.nome)
+    const dentro = /\((.*)\)/.exec(r.nome)?.[1].split(',').map(semAcento) ?? []
+    return n === cheio || n === semAcento(nomeCurtoRaca(r.nome)) || dentro.includes(n)
+  })
+}
+
+/** Ao escolher a raça: nome vazio ou genérico vira o nome curto da raça; nome de verdade nunca muda. */
+export function nomeAoTrocarRaca(nomeAtual: string, raca: Pick<RacaOpcao, 'nome'> | null | undefined, racas: Pick<RacaOpcao, 'nome'>[]): string {
+  if (!raca) return nomeAtual
+  const curto = nomeCurtoRaca(raca.nome)
+  if (!curto || semAcento(curto) === 'srd') return nomeAtual // SRD não vira nome
+  return nomeGenerico(nomeAtual, racas) ? curto : nomeAtual
+}
