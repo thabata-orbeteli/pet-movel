@@ -28,9 +28,9 @@ select _e.id, s.nome, s.descr, s.ordem from _e, (values
   ('Desembolo',    null, 6),
   ('Corte de unhas', null, 7)
 ) s(nome, descr, ordem);
--- U82: peso na capacidade da van (banho = 1 por pet; tosa da raça/trimming/stripping +1; desembolo +0,6)
-update public.servico set peso_capacidade = case nome when 'Desembolo' then 0.6 else 1 end
- where nome in ('Tosa da raça', 'Trimming', 'Stripping', 'Desembolo');
+-- U97: tempo de cada serviço em minutos (o peso na capacidade da van sai daqui: tempo ÷ tempo do banho)
+update public.servico set tempo_min = case nome when 'Banho' then 40 when 'Tosa da raça' then 40 when 'Trimming' then 40
+  when 'Stripping' then 40 when 'Desembolo' then 25 when 'Corte de unhas' then 15 when 'Hidratação' then 5 else 0 end;
 
 insert into public.tipo_comissao (empresa_id, nome, valor, servico_id, marcada_pela_equipe)
 select _e.id, c.nome, c.valor, s.id, c.marcada from _e

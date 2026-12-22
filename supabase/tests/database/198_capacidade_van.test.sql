@@ -10,7 +10,7 @@ select is((select limite_pets_van from empresa where id = '00000000-0000-0000-00
   'limite padrão: 15 pets por van por dia (Tata 21/12)');
 select is((select peso_capacidade from servico where nome = 'Tosa da raça'), 1.0, 'tosa da raça soma +1 (pet com banho + tosa = 2)');
 select is((select peso_capacidade from servico where nome = 'Desembolo'), 0.6, 'desembolo soma +0,6');
-select is((select peso_capacidade from servico where nome = 'Hidratação'), 0.0, 'hidratação não soma');
+select is((select peso_capacidade from servico where nome = 'Hidratação'), 0.1, 'hidratação soma 0,1 (5 min de 40, U97)');
 select throws_ok($$update empresa set limite_pets_van = 0$$, '23514', null, 'limite precisa ser pelo menos 1');
 select throws_ok($$update servico set peso_capacidade = -1 where nome = 'Banho'$$, '23514', null, 'peso não pode ser negativo');
 
