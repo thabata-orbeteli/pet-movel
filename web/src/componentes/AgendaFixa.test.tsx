@@ -210,11 +210,16 @@ describe('Agenda fixa na ficha do cliente', () => {
 })
 
 describe('Agenda fixa · mensal sem dia fixo', () => {
-  it('passa o cliente a mensal a partir de uma data', async () => {
+  it('Tata 22/12: sem o botão separado; passa a mensal pela lista de Frequência da + Posição', async () => {
     const u = userEvent.setup()
     render(<AgendaFixa clienteId="c1" />)
-    await u.click(await screen.findByRole('button', { name: '+ Mensal sem dia fixo' }))
-    const form = screen.getByRole('form', { name: 'Passar a mensal sem dia fixo' })
+    await posicao()
+    expect(screen.queryByRole('button', { name: '+ Mensal sem dia fixo' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: 'Mensal sem dia fixo' })).not.toBeInTheDocument()
+    await u.click(screen.getByRole('button', { name: '+ Posição' }))
+    const form = await screen.findByRole('form', { name: 'Nova posição' })
+    await escolher('Frequência', 'Mensal, sem dia fixo', form)
+    expect(within(form).getByRole('note')).toHaveTextContent('Tem agenda fixa')
     fireEvent.change(within(form).getByLabelText('Entra na lista a partir de'), { target: { value: '2027-01-01' } })
     await u.click(within(form).getByRole('button', { name: 'Passar a mensal' }))
     await waitFor(() => expect(a.ligarMensal).toHaveBeenCalledWith('c1', '2027-01-01'))

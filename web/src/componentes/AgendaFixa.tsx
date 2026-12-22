@@ -53,8 +53,10 @@ function DatasDaRegra({ datas, texto }: { datas: string[]; texto: string }) {
   )
 }
 
-function FormPosicao({ clienteId, velha, parte = 'tudo', onFeito, onFechar }: {
+function FormPosicao({ clienteId, velha, parte = 'tudo', temPosicao = false, onFeito, onFechar }: {
   clienteId: string
+  /** já tem agenda fixa ativa (aviso no "Mensal, sem dia fixo") */
+  temPosicao?: boolean
   /** undefined = posição nova */
   velha?: Posicao
   parte?: Parte
@@ -258,6 +260,11 @@ function FormPosicao({ clienteId, velha, parte = 'tudo', onFeito, onFechar }: {
           {n != null && !soData && regraPelaDataDoForm && <p className="text-sm text-suave">O dia da semana sai desta data.</p>}
           {!soData && regraPelaDataDoForm && (regraNova || regraMensal) && <DatasDaRegra texto={textoRegraNova} datas={proximas} />}
           {semDiaFixo && <p className="text-sm text-suave">Vai para Pendências todo mês. O Carlos escolhe o dia ao agendar.</p>}
+          {semDiaFixo && temPosicao && (
+            <p role="note" className="rounded-xl bg-aviso p-2 text-sm font-semibold">
+              Tem agenda fixa, por isso não aparece em Pendências. Se virou mensal, encerre a agenda fixa acima.
+            </p>
+          )}
         </div>
       )}
 
@@ -382,21 +389,22 @@ function FormData({ p, acao, onFeito, onFechar }: {
 
 // ---------------------------------------------------------------- mensal sem dia fixo (U63)
 
-function MensalSemDia({ clienteId, temPosicao }: { clienteId: string; temPosicao: boolean }) {
-  const hoje = hojeISO()
+/**
+ * Cliente que já é mensal sem dia fixo (U63). Tata 22/12: o "+ Mensal sem dia fixo" separado saiu; agora entra pela
+ * lista de Frequência da "+ Posição". Quem já está cadastrado continua aparecendo aqui (e em Pendências).
+ */
+function MensalSemDia({ clienteId }: { clienteId: string }) {
   const mensal = useCarregar(() => buscarMensal(clienteId), clienteId)
-  const [abrindo, setAbrindo] = useState(false)
-  const [inicio, setInicio] = useState(hoje)
   const [erro, setErro] = useState<string | null>(null)
   const [salvando, setSalvando] = useState(false)
   const m = mensal.dados?.registro ?? null
+  if (!m?.ativo && !mensal.erro && !erro) return null
 
-  async function salvar(acao: () => Promise<void>) {
+  async function deixar(id: string) {
     setSalvando(true)
     setErro(null)
     try {
-      await acao()
-      setAbrindo(false)
+      await desligarMensal(id)
       mensal.recarregar()
     } catch (x) {
       setErro((x as Error).message)
@@ -409,46 +417,13 @@ function MensalSemDia({ clienteId, temPosicao }: { clienteId: string; temPosicao
     <div aria-label="Mensal sem dia fixo" role="group" className="rounded-xl border border-borda p-3 bg-fundo flex flex-col gap-2">
       <p className="font-semibold">Mensal sem dia fixo</p>
       {(erro || mensal.erro) && <p role="alert" className="text-erro font-semibold">{erro ?? mensal.erro}</p>}
-      {mensal.carregando ? (
-        <p className="text-sm text-suave">Carregando…</p>
-      ) : m?.ativo ? (
+      {m?.ativo && (
         <>
           <p className="text-sm">
-            Mensal sem dia fixo.{m.vence ? ` Volta para Pendências a partir de ${formatarData(m.vence)}.` : ' Volta para Pendências no mês seguinte ao último banho.'}
+            {m.vence ? `Volta para Pendências a partir de ${formatarData(m.vence)}.` : 'Volta para Pendências no mês seguinte ao último banho.'}
           </p>
-          <Botao variante="secundario" className="self-start" disabled={salvando}
-            onClick={() => salvar(() => desligarMensal(m.id))}>
+          <Botao variante="secundario" className="self-start" disabled={salvando} onClick={() => void deixar(m.id)}>
             Deixar de ser mensal
-          </Botao>
-        </>
-      ) : abrindo ? (
-        <form noValidate aria-label="Passar a mensal sem dia fixo" className="flex flex-col gap-2"
-          onSubmit={(e: FormEvent) => {
-            e.preventDefault()
-            if (!inicio) return setErro('Escolha a data.')
-            void salvar(() => ligarMensal(clienteId, inicio))
-          }}>
-          <div className="flex flex-col gap-1 sm:max-w-xs">
-            <label htmlFor={`mensal-${clienteId}`} className="font-semibold">Entra na lista a partir de</label>
-            <input id={`mensal-${clienteId}`} type="date" className="campo" value={inicio} onChange={(e) => setInicio(e.target.value)} />
-          </div>
-          <p className="text-sm text-suave">Depois, volta para a lista no mês seguinte ao de cada banho.</p>
-          {temPosicao && (
-            <p role="note" className="rounded-xl bg-aviso p-2 text-sm font-semibold">
-              Tem agenda fixa, por isso não aparece em Pendências. Se virou mensal, encerre a agenda fixa acima.
-            </p>
-          )}
-          <div className="flex gap-2 justify-end">
-            <Botao variante="voltar" onClick={() => setAbrindo(false)}>Voltar</Botao>
-            <Botao type="submit" disabled={salvando}>{salvando ? 'Salvando…' : 'Passar a mensal'}</Botao>
-          </div>
-        </form>
-      ) : (
-        <>
-          <p className="text-sm text-suave">Mensal sem dia fixo: aparece em Pendências para encaixar.</p>
-          <Botao variante="secundario" className="self-start"
-            onClick={() => setAbrindo(true)}>
-            + Mensal sem dia fixo
           </Botao>
         </>
       )}
@@ -540,9 +515,9 @@ export default function AgendaFixa({ clienteId, destacar, novo }: { clienteId: s
         })}
       </ul>
 
-      {aberto?.tipo === 'nova' && <FormPosicao clienteId={clienteId} onFeito={feito} onFechar={() => setAberto(null)} />}
+      {aberto?.tipo === 'nova' && <FormPosicao clienteId={clienteId} temPosicao={ativas.length > 0} onFeito={feito} onFechar={() => setAberto(null)} />}
 
-      <MensalSemDia clienteId={clienteId} temPosicao={ativas.length > 0} />
+      <MensalSemDia key={aviso ?? ''} clienteId={clienteId} />
 
       {encerradas.length > 0 && (
         <div>
