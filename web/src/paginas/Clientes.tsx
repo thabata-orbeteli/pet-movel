@@ -5,7 +5,6 @@ import BotaoFlutuante from '../componentes/BotaoFlutuante'
 import BotaoExportarCadastros from '../componentes/BotaoExportarCadastros'
 import { useCarregar } from '../componentes/Carregavel'
 import { descreverLocal, listarClientes, listarFrequenciasClientes } from '../dados/clientes'
-import ListaBusca from '../componentes/ListaBusca'
 import { opcoesFiltroFrequencia } from '../lib/frequencia'
 import { hojeISO } from '../lib/prestadores'
 import { normalizar } from '../lib/formatos'
@@ -21,14 +20,16 @@ export default function Clientes() {
   const [soPendencia, setSoPendencia] = useState(false)
   // Tata 22/12: filtro por frequência; só aparecem as que têm cliente (ativo, ou inativo com "Mostrar inativos")
   const frequencias = useCarregar(() => listarFrequenciasClientes(hojeISO()))
-  const [frequencia, setFrequencia] = useState<string | null>(null)
+  // Tata 22/12: caixinhas, no mesmo padrão de "Só com pendência"; nenhuma marcada = todas
+  const [frequenciasMarcadas, setFrequenciasMarcadas] = useState<string[]>([])
+  const marcarFrequencia = (f: string, sim: boolean) => setFrequenciasMarcadas((l) => (sim ? [...l, f] : l.filter((x) => x !== f)))
   const freqDe = (id: string) => frequencias.dados?.get(id) ?? null
   const opcoesFreq = opcoesFiltroFrequencia((dados ?? []).filter((c) => inativos || c.ativo).map((c) => freqDe(c.id)))
 
   const lista = (dados ?? [])
     .filter((c) => inativos || c.ativo)
     .filter((c) => !soPendencia || c.completar_endereco || c.sem_contato)
-    .filter((c) => !frequencia || freqDe(c.id) === frequencia)
+    .filter((c) => !frequenciasMarcadas.length || frequenciasMarcadas.includes(freqDe(c.id) ?? ''))
     .filter((c) => normalizar(`${c.nome} ${descreverLocal(c)} ${c.rua ?? ''} ${c.numero ?? ''} ${nomesPets(c)}`).includes(normalizar(busca)))
 
   return (
@@ -58,11 +59,13 @@ export default function Clientes() {
             <input type="checkbox" className="size-5" checked={soPendencia} onChange={(e) => setSoPendencia(e.target.checked)} />
             Só com pendência
           </label>
-          {opcoesFreq.length > 0 && (
-            <div className="w-60">
-              <ListaBusca rotulo="Frequência" semRotulo placeholder="Todas as frequências" opcoes={opcoesFreq} valor={frequencia} onChange={setFrequencia} />
-            </div>
-          )}
+          {opcoesFreq.map((o) => (
+            <label key={o.valor} className="flex items-center gap-2 min-h-11">
+              <input type="checkbox" className="size-5" checked={frequenciasMarcadas.includes(o.valor)}
+                onChange={(e) => marcarFrequencia(o.valor, e.target.checked)} />
+              {o.rotulo}
+            </label>
+          ))}
           {dados && <span className="min-h-11 flex items-center text-sm text-suave">{lista.length} {lista.length === 1 ? 'cliente' : 'clientes'}</span>}
         </div>
       </div>
