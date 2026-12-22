@@ -290,3 +290,8 @@ insert into public.categoria_gasto (empresa_id, grupo, nome, ordem, uso)
 values ('00000000-0000-0000-0000-000000000001', 'Gerador', 'Combustível', 19, 'ambos');
 
 commit;
+
+-- U111: itens prontos da Reposição (aba Pedidos da van)
+insert into public.pedido_reposicao_item (empresa_id, nome, ordem)
+values ('00000000-0000-0000-0000-000000000001', 'Repor shampoo', 1), ('00000000-0000-0000-0000-000000000001', 'Repor hidratante', 2),
+       ('00000000-0000-0000-0000-000000000001', 'Adesivo', 3);

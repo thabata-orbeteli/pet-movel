@@ -66,8 +66,8 @@ select throws_ok($$select registrar_rotina(pg_temp.m(3), pg_temp.m(901), (select
                  '22023', 'Esta tarefa não é deste dia', 'dia sem a tarefa');
 select throws_ok($$select registrar_rotina(pg_temp.m(3), pg_temp.m(902), (select hoje + 3 from _v), true, (select quem from _v), null, now())$$,
                  '22023', 'Esta tarefa não é deste dia', 'ocorrência futura');
-select throws_ok($$select registrar_rotina(pg_temp.m(3), pg_temp.m(902), (select hoje from _v), true, null, null, now())$$,
-                 '22023', 'Escolha quem da equipe', 'sem quem');
+select throws_ok($$select registrar_rotina(pg_temp.m(3), pg_temp.m(902), (select hoje from _v), true, gen_random_uuid(), null, now())$$,
+                 '22023', 'Escolha quem da equipe', 'pessoa que não é da empresa (resposta antiga na fila)');
 select is(registrar_rotina(pg_temp.m(4), pg_temp.m(902), (select hoje - 3 from _v), false, (select quem from _v), ' Faltou o produto ', now()),
           'aplicado', 'Não fiz com comentário');
 select throws_ok($$insert into rotina_registro (id, tarefa_id, van_id, data, feito, quem, hora_celular)

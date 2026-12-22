@@ -42,8 +42,8 @@ select throws_ok($$select registrar_pedido_equipe(pg_temp.m(3), 'outra', 'x', (s
                  '22023', 'Escolha Reposição ou Reparos', 'aba inválida');
 select throws_ok($$select registrar_pedido_equipe(pg_temp.m(3), 'reparo', repeat('x', 301), (select larissa from _v), now())$$,
                  '22023', 'Pedido com mais de 300 letras', 'texto acima de 300');
-select throws_ok($$select registrar_pedido_equipe(pg_temp.m(3), 'reparo', 'x', null, now())$$,
-                 '22023', 'Escolha quem está pedindo', 'sem quem pediu');
+select throws_ok($$select registrar_pedido_equipe(pg_temp.m(3), 'reparo', 'x', gen_random_uuid(), now())$$,
+                 '22023', 'Escolha quem está pedindo', 'pessoa que não é da empresa (pedido antigo na fila)');
 select is(editar_pedido_equipe(pg_temp.m(1), 'Shampoo neutro 5 L'), 'aplicado', 'van edita o próprio pedido aberto');
 select is(reforcar_pedido_equipe(pg_temp.m(10), pg_temp.m(1), (select outra from _v), now()), 'aplicado', '"Também precisa"');
 select is(reforcar_pedido_equipe(pg_temp.m(10), pg_temp.m(1), (select outra from _v), now()), 'repetido', 'reenvio do reforço');

@@ -29,7 +29,7 @@ insert into teste.lista values
   ('van_nao_le', 'recorrencia'), ('van_nao_le', 'recorrencia_item'), ('van_nao_le', 'pedido_encaixe'),
   ('van_nao_le', 'atendimento_evento'), ('van_nao_le', 'aviso'), ('van_nao_le', 'observacao_equipe'),
   ('van_nao_le', 'atendimento_item_valor'), ('van_nao_le', 'comissao'), ('van_nao_le', 'atendimento_correcao'),
-  ('van_le', 'caixa_van'), ('van_le', 'movimento_caixa'), ('van_le', 'pedido_equipe'), ('van_le', 'pedido_equipe_reforco'),
+  ('van_le', 'caixa_van'), ('van_le', 'movimento_caixa'), ('van_le', 'pedido_equipe'), ('van_le', 'pedido_equipe_reforco'), ('van_le', 'pedido_reposicao_item'),
   ('van_le', 'rotina_tarefa'), ('van_le', 'rotina_registro'), ('van_le', 'atendimento_foto'), ('van_le', 'documento_van'),
   ('van_nao_le', 'ponto'), ('van_nao_le', 'ponto_marcacao'),
   ('van_nao_le', 'fatura'), ('van_nao_le', 'pagamento'), ('van_nao_le', 'mes_reabertura'), ('van_nao_le', 'semana_pagamento'), ('van_nao_le', 'semana_extra'), ('van_nao_le', 'vale'),
@@ -239,6 +239,7 @@ insert into recibo_distribuicao (empresa_id, socio_id, mes, numero, valor) value
 insert into saldo_conta (empresa_id, mes, saldo) values ('00000000-0000-0000-0000-000000000001', '2026-11-01', 1234.56);
 insert into bairro_atendido (empresa_id, bairro, cidade) values ('00000000-0000-0000-0000-000000000001', 'Centro', 'Santo André');
 insert into predio_ignorado (empresa_id, chave) values ('00000000-0000-0000-0000-000000000001', 'rua:rua das flores|100');
+insert into pedido_reposicao_item (empresa_id, nome) values ('00000000-0000-0000-0000-000000000001', 'Repor shampoo teste');
 insert into resposta_pronta (empresa_id, titulo, texto) values ('00000000-0000-0000-0000-000000000001', 'Fatura', 'Segue a fatura.');
 insert into contato_email (empresa_id, nome, email, grupo) values ('00000000-0000-0000-0000-000000000001', 'Contador', 'contador@exemplo.com', 'Contabilidade');
 insert into viagem_cliente (empresa_id, cliente_id, ida, volta)
