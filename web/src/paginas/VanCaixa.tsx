@@ -6,6 +6,7 @@ import CampoDinheiro from '../componentes/CampoDinheiro'
 import FotoCupom from '../componentes/FotoCupom'
 import ListaBusca from '../componentes/ListaBusca'
 import NaoAceitas from '../componentes/NaoAceitas'
+import FaixaCnpj, { useCnpjNota } from '../componentes/FaixaCnpj'
 import { assinarCaixa, carregarCaixa, saldoEmAberto, type DadosCaixa, type GastoSemCupom } from '../dados/caixa'
 import {
   FUNCOES_CAIXA, SUPRIMENTO, aberturaPendente, ehEntrada, movimentosPendentes, reduzirFoto, saldo, type PendenteCaixa,
@@ -25,6 +26,7 @@ export default function VanCaixa() {
   const { usuario } = useSessao()
   const vanId = usuario?.van_id ?? null
   const data = useHoje()
+  const cnpjNota = useCnpjNota()
   const [busca] = useSearchParams()
   const [dados, setDados] = useState<DadosCaixa | null>(null)
   const [erro, setErro] = useState<string | null>(null)
@@ -172,6 +174,7 @@ export default function VanCaixa() {
   return (
     <main className="p-4 flex flex-col gap-3 max-w-xl w-full mx-auto">
       <h1 className="font-titulo font-bold text-2xl uppercase">Caixa da van</h1>
+      <div className="sticky top-0 z-10"><FaixaCnpj dados={cnpjNota} /></div>
 
       {erro && <p role="alert" className="text-erro font-bold">{erro}</p>}
       {mensagem && <p role="status" className="rounded-lg bg-aviso p-3 font-bold">{mensagem}</p>}
@@ -212,6 +215,7 @@ export default function VanCaixa() {
               className="rounded-xl border-2 border-amarelo bg-white p-4 flex flex-col gap-3">
               {form === 'gasto' && (
                 <>
+                  <FaixaCnpj dados={cnpjNota} />
                   <ListaBusca rotulo="Categoria" opcoes={(dados?.categorias ?? []).map((c) => ({ valor: c.id, rotulo: c.nome }))}
                     valor={categoria} onChange={setCategoria} />
                   <FotoCupom foto={foto} refInput={refFoto} onChange={setFoto} />
