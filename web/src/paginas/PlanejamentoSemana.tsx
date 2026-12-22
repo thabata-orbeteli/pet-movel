@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router'
 import Botao from '../componentes/Botao'
 import { useCarregar } from '../componentes/Carregavel'
 import { carregarSemana } from '../dados/planejamento'
-import { semanaCiclo, somarDias, tituloDia } from '../lib/planejamento'
+import { somarDias, tituloDia } from '../lib/planejamento'
 import { hojeISO } from '../lib/prestadores'
 import { COR_TIPO } from '../lib/coresCard'
 import LegendaCores from '../componentes/LegendaCores'
@@ -25,7 +25,6 @@ export default function PlanejamentoSemana() {
         <div className="flex flex-wrap items-center gap-2">
           <Botao variante="secundario" className="min-w-11 px-0" aria-label="Semana anterior" onClick={() => irPara(somarDias(segunda, -7))}>‹</Botao>
           <div>
-            <p className="text-sm text-suave">Semana {semanaCiclo(segunda)} do ciclo</p>
             <h1 className="font-titulo font-bold text-2xl uppercase leading-tight">Semana de {tituloDia(segunda)}</h1>
           </div>
           <Botao variante="secundario" className="min-w-11 px-0" aria-label="Próxima semana" onClick={() => irPara(somarDias(segunda, 7))}>›</Botao>

@@ -100,7 +100,7 @@ describe('Planejamento', () => {
     expect(within(van1).getByRole('combobox', { name: 'Motorista' })).toHaveValue('Rubens')
     expect(within(van1).getByRole('combobox', { name: 'Profissional' })).toHaveValue('Leonardo')
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Terça, 1 de dezembro')
-    expect(screen.getByText(/Semana D do ciclo/)).toBeInTheDocument()
+    expect(screen.queryByText(/do ciclo/)).not.toBeInTheDocument()   // U102: sem letras
     expect(screen.getByRole('link', { name: /Pendências/ })).toHaveAttribute('href', '/admin/encaixar')
     expect(screen.getByLabelText('4 pendências (pedidos e mensais na vez)')).toBeInTheDocument()
     expect(m.carregarDia).toHaveBeenCalledWith(DATA)

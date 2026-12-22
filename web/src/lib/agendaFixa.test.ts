@@ -27,7 +27,7 @@ describe('agenda fixa', () => {
   })
 
   it('descreve a posição', () => {
-    expect(descreverPosicao(base)).toBe('Quinzenal · semanas A e C · terça · 3º da lista · 9h–11h')
+    expect(descreverPosicao(base)).toBe('Quinzenal · terça · 3º da lista · 9h–11h')   // U102: sem letras
     expect(descreverPosicao({ ...base, frequencia: 'semanal', quinzena: null, posicao: 99, janela_inicio: null, janela_fim: null }))
       .toBe('Semanal · terça · no fim da lista')
     expect(descreverPosicao({ ...base, frequencia: 'mensal', quinzena: null, semana_do_mes: -1 }))

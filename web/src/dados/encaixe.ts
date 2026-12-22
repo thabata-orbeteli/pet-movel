@@ -77,6 +77,9 @@ export type EncaixeFixo = {
   frequencia: FrequenciaFixa
   quinzena: Quinzena | null
   semana_do_mes: number | null
+  /** U102: de N em N semanas a partir da semana do primeiro banho */
+  intervalo_semanas?: number | null
+  data_base?: string | null
   dia_semana: number
   /** U105: a posição não tem van (null); o dia nasce na última van do cliente */
   van_id: string | null

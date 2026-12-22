@@ -45,7 +45,7 @@ describe('Baixar todos os cadastros', () => {
     const cli = abas[1]
     expect(cli.linhas.map((l) => l[0])).toEqual(['Ana', 'Bruno', 'Zé'])
     const col = (n: string) => cli.colunas.indexOf(n)
-    expect(cli.linhas[0][col('Agenda fixa')]).toBe('quinzenal AC qua Van 1 09:00–11:00')
+    expect(cli.linhas[0][col('Agenda fixa')]).toBe('quinzenal qua Van 1 09:00–11:00')   // U102: sem letras
     expect(cli.linhas[0][col('Contatos (qtd)')]).toBe(2)
     expect(cli.linhas[0][col('WhatsApp principal')]).toBe('(11) 99999-8888')
     expect(cli.linhas[0][col('Completo?')]).toBe('Sim')

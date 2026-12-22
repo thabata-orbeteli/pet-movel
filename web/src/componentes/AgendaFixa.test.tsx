@@ -7,6 +7,8 @@ import * as enderecos from '../dados/enderecos'
 import * as planejamento from '../dados/planejamento'
 import type { Posicao } from '../lib/agendaFixa'
 import { somarDias } from '../lib/planejamento'
+import { proximoDiaDaSemana } from '../lib/encaixe'
+import { segundaDaSemana } from '../lib/frequencia'
 import { hojeISO } from '../lib/prestadores'
 import AgendaFixa from './AgendaFixa'
 
@@ -22,12 +24,13 @@ const en = vi.mocked(enderecos)
 const hoje = hojeISO()
 const vigente: Posicao = {
   id: 'r1', frequencia: 'quinzenal', quinzena: 'AC', semana_do_mes: null, dia_semana: 2, van_id: 'v1', posicao: 3,
+  intervalo_semanas: 2, data_base: segundaDaSemana(somarDias(hoje, -30)),
   janela_inicio: null, janela_fim: null, vigencia_inicio: somarDias(hoje, -30), vigencia_fim: null, van: { nome: 'Van 1' },
   endereco_id: null, endereco_avulso: null, endereco: null,
   itens: [{ pet_id: 'pet1', servico_id: 's1', pet: { nome: 'Thor' }, servico: { nome: 'Banho' } }],
 }
 const encerrada: Posicao = {
-  ...vigente, id: 'r0', frequencia: 'semanal', quinzena: null, dia_semana: 5,
+  ...vigente, id: 'r0', frequencia: 'semanal', quinzena: null, dia_semana: 5, intervalo_semanas: 1,
   vigencia_inicio: somarDias(hoje, -90), vigencia_fim: somarDias(hoje, -30),
 }
 
@@ -37,7 +40,7 @@ beforeEach(() => {
   a.dadosReaisDesde.mockResolvedValue(null)
   a.criarPosicao.mockResolvedValue('r2')
   a.mudarPosicao.mockResolvedValue('r3')
-  a.trocarQuinzena.mockResolvedValue('r4')
+  a.mudarProximoBanho.mockResolvedValue('r4')
   a.encerrarPosicao.mockResolvedValue()
   a.buscarMensal.mockResolvedValue({ registro: null })
   a.ligarMensal.mockResolvedValue()
@@ -67,7 +70,9 @@ describe('Agenda fixa na ficha do cliente', () => {
     const u = userEvent.setup()
     abrir()
     const item = await posicao()
-    expect(item).toHaveTextContent('Quinzenal · semanas A e C · terça · 3º da lista')
+    expect(item).toHaveTextContent('Quinzenal · terça · 3º da lista')
+    expect(item).not.toHaveTextContent(/semanas A|A e C/)   // U102: sem letras
+    expect(item).toHaveTextContent(/Próximo banho: \d\d\/\d\d/)
     expect(item).toHaveTextContent('Thor: Banho')
     expect(screen.queryByText(/^Semanal · sexta/)).not.toBeInTheDocument()
     await u.click(screen.getByRole('button', { name: 'Ver encerradas (1)' }))
@@ -82,15 +87,20 @@ describe('Agenda fixa na ficha do cliente', () => {
     await u.click(screen.getByRole('button', { name: '+ Posição' }))
     const form = await screen.findByRole('form', { name: 'Nova posição' })
     await waitFor(() => expect(within(form).getByRole('combobox', { name: 'Pet 1' })).toHaveValue('Thor (P)'))
-    await escolher('Frequência', 'Semanal', form)
-    await escolher('Dia da semana', 'Quinta', form)
-    fireEvent.change(within(form).getByLabelText('A partir de'), { target: { value: somarDias(hoje, 7) } })
+    // U102: lista única; só "Primeiro banho em" (o dia sai da data) e as próximas datas
+    const quinta = proximoDiaDaSemana(somarDias(hoje, 7), 4)
+    await escolher('Frequência', 'A cada 3 semanas', form)
+    expect(within(form).queryByRole('combobox', { name: 'Dia da semana' })).not.toBeInTheDocument()
+    expect(within(form).queryByRole('combobox', { name: 'Quinzena' })).not.toBeInTheDocument()
+    fireEvent.change(within(form).getByLabelText('Primeiro banho em'), { target: { value: quinta } })
+    expect(within(form).getByLabelText('Próximas datas')).toHaveTextContent(`Quinta, de 3 em 3 semanas · ${quinta.slice(8, 10)}/${quinta.slice(5, 7)}`)
     await u.click(within(form).getByRole('button', { name: 'Criar posição' }))
     await waitFor(() =>
       expect(a.criarPosicao).toHaveBeenCalledWith('c1', {
-        frequencia: 'semanal', quinzena: null, semana_do_mes: null, dia_semana: 4, van_id: null, posicao: 99,
+        frequencia: 'semanas', quinzena: null, semana_do_mes: null, intervalo_semanas: 3, data_base: segundaDaSemana(quinta),
+        dia_semana: 4, van_id: null, posicao: 99,
         janela_inicio: null, janela_fim: null, endereco_id: null, endereco_avulso: null,
-      }, somarDias(hoje, 7), [{ pet_id: 'pet1', servico_id: 's1' }]),
+      }, quinta, [{ pet_id: 'pet1', servico_id: 's1' }]),
     )
     expect(await screen.findByRole('status')).toHaveTextContent('Posição criada')
     expect(a.listarPosicoes).toHaveBeenCalledTimes(2)
@@ -103,8 +113,7 @@ describe('Agenda fixa na ficha do cliente', () => {
     await u.click(screen.getByRole('button', { name: '+ Posição' }))
     const form = await screen.findByRole('form', { name: 'Nova posição' })
     await escolher('Frequência', 'Semanal', form)
-    await escolher('Dia da semana', 'Quinta', form)
-    fireEvent.change(within(form).getByLabelText('A partir de'), { target: { value: somarDias(hoje, -1) } })
+    fireEvent.change(within(form).getByLabelText('Primeiro banho em'), { target: { value: proximoDiaDaSemana(somarDias(hoje, -8), 4) } })
     await u.click(within(form).getByRole('button', { name: 'Criar posição' }))
     expect(await within(form).findByRole('alert')).toHaveTextContent('A data de início não pode ser no passado.')
     expect(a.criarPosicao).not.toHaveBeenCalled()
@@ -116,7 +125,7 @@ describe('Agenda fixa na ficha do cliente', () => {
     await u.click(within(await posicao()).getByRole('button', { name: 'Mudar' }))
     await u.click(within(screen.getByRole('group', { name: 'O que muda?' })).getByRole('button', { name: 'Endereço' }))
     const form = await screen.findByRole('form', { name: 'Mudar o endereço' })
-    expect(within(form).queryByLabelText(/Dia da semana/)).not.toBeInTheDocument()
+    expect(within(form).queryByLabelText(/Dia da semana|Próximo banho/)).not.toBeInTheDocument()
     await escolher('Endereço', 'Escritório', form)
     expect(within(form).getByLabelText('Antes e depois')).toHaveTextContent(/Fica:.*em Escritório/)
     fireEvent.change(within(form).getByLabelText('Vale a partir de'), { target: { value: somarDias(hoje, 7) } })
@@ -149,17 +158,21 @@ describe('Agenda fixa na ficha do cliente', () => {
     expect(await within(form).findByRole('alert')).toHaveTextContent('vale de hoje em diante')
   })
 
-  it('troca a quinzena a partir de uma data', async () => {
+  it('U102: "Dia ou data" muda o próximo banho e mostra antes e depois', async () => {
     const u = userEvent.setup()
     abrir()
     await u.click(within(await posicao()).getByRole('button', { name: 'Mudar' }))
-    await u.click(within(screen.getByRole('group', { name: 'O que muda?' })).getByRole('button', { name: 'Quinzena' }))
-    const form = await screen.findByRole('form', { name: 'Trocar para semanas B e D' })
-    expect(within(form).getByText('Passa para as semanas B e D.')).toBeInTheDocument()
-    await u.click(within(form).getByRole('button', { name: 'Trocar para semanas B e D' }))
-    await waitFor(() => expect(a.trocarQuinzena).toHaveBeenCalledWith('r1', hoje))
-    expect(await screen.findByRole('status')).toHaveTextContent('Quinzena trocada para semanas B e D')
-    expect(a.listarPosicoes).toHaveBeenCalledTimes(2)
+    const grupo = screen.getByRole('group', { name: 'O que muda?' })
+    expect(within(grupo).queryByRole('button', { name: 'Quinzena' })).not.toBeInTheDocument()
+    await u.click(within(grupo).getByRole('button', { name: 'Dia ou data' }))
+    const form = await screen.findByRole('form', { name: 'Mudar o dia ou a data' })
+    const quinta = proximoDiaDaSemana(somarDias(hoje, 1), 4)
+    fireEvent.change(within(form).getByLabelText('Próximo banho em'), { target: { value: quinta } })
+    expect(within(form).getByLabelText('Antes e depois')).toHaveTextContent(/Antes: terça/)
+    expect(within(form).getByLabelText('Antes e depois')).toHaveTextContent(`Fica: quinta, ${quinta.slice(8, 10)}/${quinta.slice(5, 7)}`)
+    await u.click(within(form).getByRole('button', { name: 'Confirmar' }))
+    await waitFor(() => expect(a.mudarProximoBanho).toHaveBeenCalledWith('r1', quinta))
+    expect(await screen.findByRole('status')).toHaveTextContent('de 2 em 2 semanas')
   })
 
   it('encerra; data no passado é recusada', async () => {

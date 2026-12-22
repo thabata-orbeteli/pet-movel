@@ -1,4 +1,5 @@
-import { DIAS_DA_SEMANA, SEMANAS_DO_MES, type FrequenciaFixa, type Quinzena } from './encaixe'
+import { DIAS_DA_SEMANA, type FrequenciaFixa, type Quinzena } from './encaixe'
+import { nomeFrequencia, proximasDatas } from './frequencia'
 import { formatarJanela, somarDias } from './planejamento'
 import { formatarData } from './precos'
 
@@ -15,6 +16,9 @@ export type Posicao = {
   frequencia: FrequenciaFixa
   quinzena: Quinzena | null
   semana_do_mes: number | null
+  /** U102: de N em N semanas (null no mensal) e a segunda-feira de uma semana em que cai */
+  intervalo_semanas?: number | null
+  data_base?: string | null
   dia_semana: number
   van_id: string | null
   posicao: number
@@ -35,6 +39,8 @@ export type CamposPosicao = {
   frequencia: FrequenciaFixa
   quinzena: Quinzena | null
   semana_do_mes: number | null
+  intervalo_semanas?: number | null
+  data_base?: string | null
   dia_semana: number
   van_id: string | null
   posicao: number
@@ -55,16 +61,16 @@ export function situacaoPosicao(p: Pick<Posicao, 'vigencia_inicio' | 'vigencia_f
   return 'vigente'
 }
 
-/** "Semanal", "Quinzenal · semanas A e C", "Mensal · última semana do mês". */
-export function descreverFrequencia(p: Pick<Posicao, 'frequencia' | 'quinzena' | 'semana_do_mes'>): string {
-  if (p.frequencia === 'quinzenal') {
-    return p.quinzena ? `Quinzenal · semanas ${p.quinzena[0]} e ${p.quinzena[1]}` : 'Quinzenal'
-  }
-  if (p.frequencia === 'mensal') {
-    const s = SEMANAS_DO_MES.find((x) => x.valor === p.semana_do_mes)?.rotulo
-    return s ? `Mensal · ${s.charAt(0).toLowerCase()}${s.slice(1)}` : 'Mensal'
-  }
-  return 'Semanal'
+/** "Semanal", "Quinzenal", "A cada 3 semanas", "Mensal · última semana do mês". U102: sem letras A/B/C/D. */
+export function descreverFrequencia(p: Pick<Posicao, 'frequencia' | 'semana_do_mes' | 'intervalo_semanas'>): string {
+  return nomeFrequencia(p)
+}
+
+/** U102: próximo banho pela regra, a partir de hoje (ou do início da posição), dentro da vigência; null se não há. */
+export function proximoBanho(p: Posicao, hoje: string): string | null {
+  const desde = p.vigencia_inicio > hoje ? p.vigencia_inicio : hoje
+  const d = proximasDatas(p, desde, 1)[0] ?? null
+  return d && (!p.vigencia_fim || d < p.vigencia_fim) ? d : null
 }
 
 /** Onde a posição é atendida, quando não é o endereço do cadastro ("em Escritório", "em Rua X, 10"); null = o de sempre. */
@@ -120,7 +126,7 @@ export function validarAPartir(data: string, hoje: string, p?: Pick<Posicao, 'vi
 }
 
 const CAMPOS: (keyof CamposPosicao)[] = [
-  'frequencia', 'quinzena', 'semana_do_mes', 'dia_semana', 'van_id', 'posicao', 'janela_inicio', 'janela_fim',
+  'frequencia', 'semana_do_mes', 'intervalo_semanas', 'data_base', 'dia_semana', 'van_id', 'posicao', 'janela_inicio', 'janela_fim',
 ]
 
 /** Hora do banco ("09:00:00") e do formulário ("09:00") comparadas iguais. */

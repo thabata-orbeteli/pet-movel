@@ -18,7 +18,7 @@ export async function listarPosicoes(clienteId: string): Promise<Posicao[]> {
     await banco()
       .from('recorrencia')
       .select(
-        'id, frequencia, quinzena, semana_do_mes, dia_semana, van_id, posicao, janela_inicio, janela_fim, ' +
+        'id, frequencia, quinzena, semana_do_mes, intervalo_semanas, data_base, dia_semana, van_id, posicao, janela_inicio, janela_fim, ' +
           'vigencia_inicio, vigencia_fim, endereco_id, endereco_avulso, endereco:endereco_cliente!recorrencia_endereco_id_fkey(nome), van!recorrencia_van_id_fkey(nome), itens:recorrencia_item!recorrencia_item_recorrencia_id_fkey(pet_id, servico_id, pet!recorrencia_item_pet_id_fkey(nome), servico!recorrencia_item_servico_id_fkey(nome))',
       )
       .eq('cliente_id', clienteId)
@@ -45,8 +45,9 @@ export async function mudarPosicao(id: string, aPartir: string, mudancas: Partia
   )
 }
 
-export async function trocarQuinzena(id: string, aPartir: string): Promise<string> {
-  return ok<string>(await banco().rpc('trocar_quinzena', { p_recorrencia: id, p_a_partir: aPartir }))
+/** U102 "Mudar › Dia ou data": próximo banho nesta data; daí em diante, de N em N semanas nesse dia. */
+export async function mudarProximoBanho(id: string, data: string): Promise<string> {
+  return ok<string>(await banco().rpc('mudar_proximo_banho', { p_recorrencia: id, p_data: data }))
 }
 
 /**

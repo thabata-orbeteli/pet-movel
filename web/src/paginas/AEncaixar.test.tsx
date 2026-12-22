@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -6,6 +6,8 @@ import * as encaixe from '../dados/encaixe'
 import * as planejamento from '../dados/planejamento'
 import * as precos from '../dados/precos'
 import { hojeISO } from '../lib/prestadores'
+import { proximoDiaDaSemana } from '../lib/encaixe'
+import { segundaDaSemana } from '../lib/frequencia'
 import AEncaixar from './AEncaixar'
 
 vi.mock('../dados/encaixe')
@@ -119,7 +121,7 @@ describe('A encaixar', () => {
     expect(await screen.findByRole('link', { name: 'Ver na Agenda' })).toHaveAttribute('href', `/admin?dia=${hojeISO()}`)
   })
 
-  it('fixo quinzenal sem quinzena mostra erro e não salva', async () => {
+  it('U102: fixo sem letras: o primeiro banho num domingo é recusado', async () => {
     const u = userEvent.setup()
     abrir()
     await u.click(await screen.findByRole('button', { name: 'Encaixar' }))
@@ -128,10 +130,12 @@ describe('A encaixar', () => {
     await u.click(within(form).getByRole('combobox', { name: 'Como encaixar' }))
     await u.click(await screen.findByRole('option', { name: 'Fixo' }))
     await escolher('Frequência', 'Quinzenal')
-    await escolher('Dia da semana', 'Sexta')
-
+    expect(within(form).queryByRole('combobox', { name: 'Quinzena' })).not.toBeInTheDocument()
+    expect(within(form).queryByRole('combobox', { name: 'Dia da semana' })).not.toBeInTheDocument()
+    const domingo = (() => { const s = proximoDiaDaSemana(hojeISO(), 6); const x = new Date(`${s}T12:00:00Z`); x.setUTCDate(x.getUTCDate() + 1); return x.toISOString().slice(0, 10) })()
+    fireEvent.change(within(form).getByLabelText('Primeiro banho em'), { target: { value: domingo } })
     await u.click(within(form).getByRole('button', { name: 'Encaixar como fixo' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent(/quinzena/i)
+    expect(await screen.findByRole('alert')).toHaveTextContent(/segunda a sábado/)
     expect(e.encaixarFixo).not.toHaveBeenCalled()
   })
 
@@ -144,13 +148,15 @@ describe('A encaixar', () => {
     await u.click(within(form).getByRole('combobox', { name: 'Como encaixar' }))
     await u.click(await screen.findByRole('option', { name: 'Fixo' }))
     await escolher('Frequência', 'Quinzenal')
-    await escolher('Quinzena', 'B e D')
-    await escolher('Dia da semana', 'Sexta')
+    const sexta = proximoDiaDaSemana(hojeISO(), 5)
+    fireEvent.change(within(form).getByLabelText('Primeiro banho em'), { target: { value: sexta } })
+    expect(within(form).getByLabelText('Próximas datas')).toHaveTextContent('Sexta, de 2 em 2 semanas')
 
     await u.click(within(form).getByRole('button', { name: 'Encaixar como fixo' }))
     await waitFor(() => expect(e.encaixarFixo).toHaveBeenCalledTimes(1))
     expect(e.encaixarFixo.mock.calls[0][1]).toMatchObject({
-      frequencia: 'quinzenal', quinzena: 'BD', semana_do_mes: null, dia_semana: 5, van_id: null, posicao: 99,
+      frequencia: 'quinzenal', quinzena: null, intervalo_semanas: 2, data_base: segundaDaSemana(sexta), vigencia_inicio: sexta,
+      semana_do_mes: null, dia_semana: 5, van_id: null, posicao: 99,
       itens: [{ pet_id: 'pet1', servico_id: 's1' }],
     })
   })

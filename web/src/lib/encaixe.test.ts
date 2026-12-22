@@ -32,9 +32,8 @@ describe('validarEncaixe', () => {
     expect(validarEncaixe({ ...fixo, diaSemana: 7 }, HOJE)).toMatch(/segunda a sábado/)
     expect(validarEncaixe({ ...fixo, data: '2026-12-01' }, HOJE)).toMatch(/início/)
   })
-  it('fixo: quinzenal exige a quinzena e mensal exige a semana do mês', () => {
-    expect(validarEncaixe({ ...fixo, frequencia: 'quinzenal' }, HOJE)).toMatch(/quinzena/)
-    expect(validarEncaixe({ ...fixo, frequencia: 'quinzenal', quinzena: 'BD' }, HOJE)).toBeNull()
+  it('fixo: quinzenal não pede mais letra (U102) e mensal exige a semana do mês', () => {
+    expect(validarEncaixe({ ...fixo, frequencia: 'quinzenal' }, HOJE)).toBeNull()
     expect(validarEncaixe({ ...fixo, frequencia: 'mensal' }, HOJE)).toMatch(/semana do mês/)
     expect(validarEncaixe({ ...fixo, frequencia: 'mensal', semanaDoMes: -1 }, HOJE)).toBeNull()
   })

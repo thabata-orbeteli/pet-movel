@@ -35,7 +35,7 @@ import { ajustarValor, carregarValores } from '../dados/valores'
 import type { ValorItem } from '../lib/valores'
 import {
   ROTULO_ANDAMENTO, agruparPorVan, andamento, avisosDoDia, descreverCliente, diaSemTrabalho, formatarJanela, gruposItens, motivoAlerta,
-  horaCurta, moverLocal, numerarParadas, papelDaFuncao, posicaoNoBanco, semanaCiclo, somarDias, tituloDia, totalPets,
+  horaCurta, moverLocal, numerarParadas, papelDaFuncao, posicaoNoBanco, somarDias, tituloDia, totalPets,
   ROTULO_TIPO_CARD, mudouDeDia, tipoDoCard, type AtendimentoDia, type Papel, type Van,
 } from '../lib/planejamento'
 import { hojeISO, rotuloFuncao } from '../lib/prestadores'
@@ -955,7 +955,7 @@ export default function Planejamento() {
           {/* Tata 20/12: largura fixa para o dia e o "Hoje" sempre ocupando o lugar dele, assim a barra não muda de
               tamanho nem quebra de linha ao trocar de dia */}
           <div className="relative w-[17.5rem] max-w-[calc(100vw-8rem)]">
-            <p className="text-sm text-suave">{data === hoje ? 'Hoje · ' : ''}Semana {semanaCiclo(data)} do ciclo</p>
+            <p className="text-sm text-suave">{data === hoje ? 'Hoje' : '\u00a0'}</p>
             <button type="button" className="min-h-11 text-left inline-flex items-center gap-2" aria-label={`${tituloDia(data)}: escolher outro dia`}
               onClick={() => {
                 const campo = escolherDia.current

@@ -46,7 +46,8 @@ const janela = (l: Linha) => (l.janela_inicio ? `${hora(l.janela_inicio)}–${ho
 
 function textoAgenda(r: Linha): string {
   let extra = ''
-  if (r.frequencia === 'quinzenal' && r.quinzena) extra = ` ${t(r.quinzena)}`
+  // U102: sem letras A/B/C/D; 3 a 8 semanas aparecem como "a cada N semanas"
+  if (r.frequencia === 'semanas') return `a cada ${t(r.intervalo_semanas)} semanas ${DIAS[Number(r.dia_semana)] ?? '?'} ${t(r.van_nome)}${janela(r) ? ` ${janela(r)}` : ''}`
   if (r.frequencia === 'mensal' && r.semana_do_mes !== null && r.semana_do_mes !== undefined)
     extra = ` (${SEMANA_MES[Number(r.semana_do_mes)] ?? t(r.semana_do_mes)} semana)`
   const j = janela(r)
@@ -152,8 +153,8 @@ export function abasCadastros(d: Exportacao): Aba[] {
   // ---------- Agenda fixa
   const linhasFixa: Celula[][] = [...d.agenda_fixa]
     .sort((a, b) => Number(a.dia_semana) - Number(b.dia_semana) || t(a.van_nome).localeCompare(t(b.van_nome)) || Number(a.posicao) - Number(b.posicao))
-    .map((r) => [DIAS[Number(r.dia_semana)] ?? '?', t(r.van_nome), Number(r.posicao), nomeCli(r), condCli(r), t(r.frequencia),
-      r.quinzena ? t(r.quinzena) : r.semana_do_mes !== null && r.semana_do_mes !== undefined ? `${SEMANA_MES[Number(r.semana_do_mes)] ?? ''} semana` : '',
+    .map((r) => [DIAS[Number(r.dia_semana)] ?? '?', t(r.van_nome), Number(r.posicao), nomeCli(r), condCli(r), r.frequencia === 'semanas' ? `a cada ${t(r.intervalo_semanas)} semanas` : t(r.frequencia),
+      r.semana_do_mes !== null && r.semana_do_mes !== undefined ? `${SEMANA_MES[Number(r.semana_do_mes)] ?? ''} semana` : '',
       janela(r), dataBr(r.vigencia_inicio), dataBr(r.vigencia_fim), '', ''])
 
   // ---------- Agendamentos dos próximos 60 dias (já vêm em ordem de data, van e posição)

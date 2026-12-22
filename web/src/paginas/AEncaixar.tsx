@@ -14,14 +14,18 @@ import {
 } from '../dados/encaixe'
 import { listarClientesAtivos, listarPetsCliente, listarServicosAtivos } from '../dados/planejamento'
 import {
-  DIAS_DA_SEMANA, FREQUENCIAS, QUINZENAS, SEMANAS_DO_MES, esperaLonga, proximoDiaDaSemana, rotuloEspera, validarEncaixe,
-  type EntradaEncaixe, type FrequenciaFixa, type Quinzena, type TipoEncaixe,
+  DIAS_DA_SEMANA, SEMANAS_DO_MES, esperaLonga, proximoDiaDaSemana, rotuloEspera, validarEncaixe,
+  type EntradaEncaixe, type FrequenciaFixa, type TipoEncaixe,
 } from '../lib/encaixe'
 import { HORARIOS_JANELA, formatarHora, localDoCliente, detalheCliente } from '../lib/planejamento'
 import { formatarData } from '../lib/precos'
 import { ENDERECO_PRINCIPAL, validarEscolha, type EscolhaEndereco } from '../lib/enderecoCliente'
 import { hojeISO } from '../lib/prestadores'
 import { buscaConfere } from '../lib/agendaTela'
+import {
+  diaDaSemana, frequenciaDoIntervalo, intervaloDaOpcao, opcoesFrequencia, proximasDatas, regraPelaData, segundaDaSemana, textoRegra,
+  type OpcaoFrequencia,
+} from '../lib/frequencia'
 
 /** `valor`: digitado pelo Carlos ao agendar (undefined = vale o preço do dia; Thábata 17/12) */
 type Linha = { chave: number; pet: string | null; servico: string | null; valor?: number | null }
@@ -111,10 +115,12 @@ function FormEncaixe({ pedido, mensal = false, onFeito, onFechar }: {
   const [linhas, setLinhas] = useState<Linha[]>([{ chave: ++seq, pet: null, servico: null }])
   const [inicio, setInicio] = useState<string | null>(null)
   const [fim, setFim] = useState<string | null>(null)
-  const [frequencia, setFrequencia] = useState<FrequenciaFixa | null>(null)
-  const [quinzena, setQuinzena] = useState<Quinzena | null>(null)
+  // U102: lista única de frequência; em N semanas o dia sai da data do primeiro banho
+  const [opcao, setOpcao] = useState<OpcaoFrequencia | null>(null)
+  const n = intervaloDaOpcao(opcao)
+  const frequencia: FrequenciaFixa | null = n != null ? frequenciaDoIntervalo(n) : opcao === 'mensal' ? 'mensal' : null
   const [semana, setSemana] = useState<number | null>(null)
-  const [diaSemana, setDiaSemana] = useState<number | null>(null)
+  const [diaMensal, setDiaMensal] = useState<number | null>(null)
   const [posicao, setPosicao] = useState('')
   const [endereco, setEndereco] = useState<EscolhaEndereco>(ENDERECO_PRINCIPAL)
   const [avulsoAberto, setAvulsoAberto] = useState(false)
@@ -144,24 +150,29 @@ function FormEncaixe({ pedido, mensal = false, onFeito, onFechar }: {
   const mudarValor = (chave: number, v: number | null) =>
     setLinhas((ls) => ls.map((l) => (l.chave === chave ? { ...l, valor: v } : l)))
 
+  const diaSemana = n != null ? (data ? diaDaSemana(data) : null) : diaMensal
   function escolherDiaSemana(v: string | null) {
-    const n = v ? Number(v) : null
-    setDiaSemana(n)
+    const d = v ? Number(v) : null
+    setDiaMensal(d)
     // ajuda: leva a data de início para o primeiro dia da semana escolhido (o Carlos ainda pode mudar)
-    if (n) setData((d) => proximoDiaDaSemana(d < hoje ? hoje : d, n))
+    if (d) setData((x) => proximoDiaDaSemana(x < hoje ? hoje : x, d))
   }
+  const regra = n != null && data ? regraPelaData(n, data)
+    : frequencia === 'mensal' && semana != null && diaMensal != null
+      ? { frequencia: 'mensal' as const, semana_do_mes: semana, dia_semana: diaMensal, intervalo_semanas: null, data_base: null } : null
 
   async function enviar(e: FormEvent) {
     e.preventDefault()
     const entrada: EntradaEncaixe = {
       tipo, data, vanId: van, itens: linhas, janelaInicio: inicio, janelaFim: fim,
       frequencia: tipo === 'fixo' ? frequencia : null,
-      quinzena: tipo === 'fixo' && frequencia === 'quinzenal' ? quinzena : null,
+      quinzena: null,
       semanaDoMes: tipo === 'fixo' && frequencia === 'mensal' ? semana : null,
       diaSemana: tipo === 'fixo' ? diaSemana : null,
       posicao: posicao.trim() ? Number(posicao) : null,
     }
-    const msg = validarEncaixe(entrada, hoje) ?? (tipo === 'unica' ? validarEscolha(endereco, avulsoAberto) : null)
+    const msg = (tipo === 'fixo' && n != null && data && diaDaSemana(data) === 7 ? 'O primeiro banho precisa ser de segunda a sábado.' : null)
+      ?? validarEncaixe(entrada, hoje) ?? (tipo === 'unica' ? validarEscolha(endereco, avulsoAberto) : null)
     if (msg) return setErro(msg)
     // U64: endereço do dia (só no encaixe de uma vez; o fixo usa o do cadastro)
     const onde = { endereco_id: endereco.endereco_id, endereco_avulso: endereco.endereco_avulso?.trim() || null }
@@ -176,8 +187,10 @@ function FormEncaixe({ pedido, mensal = false, onFeito, onFechar }: {
       } else {
         await encaixarFixo(pedido, {
           frequencia: frequencia!,
-          quinzena: entrada.quinzena,
+          quinzena: null,
           semana_do_mes: entrada.semanaDoMes,
+          intervalo_semanas: n,
+          data_base: n != null ? segundaDaSemana(data) : null,
           dia_semana: diaSemana!,
           van_id: null, // U105: a posição fixa não tem van
           posicao: entrada.posicao ?? 99,
@@ -221,13 +234,10 @@ function FormEncaixe({ pedido, mensal = false, onFeito, onFechar }: {
           <ListaBusca
             rotulo="Frequência"
             obrigatorio
-            opcoes={FREQUENCIAS}
-            valor={frequencia}
-            onChange={(v) => setFrequencia(v as FrequenciaFixa | null)}
+            opcoes={opcoesFrequencia(false)}
+            valor={opcao}
+            onChange={(v) => setOpcao(v as OpcaoFrequencia | null)}
           />
-          {frequencia === 'quinzenal' && (
-            <ListaBusca rotulo="Quinzena" obrigatorio opcoes={QUINZENAS} valor={quinzena} onChange={(v) => setQuinzena(v as Quinzena | null)} />
-          )}
           {frequencia === 'mensal' && (
             <ListaBusca
               rotulo="Semana do mês"
@@ -237,13 +247,15 @@ function FormEncaixe({ pedido, mensal = false, onFeito, onFechar }: {
               onChange={(v) => setSemana(v == null ? null : Number(v))}
             />
           )}
-          <ListaBusca
-            rotulo="Dia da semana"
-            obrigatorio
-            opcoes={DIAS_DA_SEMANA.map((d) => ({ valor: String(d.valor), rotulo: d.rotulo }))}
-            valor={diaSemana == null ? null : String(diaSemana)}
-            onChange={escolherDiaSemana}
-          />
+          {frequencia === 'mensal' && (
+            <ListaBusca
+              rotulo="Dia"
+              obrigatorio
+              opcoes={DIAS_DA_SEMANA.map((d) => ({ valor: String(d.valor), rotulo: d.rotulo }))}
+              valor={diaMensal == null ? null : String(diaMensal)}
+              onChange={escolherDiaSemana}
+            />
+          )}
         </div>
       )}
 
@@ -255,8 +267,14 @@ function FormEncaixe({ pedido, mensal = false, onFeito, onFechar }: {
 
       <div className="grid sm:grid-cols-2 gap-3">
         <div className="flex flex-col gap-1">
-          <label htmlFor={`data-${pedido.id}`} className="font-semibold">{tipo === 'fixo' ? 'A partir de' : 'Dia'}</label>
+          <label htmlFor={`data-${pedido.id}`} className="font-semibold">{tipo === 'fixo' ? (n != null ? 'Primeiro banho em' : 'A partir de') : 'Dia'}</label>
           <input id={`data-${pedido.id}`} type="date" className="campo" min={hoje} value={data} onChange={(e) => setData(e.target.value)} />
+          {tipo === 'fixo' && regra && (
+            <p className="text-sm" aria-label="Próximas datas">
+              {n != null && <span className="font-semibold">{textoRegra(n, regra.dia_semana)} · </span>}
+              <span className="text-suave">{proximasDatas(regra, data, 5).map((d) => `${d.slice(8, 10)}/${d.slice(5, 7)}`).join(' · ')}</span>
+            </p>
+          )}
         </div>
         {tipo !== 'fixo' && (
           <ListaBusca

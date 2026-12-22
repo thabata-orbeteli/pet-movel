@@ -62,7 +62,7 @@ describe('Visão da semana (U58)', () => {
     const total = screen.getByRole('rowheader', { name: 'Total' }).closest('tr')!
     expect(within(total).getAllByRole('cell')[1]).toHaveTextContent('1 cliente · 1 pet')
     expect(screen.getByText('Sem expediente: Confraternização.')).toBeInTheDocument()
-    expect(screen.getByText(/Semana . do ciclo/)).toBeInTheDocument()
+    expect(screen.queryByText(/do ciclo/)).not.toBeInTheDocument()   // U102: sem letras
 
     await u.click(screen.getByRole('link', { name: /Abrir .*15 de dezembro/ }))
     expect(await screen.findByText('Planejamento ?dia=2026-12-15')).toBeInTheDocument()

@@ -4,7 +4,7 @@ Cada decisão tomada sem você vem para cá. Nível **A** (estrutural ou bloquea
 
 Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. A próxima sessão aplica.
 
-Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-220.
+Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-221.
 
 ## Nível A
 
@@ -134,4 +134,10 @@ Escolhi: a correção roda sozinha na publicação, pela regra da prévia (duas 
 Alternativa: rodar um SQL à mão no Supabase.
 Se estiver errado: a prévia `migracao/semanais_duplicados_1_previa.sql` deve voltar vazia na parte 1.
 Arquivos: supabase/migrations/20261222230000_juntar_quinzenais_em_semanal.sql, supabase/tests/database/212_juntar_quinzenais_em_semanal.test.sql
+Situação: aguardando Thábata
+
+## D-221 · B · 2026-12-22 · U102 Detalhes da frequência "a cada N semanas"
+Escolhi: (1) no "Mudar › Dia ou data", o próximo banho vale a partir da data escolhida e os banhos antes dela que ninguém mexeu saem (como na prévia: Antes terça 22/12, Fica quinta 31/12). (2) Em "Outra coisa", nas frequências de N semanas, o campo é "Próximo banho em" e a mudança vale a partir dessa data. (3) "Semana X do ciclo" saiu do topo da Agenda e da Semana. (4) A exportação de cadastros mostra "a cada N semanas" em vez das letras. (5) Clientes de 3 ou 4 semanas contam como "mensal" no relatório de clientes (semanal/quinzenal/mensal/avulso) até ter uma coluna própria.
+Alternativa: criar a coluna "a cada 3/4 semanas" no relatório agora.
+Arquivos: web/src/componentes/AgendaFixa.tsx, web/src/paginas/AEncaixar.tsx, web/src/lib/frequencia.ts, supabase/migrations/20261222240100_frequencia_a_cada_n_semanas.sql
 Situação: aguardando Thábata

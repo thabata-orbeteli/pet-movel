@@ -1,18 +1,10 @@
 import { somarDias, validarJanela } from './planejamento'
 
 export type TipoEncaixe = 'unica' | 'fixo'
-export type FrequenciaFixa = 'semanal' | 'quinzenal' | 'mensal'
+/** U102: 'semanas' = a cada 3 a 8 semanas (intervalo_semanas) */
+export type FrequenciaFixa = 'semanal' | 'quinzenal' | 'semanas' | 'mensal'
 export type Quinzena = 'AC' | 'BD'
 
-export const FREQUENCIAS: { valor: FrequenciaFixa; rotulo: string }[] = [
-  { valor: 'semanal', rotulo: 'Semanal' },
-  { valor: 'quinzenal', rotulo: 'Quinzenal' },
-  { valor: 'mensal', rotulo: 'Mensal' },
-]
-export const QUINZENAS: { valor: Quinzena; rotulo: string }[] = [
-  { valor: 'AC', rotulo: 'Semanas A e C' },
-  { valor: 'BD', rotulo: 'Semanas B e D' },
-]
 export const SEMANAS_DO_MES: { valor: number; rotulo: string }[] = [
   { valor: 1, rotulo: '1ª semana do mês' },
   { valor: 2, rotulo: '2ª semana do mês' },
@@ -57,7 +49,6 @@ export function validarEncaixe(e: EntradaEncaixe, hoje: string): string | null {
   if (janela) return janela
   if (e.tipo === 'fixo') {
     if (!e.frequencia) return 'Escolha a frequência.'
-    if (e.frequencia === 'quinzenal' && !e.quinzena) return 'Escolha a quinzena: semanas A e C, ou B e D.'
     if (e.frequencia === 'mensal' && e.semanaDoMes == null) return 'Escolha a semana do mês.'
     if (e.diaSemana == null || e.diaSemana < 1 || e.diaSemana > 6) return 'Escolha o dia da semana, de segunda a sábado.'
     if (e.posicao != null && (!Number.isInteger(e.posicao) || e.posicao < 1)) return 'A posição na lista precisa ser um número inteiro a partir de 1.'
