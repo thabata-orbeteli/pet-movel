@@ -78,7 +78,8 @@ export type EncaixeFixo = {
   quinzena: Quinzena | null
   semana_do_mes: number | null
   dia_semana: number
-  van_id: string
+  /** U105: a posição não tem van (null); o dia nasce na última van do cliente */
+  van_id: string | null
   posicao: number
   janela_inicio: string | null
   janela_fim: string | null
@@ -134,4 +135,14 @@ export async function encaixarMensal(clienteId: string, e: EncaixeUmaVez): Promi
   return ok<string>(
     await banco().rpc('criar_atendimento', { p_dados: { ...dados, cliente_id: clienteId, origem: 'encaixe' }, p_itens: itens }),
   )
+}
+
+/** U105: van em que o cliente foi atendido por último (finalizado; sem finalizado, o último agendado). Para pré-preencher. */
+export async function ultimaVanCliente(clienteId: string): Promise<string | null> {
+  const finalizado = ok<{ van_id: string }[]>(await banco().from('atendimento').select('van_id')
+    .eq('cliente_id', clienteId).eq('situacao', 'finalizado').order('data', { ascending: false }).limit(1))
+  if (finalizado[0]) return finalizado[0].van_id
+  const agendado = ok<{ van_id: string }[]>(await banco().from('atendimento').select('van_id')
+    .eq('cliente_id', clienteId).neq('situacao', 'cancelado').order('data', { ascending: false }).limit(1))
+  return agendado[0]?.van_id ?? null
 }

@@ -6,6 +6,7 @@ import ListaBusca from './ListaBusca'
 import ValorAoAgendar from './ValorAoAgendar'
 import SugestoesEncaixe from './SugestoesEncaixe'
 import { guardarValoresDigitados } from '../dados/precos'
+import { ultimaVanCliente } from '../dados/encaixe'
 import { criarAvulso, listarClientesAtivos, listarPetsCliente, listarServicosAtivos } from '../dados/planejamento'
 import { HORARIOS_JANELA, formatarHora, detalheCliente, validarJanela, type Van } from '../lib/planejamento'
 import { formatarData } from '../lib/precos'
@@ -59,6 +60,14 @@ export default function AtendimentoAvulso({ data, vans, jaNoDia, onCriado, onFec
       vivo = false
     }
   }, [cliente, servicos.dados])
+
+  // U105: ao escolher o cliente, a van vem com a última em que ele foi atendido (o Carlos troca à vontade)
+  useEffect(() => {
+    if (!cliente) return
+    let vivo = true
+    Promise.resolve().then(() => ultimaVanCliente(cliente)).then((v) => { if (vivo && v && vans.some((x) => x.id === v)) setVan(v) }, () => {})
+    return () => { vivo = false }
+  }, [cliente]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // trocou o pet ou o serviço: o valor volta a ser o do dia
   const mudarLinha = (chave: number, campo: 'pet' | 'servico', v: string | null) =>

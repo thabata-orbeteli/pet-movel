@@ -48,7 +48,8 @@ export type EntradaEncaixe = {
 export function validarEncaixe(e: EntradaEncaixe, hoje: string): string | null {
   if (!e.data) return e.tipo === 'fixo' ? 'Escolha a data de início.' : 'Escolha o dia.'
   if (e.data < hoje) return e.tipo === 'fixo' ? 'A data de início não pode ser no passado.' : 'O dia não pode ser no passado.'
-  if (!e.vanId) return 'Escolha a van.'
+  // U105: a posição da agenda fixa não tem van (o dia nasce na última van do cliente)
+  if (!e.vanId && e.tipo !== 'fixo') return 'Escolha a van.'
   const preenchidos = e.itens.filter((i) => i.pet || i.servico)
   if (!preenchidos.length) return 'Escolha pelo menos um pet e um serviço.'
   if (preenchidos.some((i) => !i.pet || !i.servico)) return 'Escolha o pet e o serviço de cada linha.'

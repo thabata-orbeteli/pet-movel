@@ -6,7 +6,6 @@ import ListaBusca from './ListaBusca'
 import {
   buscarMensal, criarPosicao, dadosReaisDesde, desligarMensal, encerrarPosicao, ligarMensal, listarPosicoes, mudarPosicao, trocarQuinzena,
 } from '../dados/agendaFixa'
-import { listarVans } from '../dados/encaixe'
 import { listarEnderecosExtras } from '../dados/enderecos'
 import { listarPetsCliente, listarServicosAtivos } from '../dados/planejamento'
 import {
@@ -41,7 +40,7 @@ const hhmm = (v: string | null) => (v ? v.slice(0, 5) : null)
 // ---------------------------------------------------------------- formulário (criar ou mudar "para sempre")
 
 /** Item 13 (Thábata 16/12): no "Mudar", o Carlos escolhe o que muda e a tela mostra só aquele campo. */
-type Parte = 'dia' | 'van' | 'itens' | 'endereco' | 'tudo'
+type Parte = 'dia' | 'itens' | 'endereco' | 'tudo'
 
 function FormPosicao({ clienteId, velha, parte = 'tudo', onFeito, onFechar }: {
   clienteId: string
@@ -54,7 +53,6 @@ function FormPosicao({ clienteId, velha, parte = 'tudo', onFeito, onFechar }: {
   const hoje = hojeISO()
   // posição nova e "Mudar o dia" aceitam dia passado desde os dados reais (Thábata 16/12: rastreabilidade)
   const minimo = useMinimo(hoje)
-  const vans = useCarregar(listarVans)
   const servicos = useCarregar(listarServicosAtivos)
   const pets = useCarregar(() => listarPetsCliente(clienteId), clienteId)
   const extras = useCarregar(() => listarEnderecosExtras(clienteId), clienteId)
@@ -63,7 +61,8 @@ function FormPosicao({ clienteId, velha, parte = 'tudo', onFeito, onFechar }: {
   const [quinzena, setQuinzena] = useState<Quinzena | null>(velha?.quinzena ?? null)
   const [semana, setSemana] = useState<number | null>(velha?.semana_do_mes ?? null)
   const [diaSemana, setDiaSemana] = useState<number | null>(velha?.dia_semana ?? null)
-  const [van, setVan] = useState<string | null>(velha?.van_id ?? null)
+  // U105: a posição não pede van; a que já existe fica como está (só serve se o cliente não tiver histórico)
+  const van = velha?.van_id ?? null
   const [posicao, setPosicao] = useState(velha && velha.posicao < 99 ? String(velha.posicao) : '')
   const [inicio, setInicio] = useState<string | null>(hhmm(velha?.janela_inicio ?? null))
   const [fim, setFim] = useState<string | null>(hhmm(velha?.janela_fim ?? null))
@@ -112,7 +111,7 @@ function FormPosicao({ clienteId, velha, parte = 'tudo', onFeito, onFechar }: {
       quinzena: frequencia === 'quinzenal' ? quinzena : null,
       semana_do_mes: frequencia === 'mensal' ? semana : null,
       dia_semana: diaSemana!,
-      van_id: van!,
+      van_id: van,
       posicao: posicao.trim() ? Number(posicao) : 99,
       janela_inicio: inicio,
       janela_fim: fim,
@@ -140,18 +139,18 @@ function FormPosicao({ clienteId, velha, parte = 'tudo', onFeito, onFechar }: {
     }
   }
 
-  const erroCarga = vans.erro ?? servicos.erro ?? pets.erro
+  const erroCarga = servicos.erro ?? pets.erro
   const ver = (q: Parte) => !velha || parte === 'tudo' || parte === q
   const titulo = !velha ? 'Nova posição' : TITULO_PARTE[parte]
   const nomeEndereco = (extras.dados ?? []).find((e) => e.id === endereco.endereco_id)?.nome ?? velha?.endereco?.nome
   // "Antes / Fica": a posição como ficaria, no mesmo texto da lista
-  const fica: Posicao | null = velha && diaSemana && van && frequencia ? {
+  const fica: Posicao | null = velha && diaSemana && frequencia ? {
     ...velha, frequencia, dia_semana: diaSemana, van_id: van,
     quinzena: frequencia === 'quinzenal' ? quinzena : null, semana_do_mes: frequencia === 'mensal' ? semana : null,
     posicao: posicao.trim() ? Number(posicao) : 99, janela_inicio: inicio, janela_fim: fim,
     endereco_id: endereco.endereco_id ?? null, endereco_avulso: endereco.endereco_avulso?.trim() || null,
     endereco: endereco.endereco_id ? { nome: nomeEndereco ?? 'outro endereço' } : null,
-    van: { nome: (vans.dados ?? []).find((v) => v.id === van)?.nome ?? velha.van?.nome ?? '' },
+    van: velha.van,
   } : null
   return (
     <form noValidate onSubmit={enviar} aria-label={velha ? titulo : 'Nova posição'}
@@ -172,9 +171,7 @@ function FormPosicao({ clienteId, velha, parte = 'tudo', onFeito, onFechar }: {
         {ver('dia') && <ListaBusca rotulo="Dia da semana" obrigatorio
           opcoes={DIAS_DA_SEMANA.map((d) => ({ valor: String(d.valor), rotulo: d.rotulo }))}
           valor={diaSemana == null ? null : String(diaSemana)} onChange={escolherDiaSemana} />}
-        {ver('van') && <ListaBusca rotulo="Van sugerida" obrigatorio opcoes={(vans.dados ?? []).map((v) => ({ valor: v.id, rotulo: v.nome }))}
-          valor={van} onChange={setVan} />}
-        {(ver('van') || ver('dia')) && <div className="flex flex-col gap-1">
+        {ver('dia') && <div className="flex flex-col gap-1">
           <label htmlFor={`pos-${velha?.id ?? 'nova'}`} className="font-semibold">Posição na lista (opcional)</label>
           <input id={`pos-${velha?.id ?? 'nova'}`} type="number" inputMode="numeric" min={1} className="campo"
             placeholder="Em branco = no fim" value={posicao} onChange={(e) => setPosicao(e.target.value)} />
@@ -246,7 +243,7 @@ function FormPosicao({ clienteId, velha, parte = 'tudo', onFeito, onFechar }: {
 }
 
 const TITULO_PARTE: Record<Parte, string> = {
-  dia: 'Mudar o dia da semana', van: 'Mudar a van', itens: 'Mudar pets ou serviços', endereco: 'Mudar o endereço',
+  dia: 'Mudar o dia da semana', itens: 'Mudar pets ou serviços', endereco: 'Mudar o endereço',
   tudo: 'Mudar outra coisa',
 }
 
@@ -448,7 +445,6 @@ export default function AgendaFixa({ clienteId, destacar, novo }: { clienteId: s
                     {p.frequencia === 'quinzenal' && (
                       <Botao variante="secundario" onClick={() => abrir({ tipo: 'quinzena', id: p.id })}>Quinzena</Botao>
                     )}
-                    <Botao variante="secundario" onClick={() => abrir({ tipo: 'mudar', id: p.id, parte: 'van' })}>Van</Botao>
                     <Botao variante="secundario" onClick={() => abrir({ tipo: 'mudar', id: p.id, parte: 'itens' })}>Pets ou serviços</Botao>
                     <Botao variante="secundario" onClick={() => abrir({ tipo: 'mudar', id: p.id, parte: 'endereco' })}>Endereço</Botao>
                     <Botao variante="secundario" onClick={() => abrir({ tipo: 'mudar', id: p.id, parte: 'tudo' })}>Outra coisa (frequência, horário)</Botao>

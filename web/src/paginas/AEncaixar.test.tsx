@@ -129,7 +129,7 @@ describe('A encaixar', () => {
     await u.click(await screen.findByRole('option', { name: 'Fixo' }))
     await escolher('Frequência', 'Quinzenal')
     await escolher('Dia da semana', 'Sexta')
-    await escolher('Van', 'Van 1')
+
     await u.click(within(form).getByRole('button', { name: 'Encaixar como fixo' }))
     expect(await screen.findByRole('alert')).toHaveTextContent(/quinzena/i)
     expect(e.encaixarFixo).not.toHaveBeenCalled()
@@ -146,11 +146,11 @@ describe('A encaixar', () => {
     await escolher('Frequência', 'Quinzenal')
     await escolher('Quinzena', 'B e D')
     await escolher('Dia da semana', 'Sexta')
-    await escolher('Van', 'Van 1')
+
     await u.click(within(form).getByRole('button', { name: 'Encaixar como fixo' }))
     await waitFor(() => expect(e.encaixarFixo).toHaveBeenCalledTimes(1))
     expect(e.encaixarFixo.mock.calls[0][1]).toMatchObject({
-      frequencia: 'quinzenal', quinzena: 'BD', semana_do_mes: null, dia_semana: 5, van_id: 'v1', posicao: 99,
+      frequencia: 'quinzenal', quinzena: 'BD', semana_do_mes: null, dia_semana: 5, van_id: null, posicao: 99,
       itens: [{ pet_id: 'pet1', servico_id: 's1' }],
     })
   })

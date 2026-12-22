@@ -10,7 +10,7 @@ import SugestoesEncaixe from '../componentes/SugestoesEncaixe'
 import { guardarValoresDigitados } from '../dados/precos'
 import {
   cancelarPedido, criarPedido, encaixarFixo, encaixarMensal, encaixarUmaVez, listarMensaisNaVez, listarPedidosAbertos,
-  listarVans, pularMesMensal, type MensalNaVez, type PedidoAberto,
+  listarVans, pularMesMensal, ultimaVanCliente, type MensalNaVez, type PedidoAberto,
 } from '../dados/encaixe'
 import { listarClientesAtivos, listarPetsCliente, listarServicosAtivos } from '../dados/planejamento'
 import {
@@ -102,6 +102,12 @@ function FormEncaixe({ pedido, mensal = false, onFeito, onFechar }: {
   const [tipo, setTipo] = useState<TipoEncaixe>('unica')
   const [data, setData] = useState(hoje)
   const [van, setVan] = useState<string | null>(null)
+  // U105: a van vem pré-preenchida com a última do cliente (o Carlos troca à vontade)
+  useEffect(() => {
+    let vivo = true
+    Promise.resolve().then(() => ultimaVanCliente(pedido.cliente_id)).then((v) => { if (vivo && v) setVan((atual) => atual ?? v) }, () => {})
+    return () => { vivo = false }
+  }, [pedido.cliente_id])
   const [linhas, setLinhas] = useState<Linha[]>([{ chave: ++seq, pet: null, servico: null }])
   const [inicio, setInicio] = useState<string | null>(null)
   const [fim, setFim] = useState<string | null>(null)
@@ -173,7 +179,7 @@ function FormEncaixe({ pedido, mensal = false, onFeito, onFechar }: {
           quinzena: entrada.quinzena,
           semana_do_mes: entrada.semanaDoMes,
           dia_semana: diaSemana!,
-          van_id: van!,
+          van_id: null, // U105: a posição fixa não tem van
           posicao: entrada.posicao ?? 99,
           janela_inicio: inicio,
           janela_fim: fim,
@@ -252,13 +258,15 @@ function FormEncaixe({ pedido, mensal = false, onFeito, onFechar }: {
           <label htmlFor={`data-${pedido.id}`} className="font-semibold">{tipo === 'fixo' ? 'A partir de' : 'Dia'}</label>
           <input id={`data-${pedido.id}`} type="date" className="campo" min={hoje} value={data} onChange={(e) => setData(e.target.value)} />
         </div>
-        <ListaBusca
-          rotulo="Van"
-          obrigatorio
-          opcoes={(vans.dados ?? []).map((v) => ({ valor: v.id, rotulo: v.nome }))}
-          valor={van}
-          onChange={setVan}
-        />
+        {tipo !== 'fixo' && (
+          <ListaBusca
+            rotulo="Van"
+            obrigatorio
+            opcoes={(vans.dados ?? []).map((v) => ({ valor: v.id, rotulo: v.nome }))}
+            valor={van}
+            onChange={setVan}
+          />
+        )}
         {tipo === 'fixo' && (
           <div className="flex flex-col gap-1">
             <label htmlFor={`pos-${pedido.id}`} className="font-semibold">Posição na lista (opcional)</label>

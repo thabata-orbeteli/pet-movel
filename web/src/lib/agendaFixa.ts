@@ -16,7 +16,7 @@ export type Posicao = {
   quinzena: Quinzena | null
   semana_do_mes: number | null
   dia_semana: number
-  van_id: string
+  van_id: string | null
   posicao: number
   janela_inicio: string | null
   janela_fim: string | null
@@ -36,7 +36,7 @@ export type CamposPosicao = {
   quinzena: Quinzena | null
   semana_do_mes: number | null
   dia_semana: number
-  van_id: string
+  van_id: string | null
   posicao: number
   janela_inicio: string | null
   janela_fim: string | null
@@ -74,12 +74,12 @@ export function descreverEnderecoPosicao(p: Pick<Posicao, 'endereco_id' | 'ender
   return null
 }
 
-/** "Quinzenal · semanas A e C · terça · Van 1 · 3º da lista · 9h–11h · em Escritório". */
+/** "Quinzenal · semanas A e C · terça · 3º da lista · 9h–11h · em Escritório". */
 export function descreverPosicao(p: Posicao): string {
   const dia = DIAS_DA_SEMANA.find((d) => d.valor === p.dia_semana)?.rotulo.toLowerCase()
   const ordem = p.posicao >= 99 ? 'no fim da lista' : `${p.posicao}º da lista`
-  // R62: a van da posição-padrão é só sugestão (o Carlos troca no planejamento, só naquele dia)
-  return [descreverFrequencia(p), dia, p.van?.nome && `${p.van.nome} sugerida`, ordem, formatarJanela(p.janela_inicio, p.janela_fim),
+  // U105 (Tata 22/12): sem van no cartão; o dia nasce na última van do cliente e o Carlos troca na Agenda
+  return [descreverFrequencia(p), dia, ordem, formatarJanela(p.janela_inicio, p.janela_fim),
     descreverEnderecoPosicao(p)]
     .filter(Boolean)
     .join(' · ')

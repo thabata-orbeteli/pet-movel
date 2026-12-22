@@ -67,7 +67,7 @@ describe('Agenda fixa na ficha do cliente', () => {
     const u = userEvent.setup()
     abrir()
     const item = await posicao()
-    expect(item).toHaveTextContent('Quinzenal · semanas A e C · terça · Van 1 sugerida · 3º da lista')
+    expect(item).toHaveTextContent('Quinzenal · semanas A e C · terça · 3º da lista')
     expect(item).toHaveTextContent('Thor: Banho')
     expect(screen.queryByText(/^Semanal · sexta/)).not.toBeInTheDocument()
     await u.click(screen.getByRole('button', { name: 'Ver encerradas (1)' }))
@@ -84,12 +84,11 @@ describe('Agenda fixa na ficha do cliente', () => {
     await waitFor(() => expect(within(form).getByRole('combobox', { name: 'Pet 1' })).toHaveValue('Thor (P)'))
     await escolher('Frequência', 'Semanal', form)
     await escolher('Dia da semana', 'Quinta', form)
-    await escolher('Van sugerida', 'Van 2', form)
     fireEvent.change(within(form).getByLabelText('A partir de'), { target: { value: somarDias(hoje, 7) } })
     await u.click(within(form).getByRole('button', { name: 'Criar posição' }))
     await waitFor(() =>
       expect(a.criarPosicao).toHaveBeenCalledWith('c1', {
-        frequencia: 'semanal', quinzena: null, semana_do_mes: null, dia_semana: 4, van_id: 'v2', posicao: 99,
+        frequencia: 'semanal', quinzena: null, semana_do_mes: null, dia_semana: 4, van_id: null, posicao: 99,
         janela_inicio: null, janela_fim: null, endereco_id: null, endereco_avulso: null,
       }, somarDias(hoje, 7), [{ pet_id: 'pet1', servico_id: 's1' }]),
     )
@@ -105,29 +104,10 @@ describe('Agenda fixa na ficha do cliente', () => {
     const form = await screen.findByRole('form', { name: 'Nova posição' })
     await escolher('Frequência', 'Semanal', form)
     await escolher('Dia da semana', 'Quinta', form)
-    await escolher('Van sugerida', 'Van 1', form)
     fireEvent.change(within(form).getByLabelText('A partir de'), { target: { value: somarDias(hoje, -1) } })
     await u.click(within(form).getByRole('button', { name: 'Criar posição' }))
     expect(await within(form).findByRole('alert')).toHaveTextContent('A data de início não pode ser no passado.')
     expect(a.criarPosicao).not.toHaveBeenCalled()
-  })
-
-  it('muda o dia mandando só o que mudou', async () => {
-    const u = userEvent.setup()
-    abrir()
-    await u.click(within(await posicao()).getByRole('button', { name: 'Mudar' }))
-    await u.click(within(screen.getByRole('group', { name: 'O que muda?' })).getByRole('button', { name: 'Van' }))
-    const form = await screen.findByRole('form', { name: 'Mudar a van' })
-    // só o campo escolhido aparece
-    expect(within(form).queryByLabelText(/Dia da semana/)).not.toBeInTheDocument()
-    expect(within(form).queryByText('Pets e serviços')).not.toBeInTheDocument()
-    await escolher('Van sugerida', 'Van 2', form)
-    expect(within(form).getByLabelText('Antes e depois')).toHaveTextContent(/Fica:.*Van 2 sugerida/)
-    fireEvent.change(within(form).getByLabelText('Vale a partir de'), { target: { value: somarDias(hoje, 14) } })
-    await u.click(within(form).getByRole('button', { name: 'Confirmar' }))
-    await waitFor(() => expect(a.mudarPosicao).toHaveBeenCalledWith('r1', somarDias(hoje, 14), { van_id: 'v2' }, null))
-    expect(await screen.findByRole('status')).toHaveTextContent('Posição mudada a partir de')
-    expect(a.listarPosicoes).toHaveBeenCalledTimes(2)
   })
 
   it('muda o endereço da posição (Thábata 16/12: cliente atendido sempre em outro endereço)', async () => {
@@ -164,7 +144,7 @@ describe('Agenda fixa na ficha do cliente', () => {
     await u.click(within(await posicao()).getByRole('button', { name: 'Mudar' }))
     await u.click(within(screen.getByRole('group', { name: 'O que muda?' })).getByRole('button', { name: 'Outra coisa (frequência, horário)' }))
     const form = await screen.findByRole('form', { name: 'Mudar outra coisa' })
-    await escolher('Van sugerida', 'Van 2', form)
+    await escolher('Frequência', 'Semanal', form)
     await u.click(within(form).getByRole('button', { name: 'Confirmar' }))
     expect(await within(form).findByRole('alert')).toHaveTextContent('vale de hoje em diante')
   })

@@ -4,11 +4,16 @@ Cada decisão tomada sem você vem para cá. Nível **A** (estrutural ou bloquea
 
 Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. A próxima sessão aplica.
 
-Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-213.
+Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-214.
 
 ## Nível A
 
 ## Nível B
+
+## D-214 · B · 2026-12-22 · U105 Van na agenda fixa
+Dúvida: de onde vem a van do dia projetado quando o cliente nunca foi atendido, e o que fazer com as posições que já tinham van.
+Escolhi: última finalizada → última agendada → a van antiga da posição (mantida no banco, sem aparecer na tela) → van com mais folga no dia. "Refazer dias" não troca mais a van dos dias já projetados. Sem finalizado, a van pré-preenchida ao agendar é a do último agendado.
+Alternativa: apagar a van das posições antigas (perderia a referência das ~posições sem histórico).
 
 ## D-213 · B · 2026-12-22 · U103 Caixas do dia
 Dúvida: detalhes que a prévia não mostra.
