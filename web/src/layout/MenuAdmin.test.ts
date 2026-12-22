@@ -9,7 +9,7 @@ describe('Menu do admin (opção B, Tata 19/12)', () => {
       '/admin/relatorios', '/admin/metas', '/admin/painel', '/admin/clientes', '/admin/vans-regiao', '/admin/precos',
       '/admin/prestadores', '/admin/parceiros', '/admin/empresa', '/admin/categorias', '/admin/acessos', '/admin/contabilidade'])
       expect(todos).toContain(para)
-    expect(GRUPOS.find((g) => g.rotulo === 'Equipe')?.itens.map(([, r]) => r)).toEqual(['Prestadores', 'Parceiros'])
+    expect(GRUPOS.find((g) => g.rotulo === 'Equipe')?.itens.map(([, r]) => r)).toEqual(['Prestadores', 'Comissões', 'Parceiros'])
   })
   it('telas do dia a dia e Relatórios à vista e 3 grupos (U86)', () => {
     expect(PRINCIPAIS.map(([, r]) => r)).toEqual(['Painel', 'Agenda', 'Pendências', 'Clientes', 'Caixa das vans', 'Pedidos da equipe', 'Relatórios'])
@@ -20,7 +20,7 @@ describe('Menu do admin (opção B, Tata 19/12)', () => {
   })
   it('Configurações: Cadastros dividido (U88)', () => {
     expect(GRUPOS.find((g) => g.rotulo === 'Configurações')?.itens.map(([, r]) => r))
-      .toEqual(['Empresa', 'Vans e região', 'Preços', 'Categorias de gasto', 'Acessos'])
+      .toEqual(['Empresa', 'Vans e região', 'Preços', 'Raças', 'Categorias de gasto', 'Acessos'])
   })
   it('marca o item certo', () => {
     expect(itemAtivo('/admin', '/admin/clientes')).toBe(false)

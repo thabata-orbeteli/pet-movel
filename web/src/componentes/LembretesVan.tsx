@@ -36,6 +36,8 @@ export function useLembretesVan(vanId: string | null, comRotina: boolean): { aba
 
   // ao abrir, ao trocar de aba, quando o dia vira e a cada 5 minutos
   useEffect(() => { void carregar() }, [carregar, pathname])
+  // ao sair da tela, resposta que chega depois não mexe mais no estado (CI: "window is not defined" após o teste)
+  useEffect(() => () => { pedido.current = -1 }, [])
   useEffect(() => {
     const t = setInterval(() => void carregar(), RECARREGAR_MS)
     return () => clearInterval(t)

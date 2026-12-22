@@ -30,6 +30,7 @@ import CampoCep from '../componentes/CampoCep'
 import CampoCidade from '../componentes/CampoCidade'
 import { MODULOS, oResponsavel } from '../lib/empresa'
 import AvisosDoAssunto from '../componentes/AvisosDoAssunto'
+import PesosNaVan from '../componentes/PesosNaVan'
 import TemposReais from '../componentes/TemposReais'
 
 /** Executa uma ação e mostra o erro na seção, sem quebrar a tela. */
@@ -745,7 +746,7 @@ export function Empresa() {
   return (
     <Tela titulo="Empresa">
       <Abas rotulo="Abas de Empresa" abas={ABAS_EMPRESA} atual={aba} onTrocar={ir} />
-      {aba === 'dados' && <><SecaoEmpresa /><AtalhoFaseTestes /></>}
+      {aba === 'dados' && <><SecaoEmpresa /><PesosNaVan /><AtalhoFaseTestes /></>}
       {aba === 'socios' && <SecaoSocios />}
       {aba === 'fornecedores' && <SecaoFornecedores />}
       {aba === 'contas-fixas' && <SecaoContasFixas />}

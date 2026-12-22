@@ -23,6 +23,8 @@ import Lembretes from './paginas/Lembretes'
 import Planejamento from './paginas/Planejamento'
 import PlanejamentoSemana from './paginas/PlanejamentoSemana'
 import Precos from './paginas/Precos'
+import Racas from './paginas/Racas'
+import Comissoes from './paginas/Comissoes'
 import PrestadorEditar from './paginas/PrestadorEditar'
 import PagamentoSemanal from './paginas/PagamentoSemanal'
 import Prestadores from './paginas/Prestadores'
@@ -73,6 +75,8 @@ export function Rotas() {
           <Route path="/admin/clientes/:id" element={<ClienteEditar />} />
           <Route path="/admin/condominios" element={<RedirecionaTela para="/admin/vans-regiao" mais={{ aba: 'condominios' }} />} />
           <Route path="/admin/precos" element={<Precos />} />
+          <Route path="/admin/racas" element={<Racas />} />
+          <Route path="/admin/comissoes" element={<Comissoes />} />
           <Route path="/admin/empresa" element={<Empresa />} />
           <Route path="/admin/vans-regiao" element={<VansRegiao />} />
           <Route path="/admin/categorias" element={<CategoriasGasto />} />

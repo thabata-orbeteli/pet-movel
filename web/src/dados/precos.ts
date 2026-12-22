@@ -132,8 +132,11 @@ export async function apagarPrecoRaca(id: string) {
   ok(await banco().from('preco_raca').delete().eq('id', id))
 }
 
-export async function criarReajuste(nome: string, inicio: string, percentual: number) {
-  return ok<string>(await banco().rpc('criar_reajuste', { p_nome: nome, p_inicio: inicio, p_percentual: percentual }))
+/** U96: `precos` = preços dos pets que sobem junto (ids de preco_cliente); sem ele, todos (como antes). */
+export async function criarReajuste(nome: string, inicio: string, percentual: number, precos?: string[]) {
+  return ok<string>(await banco().rpc('criar_reajuste', {
+    p_nome: nome, p_inicio: inicio, p_percentual: percentual, ...(precos ? { p_precos: precos } : {}),
+  }))
 }
 
 export async function listarPrecosProprios(clienteId?: string) {

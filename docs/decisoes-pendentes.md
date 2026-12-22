@@ -4,11 +4,16 @@ Cada decisão tomada sem você vem para cá. Nível **A** (estrutural ou bloquea
 
 Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. A próxima sessão aplica.
 
-Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-208.
+Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-209.
 
 ## Nível A
 
 ## Nível B
+
+## D-209 · B · 2026-12-22 · U96 Tabela de preços só com preços
+Dúvida: detalhes que a prévia não fixou.
+Escolhi: (1) a tabela nova se chama "Tabela DD/MM/AAAA" (pela data; sem campo de nome); (2) a escolha dos pets que sobem é por preço (pet · serviço), não por cliente; para isso criar_reajuste ganhou a lista de preços (migration 20261222170000; sem a lista, sobe todos como antes); (3) a lista "Preços dos pets" que ficava no fim da tela saiu (cada preço continua na ficha do cliente); (4) Comissões entrou no menu Equipe entre Prestadores e Parceiros; Raças em Configurações logo depois de Preços; (5) aviso "GG sem valor" embaixo de cada grade enquanto faltar valor GG.
+Situação:
 
 ## D-208 · B · 2026-12-22 · U95 Filhote muda de porte com a idade
 Dúvida: detalhes da rotina.
