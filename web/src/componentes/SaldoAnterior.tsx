@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { ajustarFatura, carregarAjustesDoMes, type AjusteFatura } from '../dados/fatura'
-import { periodosSaldo, rotuloMes } from '../lib/fechamento'
+import { motivoSaldo, periodosSaldo, rotuloMes } from '../lib/fechamento'
 import { formatarReais } from '../lib/formatos'
 import { hojeSP } from '../lib/van'
 import Botao from './Botao'
@@ -44,7 +44,7 @@ export default function SaldoAnterior({ clienteId, hoje = hojeSP() }: { clienteI
     setOcupado(true)
     try {
       // motivo que o cliente lê: "Saldo de dezembro de 2026" ou "Saldo de 2025"
-      await ajustarFatura(clienteId, mes, credito ? -valor : valor, `Saldo de ${p.valor.length === 4 ? p.valor : p.rotulo}`)
+      await ajustarFatura(clienteId, mes, credito ? -valor : valor, motivoSaldo(p.valor.length === 4 ? p.valor : p.rotulo))
       setErro(null); setPeriodo(null); setValor(null); setCredito(false); setAberto(false)
       await carregar()
     } catch (e) {

@@ -1,5 +1,5 @@
 import { mensagemErro } from '../lib/erros'
-import { somarMeses, type FaturaBanco } from '../lib/fechamento'
+import { motivoSaldo, rotuloMes, somarMeses, type FaturaBanco, type SaldoLancado } from '../lib/fechamento'
 import { buscarTudo } from '../lib/paginar'
 import { supabase } from '../lib/supabase'
 
@@ -36,6 +36,31 @@ export type DadosFechamento = {
   avisoGerarMes: string | null
   /** em aberto de cada fatura pela dívida acumulada (o banco calcula; R49) */
   emAberto: Record<string, number>
+  /** saldos deste mês lançados na ficha do cliente e cobrados na fatura de outro mês (U110) */
+  saldosLancados: SaldoLancado[]
+}
+
+/** "Saldo de novembro de 2026" lançado na ficha entra na fatura do mês em que foi lançado: aqui, um por fatura. */
+async function carregarSaldosLancados(mes: string): Promise<SaldoLancado[]> {
+  const b = banco()
+  type L = { valor: number; fatura: { id: string; mes: string; cliente: { nome: string } | null } | null }
+  const r = await buscarTudo((de, ate) => b.from('fatura_ajuste')
+    .select('id, valor, fatura!fatura_ajuste_fatura_id_fkey(id, mes, cliente!fatura_cliente_id_fkey(nome))')
+    .eq('motivo', motivoSaldo(rotuloMes(mes))).order('id').range(de, ate))
+  const porFatura = new Map<string, SaldoLancado>()
+  for (const a of ok(r) as unknown as L[]) {
+    if (!a.fatura || a.fatura.mes === mes) continue
+    const x = porFatura.get(a.fatura.id)
+      ?? { faturaId: a.fatura.id, mesFatura: a.fatura.mes, cliente: a.fatura.cliente?.nome ?? '', valor: 0, emAberto: 0 }
+    x.valor = Math.round((x.valor + Number(a.valor)) * 100) / 100
+    porFatura.set(a.fatura.id, x)
+  }
+  // lançado errado e desfeito com o valor contrário: soma zero, não aparece
+  const saldos = [...porFatura.values()].filter((x) => x.valor !== 0)
+  if (!saldos.length) return []
+  const aberto = ok(await b.rpc('em_aberto_faturas', { p_faturas: saldos.map((x) => x.faturaId) })) as Record<string, number>
+  return saldos.map((x) => ({ ...x, emAberto: Number(aberto[x.faturaId] ?? 0) }))
+    .sort((a, c) => a.cliente.localeCompare(c.cliente, 'pt-BR'))
 }
 
 const resumo = async (mes: string) => ok(await banco().rpc('resumo_fechamento', { p_mes: mes })) as Resumo
@@ -88,12 +113,13 @@ export async function carregarFechamento(mes: string, mesAtual: string): Promise
     if (g) { avisoGerar = g.aviso; avisoGerarMes = g.mes }
     else r = await resumo(mes)
   }
-  const [fs, at] = await Promise.all([
+  const [fs, at, saldosLancados] = await Promise.all([
     buscarTudo((de, ate) => b.from('fatura')
-      .select('id, cliente_id, total, saldo_anterior, situacao, bloqueada, sem_preco, enviada_em, reenviar, cliente!fatura_cliente_id_fkey(nome, contato!contato_cliente_id_fkey(nome, principal_paga)), pagamento!pagamento_fatura_id_fkey(valor, estornado_em)')
+      .select('id, cliente_id, total, saldo_anterior, situacao, bloqueada, sem_preco, enviada_em, reenviar, cliente!fatura_cliente_id_fkey(nome, contato!contato_cliente_id_fkey(nome, principal_paga)), pagamento!pagamento_fatura_id_fkey(valor, estornado_em), ajustes:fatura_ajuste!fatura_ajuste_fatura_id_fkey(motivo, valor)')
       .eq('mes', mes).order('id').range(de, ate)),
     buscarTudo((de, ate) => b.from('atendimento').select('cliente_id')
       .eq('situacao', 'finalizado').gte('data', mes).lt('data', somarMeses(mes, 1)).order('data').order('ordem').order('id').range(de, ate)),
+    carregarSaldosLancados(mes),
   ])
   const atendimentos: Record<string, number> = {}
   for (const a of ok(at) as { cliente_id: string }[]) atendimentos[a.cliente_id] = (atendimentos[a.cliente_id] ?? 0) + 1
@@ -101,7 +127,7 @@ export async function carregarFechamento(mes: string, mesAtual: string): Promise
   const emAberto = faturas.length
     ? ok(await b.rpc('em_aberto_faturas', { p_faturas: faturas.map((f) => f.id) })) as Record<string, number>
     : {}
-  return { resumo: r, faturas, atendimentos, avisoGerar, avisoGerarMes, emAberto }
+  return { resumo: r, faturas, atendimentos, avisoGerar, avisoGerarMes, emAberto, saldosLancados }
 }
 
 export async function fecharMes(mes: string): Promise<void> {

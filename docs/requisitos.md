@@ -416,6 +416,7 @@ Regras que as sessões decidiram sozinhas e a Thábata aprovou. O número entre 
 ### Cobrança e fatura
 
 - **Quem tem fatura:** todo cliente com atendimento não cancelado no mês, inclusive quem pagou na hora, e quem tem saldo de meses anteriores. Agendado ou em andamento no mês bloqueia a fatura (D-059).
+- **Saldo de antes do sistema no Fechamento (U110, 22/12):** o saldo lançado na ficha é cobrado na fatura do mês em que foi lançado. O Fechamento desse mês mostra no cartão do cliente quanto do total é saldo de antes e de que meses, com o filtro "Com saldo de antes"; o Fechamento do mês antigo lista quem tem saldo daquele mês, com link para a fatura (D-202).
 - **Saldo anterior e em aberto:** a baixa quita sempre o mês mais antigo primeiro. A baixa do Carlos é na fatura mais recente; a antiga mostra o link para ela (D-060, D-080, D-082).
 - **Situação da fatura é calculada,** nunca digitada. Estorno exige motivo e não mexe no caixa da van (D-060).
 - **Recebimento na van vira pagamento "a conferir"** na fatura mais recente do cliente. Na van, o "Em aberto" mostra só os meses já terminados (D-062, D-082).

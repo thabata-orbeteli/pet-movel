@@ -204,6 +204,24 @@ export default function Fechamento() {
           </section>
 
 
+          {/* U110: o saldo de um mês anterior, lançado na ficha, é cobrado na fatura do mês em que foi lançado */}
+          {dados.saldosLancados.length > 0 && (
+            <section aria-label="Saldos lançados na ficha" className="rounded-xl border border-borda bg-white p-3 flex flex-col gap-1">
+              <h2 className="font-bold">Saldos de {rotuloMes(mes)} lançados na ficha do cliente</h2>
+              <p className="text-sm text-suave">São cobrados na fatura do mês em que foram lançados. Não somam nos números acima.</p>
+              <ul className="flex flex-col divide-y divide-borda">
+                {dados.saldosLancados.map((s) => (
+                  <li key={s.faturaId}>
+                    <Link className="min-h-11 flex flex-wrap items-center justify-between gap-x-3" to={`/admin/faturas/${s.faturaId}`}>
+                      <span><strong>{s.cliente}</strong> · <span className="underline">fatura de {rotuloMes(s.mesFatura)}</span>{s.emAberto <= 0 && ' · quitada'}</span>
+                      <span className="font-bold">{s.valor < 0 ? `crédito de ${formatarReais(-s.valor)}` : formatarReais(s.valor)}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
           {/* Tata 20/12: filtro com 0 some (o selecionado continua, para dar para voltar) */}
           <Filtros rotulo="Filtros" atual={filtro} onTrocar={setFiltro}
             opcoes={FILTROS.filter(([f]) => f !== 'com_saldo' && f !== 'pagas')
@@ -226,6 +244,9 @@ export default function Fechamento() {
                   <span className={`font-titulo text-xl font-bold whitespace-nowrap ${l.saldo > 0 ? 'text-erro' : 'text-verde'}`}>{formatarReais(l.saldo)}</span>
                 </div>
                 <p className="text-sm text-suave">{l.quemPaga} · {l.atendimentos} atend. · total {formatarReais(l.total)}</p>
+                {l.saldoDeAntes !== 0 && (
+                  <p className="text-sm">{l.saldoDeAntes < 0 ? 'Desconta crédito' : 'Inclui saldo'} de antes: <strong>{formatarReais(Math.abs(l.saldoDeAntes))}</strong> ({l.periodosDeAntes})</p>
+                )}
                 <p className="flex flex-wrap gap-1">
                   <span className={`px-2 py-0.5 rounded-full text-sm font-semibold ${COR[l.rotulo] ?? ''}`}>{l.rotulo}</span>
                   {l.reenviar && <span className="px-2 py-0.5 rounded-full text-sm font-semibold bg-aviso">reenviar</span>}

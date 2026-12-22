@@ -27,6 +27,7 @@ const base = (extra: Partial<dados.DadosFechamento> = {}, resumo: Partial<dados.
   avisoGerar: null,
   avisoGerarMes: null,
   emAberto: {},
+  saldosLancados: [],
   ...extra,
 })
 const abrir = (url = '/admin/fechamento?mes=2026-11') => render(<MemoryRouter initialEntries={[url]}><Fechamento /></MemoryRouter>)
@@ -115,5 +116,38 @@ describe('Fechamento e cobrança', () => {
     abrir()
     await userEvent.click(await screen.findByRole('button', { name: 'Fechar o mês' }))
     expect(await screen.findByRole('alert')).toHaveTextContent('Não dá para fechar 11/2026')
+  })
+
+  it('saldo de antes do sistema: aparece no cartão do cliente, no filtro e no cartão do mês anterior (U110)', async () => {
+    d.carregarFechamento.mockResolvedValue(base({
+      faturas: [
+        fat({ id: 'f1', nome: 'Priscila' }),
+        fat({ id: 'f4', nome: 'Olga', total: 200, bloqueada: true, ajustes: [
+          { motivo: 'Saldo de novembro de 2026', valor: 150 }, { motivo: 'Saldo de 2025', valor: 50 }, { motivo: 'Produto: ração', valor: 0 }] }),
+      ],
+    }, { mes: '2026-12-01' }))
+    abrir('/admin/fechamento?mes=2026-12')
+    expect(await screen.findByText(/Inclui saldo de antes/)).toHaveTextContent('Inclui saldo de antes: R$ 200,00 (novembro de 2026, 2025)')
+    const anterior = within(screen.getByRole('group', { name: 'Novembro ainda em aberto' }))
+    expect(anterior.getByText('R$ 200,00')).toBeInTheDocument()
+    expect(anterior.getByText('1 cliente')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Com saldo de antes · 1' }))
+    const linhas = within(screen.getByRole('list', { name: 'Faturas' })).getAllByRole('listitem')
+    expect(linhas).toHaveLength(1)
+    expect(linhas[0]).toHaveTextContent('Olga')
+  })
+
+  it('no mês do saldo, mostra quem tem saldo lançado e em que fatura ele é cobrado (U110)', async () => {
+    d.carregarFechamento.mockResolvedValue(base({
+      faturas: [],
+      saldosLancados: [
+        { faturaId: 'f4', mesFatura: '2026-12-01', cliente: 'Olga', valor: 150, emAberto: 200 },
+        { faturaId: 'f5', mesFatura: '2026-12-01', cliente: 'Rui', valor: 80, emAberto: 0 },
+      ],
+    }))
+    abrir()
+    const s = within(await screen.findByRole('region', { name: 'Saldos lançados na ficha' }))
+    expect(s.getByRole('link', { name: /Olga · fatura de dezembro de 2026\s*R\$\s150,00/ })).toHaveAttribute('href', '/admin/faturas/f4')
+    expect(s.getByRole('link', { name: /Rui .*quitada/ })).toBeInTheDocument()
   })
 })

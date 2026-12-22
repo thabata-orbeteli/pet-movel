@@ -4,7 +4,7 @@ Cada decisão tomada sem você vem para cá. Nível **A** (estrutural ou bloquea
 
 Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. A próxima sessão aplica.
 
-Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-201.
+Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-202.
 
 ## Nível A
 
@@ -80,4 +80,12 @@ Escolhi: (1) a agenda fixa não tem endereço próprio: o Carlos escolhe o ender
 Alternativa: endereço padrão na posição da agenda fixa (mexe na projeção, "Mudar o dia" e encaixe fixo); juntar os dois recados.
 Se estiver errado: (1) médio (coluna na recorrência + projeção); (2) e (3) pequenos (web/src/lib/enderecoCliente.ts).
 Arquivos: supabase/migrations/20261214000181_endereco_extra.sql, web/src/lib/enderecoCliente.ts, web/src/componentes/EnderecosCliente.tsx, web/src/componentes/EscolherEndereco.tsx
+Situação: aguardando Thábata
+
+## D-202 · B · 2026-12-22 · U110 Saldo de antes no Fechamento
+Dúvida: o saldo lançado na ficha não aparecia no Fechamento. No banco local o valor não se perde (teste 201: vários meses, antes e depois de gerar as faturas, cliente sem banho e com banho agendado). O que faltava era a tela: o saldo entrava misturado no total da fatura do mês em que foi lançado, o Fechamento de novembro ou outubro ficava vazio e "Novembro ainda em aberto" mostrava R$ 0,00. Os dados reais não foram conferidos (sem acesso ao banco de produção).
+Escolhi: só tela, sem mudar a regra (D-125: a dívida é cobrada na fatura do mês em que foi lançada). O cartão do cliente diz "Inclui saldo de antes: R$ … (novembro de 2026)", há o filtro "Com saldo de antes", o cartão do mês anterior soma esses saldos, e o Fechamento do mês antigo lista quem tem saldo daquele mês, com link para a fatura onde ele é cobrado. Saldo lançado como ano ("Saldo de 2025") aparece só no mês em que foi lançado.
+Alternativa: criar a fatura no próprio mês antigo (mexe na cobrança e no saldo anterior de todos).
+Se estiver errado: rodar `diagnostico/saldo_antes_do_sistema_fechamento.sql` (arquivos do projeto) e ver a fatura do cliente que não aparece.
+Arquivos: web/src/lib/fechamento.ts, web/src/dados/fechamento.ts, web/src/paginas/Fechamento.tsx
 Situação: aguardando Thábata
