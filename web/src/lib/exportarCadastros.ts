@@ -112,7 +112,7 @@ export function abasCadastros(d: Exportacao): Aba[] {
       falta.forEach((f) => somar(faltaContagem, f))
     }
     return [
-      t(c.nome), t(c.tratamento), ativo(c) ? 'Sim' : 'Não', t(c.cond_nome),
+      t(c.nome), ativo(c) ? 'Sim' : 'Não', t(c.cond_nome),
       temCond ? (c.cond_tipo === 'casas' ? 'Casa' : 'Prédio') : '', t(c.torre), t(c.apto), t(c.rua), t(c.numero),
       t(c.bairro), t(c.cidade), t(c.cep), t(c.restricao_horario), t(c.recado_equipe),
       agenda,
@@ -193,7 +193,7 @@ export function abasCadastros(d: Exportacao): Aba[] {
 
   return [
     { nome: 'Resumo', colunas: ['Cadastros do app', 'Quantidade'], linhas: resumo },
-    { nome: 'Clientes', colunas: ['Cliente', 'Tratamento', 'Ativo', 'Condomínio', 'Casa/Prédio', 'Torre/Quadra', 'Apto/Casa', 'Rua',
+    { nome: 'Clientes', colunas: ['Cliente', 'Ativo', 'Condomínio', 'Casa/Prédio', 'Torre/Quadra', 'Apto/Casa', 'Rua',
       'Número', 'Bairro', 'Cidade', 'CEP', 'Restrição de horário', 'Recado p/ equipe', 'Agenda fixa', 'Mensal',
       'Pets (qtd)', 'Pets', 'Contatos (qtd)', 'Contato principal', 'WhatsApp principal', 'Emite NF', 'Endereços extras',
       'Último atendimento', 'Próximo agendado', 'Atendimentos feitos', 'O que falta', 'Completo?', ...CONFERIR], linhas: linhasClientes },

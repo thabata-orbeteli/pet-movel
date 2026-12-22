@@ -493,7 +493,7 @@ export default function ClienteEditar() {
       {id && !mostrarForm && (
         <section aria-label="Resumo do cliente" className="bg-white rounded-2xl border border-borda p-4 flex items-start justify-between gap-3">
           <div className="flex flex-col gap-1">
-            <p className="font-semibold">{cliente.nome}{cliente.tratamento && <span className="font-normal text-suave"> · "{cliente.tratamento}"</span>}</p>
+            <p className="font-semibold">{cliente.nome}</p>
             {enderecoPrincipal && <p>{enderecoPrincipal}</p>}
             {contato1?.whatsapp && <p className="text-suave">{formatarWhatsApp(contato1.whatsapp)}{contato1.nome && ` · ${contato1.nome}`}</p>}
             {!cliente.ativo && <p className="text-sm font-semibold text-erro">Cliente inativo</p>}
@@ -514,8 +514,6 @@ export default function ClienteEditar() {
             }
             muda('nome')(novo)
           }} />
-          <Texto rotulo="Como chamar (opcional)" valor={cliente.tratamento ?? null} onChange={(v) => muda('tratamento')(v)} />
-          <p className="-mt-2 text-sm text-suave">Ex.: Dona Lola, Sr. Rafael. Vai no "Olá, …" da cobrança.</p>
           {id && (
             <label className="flex items-center gap-2 min-h-11">
               <input type="checkbox" className="size-5" checked={cliente.ativo} onChange={(e) => muda('ativo')(e.target.checked)} />
