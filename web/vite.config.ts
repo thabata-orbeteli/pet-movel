@@ -21,13 +21,15 @@ export default defineConfig(({ mode }) => {
   const nome = env.VITE_NOME_EMPRESA?.trim() || 'Studio Pet Móvel'
   const curto = env.VITE_NOME_CURTO?.trim() || nome
   const escuro = corTema('escuro')
+  // imagem da prévia do link (WhatsApp pede endereço completo): o do endereço de cobrança, se houver
+  const baseImagem = (env.VITE_DOMINIO_COBRANCA?.trim() || '').replace(/\/$/, '')
   return {
   // amostras .xlsx embutidas nos testes (src/test/amostraFatura.ts)
   assetsInclude: ['**/*.xlsx'],
   plugins: [
     react(),
     { name: 'nome-empresa', transformIndexHtml: (html: string) =>
-      html.replaceAll('%NOME_EMPRESA%', nome).replaceAll('%COR_ESCURO%', escuro).replaceAll('%MARCA%', MARCA) },
+      html.replaceAll('%NOME_EMPRESA%', nome).replaceAll('%COR_ESCURO%', escuro).replaceAll('%MARCA%', MARCA).replaceAll('%BASE_IMAGEM%', baseImagem) },
     tailwindcss(),
     VitePWA({
       registerType: 'autoUpdate',
