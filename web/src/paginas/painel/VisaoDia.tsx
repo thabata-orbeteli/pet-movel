@@ -22,13 +22,54 @@ const COR_SELO: Record<Selo['cor'], string> = {
   verde: 'bg-verde-fundo text-verde', laranja: 'bg-laranja-fundo text-laranja', neutro: 'bg-neutro-fundo text-suave',
 }
 
-function AoVivo({ d, hoje }: { d: PainelDia; hoje: string }) {
+function Barra({ valor, meta, cor }: { valor: number; meta: number; cor: string }) {
+  return (
+    <span aria-hidden="true" className="block h-1.5 rounded-full bg-neutro-fundo overflow-hidden">
+      <span className={`block h-full rounded-full ${cor}`} style={{ width: `${meta > 0 ? Math.min(100, Math.round((valor / meta) * 100)) : 0}%` }} />
+    </span>
+  )
+}
+
+type Marca = { sinal: string; cor: string; barra: string }
+
+/**
+ * O dinheiro do dia dentro do "Ao vivo" (Tata 23/12; antes o quadro "Resumo do dia"): faturado e caixa na linha de cada van,
+ * total no pé. Durante o dia só mostra o andamento; vermelho só depois que todas as vans fecharam o caixa.
+ */
+function resumir(d: PainelDia, hoje: string, financeiro: boolean) {
+  const ativos = d.dia!.atendimentos.filter((a) => a.situacao !== 'cancelado')
+  const r = resumoDoDia(d.meta, hoje, d.dia!.vans.filter((v) => ativos.some((a) => a.van_id === v.id)), new Set(d.caixasFechados ?? []))
+  const pets = ativos.filter((a) => a.situacao === 'finalizado')
+    .reduce((s, a) => s + new Set(a.itens.filter((i) => i.feito !== false).map((i) => i.pet.id)).size, 0)
+  const marca = (faturado: number, meta: number | null): Marca => (meta != null && faturado >= meta ? { sinal: '✓ ', cor: 'text-verde', barra: 'bg-verde' }
+    : meta != null && r.terminou ? { sinal: '✗ ', cor: 'text-erro', barra: 'bg-erro' } : { sinal: '', cor: '', barra: 'bg-amarelo' })
+  return { r, ticket: ticketPorPet(r.faturado, pets), marca, dinheiro: financeiro && !!d.meta, caixas: !!d.caixasFechados }
+}
+
+function TotalDoDia({ d, resumo: { r, ticket, marca } }: { d: PainelDia; resumo: ReturnType<typeof resumir> }) {
+  const m = marca(r.faturado, r.meta)
+  return (
+    <div role="group" aria-label="Total do dia" className="border-t border-borda pt-3 flex flex-wrap items-center gap-x-6 gap-y-2">
+      <p className="flex flex-wrap items-baseline gap-x-2">
+        <span className="font-titulo font-bold text-2xl leading-tight">{formatarReais(r.faturado)}</span>
+        <span className="text-sm text-suave">{r.meta == null ? 'faturado hoje, dia sem meta' : `de ${formatarReais(r.meta)}`}</span>
+        {r.meta != null && <span className={`text-sm font-semibold ${m.cor}`}>{r.faturado >= r.meta ? '✓ Atingiu a meta' : r.terminou ? '✗ Não atingiu a meta' : `Faltam ${formatarReais(r.meta - r.faturado)}`}</span>}
+      </p>
+      {r.meta != null && <span className="flex-1 min-w-32"><Barra valor={r.faturado} meta={r.meta} cor={m.barra} /></span>}
+      <p className="text-sm">Por pet · <strong>{ticket == null ? '—' : formatarReais(ticket)}</strong>
+        {d.ticketMes != null && <span className="text-suave"> (média do mês {formatarReais(d.ticketMes)})</span>}</p>
+    </div>
+  )
+}
+
+function AoVivo({ d, hoje, financeiro }: { d: PainelDia; hoje: string; financeiro: boolean }) {
   // `d` muda a cada recarga: a hora de agora anda junto
   const vans = useMemo(() => (d.dia ? montarAoVivo({
     data: hoje, vans: d.dia.vans, atendimentos: d.dia.atendimentos, servicos: d.operacao?.servicos ?? [],
     almocos: d.operacao?.almocos, deslocamento: d.operacao?.deslocamento, agora: Date.now(),
   }) : []), [d, hoje])
   if (!d.dia) return null
+  const resumo = resumir(d, hoje, financeiro)
   const feitos = vans.reduce((s, v) => s + v.entregues, 0)
   const total = vans.reduce((s, v) => s + v.total, 0)
   return (
@@ -36,11 +77,21 @@ function AoVivo({ d, hoje }: { d: PainelDia; hoje: string }) {
       canto={<>{total > 0 && `${feitos} de ${total} pets atendidos · `}<Ir para="/admin">Abrir a agenda</Ir></>}>
       {vans.length === 0 && <p className="text-suave">Nenhum atendimento hoje.</p>}
       <div className="divide-y divide-borda">
-        {vans.map((v) => (
+        {vans.map((v) => {
+          const x = resumo.r.vans.find((y) => y.vanId === v.vanId)
+          const m = x && resumo.marca(x.faturado, x.meta)
+          return (
           <section key={v.vanId} aria-label={v.nome} className="py-3 first:pt-0 flex flex-col gap-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="font-bold">{v.nome} · {v.entregues} de {v.total} {v.total === 1 ? 'pet entregue' : 'pets entregues'}</h3>
+              <h3 className="font-bold sm:-order-2">{v.nome} · {v.entregues} de {v.total} {v.total === 1 ? 'pet entregue' : 'pets entregues'}</h3>
               <span className={`rounded-full px-3 py-0.5 text-sm font-bold ${COR_SELO[v.selo.cor]}`}>{v.selo.texto}</span>
+              {x && m && (resumo.dinheiro || resumo.caixas) && (
+                <p className="text-sm w-full sm:w-auto sm:ml-auto sm:-order-1">
+                  {resumo.dinheiro && <strong className={m.cor}>{m.sinal}{formatarReais(x.faturado)}</strong>}
+                  {resumo.dinheiro && resumo.caixas && ' · '}
+                  {resumo.caixas && <Link to="/admin/caixas" className={`underline inline-flex items-center min-h-11 lg:min-h-0 ${x.fechado ? 'text-verde' : 'text-suave'}`}>{x.fechado ? 'caixa fechado' : 'caixa aberto'}</Link>}
+                </p>
+              )}
             </div>
             <ol className="flex flex-wrap gap-1">
               {v.paradas.map((p) => (
@@ -52,9 +103,11 @@ function AoVivo({ d, hoje }: { d: PainelDia; hoje: string }) {
               ))}
             </ol>
           </section>
-        ))}
+          )
+        })}
       </div>
-      <Fonte>Cada quadradinho é um cliente. Verde = entregue, amarelo = o de agora, branco = falta, com a hora provável. O atraso compara com a ordem do dia: tempo de cada serviço (Configurações › Empresa) mais o deslocamento, sem contar o almoço do ponto.</Fonte>
+      {vans.length > 0 && resumo.dinheiro && <TotalDoDia d={d} resumo={resumo} />}
+      <Fonte>Cada quadradinho é um cliente. Verde = entregue, amarelo = o de agora, branco = falta, com a hora provável. O atraso compara com a ordem do dia: tempo de cada serviço (Configurações › Empresa) mais o deslocamento, sem contar o almoço do ponto.{resumo.dinheiro && ' Dinheiro: só o que já foi finalizado, contra a meta do mês ÷ dias de trabalho, dividida pelas vans de hoje.'}</Fonte>
     </Cartao>
   )
 }
@@ -186,69 +239,6 @@ function ParaFazer({ d, hoje, financeiro, onMudou }: { d: PainelDia; hoje: strin
   )
 }
 
-function Barra({ valor, meta, cor }: { valor: number; meta: number; cor: string }) {
-  return (
-    <span aria-hidden="true" className="block h-1.5 rounded-full bg-neutro-fundo overflow-hidden">
-      <span className={`block h-full rounded-full ${cor}`} style={{ width: `${meta > 0 ? Math.min(100, Math.round((valor / meta) * 100)) : 0}%` }} />
-    </span>
-  )
-}
-
-function ResumoDoDia({ d, hoje, financeiro }: { d: PainelDia; hoje: string; financeiro: boolean }) {
-  if (!d.dia) return null
-  const ativos = d.dia.atendimentos.filter((a) => a.situacao !== 'cancelado')
-  const vans = d.dia.vans.filter((v) => ativos.some((a) => a.van_id === v.id))
-  if (!vans.length) return null
-  const r = resumoDoDia(d.meta, hoje, vans, new Set(d.caixasFechados ?? []))
-  const pets = ativos.filter((a) => a.situacao === 'finalizado')
-    .reduce((s, a) => s + new Set(a.itens.filter((i) => i.feito !== false).map((i) => i.pet.id)).size, 0)
-  const ticket = ticketPorPet(r.faturado, pets)
-  const bateu = r.meta != null && r.faturado >= r.meta
-  // durante o dia só mostra o andamento; vermelho só depois que todas as vans fecharam o caixa
-  const marca = (ok: boolean) => (ok ? { sinal: '✓ ', cor: 'text-verde', barra: 'bg-verde' }
-    : r.terminou ? { sinal: '✗ ', cor: 'text-erro', barra: 'bg-erro' } : { sinal: '', cor: '', barra: 'bg-amarelo' })
-  const dinheiro = financeiro && !!d.meta
-  const total = marca(bateu)
-  return (
-    <Cartao titulo="Resumo do dia" colunas={12} canto={<Ir para="/admin/caixas">Caixa das vans</Ir>}>
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:gap-8">
-        {dinheiro && (
-          <div className="flex flex-col gap-1 lg:w-72 shrink-0">
-            <p className="flex flex-wrap items-baseline gap-x-2">
-              <span className="font-titulo font-bold text-2xl leading-tight">{formatarReais(r.faturado)}</span>
-              <span className="text-sm text-suave">{r.meta == null ? 'dia sem meta' : `de ${formatarReais(r.meta)}`}</span>
-            </p>
-            {r.meta != null && <>
-              <Barra valor={r.faturado} meta={r.meta} cor={total.barra} />
-              <p className={`text-sm font-semibold ${total.cor}`}>{bateu ? '✓ Atingiu a meta' : r.terminou ? '✗ Não atingiu a meta' : `Faltam ${formatarReais(r.meta - r.faturado)}`}</p>
-            </>}
-          </div>
-        )}
-        {(dinheiro || d.caixasFechados) && (
-          <ul aria-label="Vans" className="flex-1 grid gap-x-6 gap-y-2 sm:grid-cols-[repeat(auto-fit,minmax(9rem,1fr))]">
-            {r.vans.map((v) => {
-              const m = v.meta == null ? marca(false) : marca(v.faturado >= v.meta)
-              return (
-                <li key={v.vanId} className="flex sm:flex-col justify-between gap-x-3 sm:border-l sm:border-borda sm:pl-4">
-                  <span>{v.nome}{dinheiro && <> · <strong className={v.meta == null ? '' : m.cor}>{v.meta == null ? '' : m.sinal}{formatarReais(v.faturado)}</strong></>}</span>
-                  {d.caixasFechados && <span className={`text-sm ${v.fechado ? 'text-verde' : 'text-suave'}`}>{v.fechado ? 'caixa fechado ✓' : 'caixa aberto'}</span>}
-                </li>
-              )
-            })}
-          </ul>
-        )}
-        {dinheiro && (
-          <p className="flex sm:flex-col justify-between gap-x-3 lg:border-l lg:border-borda lg:pl-4">
-            <span>Por pet · <strong>{ticket == null ? '—' : formatarReais(ticket)}</strong></span>
-            {d.ticketMes != null && <span className="text-sm text-suave">média do mês {formatarReais(d.ticketMes)}</span>}
-          </p>
-        )}
-      </div>
-      {dinheiro && <Fonte>Só o que já foi finalizado. Meta do mês ÷ dias de trabalho{r.vans.length > 1 && r.vans[0].meta != null && `; ${formatarReais(r.vans[0].meta)} por van hoje`}.</Fonte>}
-    </Cartao>
-  )
-}
-
 export default function VisaoDia({ hoje, financeiro }: { hoje: string; financeiro: boolean }) {
   const { dados: d, erro, recarregar } = useCarregar(() => carregarPainelDia(hoje, financeiro), `${hoje}|${financeiro}`)
   useAtualizar(recarregar)
@@ -258,9 +248,8 @@ export default function VisaoDia({ hoje, financeiro }: { hoje: string; financeir
       <Estado erro={erro} erros={d?.erros} carregando={!d} />
       {d && (
         <div className="grid gap-4 lg:grid-cols-12">
-          <AoVivo d={d} hoje={hoje} />
+          <AoVivo d={d} hoje={hoje} financeiro={financeiro} />
           <ParaFazer d={d} hoje={hoje} financeiro={financeiro} onMudou={recarregar} />
-          <ResumoDoDia d={d} hoje={hoje} financeiro={financeiro} />
         </div>
       )}
     </>

@@ -97,11 +97,11 @@ describe('Painel em 3 visões (U117)', () => {
     abrir()
     expect(await screen.findByText('Tudo em dia hoje ✓')).toBeInTheDocument()
   })
-  it('Resumo do dia: "não atingiu" só depois que as vans fecham o caixa', async () => {
+  it('dinheiro do dia no Ao vivo: "não atingiu" só depois que as vans fecham o caixa', async () => {
     const baixa = { ...meta, dias: [{ data: '2026-12-16', faturado: 60, meta: 100, vans: [{ van_id: 'v1', faturado: 60 }] }] } as unknown as MetaMes
     m.carregarPainelDia.mockResolvedValue(dia({ meta: baixa }))
     const { unmount } = abrir()
-    const r = await screen.findByRole('region', { name: 'Resumo do dia' })
+    const r = await screen.findByRole('region', { name: 'Ao vivo' })
     expect(within(r).getByText(/^Faltam/)).toHaveTextContent('40,00')
     expect(within(r).getByText('caixa aberto')).toBeInTheDocument()
     expect(within(r).queryByText(/✗/)).not.toBeInTheDocument()
