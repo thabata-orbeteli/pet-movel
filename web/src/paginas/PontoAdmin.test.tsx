@@ -68,11 +68,17 @@ describe('Ponto do Carlos (R42)', () => {
     await waitFor(() => expect(d.carregarSemanaPonto).toHaveBeenCalledTimes(2))
   })
 
-  it('dia sem ponto também pode ser corrigido (cria o dia); dia futuro não', async () => {
+  it('dia que não veio não tem o que corrigir; escalado sem ponto tem; hoje sim, futuro não (Thábata 23/12)', async () => {
+    const base = await d.carregarSemanaPonto('', '')
+    d.carregarSemanaPonto.mockResolvedValue({ ...base, dias: { p1: base.dias.p1.filter((x) => x.data !== '2026-12-02') },
+      pendentes: [...base.pendentes, { prestador_id: 'p1', data: '2026-12-02', motivo: 'na escala, sem ponto' }] })
     render(<MemoryRouter><PontoAdmin /></MemoryRouter>)
     const p = within(await screen.findByRole('region', { name: 'José Bispo' }))
     expect(p.getByRole('button', { name: 'Corrigir José Bispo qui 03/12' })).toBeInTheDocument()
     expect(p.queryByRole('button', { name: 'Corrigir José Bispo sex 04/12' })).not.toBeInTheDocument()
+    expect(p.getByText('dom 29/11 · não trabalhou')).toBeInTheDocument()
+    expect(p.queryByRole('button', { name: 'Corrigir José Bispo dom 29/11' })).not.toBeInTheDocument()
+    expect(p.getByRole('button', { name: 'Corrigir José Bispo qua 02/12' })).toBeInTheDocument()
   })
 
   it('"não fez almoço" exige entrada e saída', () => {

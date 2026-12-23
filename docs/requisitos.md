@@ -493,7 +493,7 @@ Regras que as sessões decidiram sozinhas e a Thábata aprovou. O número entre 
 
 - **Ponto e horas valem só para quem recebe por hora** (hoje o José Bispo); os outros recebem por dia (D-072).
 - **Forma e valor de pagamento** têm vigência; cada dia usa os vigentes no dia. Diária de todo dia escalado da semana, inclusive os que ainda não chegaram (prevista; Thábata 18/12/2026, antes era só até hoje); valor não cadastrado conta R$ 0 e a pessoa vem marcada "sem valor" (D-072).
-- **Ponto:** almoço não marcado desconta 30 minutos (Thábata 23/12; vale desde 20/12/2026, antes era 1 hora); dia sem saída fica pendente. O Carlos corrige com motivo; corrigir sem horas = falta (D-045, D-054).
+- **Ponto:** almoço não marcado desconta 30 minutos (Thábata 23/12; vale desde 20/12/2026, antes era 1 hora); dia sem saída fica pendente. O Carlos corrige com motivo; corrigir sem horas = falta (D-045, D-054). Dia em que a pessoa não estava na escala e não marcou ponto aparece como "não trabalhou", sem "Corrigir"; na escala sem ponto fica pendente, com o botão (Thábata 23/12).
 - **Extra** não pode ser negativo; desconto vai em "ajuste", com motivo (D-072).
 - **"Pago"** recusa com ponto pendente, valor não cadastrado ou ponto de hoje sem saída. Desmarcar exige motivo e vale só para a semana paga mais recente (D-074).
 

@@ -119,8 +119,9 @@ export default function PontoAdmin() {
                 if (!dia && !pend && corrigindo !== chave) {
                   return (
                     <li key={data} className="py-2 flex items-center justify-between gap-2 text-suave">
-                      <span>{rotuloDia(data)} · sem ponto</span>
-                      {data <= hojeSP() && <Botao variante="secundario" className="text-sm" aria-label={`Corrigir ${p.nome} ${rotuloDia(data)}`}
+                      {/* Thábata 23/12: não veio, não tem o que corrigir. Escalado sem ponto vem do banco como pendente, com o botão */}
+                      <span>{rotuloDia(data)} · {data < hoje ? 'não trabalhou' : 'sem ponto'}</span>
+                      {data === hoje && <Botao variante="secundario" className="text-sm" aria-label={`Corrigir ${p.nome} ${rotuloDia(data)}`}
                         onClick={() => setCorrigindo(chave)}>Corrigir</Botao>}
                     </li>
                   )
