@@ -16,7 +16,7 @@ Resumo prático do backup, das tarefas diárias (pg_cron) e da fase de testes: `
 | 2 | T | Publicar: passos 1 a 5 e 9 deste documento (Supabase, segredos, dados iniciais, logins, site, backup) | Site abre no endereço do Cloudflare; Actions "Testes", "Publicar banco" e "Backup" verdes; o primeiro backup abre com a sua chave |
 | 3 | T | Roteiros 7, 8 e 8b com um celular de verdade (e o 8b.13: restaurar num projeto de teste) | Tudo como na coluna "Resultado esperado"; o que falhar vira tarefa |
 | 4 | C | **Preços** reais (tabela por porte e raças com preço próprio), antes do primeiro "Finalizado" de verdade | Nenhum serviço da agenda sem preço (sem preço, a fatura fica "em conferência" e o mês não fecha) |
-| 5 | C | Mandar a exportação do Pet Control (destrava a T39: clientes, pets e preços próprios) | Arquivo entregue à Thábata |
+| 5 | C | ~~Mandar a exportação do Pet Control~~ Não precisa mais: os clientes entraram pela lista em PDF e pela agenda (Thábata 23/12) | — |
 | 6 | T + C | Migrar a AGENDA (passo 4b), começando numa segunda-feira (ex.: 04/01/2027, semana A); mensais e avulsos à mão | Planejamento das próximas semanas igual à planilha |
 | 7 | C | Contatos do celular (passo 4c); completar CEP, endereço e pets dos clientes migrados (lista "com pendência" em Clientes) | Todo cliente com pagador principal com WhatsApp |
 | 8 | C | Prestadores: WhatsApp, chave Pix, comissões liberadas (ver D-115.2), disponibilidade | Pagamento semanal sem "sem valor" |
