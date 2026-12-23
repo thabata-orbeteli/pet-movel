@@ -1,5 +1,5 @@
--- Mensal sem dia fixo do mês que vem aparece em Pendências desde o dia 20 (Tata 23/12)
--- Vale em qualquer dia do mês; para ver os dois lados: RELOGIO='2026-12-19 10:00:00 -03' e '2026-12-20 10:00:00 -03'.
+-- Mensal sem dia fixo do mês que vem aparece em Pendências desde o dia 15 (Tata 23/12)
+-- Vale em qualquer dia do mês; para ver os dois lados: RELOGIO='2026-12-14 10:00:00 -03' e '2026-12-15 10:00:00 -03'.
 begin;
 set client_min_messages = warning;
 create extension if not exists pgtap with schema extensions;
@@ -15,7 +15,7 @@ set local role authenticated;
 set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000001","session_id":"e0000000-0000-0000-0000-000000000001"}';
 
 create temporary table _d as
-select date_trunc('month', priv.hoje())::date as mt, extract(day from priv.hoje()) >= 20 as abriu,
+select date_trunc('month', priv.hoje())::date as mt, extract(day from priv.hoje()) >= 15 as abriu,
        (select id from van where nome = 'Van 1') as van1;
 insert into cliente (id, nome, cep) values ('c9000000-0000-0000-0000-000000000001', 'Mensal Feito', '01001000');
 insert into cliente_mensal (id, cliente_id, inicio)
@@ -23,7 +23,7 @@ select 'd9000000-0000-0000-0000-000000000001', 'c9000000-0000-0000-0000-00000000
 insert into atendimento (data, van_id, cliente_id, situacao, hora_finalizado, origem)
 select mt, van1, 'c9000000-0000-0000-0000-000000000001', 'finalizado', now(), 'encaixe' from _d;
 
-select is((select count(*)::int from mensais_a_encaixar()), (select abriu::int from _d), 'banho neste mês: aparece só do dia 20 em diante');
+select is((select count(*)::int from mensais_a_encaixar()), (select abriu::int from _d), 'banho neste mês: aparece só do dia 15 em diante');
 select is((select bool_or(atrasado) from mensais_a_encaixar()), (select case when abriu then false end from _d), 'do mês que vem nunca é atrasado');
 select is(mensal_vence('d9000000-0000-0000-0000-000000000001'), (select (mt + interval '1 month')::date from _d), 'a vez continua no dia 1º do mês que vem');
 

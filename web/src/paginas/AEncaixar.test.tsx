@@ -195,7 +195,7 @@ describe('A encaixar · mensais sem dia fixo', () => {
     expect(await screen.findByText(/Marta pulou este mês. A próxima vez é em janeiro de 2027/)).toBeInTheDocument()
   })
 
-  it('desde o dia 20: os do mês que vem ficam num grupo à parte e o encaixe abre no mês deles', async () => {
+  it('desde o dia 15: os do mês que vem ficam num grupo à parte e o encaixe abre no mês deles', async () => {
     const u = userEvent.setup()
     const h = hojeISO()
     const vence = new Date(Date.UTC(Number(h.slice(0, 4)), Number(h.slice(5, 7)), 1)).toISOString().slice(0, 10)

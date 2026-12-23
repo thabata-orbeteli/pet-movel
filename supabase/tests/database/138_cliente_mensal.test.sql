@@ -54,7 +54,7 @@ select h - 3, van1, 'c8000000-0000-0000-0000-000000000003', 'cancelado', null, '
 
 create function pg_temp.lista() returns text[] language sql as $$
   select coalesce(array_agg(c.nome order by c.nome), '{}') from mensais_a_encaixar() m join cliente c on c.id = m.cliente_id
-  where m.vence <= priv.hoje() -- os do mês que vem (desde o dia 20) ficam no teste 222
+  where m.vence <= priv.hoje() -- os do mês que vem (desde o dia 15) ficam no teste 222
 $$;
 
 select is(pg_temp.lista(), array['Mensal Atrasado', 'Mensal Sem Banho'], 'na lista: quem já está no mês da vez');

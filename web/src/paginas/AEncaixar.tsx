@@ -386,7 +386,7 @@ function Mensais({ onAviso, onErro, busca }: {
   const [aberto, setAberto] = useState<string | null>(null)
   const todos = mensais.dados ?? []
   const lista = todos.filter((m) => buscaConfere(busca, [m.cliente.nome, localDoCliente(m.cliente)]))
-  // a partir do dia 20 o banco manda também os do mês que vem, para o Carlos planejar
+  // a partir do dia 15 o banco manda também os do mês que vem, para o Carlos planejar
   const hoje = hojeISO()
   const agora = lista.filter((m) => !mensalDoMesQueVem(m, hoje))
   const proximos = lista.filter((m) => mensalDoMesQueVem(m, hoje))
@@ -439,7 +439,7 @@ function Mensais({ onAviso, onErro, busca }: {
     <section aria-label="Mensais sem dia fixo" className="flex flex-col gap-3">
       <h2 className="text-xl font-bold">Mensais sem dia fixo{mensais.dados ? ` · ${agora.length}${lista.length !== todos.length ? ` de ${todos.filter((m) => !mensalDoMesQueVem(m, hoje)).length}` : ''}` : ''}</h2>
       <p className="text-sm text-suave -mt-2">
-        Quem já tomou banho neste mês volta a aparecer no dia 20, para planejar o mês seguinte.
+        Quem já tomou banho neste mês volta a aparecer no dia 15, para planejar o mês seguinte.
       </p>
       {mensais.erro && <p role="alert" className="text-erro font-semibold">{mensais.erro}</p>}
       {mensais.carregando && <p className="text-suave">Carregando…</p>}

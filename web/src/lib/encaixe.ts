@@ -82,7 +82,7 @@ export function proximoDiaDaSemana(desde: string, diaSemana: number): string {
   return somarDias(desde, (diaSemana - atual + 7) % 7)
 }
 
-/** Mensal que só vence no mês que vem (aparece desde o dia 20 para planejar; não conta como falta deste mês). */
+/** Mensal que só vence no mês que vem (aparece desde o dia 15 para planejar; não conta como falta deste mês). */
 export const mensalDoMesQueVem = (m: { vence: string }, hoje: string): boolean => m.vence.slice(0, 7) > hoje.slice(0, 7)
 
 /** Dia em que o encaixe do mês que vem abre: o começo da vez, pulando 1º de janeiro e domingo. */
