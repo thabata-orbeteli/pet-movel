@@ -27,6 +27,7 @@ Na raiz (`npm ci` uma vez):
 - Backup e restauração (ida e volta num Postgres temporário): `scripts/banco_local/testar_restauracao.sh`
 - Front: `cd web && npm ci` e depois `npm run dev` / `npm run build` / `npm test`
 - Scripts Python: `pip install -r scripts/requirements.txt` e `python3 -m unittest discover scripts/testes` (amostras sintéticas em `scripts/amostras/`)
+- Cloudflare Pages grátis: 500 publicações por mês. Junte ajustes num push só e, em commit que não mexe em `web/`, comece a mensagem com `[CF-Pages-Skip]`.
 - GitHub Actions (`.github/workflows/testes.yml`): a cada push na `main` roda o pgTAP no Supabase de verdade e os testes e o build do front.
 
 ## Regras que não se negociam
