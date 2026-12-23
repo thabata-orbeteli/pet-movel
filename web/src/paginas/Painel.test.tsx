@@ -140,7 +140,7 @@ describe('Painel em 3 visões (U117)', () => {
     expect(dez.getByText(/bate a meta ✓/)).toBeInTheDocument()
     expect(dez.getByText('Saldo do mês').nextSibling).toHaveTextContent('4.700,00')
     expect(dez.getByText('7 atrasados')).toBeInTheDocument()
-    expect(dez.getByRole('link', { name: 'Cobrar' })).toHaveAttribute('href', '/admin/cobrar')
+    expect(dez.queryByRole('link', { name: 'Cobrar' })).not.toBeInTheDocument() // tirado (Thábata 23/12)
     const entradas = within(screen.getByRole('region', { name: 'Entradas' }))
     expect(entradas.getByText('Dezembro x novembro · até o dia 16')).toBeInTheDocument()
     expect(entradas.getByText('▲ 13%')).toBeInTheDocument()

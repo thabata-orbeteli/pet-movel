@@ -74,9 +74,8 @@ export default function VisaoMes({ hoje, financeiro }: { hoje: string; financeir
                   <>
                     <Numero rotulo="Recebido" valor={formatarReais(p.entradas)} />
                     <Numero rotulo="A receber" valor={p.a_receber.total == null ? '—' : formatarReais(p.a_receber.total)}
-                      detalhe={p.a_receber.total == null ? 'faturas ainda não geradas' : (
-                        <>{p.a_receber.atrasados > 0 && <><span className="text-erro font-semibold">{p.a_receber.atrasados} {p.a_receber.atrasados === 1 ? 'atrasado' : 'atrasados'}</span> · </>}<Ir para="/admin/cobrar">Cobrar</Ir></>
-                      )} />
+                      detalhe={p.a_receber.total == null ? 'faturas ainda não geradas' : p.a_receber.atrasados > 0
+                        ? <span className="text-erro font-semibold">{p.a_receber.atrasados} {p.a_receber.atrasados === 1 ? 'atrasado' : 'atrasados'}</span> : undefined} />
                     <Numero rotulo="Saldo do mês" valor={formatarReais(saldo)} detalhe="recebido − pago" cor={saldo < 0 ? 'text-erro' : ''} />
                   </>
                 )}
