@@ -63,6 +63,7 @@ export type EncaixeUmaVez = {
   /** U64: nulos = endereço do cadastro */
   endereco_id?: string | null
   endereco_avulso?: string | null
+  observacao_dia?: string | null
 }
 
 /** Vira atendimento (origem "encaixe") no fim da lista da van e o pedido fica encaixado. Devolve o id do atendimento. */

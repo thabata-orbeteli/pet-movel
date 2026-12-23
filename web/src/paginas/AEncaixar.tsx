@@ -1,11 +1,12 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import LinkCadastro from '../componentes/LinkCadastro'
 import { Link, useSearchParams } from 'react-router'
 import Botao from '../componentes/Botao'
 import { useCarregar } from '../componentes/Carregavel'
 import EscolherEndereco from '../componentes/EscolherEndereco'
 import ListaBusca from '../componentes/ListaBusca'
-import ObservacaoCliente, { type ObservacaoRef } from '../componentes/ObservacaoCliente'
+import ObservacaoCliente from '../componentes/ObservacaoCliente'
+import ObservacaoDoDia from '../componentes/ObservacaoDoDia'
 import ValorAoAgendar from '../componentes/ValorAoAgendar'
 import SugestoesEncaixe from '../componentes/SugestoesEncaixe'
 import { guardarValoresDigitados } from '../dados/precos'
@@ -131,7 +132,7 @@ function FormEncaixe({ pedido, mensal = false, desde, onFeito, onFechar }: {
   const [avulsoAberto, setAvulsoAberto] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
   const [salvando, setSalvando] = useState(false)
-  const observacao = useRef<ObservacaoRef | null>(null)
+  const [observacao, setObservacao] = useState('')
 
   // Uma linha por pet do cliente, com o primeiro serviço (o mais comum) já escolhido
   useEffect(() => {
@@ -183,12 +184,11 @@ function FormEncaixe({ pedido, mensal = false, desde, onFeito, onFechar }: {
       ?? validarEncaixe(entrada, hoje) ?? (tipo === 'unica' ? validarEscolha(endereco, avulsoAberto) : null)
     if (msg) return setErro(msg)
     // U64: endereço do dia (só no encaixe de uma vez; o fixo usa o do cadastro)
-    const onde = { endereco_id: endereco.endereco_id, endereco_avulso: endereco.endereco_avulso?.trim() || null }
+    const onde = { endereco_id: endereco.endereco_id, endereco_avulso: endereco.endereco_avulso?.trim() || null, observacao_dia: observacao.trim() || null }
     const itens = linhas.filter((l) => l.pet && l.servico).map((l) => ({ pet_id: l.pet!, servico_id: l.servico! }))
     setSalvando(true)
     setErro(null)
     try {
-      await observacao.current?.salvarSeMudou()
       if (mensal) {
         await encaixarMensal(pedido.cliente_id, { data, van_id: van!, janela_inicio: inicio, janela_fim: fim, itens, ...onde })
       } else if (tipo === 'unica') {
@@ -228,7 +228,7 @@ function FormEncaixe({ pedido, mensal = false, desde, onFeito, onFechar }: {
   return (
     <form onSubmit={enviar} aria-label="Encaixar pedido" className="mt-3 border-t border-borda pt-3 flex flex-col gap-3">
       {(erro || vans.erro || servicos.erro) && <p role="alert" className="text-erro font-semibold">{erro ?? vans.erro ?? servicos.erro}</p>}
-      <ObservacaoCliente ref={observacao} clienteId={pedido.cliente_id} />
+      <ObservacaoCliente soLer clienteId={pedido.cliente_id} />
       {!mensal && (
         <ListaBusca
           rotulo="Como encaixar"
@@ -364,6 +364,7 @@ function FormEncaixe({ pedido, mensal = false, desde, onFeito, onFechar }: {
         <ListaBusca rotulo="Janela: das (opcional)" opcoes={opcoesHora(HORARIOS_JANELA.slice(0, -1))} valor={inicio} onChange={setInicio} />
         <ListaBusca rotulo="até" opcoes={opcoesHora(HORARIOS_JANELA.slice(1))} valor={fim} onChange={setFim} />
       </div>
+      {tipo === 'unica' && <ObservacaoDoDia valor={observacao} onChange={setObservacao} />}
 
       <div className="flex gap-2 justify-end">
         <Botao variante="voltar" onClick={onFechar}>Voltar</Botao>

@@ -42,7 +42,7 @@ export type Dia = {
 
 const CAMPOS_ATENDIMENTO = `id, data, van_id, ordem, situacao, janela_inicio, janela_fim, origem, alterado_manualmente, data_projetada, adiantou_semanal, motivo_cancelamento, cancelado_no_dia,
   hora_no_local, hora_iniciado, hora_finalizado, hora_entregue, hora_a_caminho, alerta_motivo, alerta_em, alerta_respondido_em, mandar_descer_em, recado_equipe, recado_problema, resposta_suporte, resposta_suporte_em, conflito_conferir,
-  recorrencia!atendimento_recorrencia_id_fkey(frequencia), endereco_id, endereco_avulso,
+  recorrencia!atendimento_recorrencia_id_fkey(frequencia), endereco_id, endereco_avulso, observacao_dia,
   endereco:endereco_cliente!atendimento_endereco_id_fkey(nome, torre, apto, rua, numero, bairro, cidade, recado_equipe, condominio:condominio!endereco_cliente_condominio_id_fkey(id, nome, bairro, cidade, tipo, complexo)),
   cliente!atendimento_cliente_id_fkey(id, nome, torre, apto, rua, numero, bairro, cidade, empresa_nome, restricao_horario, condominio!cliente_condominio_id_fkey(id, nome, bairro, cidade, tipo, complexo)),
   itens:atendimento_item!atendimento_item_atendimento_id_fkey(id, origem, feito, g, pet!atendimento_item_pet_id_fkey(id, nome, porte), servico!atendimento_item_servico_id_fkey(id, nome)),
@@ -173,6 +173,8 @@ export type MudancasDia = {
   /** U64: outro endereço do cliente neste dia, ou um endereço só deste dia (mandar os dois juntos) */
   endereco_id?: string | null
   endereco_avulso?: string | null
+  /** observação do Carlos só deste dia (Tata 23/12) */
+  observacao_dia?: string | null
 }
 
 /**
@@ -201,6 +203,8 @@ export type NovoAvulso = {
   /** U64: nulos = endereço do cadastro */
   endereco_id?: string | null
   endereco_avulso?: string | null
+  /** observação do Carlos só deste dia (Tata 23/12) */
+  observacao_dia?: string | null
 }
 
 /** Atendimento avulso no fim da lista da van (uma transação só no banco). */

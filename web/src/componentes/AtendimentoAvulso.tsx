@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import Botao from './Botao'
 import { useCarregar } from './Carregavel'
 import EscolherEndereco from './EscolherEndereco'
 import ListaBusca from './ListaBusca'
-import ObservacaoCliente, { type ObservacaoRef } from './ObservacaoCliente'
+import ObservacaoCliente from './ObservacaoCliente'
+import ObservacaoDoDia from './ObservacaoDoDia'
 import ValorAoAgendar from './ValorAoAgendar'
 import SugestoesEncaixe from './SugestoesEncaixe'
 import { guardarValoresDigitados } from '../dados/precos'
@@ -43,7 +44,7 @@ export default function AtendimentoAvulso({ data, vans, jaNoDia, onCriado, onFec
   const [avulsoAberto, setAvulsoAberto] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
   const [salvando, setSalvando] = useState(false)
-  const observacao = useRef<ObservacaoRef | null>(null)
+  const [observacao, setObservacao] = useState('')
 
   // Ao escolher o cliente: uma linha por pet, com o primeiro serviço (o mais comum) já escolhido
   useEffect(() => {
@@ -92,10 +93,10 @@ export default function AtendimentoAvulso({ data, vans, jaNoDia, onCriado, onFec
         && !window.confirm(`${repetidos.join(', ')} já está agendado neste dia. Tem certeza que quer agendar de novo?`)) return
     setSalvando(true)
     try {
-      await observacao.current?.salvarSeMudou()
       await criarAvulso({
         data, van_id: van, cliente_id: cliente, janela_inicio: inicio, janela_fim: fim,
         endereco_id: endereco.endereco_id, endereco_avulso: endereco.endereco_avulso?.trim() || null,
+        observacao_dia: observacao.trim() || null,
         itens: itens.map((l) => ({ pet_id: l.pet!, servico_id: l.servico! })),
       })
     } catch (x) {
@@ -133,7 +134,7 @@ export default function AtendimentoAvulso({ data, vans, jaNoDia, onCriado, onFec
         />
         <ListaBusca rotulo="Van" obrigatorio opcoes={vans.map((v) => ({ valor: v.id, rotulo: v.nome }))} valor={van} onChange={setVan} />
       </div>
-      {cliente && <ObservacaoCliente ref={observacao} clienteId={cliente} />}
+      {cliente && <ObservacaoCliente soLer clienteId={cliente} />}
       {/* U82: qual van do dia já passa perto e tem vaga; "Encaixar aí" só escolhe a van */}
       {cliente && <SugestoesEncaixe clienteId={cliente} inicio={data} soNoDia linhas={linhas} onEscolher={(_, v) => setVan(v)} />}
       {cliente && (
@@ -193,6 +194,7 @@ export default function AtendimentoAvulso({ data, vans, jaNoDia, onCriado, onFec
         <ListaBusca rotulo="Janela: das (opcional)" opcoes={opcoesHora(HORARIOS_JANELA.slice(0, -1))} valor={inicio} onChange={setInicio} />
         <ListaBusca rotulo="até" opcoes={opcoesHora(HORARIOS_JANELA.slice(1))} valor={fim} onChange={setFim} />
       </div>
+      <ObservacaoDoDia valor={observacao} onChange={setObservacao} />
       <div className="flex gap-2 justify-end">
         <Botao variante="voltar" onClick={onFechar}>Cancelar</Botao>
         <Botao type="submit" disabled={salvando}>{salvando ? 'Salvando…' : 'Incluir no dia'}</Botao>

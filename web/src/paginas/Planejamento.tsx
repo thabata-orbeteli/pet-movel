@@ -259,6 +259,7 @@ function Card({ a, posicao, mesmaParada, alerta, vans, acoes, valores, achado = 
             Alerta{a.alerta_em && alerta === (a.alerta_motivo ?? `a equipe pediu para avisar ${oResponsavel()}`) ? ` ${horaCurta(a.alerta_em)}` : ''}: {alerta}
           </p>
         )}
+        {a.observacao_dia && <p className="text-sm"><strong>Só neste dia:</strong> {a.observacao_dia}</p>}
         <ObservacoesAtendimento a={a} />
         {piscar && (
           <Botao variante="secundario" className="self-start text-sm" onClick={() => marcarSuporteVisto(a.id)}>Visto</Botao>

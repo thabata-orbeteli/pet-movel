@@ -1,21 +1,20 @@
-import { useEffect, useImperativeHandle, useState, type Ref } from 'react'
+import { useEffect, useState } from 'react'
+import { Link } from 'react-router'
 import Botao from './Botao'
 import { lerObservacaoCliente, salvarObservacaoCliente } from '../dados/clientes'
 
-/** Para quem agenda: guarda o que foi digitado e ainda não salvo, junto com o agendamento. */
-export type ObservacaoRef = { salvarSeMudou: () => Promise<void> }
-
 /**
  * Tata 23/12: a "Observação do cliente" é do Carlos, uma só, e fica para sempre (a da van vale só para o dia).
- * Aparece na ficha, ao agendar (avulso e Pendências) e, com `acrescentar`, no "Guardar na ficha" do sininho.
+ * Muda na ficha e, com `acrescentar`, no "Guardar na ficha" do sininho. Ao agendar (`soLer`) ela só aparece: lá o Carlos
+ * escreve a observação daquele dia (ObservacaoDoDia).
  */
-export default function ObservacaoCliente({ clienteId, acrescentar, onSalvo, onVoltar, ref }: {
+export default function ObservacaoCliente({ clienteId, acrescentar, onSalvo, onVoltar, soLer }: {
   clienteId: string
   /** texto que a van mandou: abre já editando, no fim da observação que existe */
   acrescentar?: string
   onSalvo?: (texto: string | null) => void
   onVoltar?: () => void
-  ref?: Ref<ObservacaoRef>
+  soLer?: boolean
 }) {
   const [atual, setAtual] = useState<string | null | undefined>(undefined)
   const [texto, setTexto] = useState<string | null>(null)
@@ -46,7 +45,6 @@ export default function ObservacaoCliente({ clienteId, acrescentar, onSalvo, onV
     setTexto(null)
     return novo
   }
-  useImperativeHandle(ref, () => ({ salvarSeMudou: async () => { await gravar() } }))
 
   async function salvar() {
     setSalvando(true)
@@ -78,6 +76,16 @@ export default function ObservacaoCliente({ clienteId, acrescentar, onSalvo, onV
         </div>
       </div>
     )
+  }
+  if (soLer) {
+    return atual?.trim() ? (
+      <section aria-label="Observação do cliente" className="rounded-xl bg-aviso px-3 pt-2">
+        <p className="font-semibold">Observação do cliente</p>
+        <p className="whitespace-pre-line">{atual}</p>
+        {/* outra aba: não perde o que já preencheu aqui */}
+        <Link to={`/admin/clientes/${clienteId}`} target="_blank" className="min-h-11 inline-flex items-center text-sm underline text-escuro!">Mudar no cadastro</Link>
+      </section>
+    ) : aviso || null
   }
   const abrir = () => setTexto(atual ?? '')
   return (

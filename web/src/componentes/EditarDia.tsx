@@ -3,6 +3,7 @@ import Botao from './Botao'
 import { useCarregar } from './Carregavel'
 import EscolherEndereco from './EscolherEndereco'
 import ListaBusca from './ListaBusca'
+import ObservacaoDoDia from './ObservacaoDoDia'
 import { editarAtendimento, listarPetsCliente, listarServicosAtivos, type MudancasDia } from '../dados/planejamento'
 import { itensMudaram } from '../lib/agendaFixa'
 import { mesmaEscolha, validarEscolha, type EscolhaEndereco } from '../lib/enderecoCliente'
@@ -41,6 +42,7 @@ export default function EditarDia({ a, vans, onFeito, onFechar, desde }: {
   const enderecoAntes: EscolhaEndereco = { endereco_id: a.endereco_id ?? null, endereco_avulso: a.endereco_avulso ?? null }
   const [endereco, setEndereco] = useState<EscolhaEndereco>(enderecoAntes)
   const [avulsoAberto, setAvulsoAberto] = useState(!!a.endereco_avulso)
+  const [observacao, setObservacao] = useState(a.observacao_dia ?? '')
   const [erro, setErro] = useState<string | null>(null)
   const [salvando, setSalvando] = useState(false)
   const nome = descreverCliente(a.cliente)
@@ -73,6 +75,7 @@ export default function EditarDia({ a, vans, onFeito, onFechar, desde }: {
       mudancas.endereco_id = endereco.endereco_id
       mudancas.endereco_avulso = endereco.endereco_avulso?.trim() || null
     }
+    if (observacao.trim() !== (a.observacao_dia ?? '')) mudancas.observacao_dia = observacao.trim() || null
     const itens = preenchidos.map((l) => ({ pet_id: l.pet!, servico_id: l.servico! }))
     const antes = a.itens.map((i) => ({ pet_id: i.pet.id, servico_id: i.servico.id }))
     const novosItens = itensMudaram(antes, itens) ? itens : null
@@ -135,6 +138,7 @@ export default function EditarDia({ a, vans, onFeito, onFechar, desde }: {
         <ListaBusca rotulo="Janela: das (opcional)" opcoes={opcoesHora(HORARIOS_JANELA.slice(0, -1))} valor={inicio} onChange={setInicio} />
         <ListaBusca rotulo="até" opcoes={opcoesHora(HORARIOS_JANELA.slice(1))} valor={fim} onChange={setFim} />
       </div>
+      <ObservacaoDoDia valor={observacao} onChange={setObservacao} />
       <div className="flex gap-2 justify-end">
         <Botao variante="voltar" onClick={onFechar}>Voltar</Botao>
         <Botao type="submit" disabled={salvando}>{salvando ? 'Salvando…' : 'Salvar este dia'}</Botao>

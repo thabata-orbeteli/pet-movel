@@ -309,6 +309,7 @@ describe('Planejamento', () => {
     expect(within(form).getByRole('combobox', { name: 'Serviço 1' })).toHaveValue('Banho')
     await u.click(within(form).getByRole('combobox', { name: 'Janela: das (opcional)' }))
     await u.click(within(form).getByRole('option', { name: '9h' }))
+    await u.type(screen.getByRole('textbox', { name: 'Observação só deste dia (opcional)' }), 'Entregar para a vizinha')
     await u.click(within(form).getByRole('button', { name: 'Incluir no dia' }))
     expect(within(form).getByRole('alert')).toHaveTextContent('início e o fim')
     await u.click(within(form).getByRole('combobox', { name: 'até' }))
@@ -317,7 +318,7 @@ describe('Planejamento', () => {
     await waitFor(() =>
       expect(m.criarAvulso).toHaveBeenCalledWith({
         data: DATA, van_id: 'v1', cliente_id: 'c9', janela_inicio: '09:00', janela_fim: '10:00',
-        itens: [{ pet_id: 'toby', servico_id: 'banho' }], endereco_id: null, endereco_avulso: null,
+        itens: [{ pet_id: 'toby', servico_id: 'banho' }], endereco_id: null, endereco_avulso: null, observacao_dia: 'Entregar para a vizinha',
       }),
     )
   })

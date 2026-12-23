@@ -84,6 +84,8 @@ export type AtendimentoDia = {
   /** U64: endereço do dia (nulos = o do cadastro); `cliente` já vem com o endereço do dia */
   endereco_id?: string | null
   endereco_avulso?: string | null
+  /** observação do Carlos só deste dia */
+  observacao_dia?: string | null
   /** nome do lugar quando não é o endereço do cadastro ("Creche") */
   local?: string | null
   cliente: ClienteDia

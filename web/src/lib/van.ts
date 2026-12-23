@@ -58,6 +58,8 @@ export type AtendimentoVan = {
   alerta_em?: string | null
   alerta_respondido_em?: string | null
   /** resposta do Carlos ao "Ajuda" (a última) */
+  /** observação do Carlos só deste dia; ausente em dados guardados antes */
+  observacao_dia?: string | null
   resposta_suporte?: string | null
   resposta_suporte_em?: string | null
   /** U64: nome do lugar quando não é o endereço do cadastro ("Creche"); `cliente` já vem com o endereço do dia */

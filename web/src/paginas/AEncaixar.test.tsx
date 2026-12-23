@@ -116,7 +116,7 @@ describe('A encaixar', () => {
     await waitFor(() =>
       expect(e.encaixarUmaVez).toHaveBeenCalledWith(pedido, {
         data: hojeISO(), van_id: 'v2', janela_inicio: null, janela_fim: null,
-        itens: [{ pet_id: 'pet1', servico_id: 's1' }], endereco_id: null, endereco_avulso: null,
+        itens: [{ pet_id: 'pet1', servico_id: 's1' }], endereco_id: null, endereco_avulso: null, observacao_dia: null,
       }),
     )
     expect(await screen.findByRole('link', { name: 'Ver na Agenda' })).toHaveAttribute('href', `/admin?dia=${hojeISO()}`)
@@ -223,7 +223,7 @@ describe('A encaixar · mensais sem dia fixo', () => {
     await waitFor(() =>
       expect(e.encaixarMensal).toHaveBeenCalledWith('c2', {
         data: hojeISO(), van_id: 'v1', janela_inicio: null, janela_fim: null,
-        itens: [{ pet_id: 'pet1', servico_id: 's1' }], endereco_id: null, endereco_avulso: null,
+        itens: [{ pet_id: 'pet1', servico_id: 's1' }], endereco_id: null, endereco_avulso: null, observacao_dia: null,
       }),
     )
     expect(e.encaixarUmaVez).not.toHaveBeenCalled()

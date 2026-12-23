@@ -206,6 +206,7 @@ function Cartao({ a, parada, contatos, aEnviar, naoAceito, naFila, zonaPedidaEm,
           {(jan || c.restricao_horario) && (
             <p className="text-sm"><strong>Horário:</strong> {[jan, c.restricao_horario].filter(Boolean).join(' · ')}</p>
           )}
+          {a.observacao_dia && <p className="text-sm rounded-lg bg-aviso px-2 py-1"><strong>Só hoje:</strong> {a.observacao_dia}</p>}
           {c.recado_equipe && <p className="text-sm"><strong>Observação:</strong> {c.recado_equipe}</p>}
           <p className="text-sm">
             <strong>Leva e busca:</strong>{' '}
