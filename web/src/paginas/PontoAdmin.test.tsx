@@ -81,6 +81,19 @@ describe('Ponto do Carlos (R42)', () => {
     expect(p.getByRole('button', { name: 'Corrigir José Bispo qua 02/12' })).toBeInTheDocument()
   })
 
+  it('meio expediente (Thábata 23/12): sem campos de almoço no Corrigir e sem desconto', async () => {
+    const base = await d.carregarSemanaPonto('', '')
+    d.carregarSemanaPonto.mockResolvedValue({ ...base, meios: ['2026-11-30'], pendentes: [],
+      dias: { p1: [{ ...base.dias.p1[0], entrada: '2026-12-24T11:00:00Z', saida: '2026-12-24T16:00:00Z', data: '2026-11-30', saida_almoco: null, volta_almoco: null, meio: true }] } })
+    render(<MemoryRouter><PontoAdmin /></MemoryRouter>)
+    const p = within(await screen.findByRole('region', { name: 'José Bispo' }))
+    expect(p.getByText(/seg 30\/11 · 5h 00min/)).toHaveTextContent('meio expediente')
+    expect(p.getByText('Entrada 08:00 · saída 13:00')).toBeInTheDocument()
+    await userEvent.click(p.getByRole('button', { name: 'Corrigir José Bispo seg 30/11' }))
+    expect(p.getByLabelText('Entrada')).toBeInTheDocument()
+    expect(p.queryByLabelText(/almoço/i)).not.toBeInTheDocument()
+  })
+
   it('"não fez almoço" exige entrada e saída', () => {
     expect(montarCorrecao('2026-12-01', { entrada: '08:00', saida_almoco: '', volta_almoco: '', saida: '', semAlmoco: true, motivo: 'x' }))
       .toEqual({ erro: 'Para "não fez almoço", preencha a entrada e a saída.' })

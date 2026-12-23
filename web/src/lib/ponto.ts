@@ -6,7 +6,8 @@ export const NOME_PONTO: Record<TipoPonto, string> = {
   entrada: 'Entrada', saida_almoco: 'Saí para o almoço', volta_almoco: 'Voltei do almoço', saida: 'Saída',
 }
 
-export type PontoDia = Record<TipoPonto, string | null>
+/** `meio`: dia de meio expediente da empresa (almoço não marcado não desconta). */
+export type PontoDia = Record<TipoPonto, string | null> & { meio?: boolean }
 
 /** Junta o que o banco tem com o que está na fila (a hora do banco nunca é trocada). */
 export function juntarPendentes(banco: PontoDia | null, pendentes: { args: Record<string, unknown> }[], prestadorId: string): PontoDia {
@@ -21,7 +22,7 @@ export function juntarPendentes(banco: PontoDia | null, pendentes: { args: Recor
 
 /**
  * Minutos trabalhados: da entrada à saída (ou até `agora`, se ainda não saiu), menos o almoço marcado;
- * almoço não marcado desconta 30 minutos (só depois que o dia termina, como no banco).
+ * almoço não marcado desconta 30 minutos (só depois que o dia termina, como no banco) e, no meio expediente, nada.
  */
 export function minutosTrabalhados(p: PontoDia, agora: number): { minutos: number | null; almoco: number | null; ateAgora: boolean } {
   if (!p.entrada) return { minutos: null, almoco: null, ateAgora: false }
@@ -33,7 +34,10 @@ export function minutosTrabalhados(p: PontoDia, agora: number): { minutos: numbe
   const fimEfetivo = !p.saida && p.saida_almoco && !p.volta_almoco ? new Date(p.saida_almoco).getTime() : fim
   let min = Math.floor((fimEfetivo - ini) / 60_000) - (almocoMarcado ?? 0)
   // Thábata 23/12: meia hora desde 20/12/2026; antes, 1 hora (semanas já pagas)
-  if (p.saida && almocoMarcado === null) min -= ini >= Date.parse('2026-12-20T00:00:00-03:00') ? 30 : 60
+  if (p.saida && almocoMarcado === null) {
+    const semAlmoco = p.meio && !p.saida_almoco && !p.volta_almoco
+    min -= ini < Date.parse('2026-12-20T00:00:00-03:00') ? 60 : semAlmoco ? 0 : 30
+  }
   return { minutos: Math.max(0, min), almoco: almocoMarcado, ateAgora: !p.saida }
 }
 
@@ -45,5 +49,10 @@ export function formatarDuracao(min: number): string {
 
 /** Próxima marcação esperada (a tela destaca esse botão). */
 export function proximaMarcacao(p: PontoDia): TipoPonto | null {
-  return ORDEM_PONTO.find((t) => !p[t]) ?? null
+  return marcacoesDoDia(p).find((t) => !p[t]) ?? null
+}
+
+/** Botões do dia. Meio expediente: só entrada e saída (Thábata 23/12); almoço que já tenha sido marcado continua à vista. */
+export function marcacoesDoDia(p: PontoDia): TipoPonto[] {
+  return p.meio && !p.saida_almoco && !p.volta_almoco ? ['entrada', 'saida'] : ORDEM_PONTO
 }

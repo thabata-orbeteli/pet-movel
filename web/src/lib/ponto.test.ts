@@ -18,6 +18,15 @@ describe('ponto na van', () => {
     expect(minutosTrabalhados({ ...vazio, entrada: t('08:00'), saida: t('17:00') }, ms('18:00')).minutos).toBe(480)
   })
 
+  it('meio expediente: sem almoço marcado não desconta; marcado pela metade desconta 30; marcado vale (Thábata 23/12)', () => {
+    const h = (x: string) => `2026-12-24T${x}:00-03:00`
+    const d = { ...vazio, entrada: h('08:00'), saida: h('13:00'), meio: true }
+    expect(minutosTrabalhados(d, 0).minutos).toBe(300)
+    expect(minutosTrabalhados({ ...d, meio: false }, 0).minutos).toBe(270)
+    expect(minutosTrabalhados({ ...d, saida_almoco: h('12:00') }, 0).minutos).toBe(270)
+    expect(minutosTrabalhados({ ...d, saida_almoco: h('12:00'), volta_almoco: h('12:10') }, 0).minutos).toBe(290)
+  })
+
   it('no almoço: conta só até a saída para o almoço', () => {
     expect(minutosTrabalhados({ ...vazio, entrada: t('08:00'), saida_almoco: t('12:00') }, ms('12:30')).minutos).toBe(240)
   })

@@ -17,8 +17,8 @@ const quando = (iso: string) => new Date(iso).toLocaleString('pt-BR', {
   day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo',
 })
 
-function Corrigir({ prestadorId, nome, data, dia, aoSalvar, aoVoltar }: {
-  prestadorId: string; nome: string; data: string; dia: DiaPontoAdmin | undefined; aoSalvar: () => void; aoVoltar: () => void
+function Corrigir({ prestadorId, nome, data, dia, meio, aoSalvar, aoVoltar }: {
+  prestadorId: string; nome: string; data: string; dia: DiaPontoAdmin | undefined; meio: boolean; aoSalvar: () => void; aoVoltar: () => void
 }) {
   const ini = (iso: string | null | undefined) => horaCurta(iso ?? null) ?? ''
   const semAlmocoAntes = !!dia?.saida_almoco && dia.saida_almoco === dia.volta_almoco
@@ -26,6 +26,8 @@ function Corrigir({ prestadorId, nome, data, dia, aoSalvar, aoVoltar }: {
     entrada: ini(dia?.entrada), saida_almoco: semAlmocoAntes ? '' : ini(dia?.saida_almoco),
     volta_almoco: semAlmocoAntes ? '' : ini(dia?.volta_almoco), saida: ini(dia?.saida), semAlmoco: semAlmocoAntes, motivo: '',
   })
+  // meio expediente: só entrada e saída (Thábata 23/12); almoço já marcado continua à vista
+  const comAlmoco = !meio || !!dia?.saida_almoco || !!dia?.volta_almoco
   const [erro, setErro] = useState<string | null>(null)
   const [salvando, setSalvando] = useState(false)
   const campo = (k: 'entrada' | 'saida_almoco' | 'volta_almoco' | 'saida', rotulo: string, desligado = false) => (
@@ -52,14 +54,14 @@ function Corrigir({ prestadorId, nome, data, dia, aoSalvar, aoVoltar }: {
     <div role="group" aria-label={`Corrigir ${nome} ${rotuloDia(data)}`} className="flex flex-col gap-2 rounded-xl border border-borda p-3 bg-fundo">
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
         {campo('entrada', 'Entrada')}
-        {campo('saida_almoco', 'Saída para o almoço', f.semAlmoco)}
-        {campo('volta_almoco', 'Volta do almoço', f.semAlmoco)}
+        {comAlmoco && campo('saida_almoco', 'Saída para o almoço', f.semAlmoco)}
+        {comAlmoco && campo('volta_almoco', 'Volta do almoço', f.semAlmoco)}
         {campo('saida', 'Saída')}
       </div>
-      <label className="flex items-center gap-2 min-h-11">
+      {comAlmoco && <label className="flex items-center gap-2 min-h-11">
         <input type="checkbox" className="w-5 h-5" checked={f.semAlmoco} onChange={(e) => setF({ ...f, semAlmoco: e.target.checked })} />
         Não fez almoço (não desconta nada)
-      </label>
+      </label>}
       <label className="flex flex-col gap-1">
         <span className="text-sm font-semibold">Motivo (opcional)</span>
         <input className="campo" value={f.motivo} onChange={(e) => setF({ ...f, motivo: e.target.value })} />
@@ -99,7 +101,7 @@ export default function PontoAdmin() {
       <AbasPrestadores />
       <SeletorSemana semana={ref} de={dias[0]} ate={dias[6]} hoje={hoje} onTrocar={setRef} />
       <AvisosDoAssunto assunto="ponto" />
-      <p className="text-sm text-suave">Quem recebe por hora. Domingo conta na semana seguinte. Almoço não marcado: desconta 30 minutos; sem saída: pendente.</p>
+      <p className="text-sm text-suave">Quem recebe por hora. Domingo conta na semana seguinte. Almoço não marcado: desconta 30 minutos (no meio expediente, nada); sem saída: pendente.</p>
       {erro && <p role="alert" className="text-erro font-semibold">{erro}</p>}
       {semana?.pessoas.length === 0 && <p className="text-suave">Ninguém recebe por hora.</p>}
       {semana?.pessoas.map((p) => {
@@ -133,12 +135,12 @@ export default function PontoAdmin() {
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
                         <p className="font-semibold">
-                          {rotuloDia(data)} · {min === null ? 'pendente' : formatarDuracao(min)}
+                          {rotuloDia(data)} · {min === null ? 'pendente' : formatarDuracao(min)}{dia?.meio && <span className="font-normal text-suave"> · meio expediente</span>}
                           {pend && <span className="ml-2 text-erro">{pend.motivo}</span>}
                         </p>
                         {dia && (
                           <p className="text-sm">
-                            Entrada {horaCurta(dia.entrada) ?? '—'} · almoço {semAlmoco ? 'não fez' : `${horaCurta(dia.saida_almoco) ?? '—'}–${horaCurta(dia.volta_almoco) ?? '—'}`} · saída {horaCurta(dia.saida) ?? '—'}
+                            Entrada {horaCurta(dia.entrada) ?? '—'} {dia.meio && !dia.saida_almoco && !dia.volta_almoco ? '' : `· almoço ${semAlmoco ? 'não fez' : `${horaCurta(dia.saida_almoco) ?? '—'}–${horaCurta(dia.volta_almoco) ?? '—'}`} `}· saída {horaCurta(dia.saida) ?? '—'}
                           </p>
                         )}
                         {dia?.corrigido_em && (
@@ -153,7 +155,7 @@ export default function PontoAdmin() {
                       )}
                     </div>
                     {corrigindo === chave && (
-                      <Corrigir prestadorId={p.id} nome={p.nome} data={data} dia={dia}
+                      <Corrigir prestadorId={p.id} nome={p.nome} data={data} dia={dia} meio={semana.meios?.includes(data) ?? false}
                         aoVoltar={() => setCorrigindo(null)}
                         aoSalvar={() => { setCorrigindo(null); void carregar() }} />
                     )}

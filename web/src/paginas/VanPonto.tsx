@@ -4,7 +4,7 @@ import NaoAceitas from '../componentes/NaoAceitas'
 import { carregarPonto, type DadosPonto } from '../dados/ponto'
 import { filaDaVan, type Acao } from '../lib/fila'
 import {
-  NOME_PONTO, ORDEM_PONTO, formatarDuracao, juntarPendentes, minutosTrabalhados, proximaMarcacao, type TipoPonto,
+  NOME_PONTO, formatarDuracao, juntarPendentes, marcacoesDoDia, minutosTrabalhados, proximaMarcacao, type TipoPonto,
 } from '../lib/ponto'
 import { horaCurta } from '../lib/van'
 import { useHoje } from '../lib/useHoje'
@@ -48,7 +48,7 @@ export default function VanPonto() {
   const nome = dados?.pessoas.find((p) => p.id === escolhida)?.nome
   const foraDaEscala = !!escolhida && !dados?.pessoas.find((p) => p.id === escolhida)?.na_escala
   const pendPonto = pendentes.filter((p) => p.funcao === 'bater_ponto' && p.situacao === 'a_enviar')
-  const dia = escolhida ? juntarPendentes(dados?.hoje[escolhida] ?? null, pendPonto, escolhida) : null
+  const dia = escolhida ? { ...juntarPendentes(dados?.hoje[escolhida] ?? null, pendPonto, escolhida), meio: dados?.meio } : null
   const conta = dia ? minutosTrabalhados(dia, agora) : null
   const prox = dia ? proximaMarcacao(dia) : null
 
@@ -85,7 +85,7 @@ export default function VanPonto() {
             {conta.almoco !== null && <p className="text-sm">Almoço de {conta.almoco} min</p>}
           </section>
           <div className="flex flex-col gap-2">
-            {ORDEM_PONTO.map((t) => (
+            {marcacoesDoDia(dia).map((t) => (
               <button key={t} type="button" disabled={!!dia[t]} onClick={() => void marcar(t)}
                 className={`${BOTAO} ${dia[t] ? 'bg-fundo text-suave border border-borda' : t === prox ? 'bg-amarelo text-escuro' : 'bg-white border border-claro'}`}>
                 <span>{NOME_PONTO[t]}</span>
@@ -94,7 +94,7 @@ export default function VanPonto() {
             ))}
           </div>
           <p className="text-sm text-suave">
-            Esqueceu de marcar o almoço? Desconta 30 minutos. {OResponsavel()} pode corrigir depois.
+            {dados?.meio ? 'Hoje é meio expediente: só entrada e saída, sem desconto de almoço.' : 'Esqueceu de marcar o almoço? Desconta 30 minutos.'} {OResponsavel()} pode corrigir depois.
           </p>
         </>
       )}

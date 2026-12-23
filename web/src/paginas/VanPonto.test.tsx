@@ -49,6 +49,17 @@ describe('Ponto na van', () => {
     expect(container.textContent).not.toMatch(/R\$/)
   })
 
+  it('meio expediente (Thábata 23/12): só entrada e saída, sem desconto de almoço', async () => {
+    d.carregarPonto.mockResolvedValue({
+      pessoas: [{ id: 'b', nome: 'José Bispo', na_escala: true }], meio: true,
+      hoje: { b: { entrada: '2026-12-24T08:00:00-03:00', saida_almoco: null, volta_almoco: null, saida: '2026-12-24T13:00:00-03:00' } },
+    })
+    render(<VanPonto />)
+    expect(await screen.findByText('5h 00min')).toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: /Entrada|almoço|Saída/ }).map((b) => b.textContent)).toEqual(['Entrada08:00', 'Saída13:00'])
+    expect(screen.getByText(/Hoje é meio expediente/)).toBeInTheDocument()
+  })
+
   it('escolher quem não está na escala avisa que o Carlos será avisado', async () => {
     const u = userEvent.setup()
     d.carregarPonto.mockResolvedValue({
