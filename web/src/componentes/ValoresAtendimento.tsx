@@ -212,7 +212,7 @@ export default function ValoresAtendimento({ a, valores, onMudou }: {
           {valores!.map((v) => (
             <li key={v.atendimento_item_id} className="flex flex-col gap-1">
               <div className="flex flex-wrap items-center gap-1">
-                <span className="flex-1 min-w-0">{nomeItem(v.atendimento_item_id)}</span>
+                <span className="flex-1 min-w-24">{nomeItem(v.atendimento_item_id)}</span>
                 {v.valor == null
                   ? <span className={`${ETIQUETA} bg-erro-fundo text-erro`}>sem preço</span>
                   : <span className="font-semibold">{formatarReais(v.valor)}</span>}
@@ -220,7 +220,7 @@ export default function ValoresAtendimento({ a, valores, onMudou }: {
                   <span className={`${ETIQUETA} bg-aviso text-amarelo-escuro`} title={v.motivo ?? undefined}>ajustado</span>
                 )}
                 {ajustando !== v.atendimento_item_id && (
-                  <Botao variante="secundario" className="text-sm" onClick={() => { setCorrigindo(false); setAjustando(v.atendimento_item_id) }}>
+                  <Botao variante="discreto" onClick={() => { setCorrigindo(false); setAjustando(v.atendimento_item_id) }}>
                     {v.valor == null ? 'Preencher valor' : 'Alterar valor'}
                   </Botao>
                 )}

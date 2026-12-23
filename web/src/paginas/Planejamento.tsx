@@ -161,6 +161,8 @@ function Card({ a, posicao, mesmaParada, alerta, vans, acoes, valores, achado = 
   }
   const [motivo, setMotivo] = useState<string | null>(null)
   const [perguntaCancelar, setPerguntaCancelar] = useState(false)
+  // com uma pergunta aberta no card, os outros botões somem: uma coisa por vez, um botão amarelo só (Tata 23/12)
+  const perguntando = perguntaCancelar || finalizando || gravando || motivo !== null
   const [vanNova, setVanNova] = useState<string | null>(null)
   const [motivoVan, setMotivoVan] = useState('')
   const [erroVan, setErroVan] = useState<string | null>(null)
@@ -277,7 +279,7 @@ function Card({ a, posicao, mesmaParada, alerta, vans, acoes, valores, achado = 
         {opcoes && (
           <div className="flex flex-col gap-2 border-t border-borda pt-2">
             <ValoresAtendimento a={a} valores={valores} onMudou={acoes.valoresMudaram} />
-            {!cancelado && a.situacao !== 'finalizado' && (
+            {!cancelado && a.situacao !== 'finalizado' && !perguntando && (
               <ListaBusca
                 rotulo="Mover para"
                 opcoes={vans.filter((v) => v.id !== a.van_id).map((v) => ({ valor: v.id, rotulo: v.nome, detalhe: 'no fim da lista' }))}
@@ -314,54 +316,44 @@ function Card({ a, posicao, mesmaParada, alerta, vans, acoes, valores, achado = 
                 {erroVan && <p role="alert" className="text-sm font-bold text-erro">Não trocou de van: {erroVan}</p>}
               </div>
             )}
-            {!a.frequencia && (
-              <Botao variante="secundario" className="text-erro border-erro" onClick={() => {
-                if (window.confirm(`Excluir de vez este ${frequencia} de ${nome}? Some da agenda, da fatura e das comissões.`)) {
-                  setOpcoes(false)
-                  acoes.excluirAvulso(a)
-                }
-              }}>Excluir {frequencia} (lançado por engano)</Botao>
-            )}
             {cancelado ? (
               <Botao variante="secundario" onClick={() => acoes.reativar(a)}>Reativar</Botao>
             ) : a.situacao === 'agendado' ? (
               <>
-                {a.data >= acoes.editarDesde && (
+                {a.data >= acoes.editarDesde && !perguntando && (
                   <Botao variante="secundario" onClick={() => { setOpcoes(false); acoes.editar(a) }}>Reagendar ou editar</Botao>
                 )}
                 {/* Thábata 16/12: ao cancelar, perguntar se quer reagendar (o cancelado fica no histórico) */}
                 {perguntaCancelar ? (
-                  <div role="group" aria-label={`Cancelar ${nome}`} className="flex flex-col gap-1 rounded-xl border border-erro p-2">
+                  <div role="group" aria-label={`Cancelar ${nome}`} className="flex flex-col gap-2 rounded-xl border border-borda bg-white p-3">
                     <p className="font-semibold">Gostaria de reagendar?</p>
-                    <div className="flex flex-wrap gap-1">
+                    <div className="flex flex-col gap-2">
                       {a.data >= acoes.editarDesde && (
                         <Botao onClick={() => { setPerguntaCancelar(false); setOpcoes(false); acoes.editar(a) }}>
-                          {a.frequencia ? 'Sim, só este dia' : 'Sim, escolher outro dia'}
+                          {a.frequencia ? 'Só este dia' : 'Escolher outro dia'}
                         </Botao>
                       )}
                       {a.frequencia && (
                         <Link className="botao-secundario inline-flex items-center no-underline"
                           to={`/admin/clientes/${a.cliente.id}?voltar=${encodeURIComponent(`/admin?dia=${a.data}`)}&secao=agenda-fixa`}>
-                          Sim, mudar a agenda fixa (dia ou frequência)
+                          Mudar a agenda fixa
                         </Link>
                       )}
-                      <Botao variante="secundario" className="text-erro border-erro" onClick={() => { setPerguntaCancelar(false); acoes.cancelar(a) }}>
-                        Não, só cancelar
+                      <div className="flex flex-wrap items-center gap-2">
+                      <Botao variante="secundario" onClick={() => { setPerguntaCancelar(false); acoes.cancelar(a) }}>
+                        Só cancelar
                       </Botao>
                       <Botao variante="voltar" onClick={() => setPerguntaCancelar(false)}>Voltar</Botao>
+                      </div>
                     </div>
                   </div>
-                ) : (
-                  <Botao variante="secundario" className="text-erro border-erro" onClick={() => setPerguntaCancelar(true)}>Cancelar</Botao>
-                )}
+                ) : null}
               </>
             ) : a.situacao === 'em_andamento' ? (
               motivo === null ? (
-                <Botao variante="secundario" className="text-erro border-erro" onClick={() => setMotivo('Cliente não trouxe o pet')}>
-                  Não atendido
-                </Botao>
+                finalizando ? null : <Botao variante="secundario" onClick={() => setMotivo('Cliente não trouxe o pet')}>Não atendido</Botao>
               ) : (
-                <div className="flex flex-col gap-1">
+                <div className="flex flex-col gap-2 rounded-xl border border-borda bg-white p-3">
                   <label className="flex flex-col gap-1 text-sm">
                     <span className="font-semibold">Motivo (opcional)</span>
                     <input className="campo" value={motivo} onChange={(e) => setMotivo(e.target.value)} />
@@ -375,10 +367,10 @@ function Card({ a, posicao, mesmaParada, alerta, vans, acoes, valores, achado = 
                 </div>
               )
             ) : null}
-            {!cancelado && a.situacao !== 'finalizado' && a.data <= hojeISO() && (
+            {!cancelado && a.situacao !== 'finalizado' && a.data <= hojeISO() && !perguntaCancelar && motivo === null && (
               finalizando ? (
-                <fieldset className="flex flex-col gap-1">
-                  <legend className="text-sm font-semibold">Finalizar: o que foi feito?</legend>
+                <fieldset className="flex flex-col gap-2 rounded-xl border border-borda bg-white p-3">
+                  <legend className="float-left text-sm font-semibold">Finalizar: o que foi feito?</legend>
                   {a.itens.map((i) => (
                     <div key={i.id} className="flex flex-wrap items-end gap-2">
                       <label className="min-h-11 flex flex-1 items-center gap-2 text-sm">
@@ -455,6 +447,22 @@ function Card({ a, posicao, mesmaParada, alerta, vans, acoes, valores, achado = 
                   Finalizar
                 </Botao>
               )
+            )}
+            {/* Tata 23/12: nada de contorno vermelho; o que tira da agenda fica discreto, no fim */}
+            {!perguntando && ((!cancelado && a.situacao === 'agendado') || !a.frequencia) && (
+              <div className="flex flex-wrap gap-2">
+                {!cancelado && a.situacao === 'agendado' && (
+                  <Botao variante="discreto" onClick={() => setPerguntaCancelar(true)}>Cancelar</Botao>
+                )}
+                {!a.frequencia && (
+                  <Botao variante="discreto" onClick={() => {
+                    if (window.confirm(`Excluir de vez este ${frequencia} de ${nome}? Some da agenda, da fatura e das comissões.`)) {
+                      setOpcoes(false)
+                      acoes.excluirAvulso(a)
+                    }
+                  }}>Excluir {frequencia}</Botao>
+                )}
+              </div>
             )}
           </div>
         )}
