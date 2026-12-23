@@ -257,9 +257,9 @@ describe('Planejamento', () => {
     const card = await screen.findByRole('listitem', { name: 'Swiss Park L 131 · Renata' })
     await u.click(within(card).getByRole('button', { name: 'Mais' }))
     await u.click(within(card).getByRole('button', { name: 'Cancelar' }))
-    expect(within(card).getByText('Gostaria de reagendar?')).toBeInTheDocument()
+    expect(within(card).getByText('Cancelar este atendimento?')).toBeInTheDocument()
     expect(m.mudarSituacao).not.toHaveBeenCalled()
-    await u.click(within(card).getByRole('button', { name: 'Só cancelar' }))
+    await u.click(within(card).getByRole('button', { name: 'Sim, cancelar' }))
     await waitFor(() => expect(m.mudarSituacao).toHaveBeenCalledWith('a2', 'cancelado'))
   })
 
@@ -272,7 +272,7 @@ describe('Planejamento', () => {
     expect(screen.queryByRole('listitem', { name: 'Swiss Park L 622 · Priscila' })).not.toBeInTheDocument()
     await u.click(within(card).getByRole('button', { name: 'Mais' }))
     await u.click(within(card).getByRole('button', { name: 'Cancelar' }))
-    await u.click(within(card).getByRole('button', { name: 'Só cancelar' }))
+    await u.click(within(card).getByRole('button', { name: 'Sim, cancelar' }))
     expect(await screen.findByText(/saiu da agenda de/)).toBeInTheDocument()
     await u.click(screen.getByRole('button', { name: 'Desfazer' }))
     await waitFor(() => expect(m.mudarSituacao).toHaveBeenLastCalledWith('a2', 'agendado'))
@@ -454,15 +454,15 @@ describe('Editar este dia', () => {
     return { u, form }
   }
 
-  it('cancelar pergunta se quer reagendar; "Sim" abre a escolha do dia sem cancelar', async () => {
+  it('cancelar só confirma; Voltar não cancela e o Reagendar volta a aparecer (Tata 23/12)', async () => {
     const u = userEvent.setup()
     abrirFuturo()
     const card = await screen.findByRole('listitem', { name: 'Swiss Park L 622 · Priscila' })
     await u.click(within(card).getByRole('button', { name: 'Mais' }))
     await u.click(within(card).getByRole('button', { name: 'Cancelar' }))
-    expect(within(card).getByRole('link', { name: /mudar a agenda fixa/i })).toHaveAttribute('href', expect.stringContaining('secao=agenda-fixa'))
-    await u.click(within(card).getByRole('button', { name: 'Só este dia' }))
-    expect(await screen.findByRole('form', { name: 'Editar este dia' })).toBeInTheDocument()
+    expect(within(card).queryByRole('button', { name: 'Reagendar ou editar' })).not.toBeInTheDocument()
+    await u.click(within(card).getByRole('button', { name: 'Voltar' }))
+    expect(within(card).getByRole('button', { name: 'Reagendar ou editar' })).toBeInTheDocument()
     expect(m.mudarSituacao).not.toHaveBeenCalled()
   })
 

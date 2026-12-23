@@ -325,28 +325,14 @@ function Card({ a, posicao, mesmaParada, alerta, vans, acoes, valores, achado = 
                 {a.data >= acoes.editarDesde && !perguntando && (
                   <Botao variante="secundario" onClick={() => { setOpcoes(false); acoes.editar(a) }}>Reagendar ou editar</Botao>
                 )}
-                {/* Thábata 16/12: ao cancelar, perguntar se quer reagendar (o cancelado fica no histórico) */}
+                {/* Tata 23/12: só confirma; mudar o dia é no Reagendar ou editar (antes perguntava, 16/12) */}
                 {perguntaCancelar ? (
                   <div role="group" aria-label={`Cancelar ${nome}`} className="flex flex-col gap-2 rounded-xl border border-borda bg-white p-3">
-                    <p className="font-semibold">Gostaria de reagendar?</p>
-                    <div className="flex flex-col gap-2">
-                      {a.data >= acoes.editarDesde && (
-                        <Botao onClick={() => { setPerguntaCancelar(false); setOpcoes(false); acoes.editar(a) }}>
-                          {a.frequencia ? 'Só este dia' : 'Escolher outro dia'}
-                        </Botao>
-                      )}
-                      {a.frequencia && (
-                        <Link className="botao-secundario inline-flex items-center no-underline"
-                          to={`/admin/clientes/${a.cliente.id}?voltar=${encodeURIComponent(`/admin?dia=${a.data}`)}&secao=agenda-fixa`}>
-                          Mudar a agenda fixa
-                        </Link>
-                      )}
-                      <div className="flex flex-wrap items-center gap-2">
-                      <Botao variante="secundario" onClick={() => { setPerguntaCancelar(false); acoes.cancelar(a) }}>
-                        Só cancelar
-                      </Botao>
+                    <p className="font-semibold">Cancelar este atendimento?</p>
+                    {a.frequencia && <p className="text-sm text-suave">Só este dia. A agenda fixa continua igual.</p>}
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Botao onClick={() => { setPerguntaCancelar(false); acoes.cancelar(a) }}>Sim, cancelar</Botao>
                       <Botao variante="voltar" onClick={() => setPerguntaCancelar(false)}>Voltar</Botao>
-                      </div>
                     </div>
                   </div>
                 ) : null}
