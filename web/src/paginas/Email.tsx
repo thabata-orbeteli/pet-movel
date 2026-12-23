@@ -5,6 +5,7 @@ import ContatosEmail from '../componentes/ContatosEmail'
 import RespostasProntas from '../componentes/RespostasProntas'
 import EscreverEmail, { rascunhoVazio, type Rascunho } from '../componentes/EscreverEmail'
 import ListaBusca from '../componentes/ListaBusca'
+import { BotaoIcone, Icone, type NomeIcone } from '../componentes/IconesEmail'
 import {
   apagarEmails, apagarPasta, baixarAnexo, carregarContatosApp, criarPasta, lerAssinatura, lerEmail, listarEmails,
   listarContatosEmail, listarEnderecos, listarRespostasProntas, listarPastas, juntarEnviados, marcarEmails, moverEmails, renomearPasta, salvarAssinatura,
@@ -62,6 +63,8 @@ export default function Email() {
   /** U115: pastas que parecem uma segunda "Enviados" (o app não junta nem apaga sozinho) */
   const [enviadosRepetidas, setEnviadosRepetidas] = useState<string[]>([])
   const [juntando, setJuntando] = useState(false)
+  const [moverAberto, setMoverAberto] = useState(false)       // caixinha "Mover para" (ícone de pasta)
+  const [ajustesAberto, setAjustesAberto] = useState(false)   // menu "Ajustes ▾" do cabeçalho
 
   const falhou = (e: unknown) => setErro((e as Error).message)
 
@@ -373,22 +376,22 @@ export default function Email() {
     const assunto = m.assunto || '(sem assunto)'
     const itens = [
       ...(pastaSpam && pasta.especial !== 'lixeira' && pasta.especial !== 'enviados'
-        ? [{ rotulo: pasta.especial === 'spam' ? 'Não é spam' : 'É spam', icone: pasta.especial === 'spam' ? '✅' : '🚫', fazer: () => spam([m.uid]) }] : []),
-      ...(!naLixeira ? [{ rotulo: 'Apagar', icone: '🗑️', fazer: () => apagar([m.uid]) }] : []),
-      m.lido ? { rotulo: 'Marcar como não lida', icone: '✉️', fazer: () => marcar('nao_lida', [m.uid]) }
-        : { rotulo: 'Marcar como lida', icone: '📖', fazer: () => marcar('lida', [m.uid]) },
-      m.sinalizada ? { rotulo: 'Tirar sinal', icone: '🏳️', fazer: () => marcar('sem_sinal', [m.uid]) }
-        : { rotulo: 'Sinalizar', icone: '🚩', fazer: () => marcar('sinalizada', [m.uid]) },
+        ? [{ rotulo: pasta.especial === 'spam' ? 'Não é spam' : 'É spam', icone: (pasta.especial === 'spam' ? 'naoSpam' : 'spam') as NomeIcone, fazer: () => spam([m.uid]) }] : []),
+      ...(!naLixeira ? [{ rotulo: 'Apagar', icone: 'lixeira' as NomeIcone, fazer: () => apagar([m.uid]) }] : []),
+      m.lido ? { rotulo: 'Marcar como não lida', icone: 'naoLida' as NomeIcone, fazer: () => marcar('nao_lida', [m.uid]) }
+        : { rotulo: 'Marcar como lida', icone: 'lida' as NomeIcone, fazer: () => marcar('lida', [m.uid]) },
+      m.sinalizada ? { rotulo: 'Tirar sinal', icone: 'semSinal' as NomeIcone, fazer: () => marcar('sem_sinal', [m.uid]) }
+        : { rotulo: 'Sinalizar', icone: 'sinal' as NomeIcone, fazer: () => marcar('sinalizada', [m.uid]) },
     ]
     const aberto = menuLinha === m.uid
     return (<>
       {/* computador: barrinha por cima da data ao passar o mouse (ou com o teclado, ao focar a linha) */}
       <div role="group" aria-label={`Ações rápidas: ${assunto}`}
-        className="hidden md:group-hover:flex md:group-focus-within:flex absolute right-2 top-1/2 -translate-y-1/2 gap-1 rounded-lg border border-borda bg-white p-1 shadow-sm">
+        className="hidden md:group-hover:flex md:group-focus-within:flex absolute right-2 top-1/2 -translate-y-1/2 gap-1 rounded-full border border-borda bg-white px-1 shadow-sm">
         {itens.map((i) => (
           <button key={i.rotulo} type="button" disabled={ocupado} aria-label={`${i.rotulo}: ${assunto}`} title={i.rotulo}
-            onClick={i.fazer} className="size-9 rounded-md hover:bg-fundo disabled:opacity-50">
-            <span aria-hidden>{i.icone}</span>
+            onClick={i.fazer} className="size-9 inline-flex items-center justify-center rounded-full text-escuro/80 hover:bg-fundo hover:text-escuro disabled:opacity-50">
+            <Icone nome={i.icone} />
           </button>
         ))}
       </div>
@@ -403,7 +406,7 @@ export default function Email() {
               <li key={i.rotulo} role="none">
                 <button type="button" role="menuitem" disabled={ocupado} onClick={() => { setMenuLinha(null); i.fazer() }}
                   className="w-full min-h-11 px-3 flex items-center gap-2 text-left hover:bg-fundo">
-                  <span aria-hidden>{i.icone}</span>{i.rotulo}
+                  <Icone nome={i.icone} className="size-5 text-suave" />{i.rotulo}
                 </button>
               </li>
             ))}
@@ -413,27 +416,38 @@ export default function Email() {
     </>)
   }
 
-  // botões da barra de ações menores que o padrão (no celular continuam com 44 px para o dedo)
-  const acaoPequena = 'md:min-h-9 px-3 text-sm border'
+  // Tata 22/12 ("parecido com o Gmail"): ações viram ícones pequenos; o nome aparece ao passar o mouse
   const opcoesMover = pastas.filter((p) => p.nome !== pasta.nome).map((p) => ({ valor: p.nome, rotulo: p.rotulo }))
-  const acoes = (
-    <div className="flex flex-wrap items-center gap-2">
-      <div className="w-full sm:w-64">
-        <ListaBusca compacta rotulo="Mover para" opcoes={opcoesMover} valor={null} onChange={mover}
-          onCriar={(t) => void moverParaNova(t.trim())} placeholder="Escolha ou digite" />
-      </div>
-      <Botao variante="secundario" className={acaoPequena} disabled={ocupado} onClick={() => apagar()}>
-        {naLixeira ? (confirmarApagar ? 'Confirmar: apagar de vez' : 'Apagar de vez') : 'Apagar'}
-      </Botao>
-      {marcados.length > 0 && (<>
-        <Botao variante="secundario" className={acaoPequena} disabled={ocupado} onClick={() => marcar('lida')}>Marcar como lida</Botao>
-        <Botao variante="secundario" className={acaoPequena} disabled={ocupado} onClick={() => marcar('nao_lida')}>Marcar como não lida</Botao>
-        <Botao variante="secundario" className={acaoPequena} disabled={ocupado} onClick={() => marcar('sinalizada')}>Sinalizar</Botao>
-        <Botao variante="secundario" className={acaoPequena} disabled={ocupado} onClick={() => marcar('sem_sinal')}>Tirar sinal</Botao>
-      </>)}
-      {pastaSpam && pasta.especial !== 'lixeira' && pasta.especial !== 'enviados' && (
-        <Botao variante="secundario" className={acaoPequena} disabled={ocupado} onClick={() => spam()}>{pasta.especial === 'spam' ? 'Não é spam' : 'É spam'}</Botao>
+  const temSpam = pastaSpam && pasta.especial !== 'lixeira' && pasta.especial !== 'enviados'
+  const botaoMover = (
+    <div className="relative">
+      <BotaoIcone icone="mover" rotulo="Mover" aria-expanded={moverAberto} disabled={ocupado} onClick={() => setMoverAberto((a) => !a)} />
+      {moverAberto && (
+        <div className="absolute left-0 top-full z-30 mt-1 w-72 rounded-xl border border-borda bg-white p-2 shadow-lg">
+          <ListaBusca rotulo="Mover para" opcoes={opcoesMover} valor={null} onChange={(v) => { setMoverAberto(false); mover(v) }}
+            onCriar={(t) => { setMoverAberto(false); void moverParaNova(t.trim()) }} placeholder="Escolha ou digite" />
+        </div>
       )}
+    </div>
+  )
+  const botaoApagar = (
+    <BotaoIcone icone="lixeira" disabled={ocupado} onClick={() => apagar()}
+      rotulo={naLixeira ? (confirmarApagar ? 'Confirmar: apagar de vez' : 'Apagar de vez') : 'Apagar'}
+      className={confirmarApagar ? 'bg-erro/10 text-erro' : ''} />
+  )
+  const botaoSpam = temSpam && (
+    <BotaoIcone icone={pasta.especial === 'spam' ? 'naoSpam' : 'spam'} rotulo={pasta.especial === 'spam' ? 'Não é spam' : 'É spam'}
+      disabled={ocupado} onClick={() => spam()} />
+  )
+  const acoesSelecao = (
+    <div className="flex items-center gap-0.5">
+      {botaoMover}
+      {botaoApagar}
+      {botaoSpam}
+      <BotaoIcone icone="lida" rotulo="Marcar como lida" disabled={ocupado} onClick={() => marcar('lida')} />
+      <BotaoIcone icone="naoLida" rotulo="Marcar como não lida" disabled={ocupado} onClick={() => marcar('nao_lida')} />
+      <BotaoIcone icone="sinal" rotulo="Sinalizar" disabled={ocupado} onClick={() => marcar('sinalizada')} />
+      <BotaoIcone icone="semSinal" rotulo="Tirar sinal" disabled={ocupado} onClick={() => marcar('sem_sinal')} />
     </div>
   )
 
@@ -441,12 +455,19 @@ export default function Email() {
     <main className="p-4 flex flex-col gap-4 max-w-7xl w-full mx-auto">
       <div className="flex flex-wrap items-center justify-between gap-2 print:hidden">
         <h1 className="font-titulo font-bold text-3xl uppercase print:hidden">E-mail</h1>
-        <div className="flex gap-2">
-          <Botao variante="secundario" disabled={carregando} onClick={() => { void carregar(pasta, buscando); void carregarPastas() }}>Atualizar</Botao>
-          <Botao variante="secundario" onClick={() => setContatosAbertos(null)}>Contatos</Botao>
-          <Botao variante="secundario" onClick={() => setEditandoAssinatura(assinatura ?? '')}>Assinatura</Botao>
-          <Botao variante="secundario" onClick={() => setRespostasAbertas(true)}>Respostas prontas</Botao>
-          <Botao onClick={() => { setAberta(null); escrever(rascunhoVazio(blocoAssinatura(assinatura))) }}>Escrever</Botao>
+        <div className="relative">
+          <Botao variante="secundario" className="text-sm" aria-expanded={ajustesAberto} onClick={() => setAjustesAberto((a) => !a)}>
+            Ajustes<span aria-hidden="true">&nbsp;{ajustesAberto ? '▴' : '▾'}</span>
+          </Botao>
+          {ajustesAberto && (
+            <div role="menu" className="absolute right-0 top-full z-30 mt-1 w-52 rounded-xl border border-borda bg-white py-1 shadow-lg">
+              {([['Contatos', () => setContatosAbertos(null)], ['Assinatura', () => setEditandoAssinatura(assinatura ?? '')],
+                ['Respostas prontas', () => setRespostasAbertas(true)]] as [string, () => void][]).map(([r, f]) => (
+                <button key={r} type="button" role="menuitem" className="block w-full min-h-11 px-4 text-left hover:bg-fundo"
+                  onClick={() => { setAjustesAberto(false); f() }}>{r}</button>
+              ))}
+            </div>
+          )}
         </div>
       </div>
       {erro && <p role="alert" className="text-erro font-bold print:hidden">{erro}</p>}
@@ -485,18 +506,21 @@ export default function Email() {
       )}
 
       <div className="grid lg:grid-cols-[13rem_minmax(0,2fr)_minmax(0,3fr)] gap-4 items-start print:block">
-        <nav aria-label="Pastas" className="print:hidden rounded-2xl border border-borda bg-white p-2 flex flex-col gap-1">
+        <nav aria-label="Pastas" className="print:hidden flex flex-col gap-0.5">
+          <Botao className="mb-2 self-start gap-2 rounded-2xl px-5 shadow-sm" onClick={() => { setAberta(null); escrever(rascunhoVazio(blocoAssinatura(assinatura))) }}>
+            <Icone nome="lapis" />Escrever
+          </Botao>
           {pastas.map((p) => (
             <button key={p.nome} type="button" onClick={() => trocarPasta(p)} aria-current={p.nome === pasta.nome ? 'page' : undefined}
-              className={`text-left rounded-xl px-3 min-h-11 ${p.nome === pasta.nome ? 'bg-amarelo font-bold' : ''}`}>
-              {p.rotulo}
+              className={`flex items-center justify-between gap-2 text-left text-sm rounded-r-full pl-4 pr-3 min-h-11 ${p.nome === pasta.nome ? 'bg-amarelo/40 font-bold' : 'hover:bg-white'}`}>
+              <span className="truncate">{p.rotulo}</span>
               {(naoLidas[p.nome] ?? 0) > 0 && (
-                <span className="ml-2 rounded-full bg-escuro text-white text-sm px-2" aria-label={`${naoLidas[p.nome]} não lidas`}>{naoLidas[p.nome]}</span>
+                <span className="text-xs font-bold" aria-label={`${naoLidas[p.nome]} não lidas`}>{naoLidas[p.nome]}</span>
               )}
             </button>
           ))}
           {novaPasta === null ? (
-            <Botao variante="secundario" className="mt-1" onClick={() => setNovaPasta('')}>Nova pasta</Botao>
+            <button type="button" className="mt-1 min-h-11 pl-4 text-left text-sm text-suave hover:text-escuro" aria-label="Nova pasta" onClick={() => setNovaPasta('')}>+ Nova pasta</button>
           ) : (
             <form onSubmit={criarPastaNova} className="flex flex-col gap-2 mt-1">
               <label className="flex flex-col gap-1 text-sm font-semibold">
@@ -515,11 +539,11 @@ export default function Email() {
           {pastaDoUsuario && (
             <div aria-label="Pasta" role="group" className="p-3 border-b border-borda flex flex-col gap-2">
               {nomePasta === null ? (
-                <div className="flex flex-wrap gap-2">
-                  <Botao variante="secundario" onClick={() => { setNomePasta(pasta.rotulo); setConfirmarApagarPasta(false) }}>Renomear pasta</Botao>
-                  <Botao variante="secundario" disabled={ocupado} onClick={() => void apagarEstaPasta()}>
+                <div className="flex flex-wrap gap-4 text-sm">
+                  <button type="button" className="min-h-11 text-suave underline-offset-4 hover:text-escuro hover:underline" onClick={() => { setNomePasta(pasta.rotulo); setConfirmarApagarPasta(false) }}>Renomear pasta</button>
+                  <button type="button" className={`min-h-11 underline-offset-4 hover:underline ${confirmarApagarPasta ? 'text-erro font-bold' : 'text-suave hover:text-escuro'}`} disabled={ocupado} onClick={() => void apagarEstaPasta()}>
                     {confirmarApagarPasta ? 'Confirmar: apagar pasta' : 'Apagar pasta'}
-                  </Botao>
+                  </button>
                 </div>
               ) : (
                 <form onSubmit={renomear} className="flex flex-wrap items-end gap-2">
@@ -534,31 +558,36 @@ export default function Email() {
               {confirmarApagarPasta && <p className="text-sm">As mensagens desta pasta vão para a Lixeira antes.</p>}
             </div>
           )}
-          <form className="p-3 flex gap-2 border-b border-borda" onSubmit={(e) => { e.preventDefault(); setBuscando(busca.trim()) }}>
-            <input className="campo flex-1" type="search" aria-label="Buscar" placeholder={`Buscar em ${pasta.rotulo}`}
-              value={busca} onChange={(e) => { setBusca(e.target.value); if (!e.target.value) setBuscando('') }} />
-            <Botao type="submit" variante="secundario">Buscar</Botao>
+          <form className="p-2 border-b border-borda" role="search" onSubmit={(e) => { e.preventDefault(); setBuscando(busca.trim()) }}>
+            <label className="flex items-center gap-2 rounded-full bg-fundo px-3 focus-within:bg-white focus-within:ring-1 focus-within:ring-claro">
+              <Icone nome="buscar" className="size-5 text-suave" />
+              <input className="flex-1 min-w-0 min-h-11 bg-transparent outline-none" type="search" aria-label="Buscar" placeholder={`Buscar em ${pasta.rotulo}`}
+                value={busca} onChange={(e) => { setBusca(e.target.value); if (!e.target.value) setBuscando('') }} />
+            </label>
           </form>
-          <div className="px-3 py-2 border-b border-borda flex flex-wrap items-center gap-2">
-            <label className="flex items-center gap-2 min-h-11 pr-2">
-              <input type="checkbox" className="size-5" aria-label="Selecionar todas"
+          <div className="px-1 py-1 border-b border-borda flex items-center gap-1">
+            <label className="flex items-center justify-center min-w-11 min-h-11 cursor-pointer" title="Selecionar todas">
+              <input type="checkbox" className="size-4" aria-label="Selecionar todas"
                 checked={!!lista?.length && marcados.length === lista.length}
                 onChange={(e) => setMarcados(e.target.checked ? (lista ?? []).map((m) => m.uid) : [])} />
-              <span className="text-sm">Todas</span>
             </label>
-            <div role="group" aria-label="Filtro" className="flex gap-1">
+            {marcados.length > 0 ? (
+              <div aria-label="Escolhidas" role="group" className="flex items-center gap-1">
+                {acoesSelecao}
+                <span className="text-sm text-suave px-1 whitespace-nowrap">{marcados.length} escolhida{marcados.length > 1 ? 's' : ''}</span>
+              </div>
+            ) : (
+              <BotaoIcone icone="atualizar" rotulo="Atualizar" disabled={carregando}
+                onClick={() => { void carregar(pasta, buscando); void carregarPastas() }} />
+            )}
+            {/* com mensagens escolhidas, a barra mostra só as ações (como no Gmail) */}
+            <div role="group" aria-label="Filtro" className={`ml-auto gap-1 pr-1 ${marcados.length > 0 ? 'hidden' : 'flex'}`}>
               {([['todas', 'Todas'], ['nao_lidas', 'Não lidas'], ['sinalizadas', 'Sinalizadas']] as [Filtro, string][]).map(([v, r]) => (
                 <button key={v} type="button" aria-pressed={filtro === v} onClick={() => setFiltro(v)}
-                  className={`min-h-11 px-3 rounded-xl text-sm ${filtro === v ? 'bg-amarelo font-bold' : 'border border-borda'}`}>{r}</button>
+                  className={`min-h-11 px-3 rounded-full text-sm border ${filtro === v ? 'bg-amarelo/40 border-transparent font-semibold' : 'border-borda hover:border-claro'}`}>{r}</button>
               ))}
             </div>
           </div>
-          {marcados.length > 0 && (
-            <div aria-label="Escolhidas" role="group" className="p-3 border-b border-borda flex flex-col gap-2 bg-aviso">
-              <span className="text-sm font-semibold">{marcados.length} escolhida{marcados.length > 1 ? 's' : ''}</span>
-              {acoes}
-            </div>
-          )}
           {!lista && carregando && <p className="p-4 text-suave">Carregando…</p>}
           {lista && lista.length === 0 && <p className="p-4 text-suave">{buscando || filtro !== 'todas' ? 'Nada encontrado.' : 'Pasta vazia.'}</p>}
           <ul>
@@ -566,7 +595,7 @@ export default function Email() {
               <li key={m.uid} className={`group relative border-b border-borda last:border-0 border-l-4 flex items-stretch hover:bg-fundo ${
                 m.lido ? 'border-l-transparent' : 'border-l-azul bg-azul-fundo/40'} ${aberta?.uid === m.uid ? 'bg-amarelo/20' : ''}`}>
                 <label className="flex items-center px-3 min-w-11 cursor-pointer">
-                  <input type="checkbox" className="size-5" aria-label={`Escolher: ${m.assunto || '(sem assunto)'}`}
+                  <input type="checkbox" className="size-4" aria-label={`Escolher: ${m.assunto || '(sem assunto)'}`}
                     checked={marcados.includes(m.uid)}
                     onChange={(e) => setMarcados((s) => (e.target.checked ? [...s, m.uid] : s.filter((u) => u !== m.uid)))} />
                 </label>
@@ -599,22 +628,23 @@ export default function Email() {
         <div className="flex flex-col gap-4">
           {aberta && !rascunho && (
             <article aria-label="Mensagem" className="rounded-2xl border border-borda bg-white p-4 flex flex-col gap-3">
-              <div role="toolbar" aria-label="Ações da mensagem" className="flex flex-wrap gap-2 border-b border-borda pb-3 print:hidden">
-                <Botao className="text-sm px-3" onClick={() => void responder(false)}>Responder</Botao>
-                {((aberta.para_lista?.length ?? 0) + (aberta.cc?.length ?? 0)) > 1 && (
-                  <Botao variante="secundario" className="text-sm px-3" onClick={() => void responder(true)}>Responder a todos</Botao>
-                )}
-                <Botao variante="secundario" className="text-sm px-3" disabled={ocupado} onClick={() => void encaminhar()}>Encaminhar</Botao>
-                <Botao variante="secundario" className="text-sm px-3" disabled={ocupado} onClick={() => marcar('nao_lida', [aberta.uid])}>Marcar como não lida</Botao>
+              <div role="toolbar" aria-label="Ações da mensagem" className="flex flex-wrap items-center gap-0.5 -mx-2 -mt-2 print:hidden">
+                <BotaoIcone icone="voltar" rotulo="Fechar mensagem" onClick={() => setAberta(null)} />
+                {marcados.length === 0 && (<>
+                  {botaoMover}
+                  {botaoApagar}
+                  {botaoSpam}
+                </>)}
+                <BotaoIcone icone="naoLida" rotulo="Marcar como não lida" disabled={ocupado} onClick={() => marcar('nao_lida', [aberta.uid])} />
                 {lista?.find((x) => x.uid === aberta.uid)?.sinalizada ? (
-                  <Botao variante="secundario" className="text-sm px-3" disabled={ocupado} onClick={() => marcar('sem_sinal', [aberta.uid])}>Tirar sinal</Botao>
+                  <BotaoIcone icone="sinal" ativo rotulo="Tirar sinal" disabled={ocupado} onClick={() => marcar('sem_sinal', [aberta.uid])} />
                 ) : (
-                  <Botao variante="secundario" className="text-sm px-3" disabled={ocupado} onClick={() => marcar('sinalizada', [aberta.uid])}>Sinalizar</Botao>
+                  <BotaoIcone icone="sinal" rotulo="Sinalizar" disabled={ocupado} onClick={() => marcar('sinalizada', [aberta.uid])} />
                 )}
-                <Botao variante="secundario" className="text-sm px-3" onClick={() => window.print()}>Imprimir</Botao>
+                <BotaoIcone icone="imprimir" rotulo="Imprimir" onClick={() => window.print()} />
               </div>
               <div>
-                <h2 className="text-xl font-bold">{aberta.assunto || '(sem assunto)'}</h2>
+                <h2 className="text-2xl font-normal">{aberta.assunto || '(sem assunto)'}</h2>
                 <p className="text-sm text-suave">
                   De {aberta.de.nome ? `${aberta.de.nome} <${aberta.de.email}>` : aberta.de.email} · {quandoEmail(aberta.data)}
                   {aberta.de.email !== conta && !agenda.some((c) => c.email === aberta.de.email) && !sugestoesApp.some((c) => c.email === aberta.de.email) && (
@@ -677,7 +707,16 @@ export default function Email() {
               ) : (
                 <div className="whitespace-pre-wrap break-words font-texto">{aberta.texto || '(mensagem sem texto)'}</div>
               )}
-              {marcados.length === 0 && <div className="print:hidden">{acoes}</div>}
+              <div className="flex flex-wrap gap-2 pt-2 print:hidden">
+                <button type="button" className="inline-flex min-h-11 items-center gap-2 rounded-full border border-claro px-4 text-sm font-semibold hover:bg-fundo"
+                  onClick={() => void responder(false)}><Icone nome="responder" className="size-4" />Responder</button>
+                {((aberta.para_lista?.length ?? 0) + (aberta.cc?.length ?? 0)) > 1 && (
+                  <button type="button" className="inline-flex min-h-11 items-center gap-2 rounded-full border border-claro px-4 text-sm font-semibold hover:bg-fundo"
+                    onClick={() => void responder(true)}><Icone nome="responderTodos" className="size-4" />Responder a todos</button>
+                )}
+                <button type="button" className="inline-flex min-h-11 items-center gap-2 rounded-full border border-claro px-4 text-sm font-semibold hover:bg-fundo"
+                  disabled={ocupado} onClick={() => void encaminhar()}><Icone nome="encaminhar" className="size-4" />Encaminhar</button>
+              </div>
             </article>
           )}
 
