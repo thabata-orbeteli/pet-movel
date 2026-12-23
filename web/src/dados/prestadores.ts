@@ -25,7 +25,7 @@ export type Prestador = {
   ativo: boolean
   /** dono da empresa na escala (o Carlos dirigindo): sem diária, comissão, vale nem pagamento semanal (16/12) */
   sem_custo?: boolean
-  /** U121: dias em que costuma vir (1 = segunda … 7 = domingo), sem van; vazio = freelance */
+  /** U121: dias em que costuma vir (1 = segunda … 7 = domingo), sem van; vazio = só quando o Carlos chama */
   dias_costume?: number[]
 }
 export type PrestadorResumo = Prestador & { id: string; valores: ValorPrestador[] }

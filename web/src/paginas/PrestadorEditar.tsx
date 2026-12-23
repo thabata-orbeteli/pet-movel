@@ -451,7 +451,7 @@ export default function PrestadorEditar() {
           <div className="flex flex-col gap-1">
             <p className="font-semibold">Dias de costume</p>
             <DiasCostume rotulo="Dias de costume" dias={p.dias_costume ?? []} onTrocar={muda('dias_costume')} />
-            <span className="text-sm text-suave">Dias em que costuma vir, sem van. Aparece em “Vêm hoje” na <Link to="/admin/prestadores/escala">Escala da semana</Link>. Nenhum dia = freelance.</span>
+            <span className="text-sm text-suave">Dias em que costuma vir. Entra sozinho na <Link to="/admin/prestadores/escala">Escala da semana</Link>, na van em que trabalhou por último. Nenhum dia: só quando você chama.</span>
           </div>
           <CampoWhatsApp valor={p.whatsapp} onChange={muda('whatsapp')} />
           <label className="flex flex-col gap-1 font-semibold">

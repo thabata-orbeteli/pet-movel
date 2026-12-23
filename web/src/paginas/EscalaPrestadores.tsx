@@ -45,14 +45,14 @@ export default function EscalaPrestadores() {
       <section aria-labelledby="sec-costume" className="bg-white rounded-2xl border border-borda p-4 flex flex-col gap-3">
         <div>
           <h2 id="sec-costume" className="text-xl font-bold">Dias de costume</h2>
-          <p className="text-sm text-suave">Os dias em que cada pessoa costuma vir, sem van. É só o ponto de partida: na semana você troca à vontade. Sem nenhum dia, é freelance e entra só quando você chama.</p>
+          <p className="text-sm text-suave">Os dias em que cada pessoa costuma vir. Ela já entra na escala desta semana e da próxima, na van em que trabalhou por último naquele dia; depois você troca à vontade. Quem ainda não trabalhou aparece em “Vêm hoje”. Sem nenhum dia, entra só quando você chama.</p>
         </div>
         {(erro || falha) && <p role="alert" className="text-erro font-semibold">{falha ?? erro}</p>}
         {!dados && !erro && <p className="text-suave">Carregando…</p>}
         <ul className="divide-y divide-borda">
           {dados?.filter((p) => p.ativo).map((p) => (
             <li key={p.id} className="py-2 flex flex-wrap items-center justify-between gap-2">
-              <span><Link className="font-semibold" to={`/admin/prestadores/${p.id}`}>{p.nome}</Link> <span className="text-sm text-suave">{rotuloFuncao(p.funcao).toLowerCase()}{p.dias_costume?.length ? '' : ' · freelance'}</span></span>
+              <span><Link className="font-semibold" to={`/admin/prestadores/${p.id}`}>{p.nome}</Link> <span className="text-sm text-suave">{rotuloFuncao(p.funcao).toLowerCase()}</span></span>
               <DiasCostume rotulo={`Dias de costume de ${p.nome}`} dias={p.dias_costume ?? []} desabilitado={gravando !== null} onTrocar={(d) => void trocar(p.id, d)} />
             </li>
           ))}

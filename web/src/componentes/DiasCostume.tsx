@@ -1,6 +1,6 @@
 import { DIAS_SEMANA } from '../lib/painel'
 
-/** Sete botões, segunda a domingo: em que dias a pessoa costuma vir (U121). Nenhum = freelance. */
+/** Sete botões, segunda a domingo: em que dias a pessoa costuma vir (U121). Nenhum = só quando o Carlos chama. */
 export default function DiasCostume({ rotulo, dias, desabilitado, onTrocar }: {
   rotulo: string; dias: number[]; desabilitado?: boolean; onTrocar: (dias: number[]) => void
 }) {

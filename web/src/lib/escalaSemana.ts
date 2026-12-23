@@ -12,7 +12,7 @@ export type PessoaEscala = {
   funcoes: Funcao[] | null
   sem_custo: boolean
   forma_pagamento: FormaPagamento | null
-  /** 1 = segunda … 7 = domingo; vazio = freelance */
+  /** 1 = segunda … 7 = domingo; vazio = só quando o Carlos chama */
   dias_costume: number[]
   valores: { valor: number; vigencia_inicio: string }[]
 }
@@ -47,8 +47,9 @@ const doPapel = (e: LinhaEscala, papel: Papel) => papelDaFuncao(e.funcao) === pa
 
 /** Lugares que a pessoa pode ocupar na van. */
 export const papeisDaPessoa = (p: PessoaEscala): Papel[] => [...new Set((p.funcoes?.length ? p.funcoes : [p.funcao]).map(papelDaFuncao))]
-export const ehFreelance = (p: PessoaEscala) => !p.funcoes?.length && p.dias_costume.length === 0
-/** Antes de alguém ter dias de costume, "freelance" não quer dizer nada. */
+/** A função do cadastro (Thábata 23/12); o administrador que trabalha na van não tem uma só: vale o lugar. */
+export const funcaoDaPessoa = (p: PessoaEscala, papel: Papel) =>
+  (p.funcoes?.length ? (papel === 'motorista' ? 'motorista' : 'banhista') : rotuloFuncao(p.funcao).toLowerCase())
 export const temCostume = (d: DadosEscalaSemana) => d.pessoas.some((p) => p.ativo && p.dias_costume.length > 0)
 
 export function montarEscala(d: DadosEscalaSemana, hoje: string): { dias: DiaEscala[]; linhas: { van: { id: string; nome: string }; celulas: CelulaEscala[] }[] } {
@@ -85,9 +86,8 @@ export function montarEscala(d: DadosEscalaSemana, hoje: string): { dias: DiaEsc
 
 export type OpcaoEscala = { pessoa: PessoaEscala; detalhe: string; naoVem: boolean }
 
-/** Quem pode entrar no lugar: primeiro quem vem no dia e está livre, depois freelances e os outros, depois quem está noutra van, e quem não vem. */
+/** Quem pode entrar no lugar: primeiro quem vem no dia e está livre, depois quem não tem dia de costume e os outros, depois quem está noutra van, e quem não vem. */
 export function opcoesDoLugar(d: DadosEscalaSemana, data: string, vanId: string, papel: Papel): OpcaoEscala[] {
-  const costume = temCostume(d)
   const lista = d.pessoas.filter((p) => p.ativo && papeisDaPessoa(p).includes(papel)).flatMap((p) => {
     const aqui = d.escala.find((e) => e.data === data && e.prestador_id === p.id)
     if (aqui?.van_id === vanId) return []
@@ -98,7 +98,7 @@ export function opcoesDoLugar(d: DadosEscalaSemana, data: string, vanId: string,
       : aqui ? [3, `está na ${d.vans.find((v) => v.id === aqui.van_id)?.nome ?? 'outra van'}`]
         : vem ? [0, 'vem hoje']
           : p.funcoes?.length ? [2, 'sem custo']
-            : costume && ehFreelance(p) ? [1, 'freelance'] : [2, costume ? 'não é dia de costume' : rotuloFuncao(p.funcao).toLowerCase()]
+            : p.dias_costume.length ? [2, 'não é dia de costume'] : [1, rotuloFuncao(p.funcao).toLowerCase()]
     return [{ pessoa: p, detalhe, naoVem, ordem }]
   })
   return lista.sort((a, b) => a.ordem - b.ordem || a.pessoa.nome.localeCompare(b.pessoa.nome, 'pt-BR'))

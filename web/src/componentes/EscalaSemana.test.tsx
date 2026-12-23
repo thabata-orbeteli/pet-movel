@@ -32,13 +32,14 @@ describe('Escala da semana (U121)', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     m.carregarEscalaSemana.mockImplementation(async (s) => dados(s))
+    vi.mocked(plan.puxarEscala).mockResolvedValue(0)
   })
 
   it('lugar vazio: abre a lista com quem vem hoje primeiro e grava na escala', async () => {
     const mudou = abrir()
     await userEvent.click(await screen.findByRole('button', { name: 'Van 1, Qua 16: falta banhista' }))
     const janela = within(screen.getByRole('dialog'))
-    expect(janela.getAllByRole('listitem').map((l) => l.textContent)).toEqual(['Bia · vem hoje', 'Ana · freelance'])
+    expect(janela.getAllByRole('listitem').map((l) => l.textContent)).toEqual(['Bia · vem hoje', 'Ana · banhista'])
     await userEvent.type(janela.getByLabelText('Buscar pelo nome'), 'an')
     await userEvent.click(janela.getByRole('button', { name: /^Ana/ }))
     expect(plan.salvarEscala).toHaveBeenCalledWith('2026-12-16', 'v1', 'banho', 'Ana')
@@ -63,6 +64,12 @@ describe('Escala da semana (U121)', () => {
     await userEvent.click(await screen.findByRole('button', { name: /Bia não vem em Qui 17 \(médico\)/ }))
     expect(prest.gravarDisponibilidade).toHaveBeenCalledWith('Bia', '2026-12-17', null, null)
     expect(await screen.findByRole('alert')).toHaveTextContent('Sem internet')
+  })
+  it('ao abrir, puxa os dias de costume e recarrega se entrou alguém (Thábata 23/12)', async () => {
+    vi.mocked(plan.puxarEscala).mockResolvedValue(2)
+    abrir()
+    await waitFor(() => expect(m.carregarEscalaSemana).toHaveBeenCalledTimes(2))
+    expect(plan.puxarEscala).toHaveBeenCalledTimes(1)
   })
   it('dia que passou só mostra; copiar vale para a semana aberta', async () => {
     m.copiarSemanaPassada.mockResolvedValue(4)

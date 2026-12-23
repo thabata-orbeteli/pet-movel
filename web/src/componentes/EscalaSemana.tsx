@@ -4,16 +4,15 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { DndContext, DragOverlay, MouseSensor, TouchSensor, pointerWithin, useDraggable, useDroppable, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core'
 import { Link } from 'react-router'
 import { carregarEscalaSemana, copiarSemanaPassada, marcarNaoVem, moverEscala, type Lugar } from '../dados/escalaSemana'
-import { salvarEscala } from '../dados/planejamento'
+import { puxarEscala, salvarEscala } from '../dados/planejamento'
 import { gravarDisponibilidade } from '../dados/prestadores'
 import {
-  ehFreelance, montarEscala, opcoesDoLugar, papeisDaPessoa, previstoSemana, temCostume,
+  funcaoDaPessoa, montarEscala, opcoesDoLugar, papeisDaPessoa, previstoSemana, temCostume,
   type DadosEscalaSemana, type PessoaEscala,
 } from '../lib/escalaSemana'
 import { formatarReais, normalizar } from '../lib/formatos'
 import { DIAS_SEMANA } from '../lib/painel'
 import { somarDias, type Papel } from '../lib/planejamento'
-import { rotuloFuncao } from '../lib/prestadores'
 import { segundaDaSemana } from '../lib/visaoSemana'
 import Botao from './Botao'
 import SeletorSemana from './SeletorSemana'
@@ -27,17 +26,15 @@ type Aberto = { ancora: DOMRect } & ({ tipo: 'pessoa'; origem: Origem } | { tipo
 const NOME_PAPEL: Record<Papel, string> = { motorista: 'motorista', banho: 'banhista' }
 const diaCurto = (data: string) => `${DIAS_SEMANA[new Date(`${data}T12:00:00Z`).getUTCDay() || 7].slice(0, 3)} ${Number(data.slice(8))}`
 
-function corDoNome(papel: Papel, freelance: boolean) {
-  if (freelance) return 'bg-white border-dashed border-claro text-escuro'
+function corDoNome(papel: Papel) {
   return papel === 'motorista' ? 'bg-azul-fundo border-azul/20 text-azul' : 'bg-aviso border-amarelo/40 text-laranja-escuro'
 }
 
-function Nome({ origem, freelance, fixo, onAbrir }: { origem: Origem; freelance: boolean; fixo: boolean; onAbrir: (o: Origem, r: DOMRect) => void }) {
+function Nome({ origem, fixo, onAbrir }: { origem: Origem; fixo: boolean; onAbrir: (o: Origem, r: DOMRect) => void }) {
   const id = `${origem.data}|${origem.vanId ?? 'livre'}|${origem.pessoa.id}`
   const { setNodeRef, listeners, isDragging } = useDraggable({ id, data: origem, disabled: fixo })
-  const funcao = freelance ? 'freelance' : origem.papel === 'motorista' ? 'motorista' : rotuloFuncao(origem.pessoa.funcao === 'motorista' ? 'banhista' : origem.pessoa.funcao).toLowerCase()
-  const classe = `w-full rounded-lg border px-2 text-sm font-semibold text-left leading-tight ${corDoNome(origem.papel, freelance)}`
-  const texto = <><span className="block break-words">{origem.pessoa.nome}</span><span className="block text-xs font-normal">{funcao}</span></>
+  const classe = `w-full rounded-lg border px-2 text-sm font-semibold text-left leading-tight ${corDoNome(origem.papel)}`
+  const texto = <><span className="block break-words">{origem.pessoa.nome}</span><span className="block text-xs font-normal">{funcaoDaPessoa(origem.pessoa, origem.papel)}</span></>
   if (fixo) return <div className={`${classe} py-1 opacity-70`}>{texto}</div>
   return (
     <button ref={setNodeRef} type="button" {...listeners} onClick={(e) => onAbrir(origem, e.currentTarget.getBoundingClientRect())}
@@ -185,7 +182,11 @@ export default function EscalaSemana({ hoje, financeiro, versao, onMudou, linkCo
   const dados = lidos?.segunda === segunda ? lidos : null
   const semana = dados ? montarEscala(dados, hoje) : null
   const costume = dados ? temCostume(dados) : false
-  const freelance = (p: PessoaEscala) => costume && ehFreelance(p)
+
+  // quem tem dia de costume entra sozinho nesta semana e na próxima
+  useEffect(() => {
+    puxarEscala().then((n) => { if (n > 0) recarregar() }, (e: unknown) => console.error('puxar_escala falhou', e))
+  }, [recarregar])
 
   async function gravar(acao: () => Promise<unknown>, pronto?: (r: unknown) => string) {
     setAberto(null)
@@ -247,7 +248,7 @@ export default function EscalaSemana({ hoje, financeiro, versao, onMudou, linkCo
       {!semana && !erro && <p className="text-suave">Carregando…</p>}
       {dados && !costume && (
         <p className="rounded-xl bg-aviso p-3 text-sm">
-          Marque os dias de costume de cada pessoa {linkCostume ? <Link className="underline font-semibold" to={linkCostume}>em Prestadores</Link> : 'na lista abaixo'} para os nomes aparecerem em “Vêm hoje”. Sem isso, toque no lugar vazio e escolha na lista.
+          Marque os dias de costume de cada pessoa {linkCostume ? <Link className="underline font-semibold" to={linkCostume}>em Prestadores</Link> : 'na lista abaixo'} para os nomes entrarem sozinhos na escala. Sem isso, toque no lugar vazio e escolha na lista.
         </p>
       )}
 
@@ -274,7 +275,7 @@ export default function EscalaSemana({ hoje, financeiro, versao, onMudou, linkCo
                   {semana.dias.map((d) => (
                     <Solta key={d.data} id={`livres|${d.data}`} destino={{ data: d.data, linha: 'livres' }} desligado={d.passou || !!d.folga} className="bg-creme">
                       {!d.passou && !d.folga && d.livres.map((p) => (
-                        <Nome key={p.id} origem={{ pessoa: p, data: d.data, papel: papeisDaPessoa(p)[0] }} freelance={freelance(p)} fixo={false} onAbrir={abrirPessoa} />
+                        <Nome key={p.id} origem={{ pessoa: p, data: d.data, papel: papeisDaPessoa(p)[0] }} fixo={false} onAbrir={abrirPessoa} />
                       ))}
                     </Solta>
                   ))}
@@ -289,7 +290,7 @@ export default function EscalaSemana({ hoje, financeiro, versao, onMudou, linkCo
                         <Solta key={d.data} id={`${van.id}|${d.data}`} destino={{ data: d.data, vanId: van.id }} desligado={parada} className={c.incompleta ? 'bg-erro-fundo' : ''}>
                           {d.folga && c.lugares.every((l) => !l.pessoa) && <span className="p-1 text-suave" title={d.folga}>folga</span>}
                           {c.lugares.map((l) => l.pessoa ? (
-                            <Nome key={l.papel} origem={{ pessoa: l.pessoa, data: d.data, vanId: van.id, papel: l.papel }} freelance={freelance(l.pessoa)} fixo={d.passou} onAbrir={abrirPessoa} />
+                            <Nome key={l.papel} origem={{ pessoa: l.pessoa, data: d.data, vanId: van.id, papel: l.papel }} fixo={d.passou} onAbrir={abrirPessoa} />
                           ) : !parada && (
                             <button key={l.papel} type="button" aria-label={`${van.nome}, ${diaCurto(d.data)}: falta ${NOME_PAPEL[l.papel]}`}
                               onClick={(e) => setAberto({ tipo: 'lugar', data: d.data, vanId: van.id, papel: l.papel, ancora: e.currentTarget.getBoundingClientRect() })}
@@ -322,7 +323,7 @@ export default function EscalaSemana({ hoje, financeiro, versao, onMudou, linkCo
             </table>
           </div>
           <DragOverlay dropAnimation={null}>
-            {arrastando && <div className={`rounded-lg border px-2 py-1 text-sm font-semibold shadow-lg ${corDoNome(arrastando.papel, freelance(arrastando.pessoa))}`}>{arrastando.pessoa.nome}</div>}
+            {arrastando && <div className={`rounded-lg border px-2 py-1 text-sm font-semibold shadow-lg ${corDoNome(arrastando.papel)}`}>{arrastando.pessoa.nome}</div>}
           </DragOverlay>
         </DndContext>
       )}

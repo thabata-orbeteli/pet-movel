@@ -150,6 +150,11 @@ export async function projetarAgenda(): Promise<number> {
   return ok<number>(await banco().rpc('projetar_agenda'))
 }
 
+/** Quem tem dia de costume entra sozinho na escala desta semana e da próxima (só lugar vazio). Devolve quantos entraram. */
+export async function puxarEscala(): Promise<number> {
+  return ok<number>(await banco().rpc('puxar_escala'))
+}
+
 /** Arrastar: põe o atendimento na posição (1 = primeiro) da van, renumerando as duas listas. */
 /** `motivo`: obrigatório para trocar de van um atendimento finalizado (R68) */
 export async function moverAtendimento(id: string, vanId: string, posicao: number, motivo?: string) {

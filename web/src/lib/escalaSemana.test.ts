@@ -30,10 +30,10 @@ describe('montarEscala', () => {
   })
 })
 
-it('opções do lugar: quem vem, freelance, quem está noutra van e, no fim, quem não vem', () => {
+it('opções do lugar: quem vem, quem não tem dia de costume, quem está noutra van e, no fim, quem não vem', () => {
   const d = { ...base, pessoas: [...base.pessoas, p('Rita', 'banhista', [4]), p('Lia', 'banhista', [4])], escala: [{ data: '2026-12-17', van_id: 'v2', prestador_id: 'Lia', funcao: 'banhista' as const }] }
   expect(opcoesDoLugar(d, '2026-12-17', 'v1', 'banho').map((o) => `${o.pessoa.id}: ${o.detalhe}`))
-    .toEqual(['Rita: vem hoje', 'Free: freelance', 'Lia: está na Van 2', 'Bia: não vem (folga)'])
+    .toEqual(['Rita: vem hoje', 'Free: tosador', 'Lia: está na Van 2', 'Bia: não vem (folga)'])
 })
 
 it('previsto: diária vigente em cada dia; por hora sem valor; sem custo fora', () => {

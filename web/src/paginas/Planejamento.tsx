@@ -27,7 +27,7 @@ import ValoresAtendimento, { EtiquetasValor } from '../componentes/ValoresAtendi
 import {
   assinarDia, carregarDia, conferirAtendimento, finalizarPeloCarlos, gerarAvisosPareceErro, itemDoAtendimento, listarPetsCliente, listarServicosAtivos, precoDoDia,
   atualizarContasAPagar, gerarAvisosVans, listarAvisos, marcarAvisoVisto, marcarNaoAtendido, moverAtendimento, mudarSituacao,
-  projetarAgenda, salvarEscala, buscarAgendados, type AgendadoAchado, type AvisoBanco, type Dia,
+  projetarAgenda, puxarEscala, salvarEscala, buscarAgendados, type AgendadoAchado, type AvisoBanco, type Dia,
 } from '../dados/planejamento'
 import { buscaConfere, diaCurto, preferirSobPonteiro, trechoBusca } from '../lib/agendaTela'
 import { excluirRegistro, removerFotos } from '../dados/faseTestes'
@@ -770,6 +770,10 @@ export default function Planejamento() {
     projetarAgenda().then(
       (n) => n > 0 && recarregar(),
       (e: unknown) => console.error('projetar_agenda falhou', e),
+    )
+    puxarEscala().then(
+      (n) => n > 0 && recarregar(),
+      (e: unknown) => console.error('puxar_escala falhou', e),
     )
   }, [recarregar])
 

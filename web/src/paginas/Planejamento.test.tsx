@@ -68,6 +68,7 @@ beforeEach(() => {
   vi.resetAllMocks()
   m.carregarDia.mockResolvedValue(dia())
   m.projetarAgenda.mockResolvedValue(0)
+  m.puxarEscala.mockResolvedValue(0)
   m.assinarDia.mockReturnValue(() => {})
   m.moverAtendimento.mockResolvedValue()
   m.mudarSituacao.mockResolvedValue()
