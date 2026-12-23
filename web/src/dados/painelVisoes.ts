@@ -5,7 +5,7 @@ import { inicioMes } from '../lib/fechamento'
 import { feriadosSemResposta, type Abrangencia } from '../lib/feriados'
 import type { MetaMes } from '../lib/meta'
 import { buscarTudo } from '../lib/paginar'
-import { ticketPorPet, type AtendimentoVagas, type PainelMesBanco } from '../lib/painel'
+import { diasParaAntecipar, ticketPorPet, type AtendimentoVagas, type DiaAntecipar, type PainelMesBanco } from '../lib/painel'
 import { somarDias } from '../lib/planejamento'
 import { supabase } from '../lib/supabase'
 import { carregarCapacidade, carregarTemposReais } from './capacidade'
@@ -69,25 +69,35 @@ export type PainelDia = {
   ticketMes: number | null
   /** feriados dos próximos dias em que falta dizer se vai trabalhar */
   feriados: FeriadoSemResposta[] | null
+  /** dias sem expediente ou feriado logo depois de hoje: o que vence neles é para pagar hoje */
+  antecipar: DiaAntecipar[] | null
   erros: string[]
 }
 
 /** `clientes`: quantos já estão marcados no dia, para avisar ou mudar de dia se não for trabalhar */
 export type FeriadoSemResposta = { data: string; nome: string; clientes: number }
 
-/** Feriados nacionais e estaduais dos próximos 7 dias sem "Vai trabalhar?", fora os dias em que a empresa já não abre. */
-async function carregarFeriadosSemResposta(hoje: string): Promise<FeriadoSemResposta[]> {
+/**
+ * Feriados nacionais e estaduais dos próximos 7 dias sem "Vai trabalhar?" (fora os dias em que a empresa já não abre) e os
+ * dias parados logo depois de hoje, para antecipar as contas.
+ */
+async function carregarProximosDias(hoje: string): Promise<{ semResposta: FeriadoSemResposta[]; antecipar: DiaAntecipar[] }> {
   const b = banco()
   const [f, e] = await Promise.all([
-    b.from('feriado').select('data, nome, abrangencia, meio_expediente, trabalha').gte('data', hoje).lte('data', somarDias(hoje, 7)).order('data').order('nome'),
+    b.from('feriado').select('data, nome, abrangencia, meio_expediente, trabalha').gte('data', hoje).lte('data', somarDias(hoje, 14)).order('data').order('nome'),
     b.from('empresa').select('dias_trabalho').limit(1).maybeSingle(),
   ])
   const todos = ok<({ data: string; nome: string } & { abrangencia: Abrangencia; meio_expediente: boolean | null; trabalha: boolean | null })[]>(f)
-  const faltam = feriadosSemResposta(todos, ok<{ dias_trabalho: number[] | null } | null>(e)?.dias_trabalho)
-  if (!faltam.length) return []
+  const diasTrabalho = ok<{ dias_trabalho: number[] | null } | null>(e)?.dias_trabalho
+  const antecipar = diasParaAntecipar(hoje, diasTrabalho, todos)
+  const faltam = feriadosSemResposta(todos.filter((x) => x.data <= somarDias(hoje, 7)), diasTrabalho)
+  if (!faltam.length) return { semResposta: [], antecipar }
   const marcados = ok<{ data: string; cliente_id: string }[]>(
     await b.from('atendimento').select('data, cliente_id').in('data', faltam.map((x) => x.data)).neq('situacao', 'cancelado'))
-  return faltam.map((x) => ({ ...x, clientes: new Set(marcados.filter((a) => a.data === x.data).map((a) => a.cliente_id)).size }))
+  return {
+    antecipar,
+    semResposta: faltam.map((x) => ({ ...x, clientes: new Set(marcados.filter((a) => a.data === x.data).map((a) => a.cliente_id)).size })),
+  }
 }
 
 /** `financeiro` desligado: nem pede os números de dinheiro. */
@@ -97,11 +107,12 @@ export async function carregarPainelDia(hoje: string, financeiro: boolean): Prom
   const [d, o, p, a, e, c, ct, m, t, f] = await Promise.allSettled([
     carregarDia(hoje), carregarOperacao(hoje), carregarPendencias(), listarAvisos(), carregarHojeExtra(hoje), caixasFechadosHoje(hoje),
     financeiro ? listarContasAPagar() : nada, financeiro ? carregarMeta(mes) : nada, financeiro ? ticketDoMes(mes) : nada,
-    carregarFeriadosSemResposta(hoje),
+    carregarProximosDias(hoje),
   ])
   return {
     dia: valor(d), operacao: valor(o), pendencias: valor(p), avisos: valor(a), extra: valor(e), caixasFechados: valor(c),
-    contas: valor(ct), meta: valor(m), ticketMes: valor(t), feriados: valor(f), erros: falhas([d, o, p, a, e, c, ct, m, t, f]),
+    contas: valor(ct), meta: valor(m), ticketMes: valor(t), feriados: valor(f)?.semResposta ?? null, antecipar: valor(f)?.antecipar ?? null,
+    erros: falhas([d, o, p, a, e, c, ct, m, t, f]),
   }
 }
 

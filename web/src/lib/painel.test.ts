@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { MetaMes } from './meta'
-import { canceladosDaSemana, dataCurta, faturadoSemana, resumoDoDia, textoAcimaDaMedia, textoDiaPassado, topServicos, vagasDaSemana, variacaoPct, type AtendimentoVagas } from './painel'
+import { canceladosDaSemana, dataCurta, diasParaAntecipar, faturadoSemana, resumoDoDia, textoAcimaDaMedia, textoDiaPassado, topServicos, vagasDaSemana, variacaoPct, type AtendimentoVagas } from './painel'
 import { diasDaSemana } from './visaoSemana'
 
 describe('Painel: textos e comparação', () => {
@@ -22,6 +22,21 @@ describe('Painel: textos e comparação', () => {
 const meta = (mes: string, dias: [string, number, number | null, Record<string, number>?][]) => ({
   mes, dias: dias.map(([data, faturado, m, vans]) => ({ data, faturado, meta: m, vans: Object.entries(vans ?? {}).map(([van_id, f]) => ({ van_id, faturado: f })) })),
 }) as unknown as MetaMes
+
+describe('Painel: contas dos dias parados', () => {
+  const natal = { data: '2026-12-25', nome: 'Natal', abrangencia: 'nacional', trabalha: null as boolean | null }
+  const datas = (hoje: string, f: Parameters<typeof diasParaAntecipar>[2] = []) => diasParaAntecipar(hoje, null, f).map((d) => d.data)
+  it('véspera de feriado, mesmo sem resposta ou trabalhando; dia normal para a conta', () => {
+    expect(diasParaAntecipar('2026-12-24', null, [natal])).toEqual([{ data: '2026-12-25', motivo: 'Natal' }])
+    expect(datas('2026-12-24', [{ ...natal, trabalha: true }])).toEqual(['2026-12-25'])
+    expect(datas('2026-12-23', [natal])).toEqual([])
+  })
+  it('emenda folga e domingo; municipal e meio expediente não contam', () => {
+    expect(datas('2026-12-24', [natal, { data: '2026-12-26', nome: 'Folga', abrangencia: 'empresa' }])).toEqual(['2026-12-25', '2026-12-26', '2026-12-27'])
+    expect(diasParaAntecipar('2026-12-19', null, [])).toEqual([{ data: '2026-12-20', motivo: null }])
+    expect(datas('2026-12-21', [{ data: '2026-12-22', nome: 'M', abrangencia: 'municipal' }, { data: '2026-12-22', nome: 'E', abrangencia: 'empresa', meio_expediente: true }])).toEqual([])
+  })
+})
 
 describe('Painel: resumo do dia', () => {
   it('a meta do dia se divide só pelas vans que saíram; termina quando todas fecham o caixa', () => {

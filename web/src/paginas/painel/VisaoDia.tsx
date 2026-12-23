@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { Link } from 'react-router'
 import { useCarregar } from '../../componentes/Carregavel'
 import TrabalhaFeriado from '../../componentes/TrabalhaFeriado'
 import { carregarPainelDia, type PainelDia } from '../../dados/painelVisoes'
@@ -6,7 +7,7 @@ import { definirTrabalhaFeriado } from '../../dados/cadastros'
 import { assinarDia } from '../../dados/planejamento'
 import { montarAoVivo, type EstadoParada, type Selo } from '../../lib/aoVivo'
 import { formatarReais } from '../../lib/formatos'
-import { DIAS_SEMANA, dataCurta, resumoDoDia, textoDiaPassado, ticketPorPet } from '../../lib/painel'
+import { DIAS_SEMANA, contasParaPagarHoje, dataCurta, resumoDoDia, textoDiaPassado, ticketPorPet, type GrupoContas } from '../../lib/painel'
 import { TELA_DO_ASSUNTO, acaoAviso, assuntoAviso, type AssuntoAviso } from '../../lib/sino'
 import { useAtualizar } from '../../lib/useAtualizar'
 import { Cartao, Estado, Fonte, Ir, Linha } from './partes'
@@ -60,6 +61,41 @@ function AoVivo({ d, hoje }: { d: PainelDia; hoje: string }) {
 
 const DE_DINHEIRO = new Set<AssuntoAviso>(['contas', 'cartao', 'cobranca', 'pagamento'])
 
+const COR_GRUPO: Record<GrupoContas['tipo'], string> = { vencida: 'text-erro', hoje: 'text-escuro', antecipar: 'text-laranja' }
+const MAX_CONTAS = 6
+
+/** Tata 23/12: o que pagar hoje, já com o que vence nos dias parados que vêm logo depois. */
+function ContasDeHoje({ grupos }: { grupos: GrupoContas[] }) {
+  const todas = grupos.flatMap((g) => g.contas)
+  const mostrar = new Set(todas.slice(0, MAX_CONTAS).map((c) => c.id))
+  const resto = todas.length - mostrar.size
+  return (
+    <section aria-label="Contas para pagar hoje" className="rounded-xl bg-creme border border-borda p-3 flex flex-col gap-2">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <h3 className="font-texto font-semibold">Contas para pagar hoje</h3>
+          <p className="font-titulo font-bold text-2xl leading-tight">{formatarReais(todas.reduce((s, c) => s + c.valor, 0))}</p>
+        </div>
+        <Link to={`/admin/despesas?aba=a-pagar&marcar=${todas.map((c) => c.id).join(',')}`} className="botao-principal">Pagar</Link>
+      </div>
+      {grupos.filter((g) => g.contas.some((c) => mostrar.has(c.id))).map((g) => (
+        <div key={g.chave}>
+          <h4 className={`text-sm font-semibold ${COR_GRUPO[g.tipo]}`}>{g.titulo}</h4>
+          <ul aria-label={g.titulo}>
+            {g.contas.filter((c) => mostrar.has(c.id)).map((c) => (
+              <li key={c.id} className="flex justify-between gap-3 text-sm py-0.5">
+                <span className="min-w-0 break-words">{c.descricao ?? 'Conta'}{g.tipo === 'vencida' && <span className="text-suave"> · {dataCurta(c.vencimento)}</span>}</span>
+                <span className="whitespace-nowrap">{formatarReais(c.valor)}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+      {resto > 0 && <p className="text-sm text-suave">e mais {resto} {resto === 1 ? 'conta' : 'contas'}</p>}
+    </section>
+  )
+}
+
 /** Só o que pede ação, uma linha por assunto, com o link para resolver. */
 function ParaFazer({ d, hoje, financeiro, onMudou }: { d: PainelDia; hoje: string; financeiro: boolean; onMudou: () => void }) {
   const [gravando, setGravando] = useState(false)
@@ -97,13 +133,7 @@ function ParaFazer({ d, hoje, financeiro, onMudou }: { d: PainelDia; hoje: strin
       </li>,
     )
   }
-  const contas = (d.contas ?? []).filter((c) => c.vencimento <= hoje)
-  if (contas.length) {
-    const vencidas = contas.some((c) => c.vencimento < hoje)
-    linhas.push(<Linha key="contas" urgente={vencidas} n={contas.length} titulo={vencidas ? 'Contas vencidas ou que vencem hoje' : 'Contas que vencem hoje'}
-      detalhe={primeiros(contas.map((c) => `${c.vencimento < hoje ? `Venceu ${dataCurta(c.vencimento)}` : 'Hoje'}: ${c.descricao ?? 'conta'} ${formatarReais(c.valor)}`))}
-      para={`/admin/despesas?aba=a-pagar&marcar=${contas.map((c) => c.id).join(',')}`} acao="Pagar" />)
-  }
+  const contas = contasParaPagarHoje(d.contas ?? [], hoje, d.antecipar ?? [])
   for (const x of p?.dias_passados ?? []) {
     linhas.push(<Linha key={`passado-${x.data}`} urgente n={x.sem_finalizar + x.sem_preco} titulo={`Dia que passou: ${dia(x.data)}`} detalhe={textoDiaPassado(x)}
       para={`/admin?dia=${x.data}`} acao={x.sem_finalizar > 0 ? 'Finalizar' : 'Pôr preço'} />)
@@ -120,7 +150,7 @@ function ParaFazer({ d, hoje, financeiro, onMudou }: { d: PainelDia; hoje: strin
   }
   // mesmo número do botão Pendências da Agenda (pedidos + mensais na vez)
   if (d.dia?.pendencias.pedidos) {
-    linhas.push(<Linha key="pedidos" n={d.dia.pendencias.pedidos} titulo="Pendências" para="/admin/encaixar" acao="Encaixar" />)
+    linhas.push(<Linha key="pendencias" n={d.dia.pendencias.pedidos} titulo="Pendências" para="/admin/encaixar" acao="Encaixar" />)
   }
   if (d.dia?.pendencias.mensais) {
     linhas.push(<Linha key="mensais" n={d.dia.pendencias.mensais} titulo="Mensais sem dia fixo" detalhe="sem banho marcado neste mês" para="/admin/encaixar" acao="Encaixar" />)
@@ -149,19 +179,18 @@ function ParaFazer({ d, hoje, financeiro, onMudou }: { d: PainelDia; hoje: strin
   return (
     <Cartao titulo="Para fazer hoje" colunas={4}>
       {falha && <p role="alert" className="text-erro font-semibold">{falha}</p>}
-      {linhas.length === 0 ? <p className="text-verde font-semibold">Tudo em dia hoje ✓</p>
+      {contas.length > 0 && <ContasDeHoje grupos={contas} />}
+      {linhas.length === 0 ? contas.length === 0 && <p className="text-verde font-semibold">Tudo em dia hoje ✓</p>
         : <ul aria-label="Para fazer hoje" className="lg:max-h-[32rem] overflow-y-auto pr-1">{linhas}</ul>}
     </Cartao>
   )
 }
 
-function Caixinha({ rotulo, valor, detalhe, cor = '' }: { rotulo: string; valor: string; detalhe?: string; cor?: string }) {
+function Barra({ valor, meta, cor }: { valor: number; meta: number; cor: string }) {
   return (
-    <div className="bg-fundo rounded-xl p-3 flex flex-col">
-      <dt className="text-sm text-suave">{rotulo}</dt>
-      <dd className={`text-xl font-bold ${cor}`}>{valor}</dd>
-      {detalhe && <dd className="text-sm text-suave">{detalhe}</dd>}
-    </div>
+    <span aria-hidden="true" className="block h-1.5 rounded-full bg-neutro-fundo overflow-hidden">
+      <span className={`block h-full rounded-full ${cor}`} style={{ width: `${meta > 0 ? Math.min(100, Math.round((valor / meta) * 100)) : 0}%` }} />
+    </span>
   )
 }
 
@@ -176,24 +205,46 @@ function ResumoDoDia({ d, hoje, financeiro }: { d: PainelDia; hoje: string; fina
   const ticket = ticketPorPet(r.faturado, pets)
   const bateu = r.meta != null && r.faturado >= r.meta
   // durante o dia só mostra o andamento; vermelho só depois que todas as vans fecharam o caixa
-  const marca = (ok: boolean) => (ok ? { sinal: '✓ ', cor: 'text-verde' } : r.terminou ? { sinal: '✗ ', cor: 'text-erro' } : { sinal: '', cor: '' })
+  const marca = (ok: boolean) => (ok ? { sinal: '✓ ', cor: 'text-verde', barra: 'bg-verde' }
+    : r.terminou ? { sinal: '✗ ', cor: 'text-erro', barra: 'bg-erro' } : { sinal: '', cor: '', barra: 'bg-amarelo' })
+  const dinheiro = financeiro && !!d.meta
+  const total = marca(bateu)
   return (
     <Cartao titulo="Resumo do dia" colunas={12} canto={<Ir para="/admin/caixas">Caixa das vans</Ir>}>
-      <dl className="grid gap-3 grid-cols-2 md:grid-cols-3 xl:grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))]">
-        {financeiro && d.meta && (r.meta == null
-          ? <Caixinha rotulo="Faturado hoje" valor={formatarReais(r.faturado)} detalhe="dia sem meta" />
-          : <Caixinha rotulo="Meta do dia" valor={bateu ? '✓ Atingiu' : r.terminou ? '✗ Não atingiu' : `Faltam ${formatarReais(r.meta - r.faturado)}`}
-            detalhe={`${formatarReais(r.faturado)} de ${formatarReais(r.meta)}`} cor={marca(bateu).cor} />)}
-        {financeiro && d.meta && r.vans.map((v) => {
-          const m = v.meta == null ? { sinal: '', cor: '' } : marca(v.faturado >= v.meta)
-          return <Caixinha key={v.vanId} rotulo={v.nome} valor={m.sinal + formatarReais(v.faturado)} cor={m.cor} detalhe={v.meta == null ? undefined : `meta ${formatarReais(v.meta)}`} />
-        })}
-        {financeiro && d.meta && <Caixinha rotulo="Valor médio por pet" valor={ticket == null ? '—' : formatarReais(ticket)}
-          detalhe={d.ticketMes == null ? undefined : `média do mês: ${formatarReais(d.ticketMes)}`} />}
-        {d.caixasFechados && <Caixinha rotulo="Caixas" valor={`${r.caixasFechados} de ${r.vans.length} ${r.vans.length === 1 ? 'fechado' : 'fechados'}`}
-          detalhe={r.vans.map((v) => `${v.nome} ${v.fechado ? '✓' : 'aberto'}`).join(' · ')} />}
-      </dl>
-      {financeiro && <Fonte>Conta só o que já foi finalizado. Meta do dia = meta do mês ÷ dias de trabalho, dividida pelas vans que têm atendimento hoje.</Fonte>}
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:gap-8">
+        {dinheiro && (
+          <div className="flex flex-col gap-1 lg:w-72 shrink-0">
+            <p className="flex flex-wrap items-baseline gap-x-2">
+              <span className="font-titulo font-bold text-2xl leading-tight">{formatarReais(r.faturado)}</span>
+              <span className="text-sm text-suave">{r.meta == null ? 'dia sem meta' : `de ${formatarReais(r.meta)}`}</span>
+            </p>
+            {r.meta != null && <>
+              <Barra valor={r.faturado} meta={r.meta} cor={total.barra} />
+              <p className={`text-sm font-semibold ${total.cor}`}>{bateu ? '✓ Atingiu a meta' : r.terminou ? '✗ Não atingiu a meta' : `Faltam ${formatarReais(r.meta - r.faturado)}`}</p>
+            </>}
+          </div>
+        )}
+        {(dinheiro || d.caixasFechados) && (
+          <ul aria-label="Vans" className="flex-1 grid gap-x-6 gap-y-2 sm:grid-cols-[repeat(auto-fit,minmax(9rem,1fr))]">
+            {r.vans.map((v) => {
+              const m = v.meta == null ? marca(false) : marca(v.faturado >= v.meta)
+              return (
+                <li key={v.vanId} className="flex sm:flex-col justify-between gap-x-3 sm:border-l sm:border-borda sm:pl-4">
+                  <span>{v.nome}{dinheiro && <> · <strong className={v.meta == null ? '' : m.cor}>{v.meta == null ? '' : m.sinal}{formatarReais(v.faturado)}</strong></>}</span>
+                  {d.caixasFechados && <span className={`text-sm ${v.fechado ? 'text-verde' : 'text-suave'}`}>{v.fechado ? 'caixa fechado ✓' : 'caixa aberto'}</span>}
+                </li>
+              )
+            })}
+          </ul>
+        )}
+        {dinheiro && (
+          <p className="flex sm:flex-col justify-between gap-x-3 lg:border-l lg:border-borda lg:pl-4">
+            <span>Por pet · <strong>{ticket == null ? '—' : formatarReais(ticket)}</strong></span>
+            {d.ticketMes != null && <span className="text-sm text-suave">média do mês {formatarReais(d.ticketMes)}</span>}
+          </p>
+        )}
+      </div>
+      {dinheiro && <Fonte>Só o que já foi finalizado. Meta do mês ÷ dias de trabalho{r.vans.length > 1 && r.vans[0].meta != null && `; ${formatarReais(r.vans[0].meta)} por van hoje`}.</Fonte>}
     </Cartao>
   )
 }

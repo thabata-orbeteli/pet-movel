@@ -56,7 +56,7 @@ describe('Painel em 3 visões (U117)', () => {
     abrir()
     const q = within(await screen.findByRole('region', { name: 'Para fazer hoje' }))
     expect(q.getByText('Van 2, Maria: portão fechado')).toBeInTheDocument()
-    expect(q.getByText(/Venceu 10\/12: Luz/)).toBeInTheDocument()
+    expect(within(q.getByRole('list', { name: 'Vencidas' })).getByRole('listitem')).toHaveTextContent(/^Luz · 10\/12R\$\s120,00$/)
     expect(q.queryByText(/Futura/)).not.toBeInTheDocument()
     expect(q.getByRole('link', { name: 'Pagar' })).toHaveAttribute('href', '/admin/despesas?aba=a-pagar&marcar=c')
     expect(q.getByRole('link', { name: 'Finalizar' })).toHaveAttribute('href', '/admin?dia=2026-12-08')
@@ -69,6 +69,18 @@ describe('Painel em 3 visões (U117)', () => {
     expect(q.getByText('Repor shampoo')).toBeInTheDocument()
     expect(q.getByText('Aviso da agenda')).toBeInTheDocument()
     expect(q.getByText('Vans e região')).toBeInTheDocument()
+  })
+  it('contas para pagar hoje: junta as dos dias parados que vêm logo depois (Tata 23/12)', async () => {
+    const c = (id: string, vencimento: string) => ({ id, vencimento, valor: 100, descricao: id })
+    m.carregarPainelDia.mockResolvedValue(dia({
+      contas: [c('hoje', '2026-12-16'), c('folga', '2026-12-17'), c('futura', '2026-12-18')] as PainelDia['contas'], antecipar: [{ data: '2026-12-17', motivo: 'Aniversário' }],
+    }))
+    abrir()
+    const q = within(await screen.findByRole('region', { name: 'Contas para pagar hoje' }))
+    expect(q.getByText(/200,00/)).toBeInTheDocument()
+    expect(q.getByRole('list', { name: 'Vencem quinta, 17/12 · Aniversário' })).toHaveTextContent('folga')
+    expect(q.queryByText('futura')).not.toBeInTheDocument()
+    expect(q.getByRole('link', { name: 'Pagar' })).toHaveAttribute('href', '/admin/despesas?aba=a-pagar&marcar=hoje,folga')
   })
   it('feriado chegando: pergunta se vai trabalhar e recarrega (Thábata 23/12)', async () => {
     m.carregarPainelDia.mockResolvedValue(dia({ feriados: [{ data: '2026-12-25', nome: 'Natal', clientes: 6 }] }))
@@ -91,12 +103,12 @@ describe('Painel em 3 visões (U117)', () => {
     const { unmount } = abrir()
     const r = await screen.findByRole('region', { name: 'Resumo do dia' })
     expect(within(r).getByText(/^Faltam/)).toHaveTextContent('40,00')
-    expect(within(r).getByText('0 de 1 fechado')).toBeInTheDocument()
+    expect(within(r).getByText('caixa aberto')).toBeInTheDocument()
     expect(within(r).queryByText(/✗/)).not.toBeInTheDocument()
     unmount()
     m.carregarPainelDia.mockResolvedValue(dia({ meta: baixa, caixasFechados: ['v1'] }))
     abrir()
-    expect(await screen.findByText('✗ Não atingiu')).toBeInTheDocument()
+    expect(await screen.findByText('✗ Não atingiu a meta')).toBeInTheDocument()
   })
   it('Semana: vagas, encaixes e faturado; troca pela aba', async () => {
     m.carregarPainelSemana.mockResolvedValue({
