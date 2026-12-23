@@ -96,8 +96,8 @@ export const GRUPOS: GrupoMenu[] = [
     ['/admin/contabilidade', 'Cartão e banco'], ['/admin/metas', 'Metas e previsão']] },
   // Tata 20/12: só Prestadores e Parceiros; Pagamento semanal, Ponto e Reservas abrem pelos botões da tela Prestadores
   { rotulo: 'Equipe', itens: [['/admin/prestadores', 'Prestadores'], ['/admin/comissoes', 'Comissões'], ['/admin/parceiros', 'Parceiros']] },
-  // U88: Cadastros virou Empresa, Vans e região (com Condomínios) e Categorias de gasto
-  { rotulo: 'Configurações', itens: [['/admin/empresa', 'Empresa'], ['/admin/vans-regiao', 'Vans e região'],
+  // U88: Empresa, Cadastros (Vans, Condomínios, Bairros e Feriados; até 23/12 "Vans e região") e Categorias de gasto
+  { rotulo: 'Configurações', itens: [['/admin/empresa', 'Empresa'], ['/admin/vans-regiao', 'Cadastros'],
     ['/admin/precos', 'Preços'], ['/admin/racas', 'Raças'], ['/admin/categorias', 'Categorias de gasto'], ['/admin/acessos', 'Acessos']] },
 ]
 

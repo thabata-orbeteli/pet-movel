@@ -20,7 +20,7 @@ describe('Menu do admin (opção B, Tata 19/12)', () => {
   })
   it('Configurações: Cadastros dividido (U88)', () => {
     expect(GRUPOS.find((g) => g.rotulo === 'Configurações')?.itens.map(([, r]) => r))
-      .toEqual(['Empresa', 'Vans e região', 'Preços', 'Raças', 'Categorias de gasto', 'Acessos'])
+      .toEqual(['Empresa', 'Cadastros', 'Preços', 'Raças', 'Categorias de gasto', 'Acessos'])
   })
   it('marca o item certo', () => {
     expect(itemAtivo('/admin', '/admin/clientes')).toBe(false)

@@ -318,7 +318,7 @@ describe('Cadastros · sócios (U33)', () => {
 })
 
 describe('Configurações dividida em telas (U88)', () => {
-  it('Vans e região troca de aba e mostra os condomínios', async () => {
+  it('Cadastros troca de aba e mostra os condomínios', async () => {
     abrir(<VansRegiao />)
     expect(await screen.findByRole('region', { name: 'Vans' })).toBeInTheDocument()
     await userEvent.click(screen.getByRole('tab', { name: 'Condomínios' }))

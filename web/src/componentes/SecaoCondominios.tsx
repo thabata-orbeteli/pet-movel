@@ -5,7 +5,7 @@ import CondominioForm from './CondominioForm'
 import { listarCondominios, type Condominio } from '../dados/clientes'
 import { formatarCep, normalizar } from '../lib/formatos'
 
-/** Condomínios (aba de Vans e região, U88). */
+/** Condomínios (aba de Cadastros, U88). */
 export default function SecaoCondominios() {
   const { dados, erro, recarregar } = useCarregar(listarCondominios)
   const [busca, setBusca] = useState('')

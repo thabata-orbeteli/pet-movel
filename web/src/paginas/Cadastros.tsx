@@ -745,7 +745,7 @@ function useAba<T extends string>(abas: readonly (readonly [T, string])[]): [T, 
 const ABAS_EMPRESA = [['dados', 'Dados'], ['socios', 'Sócios'], ['fornecedores', 'Fornecedores'], ['contas-fixas', 'Contas fixas']] as const
 
 /**
- * Configurações › Empresa (U88, Tata 22/12): a antiga tela "Cadastros" virou três: Empresa, Vans e região e Categorias
+ * Configurações › Empresa (U88, Tata 22/12): a antiga tela "Cadastros" virou três: Empresa, Cadastros (vans e região) e Categorias
  * de gasto. /admin/cadastros vem para cá.
  */
 export function Empresa() {
@@ -763,12 +763,12 @@ export function Empresa() {
 
 const ABAS_VANS = [['vans', 'Vans'], ['condominios', 'Condomínios'], ['bairros', 'Bairros'], ['feriados', 'Feriados']] as const
 
-/** Configurações › Vans e região (U88): o que é das vans e onde e quando elas atendem. /admin/condominios vem para cá. */
+/** Configurações › Cadastros (U88; Tata 23/12: antes "Vans e região"): o que é das vans e onde e quando elas atendem. /admin/condominios vem para cá. */
 export function VansRegiao() {
   const [aba, ir] = useAba(ABAS_VANS)
   return (
-    <Tela titulo="Vans e região">
-      <Abas rotulo="Abas de Vans e região" abas={ABAS_VANS} atual={aba} onTrocar={ir} />
+    <Tela titulo="Cadastros">
+      <Abas rotulo="Abas de Cadastros" abas={ABAS_VANS} atual={aba} onTrocar={ir} />
       <AvisosDoAssunto assunto="vans" />
       {aba === 'vans' && <><SecaoVans /><SecaoRotina /><ItensReposicao className={rolagem} /><SecaoAlerta /><TemposReais className={rolagem} /></>}
       {aba === 'condominios' && <SecaoCondominios />}

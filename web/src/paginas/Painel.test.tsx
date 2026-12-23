@@ -68,7 +68,7 @@ describe('Painel em 3 visões (U117)', () => {
     expect(q.getByRole('link', { name: 'Conferir' })).toHaveAttribute('href', '/admin/caixas')
     expect(q.getByText('Repor shampoo')).toBeInTheDocument()
     expect(q.getByText('Aviso da agenda')).toBeInTheDocument()
-    expect(q.getByText('Vans e região')).toBeInTheDocument()
+    expect(q.getByText('Cadastros')).toBeInTheDocument()
   })
   it('contas para pagar hoje: junta as dos dias parados que vêm logo depois (Tata 23/12)', async () => {
     const c = (id: string, vencimento: string) => ({ id, vencimento, valor: 100, descricao: id })
