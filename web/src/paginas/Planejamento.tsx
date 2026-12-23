@@ -598,7 +598,8 @@ function Coluna({ dia, van, lista, acoes, onTrocarEscala, agora, valores, busca,
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: `van:${van.id}` })
   const ativos = lista.filter((a) => a.situacao !== 'cancelado')
-  const cancelados = lista.filter((a) => a.situacao === 'cancelado')
+  // Thábata 23/12: cancelado é imprevisto do dia; o que saiu antes foi o Carlos montando a agenda e não aparece
+  const cancelados = lista.filter((a) => a.situacao === 'cancelado' && a.cancelado_no_dia !== false)
   const paradas = numerarParadas(lista)
   const nParadas = new Set(paradas.values()).size
   const pets = totalPets(lista)
@@ -728,7 +729,7 @@ export default function Planejamento() {
   const clienteAvulso = params.get('avulso')
   const [avulso, setAvulso] = useState(!!clienteAvulso)
   const [editando, setEditando] = useState<AtendimentoDia | null>(null)
-  const [aviso, setAviso] = useState<{ texto: string; dia: string } | null>(null)
+  const [aviso, setAviso] = useState<{ texto: string; dia: string; desfazer?: () => void } | null>(null)
   const recarregar = useCallback(() => setVersao((v) => v + 1), [])
   // busca rápida (Thábata 17/12): destaca no dia e lista os próximos dias em que o cliente está agendado
   const [busca, setBusca] = useState('')
@@ -878,7 +879,14 @@ export default function Planejamento() {
       const r = await excluirRegistro('atendimento', a.id)
       if (contarFotos(r) > 0) await removerFotos(r)
     }),
-    cancelar: (a) => void agir(() => mudarSituacao(a.id, 'cancelado')),
+    cancelar: (a) => void agir(async () => {
+      await mudarSituacao(a.id, 'cancelado')
+      // antes do dia ele some da lista (não vira cancelado), então o desfazer fica no aviso
+      setAviso(a.data > hoje ? {
+        texto: `${descreverCliente(a.cliente)} saiu da agenda de ${tituloDia(a.data).toLowerCase()}.`, dia: a.data,
+        desfazer: () => { setAviso(null); void agir(() => mudarSituacao(a.id, 'agendado')) },
+      } : null)
+    }),
     reativar: (a) => void agir(() => mudarSituacao(a.id, 'agendado')),
     editar: (a) => {
       setAvulso(false)
@@ -1048,7 +1056,9 @@ export default function Planejamento() {
       {aviso && (
         <p role="status" className="mx-4 sm:mx-6 mt-3 rounded-xl bg-aviso border border-amarelo p-3 font-semibold flex flex-wrap items-center gap-2">
           {aviso.texto}
-          <Botao variante="secundario" onClick={() => { setAviso(null); irPara(aviso.dia) }}>Ver o dia</Botao>
+          {aviso.desfazer
+            ? <Botao variante="secundario" onClick={aviso.desfazer}>Desfazer</Botao>
+            : <Botao variante="secundario" onClick={() => { setAviso(null); irPara(aviso.dia) }}>Ver o dia</Botao>}
         </p>
       )}
 

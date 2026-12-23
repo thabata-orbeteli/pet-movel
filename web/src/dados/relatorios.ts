@@ -252,6 +252,21 @@ export async function carregarMetricasClientes(mes: string): Promise<MetricasCli
   return ok(await banco().rpc('relatorio_clientes_metricas', { p_mes: mes })) as MetricasClientes
 }
 
+/** Quem está vindo menos ou mais que o próprio costume (média dos 3 meses anteriores; Thábata 23/12). */
+export type ClienteRitmo = { cliente_id: string; nome: string; n: number; media: number }
+export type RitmoClientes = {
+  mes: string
+  /** mês ainda aberto: `n` já soma o que está marcado até o fim dele */
+  atual: boolean
+  /** primeiro mês com histórico suficiente para comparar (null = nada finalizado ainda) */
+  pronto_em: string | null
+  menos: ClienteRitmo[]
+  mais: ClienteRitmo[]
+}
+export async function carregarRitmoClientes(mes: string): Promise<RitmoClientes> {
+  return ok(await banco().rpc('relatorio_clientes_ritmo', { p_mes: mes })) as RitmoClientes
+}
+
 export async function carregarPagamentosContador(mes: string): Promise<PagamentosContador> {
   return ok(await banco().rpc('pagamentos_contador', { p_mes: mes })) as PagamentosContador
 }

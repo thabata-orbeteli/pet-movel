@@ -24,7 +24,8 @@ export async function carregarDiaVan(vanId: string, data: string): Promise<Lista
   try {
     if (!supabase) throw new Error('O sistema ainda não está ligado ao banco.')
     const b = supabase
-    const at = await b.from('atendimento').select(CAMPOS).eq('data', data).eq('van_id', vanId).order('ordem').order('id')
+    // o que o Carlos tirou antes do dia não é cancelado para a van (Thábata 23/12)
+    const at = await b.from('atendimento').select(CAMPOS).eq('data', data).eq('van_id', vanId).not('cancelado_no_dia', 'is', false).order('ordem').order('id')
     if (at.error) throw new Error(mensagemErro(at.error))
     // U64: a equipe vê o cliente no endereço do dia (outro endereço do cliente ou avulso)
     type Banco = AtendimentoVan & { endereco_avulso: string | null; endereco: EnderecoDoDia<AtendimentoVan['cliente']['condominio']> | null }

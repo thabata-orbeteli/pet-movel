@@ -13,7 +13,7 @@ import ResumoDespesas from '../componentes/ResumoDespesas'
 import ResultadoDoMes from '../componentes/ResultadoDoMes'
 import Secao from '../componentes/SecaoRelatorio'
 import SeletorMes from '../componentes/SeletorMes'
-import { carregarMetricasClientes, carregarRelatorios, type NumerosMes, type Relatorios as Dados } from '../dados/relatorios'
+import { carregarMetricasClientes, carregarRelatorios, carregarRitmoClientes, type NumerosMes, type RitmoClientes, type Relatorios as Dados } from '../dados/relatorios'
 import { oResponsavel } from '../lib/empresa'
 import { inicioMes, rotuloMes, somarMeses } from '../lib/fechamento'
 import { formatarReais } from '../lib/formatos'
@@ -136,6 +136,36 @@ function MaisClientes({ mes }: { mes: string }) {
   )
 }
 
+/** Vindo menos / vindo mais que o próprio costume (Thábata 23/12). */
+function RitmoDosClientes({ mes }: { mes: string }) {
+  const { dados, erro } = useCarregar(() => carregarRitmoClientes(mes), mes)
+  const r = dados?.mes === mes ? dados : null
+  if (erro) return <p role="alert" className="text-erro font-semibold">{erro}</p>
+  if (!r) return <p className="text-sm text-suave">Carregando…</p>
+  if (!r.pronto_em || mes < r.pronto_em) {
+    return (
+      <p className="text-sm text-suave">
+        <span className="font-semibold">Vindo menos e vindo mais que o costume:</span>{' '}
+        {r.pronto_em ? `aparece a partir de ${rotuloMes(r.pronto_em)}, com dois meses de histórico para comparar.` : 'aparece com dois meses de atendimentos finalizados.'}
+      </p>
+    )
+  }
+  const itens = (l: RitmoClientes['menos']) => l.map((x) => ({
+    chave: x.cliente_id, nome: x.nome,
+    texto: ` · ${x.n === 0 ? 'nenhuma vez' : x.n === 1 ? '1 vez' : `${x.n} vezes`}, costuma vir ${x.media.toLocaleString('pt-BR')}`,
+  }))
+  return (
+    <>
+      <ListaNomes titulo="Vindo menos que o costume" itens={itens(r.menos)} />
+      <ListaNomes titulo="Vindo mais que o costume" itens={itens(r.mais)} />
+      <p className="text-sm text-suave">
+        Costume = média de vezes por mês nos 3 meses anteriores.
+        {r.atual && ' Neste mês já conta o que está marcado; cliente sem agenda fixa só entra em "vindo menos" quando o mês termina.'}
+      </p>
+    </>
+  )
+}
+
 function Clientes({ c, mes }: { c: Dados['clientes']; mes: string }) {
   const f = c.frequencias
   return (
@@ -144,6 +174,7 @@ function Clientes({ c, mes }: { c: Dados['clientes']; mes: string }) {
       <ListaNomes titulo="Novos no mês" itens={c.novos.map((x) => ({ chave: x.cliente_id, nome: x.nome, texto: ` (desde ${ddmm(x.primeiro)})` }))} />
       <ListaNomes titulo="Pararam (90 dias sem atendimento, sem agenda fixa)"
         itens={c.pararam.map((x) => ({ chave: x.cliente_id, nome: x.nome, texto: ` · último em ${ddmm(x.ultimo)} (${x.dias} dias)` }))} />
+      <RitmoDosClientes mes={mes} />
       {/* só estes cinco itens em Clientes (Tata 20/12); mensal com dia fixo só aparece se houver */}
       <p aria-label="Frequências">
         <span className="font-semibold">Semanal · quinzenal{f.mensal > 0 ? ' · mensal' : ''} · avulso:</span>{' '}

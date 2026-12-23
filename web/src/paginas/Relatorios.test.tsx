@@ -105,6 +105,7 @@ beforeEach(() => {
     voltaram: [{ cliente_id: 'c2', nome: 'Bia', voltou: '2026-12-05', anterior: '2026-07-10', dias: 148 }],
     cancelados: [{ cliente_id: 'c4', nome: 'Duda', n: 2, motivos: ['Cliente viajou'] }],
   })
+  d.carregarRitmoClientes.mockResolvedValue({ mes: '2026-12-01', atual: true, pronto_em: '2027-02-01', menos: [], mais: [] })
   d.carregarFeitoNoMes.mockResolvedValue({
     mes: '2026-12-01', de: '2026-12-01', ate: '2026-12-31',
     pessoas: [{
@@ -197,6 +198,22 @@ describe('tela Relatórios (T77)', () => {
     expect(screen.getByText('Atendidos no mês:').parentElement).toHaveTextContent('2')
     expect(screen.getByText(/Reativados/).parentElement).toHaveTextContent('1')
     expect(screen.getByText(/voltou em 05\/12, 148 dias sem vir/)).toHaveTextContent('Bia')
+  })
+
+  it('clientes: vindo menos e mais que o costume; sem histórico, diz quando começa (Thábata 23/12)', async () => {
+    const { unmount } = abrir(CLI)
+    expect(await screen.findByText(/aparece a partir de fevereiro/i)).toBeInTheDocument()
+    unmount()
+    d.carregarRitmoClientes.mockResolvedValue({
+      mes: '2026-12-01', atual: true, pronto_em: '2026-11-01',
+      menos: [{ cliente_id: 'c1', nome: 'Ana', n: 2, media: 4.3 }, { cliente_id: 'c4', nome: 'Duda', n: 0, media: 1 }],
+      mais: [{ cliente_id: 'c2', nome: 'Bia', n: 3, media: 1 }],
+    })
+    abrir(CLI)
+    expect((await screen.findByText(/2 vezes, costuma vir 4,3/)).closest('li')).toHaveTextContent('Ana')
+    expect(screen.getByText(/nenhuma vez, costuma vir 1/)).toHaveTextContent('Duda')
+    expect(screen.getByText('Vindo mais que o costume:').parentElement).toHaveTextContent('1')
+    expect(screen.getByText(/já conta o que está marcado/)).toBeInTheDocument()
   })
 
   it('prestadores: tempo "em N de M", sem motorista (só em Duplas) e ordenação por coluna', async () => {

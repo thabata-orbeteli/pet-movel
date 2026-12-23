@@ -74,9 +74,10 @@ describe('Painel: semana', () => {
       at('2026-12-21', 'a', [['p1', 'Banho', true], ['p1', 'Tosa', false]], 'finalizado'), at('2026-12-22', 'a', [['p2', 'Banho', true], ['p2', 'Hidratação', true]], 'finalizado'),
       at('2026-12-23', 'a', [['p3', 'Banho']]),
       at('2026-12-23', 'a', [], 'cancelado', 'Viagem do cliente'), at('2026-12-23', 'a', [], 'cancelado'), at('2026-12-23', 'a', [], 'cancelado', 'Adiantado para 21/12'),
+      { ...at('2026-12-24', 'a', [], 'cancelado'), cancelado_no_dia: false }, // tirado antes do dia
     ]
     expect(topServicos(l)).toEqual([{ nome: 'Banho', n: 2 }, { nome: 'Hidratação', n: 1 }])
-    expect(canceladosDaSemana(l)).toEqual({ total: 2, texto: '1 cancelado pelo cliente ou pela agenda · 1 por viagem' })
+    expect(canceladosDaSemana(l)).toEqual({ total: 2, texto: '1 cancelado por imprevisto · 1 por viagem' })
   })
   it('faturado: compara até o mesmo dia da semana, mesmo virando o mês', () => {
     const metas = [

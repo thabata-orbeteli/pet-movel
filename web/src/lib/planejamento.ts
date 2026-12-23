@@ -50,6 +50,8 @@ export type AtendimentoDia = {
   /** Tata 20/12: semanal adiantado (tirou pets do dia fixo da semana): card laranja com etiqueta "semanal" */
   adiantou_semanal?: boolean
   motivo_cancelamento?: string | null
+  /** Thábata 23/12: false = saiu da agenda antes do dia (planejamento, não é cancelado); nulo = não está cancelado */
+  cancelado_no_dia?: boolean | null
   hora_no_local: string | null
   hora_iniciado: string | null
   hora_finalizado: string | null

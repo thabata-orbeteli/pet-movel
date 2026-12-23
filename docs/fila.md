@@ -30,4 +30,3 @@ Rodar **em ordem** um item por vez. Detalhes completos de cada item em `docs/fil
 
 | ID | Status | Depende de | Modelo | Tarefa | Pronto quando |
 | --- | --- | --- | --- | --- | --- |
-| U122 | ideia para explorar (Thábata 23/12) | — | Sonnet | **Relatórios: quem está fazendo mais ou menos que a própria média** (cliente que costumava vir N vezes por mês e caiu ou subiu). Propor a métrica e a tela antes de fazer | Proposta aprovada |

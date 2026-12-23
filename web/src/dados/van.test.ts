@@ -7,7 +7,7 @@ let falharRede = false
 const consultas: { tabela: string; campos: string }[] = []
 function query(tabela: string) {
   const q: Record<string, unknown> = {}
-  for (const m of ['eq', 'order', 'in']) q[m] = () => q
+  for (const m of ['eq', 'order', 'in', 'not']) q[m] = () => q
   q.select = (campos: string) => { consultas.push({ tabela, campos }); return q }
   q.then = (ok: (v: unknown) => void, falha: (e: unknown) => void) =>
     (falharRede ? Promise.reject(new TypeError('Failed to fetch')) : Promise.resolve(respostas[tabela])).then(ok, falha)

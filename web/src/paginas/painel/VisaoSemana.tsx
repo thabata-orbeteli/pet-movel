@@ -105,7 +105,7 @@ export default function VisaoSemana({ hoje, financeiro }: { hoje: string; financ
               </Cartao>
               <Cartao titulo="Cancelados na semana" colunas={4} canto={<Ir para="/admin/semana">Ver</Ir>}>
                 <Numero valor={cancelados.total} detalhe={cancelados.texto || 'nenhum cancelamento'} />
-                {cancelados.total > 0 && <Fonte>Vaga que abriu: dá para encaixar alguém.</Fonte>}
+                <Fonte>Só o que caiu no próprio dia. O que sai da agenda antes não conta.</Fonte>
               </Cartao>
             </>
           )}

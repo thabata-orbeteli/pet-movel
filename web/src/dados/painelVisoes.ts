@@ -102,7 +102,7 @@ async function carregarVagas(segunda: string): Promise<VagasBanco> {
     b.from('van').select('id, nome, limite_pets').eq('ativa', true).order('nome'),
     buscarTudo((de, ate) =>
       b.from('atendimento')
-        .select(`data, van_id, situacao, motivo_cancelamento,
+        .select(`data, van_id, situacao, motivo_cancelamento, cancelado_no_dia,
           itens:atendimento_item!atendimento_item_atendimento_id_fkey(pet_id, servico_id, feito, servico!atendimento_item_servico_id_fkey(nome))`)
         .gte('data', segunda).lte('data', sabado).order('id').range(de, ate),
     ),

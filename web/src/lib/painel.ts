@@ -53,6 +53,8 @@ export type AtendimentoVagas = {
   van_id: string | null
   situacao: string
   motivo_cancelamento: string | null
+  /** false = saiu da agenda antes do dia */
+  cancelado_no_dia?: boolean | null
   itens: { pet_id: string | null; servico_id: string | null; feito: boolean | null; servico: { nome: string } | null }[]
 }
 export type CelulaVaga = { carga: number; limite: number; cor: 'cheia' | 'meia' | 'vazia'; semEquipe: boolean }
@@ -116,17 +118,20 @@ export function topServicos(atendimentos: AtendimentoVagas[], max = 3): { nome: 
   return [...conta].map(([nome, n]) => ({ nome, n })).sort((a, b) => b.n - a.n || a.nome.localeCompare(b.nome, 'pt-BR')).slice(0, max)
 }
 
-/** Cancelados da semana por motivo. "Adiantado para…" não é cancelamento: o banho mudou de dia. */
+/**
+ * Cancelados da semana por motivo. Só o que caiu no próprio dia: tirar antes é montar a agenda (Thábata 23/12).
+ * "Adiantado para…" também não é cancelamento: o banho mudou de dia.
+ */
 export function canceladosDaSemana(atendimentos: AtendimentoVagas[]): { total: number; texto: string } {
   let viagem = 0, inativo = 0, outros = 0
   for (const a of atendimentos) {
-    if (a.situacao !== 'cancelado' || a.motivo_cancelamento?.startsWith('Adiantado para')) continue
+    if (a.situacao !== 'cancelado' || a.cancelado_no_dia === false || a.motivo_cancelamento?.startsWith('Adiantado para')) continue
     if (a.motivo_cancelamento === 'Viagem do cliente') viagem++
     else if (a.motivo_cancelamento === 'Pet inativo') inativo++
     else outros++
   }
   const texto = [
-    outros > 0 && `${outros} ${outros === 1 ? 'cancelado' : 'cancelados'} pelo cliente ou pela agenda`,
+    outros > 0 && `${outros} ${outros === 1 ? 'cancelado' : 'cancelados'} por imprevisto`,
     viagem > 0 && `${viagem} por viagem`,
     inativo > 0 && `${inativo} de pet inativo`,
   ].filter(Boolean).join(' · ')

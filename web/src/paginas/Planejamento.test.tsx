@@ -259,6 +259,22 @@ describe('Planejamento', () => {
     await waitFor(() => expect(m.mudarSituacao).toHaveBeenCalledWith('a2', 'cancelado'))
   })
 
+  it('tirado antes do dia não aparece como cancelado; dá para desfazer na hora (Thábata 23/12)', async () => {
+    const u = userEvent.setup()
+    m.carregarDia.mockResolvedValue(dia({ atendimentos: dia().atendimentos.map((a) => (a.id === 'a1' ? { ...a, situacao: 'cancelado', cancelado_no_dia: false } : { ...a, data: '2099-01-05' })) }))
+    abrir()
+    const card = await screen.findByRole('listitem', { name: 'Swiss Park L 131 · Renata' })
+    expect(screen.queryByText(/Cancelados \(/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('listitem', { name: 'Swiss Park L 622 · Priscila' })).not.toBeInTheDocument()
+    await u.click(within(card).getByRole('button', { name: 'Mais' }))
+    await u.click(within(card).getByRole('button', { name: 'Cancelar' }))
+    await u.click(within(card).getByRole('button', { name: 'Não, só cancelar' }))
+    expect(await screen.findByText(/saiu da agenda de/)).toBeInTheDocument()
+    await u.click(screen.getByRole('button', { name: 'Desfazer' }))
+    await waitFor(() => expect(m.mudarSituacao).toHaveBeenLastCalledWith('a2', 'agendado'))
+    expect(screen.queryByText(/saiu da agenda de/)).not.toBeInTheDocument()
+  })
+
   it('cancelado aparece riscado no fim e pode ser reativado', async () => {
     const u = userEvent.setup()
     m.carregarDia.mockResolvedValue(dia({ atendimentos: dia().atendimentos.map((a) => (a.id === 'a1' ? { ...a, situacao: 'cancelado' } : a)) }))
