@@ -383,7 +383,10 @@ describe('Planejamento', () => {
     abrir()
     const card = await screen.findByRole('listitem', { name: 'Swiss Park L 493 · Danielle' })
     await u.click(within(card).getByRole('button', { name: 'Mais' }))
-    await u.click(within(card).getByRole('button', { name: 'Excluir avulso' }))
+    // um caminho só (Tata 23/12): o excluir fica dentro do Cancelar
+    expect(within(card).queryByRole('button', { name: /excluir/i })).not.toBeInTheDocument()
+    await u.click(within(card).getByRole('button', { name: 'Cancelar' }))
+    await u.click(within(card).getByRole('button', { name: /lançado por engano: excluir/i }))
     await waitFor(() => expect(vi.mocked(dadosTestes).excluirRegistro).toHaveBeenCalledWith('atendimento', 'a9'))
     confirmar.mockRestore()
   })
@@ -450,6 +453,7 @@ describe('Editar este dia', () => {
     await u.click(within(card).getByRole('button', { name: 'Mais' }))
     await u.click(within(card).getByRole('button', { name: 'Reagendar ou editar' }))
     const form = await screen.findByRole('form', { name: 'Editar este dia' })
+    expect(within(form).getByRole('link', { name: 'abra a agenda fixa' })).toHaveAttribute('href', expect.stringContaining('secao=agenda-fixa'))
     await waitFor(() => expect(within(form).getByRole('combobox', { name: 'Pet 1' })).toHaveValue('Thor (P)'))
     return { u, form }
   }
@@ -460,6 +464,7 @@ describe('Editar este dia', () => {
     const card = await screen.findByRole('listitem', { name: 'Swiss Park L 622 · Priscila' })
     await u.click(within(card).getByRole('button', { name: 'Mais' }))
     await u.click(within(card).getByRole('button', { name: 'Cancelar' }))
+    expect(within(card).queryByRole('combobox', { name: 'Mover para' })).not.toBeInTheDocument()
     expect(within(card).queryByRole('button', { name: 'Reagendar ou editar' })).not.toBeInTheDocument()
     await u.click(within(card).getByRole('button', { name: 'Voltar' }))
     expect(within(card).getByRole('button', { name: 'Reagendar ou editar' })).toBeInTheDocument()
@@ -817,7 +822,7 @@ describe('Etiqueta "conferir" (R38)', () => {
 
   it('mover sem internet (23/12): avisa e o card volta para a van de antes, mesmo sem conseguir recarregar', async () => {
     const u = userEvent.setup()
-    m.carregarDia.mockResolvedValueOnce(dia({ atendimentos: [at('a1', 'v1', 1, cli('Priscila', '622'))] }))
+    m.carregarDia.mockResolvedValueOnce(dia({ atendimentos: [at('a1', 'v1', 1, cli('Priscila', '622'), { situacao: 'em_andamento' })] }))
       .mockRejectedValue(new Error('Sem conexão com a internet. Tente de novo.'))
     m.moverAtendimento.mockRejectedValueOnce(new Error('Sem conexão com a internet. Tente de novo.'))
     abrir()

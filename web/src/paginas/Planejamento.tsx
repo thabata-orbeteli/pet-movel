@@ -164,6 +164,7 @@ function Card({ a, posicao, mesmaParada, alerta, vans, acoes, valores, achado = 
   // com uma pergunta aberta no card, os outros botões somem: uma coisa por vez, um botão amarelo só (Tata 23/12)
   const [mexendoValor, setMexendoValor] = useState(false)
   const perguntando = mexendoValor || perguntaCancelar || finalizando || gravando || motivo !== null
+  const podeEditar = a.situacao === 'agendado' && a.data >= acoes.editarDesde
   const [vanNova, setVanNova] = useState<string | null>(null)
   const [motivoVan, setMotivoVan] = useState('')
   const [erroVan, setErroVan] = useState<string | null>(null)
@@ -172,6 +173,12 @@ function Card({ a, posicao, mesmaParada, alerta, vans, acoes, valores, achado = 
   const and = andamento(a)
   const frequencia = a.frequencia ?? (a.origem === 'encaixe' ? 'encaixe' : 'avulso')
   const tipo = tipoDoCard(a)
+  function excluir() {
+    if (!window.confirm(`Excluir de vez este ${frequencia} de ${nome}? Some da agenda, da fatura e das comissões.`)) return
+    setPerguntaCancelar(false)
+    setOpcoes(false)
+    acoes.excluirAvulso(a)
+  }
   // agenda fixa mudada de dia: laranja como o adiantado (Tata 20/12), etiqueta da frequência continua
   const corFundo = mudouDeDia(a) ? COR_TIPO.adiantado : COR_TIPO[tipo]
   const fundo = alerta || piscar
@@ -281,7 +288,8 @@ function Card({ a, posicao, mesmaParada, alerta, vans, acoes, valores, achado = 
           <div className="flex flex-col gap-2 border-t border-borda pt-2">
             {/* no Finalizar os valores já estão no quadro: não repete aqui */}
             {!finalizando && <ValoresAtendimento a={a} valores={valores} onMudou={acoes.valoresMudaram} onAberto={setMexendoValor} />}
-            {!cancelado && a.situacao !== 'finalizado' && !perguntando && (
+            {/* Tata 23/12: um caminho só. Agendado troca de van arrastando ou no Reagendar ou editar; aqui, só quem não abre a edição */}
+            {!cancelado && a.situacao !== 'finalizado' && !podeEditar && !perguntando && (
               <ListaBusca
                 rotulo="Mover para"
                 opcoes={vans.filter((v) => v.id !== a.van_id).map((v) => ({ valor: v.id, rotulo: v.nome, detalhe: 'no fim da lista' }))}
@@ -322,7 +330,7 @@ function Card({ a, posicao, mesmaParada, alerta, vans, acoes, valores, achado = 
               <Botao variante="secundario" onClick={() => acoes.reativar(a)}>Reativar</Botao>
             ) : a.situacao === 'agendado' ? (
               <>
-                {a.data >= acoes.editarDesde && !perguntando && (
+                {podeEditar && !perguntando && (
                   <Botao variante="secundario" onClick={() => { setOpcoes(false); acoes.editar(a) }}>Reagendar ou editar</Botao>
                 )}
                 {/* Tata 23/12: só confirma; mudar o dia é no Reagendar ou editar (antes perguntava, 16/12) */}
@@ -334,6 +342,9 @@ function Card({ a, posicao, mesmaParada, alerta, vans, acoes, valores, achado = 
                       <Botao onClick={() => { setPerguntaCancelar(false); acoes.cancelar(a) }}>Sim, cancelar</Botao>
                       <Botao variante="voltar" onClick={() => setPerguntaCancelar(false)}>Voltar</Botao>
                     </div>
+                    {!a.frequencia && (
+                      <Botao variante="discreto" className="self-start" onClick={excluir}>Foi lançado por engano: excluir</Botao>
+                    )}
                   </div>
                 ) : null}
               </>
@@ -439,19 +450,11 @@ function Card({ a, posicao, mesmaParada, alerta, vans, acoes, valores, achado = 
               )
             )}
             {/* Tata 23/12: nada de contorno vermelho; o que tira da agenda fica discreto, no fim */}
-            {!perguntando && ((!cancelado && a.situacao === 'agendado') || !a.frequencia) && (
+            {!perguntando && (a.situacao === 'agendado' || !a.frequencia) && (
               <div className="flex flex-wrap gap-2">
-                {!cancelado && a.situacao === 'agendado' && (
-                  <Botao variante="discreto" onClick={() => setPerguntaCancelar(true)}>Cancelar</Botao>
-                )}
-                {!a.frequencia && (
-                  <Botao variante="discreto" onClick={() => {
-                    if (window.confirm(`Excluir de vez este ${frequencia} de ${nome}? Some da agenda, da fatura e das comissões.`)) {
-                      setOpcoes(false)
-                      acoes.excluirAvulso(a)
-                    }
-                  }}>Excluir {frequencia}</Botao>
-                )}
+                {a.situacao === 'agendado'
+                  ? <Botao variante="discreto" onClick={() => setPerguntaCancelar(true)}>Cancelar</Botao>
+                  : <Botao variante="discreto" onClick={excluir}>Excluir {frequencia}</Botao>}
               </div>
             )}
           </div>

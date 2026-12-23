@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { Link } from 'react-router'
 import Botao from './Botao'
 import { useCarregar } from './Carregavel'
 import EscolherEndereco from './EscolherEndereco'
@@ -94,9 +95,13 @@ export default function EditarDia({ a, vans, onFeito, onFechar, desde }: {
   }
 
   return (
-    <form noValidate onSubmit={enviar} aria-label="Editar este dia" className="bg-white rounded-2xl border-2 border-amarelo p-4 flex flex-col gap-3">
+    <form noValidate onSubmit={enviar} aria-label="Editar este dia" className="bg-white rounded-2xl border border-borda p-4 flex flex-col gap-3">
       <h2 className="text-xl font-bold">Editar este dia · {nome}</h2>
-      <p className="text-sm text-suave">Muda só este dia. Para mudar sempre, use “Mudar” na Agenda fixa do cliente.</p>
+      <p className="text-sm text-suave">
+        Muda só este dia.
+        {a.frequencia && <>{' '}Para mudar sempre, <Link className="font-semibold text-escuro underline"
+          to={`/admin/clientes/${a.cliente.id}?voltar=${encodeURIComponent(`/admin?dia=${a.data}`)}&secao=agenda-fixa`}>abra a agenda fixa</Link>.</>}
+      </p>
       {(erro || pets.erro || servicos.erro) && <p role="alert" className="text-erro font-semibold">{erro ?? pets.erro ?? servicos.erro}</p>}
       <div className="grid sm:grid-cols-2 gap-3">
         <div className="flex flex-col gap-1">
@@ -107,29 +112,31 @@ export default function EditarDia({ a, vans, onFeito, onFechar, desde }: {
       </div>
       <EscolherEndereco clienteId={a.cliente.id} valor={endereco} avulsoAberto={avulsoAberto}
         onChange={(v, aberto) => { setEndereco(v); setAvulsoAberto(aberto) }} />
-      <fieldset className="flex flex-col gap-2">
+      <fieldset className="flex min-w-0 flex-col gap-2">
         <legend className="font-semibold">Pets e serviços</legend>
         {linhas.map((l, i) => (
-          <div key={l.chave} className="grid grid-cols-[1fr_1fr_auto] gap-2 items-end">
+          <div key={l.chave} className="grid grid-cols-1 gap-2 items-end sm:grid-cols-[1fr_1fr_auto]">
             <ListaBusca rotulo={`Pet ${i + 1}`} rotuloVisivel="Pet"
               opcoes={(pets.dados ?? []).map((p) => ({ valor: p.id, rotulo: p.porte ? `${p.nome} (${p.porte})` : p.nome }))}
               valor={l.pet} onChange={(v) => mudarLinha(l.chave, 'pet', v)} />
             <ListaBusca rotulo={`Serviço ${i + 1}`} rotuloVisivel="Serviço" opcoes={(servicos.dados ?? []).map((s) => ({ valor: s.id, rotulo: s.nome }))}
               valor={l.servico} onChange={(v) => mudarLinha(l.chave, 'servico', v)} />
-            <Botao variante="secundario" aria-label={`Tirar a linha ${i + 1}`} disabled={linhas.length === 1}
-              onClick={() => setLinhas((ls) => ls.filter((x) => x.chave !== l.chave))}>
-              ×
-            </Botao>
+            {linhas.length > 1 && (
+              <Botao variante="discreto" className="justify-self-start" aria-label={`Tirar a linha ${i + 1}`}
+                onClick={() => setLinhas((ls) => ls.filter((x) => x.chave !== l.chave))}>
+                Tirar
+              </Botao>
+            )}
           </div>
         ))}
         <div className="flex flex-wrap gap-2">
           {linhas.some((l) => l.pet) && (
-            <Botao variante="secundario"
+            <Botao variante="discreto"
               onClick={() => setLinhas((ls) => [...ls, { chave: ++seq, pet: [...ls].reverse().find((l) => l.pet)?.pet ?? null, servico: null }])}>
               + Serviço no mesmo pet
             </Botao>
           )}
-          <Botao variante="secundario" onClick={() => setLinhas((ls) => [...ls, { chave: ++seq, pet: null, servico: null }])}>
+          <Botao variante="discreto" onClick={() => setLinhas((ls) => [...ls, { chave: ++seq, pet: null, servico: null }])}>
             + Outro pet
           </Botao>
         </div>
