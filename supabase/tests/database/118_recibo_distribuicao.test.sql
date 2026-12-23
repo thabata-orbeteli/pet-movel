@@ -30,7 +30,7 @@ set local role authenticated;
 set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000001","session_id":"e0000000-0000-0000-0000-000000000001"}';
 
 select throws_ok($$select gerar_recibo_distribuicao('2026-11-01', '50000000-0000-0000-0000-000000000001')$$, '22023',
-  'Digite o número do primeiro recibo em Cadastros › Empresa (continua a numeração de papel)', 'sem número inicial: pede');
+  'Digite o número do primeiro recibo em Configurações › Empresa (continua a numeração de papel)', 'sem número inicial: pede');
 update empresa set recibo_numero_inicial = 12, endereco = 'Rua Exemplo, 100', cidade_recibo = 'Cidade Exemplo';
 
 select is((select r ->> 'numero' from (select gerar_recibo_distribuicao('2026-11-15', '50000000-0000-0000-0000-000000000001') r) x),

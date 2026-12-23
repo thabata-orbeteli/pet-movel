@@ -52,7 +52,7 @@ set local role authenticated;
 set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000001","session_id":"e0000000-0000-0000-0000-000000000001"}';
 
 select is((select (r ->> 'sugerida') is null from (select retirada_mes_resumo('2026-11-01') r) s), true, 'sem padrão: sem sugestão');
-select throws_ok($$select confirmar_retirada('2026-11-01')$$, '22023', 'Cadastre o sócio em Cadastros › Sócios', 'sem sócio, pede o cadastro');
+select throws_ok($$select confirmar_retirada('2026-11-01')$$, '22023', 'Cadastre o sócio em Configurações › Empresa › Sócios', 'sem sócio, pede o cadastro');
 
 insert into socio (nome, retirada_padrao, pro_labore) values ('Carlos', 500, 300);
 select is((select retirada_mes_resumo('2026-11-01') ->> 'sugerida'), '500.00', 'novembro: resultado 800 > padrão 500 → sugere 500');
