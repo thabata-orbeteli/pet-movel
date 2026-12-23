@@ -55,7 +55,21 @@ describe('Preços dos pets na ficha (130002)', () => {
     m.apagarVigenciaProprio.mockResolvedValue()
     render(<PrecosCliente clienteId="c1" />)
     await u.click(await screen.findByRole('button', { name: 'Apagar o valor de 01/01/2999' }))
+    expect(m.apagarVigenciaProprio).not.toHaveBeenCalled()
+    await u.click(screen.getByRole('button', { name: 'Apagar' }))
     await waitFor(() => expect(m.apagarVigenciaProprio).toHaveBeenCalledWith('v1'))
+  })
+
+  it('voltar para a tabela pergunta antes de apagar; Voltar não apaga', async () => {
+    const u = userEvent.setup()
+    m.apagarPrecoProprio.mockResolvedValue()
+    render(<PrecosCliente clienteId="c1" />)
+    await u.click((await screen.findAllByRole('button', { name: 'Voltar para a tabela' }))[0])
+    await u.click(screen.getByRole('button', { name: 'Voltar' }))
+    expect(m.apagarPrecoProprio).not.toHaveBeenCalled()
+    await u.click(screen.getAllByRole('button', { name: 'Voltar para a tabela' })[0])
+    await u.click(screen.getByRole('button', { name: 'Apagar' }))
+    await waitFor(() => expect(m.apagarPrecoProprio).toHaveBeenCalledTimes(1))
   })
 
   it('não aceita data antes do início dos dados reais (QA 16/12)', async () => {

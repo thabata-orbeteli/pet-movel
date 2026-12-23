@@ -369,9 +369,10 @@ export default function ContasPagar({ embutida = false, abas }: { embutida?: boo
           {lista('Próximas', grupos.proximas)}
           {mes && listaPagas(dados.pagas)}
           {listaParcelas(dados.parcelas)}
+          {/* no celular e no tablet em pé a barra fica acima do menu de baixo, que é fixo */}
           {/* U113 (prévia aprovada 22/12): um caminho só para pagar. Marca as caixinhas e toca em "Pagar" na barra de baixo */}
           {escolhidas.size > 0 && (
-            <div role="region" aria-label="Pagar as escolhidas" className="sticky bottom-0 z-10 -mx-4 px-4 py-3 bg-white border-t border-borda shadow flex flex-col gap-3">
+            <div role="region" aria-label="Pagar as escolhidas" className="sticky bottom-[calc(3.5rem+env(safe-area-inset-bottom))] lg:bottom-0 z-10 -mx-4 px-4 py-3 bg-white border-t border-borda shadow flex flex-col gap-3">
               {!pagandoVarias ? (
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="font-semibold">

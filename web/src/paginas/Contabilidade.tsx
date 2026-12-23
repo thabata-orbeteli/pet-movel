@@ -13,11 +13,11 @@ import { extratoMeses, listarContasBancarias } from '../dados/extratoBanco'
 import { listarCartoes, listarFaturasCartao } from '../dados/faturaCartao'
 import { carregarNotasFiscais, carregarPagamentosContador } from '../dados/relatorios'
 import { carregarRetirada } from '../dados/retirada'
-import { inicioMes, rotuloMes } from '../lib/fechamento'
+import { rotuloMes } from '../lib/fechamento'
 import { formatarReais } from '../lib/formatos'
 import { baixarPlanilha, nomeArquivo } from '../lib/planilha'
 import { abasNotasFiscais, abasPagamentos } from '../lib/relatorios'
-import { hojeSP } from '../lib/van'
+import { useMesDaUrl } from '../lib/mesDaUrl'
 import ExtratoBanco from './ExtratoBanco'
 import FaturaCartao from './FaturaCartao'
 import NotasFiscaisMes from '../componentes/NotasFiscaisMes'
@@ -36,14 +36,30 @@ export default function Contabilidade() {
   const [params, setParams] = useSearchParams()
   const pedida = params.get('aba')
   const aba: Aba = ABAS_CONTABILIDADE.some(([k]) => k === pedida) ? (pedida as Aba) : 'cartao'
+  // conferência da fatura ainda não guardada: sair da aba a perderia, então pergunta antes
+  const [conferindo, setConferindo] = useState(false)
+  const [irPara, setIrPara] = useState<Aba | null>(null)
+  if (irPara && !conferindo) setIrPara(null)   // guardou ou salvou: a pergunta não vale mais
+  function abrir(k: Aba) {
+    setIrPara(null)
+    // o mês escolhido vale nas três abas
+    setParams((p) => { const n = new URLSearchParams(p); n.set('aba', k); return n })
+  }
   return (
     <div className="flex flex-col">
       <div className="px-4 pt-4 flex flex-col gap-4">
         <h1 className="font-titulo font-bold text-3xl uppercase">Cartão e banco</h1>
-        <Abas rotulo="Abas de Cartão e banco" abas={ABAS_CONTABILIDADE} atual={aba} onTrocar={(k) => setParams({ aba: k })} />
+        <Abas rotulo="Abas de Cartão e banco" abas={ABAS_CONTABILIDADE} atual={aba} onTrocar={(k) => (conferindo && k !== aba ? setIrPara(k) : abrir(k))} />
+        {irPara && (
+          <div role="group" aria-label="Sair da conferência" className="rounded-xl bg-aviso p-3 flex flex-wrap items-center gap-2">
+            <p className="font-semibold">A conferência da fatura não foi guardada. Se sair agora, ela se perde.</p>
+            <Botao onClick={() => setIrPara(null)}>Continuar na fatura</Botao>
+            <Botao variante="secundario" onClick={() => { setConferindo(false); abrir(irPara) }}>Sair sem guardar</Botao>
+          </div>
+        )}
       </div>
       {aba === 'cartao' && <div className="px-4 pt-3"><AvisosDoAssunto assunto="cartao" /></div>}
-      {aba === 'cartao' ? <FaturaCartao /> : aba === 'extrato' ? <ExtratoBanco /> : <EnviarContador />}
+      {aba === 'cartao' ? <FaturaCartao aoConferir={setConferindo} /> : aba === 'extrato' ? <ExtratoBanco /> : <EnviarContador />}
     </div>
   )
 }
@@ -66,11 +82,7 @@ const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um :
 /** Aba "Para o contador": escolhe o mês e baixa tudo dali. */
 function EnviarContador() {
   // Tata 20/12: todo calendário de mês abre no mês vigente
-  const [params] = useSearchParams()
-  const [mes, setMes] = useState(() => {
-    const pedido = params.get('mes') ?? ''
-    return /^\d{4}-\d{2}$/.test(pedido) ? pedido : inicioMes(hojeSP()).slice(0, 7)
-  })
+  const [mes, setMes] = useMesDaUrl()
   const mesIso = `${mes}-01`
   const ano = Number(mes.slice(0, 4))
   const [aviso, setAviso] = useState<string | null>(null)

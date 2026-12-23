@@ -50,6 +50,15 @@ describe('Contabilidade (Thábata 19/12)', () => {
     expect(screen.getByText('tela do extrato')).toBeInTheDocument()
   })
 
+  it('o mês escolhido continua ao trocar de aba e voltar', async () => {
+    const u = userEvent.setup()
+    render(<MemoryRouter initialEntries={['/admin/contabilidade?aba=contador']}><Contabilidade /></MemoryRouter>)
+    await u.click(screen.getByRole('button', { name: 'Mês anterior' }))
+    await u.click(screen.getByRole('tab', { name: 'Extrato bancário' }))
+    await u.click(screen.getByRole('tab', { name: 'Para o contador' }))
+    expect(screen.getByRole('heading', { name: 'Para o contador · outubro de 2026' })).toBeInTheDocument()
+  })
+
   it('Para o contador: mês vigente (Tata 20/12), resumo e baixar a fatura', async () => {
     const u = userEvent.setup()
     render(<MemoryRouter initialEntries={['/admin/contabilidade?aba=contador']}><Contabilidade /></MemoryRouter>)

@@ -1,6 +1,6 @@
 // Fatura do cartão (U24): sobe o .xlsx (Data, Descrição, Valor, C/D) ou o PDF do cartão (U81), confere linha a linha (fornecedor, CNPJ do
 // novo, NF, categoria sugerida, van) e salva tudo de uma vez. O total D − C vira a conta "Fatura do cartão {mês}".
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { useNomePeloCnpj } from '../lib/consultaCnpj'
 import Botao from '../componentes/Botao'
@@ -17,14 +17,14 @@ import {
   listarFaturasCartao, listarHistoricoParcelas, parcelasAnteriores, type LinhaEnvio,
 } from '../dados/faturaCartao'
 import { acharCategoria, separarGrupo, SEPARADOR } from '../lib/categorias'
-import { inicioMes, rotuloMes } from '../lib/fechamento'
+import { rotuloMes } from '../lib/fechamento'
 import {
   abaContador, acharParcelaAnterior, partesDaAnterior, problemaPartes, type Parte, lerFatura, lerParcela, lerVan, lerXlsx, problemaVan, sugerir, textoVan,
   totalFatura, VAN_POR_VALOR, VAN_TODAS, vanDaAnterior, vanParaEnvio, vencimentoSugerido, type EscolhaVan, type LinhaContador,
 } from '../lib/faturaCartao'
 import { formatarReais, normalizar } from '../lib/formatos'
 import { baixarPlanilha } from '../lib/planilha'
-import { hojeSP } from '../lib/van'
+import { useMesDaUrl } from '../lib/mesDaUrl'
 import { diferencaTotal, gradeDaLeitura, montarLinhasPdf } from '../lib/faturaPdf'
 import { lerPedacosPdf } from '../lib/lerPdf'
 
@@ -66,16 +66,29 @@ type Linha = {
 /** Linha que ainda falta completar: sem categoria, sem van (ou valor por van errado) ou divisão por fornecedor errada. */
 const faltaNaLinha = (l: Linha) => !l.categoria || !!problemaVan(l, l.valor) || !!problemaPartes(l.partes, l.valor, l.van)
 
-export default function FaturaCartao() {
+/** `aoConferir`: avisa a tela de fora quando há conferência ainda não guardada (sair da aba a perderia). */
+export default function FaturaCartao({ aoConferir }: { aoConferir?: (naoGuardada: boolean) => void } = {}) {
   const { dados, erro, recarregar } = useCarregar(carregar)
-  const hoje = hojeSP()
-  const [mes, setMes] = useState(inicioMes(hoje).slice(0, 7))
+  const [mes, setMes] = useMesDaUrl()   // o mesmo mês nas três abas de Cartão e banco
   const [vencDigitado, setVencimento] = useState<string | null>(null)
   const [cartaoEscolhido, setCartao] = useState<string | null>(null)
   const [linhas, setLinhas] = useState<Linha[] | null>(null)
   const [cnpjs, setCnpjs] = useState<Record<string, string>>({})
   // CNPJ digitado para fornecedor já cadastrado sem CNPJ (por id)
   const [cnpjForn, setCnpjForn] = useState<Record<string, string>>({})
+  // como estava ao guardar: igual = nada a perder
+  const [guardado, setGuardado] = useState<unknown[]>([])
+  const naoGuardada = !!linhas && [linhas, cnpjs, cnpjForn].some((x, i) => x !== guardado[i])
+  useEffect(() => { aoConferir?.(naoGuardada) }, [aoConferir, naoGuardada])
+  useEffect(() => () => aoConferir?.(false), [aoConferir])
+  /** troca de mês ou de cartão que espera a resposta, porque descarta a conferência */
+  const [troca, setTroca] = useState<{ fazer: () => void } | null>(null)
+  if (troca && !naoGuardada) setTroca(null)   // salvou, guardou ou cancelou: a pergunta não vale mais
+  const trocar = (fazer: () => void) => {
+    const mudar = () => { fazer(); setVencimento(null); setLinhas(null); setTroca(null) }
+    if (naoGuardada) setTroca({ fazer: mudar })
+    else mudar()
+  }
   const [aviso, setAviso] = useState<string | null>(null)
   const [jaExiste, setJaExiste] = useState(false)
   const [confirmar, setConfirmar] = useState(false)
@@ -140,18 +153,21 @@ export default function FaturaCartao() {
     ? { ...l, van: VAN_TODAS, porVan: {} } : l)
 
   /** Guarda a conferência pela metade para continuar depois (ela ou o Carlos). */
-  async function guardar() {
-    if (!linhas) return
+  async function guardar(): Promise<boolean> {
+    if (!linhas) return false
     setAviso(null); setMsgRascunho(null)
-    if (!cartaoId) { setAviso('Escolha o cartão'); return }
+    if (!cartaoId) { setAviso('Escolha o cartão'); return false }
     const faltam = linhas.filter(faltaNaLinha).length
     try {
       await guardarRascunhoFatura({ cartao_id: cartaoId, mes: mesIso, vencimento: vencimento || null, linhas: linhas.length, faltam,
         estado: { linhas, cnpjs, cnpjForn } })
       setMsgRascunho(faltam ? `Guardado. Ainda faltam ${faltam} de ${linhas.length} linhas.` : 'Guardado. Todas as linhas estão completas: já dá para salvar a fatura.')
+      setGuardado([linhas, cnpjs, cnpjForn])
       recarregar()
+      return true
     } catch (e) {
       setAviso((e as Error).message)
+      return false
     }
   }
 
@@ -159,7 +175,8 @@ export default function FaturaCartao() {
     const e = r.estado as { linhas?: Linha[]; cnpjs?: Record<string, string>; cnpjForn?: Record<string, string> }
     setAviso(null); setSalva(null); setMsgRascunho(null); setConfirmar(false)
     setCartao(r.cartao_id); setMes(r.mes.slice(0, 7)); setVencimento(r.vencimento)
-    setLinhas((e.linhas ?? []).map(comVanPadrao)); setCnpjs(e.cnpjs ?? {}); setCnpjForn(e.cnpjForn ?? {})
+    const guardadas = [(e.linhas ?? []).map(comVanPadrao), e.cnpjs ?? {}, e.cnpjForn ?? {}] as const
+    setLinhas(guardadas[0]); setCnpjs(guardadas[1]); setCnpjForn(guardadas[2]); setGuardado([...guardadas])
     setJaExiste(d.faturas.some((f) => f.mes === r.mes && f.cartao_id === r.cartao_id))
   }
 
@@ -380,7 +397,7 @@ export default function FaturaCartao() {
       <section aria-label="Importar" className="flex flex-wrap items-end gap-3">
         <div className="w-64">
           <ListaBusca rotulo="Cartão" obrigatorio opcoes={ativos.map((c) => ({ valor: c.id, rotulo: c.nome, detalhe: c.final ? `final ${c.final}` : undefined }))}
-            valor={cartaoId} onChange={(v) => { setCartao(v); setVencimento(null); setLinhas(null) }}
+            valor={cartaoId} onChange={(v) => trocar(() => setCartao(v))}
             onCriar={(nome) => { setNovoCartao(nome); setCartoesAbertos(false) }} />
           <button type="button" className="underline text-sm min-h-11" aria-expanded={cartoesAbertos}
             onClick={() => { setCartoesAbertos((x) => !x); setNovoCartao(null) }}>
@@ -389,7 +406,7 @@ export default function FaturaCartao() {
         </div>
         <label className="flex flex-col gap-1">
           <span className="font-semibold">Mês da fatura</span>
-          <input type="month" className="campo" value={mes} onChange={(e) => { setMes(e.target.value); setVencimento(null); setLinhas(null) }} />
+          <input type="month" className="campo" value={mes} onChange={(e) => { const novo = e.target.value; if (novo) trocar(() => setMes(novo)) }} />
         </label>
         <label className="flex flex-col gap-1">
           <span className="font-semibold">Vencimento</span>
@@ -400,6 +417,17 @@ export default function FaturaCartao() {
           <input type="file" accept=".xlsx,.pdf" className="campo" onChange={(e) => { void ler(e.target.files?.[0]); e.target.value = '' }} />
         </label>
       </section>
+
+      {troca && (
+        <div role="group" aria-label="Trocar com a conferência aberta" className="rounded-xl bg-aviso p-3 flex flex-wrap items-center gap-2">
+          <p className="font-semibold">A conferência de {rotuloMes(mesIso)} não foi guardada. Trocar agora descarta o que você preencheu.</p>
+          <div className="flex flex-wrap items-center gap-2">
+            <Botao onClick={() => void guardar().then((ok) => { if (ok) troca.fazer() })}>Guardar e trocar</Botao>
+            <Botao variante="secundario" onClick={troca.fazer}>Trocar sem guardar</Botao>
+            <Botao variante="voltar" onClick={() => setTroca(null)}>Voltar</Botao>
+          </div>
+        </div>
+      )}
 
       {salva && (
         <section aria-label="Fatura salva" className="p-3 bg-verde-fundo rounded flex flex-wrap items-center gap-3">
@@ -532,7 +560,7 @@ export default function FaturaCartao() {
           {msgRascunho && <p role="status" className="font-semibold">{msgRascunho}</p>}
           <div className="flex flex-wrap gap-2">
             <Botao onClick={salvar} disabled={salvando}>Salvar fatura</Botao>
-            <Botao variante="secundario" onClick={guardar} disabled={salvando}>Guardar e continuar depois</Botao>
+            <Botao variante="secundario" onClick={() => void guardar()} disabled={salvando}>Guardar e continuar depois</Botao>
             <Botao variante="voltar" onClick={() => setLinhas(null)}>Cancelar</Botao>
           </div>
         </section>

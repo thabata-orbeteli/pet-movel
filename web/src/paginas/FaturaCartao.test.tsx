@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { amostraFatura } from '../test/amostraFatura'
 import { MemoryRouter } from 'react-router'
@@ -101,6 +101,22 @@ describe('Fatura do cartão (U24)', () => {
     await userEvent.click(screen.getByRole('checkbox'))
     await userEvent.click(screen.getByRole('button', { name: 'Salvar fatura' }))
     expect(m.importarFaturaCartao.mock.calls[0][3]).toBe(true)
+  })
+
+  it('trocar o mês com a conferência aberta pergunta antes; Voltar mantém e Guardar e trocar guarda', async () => {
+    m.guardarRascunhoFatura.mockResolvedValue()
+    await subir()
+    const mes = () => screen.getByLabelText('Mês da fatura')
+    fireEvent.change(mes(), { target: { value: '2026-12' } })
+    const p = within(screen.getByRole('group', { name: 'Trocar com a conferência aberta' }))
+    await userEvent.click(p.getByRole('button', { name: 'Voltar' }))
+    expect(mes()).toHaveValue('2026-11')
+    expect(screen.getByRole('heading', { name: /Conferência/ })).toBeInTheDocument()
+    fireEvent.change(mes(), { target: { value: '2026-12' } })
+    await userEvent.click(screen.getByRole('button', { name: 'Guardar e trocar' }))
+    await waitFor(() => expect(mes()).toHaveValue('2026-12'))
+    expect(m.guardarRascunhoFatura).toHaveBeenCalledWith(expect.objectContaining({ mes: '2026-11-01' }))
+    expect(screen.queryByRole('heading', { name: /Conferência/ })).not.toBeInTheDocument()
   })
 
   it('vencimento sugerido pelo dia do cartão; com dois cartões, tem que escolher (Thábata 10/12)', async () => {

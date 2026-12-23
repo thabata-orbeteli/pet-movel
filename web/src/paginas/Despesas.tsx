@@ -62,7 +62,8 @@ function celulaNf(l: Lancamento, d: DespesasDoMes) {
 }
 
 /** Tabelas no estilo dos Relatórios (Tata 20/12): cabeçalho e linhas com borda, py-2 e espaço entre as colunas. */
-const TABELA = 'w-full text-sm [&_th]:py-2 [&_th]:pr-3 [&_th]:whitespace-nowrap [&_td]:py-2 [&_td]:pr-3 [&_td]:align-top'
+// no celular cada linha vira um cartão, com o valor sempre à vista (.tabela-lista, index.css)
+const TABELA = 'tabela-lista w-full text-sm [&_th]:py-2 [&_th]:pr-3 [&_th]:whitespace-nowrap [&_td]:py-2 [&_td]:pr-3 [&_td]:align-top'
 
 function DespesasDoMes({ abas }: { abas?: ReactNode }) {
   const [params, setParams] = useSearchParams()
@@ -153,20 +154,20 @@ function DespesasDoMes({ abas }: { abas?: ReactNode }) {
                   {d.lancamentos.map((l) => (
                     <Fragment key={l.id}>
                       <tr className="border-b border-borda">
-                        <td className="whitespace-nowrap">{diaMes(l.data)}</td>
-                        <td>{nomeCategoria.get(l.categoria_id ?? '') ?? '—'}</td>
-                        <td>{l.descricao ?? ''}{!l.pago_em && l.vencimento && (
+                        <td className="c-data whitespace-nowrap">{diaMes(l.data)}</td>
+                        <td className="c-cat">{nomeCategoria.get(l.categoria_id ?? '') ?? '—'}</td>
+                        <td className="c-desc">{l.descricao ?? ''}{!l.pago_em && l.vencimento && (
                           <span className="ml-1 text-sm font-semibold text-erro">a pagar · vence {diaMes(l.vencimento)}</span>)}
                           {l.fornecedor_id && nomeFornecedor.get(l.fornecedor_id) && (
                             <span className="block text-suave">{nomeFornecedor.get(l.fornecedor_id)}</span>)}</td>
-                        <td className="text-center whitespace-nowrap">{parcelaDoLancamento(l)}</td>
-                        <td className="min-w-24">{celulaNf(l, d)}</td>
-                        <td className="text-right whitespace-nowrap">{formatarReais(l.valor)}</td>
+                        <td className="c-parcela text-center whitespace-nowrap">{parcelaDoLancamento(l)}</td>
+                        <td className="c-nf min-w-24" data-nf={l.nf ? '' : undefined}>{celulaNf(l, d)}</td>
+                        <td className="c-valor text-right whitespace-nowrap">{formatarReais(l.valor)}</td>
                         {vansColunas.map((v) => {
                           const r = l.rateio.find((x) => x.van_id === v.id)
-                          return <td key={v.id} className="text-right whitespace-nowrap">{r && r.valor > 0 ? formatarReais(r.valor) : ''}</td>
+                          return <td key={v.id} className="c-van text-right whitespace-nowrap">{r && r.valor > 0 ? formatarReais(r.valor) : ''}</td>
                         })}
-                        <td className="text-right">
+                        <td className="c-acoes text-right">
                           {l.fatura_cartao_id ? (
                             // compra do cartão: edita fornecedor, categoria, NF e van, ou divide (Thábata 20/12)
                             editando !== l.id && (
@@ -220,13 +221,13 @@ function DespesasDoMes({ abas }: { abas?: ReactNode }) {
                   {d.gastosCaixa.map((g) => (
                     <Fragment key={g.id}>
                       <tr className="border-b border-borda">
-                        <td className="whitespace-nowrap">{diaMes(g.data)}</td>
-                        <td>{d.vans.find((v) => v.id === g.van_id)?.nome ?? ''}</td>
-                        <td>{nomeCategoria.get(g.categoria_id ?? '') ?? ''}</td>
-                        <td>{g.descricao ?? ''}</td>
-                        <td>{g.nf ?? ''}</td>
-                        <td className="text-right whitespace-nowrap">{formatarReais(g.valor)}</td>
-                        <td className="text-right">
+                        <td className="c-data whitespace-nowrap">{diaMes(g.data)}</td>
+                        <td className="c-parcela">{d.vans.find((v) => v.id === g.van_id)?.nome ?? ''}</td>
+                        <td className="c-cat">{nomeCategoria.get(g.categoria_id ?? '') ?? ''}</td>
+                        <td className="c-desc">{g.descricao ?? ''}</td>
+                        <td className="c-nf" data-nf={g.nf ? '' : undefined}>{g.nf ?? ''}</td>
+                        <td className="c-valor text-right whitespace-nowrap">{formatarReais(g.valor)}</td>
+                        <td className="c-acoes text-right">
                           {notaDe !== g.id && (
                             <Botao variante="discreto" aria-label={`${g.nf ? 'Editar' : 'Incluir'} NF de ${g.descricao ?? 'gasto'} ${diaMes(g.data)}`}
                               onClick={() => setNotaDe(g.id)}>{g.nf ? 'Editar NF' : 'Incluir NF'}</Botao>

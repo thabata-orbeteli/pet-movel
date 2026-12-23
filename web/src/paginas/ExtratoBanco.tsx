@@ -21,11 +21,11 @@ import {
   diferenca, ROTULO_DESTINO, textoDestinos, textoParaOnde, lerExtratoAbas, rotuloTipo, TIPOS_ENTRADA, TIPOS_SAIDA, type DestinoSaque, type LinhaExtrato, type TipoDestino, type TipoLinha, type Vinculo,
 } from '../lib/extratoBanco'
 import { lerAbas } from '../lib/faturaCartao'
-import { inicioMes, rotuloMes } from '../lib/fechamento'
+import { rotuloMes } from '../lib/fechamento'
+import { useMesDaUrl } from '../lib/mesDaUrl'
 import { listarVansAtivas } from '../dados/semana'
 import { formatarReais, lerReais, normalizar } from '../lib/formatos'
 import { baixarPlanilha } from '../lib/planilha'
-import { hojeSP } from '../lib/van'
 
 const ddmm = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`
 const chaveItem = (i: Pick<Vinculo, 'tipo' | 'id'>) => `${i.tipo}:${i.id}`
@@ -35,7 +35,7 @@ type Filtro = 'todas' | 'pendentes' | 'conferencia' | 'sem_cliente'
 
 export default function ExtratoBanco() {
   // Tata 20/12: todo calendário de mês abre no mês vigente
-  const [mes, setMes] = useState(inicioMes(hojeSP()).slice(0, 7))
+  const [mes, setMes] = useMesDaUrl()   // o mesmo mês nas três abas de Cartão e banco
   const mesIso = `${mes}-01`
   const ano = Number(mes.slice(0, 4))
   // conta bancária (U32): vem escolhida a primeira ativa; a escolha só aparece com mais de uma

@@ -159,3 +159,31 @@ h3 {
   .linha-servico { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto auto; }
   .linha-servico > :nth-child(-n + 2) { grid-column: auto; }
 }
+
+/* Tabela que no celular vira lista (Despesas): data, descrição e valor na 1ª linha, sem arrastar para o lado;
+   categoria, parcela (ou van), NF e botões embaixo. O valor por van só aparece em tela larga. */
+@media (max-width: 47.99rem) {
+  .tabela-lista, .tabela-lista tbody { display: block; }
+  .tabela-lista thead, .tabela-lista thead tr { display: block; border: 0; }
+  .tabela-lista thead th { display: none; }
+  .tabela-lista thead th:last-child:not(:empty) { display: block; }
+  .tabela-lista tbody tr { display: block; }
+  .tabela-lista tbody tr:has(> .c-data) {
+    display: grid;
+    grid-template-columns: 3.25rem minmax(0, 1fr) auto;
+    column-gap: 0.5rem;
+    padding-block: 0.5rem;
+    grid-template-areas: 'data desc valor' 'parcela cat cat' 'nf nf acoes';
+    align-items: center;
+  }
+  .tabela-lista tbody td { display: block; padding: 0.125rem 0; }
+  .tabela-lista tbody td.c-van { display: none; }
+  .tabela-lista .c-data { grid-area: data; }
+  .tabela-lista .c-desc { grid-area: desc; font-weight: 600; }
+  .tabela-lista .c-valor { grid-area: valor; font-weight: 700; }
+  .tabela-lista .c-parcela { grid-area: parcela; text-align: left; }
+  .tabela-lista .c-cat { grid-area: cat; color: var(--color-suave); }
+  .tabela-lista .c-nf { grid-area: nf; }
+  .tabela-lista .c-nf[data-nf]::before { content: 'NF '; }
+  .tabela-lista .c-acoes { grid-area: acoes; }
+}

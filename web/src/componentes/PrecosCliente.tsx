@@ -25,6 +25,27 @@ export default function PrecosCliente({ clienteId }: { clienteId: string }) {
     pet: null, servico: null, valor: null, desde: hoje,
   })
   const [erro, setErro] = useState<string | null>(null)
+  /** preço (ou valor marcado para depois) que espera a confirmação de apagar */
+  const [apagando, setApagando] = useState<string | null>(null)
+  async function apagar(fazer: () => Promise<unknown>) {
+    setErro(null)
+    try {
+      await fazer()
+      setApagando(null)
+      precos.recarregar()
+    } catch (x) {
+      setErro((x as Error).message)
+    }
+  }
+  const confirmar = (rotulo: string, pergunta: string, fazer: () => Promise<unknown>) => (
+    <div role="group" aria-label={rotulo} className="rounded-xl bg-aviso p-3 flex flex-wrap items-center gap-2">
+      <p className="font-semibold">{pergunta}</p>
+      <div className="flex flex-wrap items-center gap-2">
+        <Botao variante="voltar" onClick={() => setApagando(null)}>Voltar</Botao>
+        <Botao variante="perigo" onClick={() => void apagar(fazer)}>Apagar</Botao>
+      </div>
+    </div>
+  )
   const umPet = pets.dados?.length === 1 ? pets.dados[0].id : null
   const pet = novo.pet ?? umPet
 
@@ -50,7 +71,8 @@ export default function PrecosCliente({ clienteId }: { clienteId: string }) {
       </p>
       <ul className="divide-y divide-borda">
         {(precos.dados ?? []).map((p) => (
-          <li key={p.id} className="min-h-11 flex items-center justify-between gap-2">
+          <li key={p.id} className="py-1 flex flex-col gap-2">
+            <div className="min-h-11 flex items-center justify-between gap-2">
             <span>
               {p.pet?.nome ?? 'Pet'} · {p.servico.nome}:{' '}
               {p.desde && p.desde > hoje
@@ -64,16 +86,23 @@ export default function PrecosCliente({ clienteId }: { clienteId: string }) {
                     type="button"
                     className="min-h-11 px-2 underline text-erro"
                     aria-label={`Apagar o valor de ${formatarData(v.vigencia_inicio)}`}
-                    onClick={() => apagarVigenciaProprio(v.id).then(precos.recarregar, (x: Error) => setErro(x.message))}
+                    onClick={() => setApagando(v.id)}
                   >
                     apagar
                   </button>
                 </span>
               ))}
             </span>
-            <Botao variante="secundario" className="text-sm" onClick={() => apagarPrecoProprio(p.id).then(precos.recarregar, (x: Error) => setErro(x.message))}>
+            <Botao variante="secundario" className="text-sm" onClick={() => setApagando(p.id)}>
               Voltar para a tabela
             </Botao>
+            </div>
+            {apagando === p.id && confirmar(`Apagar o preço de ${p.pet?.nome ?? 'Pet'}`,
+              `Apagar o preço próprio de ${p.pet?.nome ?? 'Pet'} em ${p.servico.nome}? Volta a valer a tabela.`, () => apagarPrecoProprio(p.id))}
+            {vigenciasFuturas(p, hoje).filter((v) => v.id === apagando).map((v) => (
+              <div key={v.id}>{confirmar(`Confirmar valor de ${formatarData(v.vigencia_inicio)}`,
+                `Apagar o valor de ${formatarReais(Number(v.valor))} marcado para ${formatarData(v.vigencia_inicio)}?`, () => apagarVigenciaProprio(v.id))}</div>
+            ))}
           </li>
         ))}
         {precos.dados?.length === 0 && <li className="py-2 text-suave">Segue a tabela.</li>}
