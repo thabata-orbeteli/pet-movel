@@ -24,7 +24,7 @@ const meta = {
   dias: [{ data: '2026-12-16', faturado: 110, meta: 100, vans: [{ van_id: 'v1', faturado: 110 }] }, { data: '2026-12-09', faturado: 100, meta: 100, vans: [] }],
 } as unknown as MetaMes
 const dia = (p: Partial<PainelDia> = {}) => ({
-  dia: { pedidosAbertos: 5, pendencias: { pedidos: 4, mensais: 1 }, vans: [{ id: 'v1', nome: 'Van 1' }, { id: 'v2', nome: 'Van 2' }], atendimentos: [
+  dia: { pendencias: { pedidos: 4, mensais: 1 }, vans: [{ id: 'v1', nome: 'Van 1' }, { id: 'v2', nome: 'Van 2' }], atendimentos: [
     at('Thor', 'finalizado', { hora_iniciado: '2026-12-16T12:00:00Z', hora_finalizado: '2026-12-16T12:40:00Z', hora_entregue: '2026-12-16T12:45:00Z' }), at('Mel', 'agendado', { ordem: 2 })] },
   operacao: null, caixasFechados: [], meta, ticketMes: 104,
   contas: [{ id: 'c', vencimento: '2026-12-10', valor: 120, descricao: 'Luz' }, { id: 'f', vencimento: '2026-12-20', valor: 9, descricao: 'Futura' }],
@@ -61,8 +61,10 @@ describe('Painel em 3 visões (U117)', () => {
     expect(q.getByRole('link', { name: 'Pagar' })).toHaveAttribute('href', '/admin/despesas?aba=a-pagar&marcar=c')
     expect(q.getByRole('link', { name: 'Finalizar' })).toHaveAttribute('href', '/admin?dia=2026-12-08')
     expect(q.getByRole('link', { name: 'Mudar de dia' })).toHaveAttribute('href', '/admin?dia=2026-12-26')
-    expect(q.getByText('4 pedidos, 1 mensal')).toBeInTheDocument()
-    expect(q.getByRole('link', { name: 'Encaixar' })).toHaveAttribute('href', '/admin/encaixar')
+    // separados, nunca somados (Thábata 23/12)
+    expect(q.getByText('Pendências').closest('li')).toHaveTextContent(/^4Pendências/)
+    expect(q.getByText('Mensais sem dia fixo').closest('li')).toHaveTextContent(/^1Mensais/)
+    expect(q.getAllByRole('link', { name: 'Encaixar' }).map((l) => l.getAttribute('href'))).toEqual(['/admin/encaixar', '/admin/encaixar'])
     expect(q.getByRole('link', { name: 'Conferir' })).toHaveAttribute('href', '/admin/caixas')
     expect(q.getByText('Repor shampoo')).toBeInTheDocument()
     expect(q.getByText('Aviso da agenda')).toBeInTheDocument()
@@ -79,7 +81,7 @@ describe('Painel em 3 visões (U117)', () => {
     await waitFor(() => expect(screen.queryByRole('group', { name: /Natal/ })).not.toBeInTheDocument())
   })
   it('nada para fazer: "Tudo em dia hoje ✓"', async () => {
-    m.carregarPainelDia.mockResolvedValue(dia({ contas: [], avisos: [], pendencias: null, extra: null, erros: [], dia: { ...dia().dia!, pedidosAbertos: 0, pendencias: { pedidos: 0, mensais: 0 } } }))
+    m.carregarPainelDia.mockResolvedValue(dia({ contas: [], avisos: [], pendencias: null, extra: null, erros: [], dia: { ...dia().dia!, pendencias: { pedidos: 0, mensais: 0 } } }))
     abrir()
     expect(await screen.findByText('Tudo em dia hoje ✓')).toBeInTheDocument()
   })
@@ -109,7 +111,7 @@ describe('Painel em 3 visões (U117)', () => {
     expect(vagas.getByText('1/10')).toBeInTheDocument()
     expect(vagas.getByText('folga')).toBeInTheDocument()
     expect(vagas.getByText('feriado')).toHaveAttribute('title', 'Aniversário do estado')
-    expect(within(screen.getByRole('region', { name: 'Para encaixar' })).getByText('5').parentElement).toHaveTextContent('5Pendências4 pedidos, 1 mensal')
+    expect(within(screen.getByRole('region', { name: 'Para encaixar' })).getAllByRole('listitem').map((l) => l.textContent)).toEqual(['4Pendências', '1Mensais sem dia fixosem banho marcado neste mês'])
     expect(screen.queryByText(/volta de viagem/)).not.toBeInTheDocument()
     expect(within(screen.getByRole('region', { name: 'Faturado na semana' })).getByText('▲ 10%')).toBeInTheDocument()
     expect(m.carregarPainelSemana).toHaveBeenCalledWith('2026-12-14', '2026-12-16', true)

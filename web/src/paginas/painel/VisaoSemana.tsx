@@ -3,7 +3,6 @@ import { Link } from 'react-router'
 import EscalaSemana from '../../componentes/EscalaSemana'
 import { carregarPainelSemana, type PainelSemana, type VagasBanco } from '../../dados/painelVisoes'
 import { formatarCarga } from '../../lib/capacidade'
-import { textoPendencias } from '../../lib/encaixe'
 import { formatarReais } from '../../lib/formatos'
 import { DIAS_SEMANA, canceladosDaSemana, faturadoSemana, topServicos, vagasDaSemana, variacaoPct, type CelulaVaga } from '../../lib/painel'
 import { diasDaSemana, segundaDaSemana } from '../../lib/visaoSemana'
@@ -68,7 +67,8 @@ function Encaixar({ d }: { d: PainelSemana }) {
     <Cartao titulo="Para encaixar" colunas={4} canto={<Ir para="/admin/encaixar">Pendências</Ir>}>
       {nada ? <p className="text-verde font-semibold">Ninguém esperando dia ✓</p> : (
         <ul>
-          {e.pedidos + e.mensais > 0 && <Linha n={e.pedidos + e.mensais} titulo="Pendências" detalhe={textoPendencias(e)} />}
+          {e.pedidos > 0 && <Linha n={e.pedidos} titulo="Pendências" />}
+          {e.mensais > 0 && <Linha n={e.mensais} titulo="Mensais sem dia fixo" detalhe="sem banho marcado neste mês" />}
           {e.voltam > 0 && <Linha n={e.voltam} titulo={e.voltam === 1 ? 'Cliente volta de viagem nesta semana' : 'Clientes voltam de viagem nesta semana'} />}
         </ul>
       )}

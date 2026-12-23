@@ -12,7 +12,6 @@ import { CSS } from '@dnd-kit/utilities'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import AtendimentoAvulso from '../componentes/AtendimentoAvulso'
-import { textoPendencias } from '../lib/encaixe'
 import { cabeMaisUm, cargaItens, chaveDupla, formatarCarga, rotuloCarga, temMeioExpediente } from '../lib/capacidade'
 import { carregarTemposReais } from '../dados/capacidade'
 import { ordemSugerida, sugerirTrocas } from '../lib/ordemDia'
@@ -997,8 +996,9 @@ export default function Planejamento() {
           {/* Tata 20/12: no celular o "+ Atendimento avulso" flutua no canto (BotaoFlutuante, no fim da tela) */}
           <Botao className="hidden md:inline-flex" onClick={() => setAvulso(true)} disabled={!doDia || !!semTrabalho}>+ Atendimento avulso</Botao>
           <Link to="/admin/encaixar" className="min-h-11 px-4 rounded-xl border-2 border-laranja-forte bg-laranja-fundo text-laranja-escuro font-semibold no-underline inline-flex items-center gap-2">
-            Pendências <span className="bg-laranja-forte rounded-full px-2 text-sm" aria-label={`${doDia?.pedidosAbertos ?? 0} pendências (pedidos e mensais na vez)`}>{doDia?.pedidosAbertos ?? '…'}</span>
-            {!!doDia?.pedidosAbertos && doDia.pendencias && <span className="hidden 2xl:inline text-sm font-normal">{textoPendencias(doDia.pendencias)}</span>}
+            {/* os dois números separados, nunca somados (Thábata 23/12) */}
+            Pendências <span className="bg-laranja-forte rounded-full px-2 text-sm">{doDia?.pendencias.pedidos ?? '…'}</span>
+            {!!doDia?.pendencias.mensais && <>{' '}Mensais sem dia fixo <span className="bg-laranja-forte rounded-full px-2 text-sm">{doDia.pendencias.mensais}</span></>}
           </Link>
           <Sino versao={doDia} />
           <Link to={`/admin/lembretes?depois=${data}`} className="min-h-11 px-1 font-semibold underline inline-flex items-center">

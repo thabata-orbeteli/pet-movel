@@ -29,9 +29,8 @@ export type Dia = {
   prestadores: PrestadorDia[]
   disponibilidade: DisponibilidadeDia[]
   feriados: FeriadoDia[]
-  pedidosAbertos: number
   /** de que é feito o número do botão Pendências (igual no Painel) */
-  pendencias?: { pedidos: number; mensais: number }
+  pendencias: { pedidos: number; mensais: number }
   /** minutos de espera até o card acender (Cadastros) */
   minutosAlerta: number
   /** dias da semana em que a empresa trabalha (ISO: 1 = segunda, 7 = domingo; Configurações › Empresa) */
@@ -97,7 +96,6 @@ export async function carregarDia(data: string): Promise<Dia> {
     prestadores: ok<PrestadorDia[]>(prestadores),
     disponibilidade: ok<DisponibilidadeDia[]>(disponibilidade),
     feriados: ok<FeriadoDia[]>(feriados),
-    pedidosAbertos: (pedidos.count ?? 0) + (Array.isArray(mensais.data) ? mensais.data.length : 0),
     pendencias: { pedidos: pedidos.count ?? 0, mensais: Array.isArray(mensais.data) ? mensais.data.length : 0 },
     minutosAlerta: (ok(empresa) as { minutos_espera_alerta: number } | null)?.minutos_espera_alerta ?? 10,
     diasTrabalho: (ok(empresa) as { dias_trabalho?: number[] | null } | null)?.dias_trabalho ?? undefined,

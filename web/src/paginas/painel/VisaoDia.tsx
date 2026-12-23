@@ -4,7 +4,6 @@ import TrabalhaFeriado from '../../componentes/TrabalhaFeriado'
 import { carregarPainelDia, type PainelDia } from '../../dados/painelVisoes'
 import { definirTrabalhaFeriado } from '../../dados/cadastros'
 import { assinarDia } from '../../dados/planejamento'
-import { textoPendencias } from '../../lib/encaixe'
 import { montarAoVivo, type EstadoParada, type Selo } from '../../lib/aoVivo'
 import { formatarReais } from '../../lib/formatos'
 import { DIAS_SEMANA, dataCurta, resumoDoDia, textoDiaPassado, ticketPorPet } from '../../lib/painel'
@@ -120,8 +119,11 @@ function ParaFazer({ d, hoje, financeiro, onMudou }: { d: PainelDia; hoje: strin
       detalhe={primeiros(extra.pedidos)} para="/admin/pedidos" acao="Ver" />)
   }
   // mesmo número do botão Pendências da Agenda (pedidos + mensais na vez)
-  if (d.dia?.pendencias && d.dia.pedidosAbertos > 0) {
-    linhas.push(<Linha key="encaixe" n={d.dia.pedidosAbertos} titulo="Pendências" detalhe={textoPendencias(d.dia.pendencias)} para="/admin/encaixar" acao="Encaixar" />)
+  if (d.dia?.pendencias.pedidos) {
+    linhas.push(<Linha key="pedidos" n={d.dia.pendencias.pedidos} titulo="Pendências" para="/admin/encaixar" acao="Encaixar" />)
+  }
+  if (d.dia?.pendencias.mensais) {
+    linhas.push(<Linha key="mensais" n={d.dia.pendencias.mensais} titulo="Mensais sem dia fixo" detalhe="sem banho marcado neste mês" para="/admin/encaixar" acao="Encaixar" />)
   }
   for (const x of p?.dias_sem_trabalho ?? []) {
     linhas.push(<Linha key={`folga-${x.data}`} n={x.atendimentos} titulo={`${dia(x.data)} · ${x.motivo}`}
