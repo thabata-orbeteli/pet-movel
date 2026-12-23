@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { DndContext, DragOverlay, MouseSensor, TouchSensor, pointerWithin, useDraggable, useDroppable, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core'
 import { Link } from 'react-router'
 import { definirTrabalhaFeriado } from '../dados/cadastros'
-import { carregarEscalaSemana, copiarSemanaPassada, marcarNaoVem, moverEscala, type Lugar } from '../dados/escalaSemana'
+import { carregarEscalaSemana, marcarNaoVem, moverEscala, type Lugar } from '../dados/escalaSemana'
 import { puxarEscala, salvarEscala } from '../dados/planejamento'
 import { gravarDisponibilidade } from '../dados/prestadores'
 import {
@@ -238,12 +238,6 @@ export default function EscalaSemana({ hoje, financeiro, versao, onMudou, linkCo
     <div className="flex flex-col gap-3" aria-busy={ocupado}>
       <div className="flex flex-wrap items-center gap-2">
         <SeletorSemana semana={segunda} de={segunda} ate={somarDias(segunda, 5)} hoje={hoje} onTrocar={irPara} />
-        {somarDias(segunda, 5) >= hoje && (
-          <Botao variante="secundario" className="ml-auto" disabled={ocupado || !dados}
-            onClick={() => gravar(() => copiarSemanaPassada(segunda), (n) => n === 0 ? 'Nada para copiar: os lugares já estão preenchidos ou a semana passada está vazia.' : `${n} ${n === 1 ? 'nome copiado' : 'nomes copiados'} da semana passada.`)}>
-            Copiar a semana passada
-          </Botao>
-        )}
       </div>
       {(erro || aviso?.erro) && <p role="alert" className="rounded-xl bg-aviso p-3 text-erro font-semibold">{aviso?.erro ? aviso.texto : erro}</p>}
       {aviso && !aviso.erro && <p role="status" className="text-verde font-semibold">{aviso.texto}</p>}

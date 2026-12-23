@@ -62,11 +62,6 @@ export async function marcarNaoVem(prestadorId: string, data: string, motivo: st
   ok(await banco().rpc('marcar_nao_vem', { p_prestador: prestadorId, p_data: data, p_motivo: motivo }))
 }
 
-/** Repete a semana passada nos lugares vazios; devolve quantas pessoas entraram. */
-export async function copiarSemanaPassada(segunda: string): Promise<number> {
-  return ok<number>(await banco().rpc('copiar_escala_semana', { p_segunda: segunda }))
-}
-
 export async function salvarDiasCostume(prestadorId: string, dias: number[]) {
   ok(await banco().from('prestador').update({ dias_costume: [...dias].sort((a, b) => a - b) }).eq('id', prestadorId).select('id').single())
 }

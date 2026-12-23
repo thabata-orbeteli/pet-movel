@@ -84,16 +84,13 @@ describe('Escala da semana (U121)', () => {
     await waitFor(() => expect(screen.queryByRole('button', { name: /Sex 18: falta/ })).not.toBeInTheDocument())
     expect(screen.getByRole('button', { name: 'Não', pressed: true })).toBeInTheDocument()
   })
-  it('dia que passou só mostra; copiar vale para a semana aberta', async () => {
-    m.copiarSemanaPassada.mockResolvedValue(4)
+  it('dia que passou só mostra; sem "Copiar a semana passada" (Thábata 23/12)', async () => {
     abrir()
     await screen.findByRole('table')
     expect(screen.queryByRole('button', { name: /Seg 14: falta/ })).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Próxima semana' }))
     await screen.findByRole('button', { name: 'Van 1, Seg 21: falta motorista' })
-    await userEvent.click(screen.getByRole('button', { name: 'Copiar a semana passada' }))
-    expect(m.copiarSemanaPassada).toHaveBeenCalledWith('2026-12-21')
-    expect(await screen.findByText('4 nomes copiados da semana passada.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Copiar a semana passada' })).not.toBeInTheDocument()
   })
   it('previsto por pessoa só com o módulo financeiro', async () => {
     abrir()

@@ -295,7 +295,7 @@ O ganho é de pelo menos 312 h por mês (79%).
   - Linha "Vêm hoje": quem costuma vir no dia e ainda está sem van. O Carlos arrasta o nome para a van ou para outro dia; se o lugar já tem alguém, os dois trocam. Sem arrastar: tocar no nome ou no lugar vazio abre a lista com busca (quem vem hoje primeiro, depois quem não tem dia de costume).
   - "Não vem" (motivo opcional) grava no calendário de disponibilidade e tira a pessoa da van do dia. Tocar no nome riscado desfaz.
   - Van sem motorista ou banhista, de hoje em diante, fica vermelha (menos em folga e feriado). Nada é bloqueado.
-  - "Copiar a semana passada" preenche só os lugares vazios de hoje em diante; pula folga, feriado e quem não vem.
+  - Sem "Copiar a semana passada" (tirado a pedido da Thábata, 23/12): os dias de costume já preenchem a escala sozinhos.
   - "Previsto na semana": diárias da escala × valor vigente no dia, por pessoa, sem comissões nem vales. Só o administrador vê.
 - **Mudança de valor:** a diária nova vale a partir de uma data; semanas já pagas não mudam.
 - **Diárias:** saem da escala do dia, confirmada pela van. Se a van não confirmar, vale a escala do Carlos. Não dependem de atendimento: dia escalado sem pet (ou com tudo cancelado) conta a diária. **Diária prevista (Thábata 18/12/2026):** dia da semana em que a pessoa já está escalada e que ainda não chegou entra no total da semana, marcado "diária prevista" na tela (no dia a dia, "(prevista)"); se a pessoa sair da escala, a diária some (semana já paga: vira acerto na semana em aberto). Quem recebe por hora só ganha pelo ponto.
