@@ -182,6 +182,7 @@ describe('Planejamento', () => {
     m.carregarDia.mockResolvedValue(dia({ feriados: [folga], atendimentos: [] }))
     const { unmount } = abrir()
     expect(await screen.findByText(/Dia sem trabalho \(Recesso\)/)).toBeInTheDocument()
+    expect(screen.queryByText(/Sem expediente: Recesso/)).not.toBeInTheDocument() // um recado só (Thábata 23/12)
     expect(screen.queryByRole('region', { name: 'Van 1' })).not.toBeInTheDocument()
     unmount()
     m.carregarDia.mockResolvedValue(dia({ feriados: [folga] }))

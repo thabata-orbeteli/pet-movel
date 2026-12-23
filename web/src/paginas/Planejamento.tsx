@@ -806,7 +806,6 @@ export default function Planejamento() {
     }
     return m
   }, [doDia, valores])
-  const avisos = useMemo(() => (doDia ? avisosDoDia(doDia) : []), [doDia])
   const achadosNoDia = useMemo(
     () => (busca.trim() && doDia ? doDia.atendimentos.filter((a) => a.situacao !== 'cancelado' && buscaConfere(busca, camposBusca(a))).length : 0),
     [busca, doDia],
@@ -818,6 +817,8 @@ export default function Planejamento() {
   }, [busca, doDia])
   // Thábata 19/12: dia sem trabalho não aceita atendimento (o banco recusa); os da agenda fixa precisam mudar de dia
   const semTrabalho = doDia ? diaSemTrabalho(doDia.data, doDia.diasTrabalho, doDia.feriados) : null
+  // dia fechado: a faixa vermelha já diz o motivo, sem repetir o feriado embaixo (Thábata 23/12)
+  const avisos = useMemo(() => (doDia ? avisosDoDia(doDia).filter((a) => !semTrabalho || a.tipo !== 'feriado') : []), [doDia, semTrabalho])
   const marcadosSemTrabalho = semTrabalho ? (doDia?.atendimentos ?? []).filter((a) => a.situacao !== 'cancelado').length : 0
 
   async function agir(f: () => Promise<void>) {
