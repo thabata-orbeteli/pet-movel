@@ -51,13 +51,15 @@ function guardarPedidosZona(p: Record<string, number>) {
 type NaFila = { aviso: boolean; zona: boolean; observacao: boolean; observacaoRecusada: boolean }
 
 /**
- * U119 (Thábata 23/12): um botão "Ajuda" (era "Avisar"), ao lado do GPS, para tudo que vai ao Carlos, em qualquer etapa. As opções saem de
+ * U119 (Thábata 23/12): um botão "Ajuda" (era "Avisar"), ao lado do GPS, para tudo que vai ao Carlos, até finalizar (Tata 23/12: depois ele fica apagado, sem reação ao toque). As opções saem de
  * `lib/avisosVan` e vão pela fila (funcionam sem sinal); o que for urgente, a equipe liga para o Carlos.
  */
 function Avisar({ a, naFila, zonaPedidaEm, fotosCabem, acoes }: {
   a: AtendimentoVan; naFila: NaFila; zonaPedidaEm: number | undefined; fotosCabem: number; acoes: Acoes
 }) {
-  const [aberto, setAberto] = useState(false)
+  const [abriu, setAberto] = useState(false)
+  const finalizado = a.situacao === 'finalizado' || !!a.hora_finalizado
+  const aberto = abriu && !finalizado
   const [observacao, setObservacao] = useState<string | null>(null)
   const [fotos, setFotos] = useState<Blob[]>([])
   const [enviou, setEnviou] = useState(false)
@@ -82,8 +84,8 @@ function Avisar({ a, naFila, zonaPedidaEm, fotosCabem, acoes }: {
         <a className={`${BOTAO} gap-2 border border-claro text-escuro! no-underline`} href={linkGps(a.cliente)} target="_blank" rel="noopener">
           <Icone nome="local" />GPS
         </a>
-        <button type="button" aria-expanded={aberto} onClick={() => (aberto ? fechar() : setAberto(true))}
-          className={`${BOTAO} flex-1 gap-2 border border-claro`}>
+        <button type="button" disabled={finalizado} aria-expanded={aberto} onClick={() => (aberto ? fechar() : setAberto(true))}
+          className={`${BOTAO} flex-1 gap-2 border border-claro disabled:opacity-40`}>
           <Icone nome="ajuda" />Ajuda
         </button>
       </div>

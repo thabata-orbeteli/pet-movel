@@ -62,7 +62,7 @@ export function avisoMostraFaixa(tipo: string): boolean {
   return opcaoDoAviso(tipo) !== null
 }
 
-/** Som: "Chamar o cliente" e "Zona azul". A observação só pisca. */
+/** Som: "Chamar o cliente" e "Zona azul" (ligar e desativar). A observação só pisca. */
 export function avisoTocaSom(tipo: string): boolean {
   return opcaoDoAviso(tipo)?.som ?? false
 }
@@ -101,7 +101,7 @@ export function assuntoAviso(tipo: string): AssuntoAviso {
 
 /** Tata 20/12: no Painel, cada aviso diz o que o Carlos precisa fazer. Tipo sem frase própria fica sem a linha. */
 const ACAO: Record<string, string> = {
-  avisar_carlos: 'Falar com a van', espera: 'Falar com a van ou com o cliente', zona_azul: 'Ligar a zona azul',
+  avisar_carlos: 'Falar com a van', espera: 'Falar com a van ou com o cliente', zona_azul: 'Ligar a zona azul', zona_azul_desligar: 'Desativar a zona azul',
   problema: 'Ver o problema e responder a van', conflito: 'Resolver o horário em conflito',
   escala_diferente: 'Conferir a escala do dia', nota_pet: 'Ler a anotação do pet', observacao_van: 'Fazer o que a van anotou',
   parece_cadastro_incompleto: 'Completar os cadastros', parece_agendamento_duplo: 'Conferir o agendamento repetido',

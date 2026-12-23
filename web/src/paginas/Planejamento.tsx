@@ -105,6 +105,7 @@ function Card({ a, posicao, mesmaParada, alerta, vans, acoes, valores, achado = 
   const suporteAberto = useSuporteAberto().filter((n) => n.atendimentoId === a.id)
   const piscar = suporteAberto.length > 0
   const zonaAzul = suporteAberto.some((n) => n.tipo === 'zona_azul')
+  const desligarZona = suporteAberto.some((n) => n.tipo === 'zona_azul_desligar')
   const pediuCliente = suporteAberto.some((n) => opcaoDoAviso(n.tipo)?.tipo === 'chamar_cliente')
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
     id: a.id,
@@ -277,6 +278,12 @@ function Card({ a, posicao, mesmaParada, alerta, vans, acoes, valores, achado = 
         {/* U119: respostas de um toque; a van vê no card dela e o pedido fecha nos dois lados */}
         {!cancelado && (alerta || pediuCliente) && <RespostaSuporte atendimentoId={a.id} tipo="chamar_cliente" />}
         {!cancelado && zonaAzul && <RespostaSuporte atendimentoId={a.id} tipo="zona_azul" />}
+        {desligarZona && (
+          <div className="flex flex-wrap items-center gap-2">
+            <p className="text-sm font-bold text-erro">Desative a zona azul</p>
+            <RespostaSuporte atendimentoId={a.id} tipo="zona_azul_desligar" />
+          </div>
+        )}
         {!cancelado && a.resposta_suporte && a.resposta_suporte_em && (
           <p className="text-sm font-semibold text-verde">Você respondeu às {horaCurta(a.resposta_suporte_em)}: {a.resposta_suporte}</p>
         )}

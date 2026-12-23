@@ -93,6 +93,18 @@ describe('Aviso de suporte em qualquer tela (Thábata 19/12, item 9)', () => {
     expect(screen.queryByRole('alert')).toBeNull()
   })
 
+  it('finalizou com zona azul: avisa com som e "Desligado" fecha (Tata 23/12)', async () => {
+    vi.mocked(planejamento.responderSuporte).mockResolvedValue()
+    render(<MemoryRouter><AvisoSuporte /></MemoryRouter>)
+    await act(async () => {})
+    act(() => chegar({ chave: 'aviso-d', texto: 'Van 1 finalizou: desative a zona azul · Ana', tipo: 'zona_azul_desligar', atendimentoId: '1' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('desative a zona azul · Ana')
+    expect(s.tocarAviso).toHaveBeenCalledTimes(1)
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Desligado' })) })
+    expect(planejamento.responderSuporte).toHaveBeenCalledWith('1', 'Desligado', 'zona_azul_desligar')
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
   it('respondido em outro aparelho some daqui na conferida', async () => {
     vi.useFakeTimers()
     render(<MemoryRouter><AvisoSuporte /></MemoryRouter>)

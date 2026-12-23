@@ -220,7 +220,7 @@ describe('App da van · toques', () => {
     expect(within(screen.getByRole('article', { name: 'Atendimento de Teresa' })).getByRole('button', { name: 'Iniciar' })).toBeInTheDocument()
   })
 
-  it('Ajuda › Chamar o cliente: em qualquer etapa, um toque; fica "a enviar" sem sinal', async () => {
+  it('Ajuda › Chamar o cliente: até finalizar, um toque; fica "a enviar" sem sinal', async () => {
     const u = userEvent.setup()
     d.carregarDiaVan.mockResolvedValue(lista())
     render(<MemoryRouter><VanDia /></MemoryRouter>)
@@ -233,10 +233,12 @@ describe('App da van · toques', () => {
     await waitFor(async () => expect(await enfileiradas()).toEqual(['1:avisar_carlos']))
     expect((await fila.listar())[0].args.p_dados).toEqual({ motivo: 'Chamar o cliente' })
     expect(await b().findByText('Chamar o cliente: aviso a enviar')).toBeInTheDocument()
-    // finalizado: as mesmas opções
+    // finalizado: o botão continua lá, sem reação ao toque (Tata 23/12); o GPS continua
     const m = within(screen.getByRole('article', { name: 'Atendimento de Márcia' }))
+    expect(m.getByRole('button', { name: 'Ajuda' })).toBeDisabled()
     await u.click(m.getByRole('button', { name: 'Ajuda' }))
-    expect(m.getByRole('button', { name: 'Chamar o cliente' })).toBeInTheDocument()
+    expect(m.queryByRole('group', { name: 'Ajuda' })).not.toBeInTheDocument()
+    expect(m.getByRole('link', { name: 'GPS' })).toBeInTheDocument()
   })
 
   it('a resposta do Carlos aparece no card e fecha o "foi avisado"', async () => {

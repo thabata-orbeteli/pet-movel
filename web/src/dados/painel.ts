@@ -94,7 +94,7 @@ export async function listarSuporteHoje(hoje: string): Promise<{ lista: Atendime
       .eq('data', hoje).neq('situacao', 'cancelado'),
     supabase.from('empresa').select('minutos_espera_alerta').limit(1).maybeSingle(),
     supabase.from('aviso').select('id, tipo, texto, atendimento_id').gte('data', somarDias(hoje, -1)).is('resolvido_em', null)
-      .in('tipo', ['zona_azul', 'observacao_van']).order('created_at', { ascending: false }),
+      .in('tipo', ['zona_azul', 'zona_azul_desligar', 'observacao_van']).order('created_at', { ascending: false }),
   ])
   if (at.error) throw new Error(mensagemErro(at.error))
   if (av.error) throw new Error(mensagemErro(av.error))

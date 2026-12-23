@@ -97,7 +97,7 @@ export default function AvisoSuporte() {
       <section role="alert" aria-label="Avisos da van"
         className={`sticky top-0 z-40 border-b-4 px-4 sm:px-6 py-3 flex flex-col gap-2 shadow-lg ${comSom ? 'border-erro bg-erro-fundo' : 'border-amarelo bg-aviso'}`}>
         <h2 className={`font-titulo font-bold text-xl uppercase ${comSom ? 'text-erro' : ''}`}>
-          {linhas.length > 1 ? `Chegaram ${linhas.length} avisos` : comSom ? 'A van está chamando' : 'Chegou recado'}
+          {linhas.length > 1 ? `Chegaram ${linhas.length} avisos` : linhas[0].tipo === 'zona_azul_desligar' ? 'Zona azul' : comSom ? 'A van está chamando' : 'Chegou recado'}
         </h2>
         <ul className="flex flex-col gap-2">
           {visiveis.map((n) => {
