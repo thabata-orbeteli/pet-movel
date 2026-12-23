@@ -4,7 +4,7 @@ set client_min_messages = warning;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(18);
+select plan(20);
 
 -- ================================================================ contas (função pura)
 select is((select row(minutos, almoco_minutos, pendente)::text from horas_do_ponto(
@@ -14,6 +14,8 @@ select is((select minutos from horas_do_ponto('2026-12-01 08:00-03', null, null,
           'esqueceu o almoço: desconta 1 hora');
 select is((select minutos from horas_do_ponto('2026-12-01 08:00-03', '2026-12-01 12:00-03', null, '2026-12-01 17:00-03')), 480,
           'marcou só a saída para o almoço: desconta 1 hora');
+select is((select minutos from horas_do_ponto('2026-12-20 08:00-03', null, null, '2026-12-20 17:00-03')), 510, 'desde 20/12/2026, almoço não marcado desconta 30 min');
+select is((select minutos from horas_do_ponto('2026-12-21 08:00-03', '2026-12-21 12:00-03', '2026-12-21 13:00-03', '2026-12-21 17:00-03')), 480, 'almoço marcado vale o marcado');
 select is((select row(minutos, pendente)::text from horas_do_ponto('2026-12-01 08:00-03', null, null, null)), '(,t)',
           'esqueceu a saída: pendente para o Carlos');
 
