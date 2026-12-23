@@ -4,6 +4,7 @@ set client_min_messages = warning;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 select plan(3);
+update empresa set dias_trabalho = '{1,2,3,4,5,6,7}'; -- as datas do teste podem cair num domingo
 
 create temporary table _d as select (select id from servico where nome = 'Banho') as banho, (select id from especie where nome = 'Cão') as cao,
   (select id from van where nome = 'Van 1') as van1;
@@ -14,7 +15,7 @@ insert into pet (empresa_id, id, cliente_id, nome, especie_id, porte) values
 -- banho do mensal há 2 meses; banho do quinzenal há 3 dias
 insert into atendimento (empresa_id, id, data, van_id, cliente_id, situacao, hora_finalizado) values
   ('00000000-0000-0000-0000-000000000001', 'ac000000-0000-0000-0000-000000000001', (date_trunc('month', priv.hoje()) - interval '2 months')::date + 5, (select van1 from _d), 'cc000000-0000-0000-0000-000000000001', 'finalizado', now()),
-  ('00000000-0000-0000-0000-000000000001', 'ac000000-0000-0000-0000-000000000002', priv.hoje() - 3, (select van1 from _d), 'cc000000-0000-0000-0000-000000000001', 'finalizado', now());
+  ('00000000-0000-0000-0000-000000000001', 'ac000000-0000-0000-0000-000000000002', greatest(priv.hoje() - 3, date_trunc('month', priv.hoje())::date), (select van1 from _d), 'cc000000-0000-0000-0000-000000000001', 'finalizado', now());
 insert into atendimento_item (empresa_id, atendimento_id, pet_id, servico_id) values
   ('00000000-0000-0000-0000-000000000001', 'ac000000-0000-0000-0000-000000000001', 'bc000000-0000-0000-0000-000000000002', (select banho from _d)),
   ('00000000-0000-0000-0000-000000000001', 'ac000000-0000-0000-0000-000000000002', 'bc000000-0000-0000-0000-000000000001', (select banho from _d));
