@@ -3,7 +3,7 @@ import type { TipoCard } from './planejamento'
 /**
  * Cor de cada tipo de card (Tata 20/12, visão do Carlos): o fundo inteiro do card tem a cor do tipo ("pinta todo o
  * fundo"), e o finalizado continua na cor dele, com a borda grossa da mesma cor (antes ficava verde). Alerta continua
- * vermelho e cancelado apagado. Avulso não tem cor.
+ * vermelho e cancelado apagado.
  */
 export const COR_TIPO: Record<TipoCard, { etiqueta: string; fundo: string; finalizado: string }> = {
   semanal: { etiqueta: 'bg-white text-verde', fundo: 'bg-card-semanal border-verde/40', finalizado: 'bg-card-semanal border-verde border-2' },

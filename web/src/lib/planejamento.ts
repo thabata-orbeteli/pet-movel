@@ -504,12 +504,13 @@ export type TipoCard = 'semanal' | 'quinzenal' | 'mensal' | 'mensal_sem_dia' | '
 
 /**
  * De onde vem o card, para a cor na Agenda (visão do Carlos): agenda fixa semanal (verde), quinzenal (azul),
- * mensal com dia fixo (rosa), mensal sem dia fixo (roxo claro), pedido puxado da aba Pendências (amarelo) e
- * avulso (sem cor).
+ * mensal sem dia fixo puxado das Pendências (roxo claro), pedido das Pendências e avulso (amarelo). Avulso é amarelo
+ * mesmo quando o cliente é mensal sem dia fixo (Tata 23/12); só o que adianta o dia fixo fica laranja.
  */
 export function tipoDoCard(a: Pick<AtendimentoDia, 'frequencia' | 'origem' | 'doPedido' | 'mensalSemDia' | 'adiantou_semanal'>): TipoCard {
   if (a.frequencia) return a.frequencia
   if (a.adiantou_semanal) return 'adiantado'
+  if (a.origem === 'manual') return a.doPedido ? 'pendencia' : 'avulso'
   if (a.mensalSemDia) return 'mensal_sem_dia'
   if (a.doPedido || a.origem === 'encaixe') return 'pendencia'
   return 'avulso'
