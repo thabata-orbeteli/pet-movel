@@ -185,9 +185,10 @@ describe('Planejamento', () => {
     expect(screen.queryByText(/Sem expediente: Recesso/)).not.toBeInTheDocument() // um recado só (Thábata 23/12)
     expect(screen.queryByRole('region', { name: 'Van 1' })).not.toBeInTheDocument()
     unmount()
-    m.carregarDia.mockResolvedValue(dia({ feriados: [folga] }))
+    m.carregarDia.mockResolvedValue(dia({ feriados: [folga], escala: [] }))
     abrir()
     expect(await screen.findByText(/4 atendimentos marcados precisam mudar de dia/)).toBeInTheDocument()
+    expect(screen.queryByText(/está sem motorista/)).not.toBeInTheDocument() // fechado não precisa de equipe (Thábata 23/12)
     expect(screen.getByRole('region', { name: 'Van 1' })).toBeInTheDocument()
   })
 
