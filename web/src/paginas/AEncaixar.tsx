@@ -313,11 +313,11 @@ function FormEncaixe({ pedido, mensal = false, desde, onFeito, onFechar }: {
           onChange={(v, aberto) => { setEndereco(v); setAvulsoAberto(aberto) }} />
       )}
 
-      <fieldset className="flex flex-col gap-2">
+      <fieldset className="flex flex-col gap-2 min-w-0">
         <legend className="font-semibold">Pets e serviços</legend>
         {pets.length === 0 && <p className="text-sm text-suave">Este cliente não tem pet ativo cadastrado.</p>}
         {linhas.map((l, i) => (
-          <div key={l.chave} className="grid grid-cols-[1fr_1fr_auto_auto] gap-2 items-end">
+          <div key={l.chave} className="linha-servico">
             <ListaBusca
               rotulo={`Pet ${i + 1}`} rotuloVisivel="Pet"
               opcoes={pets.map((p) => ({ valor: p.id, rotulo: p.porte ? `${p.nome} (${p.porte})` : p.nome }))}

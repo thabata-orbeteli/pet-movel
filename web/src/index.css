@@ -145,3 +145,17 @@ h3 {
     min-width: 2.25rem;
   }
 }
+
+/* Linha Pet · Serviço · Valor · × ao agendar (Pendências e avulso): no celular o pet e o serviço ocupam a linha toda;
+   minmax(0, …) deixa os campos encolherem em vez de passar da borda do cartão */
+.linha-servico {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.5rem;
+  align-items: end;
+}
+.linha-servico > :nth-child(-n + 2) { grid-column: 1 / -1; }
+@media (min-width: 40rem) {
+  .linha-servico { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto auto; }
+  .linha-servico > :nth-child(-n + 2) { grid-column: auto; }
+}
