@@ -286,7 +286,9 @@ export function assinarDia(data: string, aoMudar: () => void, atrasoMs = 400): (
 // ---------------------------------------------------------------- avisos (sino) e finalizar pelo Carlos
 
 /** `link`: tela que o aviso abre (avisos do que parece erro, Thábata 16/12) */
-export type AvisoBanco = { id: string; tipo: string; texto: string; data: string | null; created_at: string; link?: string | null }
+export type AvisoBanco = { id: string; tipo: string; texto: string; data: string | null; created_at: string; link?: string | null
+  /** cliente do atendimento, para o "Guardar na ficha" da observação da van */
+  atendimento?: { cliente_id: string } | null }
 
 /** O que parece erro (cliente repetido, 2x no dia, dia sem finalizar, valor estranho, cadastro incompleto, fatura parada). */
 export async function gerarAvisosPareceErro(): Promise<number> {
@@ -324,8 +326,8 @@ export function assinarAvisos(aoMudar: () => void, atrasoMs = 400): () => void {
 }
 
 export async function listarAvisos(): Promise<AvisoBanco[]> {
-  const l = ok<AvisoBanco[]>(await banco().from('aviso').select('id, tipo, texto, data, created_at, link')
-    .is('resolvido_em', null).order('created_at', { ascending: false }).limit(100))
+  const l = ok(await banco().from('aviso').select('id, tipo, texto, data, created_at, link, atendimento!aviso_atendimento_id_empresa_fk(cliente_id)')
+    .is('resolvido_em', null).order('created_at', { ascending: false }).limit(100)) as unknown as AvisoBanco[] | null
   return (l ?? []).filter((a) => avisoAparece(a.tipo))
 }
 

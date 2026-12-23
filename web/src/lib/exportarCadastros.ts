@@ -194,7 +194,7 @@ export function abasCadastros(d: Exportacao): Aba[] {
   return [
     { nome: 'Resumo', colunas: ['Cadastros do app', 'Quantidade'], linhas: resumo },
     { nome: 'Clientes', colunas: ['Cliente', 'Ativo', 'Condomínio', 'Casa/Prédio', 'Torre/Quadra', 'Apto/Casa', 'Rua',
-      'Número', 'Bairro', 'Cidade', 'CEP', 'Restrição de horário', 'Recado p/ equipe', 'Agenda fixa', 'Mensal',
+      'Número', 'Bairro', 'Cidade', 'CEP', 'Restrição de horário', 'Observação', 'Agenda fixa', 'Mensal',
       'Pets (qtd)', 'Pets', 'Contatos (qtd)', 'Contato principal', 'WhatsApp principal', 'Emite NF', 'Endereços extras',
       'Último atendimento', 'Próximo agendado', 'Atendimentos feitos', 'O que falta', 'Completo?', ...CONFERIR], linhas: linhasClientes },
     { nome: 'Pets', colunas: ['Cliente', 'Condomínio', 'Pet', 'Espécie', 'Raça', 'Porte', 'Sexo', 'Nascimento', 'Idoso', 'Pelagem',
@@ -202,7 +202,7 @@ export function abasCadastros(d: Exportacao): Aba[] {
     { nome: 'Contatos', colunas: ['Cliente', 'Condomínio', 'Contato', 'WhatsApp', 'Quem é', 'Paga', 'Agenda', 'Leva/busca',
       'Principal p/ pagar', 'Principal p/ agendar', 'E-mail', ...CONFERIR], linhas: linhasContatos },
     { nome: 'Endereços extras', colunas: ['Cliente', 'Nome do endereço', 'Condomínio', 'Torre/Quadra', 'Apto/Casa', 'Rua', 'Número',
-      'Bairro', 'Cidade', 'CEP', 'Recado p/ equipe', 'Ativo', ...CONFERIR], linhas: linhasEnderecos },
+      'Bairro', 'Cidade', 'CEP', 'Observação', 'Ativo', ...CONFERIR], linhas: linhasEnderecos },
     { nome: 'Agenda fixa', colunas: ['Dia', 'Van', 'Posição', 'Cliente', 'Condomínio', 'Frequência', 'Quinzena / semana', 'Horário',
       'Desde', 'Até', ...CONFERIR], linhas: linhasFixa },
     { nome: 'Agendamentos 60 dias', colunas: ['Data', 'Dia', 'Van', 'Ordem', 'Cliente', 'Condomínio', 'Situação', 'Origem', 'Horário',

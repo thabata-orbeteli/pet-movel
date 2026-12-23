@@ -12,6 +12,7 @@ import AEncaixar from './AEncaixar'
 
 vi.mock('../dados/encaixe')
 vi.mock('../dados/planejamento')
+vi.mock('../dados/clientes', async (o) => ({ ...(await o<object>()), lerObservacaoCliente: async () => null, salvarObservacaoCliente: async () => {} }))
 vi.mock('../dados/precos')
 // U64: cliente sem outros endereços (a lista de endereço do dia só mostra o do cadastro)
 vi.mock('../dados/enderecos', () => ({ listarEnderecosExtras: async () => [], enderecoDoCadastro: async () => null }))

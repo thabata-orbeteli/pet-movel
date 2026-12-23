@@ -13,7 +13,7 @@ describe('resposta de um toque ao "Ajuda" da van (U119)', () => {
 
   it('cada pedido tem as suas respostas; observação não tem', () => {
     const r = render(<RespostaSuporte atendimentoId="a1" tipo="chamar_cliente" />)
-    expect(botoes()).toEqual(['Descendo', 'Não atende, toquem na casa/portaria', 'Seguir para o próximo', 'Me liguem'])
+    expect(botoes()).toEqual(['Descendo', 'Não atende, toquem na casa/portaria', 'Seguir para o próximo'])
     r.rerender(<RespostaSuporte atendimentoId="a1" tipo="zona_azul" />)
     expect(botoes()).toEqual(['Ligado'])
     r.rerender(<RespostaSuporte atendimentoId="a1" tipo="observacao" />)

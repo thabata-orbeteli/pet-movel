@@ -12,6 +12,7 @@ import Planejamento from './Planejamento'
 import { adicionarSuporte, limparSuporte } from '../lib/suporte'
 
 vi.mock('../dados/planejamento')
+vi.mock('../dados/clientes', async (o) => ({ ...(await o<object>()), lerObservacaoCliente: async () => null, salvarObservacaoCliente: async () => {} }))
 vi.mock('../dados/valores')
 vi.mock('../dados/precos')
 vi.mock('../dados/faseTestes')
@@ -565,6 +566,20 @@ describe('Planejamento ao vivo (T32)', () => {
     abrir()
     const card = await screen.findByRole('listitem', { name: 'Swiss Park L 622 · Priscila' })
     expect(within(card).getByRole('alert')).toHaveTextContent('Alerta: Cliente demorando há 25 min')
+  })
+
+  it('sininho: a observação da van pode ser guardada na ficha, e o aviso sai (Tata 23/12)', async () => {
+    m.listarAvisos.mockResolvedValue([{ id: 'v9', tipo: 'observacao_van', texto: 'Observação · Van 1 · Ana em 23/12: portão novo',
+      data: DATA, created_at: '2026-12-23T12:00:00Z', atendimento: { cliente_id: 'c9' } }])
+    m.marcarAvisoVisto.mockResolvedValue()
+    const u = userEvent.setup()
+    abrir()
+    await u.click(await screen.findByRole('button', { name: 'Avisos da agenda: 1' }))
+    await u.click(screen.getByRole('button', { name: 'Guardar na ficha' }))
+    expect(await screen.findByRole('textbox', { name: 'Observação do cliente' })).toHaveValue('portão novo')
+    await u.click(screen.getByRole('button', { name: 'Salvar observação' }))
+    await waitFor(() => expect(m.marcarAvisoVisto).toHaveBeenCalledWith('v9'))
+    expect(await screen.findByRole('button', { name: 'Avisos da agenda: nenhum' })).toBeInTheDocument()
   })
 
   it('a caminho e as observações da equipe (hora, texto e foto) aparecem no card', async () => {

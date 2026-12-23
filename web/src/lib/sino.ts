@@ -26,6 +26,17 @@ export function textoSino(total: number): string {
   return `Avisos da agenda: ${total || 'nenhum'}`
 }
 
+/**
+ * O que a van escreveu, sem o começo do aviso, para o "Guardar na ficha" (Tata 23/12). Null = não é observação da van.
+ * "Observação · Van 1 · Ana em 23/12: portão novo" → "portão novo"; "Van 1 anotou no pet Rex (Ana): morde" → "Rex: morde".
+ */
+export function textoDaVan(tipo: string, texto: string): string | null {
+  if (tipo === 'observacao_van') return texto.match(/ em \d\d\/\d\d: ([\s\S]+)$/)?.[1] ?? texto
+  if (tipo !== 'nota_pet') return null
+  const m = texto.match(/ anotou no pet (.+?) \(.*?\): ([\s\S]+)$/)
+  return m ? `${m[1]}: ${m[2]}` : texto
+}
+
 /** Botão de cada aviso: "Feito" na observação da van e na anotação do pet (o Carlos marca quando resolveu). */
 export function rotuloVisto(tipo: string): string {
   if (tipo.startsWith('parece_')) return 'Está certo'

@@ -1,8 +1,9 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import Botao from './Botao'
 import { useCarregar } from './Carregavel'
 import EscolherEndereco from './EscolherEndereco'
 import ListaBusca from './ListaBusca'
+import ObservacaoCliente, { type ObservacaoRef } from './ObservacaoCliente'
 import ValorAoAgendar from './ValorAoAgendar'
 import SugestoesEncaixe from './SugestoesEncaixe'
 import { guardarValoresDigitados } from '../dados/precos'
@@ -42,6 +43,7 @@ export default function AtendimentoAvulso({ data, vans, jaNoDia, onCriado, onFec
   const [avulsoAberto, setAvulsoAberto] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
   const [salvando, setSalvando] = useState(false)
+  const observacao = useRef<ObservacaoRef | null>(null)
 
   // Ao escolher o cliente: uma linha por pet, com o primeiro serviço (o mais comum) já escolhido
   useEffect(() => {
@@ -90,6 +92,7 @@ export default function AtendimentoAvulso({ data, vans, jaNoDia, onCriado, onFec
         && !window.confirm(`${repetidos.join(', ')} já está agendado neste dia. Tem certeza que quer agendar de novo?`)) return
     setSalvando(true)
     try {
+      await observacao.current?.salvarSeMudou()
       await criarAvulso({
         data, van_id: van, cliente_id: cliente, janela_inicio: inicio, janela_fim: fim,
         endereco_id: endereco.endereco_id, endereco_avulso: endereco.endereco_avulso?.trim() || null,
@@ -130,6 +133,7 @@ export default function AtendimentoAvulso({ data, vans, jaNoDia, onCriado, onFec
         />
         <ListaBusca rotulo="Van" obrigatorio opcoes={vans.map((v) => ({ valor: v.id, rotulo: v.nome }))} valor={van} onChange={setVan} />
       </div>
+      {cliente && <ObservacaoCliente ref={observacao} clienteId={cliente} />}
       {/* U82: qual van do dia já passa perto e tem vaga; "Encaixar aí" só escolhe a van */}
       {cliente && <SugestoesEncaixe clienteId={cliente} inicio={data} soNoDia linhas={linhas} onEscolher={(_, v) => setVan(v)} />}
       {cliente && (

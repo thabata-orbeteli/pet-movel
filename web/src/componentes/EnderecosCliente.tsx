@@ -108,7 +108,7 @@ export default function EnderecosCliente({ clienteId }: { clienteId: string }) {
             <p>
               <span className="font-semibold">{e.nome}</span>
               <span className="block text-sm">{resumoEnderecoExtra(e)}</span>
-              {e.recado_equipe && <span className="block text-sm text-suave">Recado: {e.recado_equipe}</span>}
+              {e.recado_equipe && <span className="block text-sm text-suave">Observação: {e.recado_equipe}</span>}
             </p>
             {removendo === e.id ? (
               <div className="flex flex-wrap items-center gap-2">
@@ -162,7 +162,7 @@ export default function EnderecosCliente({ clienteId }: { clienteId: string }) {
             </>
           )}
           <label className="flex flex-col gap-1 font-semibold">
-            Recado para a equipe neste endereço (opcional)
+            Observação neste endereço (opcional)
             <textarea className="campo py-2" rows={2} maxLength={300} value={editando.recado_equipe ?? ''}
               placeholder="falar com a recepção, portão lateral…"
               onChange={(e) => muda('recado_equipe')(e.target.value || null)} />

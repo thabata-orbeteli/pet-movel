@@ -33,36 +33,8 @@ type Acoes = {
   abrirFinalizar: (a: AtendimentoVan) => void
   pedirZonaAzul: (a: AtendimentoVan) => void
   /** U49: anotação fixa do pet (vale para as próximas visitas) */
-  anotar: (a: AtendimentoVan, petId: string, texto: string) => void
   /** U119: observação para o Carlos, com fotos (reduzidas e enviadas pela fila, depois do texto) */
   observar: (a: AtendimentoVan, texto: string, fotos: Blob[]) => Promise<boolean>
-}
-
-/** U49: "Anotar no pet" no card finalizado de hoje (para quem esqueceu na correria). */
-function AnotarNoPet({ nome, atual, salvar }: { nome: string; atual: string | null; salvar: (texto: string) => void }) {
-  const [aberto, setAberto] = useState(false)
-  const [texto, setTexto] = useState('')
-  if (!aberto) {
-    return (
-      <button type="button" className={`${BOTAO} self-start border border-claro`}
-        onClick={() => { setTexto(atual ?? ''); setAberto(true) }}>
-        Anotar no pet
-      </button>
-    )
-  }
-  return (
-    <div className="flex flex-col gap-2">
-      <label className="flex flex-col gap-1">
-        <span className="text-sm font-bold">Anotar para as próximas vezes ({nome})</span>
-        <textarea className="rounded-lg border border-borda p-2" rows={2} maxLength={500} value={texto} onChange={(e) => setTexto(e.target.value)} />
-      </label>
-      <div className="flex gap-2">
-        <button type="button" className={`${BOTAO} bg-amarelo`} disabled={texto.trim() === '' || texto.trim() === (atual ?? '')}
-          onClick={() => { salvar(texto.trim()); setAberto(false) }}>Salvar anotação</button>
-        <button type="button" className={`${BOTAO} text-suave underline-offset-4 hover:underline`} onClick={() => setAberto(false)}>Cancelar</button>
-      </div>
-    </div>
-  )
 }
 
 /** U13: não repetir o pedido de zona azul do mesmo atendimento por 30 min (o banco também recusa). */
@@ -107,7 +79,7 @@ function Avisar({ a, naFila, zonaPedidaEm, fotosCabem, acoes }: {
   return (
     <div className="flex flex-col gap-1">
       <div className="flex gap-2">
-        <a className={`${BOTAO} gap-2 border border-claro`} href={linkGps(a.cliente)} target="_blank" rel="noopener">
+        <a className={`${BOTAO} gap-2 border border-claro text-escuro! no-underline`} href={linkGps(a.cliente)} target="_blank" rel="noopener">
           <Icone nome="local" />GPS
         </a>
         <button type="button" aria-expanded={aberto} onClick={() => (aberto ? fechar() : setAberto(true))}
@@ -234,7 +206,7 @@ function Cartao({ a, parada, contatos, aEnviar, naoAceito, naFila, zonaPedidaEm,
           {(jan || c.restricao_horario) && (
             <p className="text-sm"><strong>Horário:</strong> {[jan, c.restricao_horario].filter(Boolean).join(' · ')}</p>
           )}
-          {c.recado_equipe && <p className="text-sm"><strong>Recado:</strong> {c.recado_equipe}</p>}
+          {c.recado_equipe && <p className="text-sm"><strong>Observação:</strong> {c.recado_equipe}</p>}
           <p className="text-sm">
             <strong>Leva e busca:</strong>{' '}
             {leva.length ? leva.map((p) => [p.nome, quemE(p.quem_e)].filter(Boolean).join(' · ')).join('; ') : 'ninguém cadastrado'}
@@ -249,9 +221,6 @@ function Cartao({ a, parada, contatos, aEnviar, naoAceito, naFila, zonaPedidaEm,
                 <p className="text-sm">Fazer: {p.servicos.join(', ').toLocaleLowerCase('pt-BR')}</p>
                 {p.observacoes && <p className="text-sm text-suave">{p.observacoes}</p>}
                 {p.notaEquipe && <p className="text-sm"><strong>Equipe:</strong> {p.notaEquipe}</p>}
-                {a.situacao === 'finalizado' && (
-                  <AnotarNoPet nome={p.nome} atual={p.notaEquipe} salvar={(t) => acoes.anotar(a, p.petId, t)} />
-                )}
               </li>
             ))}
           </ul>
@@ -267,8 +236,6 @@ export type Finalizacao = {
   itensFeitos: string[]
   aMais: { pet_id: string; servico_id: string }[]
   petsG: string[]
-  /** U49: anotações fixas por pet ("Anotar para as próximas vezes"), só as preenchidas */
-  notas: { pet_id: string; texto: string }[]
 }
 
 /** Finalização: serviços feitos, "+ Fiz outro serviço" e G por pet. Sem nenhum valor; recado para o Carlos é no "Ajuda". */
@@ -282,8 +249,6 @@ function Finalizar({ a, pets, servicos, aoConfirmar, aoFechar }: {
   const [novoServico, setNovoServico] = useState<string | null>(null)
   const [abrirOutro, setAbrirOutro] = useState(false)
   const [g, setG] = useState<Set<string>>(() => new Set(a.itens.filter((i) => i.g).map((i) => i.pet_id)))
-  // U49: anotação por pet; aberta = está no objeto
-  const [notas, setNotas] = useState<Record<string, string>>({})
   // Tata 19/12 ("clica e não reage"): a janela abria fora da vista de quem estava rolado na lista. Agora cobre a tela
   // inteira, por cima de tudo, onde quer que o card esteja; começa do topo da janela.
   const caixa = useRef<HTMLDivElement | null>(null)
@@ -358,28 +323,10 @@ function Finalizar({ a, pets, servicos, aoConfirmar, aoFechar }: {
         ))}
       </fieldset>
 
-      <div className="flex flex-col gap-2">
-        {petsAtendidos.map((id) => id in notas ? (
-          <div key={id} className="flex flex-col gap-1">
-            <label className="flex flex-col gap-1">
-              <span className="font-bold">Anotar para as próximas vezes: {nomePet(id)} (opcional)</span>
-              <textarea className="rounded-lg border border-borda p-2" rows={2} maxLength={500} value={notas[id]}
-                onChange={(e) => setNotas((n) => ({ ...n, [id]: e.target.value }))} />
-            </label>
-          </div>
-        ) : (
-          <button key={id} type="button" className={`${BOTAO} self-start border border-claro`}
-            onClick={() => setNotas((n) => ({ ...n, [id]: '' }))}>
-            + Anotar para as próximas vezes: {nomePet(id)}
-          </button>
-        ))}
-      </div>
-
       {total === 0 && <p className="text-sm text-erro">Marque pelo menos um serviço feito.</p>}
       <div className="flex gap-2">
         <button type="button" className={`${BOTAO} flex-1 bg-amarelo`} disabled={total === 0}
-          onClick={() => aoConfirmar({ itensFeitos: [...feitos], aMais, petsG: [...g],
-            notas: Object.entries(notas).map(([pet_id, t]) => ({ pet_id, texto: t.trim() })).filter((x) => x.texto !== '') })}>
+          onClick={() => aoConfirmar({ itensFeitos: [...feitos], aMais, petsG: [...g] })}>
           Confirmar Finalizado
         </button>
         <button type="button" className={`${BOTAO} text-suave underline-offset-4 hover:underline`} onClick={aoFechar}>Voltar</button>
@@ -521,8 +468,6 @@ export default function VanDia() {
       ({ p_id: id, p_atendimento: a.id, p_tipo: t, p_hora_celular: hora, p_dados: {} })),
     avisar: (a, motivo) => void enfileirar('registrar_evento', (id, hora) =>
       ({ p_id: id, p_atendimento: a.id, p_tipo: 'avisar_carlos', p_hora_celular: hora, p_dados: { motivo } })),
-    anotar: (a, petId, texto) => void enfileirar('anotar_pet', (_id, hora) =>
-      ({ p_atendimento: a.id, p_pet: petId, p_texto: texto, p_hora_celular: hora })),
     abrirFinalizar: (a) => setFinalizando(a.id),
     observar: async (a, texto, fotos) => {
       // o texto entra antes na fila: a foto chega ao banco com a observação dela já gravada
@@ -614,8 +559,6 @@ export default function VanDia() {
                   p_id: id, p_atendimento: aFinalizar.id, p_hora_celular: hora,
                   p_itens_feitos: f.itensFeitos, p_a_mais: f.aMais, p_pets_g: f.petsG,
                 }))
-                // U49: a anotação vai depois do Finalizado, na mesma fila
-                for (const n of f.notas) acoes.anotar(aFinalizar, n.pet_id, n.texto)
               }}
             />
           )}

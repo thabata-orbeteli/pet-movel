@@ -1,10 +1,11 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import LinkCadastro from '../componentes/LinkCadastro'
 import { Link, useSearchParams } from 'react-router'
 import Botao from '../componentes/Botao'
 import { useCarregar } from '../componentes/Carregavel'
 import EscolherEndereco from '../componentes/EscolherEndereco'
 import ListaBusca from '../componentes/ListaBusca'
+import ObservacaoCliente, { type ObservacaoRef } from '../componentes/ObservacaoCliente'
 import ValorAoAgendar from '../componentes/ValorAoAgendar'
 import SugestoesEncaixe from '../componentes/SugestoesEncaixe'
 import { guardarValoresDigitados } from '../dados/precos'
@@ -130,6 +131,7 @@ function FormEncaixe({ pedido, mensal = false, desde, onFeito, onFechar }: {
   const [avulsoAberto, setAvulsoAberto] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
   const [salvando, setSalvando] = useState(false)
+  const observacao = useRef<ObservacaoRef | null>(null)
 
   // Uma linha por pet do cliente, com o primeiro serviço (o mais comum) já escolhido
   useEffect(() => {
@@ -186,6 +188,7 @@ function FormEncaixe({ pedido, mensal = false, desde, onFeito, onFechar }: {
     setSalvando(true)
     setErro(null)
     try {
+      await observacao.current?.salvarSeMudou()
       if (mensal) {
         await encaixarMensal(pedido.cliente_id, { data, van_id: van!, janela_inicio: inicio, janela_fim: fim, itens, ...onde })
       } else if (tipo === 'unica') {
@@ -225,6 +228,7 @@ function FormEncaixe({ pedido, mensal = false, desde, onFeito, onFechar }: {
   return (
     <form onSubmit={enviar} aria-label="Encaixar pedido" className="mt-3 border-t border-borda pt-3 flex flex-col gap-3">
       {(erro || vans.erro || servicos.erro) && <p role="alert" className="text-erro font-semibold">{erro ?? vans.erro ?? servicos.erro}</p>}
+      <ObservacaoCliente ref={observacao} clienteId={pedido.cliente_id} />
       {!mensal && (
         <ListaBusca
           rotulo="Como encaixar"

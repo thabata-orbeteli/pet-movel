@@ -22,6 +22,7 @@ import CampoDinheiro from '../componentes/CampoDinheiro'
 import MetaDaVan, { useMetaDoDia, type MetaDoDia } from '../componentes/MetaDaVan'
 import EditarDia from '../componentes/EditarDia'
 import ListaBusca from '../componentes/ListaBusca'
+import ObservacaoCliente from '../componentes/ObservacaoCliente'
 import ObservacoesAtendimento from '../componentes/ObservacoesAtendimento'
 import ValoresAtendimento, { EtiquetasValor } from '../componentes/ValoresAtendimento'
 import {
@@ -41,7 +42,7 @@ import {
   ROTULO_TIPO_CARD, mudouDeDia, tipoDoCard, type AtendimentoDia, type Papel, type Van,
 } from '../lib/planejamento'
 import { hojeISO, rotuloFuncao } from '../lib/prestadores'
-import { assuntoAviso, rotuloVisto, textoSino } from '../lib/sino'
+import { assuntoAviso, rotuloVisto, textoDaVan, textoSino } from '../lib/sino'
 import { opcaoDoAviso } from '../lib/avisosVan'
 import { marcarSuporteVisto, useSuporteAberto } from '../lib/suporte'
 import RespostaSuporte from '../componentes/RespostaSuporte'
@@ -471,6 +472,8 @@ function Sino({ versao }: { versao: unknown }) {
   const [avisos, setAvisos] = useState<AvisoBanco[]>([])
   const [aberto, setAberto] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
+  /** aviso com o "Guardar na ficha" aberto */
+  const [guardando, setGuardando] = useState<string | null>(null)
   const carregar = useCallback(() => {
     listarAvisos().then((l) => { setAvisos((l ?? []).filter((x) => assuntoAviso(x.tipo) === 'agenda')); setErro(null) }, (e: Error) => setErro(e.message))
   }, [])
@@ -524,19 +527,31 @@ function Sino({ versao }: { versao: unknown }) {
           {avisos.length > 1 && (
             <button type="button" className="self-end min-h-11 px-2 text-sm underline" onClick={() => void todosVistos(avisos)}>Marcar todos como vistos</button>
           )}
-          {avisos.map((a) => (
+          {avisos.map((a) => {
+            const daVan = textoDaVan(a.tipo, a.texto)
+            return (
             <div key={a.id} className="border-b border-borda pb-2 flex flex-col gap-1">
               <p className="text-sm">{a.texto}</p>
+              {/* Tata 23/12: a observação da van vale para o dia; o Carlos guarda na ficha o que deve ficar */}
+              {daVan && a.atendimento && guardando === a.id ? (
+                <ObservacaoCliente clienteId={a.atendimento.cliente_id} acrescentar={daVan}
+                  onSalvo={() => { setGuardando(null); void visto(a.id) }} onVoltar={() => setGuardando(null)} />
+              ) : (
               <div className="flex flex-wrap gap-2">
                 {a.link && (
                   <Link to={a.link} className="min-h-11 px-3 rounded-xl border-2 border-borda bg-white text-sm font-semibold no-underline inline-flex items-center">
                     Abrir
                   </Link>
                 )}
+                {daVan && a.atendimento && (
+                  <Botao variante="secundario" className="text-sm" onClick={() => setGuardando(a.id)}>Guardar na ficha</Botao>
+                )}
                 <Botao variante="secundario" className="text-sm" onClick={() => void visto(a.id)}>{rotuloVisto(a.tipo)}</Botao>
               </div>
+              )}
             </div>
-          ))}
+            )
+          })}
         </section>
       )}
     </div>

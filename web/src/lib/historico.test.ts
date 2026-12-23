@@ -42,7 +42,7 @@ describe('montarHistorico', () => {
       linha({ campo: 'updated_at', valor_antigo: 'a', valor_novo: 'b' }),
     ], nomes)
     expect(r).toHaveLength(1)
-    expect(r[0].frase).toBe('Carlos alterou o Cliente: Recado para a equipe de "x" para "y"; Torre / Quadra de "1" para "2"')
+    expect(r[0].frase).toBe('Carlos alterou o Cliente: Observação do cliente de "x" para "y"; Torre / Quadra de "1" para "2"')
     expect(r[0].quandoTexto).toBe('02/12/2026 às 14:05')
   })
 

@@ -226,7 +226,7 @@ describe('ClienteEditar', () => {
     abrir('/admin/clientes/m1')
     expect(await screen.findByRole('heading', { name: 'Carla' })).toBeInTheDocument()
     expect(screen.getByText(/Falta completar: CEP do endereço; contato/)).toBeInTheDocument()
-    await u.type(screen.getByLabelText('Recado para a equipe'), 'portão azul')
+    await u.type(screen.getByLabelText('Observação do cliente'), 'portão azul')
     await u.click(screen.getByRole('button', { name: 'Salvar cliente' }))
 
     await waitFor(() => expect(m.salvarCliente).toHaveBeenCalled())
@@ -353,7 +353,7 @@ describe('ClienteEditar', () => {
     expect(screen.getByRole('menuitem', { name: /Um dia/ })).toHaveAttribute('href', '/admin?avulso=x1')
     expect(screen.getByRole('menuitem', { name: /Pôr em Pendências/ })).toHaveAttribute('href', '/admin/encaixar?cliente=x1')
     expect(screen.getByRole('menuitem', { name: /Agenda fixa/ })).toBeInTheDocument()
-    for (const t of ['Pets', 'Agenda fixa', 'Contatos', 'Endereços', 'Preços', 'Atendimentos', 'Viagens', 'Observações da equipe',
+    for (const t of ['Pets', 'Agenda fixa', 'Contatos', 'Endereços', 'Preços', 'Atendimentos', 'Viagens',
       'Nota fiscal', 'Saldo de antes do sistema', 'Histórico de alterações', 'Cadastro repetido?'])
       expect(screen.getByRole('button', { name: new RegExp(`^${t.replace('?', '\\?')}`) })).toBeInTheDocument()
     await u.click(screen.getByRole('button', { name: /^Contatos/ }))

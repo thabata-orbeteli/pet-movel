@@ -333,6 +333,18 @@ export async function exportarCadastros(): Promise<import('../lib/exportarCadast
 }
 
 // ---------------------------------------------------------------- observações da equipe (Tata 19/12)
+/** Observação do Carlos sobre o cliente (fica para sempre; a van vê no card de todo atendimento). */
+export async function lerObservacaoCliente(clienteId: string): Promise<string | null> {
+  const { data, error } = await banco().from('cliente').select('recado_equipe').eq('id', clienteId).single()
+  if (error) throw new Error(mensagemErro(error))
+  return (data as { recado_equipe: string | null }).recado_equipe
+}
+
+export async function salvarObservacaoCliente(clienteId: string, texto: string | null): Promise<void> {
+  const { error } = await banco().from('cliente').update({ recado_equipe: texto }).eq('id', clienteId)
+  if (error) throw new Error(mensagemErro(error))
+}
+
 export type ObservacaoEquipe = { id: string; data: string; origem: 'recado' | 'pet'; texto: string; pet: { nome: string } | null }
 
 /** Histórico das observações da van (recado da finalização e anotação no pet), do mais novo ao mais antigo. */

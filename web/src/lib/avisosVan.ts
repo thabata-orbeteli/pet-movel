@@ -15,7 +15,7 @@ export type OpcaoAviso = {
 }
 
 export const OPCOES_AVISO: OpcaoAviso[] = [
-  { tipo: 'chamar_cliente', rotulo: 'Chamar o cliente', som: true, respostas: ['Descendo', 'Não atende, toquem na casa/portaria', 'Seguir para o próximo', 'Me liguem'] },
+  { tipo: 'chamar_cliente', rotulo: 'Chamar o cliente', som: true, respostas: ['Descendo', 'Não atende, toquem na casa/portaria', 'Seguir para o próximo'] },
   { tipo: 'zona_azul', rotulo: 'Zona azul', som: true, respostas: ['Ligado'] },
   { tipo: 'observacao', rotulo: 'Observação', som: false, respostas: [] },
 ]

@@ -372,8 +372,7 @@ describe('App da van · finalização (T30)', () => {
     })
   })
 
-  it('U49: anotação fixa do pet na finalização e no card finalizado', async () => {
-    const u = userEvent.setup()
+  it('anotação antiga do pet continua no card, mas a van não anota mais para sempre (Tata 23/12)', async () => {
     const l = lista()
     l.atendimentos[2].itens = [{ id: 'i9', pet_id: 'p9', feito: true, g: false, origem: 'agendado', servico: { nome: 'Banho' },
       pet: { nome: 'Thor', observacoes: null, nota_equipe: 'Morde na pata', raca: null } }]
@@ -381,25 +380,7 @@ describe('App da van · finalização (T30)', () => {
     render(<MemoryRouter><VanDia /></MemoryRouter>)
     const m = within(await screen.findByRole('article', { name: 'Atendimento de Márcia' }))
     expect(m.getByText('Morde na pata')).toBeInTheDocument()
-    await u.click(m.getByRole('button', { name: 'Anotar no pet' }))
-    const nota = m.getByRole('textbox', { name: 'Anotar para as próximas vezes (Thor)' })
-    expect(nota).toHaveValue('Morde na pata')
-    await u.clear(nota)
-    await u.type(nota, 'Usar focinheira')
-    await u.click(m.getByRole('button', { name: 'Salvar anotação' }))
-    await waitFor(async () => expect((await fila.listar()).map((a) => a.funcao)).toEqual(['anotar_pet']))
-    expect((await fila.listar())[0].args).toMatchObject({ p_atendimento: '3', p_pet: 'p9', p_texto: 'Usar focinheira' })
-    expect(await m.findByText('Usar focinheira')).toBeInTheDocument()
-
-    const b = within(screen.getByRole('article', { name: 'Atendimento de Bruno' }))
-    await u.click(b.getByRole('button', { name: 'Finalizar' }))
-    const f = within(screen.getByRole('dialog', { name: 'Finalizar Bruno' }))
-    await u.click(f.getByRole('button', { name: '+ Anotar para as próximas vezes: Luna' }))
-    await u.type(f.getByRole('textbox', { name: 'Anotar para as próximas vezes: Luna (opcional)' }), 'Cão mordeu')
-    await u.click(f.getByRole('button', { name: 'Confirmar Finalizado' }))
-    await waitFor(async () => expect((await fila.listar()).map((a) => a.funcao).sort()).toEqual(['anotar_pet', 'anotar_pet', 'finalizar_atendimento']))
-    expect((await fila.listar()).find((a) => a.funcao === 'anotar_pet' && a.args.p_atendimento === '1')!.args)
-      .toMatchObject({ p_pet: 'p1', p_texto: 'Cão mordeu' })
+    expect(screen.queryByRole('button', { name: /Anotar/ })).not.toBeInTheDocument()
   })
 
   it('finalizado: nada de valor até tocar "Cliente pagou agora"; depois só o total e o atalho "Recebi"', async () => {

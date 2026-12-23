@@ -33,7 +33,7 @@ import {
   PAPEIS, QUEM_E, ajustarPrincipais, contatoEmBranco, contatoVazio, faltaCompletar, tornarPrincipal, validarCliente,
   type Contato, type Papel, type Pendencias, type QuemE,
 } from '../lib/contatos'
-import ObservacoesEquipe from '../componentes/ObservacoesEquipe'
+import ObservacaoCliente from '../componentes/ObservacaoCliente'
 import { listarPosicoes } from '../dados/agendaFixa'
 import { listarEnderecosExtras } from '../dados/enderecos'
 
@@ -659,7 +659,7 @@ export default function ClienteEditar() {
           <Texto rotulo="Restrição de horário" valor={cliente.restricao_horario} onChange={muda('restricao_horario')}
             placeholder="a partir das 13h, pronto até 11h…" />
           <label className="flex flex-col gap-1 font-semibold">
-            Recado para a equipe
+            Observação do cliente
             <textarea className="campo py-2" rows={2} value={cliente.recado_equipe ?? ''}
               placeholder="portaria, interfone, vaga…"
               onChange={(e) => muda('recado_equipe')(e.target.value || null)} />
@@ -739,6 +739,8 @@ export default function ClienteEditar() {
 
       {id ? (
         <>
+          {/* só fora do formulário, que tem o mesmo campo; o que muda aqui vai para ele também */}
+          {!mostrarForm && <ObservacaoCliente clienteId={id} onSalvo={muda('recado_equipe')} />}
           <Grupo>
             <Linha titulo="Pets" resumo={petsAtivos.length ? petsAtivos.map((p) => p.nome).join(', ') : 'nenhum ainda'} aberto={linha === 'pets'} onTrocar={trocarLinha('pets')}>
               <SecaoPets clienteId={id} abrirPet={busca.get('pet')} onPetSalvo={voltarAgenda && busca.get('pet') ? voltar : undefined} />
@@ -774,9 +776,6 @@ export default function ClienteEditar() {
             </Linha>
             <Linha titulo="Viagens" aberto={linha === 'viagens'} onTrocar={trocarLinha('viagens')}>
               <ViagensCliente clienteId={id} />
-            </Linha>
-            <Linha titulo="Observações da equipe" aberto={linha === 'observacoes'} onTrocar={trocarLinha('observacoes')}>
-              <ObservacoesEquipe clienteId={id} />
             </Linha>
           </Grupo>
           <Grupo titulo="Mais">
