@@ -1,73 +1,79 @@
 import { describe, expect, it } from 'vitest'
-import type { Painel } from '../dados/painel'
-import { destaques, resumoContas, variacaoPct, dataCurta, textoDiaPassado, larguraBarra } from './painel'
+import type { MetaMes } from './meta'
+import { canceladosDaSemana, dataCurta, faturadoSemana, resumoDoDia, textoAcimaDaMedia, textoDiaPassado, topServicos, vagasDaSemana, variacaoPct, type AtendimentoVagas } from './painel'
+import { diasDaSemana } from './visaoSemana'
 
-const conta = (vencimento: string, valor: number) => ({ id: vencimento + valor, vencimento, valor, descricao: null, categoria_id: null, fornecedor_id: null, conta_fixa_id: null, nf: null, mes: '2026-12-01' })
-
-describe('Painel do negócio: contas', () => {
-  it('separa vencidas e as dos próximos 7 dias', () => {
-    const r = resumoContas([conta('2026-12-10', 100), conta('2026-12-16', 50), conta('2026-12-23', 20), conta('2026-12-24', 5)], '2026-12-16')
-    expect(r).toEqual({ vencidas: 1, valorVencidas: 100, semana: 2, valorSemana: 70 })
-  })
+describe('Painel: textos e comparação', () => {
   it('variação sem mês anterior é nula', () => {
     expect(variacaoPct(10, 0)).toBeNull()
+    expect(variacaoPct(10, null)).toBeNull()
     expect(variacaoPct(150, 100)).toBe(50)
   })
-})
-
-describe('Painel do negócio: destaques', () => {
-  const base: Painel = { mes: '2026-12-01', painel: null, relatorios: null, meta: null, previsao: null, contas: null, pendencias: null, avisos: null, erros: [] }
-  it('sem dados, nenhuma frase', () => expect(destaques(base, '2026-12-16')).toEqual([]))
-  it('conta vencida vem primeiro; bairro ignora "Sem bairro"; dia mais cheio pelos pets', () => {
-    const f = destaques({
-      ...base,
-      contas: [conta('2026-12-01', 80)],
-      painel: {
-        mes: '2026-12-01',
-        hoje: { data: '2026-12-16', agendados: 0, em_andamento: 0, finalizados: 0, cancelados: 0, vans: [] },
-        regioes: [{ bairro: 'Sem bairro', atendimentos: 9, pets: 9 }, { bairro: 'Jardim', atendimentos: 4, pets: 6 }],
-        semana: [{ dia_semana: 1, atendimentos: 3, pets: 3 }, { dia_semana: 2, atendimentos: 2, pets: 7 }],
-      },
-    }, '2026-12-16')
-    expect(f[0]).toMatch(/^1 conta vencida/)
-    expect(f).toContain('Bairro mais atendido: Jardim (4 atendimentos).')
-    expect(f).toContain('Dia mais cheio: terça (7 pets no mês).')
-  })
-})
-
-describe('Painel do negócio: pendências', () => {
   it('dia que passou: sem finalizar e sem preço', () => {
     expect(textoDiaPassado({ sem_finalizar: 2, sem_preco: 1 })).toBe('2 sem finalizar · 1 serviço sem preço')
     expect(textoDiaPassado({ sem_finalizar: 0, sem_preco: 3 })).toBe('3 serviços sem preço')
     expect(dataCurta('2026-12-08')).toBe('08/12')
   })
-})
-
-describe('larguraBarra', () => {
-  it('progresso da van usa o total dela, não o maior da lista', () => {
-    expect(larguraBarra(4, 4, 5)).toBe(80)
-    expect(larguraBarra(0, 4, 6)).toBe(0)
-    expect(larguraBarra(5, 5, 5)).toBe(100)
-    expect(larguraBarra(0, 1, 0)).toBe(0)
-  })
-  it('ranking continua proporcional ao maior, com mínimo visível', () => {
-    expect(larguraBarra(50, 100)).toBe(50)
-    expect(larguraBarra(1, 100)).toBe(4)
+  it('categorias acima da média', () => {
+    expect(textoAcimaDaMedia([{ categoria: 'Vans › Combustível', valor: 118, media: 100 }, { categoria: 'Produtos', valor: 56, media: 50 }])).toBe('Combustível +18% · Produtos +12%')
   })
 })
 
-describe('U113 Pago do Painel', () => {
-  it('é o mesmo "Total de saídas" de Despesas do mês', async () => {
-    const { pagoNoMes } = await import('./painel')
-    const { agruparSaidas, numerosSaidas } = await import('./resumoDespesas')
-    const linhas = [
-      { grupo: 'Impostos', categoria: 'DAS', valor: 410.1, anterior: 380 },
-      { grupo: 'Contas e boletos', categoria: 'Aluguel', valor: 1500, anterior: 1500 },
-      { grupo: 'Prestadores', categoria: 'Tosa', valor: 2200.45, anterior: 2000 },
+const meta = (mes: string, dias: [string, number, number | null, Record<string, number>?][]) => ({
+  mes, dias: dias.map(([data, faturado, m, vans]) => ({ data, faturado, meta: m, vans: Object.entries(vans ?? {}).map(([van_id, f]) => ({ van_id, faturado: f })) })),
+}) as unknown as MetaMes
+
+describe('Painel: resumo do dia', () => {
+  it('a meta do dia se divide só pelas vans que saíram; termina quando todas fecham o caixa', () => {
+    const m = meta('2026-12-01', [['2026-12-23', 1200, 1700, { a: 720, b: 480 }]])
+    const vans = [{ id: 'a', nome: 'Van 1' }, { id: 'b', nome: 'Van 2' }]
+    const r = resumoDoDia(m, '2026-12-23', vans, new Set(['a']))
+    expect(r).toMatchObject({ faturado: 1200, meta: 1700, caixasFechados: 1, terminou: false })
+    expect(r.vans.map((v) => [v.faturado, v.meta, v.fechado])).toEqual([[720, 850, true], [480, 850, false]])
+    expect(resumoDoDia(m, '2026-12-23', vans, new Set(['a', 'b'])).terminou).toBe(true)
+    expect(resumoDoDia(null, '2026-12-23', vans, new Set()).meta).toBeNull()
+  })
+})
+
+const at = (data: string, van_id: string, itens: [string, string, boolean?][], situacao = 'agendado', motivo: string | null = null): AtendimentoVagas => ({
+  data, van_id, situacao, motivo_cancelamento: motivo,
+  itens: itens.map(([pet_id, servico_id, feito]) => ({ pet_id, servico_id, feito: feito ?? null, servico: { nome: servico_id } })),
+})
+
+describe('Painel: semana', () => {
+  it('vagas: tosa conta 2; feriado da empresa sem vaga; van sem equipe não conta nas livres; dia passado sem livres', () => {
+    const s = vagasDaSemana({
+      datas: diasDaSemana('2026-12-21'), hoje: '2026-12-22', limite: 10, pesos: new Map([['banho', 0], ['tosa', 1]]),
+      vans: [{ id: 'a', nome: 'Van 1' }, { id: 'b', nome: 'Van 2', limite_pets: 4 }],
+      atendimentos: [
+        at('2026-12-22', 'a', [['p1', 'banho'], ['p1', 'tosa'], ['p2', 'banho']]), at('2026-12-22', 'a', [['p3', 'banho']], 'cancelado'),
+        at('2026-12-22', 'b', Array.from({ length: 6 }, (_, i) => [`x${i}`, 'banho'] as [string, string])),
+      ],
+      escala: [{ data: '2026-12-23', van_id: 'a' }],
+      feriados: [{ data: '2026-12-25', nome: 'Natal', abrangencia: 'empresa' }],
+    })
+    expect(s.vans[0].celulas[1]).toEqual({ carga: 3, limite: 10, cor: 'vazia', semEquipe: false })
+    expect(s.vans[1].celulas[1]).toMatchObject({ carga: 6, limite: 4, cor: 'cheia' })
+    expect(s.vans[1].celulas[2]).toMatchObject({ semEquipe: true })
+    expect(s.vans[0].celulas[4]).toBeNull()
+    expect(s.dias.map((d) => d.livres)).toEqual([null, 7, 10, 14, null, 14]) // passar do limite não vira vaga negativa
+    expect(s.dias[4].folga).toBe('Natal')
+  })
+  it('top serviços só do que foi feito; adiantado não é cancelado', () => {
+    const l = [
+      at('2026-12-21', 'a', [['p1', 'Banho', true], ['p1', 'Tosa', false]], 'finalizado'), at('2026-12-22', 'a', [['p2', 'Banho', true], ['p2', 'Hidratação', true]], 'finalizado'),
+      at('2026-12-23', 'a', [['p3', 'Banho']]),
+      at('2026-12-23', 'a', [], 'cancelado', 'Viagem do cliente'), at('2026-12-23', 'a', [], 'cancelado'), at('2026-12-23', 'a', [], 'cancelado', 'Adiantado para 21/12'),
     ]
-    const r = { mes: '2026-12-01', anterior: '2026-11-01', retirada: null, retirada_anterior: null, linhas }
-    expect(pagoNoMes(r)).toEqual({ valor: numerosSaidas(agruparSaidas(linhas))[0].valor, anterior: 3880 })
-    expect(pagoNoMes(r)?.valor).toBe(4110.55)
-    expect(pagoNoMes(null)).toBeNull()
+    expect(topServicos(l)).toEqual([{ nome: 'Banho', n: 2 }, { nome: 'Hidratação', n: 1 }])
+    expect(canceladosDaSemana(l)).toEqual({ total: 2, texto: '1 cancelado pelo cliente ou pela agenda · 1 por viagem' })
+  })
+  it('faturado: compara até o mesmo dia da semana, mesmo virando o mês', () => {
+    const metas = [
+      meta('2026-12-01', [['2026-12-21', 100, null], ['2026-12-22', 50, null], ['2026-12-24', 500, null], ['2026-12-28', 90, null], ['2026-12-29', 90, null]]),
+      meta('2027-01-01', [['2027-01-02', 1000, null]]),
+    ]
+    expect(faturadoSemana(metas, '2026-12-28', '2026-12-29')).toEqual({ atual: 180, passadaAteAqui: 150, passada: 650 })
+    expect(faturadoSemana(metas, '2026-12-28', '2027-01-02').atual).toBe(1180)
   })
 })

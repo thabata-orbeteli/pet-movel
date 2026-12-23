@@ -1,63 +1,18 @@
-import type { ContaPagar } from '../dados/contasPagar'
-import type { Painel } from '../dados/painel'
-import { formatarReais } from './formatos'
-import { agruparSaidas, numerosSaidas, type ResumoDespesasBanco } from './resumoDespesas'
+import type { MetaMes } from './meta'
+import { cargaItens, diaSemExpediente, type Pesos } from './capacidade'
+import { somarDias } from './planejamento'
 
 export const DIAS_SEMANA = ['', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo']
 
 /** Variação percentual de `atual` sobre `anterior`; nulo quando não dá para comparar. */
-export function variacaoPct(atual: number, anterior: number): number | null {
+export function variacaoPct(atual: number, anterior: number | null | undefined): number | null {
   if (!anterior) return null
   return Math.round(((atual - anterior) / anterior) * 100)
 }
 
-/** Contas a pagar vencidas e que vencem nos próximos 7 dias (a partir de `hoje`, 'AAAA-MM-DD'). */
-export function resumoContas(contas: ContaPagar[], hoje: string) {
-  const limite = new Date(`${hoje}T12:00:00Z`)
-  limite.setUTCDate(limite.getUTCDate() + 7)
-  const ate = limite.toISOString().slice(0, 10)
-  const vencidas = contas.filter((c) => c.vencimento < hoje)
-  const semana = contas.filter((c) => c.vencimento >= hoje && c.vencimento <= ate)
-  const soma = (l: ContaPagar[]) => l.reduce((s, c) => s + c.valor, 0)
-  return { vencidas: vencidas.length, valorVencidas: soma(vencidas), semana: semana.length, valorSemana: soma(semana) }
-}
+export const dataCurta = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`
 
-/** Frases curtas do que mais chama atenção no mês, da mais importante para a menos. */
-export function destaques(p: Painel, hoje: string): string[] {
-  const f: string[] = []
-  const g = p.relatorios?.geral
-  if (p.contas) {
-    const c = resumoContas(p.contas, hoje)
-    if (c.vencidas) f.push(`${c.vencidas === 1 ? '1 conta vencida' : `${c.vencidas} contas vencidas`} (${formatarReais(c.valorVencidas)}): marque como paga em Contas a pagar.`)
-  }
-  const a = p.meta?.acumulado
-  if (a?.projecao != null && p.meta?.meta) {
-    const d = a.projecao - p.meta.meta
-    f.push(d >= 0
-      ? `No ritmo de hoje, o mês fecha em ${formatarReais(a.projecao)}: ${formatarReais(d)} acima da meta.`
-      : `No ritmo de hoje, o mês fecha em ${formatarReais(a.projecao)}: faltam ${formatarReais(-d)} para a meta.`)
-  }
-  if (g && g.anterior.pets_atendidos > 0) {
-    const v = variacaoPct(g.atual.pets_atendidos, g.anterior.pets_atendidos)
-    if (v != null) f.push(`${g.atual.pets_atendidos} pets atendidos, ${v >= 0 ? `${v}% a mais` : `${-v}% a menos`} que o mês passado inteiro.`)
-  }
-  const top = p.relatorios?.procedimentos?.[0]
-  if (top) f.push(`O que mais sai: ${top.servico} (${top.quantidade}).`)
-  const bairro = p.painel?.regioes.find((r) => r.bairro !== 'Sem bairro')
-  if (bairro) f.push(`Bairro mais atendido: ${bairro.bairro} (${bairro.atendimentos} ${bairro.atendimentos === 1 ? 'atendimento' : 'atendimentos'}).`)
-  const dia = [...(p.painel?.semana ?? [])].sort((x, y) => y.pets - x.pets)[0]
-  if (dia) f.push(`Dia mais cheio: ${DIAS_SEMANA[dia.dia_semana].toLowerCase()} (${dia.pets} pets no mês).`)
-  const pararam = p.relatorios?.clientes.pararam.length ?? 0
-  if (pararam) f.push(`${pararam === 1 ? '1 cliente parou' : `${pararam} clientes pararam`} de vir: veja em Relatórios › Clientes.`)
-  return f
-}
-
-/** '2026-12-08' → '08/12' */
-export function dataCurta(iso: string): string {
-  return `${iso.slice(8, 10)}/${iso.slice(5, 7)}`
-}
-
-/** "1 sem finalizar · 2 serviços sem preço" (Pendências do Painel, dias que passaram). */
+/** "1 sem finalizar · 2 serviços sem preço" (dias que passaram, em "Para fazer hoje"). */
 export function textoDiaPassado(d: { sem_finalizar: number; sem_preco: number }): string {
   return [
     d.sem_finalizar > 0 && `${d.sem_finalizar} sem finalizar`,
@@ -65,21 +20,150 @@ export function textoDiaPassado(d: { sem_finalizar: number; sem_preco: number })
   ].filter(Boolean).join(' · ')
 }
 
-/** Largura da barra em %: com `de`, é progresso (valor/de, 0 fica vazia); sem `de`, é proporcional ao maior valor da lista. */
-export function larguraBarra(valor: number, max: number, de?: number) {
-  if (de != null) return de > 0 ? Math.min(100, Math.max(0, (valor / de) * 100)) : 0
-  return Math.max(4, (valor / max) * 100)
+const centavos = (v: number) => Math.round(v * 100) / 100
+
+/** Valor médio por pet; nulo sem pet atendido. */
+export const ticketPorPet = (faturamento: number, pets: number): number | null => (pets > 0 ? centavos(faturamento / pets) : null)
+
+// ---------------------------------------------------------------- Dia: resumo do dia
+
+export type VanResumo = { vanId: string; nome: string; faturado: number; meta: number | null; fechado: boolean }
+export type ResumoDia = { faturado: number; meta: number | null; vans: VanResumo[]; caixasFechados: number; terminou: boolean }
+
+/**
+ * U117: meta do dia (meta do mês ÷ dias de trabalho) dividida pelas vans que saíram hoje, não por todas as ativas.
+ * `terminou` = todas essas vans fecharam o caixa: só aí "não atingiu" aparece em vermelho.
+ */
+export function resumoDoDia(meta: MetaMes | null, hoje: string, vans: { id: string; nome: string }[], caixasFechados: ReadonlySet<string>): ResumoDia {
+  const dia = meta?.dias.find((d) => d.data === hoje)
+  const metaDia = dia?.meta ?? null
+  const linhas = vans.map((v) => ({
+    vanId: v.id, nome: v.nome, fechado: caixasFechados.has(v.id),
+    faturado: dia?.vans.find((x) => x.van_id === v.id)?.faturado ?? 0,
+    meta: metaDia == null ? null : centavos(metaDia / vans.length),
+  }))
+  const fechados = linhas.filter((l) => l.fechado).length
+  return { faturado: dia?.faturado ?? 0, meta: metaDia, vans: linhas, caixasFechados: fechados, terminou: linhas.length > 0 && fechados === linhas.length }
+}
+
+// ---------------------------------------------------------------- Semana
+
+export type AtendimentoVagas = {
+  data: string
+  van_id: string | null
+  situacao: string
+  motivo_cancelamento: string | null
+  itens: { pet_id: string | null; servico_id: string | null; feito: boolean | null; servico: { nome: string } | null }[]
+}
+export type CelulaVaga = { carga: number; limite: number; cor: 'cheia' | 'meia' | 'vazia'; semEquipe: boolean }
+export type SemanaVagas = {
+  dias: { data: string; folga: string | null; livres: number | null }[]
+  vans: { id: string; nome: string; celulas: (CelulaVaga | null)[] }[]
 }
 
 /**
- * U113 (Tata 22/12): "Pago" do Painel = o "Total de saídas" de Relatórios › Resultados › Despesas do mês (mesma conta);
- * "Saldo do mês" = Recebido − Pago.
+ * Procedimentos agendados ÷ limite de cada van (tosa conta 2). Dia sem expediente não tem vaga; van sem equipe num dia
+ * que já tem escala também não. "Livres" só de hoje em diante.
  */
-export function pagoNoMes(r: ResumoDespesasBanco | null | undefined): { valor: number; anterior: number } | null {
-  if (!r) return null
-  const t = numerosSaidas(agruparSaidas(r.linhas))[0]
-  return { valor: t.valor, anterior: t.anterior }
+export function vagasDaSemana(args: {
+  datas: string[]
+  hoje: string
+  vans: { id: string; nome: string; limite_pets?: number | null }[]
+  atendimentos: AtendimentoVagas[]
+  escala: { data: string; van_id: string }[]
+  feriados: { data: string; nome: string; abrangencia: string; meio_expediente?: boolean | null }[]
+  diasTrabalho?: number[] | null
+  limite: number
+  pesos: Pesos
+}): SemanaVagas {
+  const folga = (data: string) => (diaSemExpediente(data, args.diasTrabalho, args.feriados)
+    ? args.feriados.find((f) => f.data === data)?.nome ?? 'folga' : null)
+  const comEquipe = new Set(args.escala.map((e) => `${e.data}|${e.van_id}`))
+  const temEscala = new Set(args.escala.map((e) => e.data))
+  const vans = args.vans.map((v) => ({
+    id: v.id, nome: v.nome,
+    celulas: args.datas.map((data): CelulaVaga | null => {
+      if (folga(data)) return null
+      const carga = args.atendimentos
+        .filter((a) => a.data === data && a.van_id === v.id && a.situacao !== 'cancelado')
+        .reduce((s, a) => s + cargaItens(a.itens.filter((i) => i.feito !== false).map((i) => ({ pet: i.pet_id, servico: i.servico_id })), args.pesos), 0)
+      const limite = v.limite_pets ?? args.limite
+      const uso = carga / limite
+      return {
+        carga: Math.round(carga * 10) / 10, limite, cor: uso >= 0.9 ? 'cheia' : uso < 0.4 ? 'vazia' : 'meia',
+        semEquipe: temEscala.has(data) && !comEquipe.has(`${data}|${v.id}`),
+      }
+    }),
+  }))
+  return {
+    vans,
+    dias: args.datas.map((data, i) => ({
+      data, folga: folga(data),
+      livres: folga(data) || data < args.hoje ? null
+        : Math.floor(vans.reduce((s, v) => { const c = v.celulas[i]; return s + (c && !c.semEquipe ? Math.max(0, c.limite - c.carga) : 0) }, 0) + 1e-9),
+    })),
+  }
 }
 
-/** Ticket médio por pet; nulo sem pet atendido. */
-export const ticketPorPet = (faturamento: number, pets: number): number | null => (pets > 0 ? Math.round((faturamento / pets) * 100) / 100 : null)
+/** Serviços feitos na semana, do mais feito para o menos. */
+export function topServicos(atendimentos: AtendimentoVagas[], max = 3): { nome: string; n: number }[] {
+  const conta = new Map<string, number>()
+  for (const a of atendimentos) {
+    if (a.situacao !== 'finalizado') continue
+    for (const i of a.itens) if (i.feito !== false && i.servico) conta.set(i.servico.nome, (conta.get(i.servico.nome) ?? 0) + 1)
+  }
+  return [...conta].map(([nome, n]) => ({ nome, n })).sort((a, b) => b.n - a.n || a.nome.localeCompare(b.nome, 'pt-BR')).slice(0, max)
+}
+
+/** Cancelados da semana por motivo. "Adiantado para…" não é cancelamento: o banho mudou de dia. */
+export function canceladosDaSemana(atendimentos: AtendimentoVagas[]): { total: number; texto: string } {
+  let viagem = 0, inativo = 0, outros = 0
+  for (const a of atendimentos) {
+    if (a.situacao !== 'cancelado' || a.motivo_cancelamento?.startsWith('Adiantado para')) continue
+    if (a.motivo_cancelamento === 'Viagem do cliente') viagem++
+    else if (a.motivo_cancelamento === 'Pet inativo') inativo++
+    else outros++
+  }
+  const texto = [
+    outros > 0 && `${outros} ${outros === 1 ? 'cancelado' : 'cancelados'} pelo cliente ou pela agenda`,
+    viagem > 0 && `${viagem} por viagem`,
+    inativo > 0 && `${inativo} de pet inativo`,
+  ].filter(Boolean).join(' · ')
+  return { total: viagem + inativo + outros, texto }
+}
+
+/**
+ * Faturado de segunda até hoje contra a semana passada até o mesmo dia da semana (comparar meia semana com a semana
+ * inteira daria sempre queda). `metas` = os meses que as duas semanas tocam.
+ */
+export function faturadoSemana(metas: MetaMes[], segunda: string, hoje: string): { atual: number; passadaAteAqui: number; passada: number } {
+  const porDia = new Map(metas.flatMap((m) => m.dias.map((d) => [d.data, d.faturado] as const)))
+  const soma = (de: string, ate: string) => {
+    let s = 0
+    for (let d = de; d <= ate; d = somarDias(d, 1)) s += porDia.get(d) ?? 0
+    return centavos(s)
+  }
+  const domingo = somarDias(segunda, 6)
+  const ate = hoje < domingo ? hoje : domingo
+  return { atual: soma(segunda, ate), passadaAteAqui: soma(somarDias(segunda, -7), somarDias(ate, -7)), passada: soma(somarDias(segunda, -7), somarDias(segunda, -1)) }
+}
+
+// ---------------------------------------------------------------- Mês
+
+export type PainelMesBanco = {
+  mes: string
+  dia: number
+  entradas: number
+  entradas_anterior: number | null
+  saidas: number
+  saidas_anterior: number | null
+  meses_media: number
+  acima_da_media: { categoria: string; valor: number; media: number }[]
+  clientes: { atendidos: number; novos: number | null; media: number | null; meses_media: number }
+  a_receber: { total: number | null; atrasados: number }
+}
+
+/** "Combustível +18%" (o nome vem como "Vans › Combustível") */
+export function textoAcimaDaMedia(l: PainelMesBanco['acima_da_media'], max = 3): string {
+  return l.slice(0, max).map((c) => `${c.categoria.split('›').pop()!.trim()} +${Math.round((c.valor / c.media - 1) * 100)}%`).join(' · ')
+}

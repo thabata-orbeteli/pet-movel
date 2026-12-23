@@ -1,0 +1,155 @@
+/** U117: o que cada visão do Painel (Dia, Semana, Mês) carrega. Uma parte que falha não derruba as outras. */
+import type { Almoco, ServicoTempo } from '../lib/aoVivo'
+import { mensagemErro } from '../lib/erros'
+import { inicioMes } from '../lib/fechamento'
+import type { MetaMes } from '../lib/meta'
+import { buscarTudo } from '../lib/paginar'
+import { ticketPorPet, type AtendimentoVagas, type PainelMesBanco } from '../lib/painel'
+import { somarDias } from '../lib/planejamento'
+import { supabase } from '../lib/supabase'
+import { carregarCapacidade, carregarTemposReais } from './capacidade'
+import type { Pesos } from '../lib/capacidade'
+import { listarContasAPagar, type ContaPagar } from './contasPagar'
+import { carregarHojeExtra, type HojeExtra } from './hojePainel'
+import { carregarMeta } from './meta'
+import { carregarPendencias, type PendenciasBanco } from './painel'
+import { carregarDia, listarAvisos, type AvisoBanco, type Dia } from './planejamento'
+import type { RelatorioGeral } from './relatorios'
+
+function banco() {
+  if (!supabase) throw new Error('O sistema ainda não está ligado ao banco.')
+  return supabase
+}
+function ok<T>(r: { data: T | null; error: { code?: string; message?: string } | null }): T {
+  if (r.error) throw new Error(mensagemErro(r.error))
+  return r.data as T
+}
+
+const valor = <T,>(x: PromiseSettledResult<T>) => (x.status === 'fulfilled' ? x.value : null)
+const falhas = (l: PromiseSettledResult<unknown>[]) =>
+  [...new Set(l.flatMap((x) => (x.status === 'rejected' ? [String((x.reason as Error)?.message ?? x.reason)] : [])))]
+
+// ---------------------------------------------------------------- Dia
+
+export type Operacao = { servicos: ServicoTempo[]; almocos: Almoco[]; deslocamento: number | null }
+
+/** Tempo dos serviços, almoço marcado no ponto e o deslocamento que a van já ensinou. */
+async function carregarOperacao(hoje: string): Promise<Operacao> {
+  const b = banco()
+  const [servicos, pontos, tempos] = await Promise.all([
+    b.from('servico').select('id, tempo_min, peso_capacidade'),
+    b.from('ponto').select('van_id, saida_almoco, volta_almoco').eq('data', hoje).not('saida_almoco', 'is', null),
+    carregarTemposReais().catch(() => null),
+  ])
+  // poucos trechos ainda não dizem nada: usa o padrão
+  const d = tempos?.deslocamento
+  return { servicos: ok<ServicoTempo[]>(servicos), almocos: ok<Almoco[]>(pontos), deslocamento: d && d.n >= 20 ? d.minutos : null }
+}
+
+/** Vans com o caixa de hoje já fechado. */
+async function caixasFechadosHoje(hoje: string): Promise<string[]> {
+  return ok<{ van_id: string }[]>(await banco().from('caixa_van').select('van_id').eq('data', hoje).not('fechado_em', 'is', null)).map((c) => c.van_id)
+}
+
+async function ticketDoMes(mes: string): Promise<number | null> {
+  const g = ok<RelatorioGeral>(await banco().rpc('relatorio_geral', { p_mes: mes }))
+  return ticketPorPet(g.atual.faturamento, g.atual.pets_atendidos)
+}
+
+export type PainelDia = {
+  dia: Dia | null
+  operacao: Operacao | null
+  pendencias: PendenciasBanco | null
+  avisos: AvisoBanco[] | null
+  extra: HojeExtra | null
+  caixasFechados: string[] | null
+  contas: ContaPagar[] | null
+  meta: MetaMes | null
+  ticketMes: number | null
+  erros: string[]
+}
+
+/** `financeiro` desligado: nem pede os números de dinheiro. */
+export async function carregarPainelDia(hoje: string, financeiro: boolean): Promise<PainelDia> {
+  const nada = Promise.resolve(null)
+  const mes = inicioMes(hoje)
+  const [d, o, p, a, e, c, ct, m, t] = await Promise.allSettled([
+    carregarDia(hoje), carregarOperacao(hoje), carregarPendencias(), listarAvisos(), carregarHojeExtra(hoje), caixasFechadosHoje(hoje),
+    financeiro ? listarContasAPagar() : nada, financeiro ? carregarMeta(mes) : nada, financeiro ? ticketDoMes(mes) : nada,
+  ])
+  return {
+    dia: valor(d), operacao: valor(o), pendencias: valor(p), avisos: valor(a), extra: valor(e), caixasFechados: valor(c),
+    contas: valor(ct), meta: valor(m), ticketMes: valor(t), erros: falhas([d, o, p, a, e, c, ct, m, t]),
+  }
+}
+
+// ---------------------------------------------------------------- Semana
+
+export type VagasBanco = {
+  vans: { id: string; nome: string; limite_pets: number | null }[]
+  atendimentos: AtendimentoVagas[]
+  escala: { data: string; van_id: string }[]
+  feriados: { data: string; nome: string; abrangencia: string; meio_expediente: boolean | null }[]
+  diasTrabalho: number[] | null
+  limite: number
+  pesos: Pesos
+}
+
+async function carregarVagas(segunda: string): Promise<VagasBanco> {
+  const b = banco()
+  const sabado = somarDias(segunda, 5)
+  const [vans, atendimentos, escala, feriados, empresa, capacidade] = await Promise.all([
+    b.from('van').select('id, nome, limite_pets').eq('ativa', true).order('nome'),
+    buscarTudo((de, ate) =>
+      b.from('atendimento')
+        .select(`data, van_id, situacao, motivo_cancelamento,
+          itens:atendimento_item!atendimento_item_atendimento_id_fkey(pet_id, servico_id, feito, servico!atendimento_item_servico_id_fkey(nome))`)
+        .gte('data', segunda).lte('data', sabado).order('id').range(de, ate),
+    ),
+    b.from('escala').select('data, van_id').gte('data', segunda).lte('data', sabado),
+    b.from('feriado').select('data, nome, abrangencia, meio_expediente').gte('data', segunda).lte('data', sabado),
+    b.from('empresa').select('dias_trabalho').limit(1).maybeSingle(),
+    carregarCapacidade(),
+  ])
+  return {
+    vans: ok(vans), atendimentos: ok(atendimentos) as unknown as AtendimentoVagas[], escala: ok(escala), feriados: ok(feriados),
+    diasTrabalho: ok<{ dias_trabalho: number[] | null } | null>(empresa)?.dias_trabalho ?? null, ...capacidade,
+  }
+}
+
+export type ParaEncaixar = { pedidos: number; mensais: number; voltam: number }
+
+async function carregarParaEncaixar(segunda: string, hoje: string): Promise<ParaEncaixar> {
+  const b = banco()
+  const [p, m, v] = await Promise.all([
+    b.from('pedido_encaixe').select('id', { count: 'exact', head: true }).eq('situacao', 'aberto'),
+    b.rpc('mensais_a_encaixar'),
+    b.from('viagem_cliente').select('id', { count: 'exact', head: true }).gte('volta', hoje > segunda ? hoje : segunda).lte('volta', somarDias(segunda, 5)),
+  ])
+  if (p.error) throw new Error(mensagemErro(p.error))
+  if (v.error) throw new Error(mensagemErro(v.error))
+  return { pedidos: p.count ?? 0, mensais: (ok(m) as unknown[] | null)?.length ?? 0, voltam: v.count ?? 0 }
+}
+
+export type PainelSemana = { vagas: VagasBanco | null; encaixar: ParaEncaixar | null; metas: MetaMes[] | null; erros: string[] }
+
+export async function carregarPainelSemana(segunda: string, hoje: string, financeiro: boolean): Promise<PainelSemana> {
+  const meses = [...new Set([somarDias(segunda, -7), somarDias(segunda, -1), segunda, somarDias(segunda, 6)].map(inicioMes))]
+  const [v, e, m] = await Promise.allSettled([
+    carregarVagas(segunda), carregarParaEncaixar(segunda, hoje),
+    financeiro ? Promise.all(meses.map((x) => carregarMeta(x))) : Promise.resolve(null),
+  ])
+  return { vagas: valor(v), encaixar: valor(e), metas: valor(m), erros: falhas([v, e, m]) }
+}
+
+// ---------------------------------------------------------------- Mês
+
+export type PainelMes = { mes: PainelMesBanco | null; meta: MetaMes | null; erros: string[] }
+
+export async function carregarPainelMes(hoje: string, financeiro: boolean): Promise<PainelMes> {
+  const [p, m] = await Promise.allSettled([
+    banco().rpc('painel_mes').then((r) => ok<PainelMesBanco>(r)),
+    financeiro ? carregarMeta(inicioMes(hoje)) : Promise.resolve(null),
+  ])
+  return { mes: valor(p), meta: valor(m), erros: falhas([p, m]) }
+}

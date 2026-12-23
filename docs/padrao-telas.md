@@ -22,8 +22,8 @@ Parte destas regras ainda está chegando às telas antigas pela fila. Tela nova 
 ## Nomes
 
 - Use a palavra que o Carlos falaria em voz alta. Sem sigla sozinha, abreviação ("Atend.") ou jargão de finanças quando existe palavra comum.
-- Nunca dois nomes para a mesma coisa, nem o mesmo nome para coisas diferentes (o bloco do Painel é "Falta resolver" porque "Pendências" é a tela).
-- Aprovados: Resumo do mês, Falta resolver, Serviços mais feitos, Entradas e saídas, Multas, Impostos (coluna do resultado; antes DAS), Cartão e banco (antes Contabilidade), Para o contador, Resultados (aba de Relatórios; não "Dinheiro" nem "Financeiro"), Cobrar clientes, Metas e previsão.
+- Nunca dois nomes para a mesma coisa, nem o mesmo nome para coisas diferentes (o bloco do Painel é "Para fazer hoje" porque "Pendências" é a tela).
+- Aprovados: Painel em Dia, Semana e Mês, Ao vivo, Para fazer hoje, Resumo do dia, Serviços mais feitos, Entradas e saídas, Multas, Impostos (coluna do resultado; antes DAS), Cartão e banco (antes Contabilidade), Para o contador, Resultados (aba de Relatórios; não "Dinheiro" nem "Financeiro"), Cobrar clientes, Metas e previsão.
 - Mantidos de propósito: Duplas, Margem da van, Rateio, Férias, Extrato bancário, Giro, Reservas de férias. A categoria de despesa continua "DAS".
 
 ## Molde de relatório

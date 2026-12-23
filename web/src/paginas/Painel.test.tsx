@@ -1,85 +1,125 @@
 import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
-import { describe, expect, it, vi } from 'vitest'
-import * as dados from '../dados/painel'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import * as visoes from '../dados/painelVisoes'
+import type { PainelDia, PainelSemana } from '../dados/painelVisoes'
+import type { MetaMes } from '../lib/meta'
 import Painel from './Painel'
 
-vi.mock('../dados/painel')
-vi.mock('../dados/hojePainel', () => ({ carregarHojeExtra: async () => ({ cobrancas: 0, caixas: [{ van: 'Van 1', data: '2026-12-15' }], pedidos: ['Repor shampoo'] }) }))
-vi.mock('../lib/van', async (orig) => ({ ...(await orig<typeof import('../lib/van')>()), hojeSP: () => '2026-12-16' }))
-const d = vi.mocked(dados)
+vi.mock('../dados/painelVisoes')
+vi.mock('../dados/planejamento', () => ({ assinarDia: () => () => {} }))
+vi.mock('../lib/useHoje', () => ({ useHoje: () => '2026-12-16' }))
+const m = vi.mocked(visoes)
 
-describe('Painel do negócio (item 10)', () => {
-  it('mostra hoje, sem bairros e sem atalhos no título; parte que falhou não derruba o resto', async () => {
-    d.carregarPainel.mockResolvedValue({
-      mes: '2026-12-01', relatorios: null, meta: null, previsao: null,
-      contas: [{ id: 'c', vencimento: '2026-12-10', valor: 120, descricao: 'Luz', categoria_id: null, fornecedor_id: null, conta_fixa_id: null, nf: null, mes: '2026-12-01' }],
-      painel: {
-        mes: '2026-12-01',
-        hoje: { data: '2026-12-16', agendados: 3, em_andamento: 1, finalizados: 2, cancelados: 0, vans: [{ van: 'Van 1', total: 6, finalizados: 2 }] },
-        regioes: [{ bairro: 'Jardim', atendimentos: 4, pets: 6 }],
-        semana: [],
-      },
-      pendencias: {
-        hoje: '2026-12-16',
-        dias_passados: [{ data: '2026-12-08', sem_finalizar: 1, sem_preco: 0 }],
-        dias_sem_trabalho: [{ data: '2026-12-26', motivo: 'Pós Natal', atendimentos: 5 }],
-        avisar_hoje: [{ id: 'x', van: 'Van 2', cliente: 'Maria', motivo: 'portão fechado', hora: '2026-12-16T13:05:00Z' }],
-        pedidos_encaixe: 0,
-      },
-      avisos: [{ id: 'av', tipo: 'conflito', texto: 'Van 1 registrou algo estranho', data: '2026-12-16', created_at: '2026-12-16T12:00:00Z', link: null }],
-      erros: ['Sem permissão'],
-    })
-    render(<MemoryRouter><Painel /></MemoryRouter>)
-    const agora = await screen.findByRole('region', { name: 'Agora nas vans' })
-    expect(within(agora).getByText('2/6')).toBeInTheDocument()
-    expect(within(agora).getByText('2 de 6')).toBeInTheDocument()
-    expect(screen.queryByText('Jardim')).not.toBeInTheDocument()   // U86: bairros e dias da semana ficam em Relatórios
-    expect(screen.queryByRole('region', { name: 'Destaques' })).not.toBeInTheDocument()   // Tata 20/12: saiu
+const at = (id: string, situacao: string, extra = {}) => ({
+  id, data: '2026-12-16', van_id: 'v1', ordem: 1, situacao, cliente: { condominio: null },
+  itens: [{ id: `i${id}`, pet: { id: `p${id}`, nome: id }, servico: { id: 'b', nome: 'Banho' }, feito: null }], ...extra,
+})
+const meta = {
+  mes: '2026-12-01', meta: 48000, acumulado: { faturado: 41280, projecao: 49800 },
+  dias: [{ data: '2026-12-16', faturado: 110, meta: 100, vans: [{ van_id: 'v1', faturado: 110 }] }, { data: '2026-12-09', faturado: 100, meta: 100, vans: [] }],
+} as unknown as MetaMes
+const dia = (p: Partial<PainelDia> = {}) => ({
+  dia: { vans: [{ id: 'v1', nome: 'Van 1' }, { id: 'v2', nome: 'Van 2' }], atendimentos: [
+    at('Thor', 'finalizado', { hora_iniciado: '2026-12-16T12:00:00Z', hora_finalizado: '2026-12-16T12:40:00Z', hora_entregue: '2026-12-16T12:45:00Z' }), at('Mel', 'agendado', { ordem: 2 })] },
+  operacao: null, caixasFechados: [], meta, ticketMes: 104,
+  contas: [{ id: 'c', vencimento: '2026-12-10', valor: 120, descricao: 'Luz' }, { id: 'f', vencimento: '2026-12-20', valor: 9, descricao: 'Futura' }],
+  extra: { cobrancas: 0, caixas: [{ van: 'Van 1', data: '2026-12-15' }], pedidos: ['Repor shampoo'] },
+  pendencias: {
+    hoje: '2026-12-16', dias_passados: [{ data: '2026-12-08', sem_finalizar: 1, sem_preco: 0 }],
+    dias_sem_trabalho: [{ data: '2026-12-26', motivo: 'Pós Natal', atendimentos: 5 }],
+    avisar_hoje: [{ id: 'x', van: 'Van 2', cliente: 'Maria', motivo: 'portão fechado', hora: '2026-12-16T13:05:00Z' }], pedidos_encaixe: 4,
+  },
+  avisos: [{ id: 'av', tipo: 'conflito', texto: 'Cliente viajando', data: null, created_at: '' }, { id: 'mu', tipo: 'multa_vence', texto: 'Multa vence amanhã', data: null, created_at: '' }],
+  erros: ['Sem permissão'], ...p,
+}) as unknown as PainelDia
+const abrir = (rota = '/admin/painel') => render(<MemoryRouter initialEntries={[rota]}><Painel /></MemoryRouter>)
+
+describe('Painel em 3 visões (U117)', () => {
+  beforeEach(() => { m.carregarPainelDia.mockResolvedValue(dia()) })
+
+  it('abre em Dia: linha do tempo por pet; parte que falhou não derruba o resto', async () => {
+    abrir()
+    const vivo = await screen.findByRole('region', { name: 'Ao vivo' })
+    expect(screen.getByRole('tab', { name: /^Dia/ })).toHaveAttribute('aria-selected', 'true')
+    expect(within(vivo).getByText(/1 de 2 pets atendidos/)).toBeInTheDocument()
+    expect(within(vivo).getByRole('heading', { name: 'Van 1 · 1 de 2 entregues' })).toBeInTheDocument()
+    expect(within(vivo).getAllByRole('listitem').map((l) => l.textContent)).toEqual([expect.stringMatching(/^Thor ✓entregue 9h45$/), expect.stringMatching(/^Melfalta /)])
+    expect(within(vivo).queryByText(/Van 2/)).not.toBeInTheDocument()
     expect(screen.getByRole('alert')).toHaveTextContent('Parte do painel não carregou: Sem permissão')
-    expect(screen.queryByRole('navigation', { name: 'Atalhos' })).not.toBeInTheDocument()   // Tata 20/12: saiu do Painel
-    expect(d.carregarPainel).toHaveBeenCalledWith('2026-12-01')
-    // Thábata 19/12 (item 9): parte própria de Avisos, com o que a van pediu e o sino
-    const avisos = screen.getByRole('region', { name: 'Avisos' })
-    expect(within(avisos).getByText(/Maria: portão fechado/)).toBeInTheDocument()
-    expect(within(avisos).getByText('Agenda (1)')).toBeInTheDocument()   // Tata 20/12
-    expect(within(avisos).getByText('Van 1 registrou algo estranho')).toBeInTheDocument()
-    // U113: "Hoje" é a lista do que fazer (absorveu "Falta resolver"), cada linha com o link da ação
-    const pend = screen.getByRole('region', { name: 'Hoje' })
-    expect(within(pend).getByText(/Venceu: Luz/)).toBeInTheDocument()
-    expect(within(pend).getByRole('link', { name: 'Pagar' })).toHaveAttribute('href', '/admin/despesas?aba=a-pagar&marcar=c')
-    expect(await within(pend).findByText('Van 1, 15/12')).toBeInTheDocument()
-    expect(within(pend).getByRole('link', { name: 'Conferir' })).toHaveAttribute('href', '/admin/caixas')
-    expect(within(pend).getByText('Repor shampoo')).toBeInTheDocument()
-    expect(within(pend).getByText('1 sem finalizar')).toBeInTheDocument()
-    expect(within(pend).getByRole('link', { name: 'Finalizar' })).toHaveAttribute('href', '/admin?dia=2026-12-08')
-    expect(within(pend).getByText(/26\/12 · Pós Natal/)).toBeInTheDocument()
-    expect(within(pend).getByRole('link', { name: 'Mudar de dia' })).toHaveAttribute('href', '/admin?dia=2026-12-26')
   })
-  it('U113: Resumo do mês com Recebido · Pago · Saldo do mês; Pago = total de Despesas do mês', async () => {
-    const n = { mes: '2026-12-01', faturamento: 10000, visitas: 40, atendimentos: 40, pets_atendidos: 50, clientes_ativos: 30, media_por_cliente: 333.33, em_aberto: 1500 }
-    d.carregarPainel.mockResolvedValue({
-      mes: '2026-12-01', meta: null, previsao: null, contas: [], painel: null, pendencias: null, avisos: [], erros: [],
-      relatorios: { geral: { mes: '2026-12-01', atual: n, anterior: { ...n, faturamento: 8000, pets_atendidos: 40 } },
-        fluxo: { entradas: 9000 }, clientes: { novos: [{ cliente_id: 'x', nome: 'Novo', primeiro: '2026-12-02' }] }, procedimentos: [], prestadores: [] } as never,
-      despesas: { mes: '2026-12-01', anterior: '2026-11-01', retirada: null, retirada_anterior: null, linhas: [
-        { grupo: 'Prestadores', categoria: 'Banhistas', valor: 3000, anterior: 2500 },
-        { grupo: 'Cartão', categoria: 'Combustível', valor: 1200.5, anterior: 1000 },
-        { grupo: 'Caixa das vans', categoria: 'Estacionamento', valor: 99.5, anterior: 0 },
-      ] },
-      metricas: { mes: '2026-12-01', atendidos: [], voltaram: [], cancelados: [{ cliente_id: 'c', nome: 'Ana', n: 1, motivos: [] }] },
-    })
-    render(<MemoryRouter><Painel /></MemoryRouter>)
-    const dinheiro = await screen.findByRole('region', { name: 'Dinheiro' })
-    expect(within(dinheiro).getByText('Recebido').nextSibling).toHaveTextContent('9.000,00')
-    expect(within(dinheiro).getByText('Pago').nextSibling).toHaveTextContent('4.300,00')
-    expect(within(dinheiro).getByText('Saldo do mês').nextSibling).toHaveTextContent('4.700,00')
-    expect(within(dinheiro).getByRole('link', { name: 'Ver as despesas do mês' })).toHaveAttribute('href', '/admin/relatorios?mes=2026-12&aba=resultados')
-    expect(screen.queryByText('Entrou')).not.toBeInTheDocument()
-    expect(screen.queryByRole('region', { name: 'Dinheiro do mês' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('region', { name: 'Contas e previsão' })).not.toBeInTheDocument()
-    const at = screen.getByRole('region', { name: 'Atendimentos' })
-    expect(within(at).getByText('Ticket médio por pet').nextSibling).toHaveTextContent('200,00')
-    expect(within(at).getByText('Cancelaram ou faltaram').nextSibling).toHaveTextContent('1')
+  it('Para fazer hoje: uma linha por assunto com o link da ação', async () => {
+    abrir()
+    const q = within(await screen.findByRole('region', { name: 'Para fazer hoje' }))
+    expect(q.getByText('Van 2, Maria: portão fechado')).toBeInTheDocument()
+    expect(q.getByText(/Venceu 10\/12: Luz/)).toBeInTheDocument()
+    expect(q.queryByText(/Futura/)).not.toBeInTheDocument()
+    expect(q.getByRole('link', { name: 'Pagar' })).toHaveAttribute('href', '/admin/despesas?aba=a-pagar&marcar=c')
+    expect(q.getByRole('link', { name: 'Finalizar' })).toHaveAttribute('href', '/admin?dia=2026-12-08')
+    expect(q.getByRole('link', { name: 'Mudar de dia' })).toHaveAttribute('href', '/admin?dia=2026-12-26')
+    expect(q.getByRole('link', { name: 'Encaixar' })).toHaveAttribute('href', '/admin/encaixar')
+    expect(q.getByRole('link', { name: 'Conferir' })).toHaveAttribute('href', '/admin/caixas')
+    expect(q.getByText('Repor shampoo')).toBeInTheDocument()
+    expect(q.getByText('Aviso da agenda')).toBeInTheDocument()
+    expect(q.getByText('Vans e região')).toBeInTheDocument()
+  })
+  it('nada para fazer: "Tudo em dia hoje ✓"', async () => {
+    m.carregarPainelDia.mockResolvedValue(dia({ contas: [], avisos: [], pendencias: null, extra: null, erros: [] }))
+    abrir()
+    expect(await screen.findByText('Tudo em dia hoje ✓')).toBeInTheDocument()
+  })
+  it('Resumo do dia: "não atingiu" só depois que as vans fecham o caixa', async () => {
+    const baixa = { ...meta, dias: [{ data: '2026-12-16', faturado: 60, meta: 100, vans: [{ van_id: 'v1', faturado: 60 }] }] } as unknown as MetaMes
+    m.carregarPainelDia.mockResolvedValue(dia({ meta: baixa }))
+    const { unmount } = abrir()
+    const r = await screen.findByRole('region', { name: 'Resumo do dia' })
+    expect(within(r).getByText(/^Faltam/)).toHaveTextContent('40,00')
+    expect(within(r).getByText('0 de 1 fechado')).toBeInTheDocument()
+    expect(within(r).queryByText(/✗/)).not.toBeInTheDocument()
+    unmount()
+    m.carregarPainelDia.mockResolvedValue(dia({ meta: baixa, caixasFechados: ['v1'] }))
+    abrir()
+    expect(await screen.findByText('✗ Não atingiu')).toBeInTheDocument()
+  })
+  it('Semana: vagas, encaixes e faturado; troca pela aba', async () => {
+    m.carregarPainelSemana.mockResolvedValue({
+      vagas: { vans: [{ id: 'v1', nome: 'Van 1', limite_pets: null }], limite: 10, pesos: new Map(), escala: [], diasTrabalho: null,
+        feriados: [{ data: '2026-12-18', nome: 'Folga', abrangencia: 'empresa', meio_expediente: false }],
+        atendimentos: [{ data: '2026-12-16', van_id: 'v1', situacao: 'finalizado', motivo_cancelamento: null, itens: [{ pet_id: 'p', servico_id: 'b', feito: true, servico: { nome: 'Banho' } }] }] },
+      encaixar: { pedidos: 4, mensais: 1, voltam: 0 }, metas: [meta], erros: [],
+    } as PainelSemana)
+    abrir()
+    await userEvent.click(screen.getByRole('tab', { name: /^Semana/ }))
+    const vagas = within(await screen.findByRole('region', { name: 'Vagas da semana' }))
+    expect(vagas.getByText('1/10')).toBeInTheDocument()
+    expect(vagas.getByText('folga')).toBeInTheDocument()
+    expect(screen.getByText('Avulsos pedindo dia')).toBeInTheDocument()
+    expect(screen.getByText('Mensal na vez, sem dia')).toBeInTheDocument()
+    expect(screen.queryByText(/volta de viagem/)).not.toBeInTheDocument()
+    expect(within(screen.getByRole('region', { name: 'Faturado na semana' })).getByText('▲ 10%')).toBeInTheDocument()
+    expect(m.carregarPainelSemana).toHaveBeenCalledWith('2026-12-14', '2026-12-16', true)
+  })
+  it('Mês: meta, saldo, comparação até o mesmo dia e clientes', async () => {
+    m.carregarPainelMes.mockResolvedValue({ meta, erros: [], mes: {
+      mes: '2026-12-01', dia: 16, entradas: 9000, entradas_anterior: 8000, saidas: 4300, saidas_anterior: null, meses_media: 1,
+      acima_da_media: [{ categoria: 'Vans › Combustível', valor: 118, media: 100 }],
+      clientes: { atendidos: 212, novos: null, media: 205, meses_media: 1 }, a_receber: { total: 6380, atrasados: 7 },
+    } })
+    abrir('/admin/painel?visao=mes')
+    const dez = within(await screen.findByRole('region', { name: 'Dezembro' }))
+    expect(dez.getByText(/86%/)).toBeInTheDocument()
+    expect(dez.getByText(/bate a meta ✓/)).toBeInTheDocument()
+    expect(dez.getByText('Saldo do mês').nextSibling).toHaveTextContent('4.700,00')
+    expect(dez.getByText('7 atrasados')).toBeInTheDocument()
+    expect(dez.getByRole('link', { name: 'Cobrar' })).toHaveAttribute('href', '/admin/cobrar')
+    const entradas = within(screen.getByRole('region', { name: 'Entradas' }))
+    expect(entradas.getByText('Dezembro x novembro · até o dia 16')).toBeInTheDocument()
+    expect(entradas.getByText('▲ 13%')).toBeInTheDocument()
+    const saidas = within(screen.getByRole('region', { name: 'Saídas' }))
+    expect(saidas.getByText('sem lançamentos em novembro')).toBeInTheDocument()
+    expect(saidas.getByText('Combustível +18%')).toBeInTheDocument()
+    expect(within(screen.getByRole('region', { name: 'Clientes' })).getByText('Novos').nextSibling).toHaveTextContent('—')
+    expect(screen.getByRole('link', { name: 'Resultado por van' })).toHaveAttribute('href', '/admin/relatorios?mes=2026-12&aba=resultados')
   })
 })

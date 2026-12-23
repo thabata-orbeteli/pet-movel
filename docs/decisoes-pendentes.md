@@ -4,7 +4,7 @@ Cada decisão tomada sem você vem para cá. Nível **A** (estrutural ou bloquea
 
 Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. A próxima sessão aplica.
 
-Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-221.
+Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-222.
 
 ## Nível A
 
@@ -140,4 +140,11 @@ Situação: aguardando Thábata
 Escolhi: (1) no "Mudar › Dia ou data", o próximo banho vale a partir da data escolhida e os banhos antes dela que ninguém mexeu saem (como na prévia: Antes terça 22/12, Fica quinta 31/12). (2) Em "Outra coisa", nas frequências de N semanas, o campo é "Próximo banho em" e a mudança vale a partir dessa data. (3) "Semana X do ciclo" saiu do topo da Agenda e da Semana. (4) A exportação de cadastros mostra "a cada N semanas" em vez das letras. (5) Clientes de 3 ou 4 semanas contam como "mensal" no relatório de clientes (semanal/quinzenal/mensal/avulso) até ter uma coluna própria.
 Alternativa: criar a coluna "a cada 3/4 semanas" no relatório agora.
 Arquivos: web/src/componentes/AgendaFixa.tsx, web/src/paginas/AEncaixar.tsx, web/src/lib/frequencia.ts, supabase/migrations/20261222240100_frequencia_a_cada_n_semanas.sql
+Situação: aguardando Thábata
+
+## D-222 · B · 2026-12-23 · U117 Painel em 3 visões: contas que a prévia não fechou
+Escolhi: (1) atraso da van contra o previsto pela ordem do dia (tempo dos serviços + deslocamento), porque não existe horário marcado; até 15 min é "no horário" e o almoço do ponto não conta. (2) Entradas, Saídas e Saldo pela data em que o dinheiro entrou ou saiu, sem a retirada dos sócios; por isso Saídas pode ser diferente de "Despesas do mês" em Relatórios, que conta também o que ainda não foi pago. (3) "Acima da média" = mais de 10% sobre a média dos 3 meses anteriores até o mesmo dia. (4) "Atrasados" = cliente que ainda deve de um mês que já passou. (5) Sem atendimento em meses anteriores no app, "Novos" mostra "—". (6) Faturado na semana compara até o mesmo dia da semana. (7) Quem tinha limite 15 por van passou para 10; limite próprio de van não mudou. (8) "Marcar como visto" saiu do Painel: fica na Agenda e na tela do assunto. (9) O seletor de mês saiu do Painel: meses antigos em Relatórios.
+Alternativa: Saídas igual a "Despesas do mês" (sem o corte até o dia).
+Se estiver errado: contas em `web/src/lib/aoVivo.ts` e `web/src/lib/painel.ts` (só tela) e na função `painel_mes` (migration nova).
+Arquivos: web/src/paginas/painel/, web/src/dados/painelVisoes.ts, supabase/migrations/20261223030000_painel_mes_limite_10.sql
 Situação: aguardando Thábata

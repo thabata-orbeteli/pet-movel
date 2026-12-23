@@ -1,14 +1,6 @@
 import { mensagemErro } from '../lib/erros'
-import type { MetaMes } from '../lib/meta'
 import { supabase } from '../lib/supabase'
 import { chaveAvisar, chaveProblema, type AtendimentoSuporte, type Novidade } from '../lib/suporte'
-import { listarContasAPagar, type ContaPagar } from './contasPagar'
-import { listarAvisos, type AvisoBanco } from './planejamento'
-import { carregarMeta } from './meta'
-import { carregarPrevisaoProximoMes, type PrevisaoProximoMes } from './previsaoProximoMes'
-import { carregarMetricasClientes, carregarRelatorios, type MetricasClientes, type Relatorios } from './relatorios'
-import { carregarResumoDespesas } from './resumoDespesas'
-import type { ResumoDespesasBanco } from '../lib/resumoDespesas'
 
 /** O que só o painel calcula (130001): hoje por situação, bairros mais atendidos e dias da semana. */
 export type PainelBanco = {
@@ -37,23 +29,6 @@ export type PendenciasBanco = {
   pedidos_encaixe: number
 }
 
-/** Tudo que o Painel do negócio mostra. Cada parte carrega sozinha: se uma falhar, as outras aparecem. */
-export type Painel = {
-  mes: string
-  painel: PainelBanco | null
-  relatorios: Relatorios | null
-  meta: MetaMes | null
-  previsao: PrevisaoProximoMes | null
-  contas: ContaPagar[] | null
-  pendencias: PendenciasBanco | null
-  avisos: AvisoBanco[] | null
-  /** U113: todas as saídas do mês (o mesmo total de Relatórios › Resultados › Despesas do mês) */
-  despesas?: ResumoDespesasBanco | null
-  /** U113: quem cancelou ou faltou no mês */
-  metricas?: MetricasClientes | null
-  erros: string[]
-}
-
 export async function carregarPainelBanco(mes: string): Promise<PainelBanco> {
   if (!supabase) throw new Error('O sistema ainda não está ligado ao banco.')
   const { data, error } = await supabase.rpc('painel_negocio', { p_mes: mes })
@@ -66,30 +41,6 @@ export async function carregarPendencias(): Promise<PendenciasBanco> {
   const { data, error } = await supabase.rpc('pendencias_painel')
   if (error) throw new Error(mensagemErro(error))
   return data as PendenciasBanco
-}
-
-/**
- * Thábata 19/12: "Contas e previsão" é do mês escolhido (era do mês seguinte e aparecia "janeiro" em dezembro).
- * As pendências e os avisos não dependem do mês.
- */
-export async function carregarPainel(mes: string): Promise<Painel> {
-  const [p, r, m, pr, c, pe, av, de, mc] = await Promise.allSettled([
-    carregarPainelBanco(mes),
-    carregarRelatorios(mes),
-    carregarMeta(mes),
-    carregarPrevisaoProximoMes(mes),
-    listarContasAPagar(),
-    carregarPendencias(),
-    listarAvisos(),
-    carregarResumoDespesas(mes),
-    carregarMetricasClientes(mes),
-  ])
-  const val = <T,>(x: PromiseSettledResult<T>) => (x.status === 'fulfilled' ? x.value : null)
-  const erros = [p, r, m, pr, c, pe, av, de, mc].flatMap((x) => (x.status === 'rejected' ? [String((x.reason as Error)?.message ?? x.reason)] : []))
-  return {
-    mes, painel: val(p), relatorios: val(r), meta: val(m), previsao: val(pr), contas: val(c), pendencias: val(pe), avisos: val(av), despesas: val(de), metricas: val(mc),
-    erros: [...new Set(erros)],
-  }
 }
 
 export type { Novidade } from '../lib/suporte'
