@@ -67,12 +67,15 @@ export async function linkFotoMulta(caminho: string): Promise<string> {
 // ---------------------------------------------------------------- feriados
 export const listarFeriados = async (ano: number) =>
   ok<Feriado[]>(
-    await banco().from('feriado').select('id, data, nome, abrangencia, cidade, meio_expediente')
+    await banco().from('feriado').select('id, data, nome, abrangencia, cidade, meio_expediente, trabalha')
       .gte('data', `${ano}-01-01`).lte('data', `${ano}-12-31`).order('data').order('nome'),
   )
 export const criarFeriado = async (f: FeriadoForm) => void ok(await banco().from('feriado').insert(f))
 export const editarFeriado = async (id: string, f: FeriadoForm) =>
   void ok(await banco().from('feriado').update(f).eq('id', id))
+/** Vai trabalhar no feriado? Vale para o dia (nacional e estadual na mesma data respondem juntos). */
+export const definirTrabalhaFeriado = async (data: string, trabalha: boolean) =>
+  void ok(await banco().from('feriado').update({ trabalha }).eq('data', data).in('abrangencia', ['nacional', 'estadual']))
 export const apagarFeriado = async (id: string) => void ok(await banco().from('feriado').delete().eq('id', id))
 
 // ---------------------------------------------------------------- categorias de gasto

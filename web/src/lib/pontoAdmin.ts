@@ -27,7 +27,7 @@ export type FormCorrecao = { entrada: string; saida_almoco: string; volta_almoco
 
 /**
  * Argumentos de `corrigir_ponto` a partir do formulário, ou a mensagem do que falta.
- * "Não fez almoço": saída e volta do almoço iguais à saída (almoço de 0 min, não desconta a 1 h).
+ * "Não fez almoço": saída e volta do almoço iguais à saída (almoço de 0 min, não desconta nada).
  */
 export function montarCorrecao(data: string, f: FormCorrecao):
   { erro: string } | { entrada: string | null; saida_almoco: string | null; volta_almoco: string | null; saida: string | null; motivo: string } {

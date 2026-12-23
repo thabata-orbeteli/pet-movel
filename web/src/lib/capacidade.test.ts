@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  cabeMaisUm, cargaItens, chaveDupla, diaSemExpediente, montarVansNosDias, proximasDatas, proximidade, rotuloCarga, sugerirEncaixe, type Local, type VanNoDia,
+  cabeMaisUm, cargaItens, chaveDupla, diaSemExpediente, limiteDoDia, montarVansNosDias, proximasDatas, proximidade, rotuloCarga, sugerirEncaixe, type Local, type VanNoDia,
 } from './capacidade'
 
 const pesos = new Map([['banho', 0], ['tosa', 1], ['desembolo', 0.6], ['hidratacao', 0]])
@@ -83,13 +83,25 @@ describe('dias e vans', () => {
         { data: '2026-12-28', van_id: 'v2', situacao: 'agendado', local: L({}), itens: [{ pet: 'c', servico: 'banho' }] },
       ],
       escala: [{ data: '2026-12-28', van_id: 'v2' }],
-      feriados: [],
+      feriados: [{ data: '2026-12-26', abrangencia: 'empresa', meio_expediente: true }],
       pesos,
+      limite: 10,
     })
+    expect(r.map((o) => o.limite)).toEqual([5, 5, 10]) // meio expediente: metade (Thábata 23/12)
     expect(r.map((o) => `${o.data} ${o.vanNome} ${o.carga}`)).toEqual([
       '2026-12-26 Van 1 2', '2026-12-26 Van 2 0', '2026-12-28 Van 2 1',
     ])
     expect(r[0].locais).toHaveLength(1)
+  })
+})
+
+describe('expediente (Thábata 23/12)', () => {
+  it('feriado nacional só fecha quando o Carlos diz que não trabalha', () => {
+    const natal = (trabalha: boolean | null) => diaSemExpediente('2026-12-25', null, [{ data: '2026-12-25', abrangencia: 'nacional', trabalha }])
+    expect([natal(null), natal(true), natal(false)]).toEqual([false, false, true])
+  })
+  it('metade do limite, para baixo', () => {
+    expect([limiteDoDia(10, true), limiteDoDia(9, true), limiteDoDia(1, true), limiteDoDia(10, false)]).toEqual([5, 4, 1, 10])
   })
 })
 

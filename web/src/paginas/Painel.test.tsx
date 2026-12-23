@@ -1,13 +1,15 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { definirTrabalhaFeriado } from '../dados/cadastros'
 import * as visoes from '../dados/painelVisoes'
 import type { PainelDia, PainelSemana } from '../dados/painelVisoes'
 import type { MetaMes } from '../lib/meta'
 import Painel from './Painel'
 
 vi.mock('../dados/painelVisoes')
+vi.mock('../dados/cadastros')
 vi.mock('../componentes/EscalaSemana', () => ({ default: () => <p>grade da escala</p> }))
 vi.mock('../dados/planejamento', () => ({ assinarDia: () => () => {} }))
 vi.mock('../lib/useHoje', () => ({ useHoje: () => '2026-12-16' }))
@@ -65,6 +67,15 @@ describe('Painel em 3 visões (U117)', () => {
     expect(q.getByText('Repor shampoo')).toBeInTheDocument()
     expect(q.getByText('Aviso da agenda')).toBeInTheDocument()
     expect(q.getByText('Vans e região')).toBeInTheDocument()
+  })
+  it('feriado chegando: pergunta se vai trabalhar e recarrega (Thábata 23/12)', async () => {
+    m.carregarPainelDia.mockResolvedValue(dia({ feriados: [{ data: '2026-12-25', nome: 'Natal' }] }))
+    abrir()
+    const q = within(await screen.findByRole('group', { name: 'Vai trabalhar? Natal, 25/12' }))
+    m.carregarPainelDia.mockResolvedValue(dia({ feriados: [] }))
+    await userEvent.click(q.getByRole('button', { name: 'Não' }))
+    expect(definirTrabalhaFeriado).toHaveBeenCalledWith('2026-12-25', false)
+    await waitFor(() => expect(screen.queryByRole('group', { name: /Natal/ })).not.toBeInTheDocument())
   })
   it('nada para fazer: "Tudo em dia hoje ✓"', async () => {
     m.carregarPainelDia.mockResolvedValue(dia({ contas: [], avisos: [], pendencias: null, extra: null, erros: [], dia: { ...dia().dia!, pedidosAbertos: 0, pendencias: { pedidos: 0, mensais: 0 } } }))

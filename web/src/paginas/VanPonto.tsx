@@ -94,7 +94,7 @@ export default function VanPonto() {
             ))}
           </div>
           <p className="text-sm text-suave">
-            Esqueceu de marcar o almoço? Desconta 1 hora. {OResponsavel()} pode corrigir depois.
+            Esqueceu de marcar o almoço? Desconta 30 minutos. {OResponsavel()} pode corrigir depois.
           </p>
         </>
       )}

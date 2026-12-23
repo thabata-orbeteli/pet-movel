@@ -92,7 +92,7 @@ export function montarModeloExtrato(l: LinhaSemana, comissoes: ComissaoExtrato[]
     })
     // valor da hora: o mesmo em toda a semana (horas da semana × valor; D-119); senão mostra só as horas
     const taxa = valorDaHora(diasHora.filter((d) => d.minutos > 0))
-    const notas = ['Horas já sem 1h de almoço.']
+    const notas = ['Horas já sem o almoço.']
     if (diasHora.some((d) => d.ponto_pendente)) notas.push('Dia pendente fica fora até o ponto ser corrigido.')
     horas = {
       linhas,

@@ -1,5 +1,5 @@
 import type { MetaMes } from './meta'
-import { cargaItens, diaSemExpediente, type Pesos } from './capacidade'
+import { cargaItens, diaSemExpediente, limiteDoDia, temMeioExpediente, type Pesos } from './capacidade'
 import { somarDias } from './planejamento'
 
 export const DIAS_SEMANA = ['', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo']
@@ -73,14 +73,14 @@ export function vagasDaSemana(args: {
   vans: { id: string; nome: string; limite_pets?: number | null }[]
   atendimentos: AtendimentoVagas[]
   escala: { data: string; van_id: string }[]
-  feriados: { data: string; nome: string; abrangencia: string; meio_expediente?: boolean | null }[]
+  feriados: { data: string; nome: string; abrangencia: string; meio_expediente?: boolean | null; trabalha?: boolean | null }[]
   diasTrabalho?: number[] | null
   limite: number
   pesos: Pesos
 }): SemanaVagas {
   const folga = (data: string) => (diaSemExpediente(data, args.diasTrabalho, args.feriados)
     ? args.feriados.find((f) => f.data === data)?.nome ?? 'folga' : null)
-  const feriado = (data: string) => args.feriados.find((f) => f.data === data && f.abrangencia !== 'empresa' && f.abrangencia !== 'municipal' && !f.meio_expediente)?.nome ?? null
+  const feriado = (data: string) => args.feriados.find((f) => f.data === data && f.abrangencia !== 'empresa' && f.abrangencia !== 'municipal' && !f.meio_expediente && !f.trabalha)?.nome ?? null
   const comEquipe = new Set(args.escala.map((e) => `${e.data}|${e.van_id}`))
   const temEscala = new Set(args.escala.map((e) => e.data))
   const vans = args.vans.map((v) => ({
@@ -90,7 +90,7 @@ export function vagasDaSemana(args: {
       const carga = args.atendimentos
         .filter((a) => a.data === data && a.van_id === v.id && a.situacao !== 'cancelado')
         .reduce((s, a) => s + cargaItens(a.itens.filter((i) => i.feito !== false).map((i) => ({ pet: i.pet_id, servico: i.servico_id })), args.pesos), 0)
-      const limite = v.limite_pets ?? args.limite
+      const limite = limiteDoDia(v.limite_pets ?? args.limite, temMeioExpediente(args.feriados.filter((f) => f.data === data)))
       const uso = carga / limite
       return {
         carga: Math.round(carga * 10) / 10, limite, cor: uso >= 0.9 ? 'cheia' : uso < 0.4 ? 'vazia' : 'meia',

@@ -21,7 +21,7 @@ export function juntarPendentes(banco: PontoDia | null, pendentes: { args: Recor
 
 /**
  * Minutos trabalhados: da entrada à saída (ou até `agora`, se ainda não saiu), menos o almoço marcado;
- * almoço não marcado desconta 1 hora (só depois que o dia termina, como no banco).
+ * almoço não marcado desconta 30 minutos (só depois que o dia termina, como no banco).
  */
 export function minutosTrabalhados(p: PontoDia, agora: number): { minutos: number | null; almoco: number | null; ateAgora: boolean } {
   if (!p.entrada) return { minutos: null, almoco: null, ateAgora: false }
@@ -32,7 +32,8 @@ export function minutosTrabalhados(p: PontoDia, agora: number): { minutos: numbe
   // ainda no almoço: conta até a saída para o almoço
   const fimEfetivo = !p.saida && p.saida_almoco && !p.volta_almoco ? new Date(p.saida_almoco).getTime() : fim
   let min = Math.floor((fimEfetivo - ini) / 60_000) - (almocoMarcado ?? 0)
-  if (p.saida && almocoMarcado === null) min -= 60
+  // Thábata 23/12: meia hora desde 20/12/2026; antes, 1 hora (semanas já pagas)
+  if (p.saida && almocoMarcado === null) min -= ini >= Date.parse('2026-12-20T00:00:00-03:00') ? 30 : 60
   return { minutos: Math.max(0, min), almoco: almocoMarcado, ateAgora: !p.saida }
 }
 

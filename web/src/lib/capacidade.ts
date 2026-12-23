@@ -112,15 +112,26 @@ export type AtendimentoCarga = {
   itens: { pet: string | null; servico: string | null }[]
 }
 
-/** Dia sem expediente: fora dos dias de trabalho ou com folga da empresa (feriado "Empresa · sem expediente"). */
+type FeriadoExpediente = { abrangencia: string; meio_expediente?: boolean | null; trabalha?: boolean | null }
+
+/** Fecha a empresa: folga "Sem expediente" ou feriado nacional/estadual em que o Carlos disse que não trabalha. */
+export const fechaEmpresa = (f: FeriadoExpediente) =>
+  (f.abrangencia === 'empresa' ? !f.meio_expediente : f.abrangencia !== 'municipal' && f.trabalha === false)
+
+/** Meio expediente corta o limite da van pela metade, para baixo: 10 vira 5 (Thábata 23/12). */
+export const temMeioExpediente = (feriadosDoDia: readonly FeriadoExpediente[]) =>
+  feriadosDoDia.some((f) => f.abrangencia === 'empresa' && !!f.meio_expediente)
+export const limiteDoDia = (limite: number, meioExpediente: boolean) => (meioExpediente ? Math.max(1, Math.floor(limite / 2)) : limite)
+
+/** Dia sem expediente: fora dos dias de trabalho, folga da empresa ou feriado em que não se trabalha. */
 export function diaSemExpediente(
   data: string,
   diasTrabalho: readonly number[] | null | undefined,
-  feriados: readonly { data: string; abrangencia: string; meio_expediente?: boolean | null }[],
+  feriados: readonly ({ data: string } & FeriadoExpediente)[],
 ): boolean {
   const iso = ((new Date(`${data}T12:00:00`).getDay() + 6) % 7) + 1 // 1 = segunda … 7 = domingo
   if (!(diasTrabalho ?? [1, 2, 3, 4, 5, 6]).includes(iso)) return true
-  return feriados.some((f) => f.data === data && f.abrangencia === 'empresa' && !f.meio_expediente)
+  return feriados.some((f) => f.data === data && fechaEmpresa(f))
 }
 
 /**
@@ -132,13 +143,16 @@ export function montarVansNosDias(args: {
   vans: { id: string; nome: string; limite_pets?: number | null }[]
   atendimentos: AtendimentoCarga[]
   escala: { data: string; van_id: string }[]
-  feriados: { data: string; abrangencia: string; meio_expediente?: boolean | null }[]
+  feriados: ({ data: string } & FeriadoExpediente)[]
   diasTrabalho?: readonly number[] | null
   pesos: Pesos
+  /** limite da empresa, para a van sem limite próprio */
+  limite: number
 }): VanNoDia[] {
   const saida: VanNoDia[] = []
   for (const data of args.datas) {
     if (diaSemExpediente(data, args.diasTrabalho, args.feriados)) continue
+    const meio = temMeioExpediente(args.feriados.filter((f) => f.data === data))
     const comEquipe = new Set(args.escala.filter((e) => e.data === data).map((e) => e.van_id))
     for (const v of args.vans) {
       if (comEquipe.size && !comEquipe.has(v.id)) continue
@@ -149,7 +163,7 @@ export function montarVansNosDias(args: {
         vanNome: v.nome,
         carga: arred(doDia.reduce((s, a) => s + cargaItens(a.itens, args.pesos), 0)),
         locais: doDia.map((a) => a.local),
-        limite: v.limite_pets ?? null,
+        limite: limiteDoDia(v.limite_pets ?? args.limite, meio),
       })
     }
   }

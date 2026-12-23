@@ -57,6 +57,19 @@ describe('Cadastros', () => {
     expect(screen.getByText(/Municipal · Santo André/)).toBeInTheDocument()
   })
 
+  it('feriado: diz se vai trabalhar; municipal não pergunta (Thábata 23/12)', async () => {
+    const u = userEvent.setup()
+    m.listarFeriados.mockResolvedValue([
+      { id: 'f1', data: '2099-12-25', nome: 'Natal', abrangencia: 'nacional', cidade: null, meio_expediente: false, trabalha: null },
+      { id: 'f0', data: '2099-04-08', nome: 'Santo André', abrangencia: 'municipal', cidade: 'Santo André', meio_expediente: false },
+    ])
+    abrir(<VansRegiao />, 'feriados')
+    const natal = within(await screen.findByRole('group', { name: 'Vai trabalhar? Natal' }))
+    expect(screen.queryByRole('group', { name: /Vai trabalhar\? Santo André/ })).not.toBeInTheDocument()
+    await u.click(natal.getByRole('button', { name: 'Não' }))
+    await waitFor(() => expect(m.definirTrabalhaFeriado).toHaveBeenCalledWith('2099-12-25', false))
+  })
+
   it('feriado municipal exige cidade', async () => {
     const u = userEvent.setup()
     abrir(<VansRegiao />, 'feriados')

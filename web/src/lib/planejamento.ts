@@ -1,4 +1,5 @@
 // Planejamento do dia: regras puras (sem banco) usadas pela tela /admin.
+import { fechaEmpresa } from './capacidade'
 import { chaveParada, type TipoCondominio } from './condominio'
 import type { Abrangencia } from './feriados'
 import { normalizar } from './formatos'
@@ -93,7 +94,7 @@ export type Van = { id: string; nome: string; limite_pets?: number | null }
 export type EscalaDia = { id: string; van_id: string; prestador_id: string; funcao: Funcao; confirmado_em: string | null }
 export type PrestadorDia = { id: string; nome: string; funcao: Funcao; funcoes?: Funcao[] | null }
 export type DisponibilidadeDia = { prestador_id: string; vem: boolean; comentario: string | null }
-export type FeriadoDia = { id: string; nome: string; abrangencia: Abrangencia; cidade: string | null; meio_expediente?: boolean }
+export type FeriadoDia = { id: string; nome: string; abrangencia: Abrangencia; cidade: string | null; meio_expediente?: boolean; /** feriado nacional ou estadual: vai trabalhar? nulo = ainda não disse */ trabalha?: boolean | null }
 
 /** Lugar na escala: o motorista ou a pessoa de banho e tosa (banhista ou tosador). */
 export type Papel = 'motorista' | 'banho'
@@ -372,10 +373,10 @@ const DIAS_ISO = ['', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-f
 /**
  * Thábata 19/12: dia em que a empresa não trabalha (dia da semana desmarcado em Configurações › Empresa ou folga da
  * empresa "Sem expediente"). Devolve o motivo, igual ao do banco (priv.dia_sem_trabalho), ou null.
- * Feriado nacional/estadual não entra: fica só sem meta e com aviso, o Carlos decide.
+ * Feriado nacional/estadual só entra quando o Carlos disse que não vai trabalhar (Thábata 23/12).
  */
 export function diaSemTrabalho(data: string, diasTrabalho: number[] | undefined, feriados: FeriadoDia[]): string | null {
-  const folga = feriados.filter((f) => f.abrangencia === 'empresa' && !f.meio_expediente).map((f) => f.nome).sort()[0]
+  const folga = feriados.filter(fechaEmpresa).map((f) => f.nome).sort()[0]
   if (folga) return folga
   const iso = new Date(`${data}T12:00:00Z`).getUTCDay() || 7
   return (diasTrabalho ?? [1, 2, 3, 4, 5, 6]).includes(iso) ? null : DIAS_ISO[iso]
@@ -414,7 +415,7 @@ export function avisosFeriado(
       continue
     }
     if (f.abrangencia !== 'municipal') {
-      avisos.push({ chave: `feriado-${f.id}`, tipo: 'feriado', texto: `Feriado ${ABRANGENCIA[f.abrangencia]}: ${f.nome}.` })
+      avisos.push({ chave: `feriado-${f.id}`, tipo: 'feriado', texto: `Feriado ${ABRANGENCIA[f.abrangencia]}: ${f.nome}.${f.trabalha === false ? ' Não vai ter expediente.' : f.trabalha ? ' Vai ter expediente.' : ''}` })
       continue
     }
     const cidade = normalizar(f.cidade ?? '')

@@ -22,7 +22,7 @@ export async function carregarEscalaSemana(segunda: string): Promise<DadosEscala
       .order('nome'),
     b.from('escala').select('data, van_id, prestador_id, funcao').gte('data', segunda).lte('data', sabado).order('created_at'),
     b.from('disponibilidade').select('data, prestador_id, vem, comentario').gte('data', segunda).lte('data', sabado),
-    b.from('feriado').select('id, data, nome, abrangencia, cidade, meio_expediente').gte('data', segunda).lte('data', sabado),
+    b.from('feriado').select('id, data, nome, abrangencia, cidade, meio_expediente, trabalha').gte('data', segunda).lte('data', sabado),
     b.from('empresa').select('dias_trabalho').limit(1).maybeSingle(),
   ])
   return {

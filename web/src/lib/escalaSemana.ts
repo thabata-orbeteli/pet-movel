@@ -34,6 +34,8 @@ export type DiaEscala = {
   folga: string | null
   /** feriado em que se pode trabalhar: aparece, mas não cobra dupla */
   feriado: string | null
+  /** no feriado, o Carlos disse que trabalha? nulo = ainda não disse */
+  trabalha: boolean | null
   passou: boolean
   /** vêm pelos dias de costume (ou marcaram "vem") e ainda não estão numa van */
   livres: PessoaEscala[]
@@ -63,6 +65,7 @@ export function montarEscala(d: DadosEscalaSemana, hoje: string): { dias: DiaEsc
       data,
       folga: diaSemTrabalho(data, d.diasTrabalho ?? undefined, feriados),
       feriado: inteiro?.nome ?? null,
+      trabalha: inteiro?.trabalha ?? null,
       passou: data < hoje,
       livres: d.pessoas.filter((p) => p.ativo && !naVan.has(p.id) && (marca.get(p.id)?.vem ?? p.dias_costume.includes(diaIso(data)))),
       faltas: [...marca.values()].filter((x) => !x.vem && pessoa.get(x.prestador_id)?.ativo)

@@ -13,7 +13,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import AtendimentoAvulso from '../componentes/AtendimentoAvulso'
 import { textoPendencias } from '../lib/encaixe'
-import { cabeMaisUm, cargaItens, chaveDupla, formatarCarga, rotuloCarga } from '../lib/capacidade'
+import { cabeMaisUm, cargaItens, chaveDupla, formatarCarga, rotuloCarga, temMeioExpediente } from '../lib/capacidade'
 import { carregarTemposReais } from '../dados/capacidade'
 import { ordemSugerida, sugerirTrocas } from '../lib/ordemDia'
 import BotaoFlutuante from '../componentes/BotaoFlutuante'
@@ -613,7 +613,9 @@ function Coluna({ dia, van, lista, acoes, onTrocarEscala, agora, valores, busca,
     : 0
   const limiteVan = van.limite_pets ?? dia.capacidade?.limite ?? 0
   const carga = dia.capacidade ? rotuloCarga(cargaNum, limiteVan) : null
-  const cabeMais = dia.capacidade ? cabeMaisUm(cargaNum, limiteVan, sugeridoDupla) : false
+  // o costume da dupla é de dia inteiro: não vale no meio expediente
+  const meio = temMeioExpediente(dia.feriados)
+  const cabeMais = dia.capacidade && !meio ? cabeMaisUm(cargaNum, limiteVan, sugeridoDupla) : false
 
   return (
     <section aria-label={van.nome} className="bg-white border border-borda rounded-2xl flex flex-col min-w-[300px] flex-1 snap-start">
@@ -628,7 +630,7 @@ function Coluna({ dia, van, lista, acoes, onTrocarEscala, agora, valores, busca,
           <span role={carga.acima ? 'status' : undefined}
             className={`text-sm ${carga.acima ? 'rounded-xl bg-aviso px-2 py-1 font-semibold' : 'text-suave'}`}
             title="Capacidade do dia: cada pet conta 1, tosa da raça/trimming/stripping somam +1, desembolo +0,6 (Configurações › Empresa)">
-            {carga.acima ? `${van.nome}: ${carga.texto} (acima do limite)` : `Capacidade: ${carga.texto}`}
+            {carga.acima ? `${van.nome}: ${carga.texto} (acima do limite)` : `Capacidade: ${carga.texto}`}{meio ? ' · meio expediente' : ''}
           </span>
         )}
         {cabeMais && (

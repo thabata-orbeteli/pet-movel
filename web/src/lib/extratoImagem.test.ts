@@ -61,7 +61,7 @@ describe('extrato em imagem de quem recebe por hora (R69)', () => {
     expect(m.horas?.total).toBe('Total · 44h00 × R$ 19,38')
     // pela semana, como a planilha (D-119): 44h × R$ 19,38 = R$ 852,72
     expect(m.horas?.valor).toBe(852.72)
-    expect(m.horas?.nota).toBe('Horas já sem 1h de almoço.')
+    expect(m.horas?.nota).toBe('Horas já sem o almoço.')
 
     expect(m.comissoes?.tipos).toEqual(['Tosa', 'Trimming'])
     expect(m.comissoes?.linhas.map((x) => [x.dia, ...x.qtd, x.valor])).toEqual([
@@ -90,7 +90,7 @@ describe('extrato em imagem de quem recebe por hora (R69)', () => {
     })
     const m = montarModeloExtrato(l, [], [], '2026-11-01', '2026-11-07')
     expect(m.horas?.total).toBe('Total · 44h00 × R$ 19,38')
-    expect(m.horas?.nota).toBe('Horas já sem 1h de almoço.')
+    expect(m.horas?.nota).toBe('Horas já sem o almoço.')
     expect(m.aReceber).toBe(852.72)
     expect(m.comissoes).toBeNull()
     expect(m.vales).toBeNull()

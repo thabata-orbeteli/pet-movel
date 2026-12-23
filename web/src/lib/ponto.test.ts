@@ -12,7 +12,9 @@ describe('ponto na van', () => {
     expect(formatarDuracao(418)).toBe('6h 58min')
   })
 
-  it('dia encerrado sem almoço marcado desconta 1 hora (igual ao banco)', () => {
+  it('dia encerrado sem almoço marcado desconta 30 min; até 19/12/2026, 1 hora (igual ao banco)', () => {
+    const dia = (d: string) => minutosTrabalhados({ ...vazio, entrada: `${d}T08:00:00-03:00`, saida: `${d}T17:00:00-03:00` }, 0).minutos
+    expect([dia('2026-12-19'), dia('2026-12-20')]).toEqual([480, 510])
     expect(minutosTrabalhados({ ...vazio, entrada: t('08:00'), saida: t('17:00') }, ms('18:00')).minutos).toBe(480)
   })
 

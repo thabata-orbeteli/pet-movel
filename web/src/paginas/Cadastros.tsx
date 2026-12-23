@@ -17,7 +17,7 @@ import { AtalhoFaseTestes } from './FaseTestes'
 import * as dados from '../dados/cadastros'
 import type { CategoriaGasto, UsoCategoria, Van } from '../dados/cadastros'
 import {
-  ABRANGENCIAS, CIDADES_FERIADO, EXPEDIENTES, agruparPorMes, diaDaSemana, feriadoParaGravar, rotuloAbrangencia,
+  ABRANGENCIAS, CIDADES_FERIADO, EXPEDIENTES, agruparPorMes, diaDaSemana, feriadoParaGravar, perguntaSeTrabalha, rotuloAbrangencia,
   trocarAbrangencia, validarFeriado, type Abrangencia, type Feriado, type FeriadoForm,
 } from '../lib/feriados'
 import { formatarData } from '../lib/precos'
@@ -29,8 +29,10 @@ import {
 import { agruparAreas, chaveArea, descreverOrigem } from '../lib/areas'
 import CampoCep from '../componentes/CampoCep'
 import CampoCidade from '../componentes/CampoCidade'
-import { MODULOS, oResponsavel } from '../lib/empresa'
+import { MODULOS } from '../lib/empresa'
 import AvisosDoAssunto from '../componentes/AvisosDoAssunto'
+import TrabalhaFeriado from '../componentes/TrabalhaFeriado'
+import { useHoje } from '../lib/useHoje'
 import TempoServicos from '../componentes/TempoServicos'
 import TemposReais from '../componentes/TemposReais'
 
@@ -215,6 +217,7 @@ function SecaoVans() {
 const FERIADO_VAZIO = (ano: number): FeriadoForm => ({ data: `${ano}-01-01`, nome: '', abrangencia: 'nacional', cidade: null, meio_expediente: false })
 
 function SecaoFeriados() {
+  const hoje = useHoje()
   const [ano, setAno] = useState(() => new Date().getFullYear())
   const { dados: lista, erro: erroCarga, recarregar } = useCarregar(() => dados.listarFeriados(ano), ano)
   const { erro, setErro, rodar } = useAcao(recarregar)
@@ -250,7 +253,7 @@ function SecaoFeriados() {
           <Botao variante="secundario" onClick={() => { setErro(null); setEditando({ f: FERIADO_VAZIO(ano) }) }}>+ Feriado</Botao>
         </div>
       </div>
-      <p className="text-sm text-suave">O sistema avisa os feriados na Agenda; quem decide quantas vans trabalham é {oResponsavel()}.</p>
+      <p className="text-sm text-suave">Diga em cada feriado se vai trabalhar. “Não”: todos saem da escala e a Agenda não aceita marcar. “Sim”: quem costuma vir entra na escala.</p>
 
       {editando && f && (
         <form onSubmit={salvar} aria-label="Feriado" className="flex flex-col gap-3 bg-fundo rounded-xl p-3">
@@ -307,7 +310,10 @@ function SecaoFeriados() {
                   <span className="font-semibold">{formatarData(x.data)} · {x.nome}</span>
                   <span className="block text-sm text-suave">{diaDaSemana(x.data)} · {rotuloAbrangencia(x)}</span>
                 </span>
-                <span className="flex gap-2">
+                <span className="flex flex-wrap items-center gap-2">
+                  {perguntaSeTrabalha(x) && x.data >= hoje && (
+                    <TrabalhaFeriado rotulo={x.nome} trabalha={x.trabalha ?? null} onTrocar={(t) => void rodar(() => dados.definirTrabalhaFeriado(x.data, t))} />
+                  )}
                   <Botao variante="discreto" className="min-w-24" aria-label={`Editar ${x.nome}`}
                     onClick={() => { setErro(null); setEditando({ id: x.id, f: { data: x.data, nome: x.nome, abrangencia: x.abrangencia, cidade: x.cidade, meio_expediente: x.meio_expediente } }) }}>
                     Editar

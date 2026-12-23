@@ -58,7 +58,7 @@ export async function carregarSugestoesEncaixe(clienteId: string, inicio: string
         .gte('data', inicio).lte('data', fim).neq('situacao', 'cancelado').order('id').range(de, ate),
     ),
     b.from('escala').select('data, van_id').gte('data', inicio).lte('data', fim),
-    b.from('feriado').select('data, abrangencia, meio_expediente').gte('data', inicio).lte('data', fim),
+    b.from('feriado').select('data, abrangencia, meio_expediente, trabalha').gte('data', inicio).lte('data', fim),
     b.from('empresa').select('dias_trabalho').limit(1).maybeSingle(),
     carregarCapacidade(),
   ])
@@ -79,9 +79,10 @@ export async function carregarSugestoesEncaixe(clienteId: string, inicio: string
       vans: ok<{ id: string; nome: string; limite_pets: number | null }[]>(vans),
       atendimentos: lista,
       escala: ok<{ data: string; van_id: string }[]>(escala),
-      feriados: ok<{ data: string; abrangencia: string; meio_expediente: boolean | null }[]>(feriados),
+      feriados: ok<{ data: string; abrangencia: string; meio_expediente: boolean | null; trabalha: boolean | null }[]>(feriados),
       diasTrabalho: ok<{ dias_trabalho: number[] | null } | null>(empresa)?.dias_trabalho,
       pesos: capacidade.pesos,
+      limite: capacidade.limite,
     }),
   }
 }

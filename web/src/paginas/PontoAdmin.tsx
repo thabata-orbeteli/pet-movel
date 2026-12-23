@@ -58,7 +58,7 @@ function Corrigir({ prestadorId, nome, data, dia, aoSalvar, aoVoltar }: {
       </div>
       <label className="flex items-center gap-2 min-h-11">
         <input type="checkbox" className="w-5 h-5" checked={f.semAlmoco} onChange={(e) => setF({ ...f, semAlmoco: e.target.checked })} />
-        Não fez almoço (não desconta 1 hora)
+        Não fez almoço (não desconta nada)
       </label>
       <label className="flex flex-col gap-1">
         <span className="text-sm font-semibold">Motivo (opcional)</span>
@@ -99,7 +99,7 @@ export default function PontoAdmin() {
       <AbasPrestadores />
       <SeletorSemana semana={ref} de={dias[0]} ate={dias[6]} hoje={hoje} onTrocar={setRef} />
       <AvisosDoAssunto assunto="ponto" />
-      <p className="text-sm text-suave">Quem recebe por hora. Domingo conta na semana seguinte. Esqueceu o almoço: desconta 1 hora; sem saída: pendente.</p>
+      <p className="text-sm text-suave">Quem recebe por hora. Domingo conta na semana seguinte. Almoço não marcado: desconta 30 minutos; sem saída: pendente.</p>
       {erro && <p role="alert" className="text-erro font-semibold">{erro}</p>}
       {semana?.pessoas.length === 0 && <p className="text-suave">Ninguém recebe por hora.</p>}
       {semana?.pessoas.map((p) => {

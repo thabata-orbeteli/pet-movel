@@ -2,6 +2,7 @@
 import type { Almoco, ServicoTempo } from '../lib/aoVivo'
 import { mensagemErro } from '../lib/erros'
 import { inicioMes } from '../lib/fechamento'
+import { feriadosSemResposta, type Abrangencia } from '../lib/feriados'
 import type { MetaMes } from '../lib/meta'
 import { buscarTudo } from '../lib/paginar'
 import { ticketPorPet, type AtendimentoVagas, type PainelMesBanco } from '../lib/painel'
@@ -66,20 +67,36 @@ export type PainelDia = {
   contas: ContaPagar[] | null
   meta: MetaMes | null
   ticketMes: number | null
+  /** feriados dos próximos dias em que falta dizer se vai trabalhar */
+  feriados: FeriadoSemResposta[] | null
   erros: string[]
+}
+
+export type FeriadoSemResposta = { data: string; nome: string }
+
+/** Feriados nacionais e estaduais dos próximos 10 dias sem "Vai trabalhar?", fora os dias em que a empresa já não abre. */
+async function carregarFeriadosSemResposta(hoje: string): Promise<FeriadoSemResposta[]> {
+  const b = banco()
+  const [f, e] = await Promise.all([
+    b.from('feriado').select('data, nome, abrangencia, meio_expediente, trabalha').gte('data', hoje).lte('data', somarDias(hoje, 10)).order('data').order('nome'),
+    b.from('empresa').select('dias_trabalho').limit(1).maybeSingle(),
+  ])
+  const todos = ok<(FeriadoSemResposta & { abrangencia: Abrangencia; meio_expediente: boolean | null; trabalha: boolean | null })[]>(f)
+  return feriadosSemResposta(todos, ok<{ dias_trabalho: number[] | null } | null>(e)?.dias_trabalho)
 }
 
 /** `financeiro` desligado: nem pede os números de dinheiro. */
 export async function carregarPainelDia(hoje: string, financeiro: boolean): Promise<PainelDia> {
   const nada = Promise.resolve(null)
   const mes = inicioMes(hoje)
-  const [d, o, p, a, e, c, ct, m, t] = await Promise.allSettled([
+  const [d, o, p, a, e, c, ct, m, t, f] = await Promise.allSettled([
     carregarDia(hoje), carregarOperacao(hoje), carregarPendencias(), listarAvisos(), carregarHojeExtra(hoje), caixasFechadosHoje(hoje),
     financeiro ? listarContasAPagar() : nada, financeiro ? carregarMeta(mes) : nada, financeiro ? ticketDoMes(mes) : nada,
+    carregarFeriadosSemResposta(hoje),
   ])
   return {
     dia: valor(d), operacao: valor(o), pendencias: valor(p), avisos: valor(a), extra: valor(e), caixasFechados: valor(c),
-    contas: valor(ct), meta: valor(m), ticketMes: valor(t), erros: falhas([d, o, p, a, e, c, ct, m, t]),
+    contas: valor(ct), meta: valor(m), ticketMes: valor(t), feriados: valor(f), erros: falhas([d, o, p, a, e, c, ct, m, t, f]),
   }
 }
 
@@ -89,7 +106,7 @@ export type VagasBanco = {
   vans: { id: string; nome: string; limite_pets: number | null }[]
   atendimentos: AtendimentoVagas[]
   escala: { data: string; van_id: string }[]
-  feriados: { data: string; nome: string; abrangencia: string; meio_expediente: boolean | null }[]
+  feriados: { data: string; nome: string; abrangencia: string; meio_expediente: boolean | null; trabalha?: boolean | null }[]
   diasTrabalho: number[] | null
   limite: number
   pesos: Pesos
@@ -107,7 +124,7 @@ async function carregarVagas(segunda: string): Promise<VagasBanco> {
         .gte('data', segunda).lte('data', sabado).order('id').range(de, ate),
     ),
     b.from('escala').select('data, van_id').gte('data', segunda).lte('data', sabado),
-    b.from('feriado').select('data, nome, abrangencia, meio_expediente').gte('data', segunda).lte('data', sabado),
+    b.from('feriado').select('data, nome, abrangencia, meio_expediente, trabalha').gte('data', segunda).lte('data', sabado),
     b.from('empresa').select('dias_trabalho').limit(1).maybeSingle(),
     carregarCapacidade(),
   ])

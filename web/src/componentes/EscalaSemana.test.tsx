@@ -2,6 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import * as cadastros from '../dados/cadastros'
 import * as escala from '../dados/escalaSemana'
 import * as plan from '../dados/planejamento'
 import * as prest from '../dados/prestadores'
@@ -9,6 +10,7 @@ import type { DadosEscalaSemana } from '../lib/escalaSemana'
 import EscalaSemana from './EscalaSemana'
 
 vi.mock('../dados/escalaSemana')
+vi.mock('../dados/cadastros')
 vi.mock('../dados/planejamento')
 vi.mock('../dados/prestadores')
 const m = vi.mocked(escala)
@@ -70,6 +72,17 @@ describe('Escala da semana (U121)', () => {
     abrir()
     await waitFor(() => expect(m.carregarEscalaSemana).toHaveBeenCalledTimes(2))
     expect(plan.puxarEscala).toHaveBeenCalledTimes(1)
+  })
+  it('feriado: Sim ou Não na própria escala; com Não, o dia vira folga (Thábata 23/12)', async () => {
+    const natal = (trabalha: boolean | null) => async (s: string) => ({ ...dados(s), feriados: [{ id: 'f', data: '2026-12-18', nome: 'Natal', abrangencia: 'nacional', cidade: null, trabalha }] }) as unknown as DadosEscalaSemana
+    m.carregarEscalaSemana.mockImplementation(natal(null))
+    abrir()
+    const pergunta = within(await screen.findByRole('group', { name: 'Vai trabalhar? Natal, Sex 18' }))
+    m.carregarEscalaSemana.mockImplementation(natal(false))
+    await userEvent.click(pergunta.getByRole('button', { name: 'Não' }))
+    expect(cadastros.definirTrabalhaFeriado).toHaveBeenCalledWith('2026-12-18', false)
+    await waitFor(() => expect(screen.queryByRole('button', { name: /Sex 18: falta/ })).not.toBeInTheDocument())
+    expect(screen.getByRole('button', { name: 'Não', pressed: true })).toBeInTheDocument()
   })
   it('dia que passou só mostra; copiar vale para a semana aberta', async () => {
     m.copiarSemanaPassada.mockResolvedValue(4)

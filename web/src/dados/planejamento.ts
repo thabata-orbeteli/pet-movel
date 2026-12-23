@@ -5,6 +5,7 @@ import { clienteNoEndereco, nomeDoLocal, type EnderecoDoDia } from '../lib/ender
 import { avisoAparece } from '../lib/sino'
 import type { TipoAvisoVan } from '../lib/avisosVan'
 import type { Pesos } from '../lib/capacidade'
+import { limiteDoDia, temMeioExpediente } from '../lib/capacidade'
 import { carregarCapacidade } from './capacidade'
 import { diasDaSemana, montarSemana, type AtendimentoSemana, type FeriadoSemana, type Semana } from '../lib/visaoSemana'
 import type {
@@ -68,7 +69,7 @@ export async function carregarDia(data: string): Promise<Dia> {
     b.from('escala').select('id, van_id, prestador_id, funcao, confirmado_em').eq('data', data),
     b.from('prestador').select('id, nome, funcao, funcoes').eq('ativo', true).order('nome'),
     b.from('disponibilidade').select('prestador_id, vem, comentario').eq('data', data),
-    b.from('feriado').select('id, nome, abrangencia, cidade, meio_expediente').eq('data', data),
+    b.from('feriado').select('id, nome, abrangencia, cidade, meio_expediente, trabalha').eq('data', data),
     b.from('pedido_encaixe').select('id', { count: 'exact', head: true }).eq('situacao', 'aberto'),
     b.from('empresa').select('minutos_espera_alerta, dias_trabalho').limit(1).maybeSingle(),
     // mensais sem dia fixo na vez também contam no botão Pendências (Thábata 15/12); erro aqui não derruba o dia
@@ -77,9 +78,11 @@ export async function carregarDia(data: string): Promise<Dia> {
     carregarCapacidade().catch(() => undefined),
   ])
   if (pedidos.error) throw new Error(mensagemErro(pedidos.error))
+  const meio = temMeioExpediente(ok<FeriadoDia[]>(feriados))
   return {
     data,
-    vans: ok<Van[]>(vans),
+    // meio expediente: o limite do dia já sai pela metade
+    vans: ok<Van[]>(vans).map((v) => ({ ...v, limite_pets: v.limite_pets == null ? v.limite_pets : limiteDoDia(v.limite_pets, meio) })),
     // U64: o card mostra o endereço do dia (outro endereço do cliente ou avulso) e a parada segue ele
     atendimentos: (ok(atendimentos) as unknown as AtendimentoBanco[]).map(({ recorrencia, endereco, pedidos, mensal, ...a }) => ({
       ...a,
@@ -98,7 +101,7 @@ export async function carregarDia(data: string): Promise<Dia> {
     pendencias: { pedidos: pedidos.count ?? 0, mensais: Array.isArray(mensais.data) ? mensais.data.length : 0 },
     minutosAlerta: (ok(empresa) as { minutos_espera_alerta: number } | null)?.minutos_espera_alerta ?? 10,
     diasTrabalho: (ok(empresa) as { dias_trabalho?: number[] | null } | null)?.dias_trabalho ?? undefined,
-    capacidade,
+    capacidade: capacidade && { ...capacidade, limite: limiteDoDia(capacidade.limite, meio) },
   }
 }
 
@@ -128,7 +131,7 @@ export async function carregarSemana(segunda: string): Promise<Semana> {
           itens:atendimento_item!atendimento_item_atendimento_id_fkey(pet_id, feito)`)
         .gte('data', segunda).lte('data', sabado).order('id').range(de, ate),
     ),
-    b.from('feriado').select('id, data, nome, abrangencia, cidade, meio_expediente').gte('data', segunda).lte('data', sabado),
+    b.from('feriado').select('id, data, nome, abrangencia, cidade, meio_expediente, trabalha').gte('data', segunda).lte('data', sabado),
   ])
   return montarSemana(
     segunda,

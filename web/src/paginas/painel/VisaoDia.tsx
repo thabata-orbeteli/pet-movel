@@ -1,6 +1,8 @@
-import { useEffect, useMemo, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useCarregar } from '../../componentes/Carregavel'
+import TrabalhaFeriado from '../../componentes/TrabalhaFeriado'
 import { carregarPainelDia, type PainelDia } from '../../dados/painelVisoes'
+import { definirTrabalhaFeriado } from '../../dados/cadastros'
 import { assinarDia } from '../../dados/planejamento'
 import { textoPendencias } from '../../lib/encaixe'
 import { montarAoVivo, type EstadoPet, type Selo } from '../../lib/aoVivo'
@@ -60,7 +62,21 @@ function AoVivo({ d, hoje }: { d: PainelDia; hoje: string }) {
 const DE_DINHEIRO = new Set<AssuntoAviso>(['contas', 'cartao', 'cobranca', 'pagamento'])
 
 /** Só o que pede ação, uma linha por assunto, com o link para resolver. */
-function ParaFazer({ d, hoje, financeiro }: { d: PainelDia; hoje: string; financeiro: boolean }) {
+function ParaFazer({ d, hoje, financeiro, onMudou }: { d: PainelDia; hoje: string; financeiro: boolean; onMudou: () => void }) {
+  const [gravando, setGravando] = useState(false)
+  const [falha, setFalha] = useState<string | null>(null)
+  async function responder(data: string, trabalha: boolean) {
+    setGravando(true)
+    setFalha(null)
+    try {
+      await definirTrabalhaFeriado(data, trabalha)
+      onMudou()
+    } catch (e) {
+      setFalha((e as Error).message)
+    } finally {
+      setGravando(false)
+    }
+  }
   const { pendencias: p, extra } = d
   const dia = (iso: string) => `${DIAS_SEMANA[((new Date(`${iso}T12:00:00Z`).getUTCDay() + 6) % 7) + 1]}, ${dataCurta(iso)}`
   const primeiros = (l: string[]) => l.slice(0, 2).join(' · ') + (l.length > 2 ? ' …' : '')
@@ -70,6 +86,17 @@ function ParaFazer({ d, hoje, financeiro }: { d: PainelDia; hoje: string; financ
   if (pediu.length) {
     linhas.push(<Linha key="van" urgente n={pediu.length} titulo="A van pediu hoje" para="/admin" acao="Ver"
       detalhe={primeiros(pediu.map((a) => `${a.van}, ${a.cliente}: ${a.motivo ?? 'pediu para avisar'}`))} />)
+  }
+  for (const f of d.feriados ?? []) {
+    linhas.push(
+      <li key={`feriado-${f.data}`} className="py-2 border-b border-borda last:border-b-0 flex flex-wrap items-center justify-between gap-2">
+        <span className="min-w-0">
+          <span className="block">{dia(f.data)} · {f.nome}</span>
+          <span className="block text-sm text-suave">feriado, para montar a escala</span>
+        </span>
+        <TrabalhaFeriado rotulo={`${f.nome}, ${dataCurta(f.data)}`} trabalha={null} desabilitado={gravando} onTrocar={(t) => void responder(f.data, t)} />
+      </li>,
+    )
   }
   const contas = (d.contas ?? []).filter((c) => c.vencimento <= hoje)
   if (contas.length) {
@@ -119,6 +146,7 @@ function ParaFazer({ d, hoje, financeiro }: { d: PainelDia; hoje: string; financ
   }
   return (
     <Cartao titulo="Para fazer hoje" colunas={4}>
+      {falha && <p role="alert" className="text-erro font-semibold">{falha}</p>}
       {linhas.length === 0 ? <p className="text-verde font-semibold">Tudo em dia hoje ✓</p>
         : <ul aria-label="Para fazer hoje" className="lg:max-h-[32rem] overflow-y-auto pr-1">{linhas}</ul>}
     </Cartao>
@@ -178,7 +206,7 @@ export default function VisaoDia({ hoje, financeiro }: { hoje: string; financeir
       {d && (
         <div className="grid gap-4 lg:grid-cols-12">
           <AoVivo d={d} hoje={hoje} />
-          <ParaFazer d={d} hoje={hoje} financeiro={financeiro} />
+          <ParaFazer d={d} hoje={hoje} financeiro={financeiro} onMudou={recarregar} />
           <ResumoDoDia d={d} hoje={hoje} financeiro={financeiro} />
         </div>
       )}

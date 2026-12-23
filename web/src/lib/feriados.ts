@@ -1,3 +1,5 @@
+import { diaSemExpediente } from './capacidade'
+
 export type Abrangencia = 'nacional' | 'estadual' | 'municipal' | 'empresa'
 
 export const ABRANGENCIAS: { valor: Abrangencia; rotulo: string }[] = [
@@ -24,7 +26,10 @@ export type FeriadoForm = {
   /** Só no dia da empresa: true = meio expediente (0,5 dia útil). */
   meio_expediente: boolean
 }
-export type Feriado = FeriadoForm & { id: string }
+export type Feriado = FeriadoForm & { id: string; /** nacional ou estadual: vai trabalhar? nulo = ainda não disse */ trabalha?: boolean | null }
+
+/** Feriado em que o Carlos diz se trabalha: o municipal não para a empresa, e o dia da empresa já diz o expediente. */
+export const perguntaSeTrabalha = (f: { abrangencia: Abrangencia }) => f.abrangencia === 'nacional' || f.abrangencia === 'estadual'
 
 const DIAS = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado']
 const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
@@ -104,4 +109,17 @@ export function validarSenha(senha: string, repetida: string): string | null {
   if (senha.length < SENHA_MINIMA) return `A senha precisa de pelo menos ${SENHA_MINIMA} caracteres.`
   if (senha !== repetida) return 'As duas senhas não são iguais.'
   return null
+}
+
+/** Um por dia (nacional e estadual juntos), sem os que já têm resposta e os dias em que a empresa não abre de qualquer jeito. */
+export function feriadosSemResposta(
+  feriados: { data: string; nome: string; abrangencia: Abrangencia; meio_expediente?: boolean | null; trabalha?: boolean | null }[],
+  diasTrabalho?: readonly number[] | null,
+): { data: string; nome: string }[] {
+  const porDia = new Map<string, string[]>()
+  for (const f of feriados) {
+    if (!perguntaSeTrabalha(f) || f.trabalha != null || diaSemExpediente(f.data, diasTrabalho, feriados)) continue
+    porDia.set(f.data, [...(porDia.get(f.data) ?? []), f.nome])
+  }
+  return [...porDia].map(([data, nomes]) => ({ data, nome: nomes.join(' e ') }))
 }

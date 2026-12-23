@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { DndContext, DragOverlay, MouseSensor, TouchSensor, pointerWithin, useDraggable, useDroppable, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core'
 import { Link } from 'react-router'
+import { definirTrabalhaFeriado } from '../dados/cadastros'
 import { carregarEscalaSemana, copiarSemanaPassada, marcarNaoVem, moverEscala, type Lugar } from '../dados/escalaSemana'
 import { puxarEscala, salvarEscala } from '../dados/planejamento'
 import { gravarDisponibilidade } from '../dados/prestadores'
@@ -16,6 +17,7 @@ import { somarDias, type Papel } from '../lib/planejamento'
 import { segundaDaSemana } from '../lib/visaoSemana'
 import Botao from './Botao'
 import SeletorSemana from './SeletorSemana'
+import TrabalhaFeriado from './TrabalhaFeriado'
 import { useCarregar } from './Carregavel'
 
 /** O que está sendo arrastado (ou tocado): a pessoa, o dia e, se já está numa van, o lugar dela. */
@@ -264,7 +266,15 @@ export default function EscalaSemana({ hoje, financeiro, versao, onMudou, linkCo
                   {semana.dias.map((d) => (
                     <th key={d.data} scope="col" className={`p-2 text-left align-bottom ${d.data === hoje ? 'bg-amarelo/20' : ''}`}>
                       <Link to={`/admin?dia=${d.data}`} className="no-underline text-inherit!">{diaCurto(d.data)}</Link>
-                      {d.feriado && !d.folga && <span className="block text-xs font-normal text-suave">{d.feriado}</span>}
+                      {d.feriado && (
+                        <>
+                          <span className="block text-xs font-normal text-suave">{d.feriado}</span>
+                          {!d.passou && (!d.folga || d.trabalha === false) && (
+                            <TrabalhaFeriado rotulo={`${d.feriado}, ${diaCurto(d.data)}`} trabalha={d.trabalha} desabilitado={ocupado}
+                              onTrocar={(t) => void gravar(() => definirTrabalhaFeriado(d.data, t))} />
+                          )}
+                        </>
+                      )}
                     </th>
                   ))}
                 </tr>

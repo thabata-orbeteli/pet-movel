@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  agruparPorMes, diaDaSemana, feriadoParaGravar, rotuloAbrangencia, trocarAbrangencia, validarFeriado, validarSenha, type Feriado,
+  agruparPorMes, diaDaSemana, feriadoParaGravar, feriadosSemResposta, rotuloAbrangencia, trocarAbrangencia, validarFeriado, validarSenha, type Abrangencia, type Feriado,
 } from './feriados'
 
 const base = { data: '2026-12-25', nome: 'Natal', abrangencia: 'nacional' as const, cidade: null, meio_expediente: false }
@@ -56,4 +56,12 @@ describe('validarSenha', () => {
     expect(validarSenha('123456', '123457')).toMatch(/iguais/)
     expect(validarSenha('123456', '123456')).toBeNull()
   })
+})
+
+it('feriados sem resposta: um por dia; fora os respondidos, municipais e dias em que não se abre (Thábata 23/12)', () => {
+  const f = (data: string, nome: string, abrangencia: Abrangencia, trabalha: boolean | null = null) => ({ data, nome, abrangencia, meio_expediente: false, trabalha })
+  expect(feriadosSemResposta([
+    f('2026-12-25', 'Natal', 'nacional'), f('2026-12-25', 'Data estadual', 'estadual'), f('2027-01-01', 'Ano Novo', 'nacional', false),
+    f('2026-12-28', 'Cidade', 'municipal'), f('2026-12-27', 'Domingo', 'nacional'), f('2026-12-30', 'Recesso', 'empresa'), f('2026-12-30', 'Feriado', 'nacional'),
+  ])).toEqual([{ data: '2026-12-25', nome: 'Natal e Data estadual' }])
 })
