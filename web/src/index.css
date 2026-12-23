@@ -60,8 +60,11 @@ h3 {
   @apply font-titulo;
 }
 
-a {
-  @apply text-amarelo-escuro;
+/* na camada base: a cor do próprio link (text-white, text-escuro, botao-principal) vence esta */
+@layer base {
+  a {
+    @apply text-amarelo-escuro;
+  }
 }
 
 @layer components {
