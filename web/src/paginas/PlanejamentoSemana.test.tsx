@@ -69,6 +69,15 @@ describe('Visão da semana (U58)', () => {
   })
 })
 
+it('meio expediente cadastrado com a tela aberta aparece ao voltar para o app (Thábata 23/12)', async () => {
+  render(<MemoryRouter initialEntries={['/admin/semana?dia=2026-12-24']}><PlanejamentoSemana /></MemoryRouter>)
+  await screen.findByRole('rowheader', { name: 'Van 1' })
+  m.carregarSemana.mockResolvedValue(montarSemana('2026-12-21', vans, [],
+    [{ id: 'f2', data: '2026-12-24', nome: 'Véspera de Natal', abrangencia: 'empresa', cidade: null, meio_expediente: true }]))
+  document.dispatchEvent(new Event('visibilitychange'))
+  expect(await screen.findByText('Meio expediente: Véspera de Natal.')).toBeInTheDocument()
+})
+
 describe('contagem de pets da semana', () => {
   it('pet desmarcado na finalização não conta (Thábata 18/12)', () => {
     const joao: AtendimentoSemana = {

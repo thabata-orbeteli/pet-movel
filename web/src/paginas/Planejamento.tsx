@@ -13,6 +13,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import AtendimentoAvulso from '../componentes/AtendimentoAvulso'
 import { cabeMaisUm, cargaItens, chaveDupla, formatarCarga, rotuloCarga, temMeioExpediente } from '../lib/capacidade'
+import { useAtualizar } from '../lib/useAtualizar'
 import { carregarTemposReais } from '../dados/capacidade'
 import { ordemSugerida, sugerirTrocas } from '../lib/ordemDia'
 import BotaoFlutuante from '../componentes/BotaoFlutuante'
@@ -765,6 +766,7 @@ export default function Planejamento() {
 
   // Tempo real: qualquer mudança do dia recarrega a lista (a RLS esconde o UPDATE de quem perdeu o atendimento)
   useEffect(() => assinarDia(data, recarregar), [data, recarregar])
+  useAtualizar(recarregar) // o que o aviso do banco não cobre (feriado, celular que ficou em segundo plano)
 
   // Ao abrir: completa as próximas 8 semanas (silencioso)
   useEffect(() => {

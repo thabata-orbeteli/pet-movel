@@ -7,6 +7,7 @@ import { somarDias, tituloDia } from '../lib/planejamento'
 import { hojeISO } from '../lib/prestadores'
 import { COR_TIPO } from '../lib/coresCard'
 import LegendaCores from '../componentes/LegendaCores'
+import { useAtualizar } from '../lib/useAtualizar'
 import { segundaDaSemana, textoContagem } from '../lib/visaoSemana'
 
 export default function PlanejamentoSemana() {
@@ -15,6 +16,7 @@ export default function PlanejamentoSemana() {
   const dia = /^\d{4}-\d{2}-\d{2}$/.test(params.get('dia') ?? '') ? params.get('dia')! : hoje
   const segunda = segundaDaSemana(dia)
   const semana = useCarregar(() => carregarSemana(segunda), segunda)
+  useAtualizar(semana.recarregar) // feriado ou agenda mudados em outra tela ou celular (Thábata 23/12)
   const irPara = (d: string) => setParams({ dia: d })
   const dados = semana.dados
   const linkDia = (d: string) => (d === hoje ? '/admin' : `/admin?dia=${d}`)
