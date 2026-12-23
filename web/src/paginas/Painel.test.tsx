@@ -16,7 +16,7 @@ vi.mock('../lib/useHoje', () => ({ useHoje: () => '2026-12-16' }))
 const m = vi.mocked(visoes)
 
 const at = (id: string, situacao: string, extra = {}) => ({
-  id, data: '2026-12-16', van_id: 'v1', ordem: 1, situacao, cliente: { condominio: null },
+  id, data: '2026-12-16', van_id: 'v1', ordem: 1, situacao, cliente: { nome: `Dono ${id}`, bairro: 'Centro', condominio: null },
   itens: [{ id: `i${id}`, pet: { id: `p${id}`, nome: id }, servico: { id: 'b', nome: 'Banho' }, feito: null }], ...extra,
 })
 const meta = {
@@ -42,13 +42,13 @@ const abrir = (rota = '/admin/painel') => render(<MemoryRouter initialEntries={[
 describe('Painel em 3 visões (U117)', () => {
   beforeEach(() => { m.carregarPainelDia.mockResolvedValue(dia()) })
 
-  it('abre em Dia: linha do tempo por pet; parte que falhou não derruba o resto', async () => {
+  it('abre em Dia: linha do tempo por cliente; parte que falhou não derruba o resto', async () => {
     abrir()
     const vivo = await screen.findByRole('region', { name: 'Ao vivo' })
     expect(screen.getByRole('tab', { name: /^Dia/ })).toHaveAttribute('aria-selected', 'true')
     expect(within(vivo).getByText(/1 de 2 pets atendidos/)).toBeInTheDocument()
-    expect(within(vivo).getByRole('heading', { name: 'Van 1 · 1 de 2 entregues' })).toBeInTheDocument()
-    expect(within(vivo).getAllByRole('listitem').map((l) => l.textContent)).toEqual([expect.stringMatching(/^Thor ✓entregue 9h45$/), expect.stringMatching(/^Melfalta /)])
+    expect(within(vivo).getByRole('heading', { name: 'Van 1 · 1 de 2 pets entregues' })).toBeInTheDocument()
+    expect(within(vivo).getAllByRole('listitem').map((l) => l.textContent)).toEqual([expect.stringMatching(/^Centro · Dono Thor ✓entregue 9h45$/), expect.stringMatching(/^Centro · Dono Melfalta /)])
     expect(within(vivo).queryByText(/Van 2/)).not.toBeInTheDocument()
     expect(screen.getByRole('alert')).toHaveTextContent('Parte do painel não carregou: Sem permissão')
   })
@@ -69,8 +69,9 @@ describe('Painel em 3 visões (U117)', () => {
     expect(q.getByText('Vans e região')).toBeInTheDocument()
   })
   it('feriado chegando: pergunta se vai trabalhar e recarrega (Thábata 23/12)', async () => {
-    m.carregarPainelDia.mockResolvedValue(dia({ feriados: [{ data: '2026-12-25', nome: 'Natal' }] }))
+    m.carregarPainelDia.mockResolvedValue(dia({ feriados: [{ data: '2026-12-25', nome: 'Natal', clientes: 6 }] }))
     abrir()
+    expect(await screen.findByText('feriado · 6 clientes marcados')).toBeInTheDocument()
     const q = within(await screen.findByRole('group', { name: 'Vai trabalhar? Natal, 25/12' }))
     m.carregarPainelDia.mockResolvedValue(dia({ feriados: [] }))
     await userEvent.click(q.getByRole('button', { name: 'Não' }))

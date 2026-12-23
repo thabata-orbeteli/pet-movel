@@ -72,7 +72,8 @@ export type PainelDia = {
   erros: string[]
 }
 
-export type FeriadoSemResposta = { data: string; nome: string }
+/** `clientes`: quantos já estão marcados no dia, para avisar ou mudar de dia se não for trabalhar */
+export type FeriadoSemResposta = { data: string; nome: string; clientes: number }
 
 /** Feriados nacionais e estaduais dos próximos 10 dias sem "Vai trabalhar?", fora os dias em que a empresa já não abre. */
 async function carregarFeriadosSemResposta(hoje: string): Promise<FeriadoSemResposta[]> {
@@ -81,8 +82,12 @@ async function carregarFeriadosSemResposta(hoje: string): Promise<FeriadoSemResp
     b.from('feriado').select('data, nome, abrangencia, meio_expediente, trabalha').gte('data', hoje).lte('data', somarDias(hoje, 10)).order('data').order('nome'),
     b.from('empresa').select('dias_trabalho').limit(1).maybeSingle(),
   ])
-  const todos = ok<(FeriadoSemResposta & { abrangencia: Abrangencia; meio_expediente: boolean | null; trabalha: boolean | null })[]>(f)
-  return feriadosSemResposta(todos, ok<{ dias_trabalho: number[] | null } | null>(e)?.dias_trabalho)
+  const todos = ok<({ data: string; nome: string } & { abrangencia: Abrangencia; meio_expediente: boolean | null; trabalha: boolean | null })[]>(f)
+  const faltam = feriadosSemResposta(todos, ok<{ dias_trabalho: number[] | null } | null>(e)?.dias_trabalho)
+  if (!faltam.length) return []
+  const marcados = ok<{ data: string; cliente_id: string }[]>(
+    await b.from('atendimento').select('data, cliente_id').in('data', faltam.map((x) => x.data)).neq('situacao', 'cancelado'))
+  return faltam.map((x) => ({ ...x, clientes: new Set(marcados.filter((a) => a.data === x.data).map((a) => a.cliente_id)).size }))
 }
 
 /** `financeiro` desligado: nem pede os números de dinheiro. */

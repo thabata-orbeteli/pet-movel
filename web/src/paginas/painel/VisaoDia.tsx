@@ -5,19 +5,19 @@ import { carregarPainelDia, type PainelDia } from '../../dados/painelVisoes'
 import { definirTrabalhaFeriado } from '../../dados/cadastros'
 import { assinarDia } from '../../dados/planejamento'
 import { textoPendencias } from '../../lib/encaixe'
-import { montarAoVivo, type EstadoPet, type Selo } from '../../lib/aoVivo'
+import { montarAoVivo, type EstadoParada, type Selo } from '../../lib/aoVivo'
 import { formatarReais } from '../../lib/formatos'
 import { DIAS_SEMANA, dataCurta, resumoDoDia, textoDiaPassado, ticketPorPet } from '../../lib/painel'
 import { TELA_DO_ASSUNTO, acaoAviso, assuntoAviso, type AssuntoAviso } from '../../lib/sino'
 import { useAtualizar } from '../../lib/useAtualizar'
 import { Cartao, Estado, Fonte, Ir, Linha } from './partes'
 
-const COR_PET: Record<EstadoPet, string> = {
+const COR_PARADA: Record<EstadoParada, string> = {
   entregue: 'bg-verde-fundo text-verde border-transparent',
   agora: 'bg-amarelo text-escuro border-transparent font-bold grow-[1.8]',
   falta: 'bg-white text-suave border-borda',
 }
-const NOME_ESTADO: Record<EstadoPet, string> = { entregue: 'entregue', agora: 'agora', falta: 'falta' }
+const NOME_ESTADO: Record<EstadoParada, string> = { entregue: 'entregue', agora: 'agora', falta: 'falta' }
 const COR_SELO: Record<Selo['cor'], string> = {
   verde: 'bg-verde-fundo text-verde', laranja: 'bg-laranja-fundo text-laranja', neutro: 'bg-neutro-fundo text-suave',
 }
@@ -39,22 +39,22 @@ function AoVivo({ d, hoje }: { d: PainelDia; hoje: string }) {
         {vans.map((v) => (
           <section key={v.vanId} aria-label={v.nome} className="py-3 first:pt-0 flex flex-col gap-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="font-bold">{v.nome} · {v.entregues} de {v.total} entregues</h3>
+              <h3 className="font-bold">{v.nome} · {v.entregues} de {v.total} {v.total === 1 ? 'pet entregue' : 'pets entregues'}</h3>
               <span className={`rounded-full px-3 py-0.5 text-sm font-bold ${COR_SELO[v.selo.cor]}`}>{v.selo.texto}</span>
             </div>
             <ol className="flex flex-wrap gap-1">
-              {v.pets.map((p) => (
-                <li key={p.chave} title={`${p.nome}: ${p.servicos}`}
-                  className={`flex-1 min-w-16 max-w-40 rounded-lg border px-1.5 py-1 text-sm leading-tight ${COR_PET[p.estado]}`}>
-                  <span className="block truncate">{p.nome}{p.estado === 'entregue' && <span aria-hidden="true"> ✓</span>}</span>
-                  <span className="block text-xs font-normal whitespace-nowrap"><span className="sr-only">{NOME_ESTADO[p.estado]} </span>{p.detalhe}</span>
+              {v.paradas.map((p) => (
+                <li key={p.chave} title={p.servicos}
+                  className={`flex-1 min-w-36 max-w-60 rounded-lg border px-1.5 py-1 text-sm leading-tight ${COR_PARADA[p.estado]}`}>
+                  <span className="block break-words">{p.cliente}{p.estado === 'entregue' && <span aria-hidden="true"> ✓</span>}</span>
+                  <span className="block text-xs font-normal whitespace-nowrap"><span className="sr-only">{NOME_ESTADO[p.estado]} </span>{[p.detalhe, p.pets > 1 && `${p.pets} pets`, p.estado === 'agora' && p.tosa && 'tosa'].filter(Boolean).join(' · ')}</span>
                 </li>
               ))}
             </ol>
           </section>
         ))}
       </div>
-      <Fonte>Cada quadradinho é um pet. Verde = entregue, amarelo = o pet de agora, branco = falta, com a hora provável. O atraso compara com a ordem do dia: tempo de cada serviço (Configurações › Empresa) mais o deslocamento, sem contar o almoço do ponto.</Fonte>
+      <Fonte>Cada quadradinho é um cliente. Verde = entregue, amarelo = o de agora, branco = falta, com a hora provável. O atraso compara com a ordem do dia: tempo de cada serviço (Configurações › Empresa) mais o deslocamento, sem contar o almoço do ponto.</Fonte>
     </Cartao>
   )
 }
@@ -92,7 +92,7 @@ function ParaFazer({ d, hoje, financeiro, onMudou }: { d: PainelDia; hoje: strin
       <li key={`feriado-${f.data}`} className="py-2 border-b border-borda last:border-b-0 flex flex-wrap items-center justify-between gap-2">
         <span className="min-w-0">
           <span className="block">{dia(f.data)} · {f.nome}</span>
-          <span className="block text-sm text-suave">feriado, para montar a escala</span>
+          <span className="block text-sm text-suave">feriado · {f.clientes === 0 ? 'nenhum cliente marcado' : f.clientes === 1 ? '1 cliente marcado' : `${f.clientes} clientes marcados`}</span>
         </span>
         <TrabalhaFeriado rotulo={`${f.nome}, ${dataCurta(f.data)}`} trabalha={null} desabilitado={gravando} onTrocar={(t) => void responder(f.data, t)} />
       </li>,

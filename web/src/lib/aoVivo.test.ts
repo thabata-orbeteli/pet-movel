@@ -8,7 +8,7 @@ type P = Partial<Omit<AtendimentoDia, 'itens' | 'cliente'>> & { servico?: string
 const at = (id: string, ordem: number, { servico = 'banho', cond, pets = [id], ...p }: P = {}) => ({
   id, data: '2026-12-23', van_id: 'v1', ordem, situacao: 'agendado', janela_inicio: null, janela_fim: null,
   hora_no_local: null, hora_iniciado: null, hora_finalizado: null, hora_entregue: null,
-  cliente: { condominio: cond ? { id: cond } : null },
+  cliente: { nome: `Dono ${id}`, condominio: cond ? { id: cond, nome: 'Swiss' } : null },
   itens: pets.map((n) => ({ id: `${id}${n}`, pet: { id: n, nome: n }, servico: { id: servico, nome: servico }, feito: null })), ...p,
 }) as unknown as AtendimentoDia
 const feito = (id: string, ordem: number, ini: string, fim: string, p: P = {}) =>
@@ -29,9 +29,16 @@ describe('Ao vivo do Painel (U117)', () => {
     const r = montar([feito('Thor', 1, '09:00', '09:40'), at('Rex', 2, { situacao: 'em_andamento', hora_no_local: t('09:55'), servico: 'tosa' }), at('Mel', 3), at('X', 4, { situacao: 'cancelado' })], '10:00')
     expect(r).toHaveLength(1)
     expect(r[0]).toMatchObject({ entregues: 1, total: 3, selo: { texto: 'no horário' } })
-    expect(r[0].pets.map((p) => [p.nome, p.estado, p.detalhe])).toEqual([
-      ['Thor', 'entregue', '9h40'], ['Rex · tosa', 'agora', 'no local 9h55'], ['Mel', 'falta', '11h30'], // 9h55 + 80 min + 15 de deslocamento
+    expect(r[0].paradas.map((p) => [p.cliente, p.estado, p.detalhe])).toEqual([
+      ['Dono Thor', 'entregue', '9h40'], ['Dono Rex', 'agora', 'no local 9h55'], ['Dono Mel', 'falta', '11h30'], // 9h55 + 80 min + 15 de deslocamento
     ])
+    expect(r[0].paradas.map((p) => p.tosa)).toEqual([false, true, false])
+  })
+  it('um quadradinho por cliente, com endereço; a conta continua em pets (Thábata 23/12)', () => {
+    const r = montar([feito('A', 1, '09:00', '09:40', { pets: ['Rex', 'Mel'], cond: 'c' }), at('B', 2)], '09:45')[0]
+    expect(r.paradas).toHaveLength(2)
+    expect(r.paradas[0]).toMatchObject({ cliente: 'Swiss · Dono A', pets: 2, servicos: 'Rex: banho; Mel: banho' })
+    expect(r).toMatchObject({ entregues: 2, total: 3 })
   })
   it('atrasada: passou da hora de começar o próximo; almoço do ponto não conta', () => {
     const l = [feito('Thor', 1, '09:00', '09:40'), at('Mel', 2)] // Mel prevista para 9h55
@@ -44,23 +51,23 @@ describe('Ao vivo do Painel (U117)', () => {
     expect(montar([feito('Thor', 1, '09:00', '09:40')], '11:00')[0].selo.texto).toBe('terminou')
     const r = montar([at('Thor', 1, { janela_inicio: '09:00:00' }), at('Mel', 2)], '07:00')[0]
     expect(r.selo.texto).toBe('ainda não começou')
-    expect(r.pets.map((p) => p.detalhe)).toEqual(['9h', '9h55'])
+    expect(r.paradas.map((p) => p.detalhe)).toEqual(['9h', '9h55'])
   })
   it('mesmo condomínio não soma deslocamento; janela combinada segura o começo', () => {
     const r = montar([feito('A', 1, '09:00', '09:40', { cond: 'c' }), at('B', 2, { cond: 'c' }), at('C', 3, { janela_inicio: '13:00:00' })], '09:40')[0]
-    expect(r.pets.map((p) => p.detalhe)).toEqual(['9h40', '9h40', '13h'])
+    expect(r.paradas.map((p) => p.detalhe)).toEqual(['9h40', '9h40', '13h'])
   })
   it('finalizado sem "Entregue" é o pet de agora, até a van seguir ou passar meia hora', () => {
     const maya = feito('Maya', 1, '09:00', '09:40', { hora_entregue: null })
-    expect(montar([maya, at('Nick', 2)], '09:50')[0].pets[0]).toMatchObject({ estado: 'agora', detalhe: 'finalizado 9h40' })
-    expect(montar([maya, at('Nick', 2)], '10:20')[0].pets[0].estado).toBe('entregue')
-    expect(montar([maya, at('Nick', 2, { situacao: 'em_andamento', hora_iniciado: t('09:50') })], '09:51')[0].pets[0].estado).toBe('entregue')
+    expect(montar([maya, at('Nick', 2)], '09:50')[0].paradas[0]).toMatchObject({ estado: 'agora', detalhe: 'finalizado 9h40' })
+    expect(montar([maya, at('Nick', 2)], '10:20')[0].paradas[0].estado).toBe('entregue')
+    expect(montar([maya, at('Nick', 2, { situacao: 'em_andamento', hora_iniciado: t('09:50') })], '09:51')[0].paradas[0].estado).toBe('entregue')
   })
   it('fora da ordem: vale a ordem em que a van tocou; pet não feito não conta', () => {
     const b = feito('B', 2, '09:00', '09:40', { pets: ['B', 'C'] })
     b.itens[1].feito = false
     const r = montar([at('A', 1), b], '09:45')[0]
-    expect(r.pets.map((p) => p.nome)).toEqual(['B', 'A'])
+    expect(r.paradas.map((p) => [p.cliente, p.pets])).toEqual([['Dono B', 1], ['Dono A', 1]])
     expect(r).toMatchObject({ entregues: 1, total: 2, selo: { texto: 'no horário' } })
   })
 })

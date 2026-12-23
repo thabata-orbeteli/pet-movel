@@ -1,12 +1,13 @@
 /**
- * U117 · "Ao vivo" do Painel: a linha do tempo de cada van, um quadradinho por pet, e o atraso contra o previsto.
+ * U117 · "Ao vivo" do Painel: a linha do tempo de cada van, um quadradinho por cliente (endereço · nome,
+ * como no card da Agenda; Thábata 23/12), e o atraso contra o previsto.
  *
  * O sistema não guarda horário marcado: o previsto sai da ordem do dia. Começa no primeiro toque da van (ou na janela
  * do primeiro cliente) e soma o tempo de cada serviço (Configurações › Empresa) mais o deslocamento entre paradas; ninguém começa antes
  * da janela combinada. O almoço marcado no ponto não conta como atraso.
  */
 import { chaveParada } from './condominio'
-import { contaComoFeito, type AtendimentoDia, type Van } from './planejamento'
+import { contaComoFeito, descreverCliente, type AtendimentoDia, type Van } from './planejamento'
 
 /** Entre uma parada e outra, quando a van ainda não ensinou o tempo real. */
 export const DESLOCAMENTO_PADRAO = 15
@@ -19,10 +20,12 @@ const ESQUECEU_ENTREGAR = 30
 
 const MIN = 60_000
 
-export type EstadoPet = 'entregue' | 'agora' | 'falta'
-export type PetAoVivo = { chave: string; nome: string; servicos: string; estado: EstadoPet; detalhe: string }
+export type EstadoParada = 'entregue' | 'agora' | 'falta'
+/** `pets`: quantos pets do cliente; `servicos`: "Rex: Banho; Mel: Tosa" */
+export type ParadaAoVivo = { chave: string; cliente: string; tosa: boolean; pets: number; servicos: string; estado: EstadoParada; detalhe: string }
 export type Selo = { texto: string; cor: 'verde' | 'laranja' | 'neutro' }
-export type VanAoVivo = { vanId: string; nome: string; entregues: number; total: number; pets: PetAoVivo[]; selo: Selo }
+/** `entregues` e `total` contam pets */
+export type VanAoVivo = { vanId: string; nome: string; entregues: number; total: number; paradas: ParadaAoVivo[]; selo: Selo }
 export type Almoco = { van_id: string | null; saida_almoco: string | null; volta_almoco: string | null }
 export type ServicoTempo = { id: string; tempo_min: number | null; peso_capacidade?: number | string | null }
 
@@ -106,10 +109,10 @@ export function montarAoVivo(args: {
       livre = ini + minutosDe(seq[i]) * MIN
     }
 
-    const pets: PetAoVivo[] = []
+    const paradas: ParadaAoVivo[] = []
     seq.forEach((a, i) => {
       const fim = ms(a.hora_finalizado)
-      let estado: EstadoPet = 'falta'
+      let estado: EstadoParada = 'falta'
       let detalhe = ''
       if (a.situacao === 'finalizado') {
         const entregue = ms(a.hora_entregue)
@@ -125,21 +128,24 @@ export function montarAoVivo(args: {
       } else {
         detalhe = horaH(provavel.get(a.id)!)
       }
-      for (const [id, p] of petsDo(a)) {
-        const tosa = p.servicos.some((s) => Number(servico.get(s.id)?.peso_capacidade) >= 1)
-        pets.push({
-          chave: `${a.id}-${id}`, estado, detalhe, servicos: p.servicos.map((s) => s.nome).join(', '),
-          nome: estado === 'agora' && tosa ? `${p.nome} · tosa` : p.nome,
+      const pets = [...petsDo(a).values()]
+      if (pets.length) {
+        paradas.push({
+          chave: a.id, estado, detalhe, cliente: descreverCliente(a.cliente), pets: pets.length,
+          tosa: pets.some((p) => p.servicos.some((s) => Number(servico.get(s.id)?.peso_capacidade) >= 1)),
+          servicos: pets.map((p) => `${p.nome}: ${p.servicos.map((s) => s.nome).join(', ')}`).join('; '),
         })
       }
     })
 
-    const entregues = pets.filter((p) => p.estado === 'entregue').length
-    saida.push({ vanId: van.id, nome: van.nome, pets, entregues, total: pets.length, selo: selo() })
+    const contar = (l: ParadaAoVivo[]) => l.reduce((s, p) => s + p.pets, 0)
+    const total = contar(paradas)
+    const entregues = contar(paradas.filter((p) => p.estado === 'entregue'))
+    saida.push({ vanId: van.id, nome: van.nome, paradas, entregues, total, selo: selo() })
 
     function selo(): Selo {
       if (!ultimo) return { texto: 'ainda não começou', cor: 'neutro' }
-      if (entregues === pets.length) return { texto: 'terminou', cor: 'verde' }
+      if (entregues === total) return { texto: 'terminou', cor: 'verde' }
       const fim = ms(ultimo.hora_finalizado)
       let atraso: number
       if (ultimo.situacao === 'finalizado') {
