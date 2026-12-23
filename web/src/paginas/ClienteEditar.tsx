@@ -740,7 +740,7 @@ export default function ClienteEditar() {
       {id ? (
         <>
           {/* só fora do formulário, que tem o mesmo campo; o que muda aqui vai para ele também */}
-          {!mostrarForm && <ObservacaoCliente clienteId={id} onSalvo={muda('recado_equipe')} />}
+          {!mostrarForm && <div className="mt-3 flex flex-col"><ObservacaoCliente clienteId={id} onSalvo={muda('recado_equipe')} /></div>}
           <Grupo>
             <Linha titulo="Pets" resumo={petsAtivos.length ? petsAtivos.map((p) => p.nome).join(', ') : 'nenhum ainda'} aberto={linha === 'pets'} onTrocar={trocarLinha('pets')}>
               <SecaoPets clienteId={id} abrirPet={busca.get('pet')} onPetSalvo={voltarAgenda && busca.get('pet') ? voltar : undefined} />
