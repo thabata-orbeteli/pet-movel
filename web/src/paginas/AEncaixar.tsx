@@ -228,7 +228,7 @@ function FormEncaixe({ pedido, mensal = false, desde, onFeito, onFechar }: {
   return (
     <form onSubmit={enviar} aria-label="Encaixar pedido" className="mt-3 border-t border-borda pt-3 flex flex-col gap-3">
       {(erro || vans.erro || servicos.erro) && <p role="alert" className="text-erro font-semibold">{erro ?? vans.erro ?? servicos.erro}</p>}
-      <ObservacaoCliente soLer clienteId={pedido.cliente_id} />
+      <ObservacaoCliente clienteId={pedido.cliente_id} />
       {!mensal && (
         <ListaBusca
           rotulo="Como encaixar"

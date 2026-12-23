@@ -16,39 +16,24 @@ beforeEach(() => {
   d.salvarObservacaoCliente.mockResolvedValue()
 })
 
-test('mostra a que já existe e deixa mudar', async () => {
-  const u = userEvent.setup()
-  render(<ObservacaoCliente clienteId="c1" />)
-  expect(await screen.findByText('Entrar pela rua de trás')).toBeInTheDocument()
-  await u.click(screen.getByRole('button', { name: 'Mudar' }))
-  await u.clear(campo())
-  await u.type(campo(), 'Portão azul')
-  await u.click(screen.getByRole('button', { name: 'Salvar observação' }))
-  expect(d.salvarObservacaoCliente).toHaveBeenCalledWith('c1', 'Portão azul')
-  expect(await screen.findByText('Portão azul')).toBeInTheDocument()
-})
-
-test('sem observação: inclui', async () => {
-  d.lerObservacaoCliente.mockResolvedValue(null)
-  const u = userEvent.setup()
-  render(<ObservacaoCliente clienteId="c1" />)
-  await u.click(await screen.findByRole('button', { name: '+ Observação do cliente' }))
-  await u.type(campo(), 'Interfone quebrado')
-  await u.click(screen.getByRole('button', { name: 'Salvar observação' }))
-  expect(d.salvarObservacaoCliente).toHaveBeenCalledWith('c1', 'Interfone quebrado')
-})
-
 test('ao agendar só mostra a do cadastro, com o link para mudar lá (Tata 23/12)', async () => {
-  render(<MemoryRouter><ObservacaoCliente soLer clienteId="c1" /></MemoryRouter>)
+  render(<MemoryRouter><ObservacaoCliente clienteId="c1" /></MemoryRouter>)
   expect(await screen.findByText('Entrar pela rua de trás')).toBeInTheDocument()
-  expect(screen.getByRole('link', { name: 'Mudar no cadastro' })).toHaveAttribute('href', '/admin/clientes/c1')
+  expect(screen.getByRole('link', { name: 'Mudar no cadastro' })).toHaveAttribute('href', '/admin/clientes/c1?editar=1')
   expect(screen.queryByRole('button')).not.toBeInTheDocument()
+})
+
+test('cliente sem observação: não mostra nada ao agendar', async () => {
+  d.lerObservacaoCliente.mockResolvedValue(null)
+  const { container } = render(<MemoryRouter><ObservacaoCliente clienteId="c1" /></MemoryRouter>)
+  await waitFor(() => expect(d.lerObservacaoCliente).toHaveBeenCalled())
+  expect(container).toBeEmptyDOMElement()
 })
 
 test('Guardar na ficha: junta com a que já existe, sem apagar', async () => {
   const u = userEvent.setup()
   const onSalvo = vi.fn()
-  render(<ObservacaoCliente clienteId="c1" acrescentar="Portão novo" onSalvo={onSalvo} />)
+  render(<MemoryRouter><ObservacaoCliente clienteId="c1" acrescentar="Portão novo" onSalvo={onSalvo} /></MemoryRouter>)
   await waitFor(() => expect(campo()).toHaveValue('Entrar pela rua de trás\nPortão novo'))
   await u.click(screen.getByRole('button', { name: 'Salvar observação' }))
   expect(d.salvarObservacaoCliente).toHaveBeenCalledWith('c1', 'Entrar pela rua de trás\nPortão novo')

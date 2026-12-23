@@ -4,17 +4,16 @@ import Botao from './Botao'
 import { lerObservacaoCliente, salvarObservacaoCliente } from '../dados/clientes'
 
 /**
- * Tata 23/12: a "Observação do cliente" é do Carlos, uma só, e fica para sempre (a da van vale só para o dia).
- * Muda na ficha e, com `acrescentar`, no "Guardar na ficha" do sininho. Ao agendar (`soLer`) ela só aparece: lá o Carlos
- * escreve a observação daquele dia (ObservacaoDoDia).
+ * Tata 23/12: a "Observação do cliente" é do Carlos, uma só, e fica para sempre (a da van vale só para o dia). Muda no
+ * "Editar" do cadastro. Aqui ela só aparece ao agendar (lá o Carlos escreve a daquele dia, ObservacaoDoDia) ou, com
+ * `acrescentar`, abre para juntar o que a van mandou ("Guardar na ficha" do sininho).
  */
-export default function ObservacaoCliente({ clienteId, acrescentar, onSalvo, onVoltar, soLer }: {
+export default function ObservacaoCliente({ clienteId, acrescentar, onSalvo, onVoltar }: {
   clienteId: string
   /** texto que a van mandou: abre já editando, no fim da observação que existe */
   acrescentar?: string
   onSalvo?: (texto: string | null) => void
   onVoltar?: () => void
-  soLer?: boolean
 }) {
   const [atual, setAtual] = useState<string | null | undefined>(undefined)
   const [texto, setTexto] = useState<string | null>(null)
@@ -77,29 +76,13 @@ export default function ObservacaoCliente({ clienteId, acrescentar, onSalvo, onV
       </div>
     )
   }
-  if (soLer) {
-    return atual?.trim() ? (
-      <section aria-label="Observação do cliente" className="rounded-xl bg-aviso px-3 pt-2">
-        <p className="font-semibold">Observação do cliente</p>
-        <p className="whitespace-pre-line">{atual}</p>
-        {/* outra aba: não perde o que já preencheu aqui */}
-        <Link to={`/admin/clientes/${clienteId}`} target="_blank" className="min-h-11 inline-flex items-center text-sm underline text-escuro!">Mudar no cadastro</Link>
-      </section>
-    ) : aviso || null
-  }
-  const abrir = () => setTexto(atual ?? '')
+  if (!atual?.trim()) return aviso || null
   return (
-    <>
-      {aviso}
-      {atual?.trim() ? (
-        <section aria-label="Observação do cliente" className="rounded-xl bg-aviso px-3 pt-2">
-          <p className="font-semibold">Observação do cliente</p>
-          <p className="whitespace-pre-line">{atual}</p>
-          <button type="button" className="min-h-11 text-sm underline" onClick={abrir}>Mudar</button>
-        </section>
-      ) : (
-        <button type="button" className="self-start min-h-11 text-sm underline" onClick={abrir}>+ Observação do cliente</button>
-      )}
-    </>
+    <section aria-label="Observação do cliente" className="rounded-xl bg-aviso px-3 pt-2">
+      <p className="font-semibold">Observação do cliente</p>
+      <p className="whitespace-pre-line">{atual}</p>
+      {/* outra aba: não perde o que já preencheu aqui */}
+      <Link to={`/admin/clientes/${clienteId}?editar=1`} target="_blank" className="min-h-11 inline-flex items-center text-sm underline text-escuro!">Mudar no cadastro</Link>
+    </section>
   )
 }

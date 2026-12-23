@@ -134,7 +134,7 @@ export default function AtendimentoAvulso({ data, vans, jaNoDia, onCriado, onFec
         />
         <ListaBusca rotulo="Van" obrigatorio opcoes={vans.map((v) => ({ valor: v.id, rotulo: v.nome }))} valor={van} onChange={setVan} />
       </div>
-      {cliente && <ObservacaoCliente soLer clienteId={cliente} />}
+      {cliente && <ObservacaoCliente clienteId={cliente} />}
       {/* U82: qual van do dia já passa perto e tem vaga; "Encaixar aí" só escolhe a van */}
       {cliente && <SugestoesEncaixe clienteId={cliente} inicio={data} soNoDia linhas={linhas} onEscolher={(_, v) => setVan(v)} />}
       {cliente && (

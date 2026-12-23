@@ -33,7 +33,6 @@ import {
   PAPEIS, QUEM_E, ajustarPrincipais, contatoEmBranco, contatoVazio, faltaCompletar, tornarPrincipal, validarCliente,
   type Contato, type Papel, type Pendencias, type QuemE,
 } from '../lib/contatos'
-import ObservacaoCliente from '../componentes/ObservacaoCliente'
 import { listarPosicoes } from '../dados/agendaFixa'
 import { listarEnderecosExtras } from '../dados/enderecos'
 
@@ -349,7 +348,7 @@ export default function ClienteEditar() {
   // Thábata 16/12: antes de criar, pergunta se já não existe (mesmo nome e unidade, ou mesmo WhatsApp)
   const [parecidos, setParecidos] = useState<ClienteParecido[] | null>(null)
   // U101: ficha salva abre com o resumo; "Editar" abre o formulário de dados
-  const [editandoDados, setEditandoDados] = useState(false)
+  const [editandoDados, setEditandoDados] = useState(busca.get('editar') === '1')
   const [linha, setLinha] = useState<string | null>(busca.get('secao') === 'agenda-fixa' ? 'agenda' : busca.get('pet') ? 'pets' : null)
   const [fixaNova, setFixaNova] = useState(false)
   const trocarLinha = (nome: string) => () => setLinha((l) => (l === nome ? null : nome))
@@ -739,8 +738,6 @@ export default function ClienteEditar() {
 
       {id ? (
         <>
-          {/* só fora do formulário, que tem o mesmo campo; o que muda aqui vai para ele também */}
-          {!mostrarForm && <div className="mt-3 flex flex-col"><ObservacaoCliente clienteId={id} onSalvo={muda('recado_equipe')} /></div>}
           <Grupo>
             <Linha titulo="Pets" resumo={petsAtivos.length ? petsAtivos.map((p) => p.nome).join(', ') : 'nenhum ainda'} aberto={linha === 'pets'} onTrocar={trocarLinha('pets')}>
               <SecaoPets clienteId={id} abrirPet={busca.get('pet')} onPetSalvo={voltarAgenda && busca.get('pet') ? voltar : undefined} />
