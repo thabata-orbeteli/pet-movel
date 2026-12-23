@@ -87,14 +87,14 @@ export const PRINCIPAIS: ItemMenu[] = [
   ['/admin/clientes', 'Clientes'],
   ['/admin/caixas', 'Caixa das vans'],
   ['/admin/pedidos', 'Pedidos da equipe'], // Tata 19/12: ao lado do Caixa das vans; no celular estreito fica no Mais
+  ['/admin/cobrar', 'Cobrar clientes'], // Tata 23/12: saiu de Financeiro, tela muito usada; no celular estreito fica no Mais
   ['/admin/relatorios', 'Relatórios'], // U86: link direto (o grupo Gestão acabou); no celular estreito fica no Mais
 ]
 
 export const GRUPOS: GrupoMenu[] = [
-  // U87: Cobrar clientes = Fechamento + Cobranças; Metas e previsão = Andamento do mês + Próximo mês + Giro
-  { rotulo: 'Financeiro', itens: [['/admin/cobrar', 'Cobrar clientes'], ['/admin/despesas', 'Despesas'],
-    ['/admin/contabilidade', 'Cartão e banco'], ['/admin/metas', 'Metas e previsão'],
-    ['/admin/receitas', 'Outras receitas']] }, // Tata 23/12: no fim da lista
+  // Metas e previsão = Andamento do mês + Próximo mês + Giro
+  { rotulo: 'Financeiro', itens: [['/admin/despesas', 'Despesas'], ['/admin/contabilidade', 'Cartão e banco'],
+    ['/admin/metas', 'Metas e previsão'], ['/admin/receitas', 'Outras receitas']] }, // Tata 23/12: no fim da lista
   // Tata 20/12: só Prestadores e Parceiros; Pagamento semanal, Ponto e Reservas abrem pelos botões da tela Prestadores
   { rotulo: 'Equipe', itens: [['/admin/prestadores', 'Prestadores'], ['/admin/comissoes', 'Comissões'], ['/admin/parceiros', 'Parceiros']] },
   // U88: Empresa, Cadastros (Vans, Condomínios, Bairros e Feriados; até 23/12 "Vans e região") e Categorias de gasto
@@ -152,6 +152,7 @@ const ICONES: Record<string, string> = {
   '/admin/clientes': 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1-4 4-6 8-6s7 2 8 6',
   '/admin/caixas': 'M2 8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2zM12 15a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z',
   '/admin/pedidos': 'M21 12a8 8 0 0 1-11.5 7.2L4 21l1.8-5.5A8 8 0 1 1 21 12z',
+  '/admin/cobrar': 'M12 3v18M16.5 7.5C16 6 14.3 5.5 12 5.5c-2.5 0-4.5 1-4.5 3s2 2.8 4.5 3.5 4.5 1.5 4.5 3.5-2 3-4.5 3c-2.5 0-4.2-.8-4.5-2.5',
   '/admin/relatorios': 'M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7',
   mais: 'M4 7h16M4 12h16M4 17h16',
   email: 'M3 6h18v12H3zM3 7l9 6 9-6',
@@ -178,7 +179,7 @@ function useFecharFora(aberto: boolean, atributo: string, fechar: () => void) {
   }, [aberto, atributo, fechar])
 }
 
-const CLASSE_ITEM = 'min-h-11 px-2 xl:px-3 text-[15px] xl:text-base inline-flex items-center whitespace-nowrap font-semibold no-underline border-b-4'
+const CLASSE_ITEM = 'min-h-11 px-1.5 xl:px-3 text-[15px] xl:text-base inline-flex items-center whitespace-nowrap font-semibold no-underline border-b-4'
 
 /** Menu do topo, só em tela larga (≥ 1024 px). */
 function MenuAdmin({ empresa }: { empresa: NomesEmpresa }) {
@@ -231,6 +232,9 @@ function ItemGrupo({ para, rotulo }: { para: string; rotulo: string }) {
   )
 }
 
+/** Nomes curtos só na barra de baixo. */
+const NOME_CURTO: Record<string, string> = { '/admin/pedidos': 'Pedidos', '/admin/cobrar': 'Cobrar' }
+
 /** Barra fixa embaixo, só em tela estreita (< 1024 px): telas do dia a dia + "Mais" com os grupos. */
 function BarraAdmin({ empresa }: { empresa: NomesEmpresa }) {
   const { pathname, search } = useLocation()
@@ -240,8 +244,8 @@ function BarraAdmin({ empresa }: { empresa: NomesEmpresa }) {
   useFecharFora(mais, 'data-menu-mais', fechar)
   const grupos = gruposDaEmpresa(empresa)
   const principais = principaisDaEmpresa(empresa)
-  // Celular estreito (< 768 px): Pedidos da equipe e Relatórios (U86) saem da barra e vão para o alto do Mais, para a barra não apertar
-  const SO_NO_MAIS_NO_CELULAR = ['/admin/pedidos', '/admin/relatorios']
+  // Celular estreito (< 768 px): Pedidos da equipe, Cobrar clientes e Relatórios (U86) saem da barra e vão para o alto do Mais, para a barra não apertar
+  const SO_NO_MAIS_NO_CELULAR = ['/admin/pedidos', '/admin/cobrar', '/admin/relatorios']
   const extra = principais.filter(([para]) => SO_NO_MAIS_NO_CELULAR.includes(para))
   const noMais = grupos.some((g) => g.itens.some(([para]) => itemAtivo(para, pathname)))
   const extraAtivo = extra.some(([para]) => itemAtivo(para, pathname))
@@ -276,7 +280,7 @@ function BarraAdmin({ empresa }: { empresa: NomesEmpresa }) {
           return (
             <Link key={para} to={para} aria-current={ativo ? 'page' : undefined}
               className={`${classe(ativo)} ${SO_NO_MAIS_NO_CELULAR.includes(para) ? 'hidden md:flex' : ''}`}>
-              <Icone nome={para} />{para === '/admin/pedidos' ? 'Pedidos' : rotulo}
+              <Icone nome={para} />{NOME_CURTO[para] ?? rotulo}
             </Link>
           )
         })}

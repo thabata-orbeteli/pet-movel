@@ -1,7 +1,7 @@
-import { Icone } from '../componentes/IconesEmail'
+import { BotaoIcone, Icone } from '../componentes/IconesEmail'
 import { dataCurta, diaDaSemana } from '../lib/lembretes'
 import { COR_TIPO } from '../lib/coresCard'
-import LegendaCores from '../componentes/LegendaCores'
+import { CoresDosCartoes, DiaOuSemana } from '../componentes/CabecalhoAgenda'
 import { dadosReaisDesde } from '../dados/agendaFixa'
 import {
   DndContext, DragOverlay, KeyboardSensor, PointerSensor, TouchSensor, closestCorners, pointerWithin, useDroppable, useSensor, useSensors,
@@ -19,7 +19,7 @@ import { ordemSugerida, sugerirTrocas } from '../lib/ordemDia'
 import BotaoFlutuante from '../componentes/BotaoFlutuante'
 import Botao from '../componentes/Botao'
 import CampoDinheiro from '../componentes/CampoDinheiro'
-import CartaoOntemMeta from '../componentes/CartaoOntemMeta'
+import MetaDaVan, { useMetaDoDia, type MetaDoDia } from '../componentes/MetaDaVan'
 import EditarDia from '../componentes/EditarDia'
 import ListaBusca from '../componentes/ListaBusca'
 import ObservacoesAtendimento from '../componentes/ObservacoesAtendimento'
@@ -210,9 +210,10 @@ function Card({ a, posicao, mesmaParada, alerta, vans, acoes, valores, achado = 
         <div className="flex items-start justify-between gap-2">
         <p className={`font-semibold ${cancelado ? 'line-through' : ''}`}>
           {!cancelado && <span className="font-titulo font-bold mr-1">{posicao}.</span>}
-          {/* U72 (Thábata 15/12): o nome abre o cadastro do cliente; "Voltar para a Agenda" volta para este dia */}
+          {/* U72 (Thábata 15/12): o nome abre o cadastro do cliente; "Voltar para a Agenda" volta para este dia.
+              Tata 23/12: sem a linha amarela, que brigava com a cor do card */}
           <Link to={`/admin/clientes/${a.cliente.id}?voltar=${encodeURIComponent(`/admin?dia=${a.data}`)}`}
-            className="underline decoration-amarelo decoration-2 underline-offset-4 hover:decoration-escuro" title="Abrir o cadastro do cliente">
+            className="text-escuro! no-underline underline-offset-4 hover:underline" title="Abrir o cadastro do cliente">
             {nome}
           </Link>
         </p>
@@ -511,11 +512,11 @@ function Sino({ versao }: { versao: unknown }) {
   // Tata 19/12: sem "Prioridade / Pode esperar": o som é só do Suporte; aqui é uma lista só, do mais novo ao mais antigo
   return (
     <div className="relative">
-      <Botao variante="secundario" aria-expanded={aberto} onClick={() => setAberto(!aberto)}
-        aria-label={textoSino(avisos.length)} className="inline-flex items-center gap-2">
-        Avisos da agenda
-        {avisos.length > 0 && <span aria-hidden="true" className="rounded-full px-2 text-sm bg-amarelo text-escuro">{avisos.length}</span>}
-      </Botao>
+      {/* Tata 23/12: sininho com o número, no lugar do botão "Avisos da agenda" */}
+      <BotaoIcone icone="sino" rotulo={textoSino(avisos.length)} aria-expanded={aberto} onClick={() => setAberto(!aberto)} />
+      {avisos.length > 0 && (
+        <span aria-hidden="true" className="absolute -top-0.5 -right-0.5 rounded-full px-1.5 text-xs font-bold bg-amarelo text-escuro pointer-events-none">{avisos.length}</span>
+      )}
       {aberto && (
         <section aria-label="Avisos para conferir" className="absolute right-0 z-20 mt-1 w-80 max-w-[90vw] max-h-[75vh] overflow-y-auto rounded-xl border border-borda bg-white p-3 shadow-lg flex flex-col gap-2">
           {erro && <p role="alert" className="text-sm text-erro">{erro}</p>}
@@ -541,6 +542,9 @@ function Sino({ versao }: { versao: unknown }) {
     </div>
   )
 }
+
+/** Links da linha fina do cabeçalho. */
+const LINK_FAIXA = 'min-h-11 inline-flex items-center gap-1.5 font-semibold text-escuro! no-underline hover:underline'
 
 // ---------------------------------------------------------------- escala
 
@@ -581,8 +585,11 @@ function Escala({ dia, van, onTrocar }: { dia: Dia; van: Van; onTrocar: (papel: 
 
 // ---------------------------------------------------------------- coluna
 
-function Coluna({ dia, van, lista, acoes, onTrocarEscala, agora, valores, busca, onAplicarOrdem, sugeridoDupla }: {
+function Coluna({ dia, van, lista, acoes, onTrocarEscala, agora, valores, busca, onAplicarOrdem, sugeridoDupla, metaDia, aFinalizar }: {
   dia: Dia
+  metaDia: MetaDoDia | null
+  /** previsto do que ainda não foi finalizado nesta van */
+  aFinalizar?: number
   /** U90: limite que a dupla do dia costuma render (20 dias ou mais de dados) */
   sugeridoDupla?: number | null
   /** U89: grava a ordem sugerida (ids dos ativos na ordem nova) */
@@ -633,6 +640,7 @@ function Coluna({ dia, van, lista, acoes, onTrocarEscala, agora, valores, busca,
             {carga.acima ? `${van.nome}: ${carga.texto} (acima do limite)` : `Capacidade: ${carga.texto}`}{meio ? ' · meio expediente' : ''}
           </span>
         )}
+        <MetaDaVan meta={metaDia} vanId={van.id} aFinalizar={aFinalizar} />
         {cabeMais && (
           <span className="text-sm text-verde font-semibold">Cabe mais 1 pet: esta dupla costuma dar conta de {sugeridoDupla}.</span>
         )}
@@ -735,6 +743,8 @@ export default function Planejamento() {
   const recarregar = useCallback(() => setVersao((v) => v + 1), [])
   // busca rápida (Thábata 17/12): destaca no dia e lista os próximos dias em que o cliente está agendado
   const [busca, setBusca] = useState('')
+  const [buscaAberta, setBuscaAberta] = useState(false) // só no celular
+  const campoBusca = useRef<HTMLInputElement | null>(null)
   const [outrosDias, setOutrosDias] = useState<{ trecho: string; lista: AgendadoAchado[] } | null>(null)
   const trecho = trechoBusca(busca)
   useEffect(() => {
@@ -750,6 +760,8 @@ export default function Planejamento() {
   }, [trecho, hoje])
   const main = useRef<HTMLElement | null>(null)
   const escolherDia = useRef<HTMLInputElement | null>(null)
+  const metaDia = useMetaDoDia(data)
+  const diaOuSemana = <DiaOuSemana atual="dia" linkDia={`/admin?dia=${data}`} linkSemana={`/admin/semana?dia=${data}`} />
 
   const irPara = (d: string) => setParams(d === hoje ? {} : { dia: d })
 
@@ -972,53 +984,72 @@ export default function Planejamento() {
 
   return (
     <div className="flex flex-col flex-1 min-w-0">
-      {/* Cabeçalho A (Thábata 19/12): à esquerda só escolher o dia (‹ dia › e Dia | Semana); à direita busca e ações. */}
-      <header className="bg-white border-b border-borda px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <Botao variante="secundario" className="min-w-11 px-0" aria-label="Dia anterior" onClick={() => irPara(somarDias(data, -1))}>‹</Botao>
-          {/* Tata 20/12: largura fixa para o dia e o "Hoje" sempre ocupando o lugar dele, assim a barra não muda de
-              tamanho nem quebra de linha ao trocar de dia */}
-          <div className="relative w-[17.5rem] max-w-[calc(100vw-8rem)]">
-            <p className="text-sm text-suave">{data === hoje ? 'Hoje' : '\u00a0'}</p>
-            <button type="button" className="min-h-11 text-left inline-flex items-center gap-2" aria-label={`${tituloDia(data)}: escolher outro dia`}
-              onClick={() => {
-                const campo = escolherDia.current
-                if (!campo) return
-                try { campo.showPicker() } catch { campo.focus() }
-              }}>
-              <h1 className="font-titulo font-bold text-2xl uppercase leading-tight whitespace-nowrap">{tituloDia(data)}</h1>
-              <Icone nome="calendario" />
-            </button>
-            <label className="sr-only" htmlFor="escolher-dia">Escolher dia</label>
-            <input id="escolher-dia" ref={escolherDia} type="date" className="absolute left-0 bottom-0 w-px h-px opacity-0" tabIndex={-1}
-              value={data} onChange={(e) => e.target.value && irPara(e.target.value)} />
+      {/* Cabeçalho (Tata 23/12, prévia aprovada): uma linha só — à esquerda o dia, à direita busca, avisos, Dia | Semana e o
+          botão principal; embaixo, uma linha fina com o que falta encaixar, os lembretes e as cores. */}
+      <header className="bg-white border-b border-borda px-4 sm:px-6 pt-3 pb-1 flex flex-col gap-1">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-1">
+            <Botao variante="secundario" className={`rounded-full mr-1 ${data === hoje ? 'hidden sm:inline-flex' : ''}`} onClick={() => irPara(hoje)}>Hoje</Botao>
+            <BotaoIcone icone="esquerda" rotulo="Dia anterior" onClick={() => irPara(somarDias(data, -1))} />
+            <BotaoIcone icone="direita" rotulo="Próximo dia" onClick={() => irPara(somarDias(data, 1))} />
+            <div className="relative">
+              <button type="button" className="min-h-11 text-left inline-flex items-center gap-2" aria-label={`${tituloDia(data)}: escolher outro dia`}
+                onClick={() => {
+                  const campo = escolherDia.current
+                  if (!campo) return
+                  try { campo.showPicker() } catch { campo.focus() }
+                }}>
+                <h1 className="font-titulo font-bold text-xl sm:text-2xl uppercase leading-tight whitespace-nowrap">
+                  <span className="max-sm:sr-only">{tituloDia(data)}</span>
+                  <span aria-hidden="true" className="sm:hidden">{diaCurto(data)}</span>
+                </h1>
+                <Icone nome="calendario" />
+              </button>
+              <label className="sr-only" htmlFor="escolher-dia">Escolher dia</label>
+              <input id="escolher-dia" ref={escolherDia} type="date" className="absolute left-0 bottom-0 w-px h-px opacity-0" tabIndex={-1}
+                value={data} onChange={(e) => e.target.value && irPara(e.target.value)} />
+            </div>
           </div>
-          <Botao variante="secundario" className="min-w-11 px-0" aria-label="Próximo dia" onClick={() => irPara(somarDias(data, 1))}>›</Botao>
-          <Botao variante="secundario" className={data === hoje ? 'invisible' : ''} aria-hidden={data === hoje || undefined}
-            tabIndex={data === hoje ? -1 : undefined} onClick={() => irPara(hoje)}>Hoje</Botao>
-          <nav aria-label="Ver por" className="inline-flex rounded-xl border-2 border-borda overflow-hidden">
-            <span aria-current="page" className="min-h-10 px-4 bg-amarelo font-semibold inline-flex items-center">Dia</span>
-            <Link to={`/admin/semana?dia=${data}`} className="min-h-10 px-4 bg-white font-semibold no-underline inline-flex items-center">Semana</Link>
-          </nav>
+          <div className="flex items-center gap-2 max-sm:contents">
+            {/* no celular a busca abre pela lupa, numa linha própria */}
+            <label className={`relative ${buscaAberta || busca ? 'max-sm:order-last max-sm:w-full' : 'max-sm:hidden'}`}>
+              <Icone nome="buscar" className="size-5 absolute left-3 top-1/2 -translate-y-1/2 text-suave pointer-events-none" />
+              <input ref={campoBusca} type="search" className="campo rounded-full bg-fundo border-transparent pl-10 w-full sm:w-52 lg:w-36 lg:pr-1 xl:w-56 xl:pr-3" placeholder="Cliente ou pet" aria-label="Buscar cliente ou pet na Agenda"
+                value={busca} onChange={(e) => setBusca(e.target.value)} />
+            </label>
+            <div className="flex items-center gap-2">
+              <BotaoIcone icone="buscar" rotulo="Abrir a busca" aria-expanded={buscaAberta || !!busca} className="sm:hidden" onClick={() => {
+                const abrir = !(buscaAberta || busca)
+                setBuscaAberta(abrir)
+                if (abrir) setTimeout(() => campoBusca.current?.focus())
+                else setBusca('')
+              }} />
+              <Sino versao={doDia} />
+              <span className="hidden sm:block">{diaOuSemana}</span>
+              {/* Tata 20/12: no celular o "+ Atendimento avulso" flutua no canto (BotaoFlutuante, no fim da tela) */}
+              <Botao className="hidden md:inline-flex rounded-full whitespace-nowrap" onClick={() => setAvulso(true)} disabled={!doDia || !!semTrabalho}>+ Atendimento avulso</Botao>
+            </div>
+          </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <input type="search" className="campo w-full sm:w-56" placeholder="Buscar cliente ou pet" aria-label="Buscar cliente ou pet na Agenda"
-            value={busca} onChange={(e) => setBusca(e.target.value)} />
-          {/* Tata 20/12: no celular o "+ Atendimento avulso" flutua no canto (BotaoFlutuante, no fim da tela) */}
-          <Botao className="hidden md:inline-flex" onClick={() => setAvulso(true)} disabled={!doDia || !!semTrabalho}>+ Atendimento avulso</Botao>
-          <Link to="/admin/encaixar" className="min-h-11 px-4 rounded-xl border-2 border-laranja-forte bg-laranja-fundo text-laranja-escuro font-semibold no-underline inline-flex items-center gap-2">
-            {/* os dois números separados, nunca somados (Thábata 23/12) */}
-            Pendências <span className="bg-laranja-forte rounded-full px-2 text-sm">{doDia?.pendencias.pedidos ?? '…'}</span>
-            {!!doDia?.pendencias.mensais && <>{' '}Mensais sem dia fixo <span className="bg-laranja-forte rounded-full px-2 text-sm">{doDia.pendencias.mensais}</span></>}
+        <div className="flex flex-wrap items-center gap-x-5 text-sm">
+          <span className="sm:hidden">{diaOuSemana}</span>
+          {/* os dois números separados, nunca somados (Thábata 23/12) */}
+          <Link to="/admin/encaixar" className={LINK_FAIXA}>
+            Pendências <span className="bg-laranja-forte rounded-full px-2">{doDia?.pendencias.pedidos ?? '…'}</span>
           </Link>
-          <Sino versao={doDia} />
-          <Link to={`/admin/lembretes?depois=${data}`} className="min-h-11 px-1 font-semibold underline inline-flex items-center">
-            Lembretes de amanhã
-          </Link>
+          {!!doDia?.pendencias.mensais && (
+            <Link to="/admin/encaixar" className={LINK_FAIXA}>
+              Mensais sem dia fixo <span className="bg-laranja-forte rounded-full px-2">{doDia.pendencias.mensais}</span>
+            </Link>
+          )}
+          <Link to={`/admin/lembretes?depois=${data}`} className={LINK_FAIXA}>Lembretes de amanhã</Link>
+          {metaDia?.semMeta && metaDia.util && (
+            <Link to={`/admin/metas?mes=${data.slice(0, 7)}&aba=andamento`} className={LINK_FAIXA}>Definir a meta</Link>
+          )}
+          <CoresDosCartoes />
         </div>
       </header>
 
-      <LegendaCores className="px-4 sm:px-6 pt-2" />
       {erro && <p role="alert" className="mx-4 sm:mx-6 mt-3 rounded-xl bg-aviso p-3 text-erro font-semibold">{erro}</p>}
 
       {busca.trim() && doDia && (
@@ -1067,8 +1098,6 @@ export default function Planejamento() {
           ))}
         </div>
       )}
-
-      <CartaoOntemMeta dia={data} aFinalizar={aFinalizar} />
 
       {aviso && (
         <p role="status" className="mx-4 sm:mx-6 mt-3 rounded-xl bg-aviso border border-amarelo p-3 font-semibold flex flex-wrap items-center gap-2">
@@ -1155,6 +1184,8 @@ export default function Planejamento() {
               <Coluna
                 key={van.id}
                 dia={doDia}
+                metaDia={metaDia}
+                aFinalizar={aFinalizar.get(van.id)}
                 agora={agora}
                 van={van}
                 lista={atendimentos}

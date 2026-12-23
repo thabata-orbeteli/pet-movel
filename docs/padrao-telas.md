@@ -14,7 +14,7 @@ Parte destas regras ainda está chegando às telas antigas pela fila. Tela nova 
 
 ## Menu do admin (`web/src/layout/Layouts.tsx`)
 
-- Sempre à vista: Painel, Agenda, Pendências, Clientes, Caixa das vans, Pedidos da equipe.
+- Sempre à vista: Painel, Agenda, Pendências, Clientes, Caixa das vans, Pedidos da equipe, Cobrar clientes.
 - Grupos: Relatórios (link direto, com as abas Atendimentos, Clientes, Resultados e Equipe), Financeiro, Equipe, Configurações. E-mail fica no envelope do cabeçalho.
 - A partir de 1024 px, uma linha no topo; abaixo disso, barra embaixo com "Mais".
 - A rota não muda quando o nome muda. Se uma tela for juntada a outra, a rota antiga redireciona.

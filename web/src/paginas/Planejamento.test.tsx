@@ -103,7 +103,7 @@ describe('Planejamento', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Terça, 1 de dezembro')
     expect(screen.queryByText(/do ciclo/)).not.toBeInTheDocument()   // U102: sem letras
     expect(screen.getByRole('link', { name: /Pendências/ })).toHaveAttribute('href', '/admin/encaixar')
-    expect(screen.getByRole('link', { name: 'Pendências 3 Mensais sem dia fixo 1' })).toHaveAttribute('href', '/admin/encaixar')
+    expect(screen.getByRole('link', { name: 'Pendências 3' })).toHaveAttribute('href', '/admin/encaixar')
     expect(m.carregarDia).toHaveBeenCalledWith(DATA)
     expect(m.projetarAgenda).toHaveBeenCalledTimes(1)
     expect(m.assinarDia).toHaveBeenCalledWith(DATA, expect.any(Function))

@@ -6,7 +6,8 @@ import { carregarSemana } from '../dados/planejamento'
 import { somarDias, tituloDia } from '../lib/planejamento'
 import { hojeISO } from '../lib/prestadores'
 import { COR_TIPO } from '../lib/coresCard'
-import LegendaCores from '../componentes/LegendaCores'
+import { CoresDosCartoes, DiaOuSemana } from '../componentes/CabecalhoAgenda'
+import { BotaoIcone } from '../componentes/IconesEmail'
 import { useAtualizar } from '../lib/useAtualizar'
 import { segundaDaSemana, textoContagem } from '../lib/visaoSemana'
 
@@ -23,23 +24,20 @@ export default function PlanejamentoSemana() {
 
   return (
     <div className="flex flex-col flex-1 min-w-0">
-      <header className="bg-white border-b border-borda px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <Botao variante="secundario" className="min-w-11 px-0" aria-label="Semana anterior" onClick={() => irPara(somarDias(segunda, -7))}>‹</Botao>
-          <div>
-            <h1 className="font-titulo font-bold text-2xl uppercase leading-tight">Semana de {tituloDia(segunda)}</h1>
+      {/* mesmo cabeçalho da Agenda do dia (Tata 23/12) */}
+      <header className="bg-white border-b border-borda px-4 sm:px-6 pt-3 pb-1 flex flex-col gap-1">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-1">
+            <Botao variante="secundario" className="rounded-full mr-1 whitespace-nowrap" onClick={() => irPara(hoje)}>Esta semana</Botao>
+            <BotaoIcone icone="esquerda" rotulo="Semana anterior" onClick={() => irPara(somarDias(segunda, -7))} />
+            <BotaoIcone icone="direita" rotulo="Próxima semana" onClick={() => irPara(somarDias(segunda, 7))} />
+            <h1 className="font-titulo font-bold text-xl sm:text-2xl uppercase leading-tight">Semana de {tituloDia(segunda)}</h1>
           </div>
-          <Botao variante="secundario" className="min-w-11 px-0" aria-label="Próxima semana" onClick={() => irPara(somarDias(segunda, 7))}>›</Botao>
-          {segundaDaSemana(hoje) !== segunda && <Botao variante="secundario" onClick={() => irPara(hoje)}>Esta semana</Botao>}
-          {/* Tata 20/12: mesmo "Dia | Semana" da Agenda (saiu o botão "Ver o dia") */}
-          <nav aria-label="Ver por" className="inline-flex rounded-xl border-2 border-borda overflow-hidden">
-            <Link to={linkDia(dia)} className="min-h-10 px-4 bg-white font-semibold no-underline inline-flex items-center">Dia</Link>
-            <span aria-current="page" className="min-h-10 px-4 bg-amarelo font-semibold inline-flex items-center">Semana</span>
-          </nav>
+          <DiaOuSemana atual="semana" linkDia={linkDia(dia)} linkSemana={`/admin/semana?dia=${dia}`} />
         </div>
+        <div className="flex flex-wrap items-center text-sm"><CoresDosCartoes /></div>
       </header>
 
-      <LegendaCores className="px-4 sm:px-6 pt-2" />
       {semana.erro && <p role="alert" className="mx-4 sm:mx-6 mt-3 rounded-xl bg-aviso p-3 text-erro font-semibold">{semana.erro}</p>}
       {!dados && !semana.erro && <p className="p-4 text-suave">Carregando…</p>}
 

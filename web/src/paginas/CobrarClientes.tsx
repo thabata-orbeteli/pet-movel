@@ -41,7 +41,7 @@ function Cartao({ titulo, valor, detalhe }: { titulo: string; valor: string; det
 const ABAS: [AbaCobrar, string][] = [['a-cobrar', 'A cobrar'], ['enviadas', 'Enviadas'], ['pagas', 'Pagas']]
 
 /**
- * Financeiro › Cobrar clientes (U87, Tata 22/12): junta Fechamento e Cobranças. As faturas ficam em três abas e
+ * Cobrar clientes (U87, Tata 22/12; direto no menu desde 23/12): junta Fechamento e Cobranças. As faturas ficam em três abas e
  * "Enviar cobranças" abre o envio, um por vez, na mesma tela (?enviar=1; com ?cliente=, só o daquele cliente).
  * /admin/fechamento e /admin/cobrancas continuam funcionando e vêm para cá.
  */

@@ -12,11 +12,11 @@ describe('Menu do admin (opção B, Tata 19/12)', () => {
     expect(GRUPOS.find((g) => g.rotulo === 'Equipe')?.itens.map(([, r]) => r)).toEqual(['Prestadores', 'Comissões', 'Parceiros'])
   })
   it('telas do dia a dia e Relatórios à vista e 3 grupos (U86)', () => {
-    expect(PRINCIPAIS.map(([, r]) => r)).toEqual(['Painel', 'Agenda', 'Pendências', 'Clientes', 'Caixa das vans', 'Pedidos da equipe', 'Relatórios'])
+    expect(PRINCIPAIS.map(([, r]) => r)).toEqual(['Painel', 'Agenda', 'Pendências', 'Clientes', 'Caixa das vans', 'Pedidos da equipe', 'Cobrar clientes', 'Relatórios'])
     expect(GRUPOS.map((g) => g.rotulo)).toEqual(['Financeiro', 'Equipe', 'Configurações'])
   })
-  it('Financeiro: Cobrar clientes, Despesas, Cartão e banco, Metas e previsão, Outras receitas (U87)', () => {
-    expect(GRUPOS.find((g) => g.rotulo === 'Financeiro')?.itens.map(([, r]) => r)).toEqual(['Cobrar clientes', 'Despesas', 'Cartão e banco', 'Metas e previsão', 'Outras receitas'])
+  it('Financeiro: Despesas, Cartão e banco, Metas e previsão, Outras receitas (U87)', () => {
+    expect(GRUPOS.find((g) => g.rotulo === 'Financeiro')?.itens.map(([, r]) => r)).toEqual(['Despesas', 'Cartão e banco', 'Metas e previsão', 'Outras receitas'])
   })
   it('Configurações: Cadastros dividido (U88)', () => {
     expect(GRUPOS.find((g) => g.rotulo === 'Configurações')?.itens.map(([, r]) => r))
