@@ -6,7 +6,7 @@ Duas partes: o **banco** (Supabase, plano grátis) e o **site** (Cloudflare Page
 
 ## 0. Entrada em uso real (janeiro), em ordem
 
-Quem faz: **T** = Thábata, **C** = Carlos. Detalhes e motivos em `docs/revisao-final.md` (seção 4).
+Quem faz: **T** = Thábata, **C** = Carlos.
 
 Resumo prático do backup, das tarefas diárias (pg_cron) e da fase de testes: `docs/antes-de-comecar.md`.
 
