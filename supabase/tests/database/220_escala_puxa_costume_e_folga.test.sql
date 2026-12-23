@@ -4,7 +4,7 @@ set client_min_messages = warning;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(16);
+select plan(23);
 
 insert into auth.users (id, email) values
   ('a0000000-0000-0000-0000-000000000001', 'admin@teste.local'),
@@ -22,6 +22,7 @@ select date_trunc('week', priv.hoje())::date + 7 as s,
        (select id from van where empresa_id = '00000000-0000-0000-0000-000000000001' and nome = 'Van 1') as v1,
        (select id from van where empresa_id = '00000000-0000-0000-0000-000000000001' and nome = 'Van 2') as v2;
 grant select on _d to authenticated;
+insert into cliente (empresa_id, nome, cep) values ('00000000-0000-0000-0000-000000000001', 'Ana', '09010000');
 delete from escala where data >= priv.hoje() - 70;
 delete from feriado where data between priv.hoje() - 30 and priv.hoje() + 30;
 update empresa set dias_trabalho = '{1,2,3,4,5,6}', dados_reais_desde = null;
@@ -75,6 +76,25 @@ select is((select count(*)::int from escala, _d where data = s), 0, 'sem expedie
 select is((select pg_temp.quem(2, v1) from _d), 'Mot', 'e só daquele dia');
 delete from feriado where nome = 'Recesso';
 select is((select pg_temp.quem(0, v2) from _d), 'Mot', 'desfez: os de costume voltam');
+
+-- feriado nacional (terça que vem): o Carlos diz se trabalha
+update feriado set trabalha = true where nome = 'Feriado';
+select is((select pg_temp.quem(1, v1) from _d), 'Ban + Mot', 'vai trabalhar: os de costume entram');
+select salvar_escala(s + 1, v1, 'motorista', null) from _d;
+update feriado set nome = 'Feriadão' where nome = 'Feriado';
+select is((select pg_temp.quem(1, v1) from _d), 'Ban', 'mudar só o nome não puxa de novo');
+update feriado set trabalha = false where nome = 'Feriadão';
+select is((select count(*)::int from escala, _d where data = s + 1), 0, 'não vai trabalhar: ninguém na escala');
+select throws_like($$ insert into atendimento (data, van_id, cliente_id, ordem) select s + 1, v1, (select id from cliente limit 1), 1 from _d $$,
+                   '%não trabalha em%', 'e a Agenda não aceita marcar');
+insert into feriado (data, nome, abrangencia) select s + 7, 'Outro', 'nacional' from _d;
+select copiar_escala_semana(s + 7) from _d;
+select is((select count(*)::int from escala, _d where data = s + 7), 0, 'copiar pula feriado sem resposta');
+update feriado set trabalha = true where nome = 'Outro';
+select copiar_escala_semana(s + 7) from _d;
+select is((select pg_temp.quem(7, v2) from _d), 'Mot', 'e copia quando vai trabalhar');
+update feriado set trabalha = false where nome = 'Outro';
+select is((select count(*)::int from escala, _d where data = s + 7), 0, 'mudou de ideia: todos saem');
 update empresa set dias_trabalho = '{1,2,4,5,6}';
 select is((select count(*)::int from escala, _d where data = s + 2), 0, 'dia da semana sem trabalho também tira');
 reset role;

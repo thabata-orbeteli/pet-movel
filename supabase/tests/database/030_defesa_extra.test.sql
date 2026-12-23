@@ -14,7 +14,7 @@ select is(
     where p.pronamespace = 'priv'::regnamespace
       and has_function_privilege('authenticated', p.oid, 'execute')),
   array['agenda_fixa_desde', 'atendimentos_da_van', 'auditar', 'autor', 'cliente_desativado', 'clientes_da_van', 'cnpj_valido', 'comissao_definida_a_mao', 'conta_como_plano', 'cpf_valido',
-        'empresa_id', 'enderecos_da_van', 'escala_um_por_lugar', 'garantir_principal', 'hoje', 'is_admin', 'marca_completar_endereco',
+        'empresa_id', 'enderecos_da_van', 'escala_nao_puxa', 'escala_um_por_lugar', 'garantir_principal', 'hoje', 'is_admin', 'marca_completar_endereco',
         'marcar_alterado', 'marcar_alterado_item', 'marcar_plano_alterado', 'marcar_plano_alterado_item',
         'paradas', 'pet_porte_da_raca', 'pets_da_van', 'preco_cliente_valida_pet', 'recorrencia_item_pet_do_cliente',
         'refazer_dias', 'sessao_valida', 'set_updated_at', 'travar_escala', 'van_da_projecao', 'van_id']::text[],
