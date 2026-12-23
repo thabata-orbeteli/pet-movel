@@ -92,9 +92,9 @@ export const PRINCIPAIS: ItemMenu[] = [
 
 export const GRUPOS: GrupoMenu[] = [
   // U87: Cobrar clientes = Fechamento + Cobranças; Metas e previsão = Andamento do mês + Próximo mês + Giro
-  { rotulo: 'Financeiro', itens: [['/admin/cobrar', 'Cobrar clientes'],
-    ['/admin/receitas', 'Outras receitas'], ['/admin/despesas', 'Despesas'],
-    ['/admin/contabilidade', 'Cartão e banco'], ['/admin/metas', 'Metas e previsão']] },
+  { rotulo: 'Financeiro', itens: [['/admin/cobrar', 'Cobrar clientes'], ['/admin/despesas', 'Despesas'],
+    ['/admin/contabilidade', 'Cartão e banco'], ['/admin/metas', 'Metas e previsão'],
+    ['/admin/receitas', 'Outras receitas']] }, // Tata 23/12: no fim da lista
   // Tata 20/12: só Prestadores e Parceiros; Pagamento semanal, Ponto e Reservas abrem pelos botões da tela Prestadores
   { rotulo: 'Equipe', itens: [['/admin/prestadores', 'Prestadores'], ['/admin/comissoes', 'Comissões'], ['/admin/parceiros', 'Parceiros']] },
   // U88: Empresa, Cadastros (Vans, Condomínios, Bairros e Feriados; até 23/12 "Vans e região") e Categorias de gasto

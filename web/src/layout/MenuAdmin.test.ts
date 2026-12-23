@@ -15,8 +15,8 @@ describe('Menu do admin (opção B, Tata 19/12)', () => {
     expect(PRINCIPAIS.map(([, r]) => r)).toEqual(['Painel', 'Agenda', 'Pendências', 'Clientes', 'Caixa das vans', 'Pedidos da equipe', 'Relatórios'])
     expect(GRUPOS.map((g) => g.rotulo)).toEqual(['Financeiro', 'Equipe', 'Configurações'])
   })
-  it('Financeiro: Cobrar clientes, Outras receitas, Despesas, Cartão e banco, Metas e previsão (U87)', () => {
-    expect(GRUPOS.find((g) => g.rotulo === 'Financeiro')?.itens.map(([, r]) => r)).toEqual(['Cobrar clientes', 'Outras receitas', 'Despesas', 'Cartão e banco', 'Metas e previsão'])
+  it('Financeiro: Cobrar clientes, Despesas, Cartão e banco, Metas e previsão, Outras receitas (U87)', () => {
+    expect(GRUPOS.find((g) => g.rotulo === 'Financeiro')?.itens.map(([, r]) => r)).toEqual(['Cobrar clientes', 'Despesas', 'Cartão e banco', 'Metas e previsão', 'Outras receitas'])
   })
   it('Configurações: Cadastros dividido (U88)', () => {
     expect(GRUPOS.find((g) => g.rotulo === 'Configurações')?.itens.map(([, r]) => r))
