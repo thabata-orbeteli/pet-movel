@@ -4,10 +4,12 @@ import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as dados from '../dados/cobranca'
 import * as email from '../dados/email'
+import * as clientes from '../dados/clientes'
 import EnviarCobrancas from './EnviarCobrancas'
 
 vi.mock('../dados/cobranca')
 vi.mock('../dados/email')
+vi.mock('../dados/clientes')
 vi.mock('../lib/van', async (o) => ({ ...(await o<typeof import('../lib/van')>()), hojeSP: () => '2026-12-03' }))
 const d = vi.mocked(dados)
 
@@ -28,7 +30,14 @@ const base = (): dados.DadosCobranca => ({
   ],
 })
 const abrir = () => render(<MemoryRouter initialEntries={['/admin/cobrar?enviar=1&mes=2026-11']}><EnviarCobrancas /></MemoryRouter>)
-beforeEach(() => vi.resetAllMocks())
+const cliente = (id: string, nome: string, apto: string) => ({
+  id, nome, torre: 'L', apto, bairro: null, rua: 'Rua Um', numero: '10', ativo: true, completar_endereco: false, sem_contato: false,
+  condominio: { nome: 'Swiss Park', bairro: 'Centro', tipo: 'predio' }, pets: [{ nome: 'Thor' }],
+}) as unknown as clientes.ClienteResumo
+beforeEach(() => {
+  vi.resetAllMocks()
+  vi.mocked(clientes).listarClientes.mockResolvedValue([cliente('f1', 'Priscila', '622'), cliente('f5', 'Paula', '131'), cliente('f4', 'Fábio', '45')])
+})
 
 describe('Enviar cobranças', () => {
   it('lista só com quem deve (e as a reenviar), um por vez, com o texto pronto', async () => {
@@ -80,6 +89,39 @@ describe('Enviar cobranças', () => {
     expect(screen.getByRole('link', { name: 'Abrir no WhatsApp' })).toHaveAttribute('href', 'https://wa.me/5511988881234?text=Oi%20Priscila')
     await u.click(screen.getByRole('button', { name: 'Pular esta' }))
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Pronto'))
+  })
+
+  it('busca o cliente pelo endereço: a cobrança dele passa na frente e, depois de enviar, a fila segue (Tata 23/12)', async () => {
+    const u = userEvent.setup()
+    d.carregarCobranca.mockResolvedValue(base())
+    d.marcarEnviada.mockResolvedValue()
+    abrir()
+    const busca = await screen.findByRole('combobox', { name: 'Escolher o cliente' })
+    await u.type(busca, 'swiss 622')
+    expect(screen.getAllByRole('option')).toHaveLength(1)
+    await u.click(screen.getByRole('option', { name: /Priscila/ }))
+    const secao = screen.getByRole('region', { name: 'Cobrança' })
+    expect(within(secao).getByText('Priscila')).toBeInTheDocument()
+    expect(d.marcarEnviada).not.toHaveBeenCalled()
+    await u.click(screen.getByRole('button', { name: 'Enviei · próxima' }))
+    expect(d.marcarEnviada).toHaveBeenCalledWith('f1', 300, 0)
+    expect(await screen.findByText('Paula · reenviar (mudou depois de enviada)')).toBeInTheDocument()
+    expect(busca).toHaveValue('')
+  })
+
+  it('busca de quem já recebeu abre só a cobrança dele; quem não deve não aparece', async () => {
+    const u = userEvent.setup()
+    d.carregarCobranca.mockImplementation(async (_m, c) => ({ ...base(), faturas: base().faturas.filter((f) => !c || f.clienteId === c) }))
+    abrir()
+    const busca = await screen.findByRole('combobox', { name: 'Escolher o cliente' })
+    await u.type(busca, 'renata')
+    expect(screen.queryByRole('option')).not.toBeInTheDocument()
+    await u.clear(busca)
+    await u.type(busca, 'fabio')
+    expect(await screen.findByRole('option', { name: /já enviada/ })).toBeInTheDocument()
+    await u.click(screen.getByRole('option', { name: /Fábio/ }))
+    expect(await screen.findByText('Fábio · já enviada antes')).toBeInTheDocument()
+    expect(d.carregarCobranca).toHaveBeenLastCalledWith('2026-11-01', 'f4')
   })
 
   it('erro ao marcar fica na mesma cobrança', async () => {

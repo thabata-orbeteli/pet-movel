@@ -1,4 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { buscaConfere } from '../lib/agendaTela'
 import { normalizar } from '../lib/formatos'
 
 export type Opcao = { valor: string; rotulo: string; detalhe?: string }
@@ -37,9 +38,8 @@ export default function ListaBusca({ rotulo, opcoes, valor, onChange, placeholde
   useEffect(() => () => clearTimeout(fechar.current), [])
 
   const filtradas = useMemo(() => {
-    const busca = normalizar(texto ?? '')
-    if (!busca) return opcoes
-    return opcoes.filter((o) => normalizar(`${o.rotulo} ${o.detalhe ?? ''}`).includes(busca))
+    // cada palavra em qualquer lugar: "swiss 622" ou "renata swiss" acham pelo endereço (Tata 23/12)
+    return opcoes.filter((o) => buscaConfere(texto ?? '', [o.rotulo, o.detalhe]))
   }, [opcoes, texto])
 
   const podeCriar = !!onCriar && !!texto?.trim() && !opcoes.some((o) => normalizar(o.rotulo) === normalizar(texto))

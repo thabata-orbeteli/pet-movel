@@ -2,11 +2,15 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import Botao from '../componentes/Botao'
 import BotaoEmail from '../componentes/BotaoEmail'
+import { useCarregar } from '../componentes/Carregavel'
+import ListaBusca from '../componentes/ListaBusca'
+import { listarClientes } from '../dados/clientes'
 import { carregarCobranca, marcarEnviada, type DadosCobranca, type FaturaCobranca } from '../dados/cobranca'
 import { filaDeEnvio, linkWhatsApp, primeiroNome, textoCobranca } from '../lib/cobranca'
 import { linkDaFatura } from '../lib/fatura'
 import { nomeEmpresa } from '../lib/empresa'
 import { inicioMes, rotuloMes } from '../lib/fechamento'
+import { detalheCliente } from '../lib/planejamento'
 import { hojeSP } from '../lib/van'
 import SeletorMes from '../componentes/SeletorMes'
 
@@ -30,13 +34,21 @@ export default function EnviarCobrancas() {
   const [dados, setDados] = useState<DadosCobranca | null>(null)
   const [erro, setErro] = useState<string | null>(null)
   const [vistos, setVistos] = useState<string[]>([])   // enviados ou pulados nesta rodada
+  const [enviadas, setEnviadas] = useState<string[]>([])
   const [texto, setTexto] = useState('')
   const [ocupado, setOcupado] = useState(false)
+  /** cliente escolhido na busca: a cobrança dele passa na frente (Tata 23/12) */
+  const [escolhida, setEscolhida] = useState<string | null>(null)
+  const clientes = useCarregar(listarClientes)
 
   const carregar = useCallback(async () => {
     try { setDados(await carregarCobranca(mes, clienteId)); setErro(null) } catch (e) { setErro((e as Error).message) }
   }, [mes, clienteId])
-  useEffect(() => { void carregar() }, [carregar])
+  // outro mês ou outro cliente: recomeça (sem mostrar por engano a cobrança da lista de antes)
+  useEffect(() => {
+    setDados(null); setVistos([]); setEnviadas([]); setEscolhida(null)
+    void carregar()
+  }, [carregar])
 
   // um cliente só: a fatura já enviada também entra (dá para mandar de novo quando quiser)
   const { fila, pendencias, deParceiro } = useMemo(() => {
@@ -46,8 +58,34 @@ export default function EnviarCobrancas() {
   const nomeCliente = clienteId ? dados?.faturas[0]?.cliente : undefined
   const jaEnviada = (id: string) => !!dados?.faturas.find((f) => f.id === id && f.enviada && !f.reenviar)
   const restantes = fila.filter((f) => !vistos.includes(f.id)) as FaturaCobranca[]
-  const atual = restantes[0] ?? null
+  const atual = restantes.find((f) => f.id === escolhida) ?? restantes[0] ?? null
   const posicao = fila.length - restantes.length + 1
+  // a busca acha todos com cobrança no mês: os da fila e, com o motivo ao lado, os que estão fora dela
+  const opcoes = useMemo(() => {
+    const endereco = new Map((clientes.dados ?? []).map((c) => [c.id, detalheCliente(c)]))
+    const pendente = new Set(pendencias.map((p) => p.fatura.id))
+    const naFila = new Set(fila.map((f) => f.id))
+    return (dados?.faturas ?? [])
+      .filter((f) => naFila.has(f.id) || pendente.has(f.id) || (f.enviada && f.emAberto > 0 && !f.parceiro))
+      .sort((a, b) => a.cliente.localeCompare(b.cliente, 'pt-BR'))
+      .map((f) => ({
+        valor: f.id, rotulo: f.cliente,
+        detalhe: [endereco.get(f.clienteId), pendente.has(f.id) ? 'com pendência' : !naFila.has(f.id) || enviadas.includes(f.id) ? 'já enviada' : null]
+          .filter(Boolean).join(' · ') || undefined,
+      }))
+  }, [dados, clientes.dados, fila, pendencias, enviadas])
+
+  function escolher(id: string | null) {
+    const f = dados?.faturas.find((x) => x.id === id)
+    if (!f) return setEscolhida(null)
+    if (fila.some((x) => x.id === f.id) && !enviadas.includes(f.id)) {
+      setVistos((v) => v.filter((x) => x !== f.id))   // pulada nesta rodada: volta
+      setEscolhida(f.id)
+    } else {
+      // já enviada ou com pendência: abre só a deste cliente, como no "Cobrar agora" da ficha
+      setParams({ enviar: '1', mes: mes.slice(0, 7), cliente: f.clienteId })
+    }
+  }
 
   const textoPronto = useCallback((f: FaturaCobranca) => textoCobranca({
     nome: primeiroNome(f.pagador?.nome || f.cliente), mes: f.mes, dias: f.dias, ajustes: f.ajustes, saldoAnterior: f.saldoAnterior,
@@ -62,6 +100,8 @@ export default function EnviarCobrancas() {
       await marcarEnviada(atual.id, atual.total, atual.saldoAnterior)
       setErro(null)
       setVistos((v) => [...v, atual.id])
+      setEnviadas((v) => [...v, atual.id])
+      setEscolhida(null)
     } catch (e) {
       setErro((e as Error).message)
     } finally {
@@ -82,12 +122,15 @@ export default function EnviarCobrancas() {
           {dados && clienteId && <p className="text-suave">{nomeCliente ? `${nomeCliente} · ` : ''}{nomeMes}</p>}
         </div>
         <SeletorMes mes={mes} max={mesAtual} onTrocar={(m) => {
-          setVistos([])
           setParams({ enviar: '1', mes: m.slice(0, 7), ...(clienteId ? { cliente: clienteId } : {}) })
         }} />
       </div>
       {erro && <p role="alert" className="text-erro font-bold">{erro}</p>}
       {!dados && !erro && <p>Carregando…</p>}
+      {dados && !clienteId && opcoes.length > 0 && (
+        <ListaBusca rotulo="Escolher o cliente" semRotulo placeholder="Buscar cliente por nome ou endereço"
+          opcoes={opcoes} valor={escolhida} onChange={escolher} />
+      )}
 
       {dados && !atual && (
         <p role="status" className="rounded-xl bg-white border border-borda p-4 font-semibold">
@@ -116,7 +159,7 @@ export default function EnviarCobrancas() {
             texto={texto} aoEnviar={enviei} />
           <div className="flex gap-2">
             <Botao className="flex-1" disabled={ocupado} onClick={() => void enviei()}>{clienteId ? 'Enviei' : 'Enviei · próxima'}</Botao>
-            {!clienteId && <Botao variante="secundario" onClick={() => setVistos((v) => [...v, atual.id])}>Pular esta</Botao>}
+            {!clienteId && <Botao variante="secundario" onClick={() => { setVistos((v) => [...v, atual.id]); setEscolhida(null) }}>Pular esta</Botao>}
           </div>
         </section>
       )}
