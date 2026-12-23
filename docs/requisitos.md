@@ -507,6 +507,21 @@ Regras que as sessões decidiram sozinhas e a Thábata aprovou. O número entre 
 - **Despesa apagada** não some: guarda quem, quando e o motivo. Centavo da divisão vai para a primeira van em ordem de nome (D-086).
 - **Backup:** artefato do GitHub por 90 dias (Thábata 04/12, D-112; o workflow avisa quando passar de 400 MB dos 500 MB do plano grátis), cifrado com chave pública; a chave privada fica só com a Thábata; a restauração num projeto novo segue um roteiro que não abre permissões e tem teste de ida e volta, mas vale um ensaio num projeto de teste antes de precisar (Thábata 04/12, D-113); sem as fotos dos cupons (D-080).
 
+### Escolhas aprovadas em bloco (Thábata 23/12: D-193 a D-206 e D-219 a D-225)
+
+As que já estão nas seções acima (D-193 a D-196, D-198 a D-202, D-204 e D-224) ficam valendo como escritas. As demais:
+
+- **Notas fiscais do mês (D-197):** ordem alfabética, nota sem tomador por último e visível mesmo zerada; cliente sem CPF/CNPJ em amarelo; "Copiar lista" copia tudo com o total.
+- **Relatórios (D-203):** pagamentos e notas ficam em Cartão e banco › Para o contador; "Clientes Adriano" no fim de Equipe › Parceiros.
+- **Cadastros (D-205):** Empresa tem Dados, Sócios, Fornecedores e Contas fixas; Cadastros tem Vans, Condomínios, Bairros e Feriados.
+- **Pelagem (D-206):** vem preenchida pela raça (`docs/racas.md`) e pode ser trocada no pet; raça sem padrão mantém a atual.
+- **E-mail (D-219):** se a cópia em Enviados falha, o envio vale e a tela oferece guardar de novo sem reenviar; pasta repetida só é juntada pelo botão.
+- **Semanais duplicadas (D-220):** duas quinzenais que se completam viraram uma semanal, sem apagar dia marcado.
+- **Frequência (D-221):** mudar o próximo banho tira da agenda os banhos anteriores à nova data que ninguém mexeu; 3 ou 4 semanas contam como mensal no relatório de clientes.
+- **Painel (D-222):** Entradas, Saídas e Saldo pela data do dinheiro, sem a retirada dos sócios; atraso da van pela ordem do dia, com 15 min de folga; "Acima da média" = mais de 10% sobre os 3 meses anteriores.
+- **Ajuda da van (D-223):** até 3 fotos por atendimento; observação precisa de texto; o Carlos responde só pelos botões prontos.
+- **Revisão do app (D-225):** aviso que fecha sozinho fica sem nome de quem fechou; quem foi desativado antes de 23/12 não saiu da escala sozinho.
+
 ## Modelo de dados
 
 Todas as tabelas levam `empresa_id`, preenchido sozinho a partir do usuário logado; as permissões filtram sempre pela empresa. Toda tabela de negócio tem gatilho de auditoria (`log_alteracao`). Os toques da van não entram no histórico (ficam no atendimento: `atendimento_evento`, horas e situação); recado, serviços feitos e G continuam no histórico por mexerem em valor (D-124); o histórico guarda 1 ano e uma limpeza diária apaga o mais antigo (Thábata 04/12, D-115.3).
