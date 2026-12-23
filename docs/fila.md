@@ -31,3 +31,4 @@ Rodar **em ordem** um item por vez. Detalhes completos de cada item em `docs/fil
 
 | ID | Status | Depende de | Modelo | Tarefa | Pronto quando |
 | --- | --- | --- | --- | --- | --- |
+| U117 | bloqueada: esperando a Thábata escolher os nomes e as métricas (thread da fila, 23/12) | — | Opus | **Painel em 3 visões fixas** (Dia, Semana, Mês), conforme a prévia aprovada em 23/12 (`/mnt/project-files/propostas/painel-visoes.html`): Dia = vans com linha do tempo de cada pet e atraso, quadro de ações de hoje, Fim do dia; Semana = Vagas da semana (van × dia contra o limite) e Para encaixar; Mês = Resumo do mês com comparação, A receber, quadro de clientes; Resultado por van, Serviços mais feitos e Equipe viram links para Relatórios. Abre sempre em Dia. Nomes e métricas: os que ela escolher. Fora desta tarefa (segunda etapa): alertas de exceção, aviso "a caminho", mapa por GPS | Prévia conferida; testes e build sem erro; publicado |
