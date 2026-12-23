@@ -25,13 +25,15 @@ export type Prestador = {
   ativo: boolean
   /** dono da empresa na escala (o Carlos dirigindo): sem diária, comissão, vale nem pagamento semanal (16/12) */
   sem_custo?: boolean
+  /** U121: dias em que costuma vir (1 = segunda … 7 = domingo), sem van; vazio = freelance */
+  dias_costume?: number[]
 }
 export type PrestadorResumo = Prestador & { id: string; valores: ValorPrestador[] }
 export type ValorPrestador = { id: string; valor: number; vigencia_inicio: string }
 export type ComissaoLiberada = { tipo_comissao_id: string; valor: number | null }
 export type Disponibilidade = { data: string; vem: boolean; comentario: string | null }
 
-const CAMPOS = 'nome, funcao, forma_pagamento, whatsapp, email, chave_pix, cnpj, observacoes, ativo, sem_custo'
+const CAMPOS = 'nome, funcao, forma_pagamento, whatsapp, email, chave_pix, cnpj, observacoes, ativo, sem_custo, dias_costume'
 
 export async function listarPrestadores(): Promise<PrestadorResumo[]> {
   const dados = ok<(PrestadorResumo & { valores: ValorPrestador[] | null })[]>(

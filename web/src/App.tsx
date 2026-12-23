@@ -29,6 +29,7 @@ import PrestadorEditar from './paginas/PrestadorEditar'
 import PagamentoSemanal from './paginas/PagamentoSemanal'
 import Prestadores from './paginas/Prestadores'
 import Reservas from './paginas/Reservas'
+import EscalaPrestadores from './paginas/EscalaPrestadores'
 import VanCaixa from './paginas/VanCaixa'
 import VanDia from './paginas/VanDia'
 import VanPonto from './paginas/VanPonto'
@@ -89,6 +90,7 @@ export function Rotas() {
           <Route path="/admin/prestadores" element={<Prestadores />} />
           <Route path="/admin/prestadores/novo" element={<PrestadorEditar />} />
           <Route path="/admin/prestadores/pagamento" element={<PagamentoSemanal />} />
+          <Route path="/admin/prestadores/escala" element={<EscalaPrestadores />} />
           <Route path="/admin/prestadores/reservas" element={<Reservas />} />
           <Route path="/admin/parceiros" element={<Parceiros />} />
           <Route path="/admin/prestadores/:id" element={<PrestadorEditar />} />

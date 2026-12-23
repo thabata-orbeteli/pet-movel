@@ -4,11 +4,19 @@ Cada decisão tomada sem você vem para cá. Nível **A** (estrutural ou bloquea
 
 Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. A próxima sessão aplica.
 
-Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-223.
+Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-224.
 
 ## Nível A
 
 ## Nível B
+
+## D-224 · B · 2026-12-23 · U121 Escala da semana de montar
+Dúvida: detalhes que a prévia não fechou, e se o calendário de disponibilidade sai do cadastro.
+Escolhi: (1) o calendário do cadastro fica: serve para marcar férias e faltas de semanas à frente, e é o mesmo dado do "Não vem" da grade; (2) a linha "Vêm hoje" faz o papel da "Sobrando"; (3) dia que já passou só aparece, sem mexer (corrige na Agenda), porque muda pagamento; (4) feriado nacional ou estadual não fica vermelho nem é copiado, mas dá para escalar; (5) "Copiar a semana passada" nunca troca o que já está montado.
+Alternativa: tirar o calendário do cadastro e deixar só a grade.
+Se estiver errado: só tela, menos o que o "copiar" pula, que é uma função do banco.
+Arquivos: web/src/componentes/EscalaSemana.tsx, web/src/lib/escalaSemana.ts, web/src/paginas/EscalaPrestadores.tsx, supabase/migrations/20261223070000_escala_da_semana.sql
+Situação: aguardando Thábata
 
 ## D-223 · B · 2026-12-23 · U119 Botão "Avisar" da van
 Dúvida: detalhes que a tarefa não fechou.

@@ -284,6 +284,13 @@ O ganho é de pelo menos 312 h por mês (79%).
 | Rubens, José | Motoristas | R$ 160 por diária |
 
 - **Disponibilidade:** calendário por prestador ("vem" ou "não vem", com comentário). A Agenda avisa se alguém marcado "não vem" estiver na escala.
+- **Escala da semana de montar (Thábata 23/12, U121, prévia aprovada; D-224):** no Painel › Semana e em Prestadores › Escala da semana, a mesma grade van × dia, segunda a sábado, ligada direto à escala da Agenda, do celular da van e da diária prevista.
+  - **Sem van padrão.** O cadastro guarda só os **dias de costume** de cada pessoa (editáveis no cadastro e na lista embaixo da grade). Sem nenhum dia = freelance.
+  - Linha "Vêm hoje": quem costuma vir no dia e ainda está sem van. O Carlos arrasta o nome para a van ou para outro dia; se o lugar já tem alguém, os dois trocam. Sem arrastar: tocar no nome ou no lugar vazio abre a lista com busca (quem vem hoje primeiro, depois freelances).
+  - "Não vem" (motivo opcional) grava no calendário de disponibilidade e tira a pessoa da van do dia. Tocar no nome riscado desfaz.
+  - Van sem motorista ou banhista, de hoje em diante, fica vermelha (menos em folga e feriado). Nada é bloqueado.
+  - "Copiar a semana passada" preenche só os lugares vazios de hoje em diante; pula folga, feriado e quem não vem.
+  - "Previsto na semana": diárias da escala × valor vigente no dia, por pessoa, sem comissões nem vales. Só o administrador vê.
 - **Mudança de valor:** a diária nova vale a partir de uma data; semanas já pagas não mudam.
 - **Diárias:** saem da escala do dia, confirmada pela van. Se a van não confirmar, vale a escala do Carlos. Não dependem de atendimento: dia escalado sem pet (ou com tudo cancelado) conta a diária. **Diária prevista (Thábata 18/12/2026):** dia da semana em que a pessoa já está escalada e que ainda não chegou entra no total da semana, marcado "diária prevista" na tela (no dia a dia, "(prevista)"); se a pessoa sair da escala, a diária some (semana já paga: vira acerto na semana em aberto). Quem recebe por hora só ganha pelo ponto.
 - **Ponto de quem recebe por hora (José Bispo):** o ponto é do prestador e da data. A aba **Ponto** só aparece no celular da van em que alguém que recebe por hora está na escala do dia; fora da escala, a aba some (o Carlos põe a pessoa na escala e a aba aparece). Sem sinal e sem a escala de hoje guardada no celular, a aba aparece, para não impedir a marcação (Thábata 04/12). Na aba, ainda dá para escolher outro nome, e o Carlos é avisado. Quatro toques: entrada, saí para o almoço, voltei, saída. Esqueceu o almoço: desconta 1 hora. Esqueceu a saída: dia pendente para o Carlos. O Carlos pode corrigir qualquer marcação, com registro. **Valor das horas pela semana**, como a planilha: horas da semana × valor da hora, arredondado uma vez (ex.: 44h00 × R$ 19,38 = R$ 852,72; Thábata 04/12, D-119).
@@ -518,7 +525,7 @@ Todas as tabelas levam `empresa_id`, preenchido sozinho a partir do usuário log
 | atendimento | data, van, cliente, endereço do dia (outro endereço do cliente ou texto avulso; vazio = o do cadastro), ordem, parada, situação, janela, horas de "No local", "Iniciado" e "Entregue" (opcionais), hora de finalização, alerta de espera (motivo, quando), origem, alterado manualmente, recado da equipe, conflito a conferir |
 | atendimento_item / atendimento_item_valor | pet, serviço, agendado ou feito a mais; valor gravado, ajustado |
 | atendimento_evento | tipo de ação, hora do celular, hora do servidor, dados (fila offline) |
-| prestador / prestador_valor / prestador_comissao | cadastro; valor com vigência; comissões liberadas com valor próprio opcional |
+| prestador / prestador_valor / prestador_comissao | cadastro com dias de costume; valor com vigência; comissões liberadas com valor próprio opcional |
 | escala | data, van, prestador, função no dia, confirmado pela van |
 | disponibilidade | prestador, data, vem ou não vem, comentário |
 | categoria_gasto | nome, ativa |

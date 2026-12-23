@@ -8,6 +8,7 @@ import type { MetaMes } from '../lib/meta'
 import Painel from './Painel'
 
 vi.mock('../dados/painelVisoes')
+vi.mock('../componentes/EscalaSemana', () => ({ default: () => <p>grade da escala</p> }))
 vi.mock('../dados/planejamento', () => ({ assinarDia: () => () => {} }))
 vi.mock('../lib/useHoje', () => ({ useHoje: () => '2026-12-16' }))
 const m = vi.mocked(visoes)

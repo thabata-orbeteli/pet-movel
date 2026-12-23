@@ -1,5 +1,6 @@
 import { useCarregar } from '../../componentes/Carregavel'
 import { Link } from 'react-router'
+import EscalaSemana from '../../componentes/EscalaSemana'
 import { carregarPainelSemana, type PainelSemana, type VagasBanco } from '../../dados/painelVisoes'
 import { formatarCarga } from '../../lib/capacidade'
 import { formatarReais } from '../../lib/formatos'
@@ -89,6 +90,9 @@ export default function VisaoSemana({ hoje, financeiro }: { hoje: string; financ
         <div className="grid gap-4 lg:grid-cols-12">
           {d.vagas && <Vagas v={d.vagas} segunda={segunda} hoje={hoje} />}
           <Encaixar d={d} />
+          <Cartao titulo="Escala da semana" colunas={12} canto={<Ir para="/admin/prestadores/escala">Dias de costume</Ir>}>
+            <EscalaSemana hoje={hoje} financeiro={financeiro} onMudou={recarregar} linkCostume="/admin/prestadores/escala" />
+          </Cartao>
           {atendimentos && (
             <>
               <Cartao titulo="Top serviços" colunas={4} canto={<Ir para={`/admin/relatorios?mes=${hoje.slice(0, 7)}&aba=atendimentos`}>Relatórios</Ir>}>

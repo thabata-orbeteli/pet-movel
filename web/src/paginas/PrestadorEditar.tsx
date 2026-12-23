@@ -5,6 +5,7 @@ import CampoDinheiro from '../componentes/CampoDinheiro'
 import CampoWhatsApp from '../componentes/CampoWhatsApp'
 import { emailValido } from '../lib/email'
 import { useCarregar } from '../componentes/Carregavel'
+import DiasCostume from '../componentes/DiasCostume'
 import ListaBusca from '../componentes/ListaBusca'
 import { listarTiposComissao } from '../dados/precos'
 import {
@@ -19,7 +20,7 @@ import {
 } from '../lib/prestadores'
 
 const vazio: Prestador = {
-  nome: '', funcao: 'banhista', forma_pagamento: 'diaria', whatsapp: null, chave_pix: null, cnpj: null, observacoes: null, ativo: true,
+  nome: '', funcao: 'banhista', forma_pagamento: 'diaria', whatsapp: null, chave_pix: null, cnpj: null, observacoes: null, ativo: true, dias_costume: [],
 }
 
 function Erro({ erros }: { erros: string[] }) {
@@ -400,6 +401,11 @@ export default function PrestadorEditar() {
             onChange={(v) => { if (v) muda('forma_pagamento')(v as typeof p.forma_pagamento) }}
             obrigatorio
           />
+          <div className="flex flex-col gap-1">
+            <p className="font-semibold">Dias de costume</p>
+            <DiasCostume rotulo="Dias de costume" dias={p.dias_costume ?? []} onTrocar={muda('dias_costume')} />
+            <span className="text-sm text-suave">Dias em que costuma vir, sem van. Aparece em “Vêm hoje” na <Link to="/admin/prestadores/escala">Escala da semana</Link>. Nenhum dia = freelance.</span>
+          </div>
           <CampoWhatsApp valor={p.whatsapp} onChange={muda('whatsapp')} />
           <label className="flex flex-col gap-1 font-semibold">
             E-mail (opcional)
