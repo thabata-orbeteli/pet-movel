@@ -67,7 +67,7 @@ export const TELA_DO_ASSUNTO: Record<Exclude<AssuntoAviso, 'agenda'>, { nome: st
   caixa: { nome: 'Caixa das vans', rota: '/admin/caixas' },
   contas: { nome: 'Despesas › A pagar', rota: '/admin/despesas?aba=a-pagar' },
   cartao: { nome: 'Cartão e banco › Fatura do cartão', rota: '/admin/contabilidade?aba=cartao' },
-  cobranca: { nome: 'Cobrar clientes', rota: '/admin/cobrar' },
+  cobranca: { nome: 'Cobrança', rota: '/admin/cobrar' },
   ponto: { nome: 'Ponto', rota: '/admin/ponto' },
   pagamento: { nome: 'Pagamento semanal', rota: '/admin/prestadores/pagamento' },
   pedidos: { nome: 'Pedidos da equipe', rota: '/admin/pedidos' },

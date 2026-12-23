@@ -43,7 +43,7 @@ const abrir = () => render(<MemoryRouter initialEntries={['/admin/cobrar?mes=202
 
 beforeEach(() => { gerados.clear(); recusarNovembro = null; rpc.mockClear() })
 
-describe('Cobrar clientes gera os meses que faltam (R52)', () => {
+describe('Cobrança gera os meses que faltam (R52)', () => {
   it('banco pede novembro antes: gera novembro, depois dezembro, e mostra as faturas sem aviso', async () => {
     abrir()
     expect(await screen.findByText('Priscila')).toBeInTheDocument()

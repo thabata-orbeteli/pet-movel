@@ -41,7 +41,7 @@ function Cartao({ titulo, valor, detalhe }: { titulo: string; valor: string; det
 const ABAS: [AbaCobrar, string][] = [['a-cobrar', 'A cobrar'], ['enviadas', 'Enviadas'], ['pagas', 'Pagas']]
 
 /**
- * Cobrar clientes (U87, Tata 22/12; direto no menu desde 23/12): junta Fechamento e Cobranças. As faturas ficam em três abas e
+ * Cobrança (U87, Tata 22/12; direto no menu e com este nome desde 23/12, antes "Cobrar clientes"): junta as antigas Fechamento e Cobranças. As faturas ficam em três abas e
  * "Enviar cobranças" abre o envio, um por vez, na mesma tela (?enviar=1; com ?cliente=, só o daquele cliente).
  * /admin/fechamento e /admin/cobrancas continuam funcionando e vêm para cá.
  */
@@ -125,7 +125,7 @@ function Faturas() {
     <main className="p-4 flex flex-col gap-4 max-w-5xl w-full mx-auto">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="font-titulo font-bold text-3xl uppercase">Cobrar clientes · {rotuloMes(mes)}</h1>
+          <h1 className="font-titulo font-bold text-3xl uppercase">Cobrança · {rotuloMes(mes)}</h1>
         </div>
         {/* Tata 20/12: "Enviar cobranças" junto do calendário do mês */}
         <div className="flex flex-wrap items-end gap-2">
@@ -159,7 +159,7 @@ function Faturas() {
               detalhe={`${n.clientesAnterior} ${n.clientesAnterior === 1 ? 'cliente' : 'clientes'}`} />
           </div>
 
-          <Abas rotulo="Abas de Cobrar clientes" atual={aba} onTrocar={(v) => ir({ aba: v })}
+          <Abas rotulo="Abas de Cobrança" atual={aba} onTrocar={(v) => ir({ aba: v })}
             abas={ABAS.map(([v, rotulo]) => [v, `${rotulo} · ${daAba(v).length}`] as const)} />
 
           {aba === 'a-cobrar' && (passados.length > 0 || r.sem_preco > 0) && (

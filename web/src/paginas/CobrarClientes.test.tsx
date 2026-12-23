@@ -34,18 +34,18 @@ const abrir = (url = '/admin/cobrar?mes=2026-11') => render(<MemoryRouter initia
 
 beforeEach(() => vi.resetAllMocks())
 
-describe('Cobrar clientes', () => {
+describe('Cobrança', () => {
   it('sem mês na URL, abre no mês atual (Thábata 16/12)', async () => {
     d.carregarFechamento.mockResolvedValue(base({}, { mes: '2026-12-01' }))
     abrir('/admin/cobrar')
-    expect(await screen.findByRole('heading', { name: 'Cobrar clientes · dezembro de 2026' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Cobrança · dezembro de 2026' })).toBeInTheDocument()
     expect(d.carregarFechamento).toHaveBeenCalledWith('2026-12-01', '2026-12-01')
   })
 
   it('mês escolhido: números, tabela e situações com rótulo', async () => {
     d.carregarFechamento.mockResolvedValue(base())
     abrir()
-    expect(await screen.findByRole('heading', { name: 'Cobrar clientes · novembro de 2026' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Cobrança · novembro de 2026' })).toBeInTheDocument()
     expect(d.carregarFechamento).toHaveBeenCalledWith('2026-11-01', '2026-12-01')
     expect(within(screen.getByRole('group', { name: 'A cobrar no mês' })).getByText('R$ 200,00')).toBeInTheDocument()
     const linhas = within(screen.getByRole('list', { name: 'Faturas' })).getAllByRole('listitem').map((r) => r.textContent)

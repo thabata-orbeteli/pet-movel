@@ -147,7 +147,7 @@ export function numerosDoMes(linhas: LinhaFatura[]): Numeros {
 }
 
 /**
- * Abas de "Cobrar clientes" (U87). Cada fatura fica em uma só: a cobrar = tem saldo e ainda não foi enviada (ou mudou
+ * Abas de "Cobrança" (U87). Cada fatura fica em uma só: a cobrar = tem saldo e ainda não foi enviada (ou mudou
  * depois e pede reenvio), como na fila de envio; enviadas = esperando o pagamento ou a conferência; pagas = quitadas.
  * Nulo = sem nada a cobrar (total zero ou crédito): não aparece, como antes.
  */

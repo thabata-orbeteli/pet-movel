@@ -16,7 +16,7 @@ const telefone = (w: string) => {
 }
 
 /**
- * "Enviar cobranças" (T55; desde a U87, dentro de Cobrar clientes, ?enviar=1): um por vez, texto editável, abre o WhatsApp e marca enviada.
+ * "Enviar cobranças" (T55; desde a U87, dentro de Cobrança, ?enviar=1): um por vez, texto editável, abre o WhatsApp e marca enviada.
  * Com `?cliente=<id>` (Thábata 19/12, "Cobrar agora" da ficha): só a cobrança desse cliente, mesmo que já
  * tenha sido enviada antes (envio pontual), com link para a lista de todos.
  */
@@ -74,7 +74,7 @@ export default function EnviarCobrancas() {
     <main className="p-4 flex flex-col gap-4 max-w-2xl w-full mx-auto">
       {clienteId
         ? <Link to={`/admin/clientes/${clienteId}`} className="underline min-h-11 inline-flex items-center">← Voltar para {nomeCliente ?? 'o cliente'}</Link>
-        : <Link to={`/admin/cobrar?mes=${mes.slice(0, 7)}`} className="underline min-h-11 inline-flex items-center">← Cobrar clientes · {rotuloMes(mes)}</Link>}
+        : <Link to={`/admin/cobrar?mes=${mes.slice(0, 7)}`} className="underline min-h-11 inline-flex items-center">← Cobrança · {rotuloMes(mes)}</Link>}
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="font-titulo font-bold text-3xl uppercase">{clienteId ? 'Enviar cobrança' : 'Enviar cobranças'}</h1>

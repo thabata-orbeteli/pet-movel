@@ -113,7 +113,7 @@ export default function FaturaCliente() {
 
   return (
     <main className="p-4 flex flex-col gap-4 max-w-3xl w-full mx-auto">
-      <Link to={`/admin/cobrar?mes=${f.mes.slice(0, 7)}`} className="underline min-h-11 inline-flex items-center">← Cobrar clientes · {mesNome}</Link>
+      <Link to={`/admin/cobrar?mes=${f.mes.slice(0, 7)}`} className="underline min-h-11 inline-flex items-center">← Cobrança · {mesNome}</Link>
       <div>
         <p className="text-sm text-suave">Fatura de {mesNome}</p>
         <h1 className="font-titulo font-bold text-3xl uppercase"><LinkCadastro clienteId={f.cliente_id}>{f.cliente?.nome}</LinkCadastro></h1>

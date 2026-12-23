@@ -87,7 +87,7 @@ export const PRINCIPAIS: ItemMenu[] = [
   ['/admin/clientes', 'Clientes'],
   ['/admin/caixas', 'Caixa das vans'],
   ['/admin/pedidos', 'Pedidos da equipe'], // Tata 19/12: ao lado do Caixa das vans; no celular estreito fica no Mais
-  ['/admin/cobrar', 'Cobrar clientes'], // Tata 23/12: saiu de Financeiro, tela muito usada; no celular estreito fica no Mais
+  ['/admin/cobrar', 'Cobrança'], // Tata 23/12: saiu de Financeiro, tela muito usada; no celular estreito fica no Mais
   ['/admin/relatorios', 'Relatórios'], // U86: link direto (o grupo Gestão acabou); no celular estreito fica no Mais
 ]
 
@@ -244,7 +244,7 @@ function BarraAdmin({ empresa }: { empresa: NomesEmpresa }) {
   useFecharFora(mais, 'data-menu-mais', fechar)
   const grupos = gruposDaEmpresa(empresa)
   const principais = principaisDaEmpresa(empresa)
-  // Celular estreito (< 768 px): Pedidos da equipe, Cobrar clientes e Relatórios (U86) saem da barra e vão para o alto do Mais, para a barra não apertar
+  // Celular estreito (< 768 px): Pedidos da equipe, Cobrança e Relatórios (U86) saem da barra e vão para o alto do Mais, para a barra não apertar
   const SO_NO_MAIS_NO_CELULAR = ['/admin/pedidos', '/admin/cobrar', '/admin/relatorios']
   const extra = principais.filter(([para]) => SO_NO_MAIS_NO_CELULAR.includes(para))
   const noMais = grupos.some((g) => g.itens.some(([para]) => itemAtivo(para, pathname)))

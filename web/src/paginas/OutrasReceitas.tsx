@@ -70,7 +70,7 @@ export default function OutrasReceitas() {
       </div>
       <p className="text-sm text-suave">
         Dinheiro que entrou sem ser banho de cliente: comissão de parceiro, reembolso, venda. O que o cliente paga fica
-        em <Link className="underline" to="/admin/cobrar">Cobrar clientes</Link>.
+        em <Link className="underline" to="/admin/cobrar">Cobrança</Link>.
       </p>
 
       {erro && <p role="alert" className="text-erro font-semibold">{erro}</p>}
@@ -78,7 +78,7 @@ export default function OutrasReceitas() {
       {d && (
         <>
           {d.fechado && (
-            <p className="border-2 border-amarelo rounded p-3 font-semibold">Mês fechado: só leitura. Para alterar algo, reabra o mês em Cobrar clientes.</p>
+            <p className="border-2 border-amarelo rounded p-3 font-semibold">Mês fechado: só leitura. Para alterar algo, reabra o mês em Cobrança.</p>
           )}
           {!d.fechado && novo && (esperando ? <p>Carregando…</p> : (
             <NovoLancamento key={comissaoDe?.id ?? 'novo'} tipo="receita" mes={mes} d={d} comissaoDe={comissaoDe}
