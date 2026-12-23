@@ -92,7 +92,8 @@ export const PRINCIPAIS: ItemMenu[] = [
 
 export const GRUPOS: GrupoMenu[] = [
   // U87: Cobrar clientes = Fechamento + Cobranças; Metas e previsão = Andamento do mês + Próximo mês + Giro
-  { rotulo: 'Financeiro', itens: [['/admin/cobrar', 'Cobrar clientes'], ['/admin/despesas', 'Despesas'],
+  { rotulo: 'Financeiro', itens: [['/admin/cobrar', 'Cobrar clientes'],
+    ['/admin/receitas', 'Outras receitas'], ['/admin/despesas', 'Despesas'],
     ['/admin/contabilidade', 'Cartão e banco'], ['/admin/metas', 'Metas e previsão']] },
   // Tata 20/12: só Prestadores e Parceiros; Pagamento semanal, Ponto e Reservas abrem pelos botões da tela Prestadores
   { rotulo: 'Equipe', itens: [['/admin/prestadores', 'Prestadores'], ['/admin/comissoes', 'Comissões'], ['/admin/parceiros', 'Parceiros']] },
@@ -107,6 +108,7 @@ export const MENU_ADMIN: (ItemMenu | GrupoMenu)[] = [...PRINCIPAIS, ...GRUPOS]
 /** Telas de cada módulo que liga e desliga (200200); as outras são do núcleo e sempre aparecem. */
 const MODULO_DA_TELA: Record<string, Modulo> = {
   '/admin/metas': 'financeiro',
+  '/admin/receitas': 'financeiro',
   '/admin/despesas': 'financeiro',
   '/admin/contas-a-pagar': 'financeiro',
   '/admin/contabilidade': 'financeiro',

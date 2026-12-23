@@ -5,7 +5,7 @@ const todos = MENU_ADMIN.flatMap((m) => (Array.isArray(m) ? [m] : m.itens)).map(
 
 describe('Menu do admin (opção B, Tata 19/12)', () => {
   it('nenhuma tela some do menu (Pagamento semanal, Ponto e Reservas abrem pela tela Prestadores, Tata 20/12)', () => {
-    for (const para of ['/admin', '/admin/encaixar', '/admin/caixas', '/admin/pedidos', '/admin/cobrar', '/admin/despesas',
+    for (const para of ['/admin', '/admin/encaixar', '/admin/caixas', '/admin/pedidos', '/admin/cobrar', '/admin/receitas', '/admin/despesas',
       '/admin/relatorios', '/admin/metas', '/admin/painel', '/admin/clientes', '/admin/vans-regiao', '/admin/precos',
       '/admin/prestadores', '/admin/parceiros', '/admin/empresa', '/admin/categorias', '/admin/acessos', '/admin/contabilidade'])
       expect(todos).toContain(para)
@@ -15,8 +15,8 @@ describe('Menu do admin (opção B, Tata 19/12)', () => {
     expect(PRINCIPAIS.map(([, r]) => r)).toEqual(['Painel', 'Agenda', 'Pendências', 'Clientes', 'Caixa das vans', 'Pedidos da equipe', 'Relatórios'])
     expect(GRUPOS.map((g) => g.rotulo)).toEqual(['Financeiro', 'Equipe', 'Configurações'])
   })
-  it('Financeiro: Cobrar clientes, Despesas, Cartão e banco, Metas e previsão (U87)', () => {
-    expect(GRUPOS.find((g) => g.rotulo === 'Financeiro')?.itens.map(([, r]) => r)).toEqual(['Cobrar clientes', 'Despesas', 'Cartão e banco', 'Metas e previsão'])
+  it('Financeiro: Cobrar clientes, Outras receitas, Despesas, Cartão e banco, Metas e previsão (U87)', () => {
+    expect(GRUPOS.find((g) => g.rotulo === 'Financeiro')?.itens.map(([, r]) => r)).toEqual(['Cobrar clientes', 'Outras receitas', 'Despesas', 'Cartão e banco', 'Metas e previsão'])
   })
   it('Configurações: Cadastros dividido (U88)', () => {
     expect(GRUPOS.find((g) => g.rotulo === 'Configurações')?.itens.map(([, r]) => r))

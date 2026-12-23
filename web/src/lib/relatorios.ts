@@ -231,7 +231,7 @@ export function abasMultas(l: Relatorios['multas']): Aba[] {
 export function linhasFluxo(f: FluxoCaixa): [string, number][] {
   return [
     ['Recebido dos clientes (pela data do pagamento)', f.recebido],
-    ['Receitas avulsas', f.receitas_avulsas],
+    ['Outras receitas', f.receitas_avulsas],
     ['Despesas do mês', -f.despesas],
     ['Gastos do caixa das vans', -f.gastos_caixa],
     ['Prestadores pagos (pelo dia do "Pago")', -f.prestadores],

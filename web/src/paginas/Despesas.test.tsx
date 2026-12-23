@@ -92,8 +92,8 @@ describe('Despesas do mês (T72)', () => {
     const [arquivo, abas] = vi.mocked(planilha.baixarPlanilha).mock.calls[0]
     expect(arquivo).toBe('Despesas dezembro de 2026.xlsx')
     expect(abas.map((a) => a.nome)).toEqual(['Lançamentos', 'Do caixa das vans'])
-    const notebook = abas[0].linhas.find((l) => l[3] === 'Notebook')!
-    expect(notebook[4]).toBe('2/4')
+    const notebook = abas[0].linhas.find((l) => l[2] === 'Notebook')!
+    expect(notebook[3]).toBe('2/4')
     expect(abas[1].linhas.some((l) => l[3] === 'Posto')).toBe(true)
   })
 
@@ -193,56 +193,15 @@ describe('Despesas do mês (T72)', () => {
     expect(d.salvarLancamento).toHaveBeenCalledTimes(2)
   })
 
-  it('receita avulsa vai sem categoria', async () => {
+  it('receita não aparece em Despesas e o formulário não pergunta o tipo (Tata 23/12)', async () => {
+    const m = mes()
+    m.lancamentos.push({ ...m.lancamentos[0], id: 'r1', tipo: 'receita', categoria_id: null, descricao: 'Reembolso Adriano' })
+    d.carregarDespesas.mockResolvedValue(m)
     const u = userEvent.setup()
     abrir()
     await u.click(await screen.findByRole('button', { name: '+ Nova despesa' }))
-    const f = within(screen.getByRole('group', { name: 'Novo lançamento' }))
-    await u.click(f.getByRole('combobox', { name: 'Tipo' }))
-    await u.click(await screen.findByRole('option', { name: 'Receita avulsa' }))
-    await u.type(f.getByLabelText('Descrição'), 'Petlove')
-    await u.type(f.getByLabelText('Valor'), '80')
-    await u.click(f.getByRole('button', { name: 'Salvar' }))
-    expect(d.salvarLancamento).toHaveBeenCalledWith(expect.objectContaining({ p_tipo: 'receita', p_categoria: null, p_descricao: 'Petlove' }))
-  })
-
-  it('receita de parceria grava o parceiro e a NF', async () => {
-    const u = userEvent.setup()
-    abrir()
-    await u.click(await screen.findByRole('button', { name: '+ Nova despesa' }))
-    const f = within(screen.getByRole('group', { name: 'Novo lançamento' }))
-    await u.click(f.getByRole('combobox', { name: 'Tipo' }))
-    await u.click(await screen.findByRole('option', { name: 'Receita avulsa' }))
-    await u.click(f.getByRole('combobox', { name: 'Parceiro (opcional)' }))
-    await u.click(await screen.findByRole('option', { name: 'Petlove' }))
-    await u.type(f.getByLabelText(/NF emitida/), '321')
-    await u.type(f.getByLabelText('Valor'), '250')
-    await u.click(f.getByRole('button', { name: 'Salvar' }))
-    expect(pa.definirReceitaParceria).toHaveBeenCalledWith('novo', 'p1', '321')
-  })
-
-  it('"Lançar comissão" de Parceiros abre como receita do parceiro', async () => {
-    const u = userEvent.setup()
-    render(<MemoryRouter initialEntries={['/admin/despesas?mes=2026-12&receita=p1']}><Despesas /></MemoryRouter>)
-    const f = within(await screen.findByRole('group', { name: 'Novo lançamento' }))
-    expect(f.getByLabelText('Descrição')).toHaveValue('Comissão Petlove')
-    await u.type(f.getByLabelText('Valor'), '250')
-    await u.click(f.getByRole('button', { name: 'Salvar' }))
-    expect(d.salvarLancamento).toHaveBeenCalledWith(expect.objectContaining({ p_tipo: 'receita', p_descricao: 'Comissão Petlove' }))
-    expect(pa.definirReceitaParceria).toHaveBeenCalledWith('novo', 'p1', null)
-  })
-
-  it('receita sem parceiro nem NF não chama a parceria', async () => {
-    const u = userEvent.setup()
-    abrir()
-    await u.click(await screen.findByRole('button', { name: '+ Nova despesa' }))
-    const f = within(screen.getByRole('group', { name: 'Novo lançamento' }))
-    await u.click(f.getByRole('combobox', { name: 'Tipo' }))
-    await u.click(await screen.findByRole('option', { name: 'Receita avulsa' }))
-    await u.type(f.getByLabelText('Valor'), '80')
-    await u.click(f.getByRole('button', { name: 'Salvar' }))
-    expect(d.salvarLancamento).toHaveBeenCalled()
-    expect(pa.definirReceitaParceria).not.toHaveBeenCalled()
+    expect(screen.queryByText('Reembolso Adriano')).not.toBeInTheDocument()
+    expect(screen.queryByRole('combobox', { name: 'Tipo' })).not.toBeInTheDocument()
   })
 
   it('apagar com motivo opcional; parcela pode apagar as seguintes', async () => {

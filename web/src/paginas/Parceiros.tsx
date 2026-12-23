@@ -24,7 +24,7 @@ const dataSP = (iso: string) => new Date(iso).toLocaleDateString('pt-BR', { time
 
 /**
  * Equipe › Parceiros (Thábata 20/12): cadastro dos parceiros (Petlove e outros), atalho para lançar a comissão
- * (receita avulsa do parceiro, em Despesas) e os produtos comprados para clientes, cobrados na fatura pelo mesmo valor.
+ * (receita do parceiro, em Outras receitas) e os produtos comprados para clientes, cobrados na fatura pelo mesmo valor.
  */
 export default function Parceiros() {
   // Tata 20/12 (padrão das telas): "+ Novo parceiro" à direita do título abre o formulário
@@ -133,7 +133,7 @@ function SecaoParceiros({ criando, aoFecharNovo }: { criando: boolean; aoFecharN
                     </Botao>
                   )}
                   {p.ativo && p.tipo === 'comissao' && (
-                    <Link to={`/admin/despesas?mes=${mes}&receita=${p.id}`} className="botao-secundario inline-flex items-center justify-center no-underline w-full">
+                    <Link to={`/admin/receitas?mes=${mes}&receita=${p.id}`} className="botao-secundario inline-flex items-center justify-center no-underline w-full">
                       Lançar comissão
                     </Link>
                   )}

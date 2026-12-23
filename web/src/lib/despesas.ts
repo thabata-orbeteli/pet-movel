@@ -114,9 +114,9 @@ export function abasDespesas(d: {
   return [
     {
       nome: 'Lançamentos',
-      colunas: ['Data', 'Tipo', 'Categoria', 'Descrição', 'Parcela', 'Valor', ...d.vans.map((v) => v.nome)],
+      colunas: ['Data', 'Categoria', 'Descrição', 'Parcela', 'Valor', ...d.vans.map((v) => v.nome)],
       linhas: d.lancamentos.map((l) => [
-        l.data, l.tipo === 'receita' ? 'Receita avulsa' : 'Despesa', l.tipo === 'receita' ? '' : cat.get(l.categoria_id ?? '') ?? '',
+        l.data, cat.get(l.categoria_id ?? '') ?? '',
         l.descricao ?? '', parcelaDoLancamento(l), { reais: l.valor },
         ...d.vans.map((v) => { const r = l.rateio.find((x) => x.van_id === v.id); return r ? { reais: r.valor } : null }),
       ]),
@@ -127,6 +127,21 @@ export function abasDespesas(d: {
       linhas: d.gastosCaixa.map((g) => [g.data, van.get(g.van_id) ?? '', cat.get(g.categoria_id ?? '') ?? '', g.descricao ?? '', { reais: g.valor }]),
     },
   ]
+}
+
+/** Planilha de Financeiro › Outras receitas (Tata 23/12). */
+export function abaReceitas(d: {
+  vans: { id: string; nome: string }[]
+  lancamentos: { data: string; descricao: string | null; nf?: string | null; valor: number; rateio: LinhaVan[] }[]
+}): Aba {
+  return {
+    nome: 'Outras receitas',
+    colunas: ['Data', 'Descrição', 'NF', 'Valor', ...d.vans.map((v) => v.nome)],
+    linhas: d.lancamentos.map((l) => [
+      l.data, l.descricao ?? '', l.nf ?? '', { reais: l.valor },
+      ...d.vans.map((v) => { const r = l.rateio.find((x) => x.van_id === v.id); return r ? { reais: r.valor } : null }),
+    ]),
+  }
 }
 
 /**

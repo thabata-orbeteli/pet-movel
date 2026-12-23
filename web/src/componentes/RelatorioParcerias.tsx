@@ -98,7 +98,7 @@ export function ReceitasParcerias({ mes }: { mes: string }) {
         </>
       )}
       <p className="text-sm text-suave">
-        Lance a comissão em <Link className="underline" to={`/admin/despesas?mes=${mes.slice(0, 7)}`}>Despesas</Link>, no dia do depósito, escolhendo o parceiro.
+        Lance a comissão em <Link className="underline" to={`/admin/receitas?mes=${mes.slice(0, 7)}`}>Outras receitas</Link>, no dia do depósito, escolhendo o parceiro.
       </p>
     </Secao>
   )

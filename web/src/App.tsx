@@ -37,6 +37,7 @@ import VanPedidos from './paginas/VanPedidos'
 import VanDocumento from './paginas/VanDocumento'
 import VanRotina from './paginas/VanRotina'
 import PedidosEquipe from './paginas/PedidosEquipe'
+import OutrasReceitas from './paginas/OutrasReceitas'
 import Parceiros from './paginas/Parceiros'
 import Entrar from './paginas/Entrar'
 import AbrirBackup from './paginas/AbrirBackup'
@@ -65,6 +66,7 @@ export function Rotas() {
           <Route path="/admin/ponto" element={<PontoAdmin />} />
           <Route path="/admin/prestadores/ponto" element={<PontoAdmin />} />
           <Route path="/admin/despesas" element={<Despesas />} />
+          <Route path="/admin/receitas" element={<OutrasReceitas />} />
           <Route path="/admin/contas-a-pagar" element={<Navigate to="/admin/despesas?aba=a-pagar" replace />} />
           <Route path="/admin/contabilidade" element={<Contabilidade />} />
           <Route path="/admin/metas" element={<MetasPrevisao />} />

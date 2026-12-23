@@ -47,7 +47,7 @@ describe('Equipe › Parceiros', () => {
     expect(screen.getByText(/Antigo · desativado/)).toBeInTheDocument()
     // só o tipo Comissão tem "Lançar comissão" (Adriano é só relatório)
     expect(screen.getAllByRole('link', { name: 'Lançar comissão' })).toHaveLength(1)
-    expect(screen.getByRole('link', { name: 'Lançar comissão' }).getAttribute('href')).toMatch(/\/admin\/despesas\?mes=\d{4}-\d{2}&receita=p1/)
+    expect(screen.getByRole('link', { name: 'Lançar comissão' }).getAttribute('href')).toMatch(/\/admin\/receitas\?mes=\d{4}-\d{2}&receita=p1/)
 
     await u.click(screen.getByRole('button', { name: '+ Novo parceiro' }))
     await u.type(screen.getByRole('textbox', { name: 'Nome do novo parceiro' }), 'Cobasi')
