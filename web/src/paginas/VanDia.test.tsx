@@ -220,7 +220,7 @@ describe('App da van · toques', () => {
     expect(within(screen.getByRole('article', { name: 'Atendimento de Teresa' })).getByRole('button', { name: 'Iniciar' })).toBeInTheDocument()
   })
 
-  it('Ajuda › Chamar o cliente: até finalizar, um toque; fica "a enviar" sem sinal', async () => {
+  it('Ajuda › Chamar o cliente: um toque; fica "a enviar" sem sinal', async () => {
     const u = userEvent.setup()
     d.carregarDiaVan.mockResolvedValue(lista())
     render(<MemoryRouter><VanDia /></MemoryRouter>)
@@ -233,12 +233,27 @@ describe('App da van · toques', () => {
     await waitFor(async () => expect(await enfileiradas()).toEqual(['1:avisar_carlos']))
     expect((await fila.listar())[0].args.p_dados).toEqual({ motivo: 'Chamar o cliente' })
     expect(await b().findByText('Chamar o cliente: aviso a enviar')).toBeInTheDocument()
-    // finalizado: o botão continua lá, sem reação ao toque (Tata 23/12); o GPS continua
+  })
+
+  it('Ajuda fica sem reação só com este finalizado e o próximo da lista iniciado (Tata 23/12)', async () => {
+    const u = userEvent.setup()
+    const l = lista()
+    l.atendimentos[0] = { ...l.atendimentos[0], situacao: 'finalizado', hora_finalizado: '2026-12-03T13:00:00Z' }
+    l.atendimentos[2] = { ...l.atendimentos[2], situacao: 'agendado', hora_finalizado: null }
+    d.carregarDiaVan.mockResolvedValue(l)
+    render(<MemoryRouter><VanDia /></MemoryRouter>)
+    const b = within(await screen.findByRole('article', { name: 'Atendimento de Bruno' }))
+    // finalizado, mas o próximo não começou (o cancelado no meio não conta): ainda dá para chamar, sem zona azul
+    await u.click(b.getByRole('button', { name: 'Ajuda' }))
+    expect(within(b.getByRole('group', { name: 'Ajuda' })).getAllByRole('button').map((x) => x.textContent))
+      .toEqual(['Chamar o cliente', 'Observação'])
+    // iniciou o próximo, mesmo sem sinal: o botão continua lá, apagado; o GPS continua
     const m = within(screen.getByRole('article', { name: 'Atendimento de Márcia' }))
-    expect(m.getByRole('button', { name: 'Ajuda' })).toBeDisabled()
-    await u.click(m.getByRole('button', { name: 'Ajuda' }))
-    expect(m.queryByRole('group', { name: 'Ajuda' })).not.toBeInTheDocument()
-    expect(m.getByRole('link', { name: 'GPS' })).toBeInTheDocument()
+    await u.click(m.getByRole('button', { name: 'Iniciar' }))
+    await waitFor(() => expect(b.getByRole('button', { name: 'Ajuda' })).toBeDisabled())
+    expect(b.queryByRole('group', { name: 'Ajuda' })).not.toBeInTheDocument()
+    expect(b.getByRole('link', { name: 'GPS' })).toBeInTheDocument()
+    expect(m.getByRole('button', { name: 'Ajuda' })).toBeEnabled()
   })
 
   it('a resposta do Carlos aparece no card e fecha o "foi avisado"', async () => {

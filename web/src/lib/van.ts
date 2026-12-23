@@ -241,6 +241,20 @@ export function proximoToque(a: AtendimentoVan): Toque | null {
   return 'no_local'
 }
 
+export function finalizou(a: AtendimentoVan): boolean {
+  return a.situacao === 'finalizado' || !!a.hora_finalizado
+}
+
+/**
+ * O "Ajuda" vale até a equipe seguir em frente (Tata 23/12): encerra quando este está finalizado E algum atendimento
+ * depois dele na lista já foi iniciado (ou finalizado direto). Cancelado não conta; o último do dia não encerra.
+ */
+export function ajudaEncerrada(a: AtendimentoVan, lista: AtendimentoVan[]): boolean {
+  if (!finalizou(a)) return false
+  const depois = lista.slice(lista.findIndex((x) => x.id === a.id) + 1)
+  return depois.some((x) => x.situacao !== 'cancelado' && (!!x.hora_iniciado || finalizou(x)))
+}
+
 /** U119: "Chamar o cliente" (ou motivo antigo) que o Carlos ainda não respondeu. */
 export function avisoEmAberto(a: AtendimentoVan): { motivo: string; hora: string } | null {
   if (!a.alerta_em || a.alerta_respondido_em || a.situacao === 'cancelado') return null

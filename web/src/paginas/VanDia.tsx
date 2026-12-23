@@ -10,7 +10,7 @@ import { filaDaVan, type Acao } from '../lib/fila'
 import { reduzirFoto } from '../lib/caixa'
 import { formatarReais } from '../lib/formatos'
 import {
-  BOTAO_TOQUE, andamento, aplicarPendentes, avisoEmAberto, contatosDoCliente, endereco, fotosQueCabem, horaCurta, janela,
+  BOTAO_TOQUE, ajudaEncerrada, andamento, aplicarPendentes, avisoEmAberto, contatosDoCliente, endereco, finalizou, fotosQueCabem, horaCurta, janela,
   linkGps, paradas, petsDoAtendimento, proximoToque, quemE, respostaAtual, TOQUES_COMPLETOS, unidade,
   type AtendimentoVan, type ContatoVan, type EscalaVan, type ListaDia, type PessoaEquipe, type PetVan, type ServicoVan, type Toque,
 } from '../lib/van'
@@ -51,15 +51,14 @@ function guardarPedidosZona(p: Record<string, number>) {
 type NaFila = { aviso: boolean; zona: boolean; observacao: boolean; observacaoRecusada: boolean }
 
 /**
- * U119 (Thábata 23/12): um botão "Ajuda" (era "Avisar"), ao lado do GPS, para tudo que vai ao Carlos, até finalizar (Tata 23/12: depois ele fica apagado, sem reação ao toque). As opções saem de
+ * U119 (Thábata 23/12): um botão "Ajuda" (era "Avisar"), ao lado do GPS, para tudo que vai ao Carlos, até finalizar e iniciar o próximo da lista (Tata 23/12: aí ele fica apagado, sem reação ao toque). As opções saem de
  * `lib/avisosVan` e vão pela fila (funcionam sem sinal); o que for urgente, a equipe liga para o Carlos.
  */
-function Avisar({ a, naFila, zonaPedidaEm, fotosCabem, acoes }: {
-  a: AtendimentoVan; naFila: NaFila; zonaPedidaEm: number | undefined; fotosCabem: number; acoes: Acoes
+function Avisar({ a, encerrada, naFila, zonaPedidaEm, fotosCabem, acoes }: {
+  a: AtendimentoVan; encerrada: boolean; naFila: NaFila; zonaPedidaEm: number | undefined; fotosCabem: number; acoes: Acoes
 }) {
   const [abriu, setAberto] = useState(false)
-  const finalizado = a.situacao === 'finalizado' || !!a.hora_finalizado
-  const aberto = abriu && !finalizado
+  const aberto = abriu && !encerrada
   const [observacao, setObservacao] = useState<string | null>(null)
   const [fotos, setFotos] = useState<Blob[]>([])
   const [enviou, setEnviou] = useState(false)
@@ -84,7 +83,7 @@ function Avisar({ a, naFila, zonaPedidaEm, fotosCabem, acoes }: {
         <a className={`${BOTAO} gap-2 border border-claro text-escuro! no-underline`} href={linkGps(a.cliente)} target="_blank" rel="noopener">
           <Icone nome="local" />GPS
         </a>
-        <button type="button" disabled={finalizado} aria-expanded={aberto} onClick={() => (aberto ? fechar() : setAberto(true))}
+        <button type="button" disabled={encerrada} aria-expanded={aberto} onClick={() => (aberto ? fechar() : setAberto(true))}
           className={`${BOTAO} flex-1 gap-2 border border-claro disabled:opacity-40`}>
           <Icone nome="ajuda" />Ajuda
         </button>
@@ -105,7 +104,8 @@ function Avisar({ a, naFila, zonaPedidaEm, fotosCabem, acoes }: {
       )}
       {aberto && observacao === null && (
         <div role="group" aria-label="Ajuda" className="rounded-lg border border-borda bg-fundo p-2 flex flex-col gap-2">
-          {OPCOES_AVISO.filter((o) => o.tipo !== 'zona_azul' || (!naFila.zona && !zonaRecente)).map((o) => (
+          {/* finalizado não pede mais zona azul: o Carlos já foi avisado para desligar */}
+          {OPCOES_AVISO.filter((o) => o.tipo !== 'zona_azul' || (!finalizou(a) && !naFila.zona && !zonaRecente)).map((o) => (
             <button key={o.tipo} type="button" className={`${BOTAO} w-full justify-start border border-claro bg-white`} onClick={() => escolher(o.tipo)}>{o.rotulo}</button>
           ))}
           <p className="text-xs text-suave">Se for urgente, ligue para {oResponsavel()}.</p>
@@ -163,8 +163,8 @@ function Toques({ a, acoes }: { a: AtendimentoVan; acoes: Acoes }) {
   )
 }
 
-function Cartao({ a, parada, contatos, aEnviar, naoAceito, naFila, zonaPedidaEm, fotosCabem, acoes }: {
-  a: AtendimentoVan; parada: number | undefined; contatos: ContatoVan[]; aEnviar: boolean; naoAceito: boolean
+function Cartao({ a, ajudaFechada, parada, contatos, aEnviar, naoAceito, naFila, zonaPedidaEm, fotosCabem, acoes }: {
+  a: AtendimentoVan; ajudaFechada: boolean; parada: number | undefined; contatos: ContatoVan[]; aEnviar: boolean; naoAceito: boolean
   naFila: NaFila; zonaPedidaEm: number | undefined; fotosCabem: number; acoes: Acoes
 }) {
   const cancelado = a.situacao === 'cancelado'
@@ -204,7 +204,7 @@ function Cartao({ a, parada, contatos, aEnviar, naoAceito, naFila, zonaPedidaEm,
           ) : (
             <p className="text-sm">{endereco(c) || 'Endereço não cadastrado'}</p>
           )}
-          <Avisar a={a} naFila={naFila} zonaPedidaEm={zonaPedidaEm} fotosCabem={fotosCabem} acoes={acoes} />
+          <Avisar a={a} encerrada={ajudaFechada} naFila={naFila} zonaPedidaEm={zonaPedidaEm} fotosCabem={fotosCabem} acoes={acoes} />
           {(jan || c.restricao_horario) && (
             <p className="text-sm"><strong>Horário:</strong> {[jan, c.restricao_horario].filter(Boolean).join(' · ')}</p>
           )}
@@ -565,7 +565,7 @@ export default function VanDia() {
               }}
             />
           )}
-          <Cartao a={a} parada={nParada.get(a.id)} contatos={lista?.contatos ?? []} aEnviar={aEnviar.has(a.id)} naoAceito={naoAceitos.has(a.id)}
+          <Cartao a={a} ajudaFechada={ajudaEncerrada(a, at)} parada={nParada.get(a.id)} contatos={lista?.contatos ?? []} aEnviar={aEnviar.has(a.id)} naoAceito={naoAceitos.has(a.id)}
             naFila={naFila(a.id)} zonaPedidaEm={pedidosZona[a.id]} fotosCabem={fotosQueCabem(a, aEnviarTotal)} acoes={acoes} />
         </Fragment>
       ))}
