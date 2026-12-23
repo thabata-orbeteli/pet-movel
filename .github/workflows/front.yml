@@ -1,0 +1,40 @@
+name: Testes do front
+
+# Só roda quando esta parte muda (economia de minutos do Actions; ver testes.yml).
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'web/**'
+      - 'supabase/functions/_shared/**'
+      - 'scripts/amostras/**'
+      - '.github/workflows/front.yml'
+  pull_request:
+    paths:
+      - 'web/**'
+      - 'supabase/functions/_shared/**'
+      - 'scripts/amostras/**'
+      - '.github/workflows/front.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: front-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  web:
+    name: Front (testes e build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build

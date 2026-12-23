@@ -70,6 +70,15 @@ Substituir a planilha de agenda, o papel do caixa, o Pet Control e as planilhas 
 - Celular perdido: o Carlos troca a senha da van e encerra as sessões abertas dela.
 - Outros perfis (por exemplo, só financeiro) podem entrar depois. O cliente final não tem login; ele acessa só a página da fatura pelo link.
 
+### Segurança
+
+- **Celulares das vans:** bloqueio de tela (senha, padrão ou digital) em todos. Trocar a senha da van ou desativar o login encerra na hora as sessões abertas dela; um celular já aberto sai em até 1 hora, quando o acesso vence.
+- **Administrador:** senha de 12 caracteres ou mais nos logins `admin` e `dev`, trocada pela Thábata. Sem verificação em duas etapas por enquanto, para não complicar o uso; a van não muda em nada.
+- **Contas que mandam no sistema** (GitHub, Supabase, Cloudflare, Locaweb, registro.br, Google): com verificação em duas etapas.
+- **Repositório privado** e sem dado real novo (nomes, valores, telefones, planilhas).
+- **Revisão de segurança antes de publicar:** toda mudança que mexe em permissão, função do banco (`security definer`), login, link da fatura ou no que a van enxerga passa por uma revisão de segurança do que mudou antes do push, procurando vazamento de dado (um perfil vendo o que não devia, outra empresa, o cliente final pelo link). Os alertas gratuitos do GitHub para bibliotecas com falha conhecida (Dependabot) ficam ligados, e uma vez por mês a Thábata olha o "Security Advisor" do Supabase.
+- **Para o produto** (antes do primeiro cliente pagante): ambientes separados, teste de isolamento entre empresas, contrato de dados da LGPD, plano de incidente e revisão de segurança externa. Fica para a produtização.
+
 ## Clientes, condomínios, contatos e pets
 
 - **Cadastro:** feito só pelo Carlos. Cliente novo (inclusive avulso) é cadastrado antes de ser encaixado.

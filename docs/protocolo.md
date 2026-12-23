@@ -8,17 +8,17 @@ Sessões agendadas trabalham sozinhas. A Thábata revisa depois, uma vez por dia
 2. Em `docs/fila.md`, pegue a **primeira tarefa `pendente`** cujas dependências já não estejam na fila (tarefa feita sai do arquivo). Ignore `em andamento` com menos de 3 horas (outra sessão está nela); se tiver mais de 3 horas, considere abandonada e assuma.
 3. Marque `em andamento AAAA-MM-DD HH:MM` (horário de Brasília), faça commit e `git push` **antes** de começar. Se o push falhar por conflito, `git pull --rebase` e escolha de novo.
 4. Faça a tarefa. Rode os testes e o build.
-5. **Apague a linha da tarefa** da fila (o histórico fica no git; seção sem tarefas sai junto), registre as decisões (seção 4), commit e push na `main`. Depois do push, confira o workflow "Testes" no GitHub (`gh api repos/{dono}/{repo}/actions/workflows/testes.yml/runs?branch=main&per_page=1`); vermelho é a primeira tarefa da sessão (com ele vermelho o "Publicar banco" não roda sozinho).
+5. **Apague a linha da tarefa** da fila (o histórico fica no git; seção sem tarefas sai junto), registre as decisões (seção 4), commit e push na `main`. Depois do push, confira o workflow que rodou ("Testes" quando mexe no banco, "Testes do front" quando mexe em `web/`) no GitHub (`gh api repos/{dono}/{repo}/actions/workflows/testes.yml/runs?branch=main&per_page=1`); vermelho é a primeira tarefa da sessão (com ele vermelho o "Publicar banco" não roda sozinho).
 6. Se ainda houver limite, volte ao passo 2. Pare ao chegar perto do limite, sempre com tudo commitado.
 
 Se a tarefa não puder ser concluída: deixe o que funciona commitado, volte a tarefa para `pendente` com uma nota do que falta, ou marque `bloqueada: <motivo>` e siga para a próxima.
 
-### Repositório público por enquanto (desde 04/12/2026)
+### Repositório privado e minutos do Actions
 
-Os minutos do Actions do plano privado acabaram em 04/12; a Thábata deixou o repositório **público** até o limite voltar (por volta de 01/01/2027) e **em breve ele volta a ser privado**. Enquanto isso:
-- Nada de dado real novo no repositório (nomes, valores, telefones, planilhas): amostras sintéticas, como sempre.
-- Commit só em `docs/` não roda o Actions; junte as marcações da fila quando der.
-- Quando voltar a privado, os minutos voltam a contar: manter os testes leves e não disparar o Actions sem necessidade.
+O repositório é **privado** e o plano grátis tem 2.000 minutos/mês de Actions (em dezembro/2026 foram cerca de 600 pushes com código). Por isso:
+- Cada workflow roda só quando a sua pasta muda (`testes.yml` = `supabase/`, `front.yml` = `web/`, `scripts.yml` = `scripts/`); commit só de `docs/` ou `.md` não roda nada.
+- Junte ajustes num push só sempre que der (vale também para o limite de publicações do Cloudflare).
+- Se os minutos acabarem, o "Publicar banco" e o "Backup" param até o mês virar: avise a Thábata.
 
 ## 2. Modelo
 
@@ -64,4 +64,5 @@ Quando a Thábata responder, a decisão **sai do arquivo** (fica no histórico d
 
 - Banco: teste pgTAP para toda regra de permissão e toda função de valor.
 - Front: build sem erro; teste para lógica de cálculo e de fila offline.
+- Segurança: mudança em permissão, função `security definer`, login, link da fatura ou no que a van vê passa por revisão de segurança do que mudou antes do push (ver requisitos › Acessos › Segurança).
 - Commits pequenos, mensagem em português: `T06: cadastro de cliente com contatos`.
