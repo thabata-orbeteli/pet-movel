@@ -183,7 +183,9 @@ describe('tela Relatórios (T77)', () => {
 
   it('clientes: só os cinco itens; sem condomínios, maiores faturas e cancelados, também na planilha (Tata 20/12)', async () => {
     abrir(CLI)
-    await screen.findByText(/· 2 atendimentos/)
+    const novos = await screen.findByText(/· 2 atendimentos/)
+    // "Atendimentos por cliente" é o primeiro cartão (Thábata 23/12)
+    expect(screen.getByText('atendimentos por cliente').compareDocumentPosition(novos) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(screen.queryByText(/Condomínios com mais clientes/)).not.toBeInTheDocument()
     expect(screen.queryByText(/Maiores faturas do mês/)).not.toBeInTheDocument()
     expect(screen.queryByText(/Cancelaram ou faltaram/)).not.toBeInTheDocument()

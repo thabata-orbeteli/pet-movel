@@ -331,15 +331,14 @@ function QuatroAbas() {
         </>
       )}
 
-      {/* a ficha do cliente abre esta aba já com o cliente escolhido: aí o histórico dele vem primeiro */}
-      {aba === 'clientes' && params.get('cliente') && <RelatorioCliente mes={mes} />}
+      {/* Thábata 23/12: o histórico por cliente é sempre o primeiro cartão (a ficha do cliente abre aqui já com ele escolhido) */}
+      {aba === 'clientes' && <RelatorioCliente mes={mes} />}
       {aba === 'clientes' && atual && (
         <Secao titulo="Clientes" planilha={{ mes: planilha, abas: () => abasClientes(atual.clientes) }}>
           <Clientes c={atual.clientes} mes={mes} />
         </Secao>
       )}
       {aba === 'clientes' && <RelatorioFaturamento mes={mes} />}
-      {aba === 'clientes' && !params.get('cliente') && <RelatorioCliente mes={mes} />}
       {aba === 'clientes' && <BairrosMaisAtendidos mes={mes} />}
 
       {aba === 'resultados' && atual && (
