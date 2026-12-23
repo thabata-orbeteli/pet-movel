@@ -5,7 +5,8 @@ import { inicioMes, rotuloMes, somarMeses } from '../../lib/fechamento'
 import { formatarReais } from '../../lib/formatos'
 import type { MetaMes } from '../../lib/meta'
 import { textoAcimaDaMedia, variacaoPct, type PainelMesBanco } from '../../lib/painel'
-import { Cartao, Estado, Fonte, Ir, Numero, Variacao, useAtualizar } from './partes'
+import { useAtualizar } from '../../lib/useAtualizar'
+import { Cartao, Estado, Fonte, Ir, Numero, Variacao } from './partes'
 
 const nomeMes = (mes: string) => rotuloMes(mes).split(' ')[0]
 const maiuscula = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)

@@ -1,3 +1,4 @@
+import { Icone } from '../componentes/IconesEmail'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { useSessao } from '../auth/sessao'
@@ -204,9 +205,9 @@ export default function VanCaixa() {
 
           {!fechado && !form && (
             <div className="grid grid-cols-3 gap-2">
-              <button type="button" className={`${BOTAO} min-h-14 bg-white border-2 border-escuro`} onClick={() => setForm('gasto')}>− Gastei</button>
-              <button type="button" className={`${BOTAO} min-h-14 bg-white border-2 border-escuro`} onClick={() => setForm('recebi')}>+ Recebi</button>
-              <button type="button" className={`${BOTAO} min-h-14 bg-white border-2 border-escuro`} onClick={() => setForm('vale')}>Vale</button>
+              <button type="button" className={`${BOTAO} min-h-14 bg-white border border-claro`} onClick={() => setForm('gasto')}>− Gastei</button>
+              <button type="button" className={`${BOTAO} min-h-14 bg-white border border-claro`} onClick={() => setForm('recebi')}>+ Recebi</button>
+              <button type="button" className={`${BOTAO} min-h-14 bg-white border border-claro`} onClick={() => setForm('vale')}>Vale</button>
             </div>
           )}
 
@@ -335,9 +336,9 @@ function GastosSemCupom({ gastos, aEnviar, enviar }: {
                 </div>
               </>
             ) : (
-              <button type="button" className={`${BOTAO} min-h-14 w-full bg-white border-2 border-escuro`}
+              <button type="button" className={`${BOTAO} min-h-14 w-full bg-white border border-claro`}
                 onClick={() => { setAberto(g.id); setFoto(null); setErro(null) }}>
-                📷 Anexar cupom
+                <Icone nome="camera" className="size-5 mr-2" />Anexar cupom
               </button>
             )}
           </li>
@@ -380,7 +381,7 @@ function ConferiOCaixa({ atual, caixa, pendentes, fechado, enviar }: {
         <p className="text-sm text-suave">No fim do dia, conte o dinheiro. Se bater, o caixa fecha sozinho.</p>
       )}
       {etapa === 'fechado' && !fechado && (
-        <button type="button" className={`${BOTAO} min-h-14 bg-white border-2 border-escuro`} onClick={() => setEtapa('perguntar')}>
+        <button type="button" className={`${BOTAO} min-h-14 bg-white border border-claro`} onClick={() => setEtapa('perguntar')}>
           Conferi o caixa
         </button>
       )}
@@ -389,7 +390,7 @@ function ConferiOCaixa({ atual, caixa, pendentes, fechado, enviar }: {
           <p>Conte o dinheiro da van. O sistema calculou <strong>{formatarReais(atual)}</strong>. Bate?</p>
           <div className="grid grid-cols-2 gap-2">
             <button type="button" className={`${BOTAO} min-h-14 bg-amarelo`} onClick={() => void mandar(Math.max(0, atual))}>Bate</button>
-            <button type="button" className={`${BOTAO} min-h-14 bg-white border-2 border-escuro`} onClick={() => setEtapa('lancamentos')}>Não bate</button>
+            <button type="button" className={`${BOTAO} min-h-14 bg-white border border-claro`} onClick={() => setEtapa('lancamentos')}>Não bate</button>
           </div>
           <button type="button" className={`${BOTAO} text-suave underline-offset-4 hover:underline`} onClick={() => setEtapa('fechado')}>Voltar</button>
         </>
@@ -400,7 +401,7 @@ function ConferiOCaixa({ atual, caixa, pendentes, fechado, enviar }: {
           <p className="font-semibold">Antes, confira se falta lançar algum gasto, vale ou recebimento de hoje. A lista do dia está aqui embaixo.</p>
           <div className="grid grid-cols-2 gap-2">
             <button type="button" className={`${BOTAO} min-h-14 bg-amarelo`} onClick={() => setEtapa('fechado')}>Falta lançamento</button>
-            <button type="button" className={`${BOTAO} min-h-14 bg-white border-2 border-escuro`} onClick={() => setEtapa('contar')}>Está tudo lançado</button>
+            <button type="button" className={`${BOTAO} min-h-14 bg-white border border-claro`} onClick={() => setEtapa('contar')}>Está tudo lançado</button>
           </div>
         </>
       )}

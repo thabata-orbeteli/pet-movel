@@ -1,5 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
+import { escalaDaPessoa, marcarNaoVem, type EscalaDaPessoa } from '../dados/escalaSemana'
+import { salvarEscala } from '../dados/planejamento'
+import { somarDias } from '../lib/planejamento'
 import Botao from '../componentes/Botao'
 import CampoDinheiro from '../componentes/CampoDinheiro'
 import CampoWhatsApp from '../componentes/CampoWhatsApp'
@@ -193,6 +196,7 @@ function SecaoComissoes({ prestadorId }: { prestadorId: string }) {
 
 // ---------------------------------------------------------------- disponibilidade
 const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
+const diaMes = (data: string) => `${data.slice(8, 10)}/${data.slice(5, 7)}`
 const DIAS_SEMANA = ['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom']
 
 function SecaoDisponibilidade({ prestadorId }: { prestadorId: string }) {
@@ -203,6 +207,8 @@ function SecaoDisponibilidade({ prestadorId }: { prestadorId: string }) {
   const [comentario, setComentario] = useState('')
   const [erros, setErros] = useState<string[]>([])
   const [ocupado, setOcupado] = useState(false)
+  /** de onde a pessoa saiu ao marcar "não vem", para avisar e poder desfazer */
+  const [saiu, setSaiu] = useState<EscalaDaPessoa | null>(null)
 
   useEffect(() => {
     let vivo = true
@@ -218,6 +224,7 @@ function SecaoDisponibilidade({ prestadorId }: { prestadorId: string }) {
   function irPara(delta: number) {
     setMes(mudarMes(ano, mes, delta))
     setDia(null)
+    setSaiu(null)
     setMarcas({})
   }
 
@@ -225,7 +232,14 @@ function SecaoDisponibilidade({ prestadorId }: { prestadorId: string }) {
     setOcupado(true)
     try {
       const c = texto.trim() || null
-      await gravarDisponibilidade(prestadorId, data, vem, vem === null ? null : c)
+      if (vem === false && marcas[data]?.vem !== false && data >= hoje) {
+        // o mesmo "Não vem" da Escala da semana: a pessoa sai da van e a diária prevista sai junto
+        const [lugar] = await escalaDaPessoa(prestadorId, data, data)
+        await marcarNaoVem(prestadorId, data, c)
+        setSaiu(lugar ?? null)
+      } else {
+        await gravarDisponibilidade(prestadorId, data, vem, vem === null ? null : c)
+      }
       setMarcas((m) => {
         const novo = { ...m }
         if (vem === null) delete novo[data]
@@ -240,7 +254,23 @@ function SecaoDisponibilidade({ prestadorId }: { prestadorId: string }) {
     }
   }
 
+  async function desfazer(lugar: EscalaDaPessoa) {
+    setOcupado(true)
+    try {
+      await gravarDisponibilidade(prestadorId, lugar.data, null, null)
+      setMarcas((m) => { const novo = { ...m }; delete novo[lugar.data]; return novo })
+      await salvarEscala(lugar.data, lugar.vanId, lugar.papel, prestadorId)
+      setSaiu(null)
+      setErros([])
+    } catch (x) {
+      setErros([(x as Error).message])
+    } finally {
+      setOcupado(false)
+    }
+  }
+
   async function alternar(data: string) {
+    if (saiu && saiu.data !== data) setSaiu(null)
     const atual = marcas[data]?.vem ?? null
     const proxima = proximaMarcacao(atual)
     setDia(data)
@@ -255,8 +285,8 @@ function SecaoDisponibilidade({ prestadorId }: { prestadorId: string }) {
     <section className="bg-white rounded-2xl border border-borda p-4 mt-4 flex flex-col gap-3" aria-labelledby="sec-disp">
       <h2 id="sec-disp" className="text-xl font-bold">Disponibilidade</h2>
       <p className="text-sm text-suave">
-        Toque no dia: <strong>vem</strong>, <strong>não vem</strong> ou sem marcação. A Agenda avisa se quem não vem
-        estiver na escala.
+        Toque no dia: <strong>vem</strong>, <strong>não vem</strong> ou sem marcação. Quem não vem sai da escala
+        da van naquele dia, e a diária sai junto. Dia que já passou se corrige na Agenda.
       </p>
       <div className="flex items-center justify-between gap-2">
         <Botao variante="secundario" aria-label="Mês anterior" onClick={() => irPara(-1)}>‹</Botao>
@@ -272,7 +302,7 @@ function SecaoDisponibilidade({ prestadorId }: { prestadorId: string }) {
             {semana.map((data, j) => {
               if (!data) return <span key={j} role="gridcell" />
               const vem = marcas[data]?.vem ?? null
-              const cor = vem === null ? 'bg-white' : vem ? 'bg-emerald-100 border-emerald-700' : 'bg-red-100 border-erro'
+              const cor = vem === null ? 'bg-white' : vem ? 'bg-verde-fundo border-verde' : 'bg-erro-fundo border-erro'
               return (
                 <span key={data} role="gridcell">
                   <button
@@ -312,6 +342,15 @@ function SecaoDisponibilidade({ prestadorId }: { prestadorId: string }) {
           )}
         </div>
       )}
+      {saiu && (
+        <div role="status" className="rounded-xl bg-aviso p-3 flex flex-wrap items-center justify-between gap-2">
+          <span>Saiu da escala da {saiu.van} em {diaMes(saiu.data)}. Falta pôr {saiu.papel === 'motorista' ? 'um motorista' : 'alguém do banho'} no lugar.</span>
+          <span className="flex flex-wrap items-center gap-3">
+            <Link className="underline font-semibold min-h-11 inline-flex items-center" to={`/admin/prestadores/escala?dia=${saiu.data}`}>Abrir a escala</Link>
+            <Botao variante="secundario" disabled={ocupado} onClick={() => void desfazer(saiu)}>Desfazer</Botao>
+          </span>
+        </div>
+      )}
       <Erro erros={erros} />
     </section>
   )
@@ -327,6 +366,9 @@ export default function PrestadorEditar() {
   const [salvando, setSalvando] = useState(false)
   const [salvo, setSalvo] = useState(false)
   const [semCustoAntes, setSemCustoAntes] = useState(false)
+  const [ativoAntes, setAtivoAntes] = useState(true)
+  /** ao desativar: os dias (de amanhã em diante) que ficaram sem a pessoa */
+  const [saiuDaEscala, setSaiuDaEscala] = useState<EscalaDaPessoa[]>([])
 
   useEffect(() => {
     if (!id) return
@@ -334,6 +376,7 @@ export default function PrestadorEditar() {
       (r) => {
         setP(r.prestador)
         setSemCustoAntes(!!r.prestador.sem_custo)
+        setAtivoAntes(r.prestador.ativo)
         setCarregando(false)
       },
       (e: Error) => {
@@ -358,8 +401,12 @@ export default function PrestadorEditar() {
     if (encontrados.length) return
     setSalvando(true)
     try {
+      // o banco tira a pessoa da escala de amanhã em diante; aqui só lemos antes, para dizer o que ficou faltando
+      const futuros = id && ativoAntes && !p.ativo ? await escalaDaPessoa(id, somarDias(hojeISO(), 1)) : []
       const novoId = await salvarPrestador({ ...p, nome: p.nome.trim(), cnpj: p.cnpj?.replace(/\D/g, '') || null }, id)
       setSalvo(true)
+      setAtivoAntes(p.ativo)
+      setSaiuDaEscala(futuros)
       if (!id) navegar(`/admin/prestadores/${novoId}`, { replace: true })
     } catch (x) {
       setErros([(x as Error).message])
@@ -444,6 +491,17 @@ export default function PrestadorEditar() {
 
         <Erro erros={erros} />
         {salvo && id && <p role="status" className="text-suave">Cadastro salvo.</p>}
+        {salvo && saiuDaEscala.length > 0 && (
+          <div role="status" className="rounded-xl bg-aviso p-3 flex flex-col gap-1">
+            <p className="font-semibold">{p.nome} saiu da escala de amanhã em diante. Ficou faltando alguém em:</p>
+            <ul className="list-disc pl-5">
+              {[...new Set(saiuDaEscala.map((e) => e.van))].map((van) => (
+                <li key={van}>{van}: {saiuDaEscala.filter((e) => e.van === van).map((e) => diaMes(e.data)).join(', ')}</li>
+              ))}
+            </ul>
+            <Link className="underline font-semibold min-h-11 inline-flex items-center self-start" to={`/admin/prestadores/escala?dia=${saiuDaEscala[0].data}`}>Abrir a escala</Link>
+          </div>
+        )}
         <div className="flex justify-end gap-2">
           <Link to="/admin/prestadores" className="botao-voltar no-underline">Cancelar</Link>
           <Botao type="submit" disabled={salvando}>{salvando ? 'Salvando…' : 'Salvar prestador'}</Botao>

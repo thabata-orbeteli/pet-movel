@@ -43,7 +43,7 @@ function AnotarNoPet({ nome, atual, salvar }: { nome: string; atual: string | nu
   const [texto, setTexto] = useState('')
   if (!aberto) {
     return (
-      <button type="button" className={`${BOTAO} self-start border border-escuro`}
+      <button type="button" className={`${BOTAO} self-start border border-claro`}
         onClick={() => { setTexto(atual ?? ''); setAberto(true) }}>
         Anotar no pet
       </button>
@@ -120,13 +120,13 @@ function Avisar({ a, naFila, zonaPedidaEm, fotosCabem, acoes }: {
         </p>
       )}
       <button type="button" aria-expanded={aberto} onClick={() => (aberto ? fechar() : setAberto(true))}
-        className={`${BOTAO} self-start border border-escuro`}>
+        className={`${BOTAO} self-start border border-claro`}>
         Avisar
       </button>
       {aberto && observacao === null && (
         <div role="group" aria-label="Avisar" className="rounded-lg border border-borda bg-fundo p-2 flex flex-col gap-2">
           {OPCOES_AVISO.filter((o) => o.tipo !== 'zona_azul' || (!naFila.zona && !zonaRecente)).map((o) => (
-            <button key={o.tipo} type="button" className={`${BOTAO} w-full justify-start border border-escuro bg-white`} onClick={() => escolher(o.tipo)}>{o.rotulo}</button>
+            <button key={o.tipo} type="button" className={`${BOTAO} w-full justify-start border border-claro bg-white`} onClick={() => escolher(o.tipo)}>{o.rotulo}</button>
           ))}
           <p className="text-xs text-suave">Se for urgente, ligue para {oResponsavel()}.</p>
         </div>
@@ -175,7 +175,7 @@ function Toques({ a, acoes }: { a: AtendimentoVan; acoes: Acoes }) {
         </button>
       )}
       {(prox === 'no_local' || prox === 'iniciado') && (
-        <button type="button" className={`${BOTAO} border border-escuro`} onClick={() => acoes.abrirFinalizar(a)}>
+        <button type="button" className={`${BOTAO} border border-claro`} onClick={() => acoes.abrirFinalizar(a)}>
           {TOQUES_COMPLETOS ? 'Pular para Finalizado' : 'Finalizar'}
         </button>
       )}
@@ -225,7 +225,7 @@ function Cartao({ a, parada, contatos, aEnviar, naoAceito, naFila, zonaPedidaEm,
             <p className="text-sm">{endereco(c) || 'Endereço não cadastrado'}</p>
           )}
           <div className="flex gap-2">
-            <a className={`${BOTAO} border border-escuro`} href={linkGps(c)} target="_blank" rel="noopener">GPS</a>
+            <a className={`${BOTAO} border border-claro`} href={linkGps(c)} target="_blank" rel="noopener">GPS</a>
           </div>
           <Avisar a={a} naFila={naFila} zonaPedidaEm={zonaPedidaEm} fotosCabem={fotosCabem} acoes={acoes} />
           {(jan || c.restricao_horario) && (
@@ -321,7 +321,7 @@ function Finalizar({ a, pets, servicos, aoConfirmar, aoFechar }: {
         {aMais.map((x) => (
           <li key={`${x.pet_id}|${x.servico_id}`} className="min-h-11 flex items-center gap-3">
             <span className="flex-1">+ {nomePet(x.pet_id)} · {nomeServico(x.servico_id)}</span>
-            <button type="button" className={`${BOTAO} border border-escuro`}
+            <button type="button" className={`${BOTAO} border border-claro`}
               aria-label={`Tirar ${nomePet(x.pet_id)} · ${nomeServico(x.servico_id)}`}
               onClick={() => setAMais((l) => l.filter((y) => y !== x))}>Tirar</button>
           </li>
@@ -338,7 +338,7 @@ function Finalizar({ a, pets, servicos, aoConfirmar, aoFechar }: {
           </div>
         </div>
       ) : (
-        <button type="button" className={`${BOTAO} border border-escuro`}
+        <button type="button" className={`${BOTAO} border border-claro`}
           onClick={() => { setNovoPet(petsCliente.length === 1 ? petsCliente[0].id : null); setAbrirOutro(true) }}>
           + Fiz outro serviço
         </button>
@@ -365,7 +365,7 @@ function Finalizar({ a, pets, servicos, aoConfirmar, aoFechar }: {
             </label>
           </div>
         ) : (
-          <button key={id} type="button" className={`${BOTAO} self-start border border-escuro`}
+          <button key={id} type="button" className={`${BOTAO} self-start border border-claro`}
             onClick={() => setNotas((n) => ({ ...n, [id]: '' }))}>
             + Anotar para as próximas vezes: {nomePet(id)}
           </button>
@@ -394,7 +394,7 @@ function PagouAgora({ a, aEnviar }: { a: AtendimentoVan; aEnviar: boolean }) {
   const [aberto, setAberto] = useState(false)
   if (!aberto) {
     return (
-      <button type="button" className={`${BOTAO} self-start border border-escuro text-base`} onClick={() => setAberto(true)}>
+      <button type="button" className={`${BOTAO} self-start border border-claro text-base`} onClick={() => setAberto(true)}>
         Cliente pagou agora
       </button>
     )
@@ -413,7 +413,7 @@ function AReceber({ a, aEnviar, fechar }: { a: AtendimentoVan; aEnviar: boolean;
     valorAReceber(a.id).then((v) => { if (vivo) setValor(v) }, () => { if (vivo) setValor(null) })
     return () => { vivo = false }
   }, [a.id, noBanco])
-  const cancelar = <button type="button" className={`${BOTAO} border border-escuro`} onClick={fechar}>Não pagou</button>
+  const cancelar = <button type="button" className={`${BOTAO} border border-claro`} onClick={fechar}>Não pagou</button>
   let texto: ReactNode
   if (!noBanco) texto = <p className="text-sm font-bold">O valor aparece quando o Finalizado for enviado.</p>
   else if (valor === undefined) texto = <p className="text-sm">Buscando o valor a receber…</p>
@@ -476,8 +476,11 @@ export default function VanDia() {
     if (!vanId) return
     const parar = assinarDiaVan(vanId, data, () => void carregar())
     const voltou = () => void carregar()
+    // o que o tempo real perdeu com a tela apagada (ou alguém tirado da escala) aparece ao voltar para o app
+    const reabriu = () => { if (document.visibilityState === 'visible') void carregar() }
     window.addEventListener('online', voltou)
-    return () => { parar(); window.removeEventListener('online', voltou) }
+    document.addEventListener('visibilitychange', reabriu)
+    return () => { parar(); window.removeEventListener('online', voltou); document.removeEventListener('visibilitychange', reabriu) }
   }, [carregar, vanId, data])
 
   useEffect(() => {

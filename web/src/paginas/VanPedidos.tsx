@@ -101,7 +101,7 @@ export default function VanPedidos() {
       <div role="tablist" aria-label="Abas de pedidos" className="grid grid-cols-2 gap-2">
         {ABAS_PEDIDO.map((a) => (
           <button key={a.valor} type="button" role="tab" aria-selected={aba === a.valor}
-            className={`${BOTAO} min-h-14 ${aba === a.valor ? 'bg-amarelo' : 'bg-white border-2 border-escuro'}`}
+            className={`${BOTAO} min-h-14 ${aba === a.valor ? 'bg-amarelo' : 'bg-white border border-claro'}`}
             onClick={() => setAba(a.valor)}>
             {a.rotulo}
           </button>
@@ -169,8 +169,8 @@ function ItemPedido({ pedido: p, enfileirar }: {
       )}
       {aberto && modo === 'ver' && (
         <div className="flex flex-wrap gap-2">
-          <button type="button" className={`${BOTAO} border border-escuro`} onClick={() => { setTexto(p.texto); setModo('editar') }}>Editar</button>
-          <button type="button" className={`${BOTAO} border border-escuro`} onClick={() => setModo('apagar')}>Apagar</button>
+          <button type="button" className={`${BOTAO} border border-claro`} onClick={() => { setTexto(p.texto); setModo('editar') }}>Editar</button>
+          <button type="button" className={`${BOTAO} border border-claro`} onClick={() => setModo('apagar')}>Apagar</button>
         </div>
       )}
       {modo === 'editar' && (
@@ -196,7 +196,7 @@ function ItemPedido({ pedido: p, enfileirar }: {
             {/* Tata 20/12: vermelho só na confirmação de apagar; "Não apagar" com contorno */}
             <button type="button" className={`${BOTAO} flex-1 bg-erro text-white`}
               onClick={() => void feito(enfileirar('apagar_pedido_equipe', () => ({ p_pedido: p.id })))}>Apagar</button>
-            <button type="button" className={`${BOTAO} flex-1 border-2 border-escuro bg-white`} onClick={() => setModo('ver')}>Não apagar</button>
+            <button type="button" className={`${BOTAO} flex-1 border border-claro bg-white`} onClick={() => setModo('ver')}>Não apagar</button>
           </div>
         </div>
       )}

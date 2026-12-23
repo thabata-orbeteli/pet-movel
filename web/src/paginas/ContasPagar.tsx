@@ -82,7 +82,7 @@ function Pagar({ c, varia, semNf = null, aoPagar, aoVoltar }:
     }
   }
   return (
-    <div className="flex flex-col gap-3 p-3 bg-gray-50 rounded" role="group" aria-label={`Pagar ${c.descricao ?? 'conta'}`}>
+    <div className="flex flex-col gap-3 p-3 bg-neutro-fundo rounded" role="group" aria-label={`Pagar ${c.descricao ?? 'conta'}`}>
       <label className="flex flex-col gap-1">
         <span className="font-semibold">Paga em</span>
         <input type="date" className="campo" value={data} onChange={(e) => setData(e.target.value)} />
@@ -99,11 +99,11 @@ function Pagar({ c, varia, semNf = null, aoPagar, aoVoltar }:
         </label>
       )}
       {avisouNf && !nf.trim() && !erro && (
-        <p role="status" className="p-2 rounded bg-yellow-100 border border-yellow-400 font-semibold">
+        <p role="status" className="p-2 rounded bg-aviso border border-amarelo font-semibold">
           Esta conta está sem NF. Se já tiver o número, preencha acima. Se não, toque em "Pagar sem NF" e preencha depois.
         </p>
       )}
-      {erro && <p role="alert" className="text-red-700 font-semibold">{erro}</p>}
+      {erro && <p role="alert" className="text-erro font-semibold">{erro}</p>}
       <div className="flex gap-2">
         <Botao onClick={pagar} disabled={salvando}>{avisouNf && !nf.trim() ? 'Pagar sem NF' : 'Confirmar pagamento'}</Botao>
         <Botao variante="voltar" onClick={aoVoltar}>Voltar</Botao>
@@ -129,13 +129,13 @@ function NotaConta({ c, aoSalvar, aoVoltar }: { c: Conta; aoSalvar: () => void; 
     }
   }
   return (
-    <div className="flex flex-col gap-3 p-3 bg-gray-50 rounded" role="group" aria-label={`NF de ${c.descricao ?? 'conta'}`}>
+    <div className="flex flex-col gap-3 p-3 bg-neutro-fundo rounded" role="group" aria-label={`NF de ${c.descricao ?? 'conta'}`}>
       <label className="flex flex-col gap-1 max-w-md">
         <span className="font-semibold">Número da NF</span>
         <input className="campo" value={nf} maxLength={200} title="Mais de uma NF: separe por vírgula" onChange={(e) => setNf(e.target.value)} />
       </label>
       <p className="text-sm text-suave">Vale em todo lugar: Despesas, Relatórios e a planilha do contador. Vazio tira a NF.</p>
-      {erro && <p role="alert" className="text-red-700 font-semibold">{erro}</p>}
+      {erro && <p role="alert" className="text-erro font-semibold">{erro}</p>}
       <div className="flex gap-2">
         <Botao onClick={salvar} disabled={salvando}>Salvar NF</Botao>
         <Botao variante="voltar" onClick={aoVoltar}>Voltar</Botao>
@@ -173,7 +173,7 @@ function PagarVarias({ contas, aoPagar, aoVoltar }: { contas: Conta[]; aoPagar: 
     aoPagar()
   }
   return (
-    <div className="flex flex-col gap-3 p-3 bg-gray-50 rounded" role="group" aria-label="Pagar as escolhidas">
+    <div className="flex flex-col gap-3 p-3 bg-neutro-fundo rounded" role="group" aria-label="Pagar as escolhidas">
       <p className="font-semibold">{contas.length === 1 ? '1 conta escolhida' : `${contas.length} contas escolhidas`} ·{' '}
         {formatarReais(contas.reduce((t, c) => t + c.valor, 0))}</p>
       <label className="flex flex-col gap-1">
@@ -184,7 +184,7 @@ function PagarVarias({ contas, aoPagar, aoVoltar }: { contas: Conta[]; aoPagar: 
         opcoes={temFatura ? FORMAS.filter((f) => f.valor !== 'cartao') : FORMAS}
         onChange={(v) => setForma(v as FormaPagamento | null)} />
       <p className="text-sm text-suave">A NF pode ser preenchida depois, em Despesas.</p>
-      {erro && <p role="alert" className="text-red-700 font-semibold">{erro}</p>}
+      {erro && <p role="alert" className="text-erro font-semibold">{erro}</p>}
       <div className="flex gap-2">
         <Botao onClick={pagar} disabled={salvando}>Confirmar pagamento</Botao>
         <Botao variante="voltar" onClick={aoVoltar}>Voltar</Botao>
@@ -228,12 +228,12 @@ export default function ContasPagar({ embutida = false, abas }: { embutida?: boo
     if (!dados) return null
     return (
       <section aria-label={titulo} className="flex flex-col gap-2">
-        <h2 className={`font-titulo font-bold text-xl uppercase ${vermelho ? 'text-red-700' : ''}`}>{titulo} ({contas.length})</h2>
+        <h2 className={`font-titulo font-bold text-xl uppercase ${vermelho ? 'text-erro' : ''}`}>{titulo} ({contas.length})</h2>
         {contas.length === 0 ? <p className="text-sm text-suave">Nenhuma.</p> : (
           <ul className="flex flex-col divide-y rolagem">
             {contas.map((c) => (
               <li key={c.id} className="py-2 flex flex-col gap-2">
-                <div className={`flex items-center gap-3 ${vermelho ? 'text-red-700' : ''}`}>
+                <div className={`flex items-center gap-3 ${vermelho ? 'text-erro' : ''}`}>
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1 flex-1 min-w-0">
                   <input type="checkbox" className="w-6 h-6" checked={escolhidas.has(c.id)} onChange={() => alternar(c.id)}
                     aria-label={`Escolher ${c.descricao ?? dados.categoria.get(c.categoria_id ?? '') ?? 'conta'}`} />
@@ -333,17 +333,15 @@ export default function ContasPagar({ embutida = false, abas }: { embutida?: boo
   const escolhidasLista = dados ? dados.contas.filter((c) => escolhidas.has(c.id)) : []
 
   return (
-    <div className={`flex flex-col gap-4 max-w-4xl ${embutida ? '' : 'p-4'}`}>
-      <h1 className="font-titulo font-bold text-3xl uppercase">Contas a pagar{mes ? ` de ${rotuloMes(mes)}` : ''}</h1>
-      <div className="flex flex-wrap items-end gap-2" role="group" aria-label="Mês das contas">
-        <Botao variante={mes ? 'secundario' : 'discreto'} aria-pressed={!!mes}
-          onClick={() => escolherMes(mes ?? inicioMes(hoje))}>Por mês</Botao>
-        <Botao variante={mes ? 'discreto' : 'secundario'} aria-pressed={!mes} onClick={() => escolherMes(null)}>Todas em aberto</Botao>
-        {mes && (
-          <>
-            <SeletorMes mes={mes} onTrocar={escolherMes} />
-          </>
-        )}
+    <div className={`flex flex-col gap-4 ${embutida ? '' : 'p-4 max-w-4xl'}`}>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <h1 className="font-titulo font-bold text-3xl uppercase">Contas a pagar{mes ? ` de ${rotuloMes(mes)}` : ''}</h1>
+        <div className="flex flex-wrap items-end gap-2" role="group" aria-label="Mês das contas">
+          <Botao variante={mes ? 'secundario' : 'discreto'} aria-pressed={!!mes}
+            onClick={() => escolherMes(mes ?? inicioMes(hoje))}>Por mês</Botao>
+          <Botao variante={mes ? 'discreto' : 'secundario'} aria-pressed={!mes} onClick={() => escolherMes(null)}>Todas em aberto</Botao>
+          {mes && <SeletorMes mes={mes} onTrocar={escolherMes} />}
+        </div>
       </div>
       {abas}
       <p className="text-sm text-suave">Conta nova: aba <Link className="underline" to="/admin/despesas">Lançadas</Link> › + Nova despesa, com vencimento.</p>
@@ -351,7 +349,7 @@ export default function ContasPagar({ embutida = false, abas }: { embutida?: boo
         <Link className="underline font-semibold min-h-11 inline-flex items-center" to="/admin/contabilidade?aba=cartao">Fatura do cartão</Link>
         <Link className="underline font-semibold min-h-11 inline-flex items-center" to="/admin/contabilidade?aba=extrato">Extrato bancário</Link>
       </p>
-      {erro && <p role="alert" className="text-red-700 font-semibold">{erro}</p>}
+      {erro && <p role="alert" className="text-erro font-semibold">{erro}</p>}
       {!dados && !erro && <p>Carregando…</p>}
       {dados && grupos && (
         <>

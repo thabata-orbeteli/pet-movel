@@ -2,7 +2,7 @@
  * U117 · "Ao vivo" do Painel: a linha do tempo de cada van, um quadradinho por pet, e o atraso contra o previsto.
  *
  * O sistema não guarda horário marcado: o previsto sai da ordem do dia. Começa no primeiro toque da van (ou na janela
- * do primeiro cliente) e soma o tempo de cada serviço (Preços) mais o deslocamento entre paradas; ninguém começa antes
+ * do primeiro cliente) e soma o tempo de cada serviço (Configurações › Empresa) mais o deslocamento entre paradas; ninguém começa antes
  * da janela combinada. O almoço marcado no ponto não conta como atraso.
  */
 import { chaveParada } from './condominio'

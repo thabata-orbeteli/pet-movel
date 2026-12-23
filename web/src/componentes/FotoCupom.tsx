@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
+import { Icone } from './IconesEmail'
 
 const BOTAO = 'min-h-11 px-4 inline-flex items-center justify-center rounded-lg font-bold'
 
@@ -30,13 +31,13 @@ export default function FotoCupom({ foto, onChange, refInput }: {
       {foto ? (
         <div className="flex items-center gap-3">
           {url
-            ? <img src={url} alt="Foto do cupom escolhida" className="h-20 w-20 object-cover rounded-lg border border-escuro" />
+            ? <img src={url} alt="Foto do cupom escolhida" className="h-20 w-20 object-cover rounded-lg border border-claro" />
             : <span className="font-semibold">Foto do cupom escolhida</span>}
-          <button type="button" className={`${BOTAO} border border-escuro`} onClick={abrir}>Trocar foto</button>
+          <button type="button" className={`${BOTAO} border border-claro`} onClick={abrir}>Trocar foto</button>
         </div>
       ) : (
-        <button type="button" className={`${BOTAO} min-h-16 w-full text-lg bg-white border-2 border-escuro`} onClick={abrir}>
-          📷 Tirar foto do cupom
+        <button type="button" className={`${BOTAO} min-h-16 w-full text-lg bg-white border border-claro`} onClick={abrir}>
+          <Icone nome="camera" className="size-5 mr-2" />Tirar foto do cupom
         </button>
       )}
     </div>

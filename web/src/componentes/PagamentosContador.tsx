@@ -31,7 +31,7 @@ function NotaPagamento({ l, aoSalvar, aoVoltar }: { l: LinhaPagamento; aoSalvar:
     }
   }
   return (
-    <div className="flex flex-col gap-2 p-2 bg-gray-50" role="group" aria-label={`NF de ${l.descricao ?? 'pagamento'}`}>
+    <div className="flex flex-col gap-2 p-2 bg-neutro-fundo" role="group" aria-label={`NF de ${l.descricao ?? 'pagamento'}`}>
       <label className="flex flex-col gap-1 max-w-md">
         <span className="text-sm font-semibold">Número da NF</span>
         <input className="campo" value={nf} maxLength={200} title="Mais de uma NF: separe por vírgula" onChange={(e) => setNf(e.target.value)} />

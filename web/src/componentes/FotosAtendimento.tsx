@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import Botao from './Botao'
 import { linksFotosAtendimento } from '../dados/documentosVan'
+import { Icone } from './IconesEmail'
 
 /**
- * Fotos do recado da equipe (19/12), para o administrador: "📷 Ver N fotos" busca links temporários e mostra as
+ * Fotos do recado da equipe (19/12), para o administrador: "Ver N fotos" busca links temporários e mostra as
  * miniaturas; tocar numa abre a foto inteira em outra aba. Só o admin chega aqui (o cliente não vê).
  */
 export default function FotosAtendimento({ caminhos }: { caminhos: string[] }) {
@@ -21,7 +22,7 @@ export default function FotosAtendimento({ caminhos }: { caminhos: string[] }) {
             setErro(null)
             try { setLinks(await linksFotosAtendimento(caminhos)) } catch (e) { setErro((e as Error).message) } finally { setAbrindo(false) }
           }}>
-          📷 Ver {rotulo} da equipe
+          <Icone nome="camera" className="size-5 mr-2" />Ver {rotulo} da equipe
         </Botao>
         {erro && <p role="alert" className="text-sm text-erro">{erro}</p>}
       </div>

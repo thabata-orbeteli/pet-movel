@@ -62,6 +62,11 @@ E também:
 ## Abas, filtros e listas
 
 - Abas e filtros usam `Abas`, `AbasLinks` e `Filtros` (`web/src/componentes/Abas.tsx`): abas sublinhadas, filtros em pílula. Filtro com 0 itens some.
+- Ordem no alto da tela: título, abas, avisos (Thábata 23/12). Semana se escolhe com `SeletorSemana`; mês com `SeletorMes`; dia com `SeletorDia`.
+- `AvisosDoAssunto` mostra uma linha por tipo de aviso, com o link que resolve; a lista abre no toque.
+- Campo repetido em várias linhas vira tabela, com o nome uma vez só no cabeçalho (`semRotulo` em `ListaBusca` e `CampoDinheiro`).
+- Cores só do tema (`text-erro`, `bg-verde-fundo`, `bg-neutro-fundo`…), nunca as cores soltas do Tailwind (`text-red-700`).
+- Tela que recebe coisas da van se atualiza com `useAtualizar` (`web/src/lib/useAtualizar.ts`).
 - Lista longa usa a classe `.rolagem` (cabeçalho parado); quadro de cadastro usa `.caixa-rolagem`.
 - Aviso que a equipe precisa ver antes de agir é uma faixa fina em cor clara, fixa no topo da tela.
 

@@ -34,27 +34,29 @@ function LinhaComissao({ tipo, nomeServico, onMudou, onErro }: {
   }
 
   return (
-    <li className={`py-3 flex flex-wrap items-end justify-between gap-3 ${tipo.ativo ? '' : 'opacity-50'}`}>
-      <span className="min-w-40">
+    <tr className={`border-t border-borda ${tipo.ativo ? '' : 'opacity-50'}`}>
+      <th scope="row" className="py-1.5 pr-2 text-left font-normal">
         <span className="font-semibold">{tipo.nome}</span>
         {!tipo.ativo && <span className="ml-2 rounded-lg bg-aviso px-2 text-sm">inativa</span>}
         <span className="block text-sm text-suave">
           {tipo.servico_id ? `Serviço: ${nomeServico ?? '—'}` : tipo.marcada_pela_equipe ? 'Marcada pela equipe ao finalizar' : 'Sem serviço ligado'}
         </span>
-      </span>
-      <span className="flex flex-wrap items-end gap-2">
-        <span className="w-36">
-          <CampoDinheiro rotulo={`Valor padrão ${tipo.nome}`} valor={valor} onChange={setValor} />
+      </th>
+      <td className="py-1.5 px-1 w-28 sm:w-36">
+        <CampoDinheiro rotulo={`Valor padrão ${tipo.nome}`} semRotulo valor={valor} onChange={setValor} />
+      </td>
+      <td className="py-1.5 pl-1 w-24 sm:w-52">
+        <span className="flex flex-wrap justify-end gap-2">
+          <Botao variante="discreto" className="w-24" disabled={!alterado || salvando} onClick={() => valor != null && mudar({ valor })}>
+            Salvar
+          </Botao>
+          <Botao variante="discreto" className="w-24" disabled={salvando} aria-label={`${tipo.ativo ? 'Desativar' : 'Reativar'} ${tipo.nome}`}
+            onClick={() => mudar({ ativo: !tipo.ativo })}>
+            {tipo.ativo ? 'Desativar' : 'Reativar'}
+          </Botao>
         </span>
-        <Botao variante="discreto" className="w-24" disabled={!alterado || salvando} onClick={() => valor != null && mudar({ valor })}>
-          Salvar
-        </Botao>
-        <Botao variante="discreto" className="w-24" disabled={salvando} aria-label={`${tipo.ativo ? 'Desativar' : 'Reativar'} ${tipo.nome}`}
-          onClick={() => mudar({ ativo: !tipo.ativo })}>
-          {tipo.ativo ? 'Desativar' : 'Reativar'}
-        </Botao>
-      </span>
-    </li>
+      </td>
+    </tr>
   )
 }
 
@@ -93,18 +95,28 @@ export default function TiposComissao({ tipos, servicos, onMudou }: Props) {
         Valor novo vale para os próximos atendimentos. Comissão sem serviço (como a G) o banhista marca ao finalizar.
       </p>
       {erro && <p role="alert" className="text-erro font-semibold">{erro}</p>}
-      <ul className="divide-y divide-borda">
-        {tipos.map((t) => (
-          <LinhaComissao
-            key={`${t.id}-${t.valor}`}
-            tipo={t}
-            nomeServico={nomeServico(t.servico_id)}
-            onMudou={onMudou}
-            onErro={setErro}
-          />
-        ))}
-        {tipos.length === 0 && <li className="py-2 text-suave">Nenhuma comissão cadastrada.</li>}
-      </ul>
+      {tipos.length === 0 ? <p className="py-2 text-suave">Nenhuma comissão cadastrada.</p> : (
+        <table className="w-full" aria-label="Lista de comissões">
+          <thead>
+            <tr className="text-left text-sm text-suave">
+              <th scope="col" className="py-1 pr-2 font-semibold">Comissão</th>
+              <th scope="col" className="py-1 px-1 font-semibold">Valor padrão</th>
+              <th scope="col"><span className="sr-only">Ações</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            {tipos.map((t) => (
+              <LinhaComissao
+                key={`${t.id}-${t.valor}`}
+                tipo={t}
+                nomeServico={nomeServico(t.servico_id)}
+                onMudou={onMudou}
+                onErro={setErro}
+              />
+            ))}
+          </tbody>
+        </table>
+      )}
       {novo ? (
         <form onSubmit={enviar} className="rounded-xl border-2 border-amarelo p-3 grid sm:grid-cols-3 gap-3 items-end" aria-label="Nova comissão">
           <label className="flex flex-col gap-1 font-semibold">

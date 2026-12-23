@@ -34,4 +34,18 @@ describe('avisos dentro da tela do assunto (Tata 19/12)', () => {
     await waitFor(() => expect(d.listarAvisos).toHaveBeenCalled())
     expect(screen.queryByRole('region', { name: 'Avisos desta tela' })).not.toBeInTheDocument()
   })
+
+  it('vários avisos do mesmo tipo viram uma linha, com o link do dia mais antigo; a lista abre no toque', async () => {
+    const u = userEvent.setup()
+    d.listarAvisos.mockResolvedValue([
+      { id: '1', tipo: 'sem_preco', texto: 'Ana sem preço', data: '2026-12-22', created_at: '' },
+      { id: '2', tipo: 'sem_preco', texto: 'Bia sem preço', data: '2026-12-21', created_at: '' },
+    ])
+    render(<MemoryRouter><AvisosDoAssunto assunto="cobranca" /></MemoryRouter>)
+    expect(await screen.findByText('2 atendimentos sem preço · 21/12 a 22/12')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Pôr preço' })).toHaveAttribute('href', '/admin?dia=2026-12-21')
+    expect(screen.queryByText('Ana sem preço')).not.toBeInTheDocument()
+    await u.click(screen.getByRole('button', { name: /Ver a lista/ }))
+    expect(screen.getByText('Ana sem preço')).toBeInTheDocument()
+  })
 })

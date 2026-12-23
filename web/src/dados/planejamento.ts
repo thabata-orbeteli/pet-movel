@@ -29,6 +29,8 @@ export type Dia = {
   disponibilidade: DisponibilidadeDia[]
   feriados: FeriadoDia[]
   pedidosAbertos: number
+  /** de que é feito o número do botão Pendências (igual no Painel) */
+  pendencias?: { pedidos: number; mensais: number }
   /** minutos de espera até o card acender (Cadastros) */
   minutosAlerta: number
   /** dias da semana em que a empresa trabalha (ISO: 1 = segunda, 7 = domingo; Configurações › Empresa) */
@@ -93,13 +95,17 @@ export async function carregarDia(data: string): Promise<Dia> {
     disponibilidade: ok<DisponibilidadeDia[]>(disponibilidade),
     feriados: ok<FeriadoDia[]>(feriados),
     pedidosAbertos: (pedidos.count ?? 0) + (Array.isArray(mensais.data) ? mensais.data.length : 0),
+    pendencias: { pedidos: pedidos.count ?? 0, mensais: Array.isArray(mensais.data) ? mensais.data.length : 0 },
     minutosAlerta: (ok(empresa) as { minutos_espera_alerta: number } | null)?.minutos_espera_alerta ?? 10,
     diasTrabalho: (ok(empresa) as { dias_trabalho?: number[] | null } | null)?.dias_trabalho ?? undefined,
     capacidade,
   }
 }
 
-type SemanaBanco = AtendimentoSemana & {
+type SemanaBanco = Omit<AtendimentoSemana, 'cliente'> & {
+  cliente: AtendimentoDia['cliente']
+  endereco?: EnderecoDoDia<AtendimentoDia['cliente']['condominio']> | null
+  endereco_avulso?: string | null
   recorrencia: { frequencia: Frequencia } | null
   pedidos?: { id: string }[] | null
   mensal?: { cliente_mensal: { ativo: boolean }[] | { ativo: boolean } | null } | null
@@ -113,7 +119,8 @@ export async function carregarSemana(segunda: string): Promise<Semana> {
     b.from('van').select('id, nome').eq('ativa', true).order('nome'),
     buscarTudo((de, ate) =>
       b.from('atendimento')
-        .select(`id, data, van_id, situacao, ordem, origem, data_projetada, adiantou_semanal,
+        .select(`id, data, van_id, situacao, ordem, origem, data_projetada, adiantou_semanal, endereco_id, endereco_avulso,
+          endereco:endereco_cliente!atendimento_endereco_id_fkey(nome, torre, apto, rua, numero, bairro, cidade, condominio:condominio!endereco_cliente_condominio_id_fkey(id, nome, bairro, cidade, tipo, complexo)),
           recorrencia!atendimento_recorrencia_id_fkey(frequencia),
           pedidos:pedido_encaixe!pedido_encaixe_atendimento_id_fkey(id),
           mensal:cliente!atendimento_cliente_id_fkey(cliente_mensal!cliente_mensal_cliente_id_fkey(ativo)),
@@ -126,8 +133,10 @@ export async function carregarSemana(segunda: string): Promise<Semana> {
   return montarSemana(
     segunda,
     ok<Van[]>(vans),
-    (ok(atendimentos) as unknown as SemanaBanco[]).map(({ recorrencia, pedidos, mensal, ...a }) => ({
+    (ok(atendimentos) as unknown as SemanaBanco[]).map(({ recorrencia, pedidos, mensal, endereco, endereco_avulso, ...a }) => ({
       ...a,
+      // mesmo endereço que a visão do dia mostra (outro endereço do cliente ou o avulso só deste dia)
+      cliente: clienteNoEndereco(a.cliente, endereco ?? null, endereco_avulso ?? null),
       frequencia: recorrencia?.frequencia ?? null,
       doPedido: (pedidos ?? []).length > 0,
       mensalSemDia: [mensal?.cliente_mensal ?? []].flat().some((m) => m.ativo),

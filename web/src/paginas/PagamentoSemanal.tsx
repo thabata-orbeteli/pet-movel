@@ -17,6 +17,7 @@ import { rotuloFuncao } from '../lib/prestadores'
 import { extrasDaLinha, motivoNaoPagar, rotuloAjusteSemana, rotuloG, segundaDe, totalSemana, type LinhaSemana } from '../lib/semana'
 import { hojeSP } from '../lib/van'
 import { peloResponsavel } from '../lib/empresa'
+import SeletorSemana, { useSemanaNoEndereco } from '../componentes/SeletorSemana'
 import AvisosDoAssunto from '../componentes/AvisosDoAssunto'
 
 const DIAS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb']
@@ -530,7 +531,9 @@ function OutraPessoa({ ativos, naSemana, semana, de, ate, aoSalvar, aoVoltar }: 
 
 export default function PagamentoSemanal() {
   const atual = segundaDe(hojeSP())
-  const [semana, setSemana] = useState(atual)
+  const [escolhida, setSemana] = useSemanaNoEndereco(hojeSP())
+  // na Escala dá para ver semanas à frente; aqui ainda não há o que pagar
+  const semana = escolhida > atual ? atual : escolhida
   const [dados, setDados] = useState<DadosSemana | null>(null)
   const [erro, setErro] = useState<string | null>(null)
   const [editando, setEditando] = useState<string | null>(null)
@@ -581,18 +584,10 @@ export default function PagamentoSemanal() {
 
   return (
     <main className="p-4 sm:p-6 flex flex-col gap-4 max-w-3xl w-full mx-auto">
-      <AbasPrestadores />
       <h1 className="font-titulo font-bold text-3xl uppercase">Pagamento semanal</h1>
+      <AbasPrestadores />
+      <SeletorSemana semana={semana} de={somarDiasData(semana, -1)} ate={somarDiasData(semana, 5)} hoje={hojeSP()} max={atual} onTrocar={setSemana} />
       <AvisosDoAssunto assunto="pagamento" />
-      <div className="flex flex-wrap items-center gap-3">
-        <Botao variante="secundario" aria-label="Semana anterior" onClick={() => setSemana(somarDiasData(semana, -7))}>←</Botao>
-        <p className="font-semibold">
-          Semana de {rotuloDia(somarDiasData(semana, -1))} a {rotuloDia(somarDiasData(semana, 5))}
-          {semana === atual && <span className="ml-2 text-sm font-normal text-suave">(em andamento)</span>}
-        </p>
-        <Botao variante="secundario" aria-label="Semana seguinte" disabled={semana >= atual}
-          onClick={() => setSemana(somarDiasData(semana, 7))}>→</Botao>
-      </div>
       <p className="text-sm text-suave">Diárias + horas + comissões + extra − vales. Domingo entra na semana seguinte. Semana paga não muda; correção entra na semana aberta.</p>
 
       {erro && <p role="alert" className="text-erro font-semibold">{erro}</p>}

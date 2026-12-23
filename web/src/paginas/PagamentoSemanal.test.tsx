@@ -257,7 +257,7 @@ describe('tela Pagamento semanal (T59)', () => {
     const u = userEvent.setup()
     abrir()
     await screen.findByLabelText('Total da semana')
-    expect(screen.getByRole('button', { name: 'Semana seguinte' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Próxima semana' })).toBeDisabled()
     await u.click(screen.getByRole('button', { name: 'Semana anterior' }))
     expect(d.carregarSemana).toHaveBeenLastCalledWith('2026-11-23')
   })

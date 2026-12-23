@@ -113,7 +113,7 @@ function ItemTarefa({ item, hoje, enfileirar }: {
       {item.situacao !== 'feito' && modo === 'ver' && (
         <div className="flex gap-2">
           <button type="button" className={`${BOTAO} flex-1 min-h-14 bg-amarelo`} onClick={() => setModo('fiz')}>Fiz</button>
-          <button type="button" className={`${BOTAO} flex-1 min-h-14 border-2 border-escuro bg-white`} onClick={() => setModo('nao_fiz')}>Não fiz</button>
+          <button type="button" className={`${BOTAO} flex-1 min-h-14 border border-claro bg-white`} onClick={() => setModo('nao_fiz')}>Não fiz</button>
         </div>
       )}
       {modo !== 'ver' && (

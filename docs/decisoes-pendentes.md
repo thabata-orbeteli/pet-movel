@@ -4,11 +4,19 @@ Cada decisão tomada sem você vem para cá. Nível **A** (estrutural ou bloquea
 
 Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. A próxima sessão aplica.
 
-Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-224.
+Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-225.
 
 ## Nível A
 
 ## Nível B
+
+## D-225 · B · 2026-12-23 · U123 Ajustes da revisão do app
+Dúvida: detalhes que a lista aprovada não fechou.
+Escolhi: (1) aviso fechado pelo sistema fica sem o nome de quem fechou; (2) quem já estava desativado com dias na escala não foi tirado, só quem for desativado daqui em diante; (3) "não vem" no cadastro tem "Desfazer", porque o toque no dia passa por "não vem" antes de limpar; (4) em Raças, o × de cada campo virou a opção "no pet", para caber no celular; (5) em Prestadores, o título também subiu para cima das abas.
+Alternativa: limpar também a escala de quem já estava inativo.
+Se estiver errado: (2) é um comando no banco; o resto é só tela.
+Arquivos: supabase/migrations/20261223120000_escala_e_avisos_fecham.sql, web/src/paginas/PrestadorEditar.tsx, web/src/componentes/SeletorSemana.tsx, web/src/componentes/AvisosDoAssunto.tsx
+Situação: aguardando Thábata
 
 ## D-224 · B · 2026-12-23 · U121 Escala da semana de montar
 Dúvida: detalhes que a prévia não fechou, e se o calendário de disponibilidade sai do cadastro.

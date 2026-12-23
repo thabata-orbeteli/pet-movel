@@ -57,7 +57,7 @@ export type AtendimentoVagas = {
 }
 export type CelulaVaga = { carga: number; limite: number; cor: 'cheia' | 'meia' | 'vazia'; semEquipe: boolean }
 export type SemanaVagas = {
-  dias: { data: string; folga: string | null; livres: number | null }[]
+  dias: { data: string; folga: string | null; /** feriado nacional ou estadual: dá para agendar, mas não conta como dia vazio */ feriado: string | null; livres: number | null }[]
   vans: { id: string; nome: string; celulas: (CelulaVaga | null)[] }[]
 }
 
@@ -78,6 +78,7 @@ export function vagasDaSemana(args: {
 }): SemanaVagas {
   const folga = (data: string) => (diaSemExpediente(data, args.diasTrabalho, args.feriados)
     ? args.feriados.find((f) => f.data === data)?.nome ?? 'folga' : null)
+  const feriado = (data: string) => args.feriados.find((f) => f.data === data && f.abrangencia !== 'empresa' && f.abrangencia !== 'municipal' && !f.meio_expediente)?.nome ?? null
   const comEquipe = new Set(args.escala.map((e) => `${e.data}|${e.van_id}`))
   const temEscala = new Set(args.escala.map((e) => e.data))
   const vans = args.vans.map((v) => ({
@@ -98,8 +99,8 @@ export function vagasDaSemana(args: {
   return {
     vans,
     dias: args.datas.map((data, i) => ({
-      data, folga: folga(data),
-      livres: folga(data) || data < args.hoje ? null
+      data, folga: folga(data), feriado: folga(data) ? null : feriado(data),
+      livres: folga(data) || feriado(data) || data < args.hoje ? null
         : Math.floor(vans.reduce((s, v) => { const c = v.celulas[i]; return s + (c && !c.semEquipe ? Math.max(0, c.limite - c.carga) : 0) }, 0) + 1e-9),
     })),
   }

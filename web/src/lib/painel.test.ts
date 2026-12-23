@@ -59,6 +59,16 @@ describe('Painel: semana', () => {
     expect(s.dias.map((d) => d.livres)).toEqual([null, 7, 10, 14, null, 14]) // passar do limite não vira vaga negativa
     expect(s.dias[4].folga).toBe('Natal')
   })
+  it('vagas: feriado nacional não conta como dia vazio, mas a ocupação aparece; municipal e meio expediente contam', () => {
+    const s = vagasDaSemana({
+      datas: diasDaSemana('2026-12-21'), hoje: '2026-12-21', limite: 10, pesos: new Map(), vans: [{ id: 'a', nome: 'Van 1' }], escala: [],
+      atendimentos: [at('2026-12-25', 'a', [['p1', 'banho']])],
+      feriados: [{ data: '2026-12-25', nome: 'Natal', abrangencia: 'nacional' }, { data: '2026-12-24', nome: 'Véspera', abrangencia: 'nacional', meio_expediente: true }, { data: '2026-12-23', nome: 'Cidade', abrangencia: 'municipal' }],
+    })
+    expect(s.dias.map((d) => d.feriado)).toEqual([null, null, null, null, 'Natal', null])
+    expect(s.dias.map((d) => d.livres)).toEqual([10, 10, 10, 10, null, 10])
+    expect(s.vans[0].celulas[4]).toMatchObject({ carga: 1, limite: 10 })
+  })
   it('top serviços só do que foi feito; adiantado não é cancelado', () => {
     const l = [
       at('2026-12-21', 'a', [['p1', 'Banho', true], ['p1', 'Tosa', false]], 'finalizado'), at('2026-12-22', 'a', [['p2', 'Banho', true], ['p2', 'Hidratação', true]], 'finalizado'),

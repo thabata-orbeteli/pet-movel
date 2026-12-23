@@ -28,7 +28,7 @@ export function localDoCliente(c: ClienteLocal | null | undefined): Local {
   }
 }
 
-/** Limite de pets por van/dia (Configurações › Empresa) e peso de cada serviço (Preços). */
+/** Limite de pets por van/dia (Configurações › Empresa) e peso de cada serviço (Configurações › Empresa). */
 export async function carregarCapacidade(): Promise<{ limite: number; pesos: Pesos }> {
   const b = banco()
   const [empresa, servicos] = await Promise.all([

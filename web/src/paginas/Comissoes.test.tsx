@@ -28,7 +28,7 @@ describe('Comissões (Equipe, U96)', () => {
     const campo = within(secao).getByLabelText('Valor padrão G')
     await u.clear(campo)
     await u.type(campo, '18,50')
-    await u.click(within(campo.closest('li')!).getByRole('button', { name: 'Salvar' }))
+    await u.click(within(campo.closest('tr')!).getByRole('button', { name: 'Salvar' }))
     await waitFor(() => expect(m.mudarTipoComissao).toHaveBeenCalledWith('g', { valor: 18.5 }))
   })
 

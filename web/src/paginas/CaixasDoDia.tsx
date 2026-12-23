@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import SeletorDia from '../componentes/SeletorDia'
 import Botao from '../componentes/Botao'
 import CampoDinheiro from '../componentes/CampoDinheiro'
@@ -6,7 +6,7 @@ import ListaBusca from '../componentes/ListaBusca'
 import { Link } from 'react-router'
 import { confirmarPagamento, listarAConferir, type PagamentoAConferir } from '../dados/fatura'
 import {
-  apagarLancamentoCaixa, carregarCaixasDoDia, fecharCaixa, lancarDinheiroCarlos, lancarNoCaixa, linkFoto, listasLancamentoCarlos,
+  apagarLancamentoCaixa, assinarCaixas, carregarCaixasDoDia, fecharCaixa, lancarDinheiroCarlos, lancarNoCaixa, linkFoto, listasLancamentoCarlos,
   notaGastoCaixa, reabrirCaixa, type CaixaAdmin, type MovimentoAdmin, type Opcao,
 } from '../dados/caixa'
 import { listarClientesAtivos, type ClienteOpcao } from '../dados/planejamento'
@@ -14,6 +14,7 @@ import { detalheCliente } from '../lib/planejamento'
 import { SUPRIMENTO, ehEntrada, saldo } from '../lib/caixa'
 import { formatarReais } from '../lib/formatos'
 import { somarDiasData } from '../lib/pontoAdmin'
+import { useAtualizar } from '../lib/useAtualizar'
 import { hojeSP, horaCurta } from '../lib/van'
 import AvisosDoAssunto from '../componentes/AvisosDoAssunto'
 
@@ -224,7 +225,7 @@ function CaixaDaVan({ c, data, listas, aoMudar }: { c: CaixaAdmin; data: string;
       <section aria-label={c.vanNome} className="rounded-2xl border border-borda bg-white p-4">
         <h2 className="text-xl font-bold">{c.vanNome}</h2>
         <p className="text-suave">{longe ? `Suprimento só até ${DIAS_SUPRIMENTO} dias à frente.` : futuro ? 'Este dia ainda não chegou; já dá para deixar o suprimento.' : 'Caixa não aberto neste dia.'}</p>
-        <div className="mt-2 flex flex-col gap-2">{areaLancar}</div>
+        <div key="lancar" className="mt-2 flex flex-col gap-2">{areaLancar}</div>
       </section>
     )
   }
@@ -383,6 +384,8 @@ function CaixaDaVan({ c, data, listas, aoMudar }: { c: CaixaAdmin; data: string;
         <p className="text-sm text-suave">Reaberto às {horaCurta(cx.reaberto_em)}{cx.motivo_reabertura ? ` · ${cx.motivo_reabertura}` : ''}</p>
       )}
 
+      {/* mesma chave do quadro "caixa não aberto": se a van abrir o caixa agora, o que está sendo digitado continua */}
+      {lancando !== null && !cx.fechado_em && !(fechando && !futuro) && <div key="lancar" className="flex flex-col gap-2">{areaLancar}</div>}
       {cx.fechado_em ? (
         <p role="status" className="rounded-xl bg-verde-fundo p-3 text-verde font-semibold">
           Fechado · saldo {formatarReais(cx.saldo_conferido ?? 0)}
@@ -426,13 +429,10 @@ function CaixaDaVan({ c, data, listas, aoMudar }: { c: CaixaAdmin; data: string;
           </div>
         </div>
       ) : (
-        <>
-          {lancando !== null && areaLancar}
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            {lancando === null ? areaLancar : <span />}
-            {!futuro && <Botao onClick={() => { setReposicao(cx.reposicao); setObs(cx.observacao ?? ''); setFechando(true) }}>Conferir e fechar</Botao>}
-          </div>
-        </>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          {lancando === null ? areaLancar : <span />}
+          {!futuro && <Botao onClick={() => { setReposicao(cx.reposicao); setObs(cx.observacao ?? ''); setFechando(true) }}>Conferir e fechar</Botao>}
+        </div>
       )}
       {erro && <p role="alert" className="text-erro">{erro}</p>}
     </section>
@@ -440,13 +440,13 @@ function CaixaDaVan({ c, data, listas, aoMudar }: { c: CaixaAdmin; data: string;
 }
 
 /** Recebimentos da van que viraram pagamento e esperam o Carlos conferir (T50) */
-function AConferir() {
+function AConferir({ versao }: { versao: number }) {
   const [lista, setLista] = useState<PagamentoAConferir[] | null>(null)
   const [erro, setErro] = useState<string | null>(null)
   const carregar = useCallback(async () => {
     try { setLista(await listarAConferir()); setErro(null) } catch (e) { setErro((e as Error).message) }
   }, [])
-  useEffect(() => { void carregar() }, [carregar])
+  useEffect(() => { void carregar() }, [carregar, versao])
   async function confirmar(id: string) {
     try { await confirmarPagamento(id); await carregar() } catch (e) { setErro((e as Error).message) }
   }
@@ -475,6 +475,9 @@ export default function CaixasDoDia() {
   const [caixas, setCaixas] = useState<CaixaAdmin[] | null>(null)
   const [erro, setErro] = useState<string | null>(null)
   const [listas, setListas] = useState<Listas | null>(null)
+  const [versao, setVersao] = useState(0)
+  const dataRef = useRef(data)
+  useEffect(() => { dataRef.current = data })
   useEffect(() => {
     Promise.all([listasLancamentoCarlos(), listarClientesAtivos()])
       .then(([l, clientes]) => setListas({ ...l, clientes }))
@@ -482,13 +485,19 @@ export default function CaixasDoDia() {
   }, [])
   const carregar = useCallback(async () => {
     try {
-      setCaixas(await carregarCaixasDoDia(data))
+      const lidas = await carregarCaixasDoDia(data)
+      if (dataRef.current !== data) return // trocou de dia enquanto carregava
+      setCaixas(lidas)
       setErro(null)
     } catch (e) {
       setErro((e as Error).message)
     }
   }, [data])
   useEffect(() => { void carregar() }, [carregar])
+  // a van abriu o caixa, lançou ou conferiu: a tela mostra sem precisar recarregar
+  const atualizar = useCallback(() => { void carregar(); setVersao((v) => v + 1) }, [carregar])
+  useEffect(() => assinarCaixas(atualizar), [atualizar])
+  useAtualizar(atualizar)
 
   return (
     <main className="p-4 sm:p-6 flex flex-col gap-4 max-w-3xl lg:max-w-7xl w-full mx-auto">
@@ -498,7 +507,7 @@ export default function CaixasDoDia() {
       </div>
       {erro && <p role="alert" className="text-erro font-semibold">{erro}</p>}
       <AvisosDoAssunto assunto="caixa" />
-      <AConferir />
+      <AConferir versao={versao} />
       <div className="flex flex-col gap-4 lg:grid lg:grid-cols-2 2xl:grid-cols-3 lg:items-start">
         {caixas?.map((c) => <CaixaDaVan key={c.vanId} c={c} data={data} listas={listas} aoMudar={() => void carregar()} />)}
       </div>

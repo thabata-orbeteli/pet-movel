@@ -2,6 +2,8 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import * as escala from '../dados/escalaSemana'
+import { salvarEscala } from '../dados/planejamento'
 import * as precos from '../dados/precos'
 import * as dados from '../dados/prestadores'
 import { hojeISO } from '../lib/prestadores'
@@ -9,6 +11,9 @@ import PrestadorEditar from './PrestadorEditar'
 
 vi.mock('../dados/prestadores')
 vi.mock('../dados/precos')
+vi.mock('../dados/escalaSemana')
+vi.mock('../dados/planejamento')
+const esc = vi.mocked(escala)
 const m = vi.mocked(dados)
 const p = vi.mocked(precos)
 
@@ -34,6 +39,8 @@ beforeEach(() => {
   m.listarDisponibilidade.mockResolvedValue([])
   m.gravarDisponibilidade.mockResolvedValue()
   m.salvarComissoes.mockResolvedValue()
+  esc.escalaDaPessoa.mockResolvedValue([])
+  esc.marcarNaoVem.mockResolvedValue()
   p.listarTiposComissao.mockResolvedValue([
     { id: 'ct', nome: 'Tosa da raça', valor: 25, servico_id: null, marcada_pela_equipe: false, ativo: true },
     { id: 'ch', nome: 'Hidratação', valor: 5, servico_id: null, marcada_pela_equipe: false, ativo: true },
@@ -119,12 +126,41 @@ describe('PrestadorEditar', () => {
     await u.click(botao) // vem
     await waitFor(() => expect(m.gravarDisponibilidade).toHaveBeenLastCalledWith('p1', hojeISO(), true, null))
     await u.click(await screen.findByRole('button', { name: `Dia ${hoje}: vem` })) // não vem
-    await waitFor(() => expect(m.gravarDisponibilidade).toHaveBeenLastCalledWith('p1', hojeISO(), false, null))
+    await waitFor(() => expect(esc.marcarNaoVem).toHaveBeenCalledWith('p1', hojeISO(), null)) // a mesma função da Escala
+    expect(screen.queryByText(/Saiu da escala/)).not.toBeInTheDocument() // não estava em nenhuma van
     await u.type(await screen.findByLabelText('Comentário do dia'), 'consulta')
     await u.click(screen.getByRole('button', { name: 'Salvar comentário' }))
     await waitFor(() => expect(m.gravarDisponibilidade).toHaveBeenLastCalledWith('p1', hojeISO(), false, 'consulta'))
     await u.click(screen.getByRole('button', { name: `Dia ${hoje}: não vem` })) // apaga
     await waitFor(() => expect(m.gravarDisponibilidade).toHaveBeenLastCalledWith('p1', hojeISO(), null, null))
     expect(within(screen.getByRole('grid')).getByRole('button', { name: `Dia ${hoje}: sem marcação` })).toBeInTheDocument()
+  })
+
+  it('"não vem" tira da van, avisa o lugar vazio e dá para desfazer', async () => {
+    const u = userEvent.setup()
+    const hoje = Number(hojeISO().slice(8))
+    m.listarDisponibilidade.mockResolvedValue([{ data: hojeISO(), vem: true, comentario: null }])
+    esc.escalaDaPessoa.mockResolvedValue([{ data: hojeISO(), vanId: 'v1', van: 'Van 1', papel: 'banho' }])
+    abrir('/admin/prestadores/p1')
+    await u.click(await screen.findByRole('button', { name: `Dia ${hoje}: vem` }))
+    expect(await screen.findByText(/Saiu da escala da Van 1 em/)).toHaveTextContent('Falta pôr alguém do banho no lugar')
+    await u.click(screen.getByRole('button', { name: 'Desfazer' }))
+    await waitFor(() => expect(salvarEscala).toHaveBeenCalledWith(hojeISO(), 'v1', 'banho', 'p1'))
+    expect(m.gravarDisponibilidade).toHaveBeenLastCalledWith('p1', hojeISO(), null, null)
+    expect(await screen.findByRole('button', { name: `Dia ${hoje}: sem marcação` })).toBeInTheDocument()
+  })
+
+  it('ao desativar, diz quais vans e dias ficaram sem a pessoa', async () => {
+    const u = userEvent.setup()
+    esc.escalaDaPessoa.mockResolvedValue([
+      { data: '2027-01-04', vanId: 'v1', van: 'Van 1', papel: 'banho' }, { data: '2027-01-05', vanId: 'v2', van: 'Van 2', papel: 'banho' }, { data: '2027-01-06', vanId: 'v1', van: 'Van 1', papel: 'banho' },
+    ])
+    abrir('/admin/prestadores/p1')
+    await u.click(await screen.findByRole('checkbox', { name: 'Prestador ativo' }))
+    expect(screen.queryByText(/saiu da escala/)).not.toBeInTheDocument()
+    await u.click(screen.getByRole('button', { name: 'Salvar prestador' }))
+    expect(await screen.findByText(/José Bispo saiu da escala de amanhã em diante/)).toBeInTheDocument()
+    expect(screen.getByText('Van 1: 04/01, 06/01')).toBeInTheDocument()
+    expect(screen.getByText('Van 2: 05/01')).toBeInTheDocument()
   })
 })

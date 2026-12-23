@@ -87,7 +87,7 @@ export default function VanPonto() {
           <div className="flex flex-col gap-2">
             {ORDEM_PONTO.map((t) => (
               <button key={t} type="button" disabled={!!dia[t]} onClick={() => void marcar(t)}
-                className={`${BOTAO} ${dia[t] ? 'bg-fundo text-suave border border-borda' : t === prox ? 'bg-amarelo text-escuro' : 'bg-white border-2 border-escuro'}`}>
+                className={`${BOTAO} ${dia[t] ? 'bg-fundo text-suave border border-borda' : t === prox ? 'bg-amarelo text-escuro' : 'bg-white border border-claro'}`}>
                 <span>{NOME_PONTO[t]}</span>
                 <span>{dia[t] ? horaCurta(dia[t]) : '—'}{pendPonto.some((p) => p.args.p_prestador === escolhida && p.args.p_tipo === t) ? ' · a enviar' : ''}</span>
               </button>

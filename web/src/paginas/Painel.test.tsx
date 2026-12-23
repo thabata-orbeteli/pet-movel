@@ -22,7 +22,7 @@ const meta = {
   dias: [{ data: '2026-12-16', faturado: 110, meta: 100, vans: [{ van_id: 'v1', faturado: 110 }] }, { data: '2026-12-09', faturado: 100, meta: 100, vans: [] }],
 } as unknown as MetaMes
 const dia = (p: Partial<PainelDia> = {}) => ({
-  dia: { vans: [{ id: 'v1', nome: 'Van 1' }, { id: 'v2', nome: 'Van 2' }], atendimentos: [
+  dia: { pedidosAbertos: 5, pendencias: { pedidos: 4, mensais: 1 }, vans: [{ id: 'v1', nome: 'Van 1' }, { id: 'v2', nome: 'Van 2' }], atendimentos: [
     at('Thor', 'finalizado', { hora_iniciado: '2026-12-16T12:00:00Z', hora_finalizado: '2026-12-16T12:40:00Z', hora_entregue: '2026-12-16T12:45:00Z' }), at('Mel', 'agendado', { ordem: 2 })] },
   operacao: null, caixasFechados: [], meta, ticketMes: 104,
   contas: [{ id: 'c', vencimento: '2026-12-10', valor: 120, descricao: 'Luz' }, { id: 'f', vencimento: '2026-12-20', valor: 9, descricao: 'Futura' }],
@@ -59,6 +59,7 @@ describe('Painel em 3 visões (U117)', () => {
     expect(q.getByRole('link', { name: 'Pagar' })).toHaveAttribute('href', '/admin/despesas?aba=a-pagar&marcar=c')
     expect(q.getByRole('link', { name: 'Finalizar' })).toHaveAttribute('href', '/admin?dia=2026-12-08')
     expect(q.getByRole('link', { name: 'Mudar de dia' })).toHaveAttribute('href', '/admin?dia=2026-12-26')
+    expect(q.getByText('4 pedidos, 1 mensal')).toBeInTheDocument()
     expect(q.getByRole('link', { name: 'Encaixar' })).toHaveAttribute('href', '/admin/encaixar')
     expect(q.getByRole('link', { name: 'Conferir' })).toHaveAttribute('href', '/admin/caixas')
     expect(q.getByText('Repor shampoo')).toBeInTheDocument()
@@ -66,7 +67,7 @@ describe('Painel em 3 visões (U117)', () => {
     expect(q.getByText('Vans e região')).toBeInTheDocument()
   })
   it('nada para fazer: "Tudo em dia hoje ✓"', async () => {
-    m.carregarPainelDia.mockResolvedValue(dia({ contas: [], avisos: [], pendencias: null, extra: null, erros: [] }))
+    m.carregarPainelDia.mockResolvedValue(dia({ contas: [], avisos: [], pendencias: null, extra: null, erros: [], dia: { ...dia().dia!, pedidosAbertos: 0, pendencias: { pedidos: 0, mensais: 0 } } }))
     abrir()
     expect(await screen.findByText('Tudo em dia hoje ✓')).toBeInTheDocument()
   })
@@ -86,7 +87,7 @@ describe('Painel em 3 visões (U117)', () => {
   it('Semana: vagas, encaixes e faturado; troca pela aba', async () => {
     m.carregarPainelSemana.mockResolvedValue({
       vagas: { vans: [{ id: 'v1', nome: 'Van 1', limite_pets: null }], limite: 10, pesos: new Map(), escala: [], diasTrabalho: null,
-        feriados: [{ data: '2026-12-18', nome: 'Folga', abrangencia: 'empresa', meio_expediente: false }],
+        feriados: [{ data: '2026-12-18', nome: 'Folga', abrangencia: 'empresa', meio_expediente: false }, { data: '2026-12-17', nome: 'Aniversário do estado', abrangencia: 'estadual', meio_expediente: false }],
         atendimentos: [{ data: '2026-12-16', van_id: 'v1', situacao: 'finalizado', motivo_cancelamento: null, itens: [{ pet_id: 'p', servico_id: 'b', feito: true, servico: { nome: 'Banho' } }] }] },
       encaixar: { pedidos: 4, mensais: 1, voltam: 0 }, metas: [meta], erros: [],
     } as PainelSemana)
@@ -95,8 +96,8 @@ describe('Painel em 3 visões (U117)', () => {
     const vagas = within(await screen.findByRole('region', { name: 'Vagas da semana' }))
     expect(vagas.getByText('1/10')).toBeInTheDocument()
     expect(vagas.getByText('folga')).toBeInTheDocument()
-    expect(screen.getByText('Avulsos pedindo dia')).toBeInTheDocument()
-    expect(screen.getByText('Mensal na vez, sem dia')).toBeInTheDocument()
+    expect(vagas.getByText('feriado')).toHaveAttribute('title', 'Aniversário do estado')
+    expect(within(screen.getByRole('region', { name: 'Para encaixar' })).getByText('5').parentElement).toHaveTextContent('5Pendências4 pedidos, 1 mensal')
     expect(screen.queryByText(/volta de viagem/)).not.toBeInTheDocument()
     expect(within(screen.getByRole('region', { name: 'Faturado na semana' })).getByText('▲ 10%')).toBeInTheDocument()
     expect(m.carregarPainelSemana).toHaveBeenCalledWith('2026-12-14', '2026-12-16', true)

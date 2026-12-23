@@ -2,11 +2,13 @@ import { useEffect, useMemo, type ReactNode } from 'react'
 import { useCarregar } from '../../componentes/Carregavel'
 import { carregarPainelDia, type PainelDia } from '../../dados/painelVisoes'
 import { assinarDia } from '../../dados/planejamento'
+import { textoPendencias } from '../../lib/encaixe'
 import { montarAoVivo, type EstadoPet, type Selo } from '../../lib/aoVivo'
 import { formatarReais } from '../../lib/formatos'
 import { DIAS_SEMANA, dataCurta, resumoDoDia, textoDiaPassado, ticketPorPet } from '../../lib/painel'
 import { TELA_DO_ASSUNTO, acaoAviso, assuntoAviso, type AssuntoAviso } from '../../lib/sino'
-import { Cartao, Estado, Fonte, Ir, Linha, useAtualizar } from './partes'
+import { useAtualizar } from '../../lib/useAtualizar'
+import { Cartao, Estado, Fonte, Ir, Linha } from './partes'
 
 const COR_PET: Record<EstadoPet, string> = {
   entregue: 'bg-verde-fundo text-verde border-transparent',
@@ -50,7 +52,7 @@ function AoVivo({ d, hoje }: { d: PainelDia; hoje: string }) {
           </section>
         ))}
       </div>
-      <Fonte>Cada quadradinho é um pet. Verde = entregue, amarelo = o pet de agora, branco = falta, com a hora provável. O atraso compara com a ordem do dia: tempo de cada serviço (Preços) mais o deslocamento, sem contar o almoço do ponto.</Fonte>
+      <Fonte>Cada quadradinho é um pet. Verde = entregue, amarelo = o pet de agora, branco = falta, com a hora provável. O atraso compara com a ordem do dia: tempo de cada serviço (Configurações › Empresa) mais o deslocamento, sem contar o almoço do ponto.</Fonte>
     </Cartao>
   )
 }
@@ -90,8 +92,9 @@ function ParaFazer({ d, hoje, financeiro }: { d: PainelDia; hoje: string; financ
     linhas.push(<Linha key="pedidos" n={extra.pedidos.length} titulo={extra.pedidos.length === 1 ? 'Pedido da equipe' : 'Pedidos da equipe'}
       detalhe={primeiros(extra.pedidos)} para="/admin/pedidos" acao="Ver" />)
   }
-  if (p?.pedidos_encaixe) {
-    linhas.push(<Linha key="encaixe" n={p.pedidos_encaixe} titulo={p.pedidos_encaixe === 1 ? 'Avulso sem dia' : 'Avulsos sem dia'} para="/admin/encaixar" acao="Encaixar" />)
+  // mesmo número do botão Pendências da Agenda (pedidos + mensais na vez)
+  if (d.dia?.pendencias && d.dia.pedidosAbertos > 0) {
+    linhas.push(<Linha key="encaixe" n={d.dia.pedidosAbertos} titulo="Pendências" detalhe={textoPendencias(d.dia.pendencias)} para="/admin/encaixar" acao="Encaixar" />)
   }
   for (const x of p?.dias_sem_trabalho ?? []) {
     linhas.push(<Linha key={`folga-${x.data}`} n={x.atendimentos} titulo={`${dia(x.data)} · ${x.motivo}`}

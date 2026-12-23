@@ -38,8 +38,8 @@ export default function Contabilidade() {
   const aba: Aba = ABAS_CONTABILIDADE.some(([k]) => k === pedida) ? (pedida as Aba) : 'cartao'
   return (
     <div className="flex flex-col">
-      <div className="px-4 pt-4 flex flex-wrap items-center gap-2">
-        <span className="font-titulo font-bold text-xl uppercase mr-2">Cartão e banco</span>
+      <div className="px-4 pt-4 flex flex-col gap-4">
+        <h1 className="font-titulo font-bold text-3xl uppercase">Cartão e banco</h1>
         <Abas rotulo="Abas de Cartão e banco" abas={ABAS_CONTABILIDADE} atual={aba} onTrocar={(k) => setParams({ aba: k })} />
       </div>
       {aba === 'cartao' && <div className="px-4 pt-3"><AvisosDoAssunto assunto="cartao" /></div>}
@@ -51,7 +51,7 @@ export default function Contabilidade() {
 /** Uma linha da lista de arquivos: o que é, como está e o botão de baixar. */
 function Item({ titulo, situacao, falta, children }: { titulo: string; situacao: ReactNode; falta?: boolean; children?: ReactNode }) {
   return (
-    <li className={`p-3 rounded-xl border flex flex-wrap items-center justify-between gap-3 ${falta ? 'border-yellow-400 bg-yellow-50' : 'border-borda bg-white'}`}>
+    <li className={`p-3 rounded-xl border flex flex-wrap items-center justify-between gap-3 ${falta ? 'border-amarelo bg-aviso' : 'border-borda bg-white'}`}>
       <div className="flex flex-col">
         <span className="font-semibold">{titulo}</span>
         <span className="text-sm">{situacao}</span>
@@ -112,7 +112,7 @@ function EnviarContador() {
   return (
     <main className="p-4 flex flex-col gap-4 max-w-4xl">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <h1 className="font-titulo font-bold text-3xl uppercase">Para o contador · {rotuloMes(mesIso)}</h1>
+        <h2 className="font-titulo font-bold text-2xl uppercase">Para o contador · {rotuloMes(mesIso)}</h2>
         <SeletorMes mes={mesIso} onTrocar={(m) => setMes(m.slice(0, 7))} />
       </div>
       <p role="status" aria-label="Resumo do mês" className="p-3 rounded-xl bg-white border border-borda font-semibold">

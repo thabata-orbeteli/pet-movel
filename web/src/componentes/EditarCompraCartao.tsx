@@ -61,7 +61,7 @@ export default function EditarCompraCartao({ l, fornecedores, categorias, vans, 
   }
 
   return (
-    <div className="flex flex-col gap-3 p-3 bg-gray-50 rounded" role="group" aria-label={`Editar compra ${l.descricao ?? ''}`}>
+    <div className="flex flex-col gap-3 p-3 bg-neutro-fundo rounded" role="group" aria-label={`Editar compra ${l.descricao ?? ''}`}>
       <p className="font-semibold">{l.descricao} · {formatarReais(l.valor)}</p>
       {partes.map((p, i) => (
         <fieldset key={i} className="flex flex-wrap items-end gap-3 border-t pt-2" aria-label={dividida ? `Parte ${i + 1}` : 'Compra'}>
@@ -94,7 +94,7 @@ export default function EditarCompraCartao({ l, fornecedores, categorias, vans, 
       {l.valor > 0 && <Botao variante="secundario" className="self-start" onClick={dividir}>
         {dividida ? '+ Outro fornecedor' : 'Dividir entre fornecedores'}</Botao>}
       {dividida && (
-        <p className={`text-sm ${falta === 0 ? 'text-suave' : 'font-semibold text-red-700'}`}>
+        <p className={`text-sm ${falta === 0 ? 'text-suave' : 'font-semibold text-erro'}`}>
           Soma das partes: {formatarReais(soma)}{falta !== 0 && ` (${falta > 0 ? 'faltam' : 'passou'} ${formatarReais(Math.abs(falta))})`}
         </p>
       )}
@@ -105,7 +105,7 @@ export default function EditarCompraCartao({ l, fornecedores, categorias, vans, 
         O total da fatura não muda. Dividida, cada parte vira uma linha, e a próxima parcela já vem dividida do mesmo jeito.
         Com o mês fechado, só a NF muda.
       </p>
-      {erro && <p role="alert" className="text-red-700 font-semibold">{erro}</p>}
+      {erro && <p role="alert" className="text-erro font-semibold">{erro}</p>}
       <div className="flex gap-2">
         <Botao onClick={() => void salvar()} disabled={salvando}>Salvar</Botao>
         <Botao variante="voltar" onClick={aoVoltar}>Voltar</Botao>

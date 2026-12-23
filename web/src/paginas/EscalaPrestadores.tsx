@@ -5,6 +5,7 @@ import AbasPrestadores from '../componentes/AbasPrestadores'
 import { useCarregar } from '../componentes/Carregavel'
 import DiasCostume from '../componentes/DiasCostume'
 import EscalaSemana from '../componentes/EscalaSemana'
+import { useSemanaNoEndereco } from '../componentes/SeletorSemana'
 import { salvarDiasCostume } from '../dados/escalaSemana'
 import { listarPrestadores } from '../dados/prestadores'
 import { moduloLigado, useEmpresa } from '../lib/empresa'
@@ -13,6 +14,7 @@ import { useHoje } from '../lib/useHoje'
 
 export default function EscalaPrestadores() {
   const hoje = useHoje()
+  const semana = useSemanaNoEndereco(hoje)
   const financeiro = moduloLigado('financeiro', useEmpresa())
   const { dados, erro, recarregar } = useCarregar(listarPrestadores)
   const [versao, setVersao] = useState(0)
@@ -35,10 +37,10 @@ export default function EscalaPrestadores() {
 
   return (
     <main className="p-4 sm:p-6 flex flex-col gap-4 max-w-7xl w-full mx-auto">
-      <AbasPrestadores />
       <h1 className="font-titulo font-bold text-3xl uppercase">Escala da semana</h1>
+      <AbasPrestadores />
       <section aria-label="Montar a semana" className="min-w-0 bg-white rounded-2xl border border-borda p-4">
-        <EscalaSemana hoje={hoje} financeiro={financeiro} versao={versao} />
+        <EscalaSemana hoje={hoje} financeiro={financeiro} versao={versao} semana={semana} />
       </section>
       <section aria-labelledby="sec-costume" className="bg-white rounded-2xl border border-borda p-4 flex flex-col gap-3">
         <div>

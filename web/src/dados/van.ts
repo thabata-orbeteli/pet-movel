@@ -69,7 +69,7 @@ export async function carregarDiaVan(vanId: string, data: string): Promise<Lista
   }
 }
 
-/** Tempo real: qualquer mudança nos atendimentos da van recarrega (com um pequeno atraso para juntar eventos). */
+/** Tempo real: qualquer mudança nos atendimentos da van ou na escala do dia recarrega (com um pequeno atraso para juntar eventos). */
 export function assinarDiaVan(vanId: string, data: string, aoMudar: () => void, atrasoMs = 400): () => void {
   if (!supabase) return () => {}
   const s = supabase
@@ -82,6 +82,8 @@ export function assinarDiaVan(vanId: string, data: string, aoMudar: () => void, 
     .channel(`van-${vanId}-${data}`)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'atendimento', filter: `data=eq.${data}` }, avisar)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'atendimento_item' }, avisar)
+    // o Carlos trocou a dupla: o RLS só manda à van a escala dela
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'escala', filter: `data=eq.${data}` }, avisar)
     .subscribe()
   return () => {
     clearTimeout(espera)

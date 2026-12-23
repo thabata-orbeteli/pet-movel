@@ -113,11 +113,11 @@ export default function ExtratoBanco() {
 
   return (
     <main className="p-4 flex flex-col gap-4">
-      <h1 className="font-titulo font-bold text-3xl uppercase">Extrato bancário</h1>
+      <h2 className="font-titulo font-bold text-2xl uppercase">Extrato bancário</h2>
       <p className="text-sm text-suave">Suba o extrato da Caixa (.xlsx). Linha repetida não entra de novo, e o que já foi lançado se liga sozinho, com a NF.</p>
-      {aviso && <p role="alert" className="text-red-700 font-semibold">{aviso}</p>}
+      {aviso && <p role="alert" className="text-erro font-semibold">{aviso}</p>}
 
-      {contasC.erro && <p role="alert" className="text-red-700 font-semibold">{contasC.erro}</p>}
+      {contasC.erro && <p role="alert" className="text-erro font-semibold">{contasC.erro}</p>}
       {contasC.dados && !conta && <p role="alert" className="p-3 bg-aviso rounded">Cadastre a conta bancária da empresa (abaixo) para enviar o extrato.</p>}
 
       <section aria-label="Mês e arquivo" className="flex flex-wrap items-end gap-3">
@@ -138,7 +138,7 @@ export default function ExtratoBanco() {
         <Botao variante="secundario" onClick={() => void baixarAno()}>Baixar para o contador (Extratos {ano})</Botao>
       </section>
       {enviando && <p>Lendo o extrato…</p>}
-      {resultado && <p role="status" className="p-3 bg-green-50 rounded">{resultado}</p>}
+      {resultado && <p role="status" className="p-3 bg-verde-fundo rounded">{resultado}</p>}
       {outrosPendentes.length > 0 && (
         <p className="p-3 bg-aviso rounded">NF pendente em outros meses:{' '}
           {outrosPendentes.map((m, i) => (
@@ -148,7 +148,7 @@ export default function ExtratoBanco() {
         </p>
       )}
 
-      {!dados && conta && (erro ? <p role="alert" className="text-red-700 font-semibold">{erro}</p> : <p>Carregando…</p>)}
+      {!dados && conta && (erro ? <p role="alert" className="text-erro font-semibold">{erro}</p> : <p>Carregando…</p>)}
       {dados?.abertos && <EmAbertoComPix a={dados.abertos} aoMudar={recarregar} aoErro={setAviso} />}
       {d && !linhas.length && <p>Nenhum extrato de {rotuloMes(mesIso)} no sistema.</p>}
       {d && linhas.length > 0 && (
@@ -217,7 +217,7 @@ function Resumo({ d }: { d: ExtratoMes }) {
     <section aria-label="Resumo do mês" className="flex flex-col gap-2">
       <div className="grid gap-2 sm:grid-cols-4">
         {caixa.map(([t, v]) => (
-          <div key={t} className="p-3 rounded bg-gray-100"><div className="text-sm">{t}</div><div className="font-bold">{formatarReais(v)}</div></div>
+          <div key={t} className="p-3 rounded bg-neutro-fundo"><div className="text-sm">{t}</div><div className="font-bold">{formatarReais(v)}</div></div>
         ))}
       </div>
       <p className="p-3 rounded bg-aviso">
@@ -258,7 +258,7 @@ function LinhaBanco({ l, aberta, itens, clientes, aoAbrir, aoMudar, aoErro }: Pr
 
   return (
     <li className="py-3 flex flex-col gap-2" aria-label={`${ddmm(l.data_movimento)} ${l.nome ?? l.historico}`}>
-      <div className={`flex flex-wrap gap-3 ${saida ? '' : 'text-green-700'}`}>
+      <div className={`flex flex-wrap gap-3 ${saida ? '' : 'text-verde'}`}>
         <span className="w-14 font-semibold">{ddmm(l.data_movimento)}</span>
         <span className="font-semibold">{l.nome ?? '—'}</span>
         <span className="text-sm text-suave">{l.historico}{l.cpf_cnpj ? ` · ${l.cpf_cnpj}` : ''}</span>
@@ -306,8 +306,8 @@ function LinhaBanco({ l, aberta, itens, clientes, aoAbrir, aoMudar, aoErro }: Pr
       {l.saque && (
         <div className="flex flex-wrap items-center gap-3">
           <p className="text-sm">
-            Destino do saque: {l.destinos?.length ? textoDestinos(l.destinos, formatarReais) : l.vinculos.length ? 'pagamento ligado' : <b className="text-red-700">diga para onde foi o dinheiro</b>}
-            {dif !== 0 && !l.vinculos.length && <b className="text-red-700"> · diferença de {formatarReais(dif)} para o banco</b>}
+            Destino do saque: {l.destinos?.length ? textoDestinos(l.destinos, formatarReais) : l.vinculos.length ? 'pagamento ligado' : <b className="text-erro">diga para onde foi o dinheiro</b>}
+            {dif !== 0 && !l.vinculos.length && <b className="text-erro"> · diferença de {formatarReais(dif)} para o banco</b>}
           </p>
           <Botao variante="secundario" onClick={() => setEditarDestinos(!editarDestinos)}>{editarDestinos ? 'Fechar destinos' : 'Destinos do saque'}</Botao>
         </div>
@@ -318,12 +318,12 @@ function LinhaBanco({ l, aberta, itens, clientes, aoAbrir, aoMudar, aoErro }: Pr
       {l.vinculos.length > 0 && (
         <p className="text-sm">
           Ligado a: {l.vinculos.map((v) => `${v.pessoa ? v.pessoa + ' · ' : ''}${v.descricao ?? ''} (${formatarReais(v.valor)}${v.nf ? `, NF ${v.nf}` : ''})`).join(' + ')}
-          {dif !== 0 && <b className="text-red-700"> · diferença de {formatarReais(dif)} para o banco</b>}
+          {dif !== 0 && <b className="text-erro"> · diferença de {formatarReais(dif)} para o banco</b>}
           {l.nf_efetiva && !l.nf && <> · NF: <b>{l.nf_efetiva}</b></>}
         </p>
       )}
       {saida && !l.vinculos.length && SAIDAS_DO_SISTEMA.includes(l.tipo) && (
-        <p className="text-sm text-red-700">Não achei esse pagamento no sistema: ligue a um lançamento ou lance a despesa.</p>
+        <p className="text-sm text-erro">Não achei esse pagamento no sistema: ligue a um lançamento ou lance a despesa.</p>
       )}
       {aberta && <Ligar l={l} itens={itens} aoSalvar={aoMudar} aoErro={aoErro} />}
     </li>
@@ -378,7 +378,7 @@ function Ligar({ l, itens, aoSalvar, aoErro }: { l: LinhaExtrato; itens: ItemSis
         {!lista.length && <li className="text-sm">Nada lançado perto deste mês com essa busca.</li>}
       </ul>
       <p className="font-semibold">Banco {formatarReais(-l.valor)} · marcado {formatarReais(soma)}
-        {falta !== 0 && <span className="text-red-700"> · diferença {formatarReais(falta)}</span>}</p>
+        {falta !== 0 && <span className="text-erro"> · diferença {formatarReais(falta)}</span>}</p>
       <div className="flex gap-2">
         <Botao onClick={() => void salvar()}>Salvar ligação</Botao>
         <span className="text-sm self-center">{rotuloTipo(l.tipo)}</span>
@@ -450,7 +450,7 @@ function DestinosSaque({ l, aoSalvar, aoErro }: { l: LinhaExtrato; aoSalvar: () 
         </div>
       ))}
       <p className="font-semibold">Saque {formatarReais(-l.valor)}{ligado ? ` · pagamentos ligados ${formatarReais(ligado)}` : ''} · destinos {formatarReais(soma)}
-        {falta !== 0 && <span className="text-red-700"> · diferença {formatarReais(falta)}</span>}</p>
+        {falta !== 0 && <span className="text-erro"> · diferença {formatarReais(falta)}</span>}</p>
       <div className="flex flex-wrap gap-2">
         <Botao variante="secundario" onClick={() => setLista([...lista, { tipo: 'caixa_van', valor: '', van_id: '', texto: '' }])}>+ Destino</Botao>
         <Botao onClick={() => void salvar()}>Salvar destinos</Botao>
@@ -485,18 +485,18 @@ function BaixaCliente({ l, c, aoMudar, aoErro }: { l: LinhaExtrato; c: ClientesL
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-3">
-        <p className="text-sm text-red-700">De qual cliente é? Ainda sem baixa na fatura.</p>
+        <p className="text-sm text-erro">De qual cliente é? Ainda sem baixa na fatura.</p>
         <Botao variante="secundario" onClick={() => setAberta(!aberta)}>{aberta ? 'Fechar' : sug?.candidatos.length || sug?.ja_baixado.length ? 'Outro cliente' : 'Dar baixa na fatura'}</Botao>
       </div>
       {sug?.ja_baixado.map((b) => (
-        <div key={b.pagamento_id} className="flex flex-wrap items-center gap-3 p-2 rounded bg-gray-100">
+        <div key={b.pagamento_id} className="flex flex-wrap items-center gap-3 p-2 rounded bg-neutro-fundo">
           <p className="text-sm">Já tem baixa pelo comprovante: <b>{b.cliente}</b>, {formatarReais(l.valor)} em {ddmm(b.data)}. É este Pix?</p>
           <Botao variante="secundario" onClick={() => void ligar(b.pagamento_id)}>É esta baixa</Botao>
         </div>
       ))}
       {sug?.candidatos.map((k) => (
-        <div key={k.cliente_id} className="flex flex-wrap items-center gap-3 p-2 rounded bg-gray-100">
-          <span className={`text-sm font-semibold px-2 rounded ${k.nivel === 'provavel' ? 'bg-green-100' : 'bg-aviso'}`}>
+        <div key={k.cliente_id} className="flex flex-wrap items-center gap-3 p-2 rounded bg-neutro-fundo">
+          <span className={`text-sm font-semibold px-2 rounded ${k.nivel === 'provavel' ? 'bg-verde-fundo' : 'bg-aviso'}`}>
             {k.nivel === 'provavel' ? 'Provável' : 'Talvez'}</span>
           <p className="text-sm grow"><b>{k.cliente}</b> · em aberto {formatarReais(k.em_aberto)} · {k.motivo}{textoSobra(l.valor, k)}</p>
           <Botao variante="secundario" onClick={() => void darBaixa(k.cliente_id)}>Dar baixa</Botao>
@@ -533,7 +533,7 @@ function EmAbertoComPix({ a, aoMudar, aoErro }: { a: { clientes: AbertoComPix[];
             <p><b>{c.cliente}</b> · em aberto {formatarReais(c.em_aberto)}</p>
             {c.pix.map((p) => (
               <div key={p.linha_id} className="flex flex-wrap items-center gap-3 pl-3">
-                <span className={`text-sm font-semibold px-2 rounded ${p.nivel === 'provavel' ? 'bg-green-100' : 'bg-aviso'}`}>
+                <span className={`text-sm font-semibold px-2 rounded ${p.nivel === 'provavel' ? 'bg-verde-fundo' : 'bg-aviso'}`}>
                   {p.nivel === 'provavel' ? 'Provável' : 'Talvez'}</span>
                 <p className="text-sm grow">Pode ter pago: Pix de <b>{p.nome ?? '—'}</b>, {formatarReais(p.valor)} em {ddmm(p.data)}
                   {' '}· {p.motivo}{textoSobra(p.valor, c)}</p>
@@ -595,7 +595,7 @@ function EditarBaixa({ l, sugerido, aoSalvar, aoErro }: { l: LinhaExtrato; suger
         </div>
       ))}
       <p className="font-semibold">Banco {formatarReais(l.valor)} · clientes {formatarReais(soma)}
-        {falta !== 0 && <span className="text-red-700"> · diferença {formatarReais(falta)}</span>}</p>
+        {falta !== 0 && <span className="text-erro"> · diferença {formatarReais(falta)}</span>}</p>
       <div className="flex flex-wrap gap-2">
         <Botao variante="secundario" onClick={() => setPartes([...partes, { cliente: null, valor: '' }])}>+ Cliente</Botao>
         <Botao onClick={() => void salvar()}>Dar baixa</Botao>

@@ -269,7 +269,7 @@ function NovoLancamento({ mes, d, aoSalvar, aoVoltar, editando = null, comissaoD
         </div>
       )}
 
-      {erro && <p role="alert" className="text-red-700 font-semibold">{erro}</p>}
+      {erro && <p role="alert" className="text-erro font-semibold">{erro}</p>}
       <div className="flex gap-2">
         <Botao onClick={salvar} disabled={salvando}>{referencia ? 'Salvar referência e lançar' : editando ? 'Salvar alterações' : 'Salvar'}</Botao>
         <Botao variante="voltar" onClick={aoVoltar}>Voltar</Botao>
@@ -291,7 +291,7 @@ function Apagar({ l, aoApagar, aoVoltar }: { l: Lancamento; aoApagar: () => void
     }
   }
   return (
-    <div className="flex flex-col gap-2 p-2 bg-gray-50" role="group" aria-label={`Apagar ${l.descricao ?? 'lançamento'}`}>
+    <div className="flex flex-col gap-2 p-2 bg-neutro-fundo" role="group" aria-label={`Apagar ${l.descricao ?? 'lançamento'}`}>
       <label className="flex flex-col gap-1">
         <span className="text-sm font-semibold">Motivo (opcional)</span>
         <input className="campo" value={motivo} maxLength={300} onChange={(e) => setMotivo(e.target.value)} />
@@ -302,7 +302,7 @@ function Apagar({ l, aoApagar, aoVoltar }: { l: Lancamento; aoApagar: () => void
           Apagar esta e as seguintes
         </label>
       )}
-      {erro && <p role="alert" className="text-red-700 font-semibold">{erro}</p>}
+      {erro && <p role="alert" className="text-erro font-semibold">{erro}</p>}
       <div className="flex gap-2">
         <Botao variante="perigo" onClick={apagar}>Apagar</Botao>
         <Botao variante="voltar" onClick={aoVoltar}>Voltar</Botao>
@@ -328,13 +328,13 @@ function NotaGasto({ g, aoSalvar, aoVoltar }: { g: GastoCaixa; aoSalvar: () => v
     }
   }
   return (
-    <div className="flex flex-col gap-2 p-2 bg-gray-50" role="group" aria-label={`NF de ${g.descricao ?? 'gasto do caixa'}`}>
+    <div className="flex flex-col gap-2 p-2 bg-neutro-fundo" role="group" aria-label={`NF de ${g.descricao ?? 'gasto do caixa'}`}>
       <label className="flex flex-col gap-1 max-w-md">
         <span className="text-sm font-semibold">Número da NF</span>
         <input className="campo" value={nf} maxLength={200} title="Mais de uma NF: separe por vírgula" onChange={(e) => setNf(e.target.value)} />
       </label>
       <p className="text-sm text-suave">Com NF ou foto do cupom, vai para o contador.</p>
-      {erro && <p role="alert" className="text-red-700 font-semibold">{erro}</p>}
+      {erro && <p role="alert" className="text-erro font-semibold">{erro}</p>}
       <div className="flex gap-2">
         <Botao onClick={salvar} disabled={salvando}>Salvar NF</Botao>
         <Botao variante="voltar" onClick={aoVoltar}>Voltar</Botao>
@@ -408,7 +408,7 @@ function DespesasDoMes({ abas }: { abas?: ReactNode }) {
       {abas}
       {/* Thábata 19/12: os avisos de contas a pagar ficam só no Painel (Avisos) e na própria aba A pagar */}
 
-      {erro && <p role="alert" className="text-red-700 font-semibold">{erro}</p>}
+      {erro && <p role="alert" className="text-erro font-semibold">{erro}</p>}
       {!d && !erro && <p>Carregando…</p>}
       {d && (
         <>
@@ -451,7 +451,7 @@ function DespesasDoMes({ abas }: { abas?: ReactNode }) {
                         <td className="whitespace-nowrap">{diaMes(l.data)}</td>
                         <td>{l.tipo === 'receita' ? 'Receita avulsa' : nomeCategoria.get(l.categoria_id ?? '') ?? '—'}</td>
                         <td>{l.descricao ?? ''}{l.tipo === 'despesa' && !l.pago_em && l.vencimento && (
-                          <span className="ml-1 text-sm font-semibold text-red-700">a pagar · vence {diaMes(l.vencimento)}</span>)}
+                          <span className="ml-1 text-sm font-semibold text-erro">a pagar · vence {diaMes(l.vencimento)}</span>)}
                           {l.fornecedor_id && nomeFornecedor.get(l.fornecedor_id) && (
                             <span className="block text-suave">{nomeFornecedor.get(l.fornecedor_id)}</span>)}</td>
                         <td className="text-center whitespace-nowrap">{parcelaDoLancamento(l)}</td>

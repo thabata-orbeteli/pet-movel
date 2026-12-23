@@ -1,6 +1,6 @@
 # Revisão do app como um todo (U123, 23/12/2026)
 
-Lista para a Thábata aprovar por pacote; aplicar só o que ela aprovar. Prévia visual nos arquivos do projeto: `propostas/olhar-o-app.html`. Conferido com dados fictícios num banco local; 1 a 4 foram reproduzidos, 5, 6, 8 e 9 vêm da leitura do código.
+Aprovada pela Thábata em 23/12 (os 3 pacotes) e aplicada no mesmo dia; detalhes na D-225. Prévia: `propostas/olhar-o-app.html`, nos arquivos do projeto.
 
 ## Pacote 1: o que engana ou custa dinheiro
 1. "Não vem" no cadastro não tira da escala, e a diária conta: `gravarDisponibilidade` (dados/prestadores.ts) só grava `disponibilidade`; a escala usa `marcar_nao_vem`. Usar a mesma função; dia passado só pela Agenda.

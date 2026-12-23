@@ -74,7 +74,7 @@ export function SecaoFornecedores() {
         <h2 id="sec-fornecedores" className="text-2xl font-bold">Fornecedores</h2>
         {!form && <Botao variante="secundario" onClick={() => setForm({ id: null, nome: '', cnpj: '', categoria: null, recibo: false, texto: '' })}>+ Fornecedor</Botao>}
       </div>
-      {erroCarga && <p role="alert" className="text-red-700">{erroCarga}</p>}
+      {erroCarga && <p role="alert" className="text-erro">{erroCarga}</p>}
       {form ? (
         <form onSubmit={salvar} className="flex flex-col gap-3" aria-label="Fornecedor">
           <label className="flex flex-col gap-1">
@@ -100,14 +100,14 @@ export function SecaoFornecedores() {
               <span className="text-sm text-suave">Sai na coluna NF da planilha do contador e do extrato, e a linha não fica pendente.</span>
             </label>
           )}
-          {erro && <p role="alert" className="text-red-700 font-semibold">{erro}</p>}
+          {erro && <p role="alert" className="text-erro font-semibold">{erro}</p>}
           <div className="flex gap-2">
             <Botao type="submit">Salvar</Botao>
             <Botao variante="voltar" onClick={() => { setForm(null); setErro(null) }}>Cancelar</Botao>
           </div>
         </form>
       ) : null /* Tata 20/12: "Subir planilha" saiu (já usado na migração); novos entram por "+ Fornecedor" ou sozinhos */}
-      {!form && erro && <p role="alert" className="text-red-700 font-semibold">{erro}</p>}
+      {!form && erro && <p role="alert" className="text-erro font-semibold">{erro}</p>}
       {(dados?.fornecedores ?? []).length > 0 && (
         <div className={`${LINHA_FORN} hidden md:grid text-sm font-semibold text-suave border-b border-borda pb-1`} aria-hidden="true">
           <span>Fornecedor</span><span>Categoria padrão</span><span>NF</span><span />
@@ -185,7 +185,7 @@ export function SecaoContasFixas() {
         A conta de cada mês aparece em Despesas › A pagar um mês antes. Mudar ou desativar ajusta só a do mês seguinte
         ainda não paga.
       </p>
-      {erroCarga && <p role="alert" className="text-red-700">{erroCarga}</p>}
+      {erroCarga && <p role="alert" className="text-erro">{erroCarga}</p>}
       {form ? (
         <form onSubmit={salvar} className="flex flex-col gap-3" aria-label="Conta fixa">
           <label className="flex flex-col gap-1">
@@ -224,14 +224,14 @@ export function SecaoContasFixas() {
             <ListaBusca rotulo="Segunda van" obrigatorio valor={form.van2_id} opcoes={opcoesVan}
               onChange={(v) => setForm({ ...form, van2_id: v })} />
           )}
-          {erro && <p role="alert" className="text-red-700 font-semibold">{erro}</p>}
+          {erro && <p role="alert" className="text-erro font-semibold">{erro}</p>}
           <div className="flex gap-2">
             <Botao type="submit">Salvar</Botao>
             <Botao variante="voltar" onClick={() => { setForm(null); setErro(null) }}>Voltar</Botao>
           </div>
         </form>
       ) : null}
-      {!form && erro && <p role="alert" className="text-red-700 font-semibold">{erro}</p>}
+      {!form && erro && <p role="alert" className="text-erro font-semibold">{erro}</p>}
       <ul className="flex flex-col divide-y">
         {(dados?.contas ?? []).map((c: ContaFixa) => (
           <li key={c.id} className={`flex flex-wrap items-center gap-2 py-2 ${c.ativa ? '' : 'text-suave'}`}>

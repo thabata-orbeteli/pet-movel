@@ -69,7 +69,7 @@ describe('Escala da semana (U121)', () => {
     abrir()
     await screen.findByRole('table')
     expect(screen.queryByRole('button', { name: /Seg 14: falta/ })).not.toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Escala: próxima semana' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Próxima semana' }))
     await screen.findByRole('button', { name: 'Van 1, Seg 21: falta motorista' })
     await userEvent.click(screen.getByRole('button', { name: 'Copiar a semana passada' }))
     expect(m.copiarSemanaPassada).toHaveBeenCalledWith('2026-12-21')

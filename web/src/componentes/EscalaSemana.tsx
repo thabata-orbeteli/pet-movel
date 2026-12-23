@@ -11,11 +11,12 @@ import {
   type DadosEscalaSemana, type PessoaEscala,
 } from '../lib/escalaSemana'
 import { formatarReais, normalizar } from '../lib/formatos'
-import { DIAS_SEMANA, dataCurta } from '../lib/painel'
+import { DIAS_SEMANA } from '../lib/painel'
 import { somarDias, type Papel } from '../lib/planejamento'
 import { rotuloFuncao } from '../lib/prestadores'
 import { segundaDaSemana } from '../lib/visaoSemana'
 import Botao from './Botao'
+import SeletorSemana from './SeletorSemana'
 import { useCarregar } from './Carregavel'
 
 /** O que está sendo arrastado (ou tocado): a pessoa, o dia e, se já está numa van, o lugar dela. */
@@ -146,7 +147,7 @@ function Previsao({ dados }: { dados: DadosEscalaSemana }) {
     <div className="border-t border-borda pt-3 flex flex-col gap-2">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h3 className="font-bold">Previsto na semana: {formatarReais(total)}</h3>
-        <Link to="/admin/prestadores/pagamento" className="underline font-semibold text-sm">Pagamento semanal</Link>
+        <Link to={`/admin/prestadores/pagamento?dia=${dados.segunda}`} className="underline font-semibold text-sm">Pagamento semanal</Link>
       </div>
       <ul className="grid gap-2 grid-cols-2 sm:grid-cols-3 lg:grid-cols-5" aria-label="Previsto por pessoa">
         {lista.map((p) => (
@@ -163,12 +164,15 @@ function Previsao({ dados }: { dados: DadosEscalaSemana }) {
 }
 
 /** `versao`: muda quando outra parte da tela mexeu no cadastro. `financeiro` desligado: sem valores. */
-export default function EscalaSemana({ hoje, financeiro, versao, onMudou, linkCostume }: {
+export default function EscalaSemana({ hoje, financeiro, versao, onMudou, linkCostume, semana: semanaDeFora }: {
   hoje: string; financeiro: boolean; versao?: number; onMudou?: () => void
   /** onde se marcam os dias de costume, quando não é nesta mesma tela */
   linkCostume?: string
+  /** a semana guardada pela tela (Prestadores: a mesma do Pagamento e do Ponto); sem isso, a grade guarda a dela */
+  semana?: [string, (segunda: string) => void]
 }) {
-  const [segunda, setSegunda] = useState(() => segundaDaSemana(hoje))
+  const semanaPropria = useState(() => segundaDaSemana(hoje))
+  const [segunda, setSegunda] = semanaDeFora ?? semanaPropria
   const { dados: lidos, erro, recarregar } = useCarregar(() => carregarEscalaSemana(segunda), `${segunda}|${versao ?? 0}`)
   const [aberto, setAberto] = useState<Aberto | null>(null)
   const [arrastando, setArrastando] = useState<Origem | null>(null)
@@ -230,10 +234,7 @@ export default function EscalaSemana({ hoje, financeiro, versao, onMudou, linkCo
   return (
     <div className="flex flex-col gap-3" aria-busy={ocupado}>
       <div className="flex flex-wrap items-center gap-2">
-        <Botao variante="secundario" className="min-w-11 px-0" aria-label="Escala: semana anterior" onClick={() => irPara(somarDias(segunda, -7))}>‹</Botao>
-        <p className="font-bold" aria-live="polite">{dataCurta(segunda)} a {dataCurta(somarDias(segunda, 5))}</p>
-        <Botao variante="secundario" className="min-w-11 px-0" aria-label="Escala: próxima semana" onClick={() => irPara(somarDias(segunda, 7))}>›</Botao>
-        {segunda !== segundaDaSemana(hoje) && <Botao variante="secundario" onClick={() => irPara(segundaDaSemana(hoje))}>Esta semana</Botao>}
+        <SeletorSemana semana={segunda} de={segunda} ate={somarDias(segunda, 5)} hoje={hoje} onTrocar={irPara} />
         {somarDias(segunda, 5) >= hoje && (
           <Botao variante="secundario" className="ml-auto" disabled={ocupado || !dados}
             onClick={() => gravar(() => copiarSemanaPassada(segunda), (n) => n === 0 ? 'Nada para copiar: os lugares já estão preenchidos ou a semana passada está vazia.' : `${n} ${n === 1 ? 'nome copiado' : 'nomes copiados'} da semana passada.`)}>

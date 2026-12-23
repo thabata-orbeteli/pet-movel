@@ -563,7 +563,7 @@ describe('Planejamento ao vivo (T32)', () => {
     const card = within(await screen.findByRole('listitem', { name: 'Swiss Park L 622 · Priscila' }))
     expect(card.getByText(/^a caminho \d{2}:30$/)).toBeInTheDocument()
     const obs = within(card.getByRole('list', { name: 'Observações da equipe' }))
-    expect(obs.getAllByRole('listitem').map((l) => l.textContent)).toEqual(['09:32 Estava com pulga', '10:05 Dona pediu outro dia📷 Ver 1 foto da equipe'])
+    expect(obs.getAllByRole('listitem').map((l) => l.textContent)).toEqual(['09:32 Estava com pulga', '10:05 Dona pediu outro diaVer 1 foto da equipe'])
   })
 
   it('recado marcado como problema aparece destacado no card', async () => {

@@ -6,6 +6,7 @@ import * as dados from '../dados/caixa'
 import * as dadosFatura from '../dados/fatura'
 import * as dadosPlan from '../dados/planejamento'
 import { somarDiasData } from '../lib/pontoAdmin'
+import { EVENTO_NOVIDADE } from '../lib/useAtualizar'
 import { hojeSP } from '../lib/van'
 import CaixasDoDia from './CaixasDoDia'
 
@@ -200,6 +201,19 @@ describe('Caixas do dia (admin)', () => {
     await userEvent.click(sec.getByRole('button', { name: 'Confirmar R$ 300,00 de Priscila' }))
     expect(df.confirmarPagamento).toHaveBeenCalledWith('p1')
     await waitFor(() => expect(screen.queryByRole('region', { name: 'Recebimentos a conferir' })).not.toBeInTheDocument())
+  })
+  it('atualiza sozinho quando a van manda algo, sem apagar o que está sendo digitado, mesmo se a van abrir o caixa', async () => {
+    const u = userEvent.setup()
+    render(<MemoryRouter><CaixasDoDia /></MemoryRouter>)
+    let v2 = within(await screen.findByRole('region', { name: 'Van 2' }))
+    await u.click(v2.getByRole('button', { name: 'Lançar na Van 2' }))
+    await u.click(v2.getByRole('menuitem', { name: 'Suprimento na Van 2' }))
+    await u.type(v2.getByLabelText('Observação (opcional)'), 'troco')
+    d.carregarCaixasDoDia.mockResolvedValue([caixas()[0], { ...caixas()[0], vanId: 'v2', vanNome: 'Van 2' }])
+    fireEvent(window, new CustomEvent(EVENTO_NOVIDADE))
+    v2 = within(screen.getByRole('region', { name: 'Van 2' }))
+    expect(await v2.findByLabelText('Saldo calculado: R$ 330,00')).toBeInTheDocument()
+    expect(v2.getByLabelText('Observação (opcional)')).toHaveValue('troco')
   })
   it('U68: o Carlos lança gasto, recebimento e vale num dia passado, com id estável', async () => {
     const u = userEvent.setup()

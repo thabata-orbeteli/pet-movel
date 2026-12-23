@@ -80,3 +80,11 @@ export function proximoDiaDaSemana(desde: string, diaSemana: number): string {
   const atual = new Date(Date.UTC(a, m - 1, d)).getUTCDay() || 7
   return somarDias(desde, (diaSemana - atual + 7) % 7)
 }
+
+/** "2 pedidos, 3 mensais": de que é feito o número de Pendências, igual na Agenda e no Painel. */
+export function textoPendencias({ pedidos, mensais }: { pedidos: number; mensais: number }): string {
+  return [
+    pedidos > 0 && `${pedidos} ${pedidos === 1 ? 'pedido' : 'pedidos'}`,
+    mensais > 0 && `${mensais} ${mensais === 1 ? 'mensal' : 'mensais'}`,
+  ].filter(Boolean).join(', ')
+}

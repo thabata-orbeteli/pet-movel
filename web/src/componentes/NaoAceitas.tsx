@@ -25,7 +25,7 @@ export default function NaoAceitas({ acoes, funcoes }: { acoes: Acao[]; funcoes?
         <div key={a.id} className="flex flex-col gap-1 border-t border-borda pt-2">
           <p className="text-sm"><strong>{NOME[a.funcao] ?? 'Ação'}:</strong> {a.erro}</p>
           <div className="flex gap-2">
-            <button type="button" className="min-h-11 px-3 rounded-lg border border-escuro font-bold"
+            <button type="button" className="min-h-11 px-3 rounded-lg border border-claro font-bold"
               onClick={() => { setConfirmando(null); void fila?.tentarDeNovo(a.id).then(() => fila.processar()) }}>
               Tentar de novo
             </button>

@@ -1,7 +1,7 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react'
 
 /**
- * Ícones de traço fino da tela E-mail (Tata 22/12: "parecido com o Gmail", sem botões grandes).
+ * Ícones de traço fino, criados para a tela E-mail e usados também na van e na Agenda (Tata 22/12: "parecido com o Gmail", sem botões grandes).
  * Desenhados aqui, sem biblioteca: 24×24, cor do texto.
  */
 const TRACOS: Record<string, ReactNode> = {
@@ -21,6 +21,8 @@ const TRACOS: Record<string, ReactNode> = {
   encaminhar: <><path d="m15 7 5 5-5 5" /><path d="M20 12H10a6 6 0 0 0-6 6v1" /></>,
   buscar: <><circle cx="11" cy="11" r="7" /><path d="m20 20-4-4" /></>,
   lapis: <><path d="M4 20h4L19 9l-4-4L4 16z" /><path d="m13 7 4 4" /></>,
+  camera: <><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z" /><circle cx="12" cy="13" r="3.5" /></>,
+  calendario: <><rect x="4" y="5" width="16" height="15" rx="2" /><path d="M4 10h16" /><path d="M8 3v4M16 3v4" /></>,
   mais: <><circle cx="12" cy="5" r="1" /><circle cx="12" cy="12" r="1" /><circle cx="12" cy="19" r="1" /></>,
 }
 

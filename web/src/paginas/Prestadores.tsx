@@ -20,13 +20,13 @@ export default function Prestadores() {
 
   return (
     <main className="p-4 sm:p-6 flex flex-col gap-4 max-w-3xl w-full mx-auto">
-      <AbasPrestadores />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="font-titulo font-bold text-3xl uppercase">Prestadores</h1>
         <Link to="/admin/prestadores/novo" className="botao-principal inline-flex items-center no-underline">
           + Novo prestador
         </Link>
       </div>
+      <AbasPrestadores />
       <input className="campo" placeholder="Buscar por nome ou função" value={busca}
         onChange={(e) => setBusca(e.target.value)} aria-label="Buscar prestador" />
       <label className="flex items-center gap-2 min-h-11">

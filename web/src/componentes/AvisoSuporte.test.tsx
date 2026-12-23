@@ -6,7 +6,8 @@ import * as som from '../lib/somAviso'
 import * as planejamento from '../dados/planejamento'
 import { avisoMostraFaixa, avisoTocaSom } from '../lib/sino'
 import { limparSuporte, marcarSuporteVisto, type Novidade } from '../lib/suporte'
-import AvisoSuporte, { CONFERIR_MS, EVENTO_NOVIDADE, REPETIR_SOM_MS } from './AvisoSuporte'
+import { EVENTO_NOVIDADE } from '../lib/useAtualizar'
+import AvisoSuporte, { CONFERIR_MS, REPETIR_SOM_MS } from './AvisoSuporte'
 
 vi.mock('../dados/painel')
 vi.mock('../lib/somAviso')

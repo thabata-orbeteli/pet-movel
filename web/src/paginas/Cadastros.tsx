@@ -762,8 +762,8 @@ export function VansRegiao() {
   const [aba, ir] = useAba(ABAS_VANS)
   return (
     <Tela titulo="Vans e região">
-      <AvisosDoAssunto assunto="vans" />
       <Abas rotulo="Abas de Vans e região" abas={ABAS_VANS} atual={aba} onTrocar={ir} />
+      <AvisosDoAssunto assunto="vans" />
       {aba === 'vans' && <><SecaoVans /><SecaoRotina /><ItensReposicao className={rolagem} /><SecaoAlerta /><TemposReais className={rolagem} /></>}
       {aba === 'condominios' && <SecaoCondominios />}
       {aba === 'bairros' && <SecaoBairros />}

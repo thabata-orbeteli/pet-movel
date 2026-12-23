@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { Icone } from './IconesEmail'
 
 const BOTAO = 'min-h-11 px-4 inline-flex items-center justify-center rounded-lg font-bold'
 
@@ -12,8 +13,8 @@ function Miniatura({ foto, rotulo }: { foto: Blob; rotulo: string }) {
     return () => URL.revokeObjectURL?.(u)
   }, [foto])
   return url
-    ? <img src={url} alt={rotulo} className="h-20 w-20 object-cover rounded-lg border border-escuro" />
-    : <span className="h-20 w-20 inline-flex items-center justify-center rounded-lg border border-escuro text-sm">{rotulo}</span>
+    ? <img src={url} alt={rotulo} className="h-20 w-20 object-cover rounded-lg border border-claro" />
+    : <span className="h-20 w-20 inline-flex items-center justify-center rounded-lg border border-claro text-sm">{rotulo}</span>
 }
 
 /**
@@ -41,15 +42,15 @@ export default function FotosRecado({ fotos, max, onChange }: {
           {fotos.map((f, i) => (
             <li key={i} className="flex flex-col items-center gap-1">
               <Miniatura foto={f} rotulo={`Foto ${i + 1}`} />
-              <button type="button" className={`${BOTAO} border border-escuro text-sm`} aria-label={`Tirar foto ${i + 1}`}
+              <button type="button" className={`${BOTAO} border border-claro text-sm`} aria-label={`Tirar foto ${i + 1}`}
                 onClick={() => onChange(fotos.filter((_, j) => j !== i))}>Tirar</button>
             </li>
           ))}
         </ul>
       )}
       {cabe > 0 ? (
-        <button type="button" className={`${BOTAO} self-start border-2 border-escuro bg-white`} onClick={() => input.current?.click()}>
-          📷 {fotos.length ? 'Tirar mais uma foto' : 'Tirar foto'}
+        <button type="button" className={`${BOTAO} self-start border border-claro bg-white`} onClick={() => input.current?.click()}>
+          <Icone nome="camera" className="size-5 mr-2" />{fotos.length ? 'Tirar mais uma foto' : 'Tirar foto'}
         </button>
       ) : max > 0 && <p className="text-sm text-suave">Até {max === 3 ? '3 fotos' : `${max} foto${max > 1 ? 's' : ''} a mais`} por atendimento.</p>}
     </div>

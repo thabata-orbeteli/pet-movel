@@ -120,7 +120,7 @@ export default function FaturaCartao() {
   const nomeCartao = (id: string | null) => dados?.cartoes.find((c) => c.id === id)?.nome ?? 'Cartão'
 
   if (!dados) {
-    return <main className="p-4">{erro ? <p role="alert" className="text-red-700 font-semibold">{erro}</p> : <p>Carregando…</p>}</main>
+    return <main className="p-4">{erro ? <p role="alert" className="text-erro font-semibold">{erro}</p> : <p>Carregando…</p>}</main>
   }
   const d: Dados = dados
   const opFornecedor: Opcao[] = [
@@ -351,13 +351,13 @@ export default function FaturaCartao() {
 
   return (
     <main className="p-4 flex flex-col gap-4">
-      <h1 className="font-titulo font-bold text-3xl uppercase">Fatura do cartão</h1>
+      <h2 className="font-titulo font-bold text-2xl uppercase">Fatura do cartão</h2>
       <p className="text-sm text-suave">Suba a planilha da fatura. Cada compra vira despesa e o total vira conta a pagar em{' '}
         <Link className="underline" to="/admin/despesas?aba=a-pagar">Despesas › A pagar</Link>.</p>
-      {aviso && <p role="alert" className="text-red-700 font-semibold">{aviso}</p>}
+      {aviso && <p role="alert" className="text-erro font-semibold">{aviso}</p>}
 
       {d.rascunhos.length > 0 && (
-        <section aria-label="Faturas pela metade" className="p-3 rounded bg-yellow-100 border border-yellow-400 flex flex-col gap-2">
+        <section aria-label="Faturas pela metade" className="p-3 rounded bg-aviso border border-amarelo flex flex-col gap-2">
           <h2 className="font-titulo font-bold text-xl uppercase">Faturas pela metade</h2>
           {d.rascunhos.map((r) => (
             <div key={r.id} className="flex flex-wrap items-center gap-3">
@@ -402,7 +402,7 @@ export default function FaturaCartao() {
       </section>
 
       {salva && (
-        <section aria-label="Fatura salva" className="p-3 bg-green-50 rounded flex flex-wrap items-center gap-3">
+        <section aria-label="Fatura salva" className="p-3 bg-verde-fundo rounded flex flex-wrap items-center gap-3">
           <span className="font-semibold">Fatura de {rotuloMes(salva.mes)} salva: {formatarReais(totalFatura(salva.linhas))}.</span>
           <Botao variante="secundario" onClick={() => baixarPlanilha(arquivoFaturaContador(salva.mes), [abaContador(salva.linhas)])}>
             Baixar para o contador</Botao>
@@ -413,7 +413,7 @@ export default function FaturaCartao() {
         <section aria-label="Conferência" className="flex flex-col gap-3">
           <h2 className="font-titulo font-bold text-xl uppercase">Conferência · {rotuloMes(mesIso)} ({linhas.length} linhas)</h2>
           {linhas.some(faltaNaLinha) && (
-            <p className="text-sm font-semibold text-red-700">Faltam {linhas.filter(faltaNaLinha).length} linhas (categoria ou van). Dá para guardar e continuar depois.</p>
+            <p className="text-sm font-semibold text-erro">Faltam {linhas.filter(faltaNaLinha).length} linhas (categoria ou van). Dá para guardar e continuar depois.</p>
           )}
           <p className="font-semibold">Total D {formatarReais(totD)} − Total C {formatarReais(totC)} = {formatarReais(totalFatura(linhas))}</p>
           <ul className="flex flex-col divide-y">
@@ -421,12 +421,12 @@ export default function FaturaCartao() {
               const p = lerParcela(l.descricao)
               return (
                 <li key={i} className="py-3 flex flex-col gap-2" aria-label={`Linha ${i + 1}: ${l.descricao}`}>
-                  <div className={`flex flex-wrap gap-3 font-semibold ${l.cd === 'C' ? 'text-green-700' : ''}`}>
+                  <div className={`flex flex-wrap gap-3 font-semibold ${l.cd === 'C' ? 'text-verde' : ''}`}>
                     <span className="w-14">{ddmm(l.data)}</span>
                     <span>{l.descricao}</span>
-                    {p && <span className="text-sm bg-gray-100 px-2 rounded">parcela {p.numero}/{p.total}</span>}
+                    {p && <span className="text-sm bg-neutro-fundo px-2 rounded">parcela {p.numero}/{p.total}</span>}
                     {l.daParcela && <span className="text-sm bg-aviso px-2 rounded">dados da parcela anterior</span>}
-                    {!l.van && <span className="text-sm text-red-700">escolha a van</span>}
+                    {!l.van && <span className="text-sm text-erro">escolha a van</span>}
                     <span className="ml-auto">{l.cd === 'C' ? '− ' : ''}{formatarReais(l.valor)} {l.cd}</span>
                   </div>
                   <div className="grid gap-2 sm:grid-cols-5">
@@ -458,7 +458,7 @@ export default function FaturaCartao() {
                     })()}
                   </div>
                   {l.partes ? (
-                    <div className="flex flex-col gap-2 p-2 bg-gray-50 rounded" role="group" aria-label="Fornecedores da compra">
+                    <div className="flex flex-col gap-2 p-2 bg-neutro-fundo rounded" role="group" aria-label="Fornecedores da compra">
                       {l.partes.map((x, k) => {
                         const muda = (m: Partial<Parte>) => mudar(i, { partes: l.partes!.map((y, j) => (j === k ? { ...y, ...m } : y)) })
                         return (
@@ -484,7 +484,7 @@ export default function FaturaCartao() {
                       <div className="flex flex-wrap items-center gap-3">
                         <Botao variante="secundario" onClick={() => mudar(i, { partes: [...l.partes!, { fornecedor: null, nf: '', valor: null, categoria: null }] })}>
                           + outro fornecedor</Botao>
-                        {problemaPartes(l.partes, l.valor, l.van) && <span className="text-sm text-red-700">{problemaPartes(l.partes, l.valor, l.van)}</span>}
+                        {problemaPartes(l.partes, l.valor, l.van) && <span className="text-sm text-erro">{problemaPartes(l.partes, l.valor, l.van)}</span>}
                       </div>
                     </div>
                   ) : l.cd === 'D' && (
@@ -507,7 +507,7 @@ export default function FaturaCartao() {
                         <CampoDinheiro key={v.id} rotulo={`Valor da ${v.nome}`} valor={l.porVan[v.id] ?? null}
                           onChange={(x) => mudar(i, { porVan: { ...l.porVan, [v.id]: x } })} />
                       ))}
-                      {problemaVan(l, l.valor) && <p className="text-sm text-red-700 self-end pb-3">{problemaVan(l, l.valor)}</p>}
+                      {problemaVan(l, l.valor) && <p className="text-sm text-erro self-end pb-3">{problemaVan(l, l.valor)}</p>}
                     </div>
                   )}
                 </li>
@@ -524,7 +524,7 @@ export default function FaturaCartao() {
             </div>
           )}
           {jaExiste && (
-            <label className="flex items-center gap-2 text-red-700 font-semibold">
+            <label className="flex items-center gap-2 text-erro font-semibold">
               <input type="checkbox" checked={confirmar} onChange={(e) => setConfirmar(e.target.checked)} />
               A fatura do {nomeCartao(cartaoId)} de {rotuloMes(mesIso)} já foi importada. Importar de novo mesmo assim
             </label>

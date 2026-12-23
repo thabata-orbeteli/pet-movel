@@ -22,6 +22,7 @@ import { HORARIOS_JANELA, formatarHora, localDoCliente, detalheCliente } from '.
 import { formatarData } from '../lib/precos'
 import { ENDERECO_PRINCIPAL, validarEscolha, type EscolhaEndereco } from '../lib/enderecoCliente'
 import { hojeISO } from '../lib/prestadores'
+import { useAtualizar } from '../lib/useAtualizar'
 import { buscaConfere } from '../lib/agendaTela'
 import {
   diaDaSemana, frequenciaDoIntervalo, intervaloDaOpcao, opcoesFrequencia, proximasDatas, regraPelaData, segundaDaSemana, textoRegra,
@@ -379,6 +380,7 @@ function Mensais({ onAviso, onErro, busca }: {
   onErro: (e: string | null) => void
 }) {
   const mensais = useCarregar(listarMensaisNaVez)
+  useAtualizar(mensais.recarregar)
   const [aberto, setAberto] = useState<string | null>(null)
   const todos = mensais.dados ?? []
   const lista = todos.filter((m) => buscaConfere(busca, [m.cliente.nome, localDoCliente(m.cliente)]))
@@ -442,6 +444,7 @@ function Mensais({ onAviso, onErro, busca }: {
 
 export default function AEncaixar() {
   const pedidos = useCarregar(listarPedidosAbertos)
+  useAtualizar(pedidos.recarregar)
   const [aberto, setAberto] = useState<string | null>(null)
   const [aviso, setAviso] = useState<{ texto: string; dia?: string } | null>(null)
   const [erro, setErro] = useState<string | null>(null)

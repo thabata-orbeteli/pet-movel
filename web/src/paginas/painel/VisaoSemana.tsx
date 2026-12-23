@@ -3,10 +3,12 @@ import { Link } from 'react-router'
 import EscalaSemana from '../../componentes/EscalaSemana'
 import { carregarPainelSemana, type PainelSemana, type VagasBanco } from '../../dados/painelVisoes'
 import { formatarCarga } from '../../lib/capacidade'
+import { textoPendencias } from '../../lib/encaixe'
 import { formatarReais } from '../../lib/formatos'
 import { DIAS_SEMANA, canceladosDaSemana, faturadoSemana, topServicos, vagasDaSemana, variacaoPct, type CelulaVaga } from '../../lib/painel'
 import { diasDaSemana, segundaDaSemana } from '../../lib/visaoSemana'
-import { Cartao, Estado, Fonte, Ir, Linha, Numero, Variacao, useAtualizar } from './partes'
+import { useAtualizar } from '../../lib/useAtualizar'
+import { Cartao, Estado, Fonte, Ir, Linha, Numero, Variacao } from './partes'
 
 const COR: Record<CelulaVaga['cor'], string> = {
   cheia: 'bg-verde-fundo text-verde', meia: 'bg-laranja-fundo text-laranja', vazia: 'bg-erro-fundo text-erro',
@@ -38,7 +40,7 @@ function Vagas({ v, segunda, hoje }: { v: VagasBanco; segunda: string; hoje: str
                   <td key={s.dias[i].data} className="px-0.5 py-1.5 sm:px-1.5">
                     {c == null ? <span className="text-suave" title={s.dias[i].folga ?? undefined}>folga</span>
                       : c.semEquipe && c.carga === 0 ? <span className="text-suave">sem equipe</span>
-                        : <span className={`inline-block sm:min-w-16 rounded-lg px-1 sm:px-2 py-1 font-bold ${COR[c.cor]}`}>{formatarCarga(c.carga)}/{c.limite}</span>}
+                        : <span className={`inline-block sm:min-w-16 rounded-lg px-1 sm:px-2 py-1 font-bold ${s.dias[i].feriado ? 'bg-fundo text-suave' : COR[c.cor]}`} title={s.dias[i].feriado ?? undefined}>{formatarCarga(c.carga)}/{c.limite}</span>}
                   </td>
                 ))}
               </tr>
@@ -46,13 +48,13 @@ function Vagas({ v, segunda, hoje }: { v: VagasBanco; segunda: string; hoje: str
             <tr className="border-t border-borda">
               <th scope="row" className="py-2 sm:px-2 text-left">Livres</th>
               {s.dias.map((d) => (
-                <td key={d.data} className={`p-2 ${d.livres != null && d.livres === maior && maior > 0 ? 'font-bold text-erro' : ''}`}>{d.livres ?? '—'}</td>
+                <td key={d.data} className={`p-2 ${d.livres != null && d.livres === maior && maior > 0 ? 'font-bold text-erro' : ''}`}>{d.feriado ? <span className="text-suave" title={d.feriado}>feriado</span> : d.livres ?? '—'}</td>
               ))}
             </tr>
           </tbody>
         </table>
       </div>
-      <Fonte>Procedimentos agendados ÷ limite de cada van (tosa conta 2). Pode passar do limite: é só a referência. Vermelho = menos de 40% ocupado, dia bom para encaixar avulsos.</Fonte>
+      <Fonte>Procedimentos agendados ÷ limite de cada van (tosa conta 2). Pode passar do limite: é só a referência. Vermelho = menos de 40% ocupado, dia bom para encaixar avulsos. Feriado não entra nas livres, mas dá para agendar.</Fonte>
     </Cartao>
   )
 }
@@ -65,8 +67,7 @@ function Encaixar({ d }: { d: PainelSemana }) {
     <Cartao titulo="Para encaixar" colunas={4} canto={<Ir para="/admin/encaixar">Pendências</Ir>}>
       {nada ? <p className="text-verde font-semibold">Ninguém esperando dia ✓</p> : (
         <ul>
-          {e.pedidos > 0 && <Linha n={e.pedidos} titulo={e.pedidos === 1 ? 'Avulso pedindo dia' : 'Avulsos pedindo dia'} />}
-          {e.mensais > 0 && <Linha n={e.mensais} titulo={e.mensais === 1 ? 'Mensal na vez, sem dia' : 'Mensais na vez, sem dia'} />}
+          {e.pedidos + e.mensais > 0 && <Linha n={e.pedidos + e.mensais} titulo="Pendências" detalhe={textoPendencias(e)} />}
           {e.voltam > 0 && <Linha n={e.voltam} titulo={e.voltam === 1 ? 'Cliente volta de viagem nesta semana' : 'Clientes voltam de viagem nesta semana'} />}
         </ul>
       )}

@@ -1,17 +1,5 @@
-import { useEffect, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { Link } from 'react-router'
-import { EVENTO_NOVIDADE } from '../../componentes/AvisoSuporte'
-
-/** Atualiza sozinho a cada 2 minutos e quando a van manda algo. */
-const INTERVALO_MS = 2 * 60 * 1000
-
-export function useAtualizar(recarregar: () => void) {
-  useEffect(() => {
-    const t = setInterval(recarregar, INTERVALO_MS)
-    window.addEventListener(EVENTO_NOVIDADE, recarregar)
-    return () => { clearInterval(t); window.removeEventListener(EVENTO_NOVIDADE, recarregar) }
-  }, [recarregar])
-}
 
 /** `colunas`: quantas das 12 colunas o quadro ocupa no computador. */
 export function Cartao({ titulo, sub, canto, colunas, children }: {

@@ -6,6 +6,9 @@ import { criarRaca, listarEspecies, listarRacas, mudarPelagemRaca, mudarPorteRac
 import { opcoesPelagem } from '../lib/pets'
 import { PORTES, type Porte } from '../lib/precos'
 
+/** Sem padrão: escolhe na ficha do pet (no lugar do ×, que não cabia na linha no celular). */
+const NO_PET = { valor: '', rotulo: 'no pet' }
+
 /**
  * Configurações › Raças (U96, Tata 22/12): saiu da tabela de preços. A raça só sugere o porte e a pelagem do pet
  * novo; o preço vem do pet ou da tabela por espécie e porte.
@@ -73,23 +76,32 @@ export default function Racas() {
             <Botao type="submit">Salvar</Botao>
           </form>
         )}
-        <ul className="divide-y divide-borda max-h-[40rem] overflow-y-auto pr-1" aria-label="Lista de raças">
-          {racasDaEspecie.map((r) => (
-            <li key={r.id} className="py-2 flex flex-wrap items-center justify-between gap-2">
-              <span className="font-semibold">{r.nome}</span>
-              <span className="flex flex-wrap gap-2">
-                <span className="w-44">
-                  <ListaBusca rotulo={`Pelagem padrão de ${r.nome}`} opcoes={opcoesPelagem()} valor={r.pelagem_padrao} placeholder="no pet"
-                    onChange={(p) => mudarPelagemRaca(r.id, p).then(racas.recarregar, (x: Error) => setErro(x.message))} />
-                </span>
-                <span className="w-36">
-                  <ListaBusca rotulo={`Porte-padrão de ${r.nome}`} opcoes={PORTES.map((p) => ({ valor: p, rotulo: p }))} valor={r.porte_padrao}
-                    placeholder="no pet" onChange={(p) => mudarPorteRaca(r.id, p as Porte | null).then(racas.recarregar, (x: Error) => setErro(x.message))} />
-                </span>
-              </span>
-            </li>
-          ))}
-        </ul>
+        <div className="rolagem max-h-[40rem]!">
+          <table className="w-full table-fixed" aria-label="Lista de raças">
+            <thead>
+              <tr className="text-left text-sm text-suave">
+                <th scope="col" className="py-1 pr-2 font-semibold z-20!">Raça</th>
+                <th scope="col" className="py-1 px-1 font-semibold z-20! w-[36%]">Pelagem</th>
+                <th scope="col" className="py-1 pl-1 font-semibold z-20! w-[24%]">Porte</th>
+              </tr>
+            </thead>
+            <tbody>
+              {racasDaEspecie.map((r) => (
+                <tr key={r.id} className="border-t border-borda">
+                  <th scope="row" className="py-1.5 pr-2 text-left font-semibold">{r.nome}</th>
+                  <td className="py-1.5 px-1">
+                    <ListaBusca rotulo={`Pelagem padrão de ${r.nome}`} semRotulo obrigatorio opcoes={[NO_PET, ...opcoesPelagem()]} valor={r.pelagem_padrao ?? ''}
+                      onChange={(p) => mudarPelagemRaca(r.id, p || null).then(racas.recarregar, (x: Error) => setErro(x.message))} />
+                  </td>
+                  <td className="py-1.5 pl-1">
+                    <ListaBusca rotulo={`Porte-padrão de ${r.nome}`} semRotulo obrigatorio opcoes={[NO_PET, ...PORTES.map((p) => ({ valor: p, rotulo: p }))]} valor={r.porte_padrao ?? ''}
+                      onChange={(p) => mudarPorteRaca(r.id, (p || null) as Porte | null).then(racas.recarregar, (x: Error) => setErro(x.message))} />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </section>
     </main>
   )

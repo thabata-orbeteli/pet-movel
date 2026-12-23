@@ -45,6 +45,18 @@ export async function moverEscala(prestadorId: string, papel: Papel, para: Lugar
   }))
 }
 
+export type EscalaDaPessoa = { data: string; vanId: string; van: string; papel: Papel }
+
+/** Dias em que a pessoa está numa van, a partir de `de` (e até `ate`, se vier). */
+export async function escalaDaPessoa(prestadorId: string, de: string, ate?: string): Promise<EscalaDaPessoa[]> {
+  const b = banco()
+  const consulta = b.from('escala').select('data, van_id, funcao').eq('prestador_id', prestadorId).gte('data', de)
+  const [escala, vans] = await Promise.all([(ate ? consulta.lte('data', ate) : consulta).order('data'), b.from('van').select('id, nome')])
+  const nome = new Map(ok<{ id: string; nome: string }[]>(vans).map((v) => [v.id, v.nome]))
+  return ok<{ data: string; van_id: string; funcao: string }[]>(escala)
+    .map((e) => ({ data: e.data, vanId: e.van_id, van: nome.get(e.van_id) ?? 'Van', papel: e.funcao === 'motorista' ? 'motorista' : 'banho' }))
+}
+
 /** Grava a falta e tira a pessoa da escala do dia. */
 export async function marcarNaoVem(prestadorId: string, data: string, motivo: string | null) {
   ok(await banco().rpc('marcar_nao_vem', { p_prestador: prestadorId, p_data: data, p_motivo: motivo }))

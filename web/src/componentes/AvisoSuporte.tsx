@@ -5,6 +5,7 @@ import { opcaoDoAviso } from '../lib/avisosVan'
 import { avisoMostraFaixa, avisoTocaSom } from '../lib/sino'
 import { destravarNoPrimeiroToque, tocarAviso } from '../lib/somAviso'
 import { adicionarSuporte, chaveAvisar, chaveEspera, fecharSuporte, suporteAberto, suporteDosAtendimentos, useSuporteAberto, type Novidade } from '../lib/suporte'
+import { EVENTO_NOVIDADE } from '../lib/useAtualizar'
 import { useHoje } from '../lib/useHoje'
 import RespostaSuporte from './RespostaSuporte'
 
@@ -12,9 +13,6 @@ import RespostaSuporte from './RespostaSuporte'
 export const REPETIR_SOM_MS = 30_000
 /** Conferida dos atendimentos de hoje (espera passou do tempo; e o que o tempo real perdeu). */
 export const CONFERIR_MS = 60_000
-
-/** Evento que avisa as telas abertas (Painel) para recarregar quando chega algo da van. */
-export const EVENTO_NOVIDADE = 'pet:novidade-van'
 
 /** Notificação do sistema (fora da aba), se o Carlos deixar. */
 function avisarNavegador(n: Novidade) {

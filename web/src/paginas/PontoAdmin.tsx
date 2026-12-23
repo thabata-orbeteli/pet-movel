@@ -3,8 +3,9 @@ import { useCallback, useEffect, useState } from 'react'
 import Botao from '../componentes/Botao'
 import { carregarSemanaPonto, corrigirPonto, type DiaPontoAdmin, type SemanaPonto } from '../dados/pontoAdmin'
 import { formatarDuracao } from '../lib/ponto'
-import { minutosDoDia, montarCorrecao, semanaDe, somarDiasData, type FormCorrecao } from '../lib/pontoAdmin'
+import { minutosDoDia, montarCorrecao, semanaDe, type FormCorrecao } from '../lib/pontoAdmin'
 import { hojeSP, horaCurta } from '../lib/van'
+import SeletorSemana, { useSemanaNoEndereco } from '../componentes/SeletorSemana'
 import AvisosDoAssunto from '../componentes/AvisosDoAssunto'
 
 const DIAS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb']
@@ -73,11 +74,9 @@ function Corrigir({ prestadorId, nome, data, dia, aoSalvar, aoVoltar }: {
 }
 
 export default function PontoAdmin() {
-  // ?dia=AAAA-MM-DD abre a semana desse dia (link do pagamento semanal)
-  const [ref, setRef] = useState(() => {
-    const dia = new URLSearchParams(window.location.search).get('dia')
-    return dia && /^\d{4}-\d{2}-\d{2}$/.test(dia) ? dia : hojeSP()
-  })
+  const hoje = hojeSP()
+  // ?dia=AAAA-MM-DD abre a semana desse dia (abas de Prestadores e link do pagamento semanal)
+  const [ref, setRef] = useSemanaNoEndereco(hoje)
   const [semana, setSemana] = useState<SemanaPonto | null>(null)
   const [erro, setErro] = useState<string | null>(null)
   const [corrigindo, setCorrigindo] = useState<string | null>(null) // prestador|data
@@ -96,13 +95,9 @@ export default function PontoAdmin() {
 
   return (
     <main className="p-4 sm:p-6 flex flex-col gap-4 max-w-4xl w-full mx-auto">
+      <h1 className="font-titulo font-bold text-3xl uppercase">Ponto</h1>
       <AbasPrestadores />
-      <div className="flex flex-wrap items-end gap-3">
-        <h1 className="font-titulo font-bold text-3xl uppercase">Ponto</h1>
-        <Botao variante="secundario" aria-label="Semana anterior" onClick={() => setRef(somarDiasData(dias[0], -7))}>←</Botao>
-        <p className="font-semibold">Semana de {rotuloDia(dias[0])} a {rotuloDia(dias[6])}</p>
-        <Botao variante="secundario" aria-label="Semana seguinte" onClick={() => setRef(somarDiasData(dias[0], 7))}>→</Botao>
-      </div>
+      <SeletorSemana semana={ref} de={dias[0]} ate={dias[6]} hoje={hoje} onTrocar={setRef} />
       <AvisosDoAssunto assunto="ponto" />
       <p className="text-sm text-suave">Quem recebe por hora. Domingo conta na semana seguinte. Esqueceu o almoço: desconta 1 hora; sem saída: pendente.</p>
       {erro && <p role="alert" className="text-erro font-semibold">{erro}</p>}

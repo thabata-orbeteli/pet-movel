@@ -3,6 +3,7 @@ import Abas from '../componentes/Abas'
 import Botao from '../componentes/Botao'
 import BotaoPlanilha from '../componentes/BotaoPlanilha'
 import { carregarPedidosAdmin, resolverPedido, type DadosPedidosAdmin } from '../dados/pedidosEquipe'
+import { useAtualizar } from '../lib/useAtualizar'
 import { hojeSP } from '../lib/van'
 import {
   ABAS_PEDIDO, COLUNAS_RELATORIO, diaMes, linhasRelatorio, textoVezes, type AbaPedido, type Pedido,
@@ -29,6 +30,7 @@ export default function PedidosEquipe() {
     }
   }, [])
   useEffect(() => { void carregar() }, [carregar])
+  useAtualizar(carregar)
 
   const abertos = (dados?.pedidos ?? []).filter((p) => p.aba === aba)
   const porVan = new Map<string, Pedido[]>()
@@ -38,11 +40,11 @@ export default function PedidosEquipe() {
   return (
     <main className="p-4 flex flex-col gap-4 max-w-4xl w-full mx-auto">
       <h1 className="font-titulo font-bold text-3xl uppercase">Pedidos da equipe</h1>
+      <Abas rotulo="Abas de pedidos" atual={aba} onTrocar={setAba}
+        abas={ABAS_PEDIDO.map((a) => [a.valor, `${a.rotulo} (${(dados?.pedidos ?? []).filter((p) => p.aba === a.valor).length})`] as const)} />
       {/* Tata 19/12: o aviso do pedido não repete aqui (o pedido já está na lista e some do Painel ao resolver);
           reposição e rotina, que não estão na lista, continuam aparecendo */}
       <AvisosDoAssunto assunto="pedidos" ignorar={ehPedidoDaEquipe} />
-      <Abas rotulo="Abas de pedidos" atual={aba} onTrocar={setAba}
-        abas={ABAS_PEDIDO.map((a) => [a.valor, `${a.rotulo} (${(dados?.pedidos ?? []).filter((p) => p.aba === a.valor).length})`] as const)} />
       {erro && <p role="alert" className="text-erro font-bold">{erro}</p>}
       {dados && abertos.length === 0 && <p className="text-suave">Nenhum pedido aberto nesta aba.</p>}
       {vans.map((v) => (

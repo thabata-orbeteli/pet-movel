@@ -103,3 +103,23 @@ const ACAO: Record<string, string> = {
 export function acaoAviso(tipo: string): string | null {
   return ACAO[tipo] ?? null
 }
+
+/** Onde o aviso se resolve: o endereço que veio do banco ou, pelo tipo, a tela no dia dele. */
+export function linkDoAviso(a: { tipo: string; data: string | null; link?: string | null }): { para: string; rotulo: string } | null {
+  if (a.link) return { para: a.link, rotulo: 'Abrir' }
+  if (!a.data) return null
+  if (a.tipo === 'sem_preco') return { para: `/admin?dia=${a.data}`, rotulo: 'Pôr preço' }
+  if (a.tipo.startsWith('ponto_')) return { para: `/admin/prestadores/ponto?dia=${a.data}`, rotulo: 'Ver no Ponto' }
+  if (a.tipo === 'semana_negativa' || a.tipo.startsWith('comiss')) return { para: `/admin/prestadores/pagamento?dia=${a.data}`, rotulo: 'Ver a semana' }
+  return null
+}
+
+/** Uma linha para vários avisos do mesmo tipo: "12 atendimentos sem preço · 21/12 a 23/12". */
+export function tituloDoGrupo(avisos: { tipo: string; data: string | null }[]): string {
+  const n = avisos.length
+  const tipo = avisos[0].tipo
+  const nome = tipo === 'sem_preco' ? `${n} atendimentos sem preço` : acaoAviso(tipo) ? `${acaoAviso(tipo)}: ${n}` : `${n} avisos`
+  const datas = [...new Set(avisos.flatMap((a) => (a.data ? [a.data] : [])))].sort().map((d) => `${d.slice(8, 10)}/${d.slice(5, 7)}`)
+  if (!datas.length) return nome
+  return `${nome} · ${datas.length === 1 ? datas[0] : `${datas[0]} a ${datas[datas.length - 1]}`}`
+}

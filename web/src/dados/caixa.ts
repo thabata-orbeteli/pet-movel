@@ -136,6 +136,25 @@ export function assinarCaixa(vanId: string, aoMudar: () => void): () => void {
 
 // ---------------------------------------------------------------- admin: caixas do dia
 
+/** Tempo real do admin: caixa aberto, conferido ou lançamento de qualquer van (junta os eventos seguidos). */
+export function assinarCaixas(aoMudar: () => void, atrasoMs = 400): () => void {
+  if (!supabase) return () => {}
+  const s = supabase
+  let espera: ReturnType<typeof setTimeout> | undefined
+  const avisar = () => {
+    clearTimeout(espera)
+    espera = setTimeout(aoMudar, atrasoMs)
+  }
+  const canal = s.channel('caixas-admin')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'caixa_van' }, avisar)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'movimento_caixa' }, avisar)
+    .subscribe()
+  return () => {
+    clearTimeout(espera)
+    void s.removeChannel(canal)
+  }
+}
+
 export type MovimentoAdmin = {
   id: string; tipo: TipoMovimento; valor: number; hora: string; descricao: string; foto: string | null
   /** número da nota digitado pelo admin (gasto); com foto ou nota, o gasto vai para o contador */

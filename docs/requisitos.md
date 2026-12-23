@@ -283,7 +283,11 @@ O ganho é de pelo menos 312 h por mês (79%).
 | Edemir, Júnior, Bernardo, Juliano | Motoristas | R$ 150 por diária |
 | Rubens, José | Motoristas | R$ 160 por diária |
 
-- **Disponibilidade:** calendário por prestador ("vem" ou "não vem", com comentário). A Agenda avisa se alguém marcado "não vem" estiver na escala.
+- **Disponibilidade:** calendário por prestador ("vem" ou "não vem", com comentário). Marcar "não vem" de hoje em diante faz o mesmo que na Escala da semana: a pessoa sai da van e a diária prevista sai junto; a tela diz o lugar que ficou vazio e tem "Desfazer". Dia que já passou se corrige na Agenda (Thábata 23/12, U123).
+- **Desativar um prestador** (U123): sai da escala de amanhã em diante (hoje e os dias trabalhados ficam); a tela diz quais vans e dias ficaram sem alguém.
+- **Avisos que fecham sozinhos** (U123): "sem preço" quando todos os serviços feitos têm valor; "a van avisou diferença na escala" quando a escala daquela van e dia muda (se ainda não bater, a van responde de novo e o aviso volta).
+- **Semana** (U123): Escala, Pagamento e Ponto usam o mesmo seletor, e a semana escolhida acompanha as abas. As contas do pagamento seguem de domingo a sábado.
+- **Contagem de Pendências** (U123): pedidos + mensais na vez, igual na Agenda e no Painel. Feriado nacional ou estadual não conta como dia vazio em "Vagas da semana" (dá para agendar).
 - **Escala da semana de montar (Thábata 23/12, U121, prévia aprovada; D-224):** no Painel › Semana e em Prestadores › Escala da semana, a mesma grade van × dia, segunda a sábado, ligada direto à escala da Agenda, do celular da van e da diária prevista.
   - **Sem van padrão.** O cadastro guarda só os **dias de costume** de cada pessoa (editáveis no cadastro e na lista embaixo da grade). Sem nenhum dia = freelance.
   - Linha "Vêm hoje": quem costuma vir no dia e ainda está sem van. O Carlos arrasta o nome para a van ou para outro dia; se o lugar já tem alguém, os dois trocam. Sem arrastar: tocar no nome ou no lugar vazio abre a lista com busca (quem vem hoje primeiro, depois freelances).
