@@ -4,6 +4,7 @@ import { useSessao } from '../auth/sessao'
 import { moduloLigado, useEmpresa, type Modulo, type NomesEmpresa } from '../lib/empresa'
 import RespostasVan from '../componentes/RespostasVan'
 import AvisoSuporte from '../componentes/AvisoSuporte'
+import FaixaSemInternet from '../componentes/FaixaSemInternet'
 import SairVan from '../componentes/SairVan'
 import { AntesDeIrEmbora, Bolinha, useLembretesVan } from '../componentes/LembretesVan'
 import { useNaoLidas, useVigiarNaoLidas } from '../lib/naoLidas'
@@ -47,6 +48,7 @@ export function LayoutAdmin() {
           </button>
         </span>
       </div>
+      <FaixaSemInternet />
       <MenuAdmin empresa={empresa} />
       <AvisoSuporte />
       <Outlet />

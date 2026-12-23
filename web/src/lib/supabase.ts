@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import { vigiarFetch } from './conexao'
 
 /** Endereço do projeto como o Supabase quer: sem espaços, sem "/rest/v1" e sem barra no fim (engano comum ao colar). */
 export function limparUrl(u: string | undefined): string | undefined {
@@ -14,5 +15,6 @@ export const supabase: SupabaseClient | null =
   url && chave
     ? createClient(url, chave, {
         auth: { persistSession: true, autoRefreshToken: true, storageKey: 'pet-movel-sessao' },
+        global: { fetch: vigiarFetch(url, chave) }, // faixa "Sem internet" do admin
       })
     : null
