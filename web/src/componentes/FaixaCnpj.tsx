@@ -13,7 +13,7 @@ export function useCnpjNota(): CnpjNota | null {
   return v
 }
 
-/** U109 (Thábata 22/12): faixa clara "Peça a nota no CNPJ … · Razão social" com Copiar, para bater o olho antes de pedir a nota. */
+/** U109/U118 (Thábata 23/12): faixa clara "Nota fiscal no CNPJ …" com Copiar, para bater o olho antes de pedir a nota. */
 export default function FaixaCnpj({ dados }: { dados: CnpjNota | null }) {
   const [copiado, setCopiado] = useState(false)
   if (!dados) return null
@@ -29,7 +29,7 @@ export default function FaixaCnpj({ dados }: { dados: CnpjNota | null }) {
   }
   return (
     <p aria-label="CNPJ para a nota" className="rounded-lg bg-aviso px-3 py-1 flex flex-wrap items-center justify-between gap-2 text-sm">
-      <span>Peça a nota no CNPJ <strong className="whitespace-nowrap">{cnpj}</strong>{dados.razao_social && <> · {dados.razao_social}</>}</span>
+      <span>Nota fiscal no CNPJ <strong className="whitespace-nowrap text-lg">{cnpj}</strong></span>
       <button type="button" className="min-h-11 px-3 rounded-lg border border-claro bg-white font-semibold" onClick={() => void copiar()}>
         {copiado ? 'Copiado' : 'Copiar'}
       </button>
