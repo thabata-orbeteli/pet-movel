@@ -1,5 +1,5 @@
 /**
- * U119 (Thábata 23/12): tudo que a van manda ao Carlos sai do botão "Avisar". As opções da van, se toca som no admin e
+ * U119 (Thábata 23/12): tudo que a van manda ao Carlos sai do botão "Ajuda". As opções da van, se toca som no admin e
  * as respostas de um toque do Carlos ficam SÓ nesta lista (na segunda etapa ela vira cadastro por empresa).
  */
 export type TipoAvisoVan = 'chamar_cliente' | 'zona_azul' | 'observacao'
@@ -24,7 +24,7 @@ export function opcaoAviso(tipo: TipoAvisoVan): OpcaoAviso {
   return OPCOES_AVISO.find((o) => o.tipo === tipo)!
 }
 
-/** Tipo do aviso que chega no admin → opção da van (nulo = não veio do botão "Avisar"). */
+/** Tipo do aviso que chega no admin → opção da van (nulo = não veio do botão "Ajuda"). */
 const OPCAO_DO_AVISO: Record<string, TipoAvisoVan> = {
   avisar_carlos: 'chamar_cliente', espera: 'chamar_cliente', zona_azul: 'zona_azul', observacao_van: 'observacao',
 }

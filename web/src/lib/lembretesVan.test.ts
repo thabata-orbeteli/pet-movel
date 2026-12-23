@@ -10,7 +10,7 @@ const pessoa = (id: string, na_escala = true) => ({ id, nome: id, na_escala })
 const vazio = { entrada: null, saida_almoco: null, volta_almoco: null, saida: null }
 
 describe('calcularLembretes', () => {
-  it('Rotina conta o que não tem "Fiz" (inclusive "Não fiz")', () => {
+  it('Rotina conta o que não tem "Feito" (inclusive "Não feito")', () => {
     expect(calcularLembretes({ ...base, rotina: [item('pendente'), item('nao_fiz'), item('feito')] }).rotina).toBe(2)
   })
 

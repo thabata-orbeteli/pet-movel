@@ -57,7 +57,7 @@ export type AtendimentoVan = {
   alerta_motivo?: string | null
   alerta_em?: string | null
   alerta_respondido_em?: string | null
-  /** resposta do Carlos ao "Avisar" (a última) */
+  /** resposta do Carlos ao "Ajuda" (a última) */
   resposta_suporte?: string | null
   resposta_suporte_em?: string | null
   /** U64: nome do lugar quando não é o endereço do cadastro ("Creche"); `cliente` já vem com o endereço do dia */

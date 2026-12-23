@@ -50,7 +50,7 @@ export function SecaoRotina() {
         <h2 id="sec-rotina" className="text-2xl font-bold">Rotina das vans</h2>
         <Botao onClick={novo}>+ Tarefa</Botao>
       </div>
-      <p className="text-sm text-suave">Tarefas que se repetem (ex.: tirar o lixo seg/qua/sex, pretinho no pneu a cada 15 dias). "Não fiz" ou sem resposta vira aviso em Pedidos da equipe.</p>
+      <p className="text-sm text-suave">Tarefas que se repetem (ex.: tirar o lixo seg/qua/sex, pretinho no pneu a cada 15 dias). "Não feito" ou sem resposta vira aviso em Pedidos da equipe.</p>
       {editando && (
         <form onSubmit={salvar} aria-label="Tarefa da rotina" className="flex flex-col gap-3 bg-fundo rounded-xl p-3">
           <label className="flex flex-col gap-1 font-semibold">
@@ -151,7 +151,7 @@ function HistoricoTarefa({ tarefa, vans, hoje }: { tarefa: TarefaRotina; vans: {
         <thead><tr className="text-left"><th>Dia</th><th>Resposta</th><th>Quem</th><th>Comentário</th></tr></thead>
         <tbody>
           {linhas.map((l, i) => (
-            <tr key={`${l.data}|${i}`} className={l.situacao === 'Fiz' ? '' : 'font-semibold'}>
+            <tr key={`${l.data}|${i}`} className={l.situacao === 'Feito' ? '' : 'font-semibold'}>
               <td>{formatarData(l.data)}</td><td>{l.situacao}</td><td>{l.quem}</td><td>{l.comentario}</td>
             </tr>
           ))}

@@ -11,7 +11,7 @@ const BOTAO = 'min-h-11 px-4 inline-flex items-center justify-center rounded-lg 
 type Enfileirar = (montar: (id: string, hora: string) => Record<string, unknown>) => Promise<boolean>
 
 /**
- * U14: tarefas da rotina da van (cadastradas pelo Carlos). As do dia e as atrasadas, com "Fiz" ou "Não fiz"
+ * U14: tarefas da rotina da van (cadastradas pelo Carlos). As do dia e as atrasadas, com "Feito" ou "Não feito"
  * + comentário; quem fez vem da escala do dia, gravado pelo banco (U111: a van não escolhe nem vê o nome). Tudo pela fila offline.
  */
 export default function VanRotina() {
@@ -107,17 +107,17 @@ function ItemTarefa({ item, hoje, enfileirar }: {
       {item.atrasada && item.situacao !== 'feito' && <p className="text-sm font-bold text-erro">{textoAtrasada(item.data, hoje)}</p>}
       {r && (
         <p className="text-sm font-semibold">
-          {r.feito ? 'Fiz' : 'Não fiz'}{r.comentario ? ` · ${r.comentario}` : ''}{r.aEnviar ? ' · a enviar' : ''}
+          {r.feito ? 'Feito' : 'Não feito'}{r.comentario ? ` · ${r.comentario}` : ''}{r.aEnviar ? ' · a enviar' : ''}
         </p>
       )}
       {item.situacao !== 'feito' && modo === 'ver' && (
         <div className="flex gap-2">
-          <button type="button" className={`${BOTAO} flex-1 min-h-14 bg-amarelo`} onClick={() => setModo('fiz')}>Fiz</button>
-          <button type="button" className={`${BOTAO} flex-1 min-h-14 border border-claro bg-white`} onClick={() => setModo('nao_fiz')}>Não fiz</button>
+          <button type="button" className={`${BOTAO} flex-1 min-h-14 bg-amarelo`} onClick={() => setModo('fiz')}>Feito</button>
+          <button type="button" className={`${BOTAO} flex-1 min-h-14 border border-claro bg-white`} onClick={() => setModo('nao_fiz')}>Não feito</button>
         </div>
       )}
       {modo !== 'ver' && (
-        <div role="group" aria-label={modo === 'fiz' ? 'Fiz' : 'Não fiz'} className="flex flex-col gap-2">
+        <div role="group" aria-label={modo === 'fiz' ? 'Feito' : 'Não feito'} className="flex flex-col gap-2">
           <label className="flex flex-col gap-1">
             <span className="font-semibold">{modo === 'fiz' ? 'Comentário (opcional)' : 'Por que não deu? (opcional)'}</span>
             <textarea className="rounded-lg border border-borda p-2 min-h-16" maxLength={300} value={comentario}

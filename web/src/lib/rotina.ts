@@ -88,8 +88,8 @@ export type ItemRotina = {
 
 /**
  * O que a aba Rotina mostra hoje: por tarefa ativa da van (ou de todas), a última ocorrência até hoje.
- * Sem "Fiz": aparece (hoje ou atrasada). Com "Fiz": aparece só se a ocorrência é de hoje (para a equipe ver que foi).
- * "Não fiz" não tira a tarefa: atrasada continua até ser feita.
+ * Sem "Feito": aparece (hoje ou atrasada). Com "Feito": aparece só se a ocorrência é de hoje (para a equipe ver que foi).
+ * "Não feito" não tira a tarefa: atrasada continua até ser feita.
  */
 export function itensDoDia(tarefas: TarefaRotina[], registros: RegistroRotina[], vanId: string, hoje: string): ItemRotina[] {
   const itens: ItemRotina[] = []
@@ -128,7 +128,7 @@ export function aplicarPendentesRotina(registros: RegistroRotina[], pendentes: P
   return lista
 }
 
-export type LinhaHistorico = { data: string; situacao: 'Fiz' | 'Não fiz' | 'Sem resposta' | 'Hoje, sem resposta'; quem: string; comentario: string; hora: string | null }
+export type LinhaHistorico = { data: string; situacao: 'Feito' | 'Não feito' | 'Sem resposta' | 'Hoje, sem resposta'; quem: string; comentario: string; hora: string | null }
 
 /** Histórico de uma tarefa numa van entre `de` e `ate`: cada ocorrência com as respostas (ou "Sem resposta"). Mais recente primeiro. */
 export function historico(t: TarefaRotina, registros: RegistroRotina[], vanId: string, de: string, ate: string, hoje: string): LinhaHistorico[] {
@@ -142,7 +142,7 @@ export function historico(t: TarefaRotina, registros: RegistroRotina[], vanId: s
       continue
     }
     for (const r of [...daOcorrencia].sort((a, b) => b.hora.localeCompare(a.hora))) {
-      linhas.push({ data: d, situacao: r.feito ? 'Fiz' : 'Não fiz', quem: r.quemNome, comentario: r.comentario ?? '', hora: r.hora })
+      linhas.push({ data: d, situacao: r.feito ? 'Feito' : 'Não feito', quem: r.quemNome, comentario: r.comentario ?? '', hora: r.hora })
     }
   }
   return linhas

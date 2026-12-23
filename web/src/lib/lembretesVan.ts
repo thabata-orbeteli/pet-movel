@@ -4,7 +4,7 @@ import type { ItemRotina } from './rotina'
 import type { Pendente, SituacaoAtendimento } from './van'
 
 /**
- * Lembretes do app da van (Tata 21/12): número de tarefas da Rotina sem "Fiz", aviso no Caixa até a equipe tocar
+ * Lembretes do app da van (Tata 21/12): número de tarefas da Rotina sem "Feito", aviso no Caixa até a equipe tocar
  * "Conferi o caixa" e no Ponto até todos da escala marcarem a Saída. Quando a equipe toca "Iniciar" no último cliente
  * do dia (Tata 21/12) e ainda falta algo, aparece a faixa "Antes de ir embora". Só dentro do app, sem som.
  */
@@ -30,7 +30,7 @@ export type Lembretes = {
 }
 
 export function calcularLembretes(e: EntradaLembretes): Lembretes {
-  // Rotina: tudo o que ainda não tem "Fiz" (inclui "Não fiz", que continua na lista até ser feita)
+  // Rotina: tudo o que ainda não tem "Feito" (inclui "Não feito", que continua na lista até ser feita)
   const rotina = (e.rotina ?? []).filter((i) => i.situacao !== 'feito').length
 
   const ativos = (e.atendimentos ?? []).filter((a) => a.situacao !== 'cancelado')

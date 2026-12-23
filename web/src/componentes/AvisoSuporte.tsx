@@ -32,7 +32,7 @@ function receber(lista: Novidade[]) {
 }
 
 /**
- * Thábata 19 e 23/12: o que a van manda pelo "Avisar" aparece em QUALQUER tela do admin, com a borda da tela piscando.
+ * Thábata 19 e 23/12: o que a van manda pelo "Ajuda" aparece em QUALQUER tela do admin, com a borda da tela piscando.
  * "Chamar o cliente" e "Zona azul" tocam som, que repete até o Carlos responder (um toque, aqui ou no cartão da
  * Agenda) ou marcar "Visto". A observação só pisca, sem som.
  * Limites do navegador: só com o app aberto (pode estar em outra aba) e o som só depois do primeiro clique.

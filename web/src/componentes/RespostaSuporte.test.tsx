@@ -8,7 +8,7 @@ vi.mock('../dados/planejamento')
 const d = vi.mocked(dados)
 const botoes = () => screen.queryAllByRole('button').map((b) => b.textContent)
 
-describe('resposta de um toque ao "Avisar" da van (U119)', () => {
+describe('resposta de um toque ao "Ajuda" da van (U119)', () => {
   beforeEach(() => { vi.resetAllMocks(); d.responderSuporte.mockResolvedValue() })
 
   it('cada pedido tem as suas respostas; observação não tem', () => {

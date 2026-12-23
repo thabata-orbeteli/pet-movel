@@ -18,7 +18,7 @@ export function textoDaResposta(acao: Pick<Acao, 'funcao' | 'args'>, resposta: u
   const principal = textoPrincipal(acao, resposta)
   const foto = aviso !== 'foto_nao_enviada' ? null
     : acao.funcao === 'anexar_foto_atendimento'
-      ? 'Uma foto da observação não foi enviada. Se precisar, tire outra em Avisar › Observação.'
+      ? 'Uma foto da observação não foi enviada. Se precisar, tire outra em Ajuda › Observação.'
       : `A foto do cupom não foi enviada: o gasto foi guardado sem ela. Mostre o cupom ${aoResponsavel()}.`
   return [principal, foto].filter(Boolean).join(' ') || null
 }

@@ -15,6 +15,7 @@ import {
   type AtendimentoVan, type ContatoVan, type EscalaVan, type ListaDia, type PessoaEquipe, type PetVan, type ServicoVan, type Toque,
 } from '../lib/van'
 import { OPCOES_AVISO, opcaoAviso, type TipoAvisoVan } from '../lib/avisosVan'
+import { Icone } from '../componentes/IconesEmail'
 import { oResponsavel, OResponsavel } from '../lib/empresa'
 
 const DIAS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado']
@@ -78,7 +79,7 @@ function guardarPedidosZona(p: Record<string, number>) {
 type NaFila = { aviso: boolean; zona: boolean; observacao: boolean; observacaoRecusada: boolean }
 
 /**
- * U119 (Thábata 23/12): um botão "Avisar" para tudo que vai ao Carlos, em qualquer etapa. As opções saem de
+ * U119 (Thábata 23/12): um botão "Ajuda" (era "Avisar"), ao lado do GPS, para tudo que vai ao Carlos, em qualquer etapa. As opções saem de
  * `lib/avisosVan` e vão pela fila (funcionam sem sinal); o que for urgente, a equipe liga para o Carlos.
  */
 function Avisar({ a, naFila, zonaPedidaEm, fotosCabem, acoes }: {
@@ -105,6 +106,15 @@ function Avisar({ a, naFila, zonaPedidaEm, fotosCabem, acoes }: {
   }
   return (
     <div className="flex flex-col gap-1">
+      <div className="flex gap-2">
+        <a className={`${BOTAO} gap-2 border border-claro`} href={linkGps(a.cliente)} target="_blank" rel="noopener">
+          <Icone nome="local" />GPS
+        </a>
+        <button type="button" aria-expanded={aberto} onClick={() => (aberto ? fechar() : setAberto(true))}
+          className={`${BOTAO} flex-1 gap-2 border border-claro`}>
+          <Icone nome="ajuda" />Ajuda
+        </button>
+      </div>
       {pedido && (
         <p role="status" className={`text-sm font-bold ${naFila.aviso ? 'text-amarelo-escuro' : ''}`}>
           {naFila.aviso ? `${pedido.motivo}: aviso a enviar` : `✓ ${pedido.motivo}: ${oResponsavel()} foi avisado às ${horaCurta(pedido.hora)}`}
@@ -119,12 +129,8 @@ function Avisar({ a, naFila, zonaPedidaEm, fotosCabem, acoes }: {
           {OResponsavel()} respondeu{resposta.hora ? ` às ${horaCurta(resposta.hora)}` : ''}: {resposta.texto}
         </p>
       )}
-      <button type="button" aria-expanded={aberto} onClick={() => (aberto ? fechar() : setAberto(true))}
-        className={`${BOTAO} self-start border border-claro`}>
-        Avisar
-      </button>
       {aberto && observacao === null && (
-        <div role="group" aria-label="Avisar" className="rounded-lg border border-borda bg-fundo p-2 flex flex-col gap-2">
+        <div role="group" aria-label="Ajuda" className="rounded-lg border border-borda bg-fundo p-2 flex flex-col gap-2">
           {OPCOES_AVISO.filter((o) => o.tipo !== 'zona_azul' || (!naFila.zona && !zonaRecente)).map((o) => (
             <button key={o.tipo} type="button" className={`${BOTAO} w-full justify-start border border-claro bg-white`} onClick={() => escolher(o.tipo)}>{o.rotulo}</button>
           ))}
@@ -224,9 +230,6 @@ function Cartao({ a, parada, contatos, aEnviar, naoAceito, naFila, zonaPedidaEm,
           ) : (
             <p className="text-sm">{endereco(c) || 'Endereço não cadastrado'}</p>
           )}
-          <div className="flex gap-2">
-            <a className={`${BOTAO} border border-claro`} href={linkGps(c)} target="_blank" rel="noopener">GPS</a>
-          </div>
           <Avisar a={a} naFila={naFila} zonaPedidaEm={zonaPedidaEm} fotosCabem={fotosCabem} acoes={acoes} />
           {(jan || c.restricao_horario) && (
             <p className="text-sm"><strong>Horário:</strong> {[jan, c.restricao_horario].filter(Boolean).join(' · ')}</p>
@@ -268,7 +271,7 @@ export type Finalizacao = {
   notas: { pet_id: string; texto: string }[]
 }
 
-/** Finalização: serviços feitos, "+ Fiz outro serviço" e G por pet. Sem nenhum valor; recado para o Carlos é no "Avisar". */
+/** Finalização: serviços feitos, "+ Fiz outro serviço" e G por pet. Sem nenhum valor; recado para o Carlos é no "Ajuda". */
 function Finalizar({ a, pets, servicos, aoConfirmar, aoFechar }: {
   a: AtendimentoVan; pets: PetVan[]; servicos: ServicoVan[]
   aoConfirmar: (f: Finalizacao) => void; aoFechar: () => void

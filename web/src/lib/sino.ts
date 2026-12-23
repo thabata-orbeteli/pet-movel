@@ -44,7 +44,7 @@ export function avisoAparece(tipo: string): boolean {
 }
 
 /**
- * Faixa em qualquer tela do admin (Thábata 19 e 23/12): SÓ o que sai do botão "Avisar" da van e a espera que passou
+ * Faixa em qualquer tela do admin (Thábata 19 e 23/12): SÓ o que sai do botão "Ajuda" da van e a espera que passou
  * do tempo depois do "Chamar o cliente". O resto (caixa, pedidos, contas...) não aparece nela.
  */
 export function avisoMostraFaixa(tipo: string): boolean {

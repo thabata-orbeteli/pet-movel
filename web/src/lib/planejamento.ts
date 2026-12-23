@@ -333,7 +333,7 @@ export function emAlerta(a: AtendimentoDia, listaDaVan: AtendimentoDia[]): boole
   return !lista.some((x) => toques(x).some((t) => t && new Date(t).getTime() > limite))
 }
 
-/** Motivos do "Avisar" da van (e do antigo Suporte) que são espera pelo cliente: contam o tempo do "Alerta de espera" (Cadastros). */
+/** Motivos do "Ajuda" da van (e do antigo Suporte) que são espera pelo cliente: contam o tempo do "Alerta de espera" (Cadastros). */
 export const MOTIVOS_DEMORA = [opcaoAviso('chamar_cliente').rotulo, 'Cliente demorando', 'Cliente não trouxe o pet', 'Cliente não veio buscar']
 
 /**

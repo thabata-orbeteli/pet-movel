@@ -33,7 +33,7 @@ describe('ocorrências da rotina (U14)', () => {
     expect(itens).toMatchObject([{ data: '2026-12-09', atrasada: true, situacao: 'pendente' }])
     expect(textoAtrasada('2026-12-07', '2026-12-10')).toBe('atrasada desde segunda')
     expect(textoAtrasada('2026-12-09', '2026-12-10')).toBe('atrasada desde ontem')
-    // "Não fiz" não tira
+    // "Não feito" não tira
     itens = itensDoDia([lixo], [reg({ feito: false })], 'v1', '2026-12-10')
     expect(itens[0].situacao).toBe('nao_fiz')
     // feita: some no dia seguinte
@@ -58,7 +58,7 @@ describe('ocorrências da rotina (U14)', () => {
   it('histórico: cada ocorrência com a resposta ou "Sem resposta"', () => {
     const h = historico(lixo, [reg({}), reg({ id: 'r2', data: '2026-12-04', feito: false, comentario: 'Choveu' })], 'v1', '2026-12-04', '2026-12-09', '2026-12-09')
     expect(h.map((l) => [l.data, l.situacao, l.comentario])).toEqual([
-      ['2026-12-09', 'Fiz', ''], ['2026-12-07', 'Sem resposta', ''], ['2026-12-04', 'Não fiz', 'Choveu'],
+      ['2026-12-09', 'Feito', ''], ['2026-12-07', 'Sem resposta', ''], ['2026-12-04', 'Não feito', 'Choveu'],
     ])
   })
 })
