@@ -8,7 +8,7 @@ const cor = (v: number | null) => (v == null || v === 0 ? '' : v > 0 ? 'text-ver
 const dia = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`
 const ORIGEM = { despesa: 'Despesa', fatura: 'Fatura do cartão', conta_fixa: 'Conta fixa (prevista)', parcelas_cartao: 'Cartão (parcelas)' } as const
 
-/** Metas e previsão › Previsão do próximo mês (U29): `mes` é o mês escolhido na tela; a previsão é do seguinte. */
+/** Relatórios › Metas › Previsão do próximo mês (U29): `mes` é o mês escolhido na tela; a previsão é do seguinte. */
 export default function PrevisaoProximoMes({ mes }: { mes: string }) {
   const alvo = somarMeses(mes, 1)
   const { dados, erro } = useCarregar(() => carregarPrevisaoProximoMes(alvo), alvo)

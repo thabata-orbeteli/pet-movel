@@ -11,7 +11,7 @@ const reais = (v: number | null) => (v == null ? '—' : formatarReais(v))
 const cor = (v: number | null) => (v == null || v === 0 ? '' : v > 0 ? 'text-verde' : 'text-erro')
 const nomeMes = (m: string) => rotuloMes(m).split(' ')[0]
 
-/** Metas e previsão › Giro da empresa (U30): saldo da conta + a receber − a pagar no fim do mês. */
+/** Relatórios › Metas › Giro da empresa (U30): saldo da conta + a receber − a pagar no fim do mês. */
 export default function GiroEmpresa({ mes }: { mes: string }) {
   const { dados, erro, recarregar } = useCarregar(() => carregarGiro(mes), mes)
   const g = dados?.mes === mes ? dados : null

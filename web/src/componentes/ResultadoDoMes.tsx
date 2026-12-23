@@ -62,7 +62,7 @@ export default function ResultadoDoMes({ mes, r, ret }: { mes: string; r: Relato
         despesas da van − prestadores. Sobrou = margem + receitas − rateio das despesas divididas − impostos (DAS, pelo faturamento
         do mês anterior) − reserva de férias. Prestadores = valor total das semanas pagas com sábado no mês (diárias ou horas,
         comissões, G, extra e correções de ganho), na van onde o trabalho aconteceu; os vales não entram (são adiantamento).
-        {c ? ' Com a retirada do mês confirmada (Metas e previsão), ela aparece dividida pelas vans de acordo com o resultado de cada uma (van com resultado zero ou negativo não paga parte); "Fica na empresa" = sobrou − retirada (Capital Pet).' : ' Quando a retirada do mês for confirmada (Financeiro › Metas e previsão), aparecem a parte de cada van e o que fica na empresa.'}
+        {c ? ' Com a retirada do mês confirmada (Financeiro › Retirada dos sócios), ela aparece dividida pelas vans de acordo com o resultado de cada uma (van com resultado zero ou negativo não paga parte); "Fica na empresa" = sobrou − retirada (Capital Pet).' : ' Quando a retirada do mês for confirmada (Financeiro › Metas e previsão), aparecem a parte de cada van e o que fica na empresa.'}
       </ComoCalcula>
     </Secao>
   )

@@ -1044,7 +1044,7 @@ export default function Planejamento() {
           )}
           <Link to={`/admin/lembretes?depois=${data}`} className={LINK_FAIXA}>Lembretes de amanhã</Link>
           {metaDia?.semMeta && metaDia.util && (
-            <Link to={`/admin/metas?mes=${data.slice(0, 7)}&aba=andamento`} className={LINK_FAIXA}>Definir a meta</Link>
+            <Link to={`/admin/relatorios?mes=${data.slice(0, 7)}&aba=metas`} className={LINK_FAIXA}>Definir a meta</Link>
           )}
           <CoresDosCartoes />
         </div>

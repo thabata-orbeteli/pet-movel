@@ -8,7 +8,7 @@ import * as dados from '../dados/resumoDespesas'
 vi.mock('../dados/resumoDespesas')
 const d = vi.mocked(dados)
 
-describe('Despesas do mês (U108)', () => {
+describe('Saídas do mês (U108)', () => {
   beforeEach(() => {
     d.carregarResumoDespesas.mockResolvedValue({
       mes: '2026-12-01', anterior: '2026-11-01', retirada: 9000, retirada_anterior: null,

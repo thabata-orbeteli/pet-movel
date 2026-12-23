@@ -20,17 +20,18 @@ function Diferenca({ v, sufixo = '' }: { v: number; sufixo?: string }) {
   )
 }
 
-/** U108 · Despesas do mês (Relatórios › Resultados): todas as saídas por grupo e categoria, com o mês anterior. */
+/** U108 · Saídas do mês (Relatórios › Saídas; até 23/12 "Despesas do mês", em Resultados): todas as saídas por grupo e categoria, com o mês anterior. */
 export default function ResumoDespesas({ mes }: { mes: string }) {
   const { dados, erro } = useCarregar(() => carregarResumoDespesas(mes), mes)
   const r = dados?.mes === mes ? dados : null
   const grupos = useMemo(() => (r ? agruparSaidas(r.linhas) : []), [r])
   const [abertos, setAbertos] = useState<Set<string>>(new Set())
   const total = grupos.reduce((a, g) => a + g.valor, 0)
+  const maior = Math.max(0, ...grupos.map((g) => g.valor))
   const totalAnt = grupos.reduce((a, g) => a + g.anterior, 0)
   const ant = r ? mesCurto(r.anterior) : ''
   return (
-    <Secao titulo="Despesas do mês"
+    <Secao titulo="Saídas do mês"
       planilha={r ? { mes: rotuloMes(mes), abas: () => abasResumoDespesas(grupos, rotuloMes(mes), rotuloMes(r.anterior), r.retirada) } : undefined}>
       {erro && <p role="alert" className="text-erro font-semibold">{erro}</p>}
       {!r && !erro && <p>Carregando…</p>}
@@ -46,12 +47,16 @@ export default function ResumoDespesas({ mes }: { mes: string }) {
               </div>
             ))}
           </dl>
+          <p className="text-sm text-suave">
+            Só para consultar. Para lançar ou pagar, abra <Link to={`/admin/despesas?mes=${mes.slice(0, 7)}`} className="font-semibold underline">Financeiro › Despesas</Link>.
+          </p>
           <h3 className="font-titulo font-bold text-xl uppercase">Para onde foi o dinheiro</h3>
           <div className="overflow-x-auto rolagem">
             <table className="w-full text-sm" aria-label="Para onde foi o dinheiro">
               <thead>
                 <tr className="text-left border-b border-borda">
                   <th className="py-2 pr-3">Grupo / categoria</th>
+                  <th className="max-md:hidden w-1/4"><span className="sr-only">Tamanho</span></th>
                   <th className={td}>{mesCurto(mes)}</th>
                   <th className={td}>% do total</th>
                   <th className={td}>{ant}</th>
@@ -71,6 +76,11 @@ export default function ResumoDespesas({ mes }: { mes: string }) {
                           {aberto ? '▾' : '▸'} {g.grupo}
                         </button>
                       </th>
+                      <td className="max-md:hidden pr-3">
+                        <span aria-hidden="true" className="block h-1.5 rounded bg-borda overflow-hidden">
+                          <span className="block h-full rounded-r bg-amarelo" style={{ width: `${maior > 0 ? Math.max(0, (g.valor / maior) * 100) : 0}%` }} />
+                        </span>
+                      </td>
                       <td className={`${td} font-semibold`}>{formatarReais(g.valor)}</td>
                       <td className={td}>{pc == null ? '—' : `${pc}%`}</td>
                       <td className={td}>{formatarReais(g.anterior)}</td>
@@ -84,6 +94,7 @@ export default function ResumoDespesas({ mes }: { mes: string }) {
                       return (
                         <tr key={`${g.grupo}|${c.categoria}`} className="border-b border-borda">
                           <th scope="row" className="py-2 pr-3 pl-6 text-left font-normal">{c.categoria}</th>
+                          <td className="max-md:hidden" />
                           <td className={td}>{formatarReais(c.valor)}</td>
                           <td className={td}>{p == null ? '—' : `${p}%`}</td>
                           <td className={td}>{formatarReais(c.anterior)}</td>
@@ -96,6 +107,7 @@ export default function ResumoDespesas({ mes }: { mes: string }) {
                 })}
                 <tr className="font-bold border-t-2 border-escuro">
                   <th scope="row" className="py-2 pr-3 text-left">Total de saídas</th>
+                  <td className="max-md:hidden" />
                   <td className={td}>{formatarReais(total)}</td>
                   <td className={td}>100%</td>
                   <td className={td}>{formatarReais(totalAnt)}</td>

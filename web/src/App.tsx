@@ -10,9 +10,9 @@ import FaseTestes from './paginas/FaseTestes'
 import PontoAdmin from './paginas/PontoAdmin'
 import Despesas from './paginas/Despesas'
 import Contabilidade from './paginas/Contabilidade'
-import MetasPrevisao from './paginas/MetasPrevisao'
+import RetiradaSocios from './paginas/RetiradaSocios'
 import RedirecionaTela from './componentes/RedirecionaTela'
-import Relatorios from './paginas/Relatorios'
+import Relatorios, { MetasAntiga } from './paginas/Relatorios'
 import Painel from './paginas/Painel'
 import CaixasDoDia from './paginas/CaixasDoDia'
 import CobrarClientes from './paginas/CobrarClientes'
@@ -69,8 +69,9 @@ export function Rotas() {
           <Route path="/admin/receitas" element={<OutrasReceitas />} />
           <Route path="/admin/contas-a-pagar" element={<Navigate to="/admin/despesas?aba=a-pagar" replace />} />
           <Route path="/admin/contabilidade" element={<Contabilidade />} />
-          <Route path="/admin/metas" element={<MetasPrevisao />} />
-          <Route path="/admin/giro" element={<RedirecionaTela para="/admin/metas" mais={{ aba: 'giro' }} />} />
+          <Route path="/admin/retirada" element={<RetiradaSocios />} />
+          <Route path="/admin/metas" element={<MetasAntiga />} />
+          <Route path="/admin/giro" element={<RedirecionaTela para="/admin/relatorios" mais={{ aba: 'metas', ver: 'giro' }} />} />
           <Route path="/admin/fatura-cartao" element={<Navigate to="/admin/contabilidade?aba=cartao" replace />} />
           <Route path="/admin/extrato-banco" element={<Navigate to="/admin/contabilidade?aba=extrato" replace />} />
           <Route path="/admin/relatorios" element={<Relatorios />} />

@@ -12,7 +12,7 @@ import ComoCalcula from './ComoCalcula'
 const reais = (v: number | null) => (v == null ? '—' : formatarReais(v))
 const cor = (v: number | null) => (v == null || v === 0 ? '' : v > 0 ? 'text-verde' : 'text-erro')
 
-/** Aba "Previsão" › Retirada do sócio e Capital Pet (U27). */
+/** Financeiro › Retirada do sócio e Capital Pet (U27). */
 export default function RetiradaSocio({ mes }: { mes: string }) {
   const { dados, erro, recarregar } = useCarregar(() => carregarRetirada(mes), mes)
   const saldo = useCarregar(() => carregarSaldoRetirada(mes), mes)

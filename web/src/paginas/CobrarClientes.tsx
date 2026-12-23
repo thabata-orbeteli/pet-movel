@@ -26,7 +26,7 @@ const quando = (iso: string) => new Date(iso).toLocaleString('pt-BR', {
   day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo',
 })
 
-// Tata 20/12: o saldo da conta no fim do mês saiu daqui; fica só no giro (Metas e previsão › Giro)
+// Tata 20/12: o saldo da conta no fim do mês saiu daqui; fica só no giro (Relatórios › Metas › Giro)
 
 function Cartao({ titulo, valor, detalhe }: { titulo: string; valor: string; detalhe: string }) {
   return (

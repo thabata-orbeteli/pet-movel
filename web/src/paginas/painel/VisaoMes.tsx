@@ -21,7 +21,7 @@ function Faturado({ meta }: { meta: MetaMes }) {
       <span className="flex flex-wrap items-baseline gap-x-2">
         <span className="font-titulo font-bold text-4xl leading-tight">{formatarReais(a.faturado)}</span>
         {pct != null ? <span className="text-suave">de {formatarReais(meta.meta!)} (meta) · {pct}%</span>
-          : <Ir para={`/admin/metas?mes=${meta.mes.slice(0, 7)}&aba=andamento`}>Definir a meta</Ir>}
+          : <Ir para={`/admin/relatorios?mes=${meta.mes.slice(0, 7)}&aba=metas`}>Definir a meta</Ir>}
       </span>
       {pct != null && (
         <span role="progressbar" aria-label="Faturado sobre a meta do mês" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.min(100, pct)}

@@ -3,7 +3,6 @@ import BotaoPlanilha from './BotaoPlanilha'
 import ListaBusca from './ListaBusca'
 import { useCarregar } from './Carregavel'
 import { carregarIndicadores } from '../dados/indicadores'
-import { Link } from 'react-router'
 import { inicioMes, rotuloMes } from '../lib/fechamento'
 import { formatarReais } from '../lib/formatos'
 import { abasIndicadores, encaixarHistorico, janelaHistorico, linhasHistorico, linhasIndicadores, mesCurto, type PrevisaoIndicadores } from '../lib/indicadores'
@@ -33,7 +32,7 @@ const td = 'py-2 pr-3 text-right whitespace-nowrap'
 /** nome da linha parado à esquerda quando a tabela rola para o lado */
 const fixa = 'sticky left-0 z-10 bg-white'
 
-/** Metas e previsão › Indicadores, histórico de 12 meses e despesas por categoria (U26). */
+/** Relatórios › Metas › Histórico: indicadores do mês e histórico de 12 meses (U26). */
 export default function IndicadoresPrevisao({ mes }: { mes: string }) {
   const [meses, setMeses] = useState(12)
   const { dados, erro } = useCarregar(() => carregar(mes, meses), `${mes}-${meses}`)
@@ -76,23 +75,6 @@ export default function IndicadoresPrevisao({ mes }: { mes: string }) {
         {p.indicadores.total.vans_ativas}). Procedimento = pet atendido. Custo = despesas, prestadores, rateio, impostos e reservas. Dia
         perdido = dia útil já passado sem atendimento finalizado da van.
       </ComoCalcula>
-
-      <div>
-        <h3 className="font-titulo font-bold text-xl uppercase mb-2">Despesas</h3>
-        {/* U108: o resumo de todas as saídas (prestadores, contas, cartão, caixa, impostos) fica em Relatórios › Resultados */}
-        <p>
-          Para onde foi o dinheiro do mês, com prestadores, contas, cartão e caixa das vans juntos:{' '}
-          <Link to={`/admin/relatorios?aba=resultados&mes=${mes.slice(0, 7)}`} className="font-semibold underline">ver Despesas do mês</Link>.
-        </p>
-        {p.fornecedores.length > 0 && (
-          <>
-            <h4 className="font-semibold mt-3 mb-1">Fornecedores com mais gasto</h4>
-            <ol className="text-sm list-decimal pl-5">
-              {p.fornecedores.map((f) => <li key={f.fornecedor}>{f.fornecedor}: <strong>{formatarReais(f.valor)}</strong></li>)}
-            </ol>
-          </>
-        )}
-      </div>
 
       <div>
         <div className="flex flex-wrap items-end justify-between gap-2 mb-2">

@@ -15,7 +15,7 @@ Parte destas regras ainda está chegando às telas antigas pela fila. Tela nova 
 ## Menu do admin (`web/src/layout/Layouts.tsx`)
 
 - Sempre à vista: Painel, Agenda, Pendências, Clientes, Caixa das vans, Pedidos da equipe, Cobrar clientes.
-- Grupos: Relatórios (link direto, com as abas Atendimentos, Clientes, Resultados e Equipe), Financeiro, Equipe, Configurações. E-mail fica no envelope do cabeçalho.
+- Grupos: Relatórios (link direto, para olhar, com as abas Atendimentos, Saídas, Clientes, Resultados, Equipe e Metas), Financeiro (para fazer: Despesas, Cartão e banco, Retirada dos sócios, Outras receitas), Equipe, Configurações. E-mail fica no envelope do cabeçalho.
 - A partir de 1024 px, uma linha no topo; abaixo disso, barra embaixo com "Mais".
 - A rota não muda quando o nome muda. Se uma tela for juntada a outra, a rota antiga redireciona.
 
@@ -23,7 +23,7 @@ Parte destas regras ainda está chegando às telas antigas pela fila. Tela nova 
 
 - Use a palavra que o Carlos falaria em voz alta. Sem sigla sozinha, abreviação ("Atend.") ou jargão de finanças quando existe palavra comum.
 - Nunca dois nomes para a mesma coisa, nem o mesmo nome para coisas diferentes (o bloco do Painel é "Para fazer hoje" porque "Pendências" é a tela).
-- Aprovados: Painel em Dia, Semana e Mês, Ao vivo, Para fazer hoje, Contas para pagar hoje, Serviços mais feitos, Entradas e saídas, Multas, Impostos (coluna do resultado; antes DAS), Cartão e banco (antes Contabilidade), Para o contador, Resultados (aba de Relatórios; não "Dinheiro" nem "Financeiro"), Cobrar clientes, Outras receitas (antes Receita avulsa), Metas e previsão.
+- Aprovados: Painel em Dia, Semana e Mês, Ao vivo, Para fazer hoje, Contas para pagar hoje, Serviços mais feitos, Entradas e saídas, Multas, Impostos (coluna do resultado; antes DAS), Cartão e banco (antes Contabilidade), Para o contador, Resultados (aba de Relatórios; não "Dinheiro" nem "Financeiro"), Cobrar clientes, Outras receitas (antes Receita avulsa), Metas (aba de Relatórios; antes Metas e previsão).
 - Mantidos de propósito: Duplas, Margem da van, Rateio, Férias, Extrato bancário, Giro, Reservas de férias. A categoria de despesa continua "DAS".
 
 ## Molde de relatório

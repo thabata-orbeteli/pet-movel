@@ -4,7 +4,9 @@ import BairrosMaisAtendidos from '../componentes/BairrosMaisAtendidos'
 import { useCarregar } from '../componentes/Carregavel'
 import DiasDaSemana from '../componentes/DiasDaSemana'
 import FeitoPrestadores from '../componentes/FeitoPrestadores'
+import FornecedoresMaisGasto from '../componentes/FornecedoresMaisGasto'
 import LinkCadastro from '../componentes/LinkCadastro'
+import MetasRelatorio from '../componentes/MetasRelatorio'
 import RedirecionaTela from '../componentes/RedirecionaTela'
 import RelatorioCliente from '../componentes/RelatorioCliente'
 import RelatorioFaturamento from '../componentes/RelatorioFaturamento'
@@ -14,7 +16,7 @@ import ResultadoDoMes from '../componentes/ResultadoDoMes'
 import Secao from '../componentes/SecaoRelatorio'
 import SeletorMes from '../componentes/SeletorMes'
 import { carregarMetricasClientes, carregarRelatorios, carregarRitmoClientes, type NumerosMes, type RitmoClientes, type Relatorios as Dados } from '../dados/relatorios'
-import { oResponsavel } from '../lib/empresa'
+import { moduloLigado, oResponsavel } from '../lib/empresa'
 import { inicioMes, rotuloMes, somarMeses } from '../lib/fechamento'
 import { formatarReais } from '../lib/formatos'
 import {
@@ -26,14 +28,16 @@ import { hojeSP } from '../lib/van'
 const ddmm = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`
 const nomeMes = (mes: string) => rotuloMes(mes).split(' ')[0]
 
-// U86 (Tata 22/12): 4 abas, sem repetidos. "Andamento do mês" e "Próximo mês" ficam em Financeiro › Metas e previsão (U87).
-const ABAS = [['atendimentos', 'Atendimentos'], ['clientes', 'Clientes'], ['resultados', 'Resultados'], ['equipe', 'Equipe']] as const
+// U86 (Tata 22/12): sem repetidos. Tata 23/12: Relatórios é só para olhar; ganhou Saídas (era um bloco de Resultados) e Metas
+// (era Financeiro › Metas e previsão).
+const ABAS = [['atendimentos', 'Atendimentos'], ['saidas', 'Saídas'], ['clientes', 'Clientes'], ['resultados', 'Resultados'], ['equipe', 'Equipe'], ['metas', 'Metas']] as const
 type Aba = (typeof ABAS)[number][0]
 /** `?aba=cliente` (links antigos) abre a aba Clientes. */
 const ABA_DA_URL: Record<string, Aba> = {
   atendimentos: 'atendimentos', clientes: 'clientes', cliente: 'clientes', resultados: 'resultados', equipe: 'equipe',
+  saidas: 'saidas', metas: 'metas',
 }
-/** Abas que viraram Metas e previsão (U87): os links antigos vão para lá. */
+/** Abas antigas que agora ficam dentro de Metas (?aba=metas&ver=). */
 const ABA_PREVISAO: Record<string, string> = { previsao: 'andamento', andamento: 'andamento', proximo: 'proximo' }
 
 const COR_SINAL = { 1: 'text-verde', 0: 'text-suave', [-1]: 'text-erro' } as const
@@ -290,18 +294,28 @@ function Multas({ linhas }: { linhas: Dados['multas'] }) {
 export default function Relatorios() {
   const [params] = useSearchParams()
   const previsao = ABA_PREVISAO[params.get('aba') ?? '']
-  return previsao ? <RedirecionaTela para="/admin/metas" mais={{ aba: previsao }} /> : <QuatroAbas />
+  return previsao ? <RedirecionaTela para="/admin/relatorios" mais={{ aba: 'metas', ver: previsao }} /> : <TodasAsAbas />
 }
 
-function QuatroAbas() {
+/** /admin/metas (tela antiga do Financeiro): abre Relatórios › Metas na mesma parte e no mesmo mês. */
+export function MetasAntiga() {
+  const [params] = useSearchParams()
+  return <RedirecionaTela para="/admin/relatorios" mais={{ aba: 'metas', ver: params.get('aba') ?? 'andamento' }} />
+}
+
+function TodasAsAbas() {
   const [params, setParams] = useSearchParams()
   const pedido = params.get('mes') ?? ''
   const mes = /^\d{4}-\d{2}$/.test(pedido) ? `${pedido}-01` : inicioMes(hojeSP())
-  const aba = ABA_DA_URL[params.get('aba') ?? ''] ?? 'atendimentos'
+  const abas = ABAS.filter(([a]) => a !== 'metas' || moduloLigado('financeiro'))
+  const pedida = ABA_DA_URL[params.get('aba') ?? '']
+  const aba = abas.find(([a]) => a === pedida)?.[0] ?? 'atendimentos'
   const { dados, erro } = useCarregar(() => carregarRelatorios(mes), mes)
   const atual = dados?.geral.mes === mes ? dados : null
   const trocar = (novo: { mes?: string; aba?: Aba }) => {
     const p: Record<string, string> = { mes: (novo.mes ?? mes).slice(0, 7), aba: novo.aba ?? aba }
+    const ver = params.get('ver')
+    if (p.aba === 'metas' && ver) p.ver = ver
     setParams(p)
   }
   const planilha = rotuloMes(mes)
@@ -315,9 +329,12 @@ function QuatroAbas() {
         </div>
         <SeletorMes mes={mes} onTrocar={(m) => trocar({ mes: m })} />
       </div>
-      <Abas rotulo="Abas dos relatórios" abas={ABAS} atual={aba} onTrocar={(a) => trocar({ aba: a })} />
+      <Abas rotulo="Abas dos relatórios" abas={abas} atual={aba} onTrocar={(a) => trocar({ aba: a })} />
       {erro && <p role="alert" className="text-erro font-semibold">{erro}</p>}
-      {!atual && !erro && <p>Carregando…</p>}
+      {!atual && !erro && aba !== 'saidas' && aba !== 'metas' && <p>Carregando…</p>}
+
+      {aba === 'saidas' && <><ResumoDespesas mes={mes} />{moduloLigado('financeiro') && <FornecedoresMaisGasto mes={mes} />}</>}
+      {aba === 'metas' && <MetasRelatorio mes={mes} />}
 
       {aba === 'atendimentos' && atual && (
         <>
@@ -344,7 +361,6 @@ function QuatroAbas() {
       {aba === 'resultados' && atual && (
         <>
           <ResultadoDoMes mes={mes} r={atual.resultado} ret={atual.retirada} />
-          <ResumoDespesas mes={mes} />
           <Secao titulo="Entradas e saídas" planilha={{ mes: planilha, abas: () => abasFluxo(atual.fluxo) }}>
             <Fluxo f={atual.fluxo} />
           </Secao>

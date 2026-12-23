@@ -72,6 +72,23 @@ export function contaMeta(m: MetaMes): string | null {
   return `custo ${real(m.custo_dia_util)} × ${dias} ${m.dias_uteis === 1 ? 'dia útil' : 'dias úteis'} + retirada ${real(ret)} = ${real(m.meta_calculada)}`
 }
 
+/**
+ * O que falta para a meta, a partir de hoje (Tata 23/12). "Precisa por dia" divide o que faltava no começo de hoje pelos
+ * dias úteis que restam, contando hoje; a média é a dos dias úteis já passados (a mesma da projeção). Sem meta = null.
+ */
+export function ritmoMeta(m: MetaMes, hoje: string): { falta: number; diasRestantes: number; precisaPorDia: number | null; mediaPorDia: number | null } | null {
+  if (m.meta == null) return null
+  const cent = (v: number) => Math.round(v * 100) / 100
+  const diasRestantes = Math.max(0, m.dias_uteis - m.acumulado.dias_uteis_passados)
+  const antesDeHoje = m.dias.filter((d) => d.data < hoje).reduce((t, d) => t + d.faturado, 0)
+  return {
+    falta: cent(Math.max(0, m.meta - m.acumulado.faturado)),
+    diasRestantes,
+    precisaPorDia: diasRestantes > 0 ? cent(Math.max(0, m.meta - antesDeHoje) / diasRestantes) : null,
+    mediaPorDia: m.acumulado.projecao != null && m.dias_uteis > 0 ? cent(m.acumulado.projecao / m.dias_uteis) : null,
+  }
+}
+
 const SEMANA = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb']
 /** "07/12 seg" */
 export function rotuloDia(data: string): string {

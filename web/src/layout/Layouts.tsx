@@ -92,9 +92,9 @@ export const PRINCIPAIS: ItemMenu[] = [
 ]
 
 export const GRUPOS: GrupoMenu[] = [
-  // Metas e previsão = Andamento do mês + Próximo mês + Giro
+  // Tata 23/12: Financeiro é para fazer (pagar, lançar, importar); Metas e previsão virou Relatórios › Metas, para olhar
   { rotulo: 'Financeiro', itens: [['/admin/despesas', 'Despesas'], ['/admin/contabilidade', 'Cartão e banco'],
-    ['/admin/metas', 'Metas e previsão'], ['/admin/receitas', 'Outras receitas']] }, // Tata 23/12: no fim da lista
+    ['/admin/retirada', 'Retirada dos sócios'], ['/admin/receitas', 'Outras receitas']] }, // Tata 23/12: no fim da lista
   // Tata 20/12: só Prestadores e Parceiros; Pagamento semanal, Ponto e Reservas abrem pelos botões da tela Prestadores
   { rotulo: 'Equipe', itens: [['/admin/prestadores', 'Prestadores'], ['/admin/comissoes', 'Comissões'], ['/admin/parceiros', 'Parceiros']] },
   // U88: Empresa, Cadastros (Vans, Condomínios, Bairros e Feriados; até 23/12 "Vans e região") e Categorias de gasto
@@ -107,7 +107,7 @@ export const MENU_ADMIN: (ItemMenu | GrupoMenu)[] = [...PRINCIPAIS, ...GRUPOS]
 
 /** Telas de cada módulo que liga e desliga (200200); as outras são do núcleo e sempre aparecem. */
 const MODULO_DA_TELA: Record<string, Modulo> = {
-  '/admin/metas': 'financeiro',
+  '/admin/retirada': 'financeiro',
   '/admin/receitas': 'financeiro',
   '/admin/despesas': 'financeiro',
   '/admin/contas-a-pagar': 'financeiro',

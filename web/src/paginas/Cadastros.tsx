@@ -640,7 +640,7 @@ function SecaoEmpresa() {
 
 const SOCIO_VAZIO: dados.SocioForm = { nome: '', cpf: null, pro_labore: null, retirada_padrao: null, ativo: true }
 
-/** Sócios (U33): pró-labore e retirada padrão de cada um; só o administrador. A retirada do mês fica em Metas e previsão. */
+/** Sócios (U33): pró-labore e retirada padrão de cada um; só o administrador. A retirada do mês fica em Financeiro › Retirada dos sócios. */
 function SecaoSocios() {
   const { dados: lista, erro: erroCarga, recarregar } = useCarregar(dados.listarSocios)
   const { erro, setErro, rodar } = useAcao(recarregar)
