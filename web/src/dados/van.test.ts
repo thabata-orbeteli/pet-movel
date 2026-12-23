@@ -45,6 +45,15 @@ describe('lista do dia da van (dados)', () => {
     expect(guardada.atendimentos.map((a) => a.id)).toEqual(['a1'])
   })
 
+  it('celular sem rede (23/12): nem tenta o banco, a guardada vem na hora', async () => {
+    await carregarDiaVan('v1', '2026-12-03')
+    consultas.length = 0
+    const rede = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+    expect((await carregarDiaVan('v1', '2026-12-03')).semSinal).toBe(true)
+    expect(consultas).toHaveLength(0)
+    rede.mockRestore()
+  })
+
   it('sem sinal e nada guardado: repassa o erro', async () => {
     falharRede = true
     await expect(carregarDiaVan('v1', '2026-12-04')).rejects.toThrow()

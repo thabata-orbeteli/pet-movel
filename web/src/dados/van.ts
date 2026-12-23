@@ -1,5 +1,6 @@
 import { mensagemErro } from '../lib/erros'
 import { clienteNoEndereco, nomeDoLocal, type EnderecoDoDia } from '../lib/enderecoCliente'
+import { exigirRede } from '../lib/conexao'
 import { guardarLista, lerLista } from '../lib/fila'
 import { supabase } from '../lib/supabase'
 import type { AtendimentoVan, ContatoVan, EscalaVan, ListaDia, PessoaEquipe, PetVan, ServicoVan } from '../lib/van'
@@ -22,6 +23,7 @@ const chave = (vanId: string, data: string) => `lista:${vanId}:${data}`
  */
 export async function carregarDiaVan(vanId: string, data: string): Promise<ListaDia> {
   try {
+    exigirRede()
     if (!supabase) throw new Error('O sistema ainda não está ligado ao banco.')
     const b = supabase
     // o que o Carlos tirou antes do dia não é cancelado para a van (Thábata 23/12)
@@ -63,11 +65,18 @@ export async function carregarDiaVan(vanId: string, data: string): Promise<Lista
     try { await guardarLista(chave(vanId, data), lista) } catch { /* celular sem espaço: segue sem guardar */ }
     return lista
   } catch (e) {
-    let guardada: Awaited<ReturnType<typeof lerLista<ListaDia>>> = null
-    try { guardada = await lerLista<ListaDia>(chave(vanId, data)) } catch { /* sem IndexedDB */ }
-    if (guardada) return { ...guardada.dados, semSinal: true }
+    const guardada = await lerDiaGuardado(vanId, data)
+    if (guardada) return guardada
     throw e
   }
+}
+
+/** A lista do dia guardada no celular (ou nada). */
+export async function lerDiaGuardado(vanId: string, data: string): Promise<ListaDia | null> {
+  try {
+    const g = await lerLista<ListaDia>(chave(vanId, data))
+    return g ? { ...g.dados, semSinal: true } : null
+  } catch { return null /* sem IndexedDB */ }
 }
 
 /** Tempo real: qualquer mudança nos atendimentos da van ou na escala do dia recarrega (com um pequeno atraso para juntar eventos). */

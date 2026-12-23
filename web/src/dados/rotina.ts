@@ -1,5 +1,6 @@
 /** Rotina da van (U14): leitura da van (guardada no celular) e do Carlos (cadastro e histórico). */
 import { mensagemErro } from '../lib/erros'
+import { exigirRede } from '../lib/conexao'
 import { guardarLista, lerLista } from '../lib/fila'
 import { somarDias, type RegistroRotina, type TarefaRotina } from '../lib/rotina'
 import { supabase } from '../lib/supabase'
@@ -43,6 +44,7 @@ export type DadosRotinaVan = {
 export async function carregarRotinaVan(vanId: string, data: string): Promise<DadosRotinaVan> {
   const chave = `rotina:${vanId}`
   try {
+    exigirRede()
     const b = banco()
     const [ts, rs, eq, es] = await Promise.all([
       b.from('rotina_tarefa').select(CAMPOS_TAREFA).eq('ativo', true).order('nome'),

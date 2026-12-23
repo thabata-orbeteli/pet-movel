@@ -870,7 +870,15 @@ export default function Planejamento() {
       }
       const pos = posicaoNoBanco(doDia.atendimentos.filter((x) => x.van_id === vanId), a.id, posicaoNaTela)
       setDia({ ...doDia, atendimentos: moverLocal(doDia.atendimentos, a.id, vanId, pos) })
-      void agir(() => moverAtendimento(a.id, vanId, pos))
+      void agir(async () => {
+        try {
+          await moverAtendimento(a.id, vanId, pos)
+        } catch (x) {
+          // recusado (ex.: sem internet, quando nem a recarga funciona): o card volta ao lugar de antes
+          setDia((d) => (d?.data === doDia.data ? { ...d, atendimentos: doDia.atendimentos } : d))
+          throw x
+        }
+      })
     },
     trocarVanFinalizado: async (a, vanId, motivo) => {
       try {

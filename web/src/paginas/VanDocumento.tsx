@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { baixarDocumentoVan, listarDocumentosVan, type DocumentoVan } from '../dados/documentosVan'
+import { exigirRede } from '../lib/conexao'
 import { guardarLista, lerLista } from '../lib/fila'
 import { oResponsavel } from '../lib/empresa'
 
@@ -17,6 +18,7 @@ async function carregar(): Promise<{ docs: (DocumentoVan & { blob: Blob | null }
   let lista: DocumentoVan[]
   let semSinal = false
   try {
+    exigirRede()
     lista = await listarDocumentosVan()
     try { await guardarLista(CHAVE_LISTA, lista) } catch { /* sem espaço: segue */ }
   } catch {

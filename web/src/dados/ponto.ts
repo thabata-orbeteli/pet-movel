@@ -1,4 +1,5 @@
 import { mensagemErro } from '../lib/erros'
+import { exigirRede } from '../lib/conexao'
 import { guardarLista, lerLista } from '../lib/fila'
 import type { PontoDia } from '../lib/ponto'
 import { supabase } from '../lib/supabase'
@@ -27,6 +28,7 @@ export function mostrarAbaPonto(d: DadosPonto | null, falhou: boolean): boolean 
  */
 export async function carregarPonto(data: string): Promise<DadosPonto> {
   try {
+    exigirRede()
     const d = await buscarPonto()
     try {
       await guardarLista(`ponto:${data}`, d)

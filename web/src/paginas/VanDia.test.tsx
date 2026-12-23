@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -105,6 +105,22 @@ describe('App da van · lista do dia', () => {
     render(<MemoryRouter><VanDia /></MemoryRouter>)
     expect(await screen.findByRole('status')).toHaveTextContent('Sem sinal · mostrando a lista guardada às 07:15')
     expect(screen.getByRole('article', { name: 'Atendimento de Bruno' })).toBeInTheDocument()
+  })
+
+  it('sinal fraco (23/12): banco demorando, mostra a guardada depois de 4 s e troca quando a nova chega', async () => {
+    vi.useFakeTimers()
+    let chegar: (l: ListaDia) => void = () => undefined
+    d.carregarDiaVan.mockReturnValue(new Promise((r) => { chegar = r }))
+    d.lerDiaGuardado.mockResolvedValue(lista({ semSinal: true }))
+    render(<MemoryRouter><VanDia /></MemoryRouter>)
+    await act(async () => { await vi.advanceTimersByTimeAsync(3_900) })
+    expect(screen.queryByText(/mostrando a lista guardada/)).not.toBeInTheDocument()
+    await act(async () => { await vi.advanceTimersByTimeAsync(200) })
+    expect(screen.getByText(/mostrando a lista guardada/)).toBeInTheDocument()
+    await act(async () => { chegar(lista()); await vi.advanceTimersByTimeAsync(0) })
+    expect(screen.queryByText(/mostrando a lista guardada/)).not.toBeInTheDocument()
+    expect(screen.getByRole('article', { name: 'Atendimento de Bruno' })).toBeInTheDocument()
+    vi.useRealTimers()
   })
 
   it('sem sinal e sem lista guardada: mensagem em português', async () => {

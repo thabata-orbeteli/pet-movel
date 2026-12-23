@@ -459,6 +459,7 @@ Regras que as sessões decidiram sozinhas e a Thábata aprovou. O número entre 
 - **Toques que chegam depois de o Carlos cancelar ou mover o atendimento** ficam guardados, viram aviso e não mudam horas nem situação. Hora já gravada nunca é sobrescrita (D-031).
 - **Finalização:** precisa de pelo menos um serviço feito; o que não foi marcado fica "não feito" e não cobra. Recado até 500 letras; "Avisar o Carlos" com motivo até 200 letras (D-031, D-033).
 - **Sem sinal:** as ações ficam no celular até o banco confirmar e vão em ordem quando o sinal volta. Nada é apagado sem a equipe descartar (D-036).
+- **Van sem sinal, abertura (23/12):** sem rede, a lista e as outras abas guardadas no celular aparecem na hora, mesmo depois de horas fora; com sinal fraco, a lista guardada aparece se o banco demorar mais de 4 segundos.
 - **Carlos sem internet (Thábata 23/12):** nada fica guardado para enviar depois, para não passar por cima do que a van já fez; ele espera voltar. Uma faixa vermelha no topo de todas as telas dele avisa que a tela pode estar desatualizada e que nada será salvo; quando a internet volta, ela some e a tela se atualiza.
 - **Celular perdido:** trocar a senha ou desativar a van corta o acesso na hora (D-011).
 - **Abrir sem sinal:** o celular guarda o último acesso confirmado e abre direto com a lista do dia guardada; assim que o banco responde, vale a resposta dele (acesso recusado ou "Sair" apagam o acesso e as listas). Limite: celular perdido sem sinal ainda mostra a lista de hoje e ontem até pegar sinal (Thábata 04/12, D-117).

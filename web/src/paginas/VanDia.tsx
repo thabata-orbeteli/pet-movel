@@ -5,7 +5,7 @@ import { useHoje } from '../lib/useHoje'
 import ListaBusca from '../componentes/ListaBusca'
 import NaoAceitas from '../componentes/NaoAceitas'
 import FotosRecado from '../componentes/FotosRecado'
-import { assinarDiaVan, carregarDiaVan, valorAReceber } from '../dados/van'
+import { assinarDiaVan, carregarDiaVan, lerDiaGuardado, valorAReceber } from '../dados/van'
 import { filaDaVan, type Acao } from '../lib/fila'
 import { reduzirFoto } from '../lib/caixa'
 import { formatarReais } from '../lib/formatos'
@@ -449,6 +449,8 @@ function Escala({ escala, equipe }: { escala: EscalaVan[]; equipe: PessoaEquipe[
   )
 }
 
+const ESPERA_LISTA_MS = 4_000
+
 export default function VanDia() {
   const { usuario } = useSessao()
   const vanId = usuario?.van_id ?? null
@@ -474,13 +476,15 @@ export default function VanDia() {
   useEffect(() => {
     void carregar()
     if (!vanId) return
+    // sinal fraco: se o banco demorar, a equipe já trabalha com a lista guardada (a nova entra quando chegar)
+    const demora = setTimeout(() => void lerDiaGuardado(vanId, data).then((g) => { if (g) setLista((l) => l ?? g) }), ESPERA_LISTA_MS)
     const parar = assinarDiaVan(vanId, data, () => void carregar())
     const voltou = () => void carregar()
     // o que o tempo real perdeu com a tela apagada (ou alguém tirado da escala) aparece ao voltar para o app
     const reabriu = () => { if (document.visibilityState === 'visible') void carregar() }
     window.addEventListener('online', voltou)
     document.addEventListener('visibilitychange', reabriu)
-    return () => { parar(); window.removeEventListener('online', voltou); document.removeEventListener('visibilitychange', reabriu) }
+    return () => { clearTimeout(demora); parar(); window.removeEventListener('online', voltou); document.removeEventListener('visibilitychange', reabriu) }
   }, [carregar, vanId, data])
 
   useEffect(() => {

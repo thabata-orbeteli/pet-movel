@@ -1,5 +1,6 @@
 /** Pedidos da equipe (U47): leitura da van (guardada no celular) e do Carlos (abertos, relatório e resolver). */
 import { mensagemErro } from '../lib/erros'
+import { exigirRede } from '../lib/conexao'
 import { guardarLista, lerLista } from '../lib/fila'
 import { DIAS_RESOLVIDO_VISIVEL, type AbaPedido, type Pedido } from '../lib/pedidosEquipe'
 import { supabase } from '../lib/supabase'
@@ -43,6 +44,7 @@ export type DadosPedidosVan = {
 export async function carregarPedidosVan(vanId: string, data: string): Promise<DadosPedidosVan> {
   const chave = `pedidos:${vanId}`
   try {
+    exigirRede()
     const b = banco()
     const corte = new Date(Date.now() - DIAS_RESOLVIDO_VISIVEL * 86_400_000).toISOString()
     const [pd, eq, es] = await Promise.all([

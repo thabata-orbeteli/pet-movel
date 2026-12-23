@@ -797,6 +797,20 @@ describe('Etiqueta "conferir" (R38)', () => {
     expect(m.moverAtendimento).toHaveBeenCalledWith('a2', 'v2', Number.MAX_SAFE_INTEGER, 'van quebrou')
   })
 
+  it('mover sem internet (23/12): avisa e o card volta para a van de antes, mesmo sem conseguir recarregar', async () => {
+    const u = userEvent.setup()
+    m.carregarDia.mockResolvedValueOnce(dia({ atendimentos: [at('a1', 'v1', 1, cli('Priscila', '622'))] }))
+      .mockRejectedValue(new Error('Sem conexão com a internet. Tente de novo.'))
+    m.moverAtendimento.mockRejectedValueOnce(new Error('Sem conexão com a internet. Tente de novo.'))
+    abrir()
+    const card = await screen.findByRole('listitem', { name: 'Swiss Park L 622 · Priscila' })
+    await u.click(within(card).getByRole('button', { name: 'Mais' }))
+    await u.click(within(card).getByRole('combobox', { name: 'Mover para' }))
+    await u.click(within(card).getByRole('option', { name: /Van 2/ }))
+    expect(await screen.findByText('Sem conexão com a internet. Tente de novo.')).toBeInTheDocument()
+    expect(within(screen.getByRole('region', { name: 'Van 1' })).getByRole('listitem', { name: 'Swiss Park L 622 · Priscila' })).toBeInTheDocument()
+  })
+
   it('troca de van recusada: o motivo aparece no próprio cartão (16/12)', async () => {
     const u = userEvent.setup()
     m.carregarDia.mockResolvedValue(dia({

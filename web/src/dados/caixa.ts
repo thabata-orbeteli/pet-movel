@@ -1,4 +1,5 @@
 import { mensagemErro } from '../lib/erros'
+import { exigirRede } from '../lib/conexao'
 import { guardarLista, lerLista } from '../lib/fila'
 import { somarDiasData } from '../lib/pontoAdmin'
 import { supabase } from '../lib/supabase'
@@ -50,6 +51,7 @@ type MovBanco = {
 export async function carregarCaixa(vanId: string, data: string): Promise<DadosCaixa> {
   const chave = `caixa:${vanId}:${data}`
   try {
+    exigirRede()
     const d = await buscarCaixa(vanId, data)
     try {
       await guardarLista(chave, d)

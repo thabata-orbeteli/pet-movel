@@ -14,6 +14,14 @@ const ouvintes = new Set<() => void>()
 
 export const semInternet = () => falhou || (typeof navigator !== 'undefined' && navigator.onLine === false)
 
+/**
+ * Telas da van com cópia guardada no celular: sem rede nenhuma, nem tenta. Depois de 1 h sem sinal o acesso precisa ser
+ * renovado e o supabase-js insiste por ~25 s antes de desistir; nesse tempo a lista ficava em branco (teste de 23/12).
+ */
+export function exigirRede(): void {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) throw new Error('Sem conexão com a internet. Tente de novo.')
+}
+
 function mudar(novo: boolean) {
   if (novo === falhou) return
   falhou = novo
