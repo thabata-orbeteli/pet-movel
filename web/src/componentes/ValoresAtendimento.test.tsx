@@ -159,7 +159,7 @@ describe('ValoresAtendimento', () => {
     await u.click(await screen.findByRole('option', { name: /Trimming/ }))
     await u.click(screen.getByRole('button', { name: 'Incluir serviço' }))
     expect(screen.getByText('+ Thor · Trimming')).toBeInTheDocument()
-    const salvar = screen.getByRole('button', { name: 'Salvar correção' })
+    const salvar = screen.getByRole('button', { name: 'Salvar' })
     await u.type(screen.getByLabelText(/Motivo da correção/), 'equipe esqueceu de marcar o trimming')
     await u.click(salvar)
     expect(d.corrigirServicos).toHaveBeenCalledWith('a', ['i1'], [{ pet_id: 'p-Thor', servico_id: 's-Trimming' }], ['p-Thor'],

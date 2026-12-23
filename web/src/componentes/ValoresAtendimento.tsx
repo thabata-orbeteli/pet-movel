@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { listarPetsCliente, listarServicosAtivos } from '../dados/planejamento'
 import { guardarPrecoPet } from '../dados/precos'
 import { ajustarValor, corrigirServicos } from '../dados/valores'
@@ -67,7 +67,7 @@ function Ajuste({ item, proximas, onFeito, onVoltar }: {
     }
   }
   return (
-    <div className="flex flex-col gap-1 rounded-lg border border-borda p-2">
+    <div className="flex flex-col gap-2 rounded-xl border border-borda bg-white p-3">
       <CampoDinheiro rotulo={semPreco ? 'Valor do serviço' : 'Novo valor'} valor={valor} onChange={setValor} />
       {!previsto && (
         <label className="flex flex-col gap-1 text-sm">
@@ -139,18 +139,18 @@ function Correcao({ a, onFeito, onVoltar }: { a: AtendimentoValores; onFeito: ()
   }
 
   return (
-    <fieldset className="flex flex-col gap-1 rounded-lg border border-borda p-2">
-      <legend className="text-sm font-semibold">Corrigir serviços: o que foi feito?</legend>
+    <fieldset className="flex min-w-0 flex-col gap-2 rounded-xl border border-borda bg-white p-3">
+      <legend className="float-left text-sm font-semibold">Corrigir serviços: o que foi feito?</legend>
       {a.itens.map((i) => (
         <label key={i.id} className="min-h-11 flex items-center gap-2 text-sm">
-          <input type="checkbox" className="size-5" checked={feitos.has(i.id)} onChange={() => setFeitos((f) => alternar(f, i.id))} />
+          <input type="checkbox" className="size-5 shrink-0" checked={feitos.has(i.id)} onChange={() => setFeitos((f) => alternar(f, i.id))} />
           {i.pet.nome} · {i.servico.nome}
         </label>
       ))}
       {aMais.map((x) => (
         <p key={`${x.pet_id}-${x.servico_id}`} className="min-h-11 flex items-center gap-2 text-sm">
           <span className="font-semibold">+ {x.texto}</span>
-          <Botao variante="secundario" className="text-sm" aria-label={`Tirar ${x.texto}`}
+          <Botao variante="discreto" aria-label={`Tirar ${x.texto}`}
             onClick={() => setAMais((l) => l.filter((y) => y !== x))}>Tirar</Botao>
         </p>
       ))}
@@ -159,10 +159,10 @@ function Correcao({ a, onFeito, onVoltar }: { a: AtendimentoValores; onFeito: ()
           <ListaBusca rotulo="Pet" opcoes={opcoes.pets.map((p) => ({ valor: p.id, rotulo: p.nome }))} valor={pet} onChange={setPet} />
           <ListaBusca rotulo="Serviço feito a mais" opcoes={opcoes.servicos.map((s) => ({ valor: s.id, rotulo: s.nome }))}
             valor={servico} onChange={setServico} />
-          <Botao variante="secundario" className="self-start" disabled={!pet || !servico} onClick={incluir}>Incluir serviço</Botao>
+          <Botao variante="discreto" className="self-start" disabled={!pet || !servico} onClick={incluir}>Incluir serviço</Botao>
         </div>
       ) : (
-        <Botao variante="secundario" className="self-start text-sm" onClick={() => void abrirAMais()}>+ Serviço feito a mais</Botao>
+        <Botao variante="discreto" className="self-start" onClick={() => void abrirAMais()}>+ Serviço feito a mais</Botao>
       )}
       {pets.filter(([id]) => petsAtendidos.has(id)).map(([id, nome]) => (
         <label key={id} className="min-h-11 flex items-center gap-2 text-sm">
@@ -176,7 +176,7 @@ function Correcao({ a, onFeito, onVoltar }: { a: AtendimentoValores; onFeito: ()
       </label>
       {erro && <p role="alert" className="text-sm text-erro">{erro}</p>}
       <div className="flex gap-1">
-        <Botao disabled={!pode} onClick={() => void salvar()}>Salvar correção</Botao>
+        <Botao disabled={!pode} onClick={() => void salvar()}>Salvar</Botao>
         <Botao variante="voltar" onClick={onVoltar}>Voltar</Botao>
       </div>
     </fieldset>
@@ -187,13 +187,20 @@ function Correcao({ a, onFeito, onVoltar }: { a: AtendimentoValores; onFeito: ()
  * Valores de um atendimento, serviço a serviço (previsto antes de finalizar, gravado depois), com
  * "Ajustar valor", preencher o "sem preço" e "Corrigir serviços". Só nas telas do Carlos.
  */
-export default function ValoresAtendimento({ a, valores, onMudou }: {
+export default function ValoresAtendimento({ a, valores, onMudou, onAberto }: {
   a: AtendimentoValores
   valores: ValorItem[] | undefined
   onMudou: () => void
+  /** Avisa quando abre ou fecha um formulário (o card da Agenda esconde os outros botões). */
+  onAberto?: (aberto: boolean) => void
 }) {
   const [ajustando, setAjustando] = useState<string | null>(null)
   const [corrigindo, setCorrigindo] = useState(false)
+  const aberto = !!ajustando || corrigindo
+  useEffect(() => {
+    onAberto?.(aberto)
+    return () => onAberto?.(false)
+  }, [aberto, onAberto])
   if (a.situacao === 'cancelado') return null
   const resumo = resumirValores(valores)
   const nomeItem = (id: string) => {
@@ -219,8 +226,8 @@ export default function ValoresAtendimento({ a, valores, onMudou }: {
                 {v.ajustado && (
                   <span className={`${ETIQUETA} bg-aviso text-amarelo-escuro`} title={v.motivo ?? undefined}>ajustado</span>
                 )}
-                {ajustando !== v.atendimento_item_id && (
-                  <Botao variante="discreto" onClick={() => { setCorrigindo(false); setAjustando(v.atendimento_item_id) }}>
+                {!ajustando && !corrigindo && (
+                  <Botao variante="discreto" onClick={() => setAjustando(v.atendimento_item_id)}>
                     {v.valor == null ? 'Preencher valor' : 'Alterar valor'}
                   </Botao>
                 )}
@@ -244,10 +251,8 @@ export default function ValoresAtendimento({ a, valores, onMudou }: {
       {a.situacao === 'finalizado' && (
         corrigindo ? (
           <Correcao a={a} onVoltar={() => setCorrigindo(false)} onFeito={() => { setCorrigindo(false); onMudou() }} />
-        ) : (
-          <Botao variante="secundario" className="self-start" onClick={() => { setAjustando(null); setCorrigindo(true) }}>
-            Corrigir serviços
-          </Botao>
+        ) : !ajustando && (
+          <Botao variante="secundario" onClick={() => setCorrigindo(true)}>Corrigir serviços</Botao>
         )
       )}
     </div>

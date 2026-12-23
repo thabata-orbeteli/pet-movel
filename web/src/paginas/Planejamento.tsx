@@ -162,7 +162,8 @@ function Card({ a, posicao, mesmaParada, alerta, vans, acoes, valores, achado = 
   const [motivo, setMotivo] = useState<string | null>(null)
   const [perguntaCancelar, setPerguntaCancelar] = useState(false)
   // com uma pergunta aberta no card, os outros botões somem: uma coisa por vez, um botão amarelo só (Tata 23/12)
-  const perguntando = perguntaCancelar || finalizando || gravando || motivo !== null
+  const [mexendoValor, setMexendoValor] = useState(false)
+  const perguntando = mexendoValor || perguntaCancelar || finalizando || gravando || motivo !== null
   const [vanNova, setVanNova] = useState<string | null>(null)
   const [motivoVan, setMotivoVan] = useState('')
   const [erroVan, setErroVan] = useState<string | null>(null)
@@ -278,7 +279,8 @@ function Card({ a, posicao, mesmaParada, alerta, vans, acoes, valores, achado = 
         {/* Thábata 17 e 19/12: sem setas nem Subir/Descer; a ordem e a van mudam só arrastando (no teclado: espaço + setas) */}
         {opcoes && (
           <div className="flex flex-col gap-2 border-t border-borda pt-2">
-            <ValoresAtendimento a={a} valores={valores} onMudou={acoes.valoresMudaram} />
+            {/* no Finalizar os valores já estão no quadro: não repete aqui */}
+            {!finalizando && <ValoresAtendimento a={a} valores={valores} onMudou={acoes.valoresMudaram} onAberto={setMexendoValor} />}
             {!cancelado && a.situacao !== 'finalizado' && !perguntando && (
               <ListaBusca
                 rotulo="Mover para"
@@ -287,7 +289,7 @@ function Card({ a, posicao, mesmaParada, alerta, vans, acoes, valores, achado = 
                 onChange={(v) => v && acoes.mover(a, v, Number.MAX_SAFE_INTEGER)}
               />
             )}
-            {a.situacao === 'finalizado' && (
+            {a.situacao === 'finalizado' && !perguntando && (
               <div role="group" aria-label={`Trocar ${nome} de van`} className="flex flex-col gap-2">
                 <ListaBusca
                   rotulo="Trocar de van"
@@ -351,7 +353,7 @@ function Card({ a, posicao, mesmaParada, alerta, vans, acoes, valores, achado = 
               </>
             ) : a.situacao === 'em_andamento' ? (
               motivo === null ? (
-                finalizando ? null : <Botao variante="secundario" onClick={() => setMotivo('Cliente não trouxe o pet')}>Não atendido</Botao>
+                finalizando || gravando || mexendoValor ? null : <Botao variante="secundario" onClick={() => setMotivo('Cliente não trouxe o pet')}>Não atendido</Botao>
               ) : (
                 <div className="flex flex-col gap-2 rounded-xl border border-borda bg-white p-3">
                   <label className="flex flex-col gap-1 text-sm">
@@ -367,56 +369,57 @@ function Card({ a, posicao, mesmaParada, alerta, vans, acoes, valores, achado = 
                 </div>
               )
             ) : null}
-            {!cancelado && a.situacao !== 'finalizado' && a.data <= hojeISO() && !perguntaCancelar && motivo === null && (
+            {!cancelado && a.situacao !== 'finalizado' && a.data <= hojeISO() && !perguntaCancelar && !mexendoValor && motivo === null && (
               finalizando ? (
-                <fieldset className="flex flex-col gap-2 rounded-xl border border-borda bg-white p-3">
+                <fieldset className="flex min-w-0 flex-col gap-2 rounded-xl border border-borda bg-white p-3">
                   <legend className="float-left text-sm font-semibold">Finalizar: o que foi feito?</legend>
                   {a.itens.map((i) => (
-                    <div key={i.id} className="flex flex-wrap items-end gap-2">
+                    <div key={i.id} className="flex items-center gap-2">
                       <label className="min-h-11 flex flex-1 items-center gap-2 text-sm">
-                        <input type="checkbox" className="size-5" checked={feitos.has(i.id)}
+                        <input type="checkbox" className="size-5 shrink-0" checked={feitos.has(i.id)}
                           onChange={() => setFeitos((f) => { const n = new Set(f); if (n.has(i.id)) n.delete(i.id); else n.add(i.id); return n })} />
                         {i.pet.nome} · {i.servico.nome}
                       </label>
                       {feitos.has(i.id) && (
-                        <div className="w-32">
-                          <CampoDinheiro rotulo={`Valor ${i.pet.nome} · ${i.servico.nome}`} valor={precos[i.id] ?? null}
+                        <div className="w-28">
+                          <CampoDinheiro semRotulo rotulo={`Valor ${i.pet.nome} · ${i.servico.nome}`} valor={precos[i.id] ?? null}
                             onChange={(v) => setPrecos((p) => ({ ...p, [i.id]: v }))} />
                         </div>
                       )}
                     </div>
                   ))}
                   {aMais.map((x, n) => (
-                    <div key={`${x.pet.id}|${x.servico.id}`} className="flex flex-wrap items-end gap-2">
-                      <p className="min-h-11 flex flex-1 items-center text-sm">
+                    <div key={`${x.pet.id}|${x.servico.id}`} className="flex flex-wrap items-center gap-2">
+                      <p className="min-h-11 flex min-w-24 flex-1 items-center text-sm">
                         <span><span className="font-semibold">A mais:</span> {x.pet.nome} · {x.servico.nome}</span>
                       </p>
-                      <div className="w-32">
-                        <CampoDinheiro rotulo={`Valor ${x.pet.nome} · ${x.servico.nome}`} valor={x.valor}
+                      <div className="w-28">
+                        <CampoDinheiro semRotulo rotulo={`Valor ${x.pet.nome} · ${x.servico.nome}`} valor={x.valor}
                           onChange={(v) => setAMais((l) => l.map((y, k) => (k === n ? { ...y, valor: v } : y)))} />
                       </div>
-                      <Botao variante="secundario" className="text-sm" aria-label={`Tirar ${x.pet.nome} · ${x.servico.nome}`}
+                      <Botao variante="discreto" aria-label={`Tirar ${x.pet.nome} · ${x.servico.nome}`}
                         onClick={() => setAMais((l) => l.filter((_, k) => k !== n))}>
                         Tirar
                       </Botao>
                     </div>
                   ))}
                   {adicionando ? (
-                    <div role="group" aria-label="Adicionar serviço" className="flex flex-col gap-2 rounded-xl border border-borda p-2">
+                    <div role="group" aria-label="Adicionar serviço" className="flex flex-col gap-2">
                       <ListaBusca rotulo="Pet" opcoes={(petsCliente ?? []).map((p) => ({ valor: p.id, rotulo: p.nome }))}
                         valor={novoPet} onChange={setNovoPet} placeholder={petsCliente ? 'Escolha o pet' : 'Carregando…'} />
                       {novoPet && (
                         <ListaBusca rotulo="Serviço" opcoes={(servicos ?? []).map((sv) => ({ valor: sv.id, rotulo: sv.nome }))}
                           valor={null} onChange={(v) => void adicionar(v)} placeholder="Escolha o serviço" />
                       )}
-                      <Botao variante="secundario" className="self-start" onClick={() => { setAdicionando(false); setNovoPet(null) }}>
+                      <Botao variante="voltar" className="self-start" onClick={() => { setAdicionando(false); setNovoPet(null) }}>
                         Não adicionar
                       </Botao>
                     </div>
                   ) : (
-                    <Botao variante="secundario" className="self-start" onClick={() => void abrirAdicionar()}>+ Adicionar serviço</Botao>
+                    <Botao variante="discreto" className="self-start" onClick={() => void abrirAdicionar()}>+ Adicionar serviço</Botao>
                   )}
                   {erroAMais && <p role="alert" className="text-sm text-erro">{erroAMais}</p>}
+                  {!adicionando && <>
                   <p className="text-xs text-suave">Valor da tabela. Se mudar, vale também para as próximas vezes deste pet.</p>
                   <div className="flex gap-1">
                     <Botao disabled={feitos.size === 0 && aMais.length === 0} onClick={() => {
@@ -430,6 +433,7 @@ function Card({ a, posicao, mesmaParada, alerta, vans, acoes, valores, achado = 
                     </Botao>
                     <Botao variante="voltar" onClick={() => setFinalizando(false)}>Voltar</Botao>
                   </div>
+                  </>}
                 </fieldset>
               ) : gravando ? (
                 <Botao variante="secundario" className="bg-verde border-verde text-white opacity-70" disabled>
