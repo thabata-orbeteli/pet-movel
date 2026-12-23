@@ -1,6 +1,7 @@
 /** U117: o que cada visão do Painel (Dia, Semana, Mês) carrega. Uma parte que falha não derruba as outras. */
 import type { Almoco, ServicoTempo } from '../lib/aoVivo'
 import { mensagemErro } from '../lib/erros'
+import { contarMensaisDoMes } from '../lib/encaixe'
 import { inicioMes } from '../lib/fechamento'
 import { feriadosSemResposta, type Abrangencia } from '../lib/feriados'
 import type { MetaMes } from '../lib/meta'
@@ -161,7 +162,7 @@ async function carregarParaEncaixar(segunda: string, hoje: string): Promise<Para
   ])
   if (p.error) throw new Error(mensagemErro(p.error))
   if (v.error) throw new Error(mensagemErro(v.error))
-  return { pedidos: p.count ?? 0, mensais: (ok(m) as unknown[] | null)?.length ?? 0, voltam: v.count ?? 0 }
+  return { pedidos: p.count ?? 0, mensais: contarMensaisDoMes(ok(m)), voltam: v.count ?? 0 }
 }
 
 export type PainelSemana = { vagas: VagasBanco | null; encaixar: ParaEncaixar | null; metas: MetaMes[] | null; erros: string[] }

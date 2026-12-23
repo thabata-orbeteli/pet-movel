@@ -5,6 +5,7 @@ import { clienteNoEndereco, nomeDoLocal, type EnderecoDoDia } from '../lib/ender
 import { avisoAparece } from '../lib/sino'
 import type { TipoAvisoVan } from '../lib/avisosVan'
 import type { Pesos } from '../lib/capacidade'
+import { contarMensaisDoMes } from '../lib/encaixe'
 import { limiteDoDia, temMeioExpediente } from '../lib/capacidade'
 import { carregarCapacidade } from './capacidade'
 import { diasDaSemana, montarSemana, type AtendimentoSemana, type FeriadoSemana, type Semana } from '../lib/visaoSemana'
@@ -96,7 +97,7 @@ export async function carregarDia(data: string): Promise<Dia> {
     prestadores: ok<PrestadorDia[]>(prestadores),
     disponibilidade: ok<DisponibilidadeDia[]>(disponibilidade),
     feriados: ok<FeriadoDia[]>(feriados),
-    pendencias: { pedidos: pedidos.count ?? 0, mensais: Array.isArray(mensais.data) ? mensais.data.length : 0 },
+    pendencias: { pedidos: pedidos.count ?? 0, mensais: contarMensaisDoMes(mensais.data) },
     minutosAlerta: (ok(empresa) as { minutos_espera_alerta: number } | null)?.minutos_espera_alerta ?? 10,
     diasTrabalho: (ok(empresa) as { dias_trabalho?: number[] | null } | null)?.dias_trabalho ?? undefined,
     capacidade: capacidade && { ...capacidade, limite: limiteDoDia(capacidade.limite, meio) },

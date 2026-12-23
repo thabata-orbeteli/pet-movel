@@ -1,3 +1,4 @@
+import { hojeISO } from './prestadores'
 import { somarDias, validarJanela } from './planejamento'
 
 export type TipoEncaixe = 'unica' | 'fixo'
@@ -79,4 +80,20 @@ export function proximoDiaDaSemana(desde: string, diaSemana: number): string {
   const [a, m, d] = desde.split('-').map(Number)
   const atual = new Date(Date.UTC(a, m - 1, d)).getUTCDay() || 7
   return somarDias(desde, (diaSemana - atual + 7) % 7)
+}
+
+/** Mensal que só vence no mês que vem (aparece desde o dia 20 para planejar; não conta como falta deste mês). */
+export const mensalDoMesQueVem = (m: { vence: string }, hoje: string): boolean => m.vence.slice(0, 7) > hoje.slice(0, 7)
+
+/** Dia em que o encaixe do mês que vem abre: o começo da vez, pulando 1º de janeiro e domingo. */
+export function primeiroDiaParaPlanejar(vence: string): string {
+  const d = new Date(`${vence}T12:00:00Z`)
+  if (vence.slice(5) === '01-01') d.setUTCDate(2)
+  if (d.getUTCDay() === 0) d.setUTCDate(d.getUTCDate() + 1)
+  return d.toISOString().slice(0, 10)
+}
+
+/** Número dos botões e do Painel: só quem falta neste mês (os do mês que vem são para planejar, não são falta). */
+export function contarMensaisDoMes(lista: unknown, hoje = hojeISO()): number {
+  return Array.isArray(lista) ? (lista as { vence: string }[]).filter((m) => !mensalDoMesQueVem(m, hoje)).length : 0
 }

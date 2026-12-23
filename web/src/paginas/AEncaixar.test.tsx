@@ -192,7 +192,21 @@ describe('A encaixar · mensais sem dia fixo', () => {
     abrir()
     await u.click(await screen.findByRole('button', { name: 'Pular este mês' }))
     await waitFor(() => expect(e.pularMesMensal).toHaveBeenCalledWith('m1'))
-    expect(await screen.findByText(/Marta pulou este mês. Volta para a lista em 01\/01\/2027/)).toBeInTheDocument()
+    expect(await screen.findByText(/Marta pulou este mês. A próxima vez é em janeiro de 2027/)).toBeInTheDocument()
+  })
+
+  it('desde o dia 20: os do mês que vem ficam num grupo à parte e o encaixe abre no mês deles', async () => {
+    const u = userEvent.setup()
+    const h = hojeISO()
+    const vence = new Date(Date.UTC(Number(h.slice(0, 4)), Number(h.slice(5, 7)), 1)).toISOString().slice(0, 10)
+    e.listarMensaisNaVez.mockResolvedValue([{ ...mensal, ultimo: h, vence, atrasado: false }])
+    abrir()
+    const grupo = await screen.findByRole('region', { name: 'Mensais do mês que vem' })
+    expect(screen.getByRole('heading', { name: 'Mensais sem dia fixo · 0' })).toBeInTheDocument()
+    expect(screen.getByText('Nenhum mensal faltando neste mês.')).toBeInTheDocument()
+    expect(within(grupo).getByRole('button', { name: /^Pular / })).not.toHaveTextContent('este mês')
+    await u.click(within(grupo).getByRole('button', { name: 'Encaixar' }))
+    expect((within(grupo).getByLabelText('Dia') as HTMLInputElement).value.slice(0, 7)).toBe(vence.slice(0, 7))
   })
 
   it('encaixa só uma vez, sem perguntar se é fixo', async () => {

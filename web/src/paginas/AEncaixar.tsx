@@ -15,7 +15,7 @@ import {
 import { petsDoMensal } from '../dados/agendaFixa'
 import { listarClientesAtivos, listarPetsCliente, listarServicosAtivos } from '../dados/planejamento'
 import {
-  DIAS_DA_SEMANA, SEMANAS_DO_MES, esperaLonga, proximoDiaDaSemana, rotuloEspera, validarEncaixe,
+  DIAS_DA_SEMANA, SEMANAS_DO_MES, esperaLonga, mensalDoMesQueVem, primeiroDiaParaPlanejar, proximoDiaDaSemana, rotuloEspera, validarEncaixe,
   type EntradaEncaixe, type FrequenciaFixa, type TipoEncaixe,
 } from '../lib/encaixe'
 import { HORARIOS_JANELA, formatarHora, localDoCliente, detalheCliente } from '../lib/planejamento'
@@ -94,10 +94,12 @@ function NovoPedido({ onCriado, onCancelar, clienteInicial }: { onCriado: () => 
 
 // ---------------------------------------------------------------- encaixar
 
-function FormEncaixe({ pedido, mensal = false, onFeito, onFechar }: {
+function FormEncaixe({ pedido, mensal = false, desde, onFeito, onFechar }: {
   /** Pedido aberto, ou o mensal da vez (mensal = true: só uma vez, sem pedido). */
   pedido: { id: string; cliente_id: string }
   mensal?: boolean
+  /** Mensal do mês que vem: o formulário já abre nesse mês (sem isso, abre em hoje). */
+  desde?: string
   onFeito: (resultado: { tipo: TipoEncaixe; data: string }) => void
   onFechar: () => void
 }) {
@@ -106,7 +108,7 @@ function FormEncaixe({ pedido, mensal = false, onFeito, onFechar }: {
   const servicos = useCarregar(listarServicosAtivos)
   const [pets, setPets] = useState<{ id: string; nome: string; porte: string | null }[]>([])
   const [tipo, setTipo] = useState<TipoEncaixe>('unica')
-  const [data, setData] = useState(hoje)
+  const [data, setData] = useState(desde ?? hoje)
   const [van, setVan] = useState<string | null>(null)
   // U105: a van vem pré-preenchida com a última do cliente (o Carlos troca à vontade)
   useEffect(() => {
@@ -265,7 +267,7 @@ function FormEncaixe({ pedido, mensal = false, onFeito, onFechar }: {
 
       {/* U82: sugestão de dia + van (só uma vez); "Encaixar aí" só preenche os campos */}
       {tipo === 'unica' && (
-        <SugestoesEncaixe clienteId={pedido.cliente_id} inicio={hoje} linhas={linhas}
+        <SugestoesEncaixe clienteId={pedido.cliente_id} inicio={desde ?? hoje} linhas={linhas}
           onEscolher={(d, v) => { setData(d); setVan(v) }} />
       )}
 
@@ -384,58 +386,73 @@ function Mensais({ onAviso, onErro, busca }: {
   const [aberto, setAberto] = useState<string | null>(null)
   const todos = mensais.dados ?? []
   const lista = todos.filter((m) => buscaConfere(busca, [m.cliente.nome, localDoCliente(m.cliente)]))
+  // a partir do dia 20 o banco manda também os do mês que vem, para o Carlos planejar
+  const hoje = hojeISO()
+  const agora = lista.filter((m) => !mensalDoMesQueVem(m, hoje))
+  const proximos = lista.filter((m) => mensalDoMesQueVem(m, hoje))
 
   async function pular(m: MensalNaVez) {
     onErro(null)
     try {
       const volta = await pularMesMensal(m.id)
-      onAviso({ texto: `${m.cliente.nome} pulou este mês. Volta para a lista em ${formatarData(volta)}.` })
+      onAviso({ texto: `${m.cliente.nome} pulou ${mensalDoMesQueVem(m, hoje) ? nomeDoMes(m.vence) : 'este mês'}. A próxima vez é em ${nomeDoMes(volta)}.` })
       mensais.recarregar()
     } catch (x) {
       onErro((x as Error).message)
     }
   }
 
+  const cartao = (m: MensalNaVez) => (
+    <article key={m.id} aria-label={`Mensal ${m.cliente.nome}`} className="bg-white rounded-xl border border-borda p-4">
+      <div className="flex flex-wrap justify-between gap-2 items-baseline">
+        <h3 className="font-semibold"><LinkCadastro clienteId={m.cliente_id}>{m.cliente.nome}</LinkCadastro></h3>
+        <span className={`text-sm font-semibold ${m.atrasado ? 'text-erro' : 'text-suave'}`}>
+          {m.atrasado ? `Atrasado: era para ${nomeDoMes(m.vence)}` : `Para ${nomeDoMes(m.vence)}`}
+        </span>
+      </div>
+      <p className="text-sm text-suave">{localDoCliente(m.cliente)}</p>
+      <p className="text-sm text-suave">
+        {m.ultimo ? `${m.ultimo > hoje ? 'Marcado para' : 'Último atendimento em'} ${formatarData(m.ultimo)}` : 'Nenhum atendimento no sistema ainda'}
+      </p>
+      {aberto === m.id ? (
+        <FormEncaixe
+          pedido={{ id: m.id, cliente_id: m.cliente_id }}
+          mensal
+          desde={mensalDoMesQueVem(m, hoje) ? primeiroDiaParaPlanejar(m.vence) : undefined}
+          onFeito={(r) => {
+            setAberto(null)
+            onAviso({ texto: `${m.cliente.nome} encaixado em ${formatarData(r.data)}.`, dia: r.data })
+            mensais.recarregar()
+          }}
+          onFechar={() => setAberto(null)}
+        />
+      ) : (
+        <div className="mt-2 flex gap-2">
+          <Botao className="flex-1" onClick={() => setAberto(m.id)}>Encaixar</Botao>
+          <Botao variante="secundario" onClick={() => pular(m)}>{mensalDoMesQueVem(m, hoje) ? `Pular ${nomeDoMes(m.vence).split(' ')[0]}` : 'Pular este mês'}</Botao>
+        </div>
+      )}
+    </article>
+  )
+
   return (
     <section aria-label="Mensais sem dia fixo" className="flex flex-col gap-3">
-      <h2 className="text-xl font-bold">Mensais sem dia fixo{mensais.dados ? ` · ${lista.length}${lista.length !== todos.length ? ` de ${todos.length}` : ''}` : ''}</h2>
+      <h2 className="text-xl font-bold">Mensais sem dia fixo{mensais.dados ? ` · ${agora.length}${lista.length !== todos.length ? ` de ${todos.filter((m) => !mensalDoMesQueVem(m, hoje)).length}` : ''}` : ''}</h2>
       <p className="text-sm text-suave -mt-2">
-        Clientes mensais sem dia fixo. Aparecem no mês seguinte ao último banho.
+        Quem já tomou banho neste mês volta a aparecer no dia 20, para planejar o mês seguinte.
       </p>
       {mensais.erro && <p role="alert" className="text-erro font-semibold">{mensais.erro}</p>}
       {mensais.carregando && <p className="text-suave">Carregando…</p>}
-      {mensais.dados && lista.length === 0 && <p className="text-suave">{todos.length ? 'Nenhum mensal com esse nome.' : 'Nenhum mensal na vez.'}</p>}
-      {lista.map((m) => (
-        <article key={m.id} aria-label={`Mensal ${m.cliente.nome}`} className="bg-white rounded-xl border border-borda p-4">
-          <div className="flex flex-wrap justify-between gap-2 items-baseline">
-            <h3 className="font-semibold"><LinkCadastro clienteId={m.cliente_id}>{m.cliente.nome}</LinkCadastro></h3>
-            <span className={`text-sm font-semibold ${m.atrasado ? 'text-erro' : 'text-suave'}`}>
-              {m.atrasado ? `Atrasado: era para ${nomeDoMes(m.vence)}` : `Para ${nomeDoMes(m.vence)}`}
-            </span>
-          </div>
-          <p className="text-sm text-suave">{localDoCliente(m.cliente)}</p>
-          <p className="text-sm text-suave">
-            {m.ultimo ? `Último atendimento em ${formatarData(m.ultimo)}` : 'Nenhum atendimento no sistema ainda'}
-          </p>
-          {aberto === m.id ? (
-            <FormEncaixe
-              pedido={{ id: m.id, cliente_id: m.cliente_id }}
-              mensal
-              onFeito={(r) => {
-                setAberto(null)
-                onAviso({ texto: `${m.cliente.nome} encaixado em ${formatarData(r.data)}.`, dia: r.data })
-                mensais.recarregar()
-              }}
-              onFechar={() => setAberto(null)}
-            />
-          ) : (
-            <div className="mt-2 flex gap-2">
-              <Botao className="flex-1" onClick={() => setAberto(m.id)}>Encaixar</Botao>
-              <Botao variante="secundario" onClick={() => pular(m)}>Pular este mês</Botao>
-            </div>
-          )}
-        </article>
-      ))}
+      {mensais.dados && agora.length === 0 && (
+        <p className="text-suave">{busca.trim() && todos.length ? (lista.length ? 'Nenhum deste mês com esse nome.' : 'Nenhum mensal com esse nome.') : 'Nenhum mensal faltando neste mês.'}</p>
+      )}
+      {agora.map(cartao)}
+      {proximos.length > 0 && (
+        <section aria-label="Mensais do mês que vem" className="flex flex-col gap-3">
+          <h3 className="text-lg font-bold mt-2">Para planejar {nomeDoMes(proximos[0].vence)} · {proximos.length}</h3>
+          {proximos.map(cartao)}
+        </section>
+      )}
     </section>
   )
 }

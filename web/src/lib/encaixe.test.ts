@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { diasEsperando, proximoDiaDaSemana, rotuloEspera, validarEncaixe, type EntradaEncaixe } from './encaixe'
+import { contarMensaisDoMes, diasEsperando, mensalDoMesQueVem, primeiroDiaParaPlanejar, proximoDiaDaSemana, rotuloEspera, validarEncaixe, type EntradaEncaixe } from './encaixe'
 
 const HOJE = '2026-12-03'
 const base: EntradaEncaixe = {
@@ -61,5 +61,19 @@ describe('proximoDiaDaSemana', () => {
     expect(proximoDiaDaSemana('2026-12-03', 5)).toBe('2026-12-04')
     expect(proximoDiaDaSemana('2026-12-03', 4)).toBe('2026-12-03')
     expect(proximoDiaDaSemana('2026-12-03', 1)).toBe('2026-12-07')
+  })
+})
+
+describe('mensais sem dia fixo do mês que vem (Tata 23/12)', () => {
+  it('separa o mês que vem do que falta agora, também na virada do ano', () => {
+    expect(mensalDoMesQueVem({ vence: '2027-01-01' }, '2026-12-23')).toBe(true)
+    expect(mensalDoMesQueVem({ vence: '2027-01-01' }, '2027-01-02')).toBe(false)
+    expect(contarMensaisDoMes([{ vence: '2026-11-01' }, { vence: '2026-12-01' }, { vence: '2027-01-01' }], '2026-12-23')).toBe(2)
+    expect(contarMensaisDoMes(null, '2026-12-23')).toBe(0)
+  })
+  it('o encaixe abre no primeiro dia de trabalho provável do mês', () => {
+    expect(primeiroDiaParaPlanejar('2027-01-01')).toBe('2027-01-02')
+    expect(primeiroDiaParaPlanejar('2027-08-01')).toBe('2027-08-02')
+    expect(primeiroDiaParaPlanejar('2027-02-01')).toBe('2027-02-01')
   })
 })
