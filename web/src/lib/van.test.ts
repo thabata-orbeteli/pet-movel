@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { aplicarPendentes, esperaAtual, esperaDestacada, proximoToque, andamento, contatosDoCliente, endereco, janela, linkGps, linkMaps, linkWaze, paradas, petsDoAtendimento, unidade,
+import { aplicarPendentes, avisoEmAberto, respostaAtual, proximoToque, andamento, contatosDoCliente, endereco, janela, linkGps, linkMaps, linkWaze, paradas, petsDoAtendimento, unidade,
   type AtendimentoVan, type ClienteVan } from './van'
 
 const cond = (id: string) => ({ id, nome: `Cond ${id}`, rua: 'Rua A', numero: '10', bairro: 'Centro', cidade: 'Santo André' })
@@ -67,20 +67,28 @@ describe('regras do app da van', () => {
 })
 
 describe('toques', () => {
-  it('próximo toque e esperas', () => {
+  it('próximo toque', () => {
     const a = at('A', 1, null)
     // Thábata 19/12: só Iniciar e Finalizar ("No local" e "Entregue" escondidos)
     expect(proximoToque(a)).toBe('iniciado')
     expect(proximoToque({ ...a, hora_no_local: 'x' })).toBe('iniciado') // dado antigo com No local
-    expect(esperaAtual({ ...a, hora_no_local: 'x' })).toBe('Cliente não trouxe o pet')
     expect(proximoToque({ ...a, hora_iniciado: 'x' })).toBe('finalizado')
-    expect(esperaAtual({ ...a, hora_iniciado: 'x' })).toBeNull()
     expect(proximoToque({ ...a, situacao: 'finalizado', hora_finalizado: 'x' })).toBeNull()
-    expect(esperaAtual({ ...a, situacao: 'finalizado', hora_finalizado: 'x' })).toBe('Cliente não veio buscar')
-    expect(esperaDestacada({ ...a, situacao: 'finalizado', hora_finalizado: 'x' })).toBe(false)
-    expect(esperaDestacada({ ...a, hora_no_local: 'x' })).toBe(true)
     expect(proximoToque({ ...a, hora_entregue: 'x' })).toBeNull()
     expect(proximoToque({ ...a, situacao: 'cancelado' })).toBeNull()
+  })
+
+  it('U119: aviso em aberto até a resposta; pedido novo esconde a resposta antiga', () => {
+    const a = { ...at('A', 1, null), alerta_em: '2026-12-03T12:00:00Z', alerta_motivo: 'Chamar o cliente' }
+    expect(avisoEmAberto(a)).toEqual({ motivo: 'Chamar o cliente', hora: '2026-12-03T12:00:00Z' })
+    const respondido = { ...a, alerta_respondido_em: '2026-12-03T12:02:00Z', resposta_suporte: 'Descendo', resposta_suporte_em: '2026-12-03T12:02:00Z' }
+    expect(avisoEmAberto(respondido)).toBeNull()
+    expect(respostaAtual(respondido)).toEqual({ texto: 'Descendo', hora: '2026-12-03T12:02:00Z' })
+    const { atendimentos: [novo] } = aplicarPendentes([respondido], [{ funcao: 'registrar_evento',
+      args: { p_atendimento: 'A', p_tipo: 'avisar_carlos', p_hora_celular: '2026-12-03T12:20:00Z', p_dados: { motivo: 'Chamar o cliente' } } }])
+    expect(avisoEmAberto(novo)?.hora).toBe('2026-12-03T12:20:00Z')
+    expect(respostaAtual(novo)).toBeNull()
+    expect(novo.situacao).toBe('agendado')
   })
 
   it('o que ainda não chegou ao banco aparece na lista; hora do banco não é trocada', () => {

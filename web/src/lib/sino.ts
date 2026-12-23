@@ -1,3 +1,5 @@
+import { opcaoDoAviso } from './avisosVan'
+
 /**
  * Sino em dois níveis (Thábata 16/12, item 15): "Prioridade" é o que pede ação no dia (alertas das vans, valor
  * diferente, caixa que não bateu, conflito); "Pode esperar" é o que só precisa ser visto (licenciamento, multas,
@@ -42,12 +44,16 @@ export function avisoAparece(tipo: string): boolean {
 }
 
 /**
- * Som e faixa em qualquer tela do admin (Thábata 19/12): SÓ o botão Suporte da van ("Avisar o Carlos": cliente
- * demorando, ninguém para receber, outro problema; pedir zona azul) e a espera que passou do tempo depois do
- * "Cliente demorando". O resto (caixa, problema na finalização, pedidos, contas...) não toca.
+ * Faixa em qualquer tela do admin (Thábata 19 e 23/12): SÓ o que sai do botão "Avisar" da van e a espera que passou
+ * do tempo depois do "Chamar o cliente". O resto (caixa, pedidos, contas...) não aparece nela.
  */
+export function avisoMostraFaixa(tipo: string): boolean {
+  return opcaoDoAviso(tipo) !== null
+}
+
+/** Som: "Chamar o cliente" e "Zona azul". A observação só pisca. */
 export function avisoTocaSom(tipo: string): boolean {
-  return tipo === 'avisar_carlos' || tipo === 'zona_azul' || tipo === 'espera'
+  return opcaoDoAviso(tipo)?.som ?? false
 }
 
 /**

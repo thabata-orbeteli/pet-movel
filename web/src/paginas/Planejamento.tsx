@@ -20,7 +20,7 @@ import CampoDinheiro from '../componentes/CampoDinheiro'
 import CartaoOntemMeta from '../componentes/CartaoOntemMeta'
 import EditarDia from '../componentes/EditarDia'
 import ListaBusca from '../componentes/ListaBusca'
-import FotosAtendimento from '../componentes/FotosAtendimento'
+import ObservacoesAtendimento from '../componentes/ObservacoesAtendimento'
 import ValoresAtendimento, { EtiquetasValor } from '../componentes/ValoresAtendimento'
 import {
   assinarDia, carregarDia, conferirAtendimento, finalizarPeloCarlos, gerarAvisosPareceErro, itemDoAtendimento, listarPetsCliente, listarServicosAtivos, precoDoDia,
@@ -40,6 +40,7 @@ import {
 } from '../lib/planejamento'
 import { hojeISO, rotuloFuncao } from '../lib/prestadores'
 import { assuntoAviso, rotuloVisto, textoSino } from '../lib/sino'
+import { opcaoDoAviso } from '../lib/avisosVan'
 import { marcarSuporteVisto, useSuporteAberto } from '../lib/suporte'
 import RespostaSuporte from '../componentes/RespostaSuporte'
 import { oResponsavel } from '../lib/empresa'
@@ -101,6 +102,7 @@ function Card({ a, posicao, mesmaParada, alerta, vans, acoes, valores, achado = 
   const suporteAberto = useSuporteAberto().filter((n) => n.atendimentoId === a.id)
   const piscar = suporteAberto.length > 0
   const zonaAzul = suporteAberto.some((n) => n.tipo === 'zona_azul')
+  const pediuCliente = suporteAberto.some((n) => opcaoDoAviso(n.tipo)?.tipo === 'chamar_cliente')
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
     id: a.id,
     disabled: cancelado,
@@ -253,19 +255,15 @@ function Card({ a, posicao, mesmaParada, alerta, vans, acoes, valores, achado = 
             Alerta{a.alerta_em && alerta === (a.alerta_motivo ?? `a equipe pediu para avisar ${oResponsavel()}`) ? ` ${horaCurta(a.alerta_em)}` : ''}: {alerta}
           </p>
         )}
-        {a.recado_problema ? (
-          <p role="alert" className="text-sm font-bold rounded-lg px-2 py-1 bg-erro-fundo text-erro border border-erro">
-            Problema{a.recado_equipe ? `: ${a.recado_equipe}` : ' (a equipe não deixou recado)'}
-          </p>
-        ) : a.recado_equipe && <p className="text-sm bg-aviso rounded-lg px-2 py-1">Recado da equipe: {a.recado_equipe}</p>}
-        {a.fotos && a.fotos.length > 0 && <FotosAtendimento caminhos={a.fotos.map((f) => f.foto)} />}
+        <ObservacoesAtendimento a={a} />
         {piscar && (
           <Botao variante="secundario" className="self-start text-sm" onClick={() => marcarSuporteVisto(a.id)}>Visto</Botao>
         )}
-        {/* Tata 19/12: resposta do Carlos ao Suporte, que a van vê no card dela */}
-        {!cancelado && (alerta || piscar || a.resposta_suporte) && (
-          <RespostaSuporte atendimentoId={a.id} motivo={a.alerta_motivo} zonaAzul={zonaAzul}
-            ultima={a.resposta_suporte} ultimaEm={a.resposta_suporte_em} />
+        {/* U119: respostas de um toque; a van vê no card dela e o pedido fecha nos dois lados */}
+        {!cancelado && (alerta || pediuCliente) && <RespostaSuporte atendimentoId={a.id} tipo="chamar_cliente" />}
+        {!cancelado && zonaAzul && <RespostaSuporte atendimentoId={a.id} tipo="zona_azul" />}
+        {!cancelado && a.resposta_suporte && a.resposta_suporte_em && (
+          <p className="text-sm font-semibold text-verde">Você respondeu às {horaCurta(a.resposta_suporte_em)}: {a.resposta_suporte}</p>
         )}
         {a.conflito_conferir && (
           <Botao variante="secundario" className="self-start text-sm" onClick={() => acoes.conferido(a)}>Conferido</Botao>

@@ -10,10 +10,11 @@ import { filaDaVan, type Acao } from '../lib/fila'
 import { reduzirFoto } from '../lib/caixa'
 import { formatarReais } from '../lib/formatos'
 import {
-  BOTAO_TOQUE, andamento, aplicarPendentes, contatosDoCliente, endereco, esperaAtual, esperaDestacada, fotosQueCabem, horaCurta, janela, MAX_FOTOS_RECADO,
-  linkGps, paradas, petsDoAtendimento, proximoToque, quemE, TOQUES_COMPLETOS, unidade,
+  BOTAO_TOQUE, andamento, aplicarPendentes, avisoEmAberto, contatosDoCliente, endereco, fotosQueCabem, horaCurta, janela,
+  linkGps, paradas, petsDoAtendimento, proximoToque, quemE, respostaAtual, TOQUES_COMPLETOS, unidade,
   type AtendimentoVan, type ContatoVan, type EscalaVan, type ListaDia, type PessoaEquipe, type PetVan, type ServicoVan, type Toque,
 } from '../lib/van'
+import { OPCOES_AVISO, opcaoAviso, type TipoAvisoVan } from '../lib/avisosVan'
 import { oResponsavel, OResponsavel } from '../lib/empresa'
 
 const DIAS = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado']
@@ -32,38 +33,8 @@ type Acoes = {
   pedirZonaAzul: (a: AtendimentoVan) => void
   /** U49: anotação fixa do pet (vale para as próximas visitas) */
   anotar: (a: AtendimentoVan, petId: string, texto: string) => void
-  /** 19/12: fotos do recado (reduzidas e enviadas pela fila) */
-  anexarFotos: (a: AtendimentoVan, fotos: Blob[]) => void
-}
-
-/** 19/12: "📷 Foto" no card finalizado de hoje, para quem lembrou depois (até 3 por atendimento, contando as da fila). */
-function FotosDoCard({ a, cabem, anexar }: { a: AtendimentoVan; cabem: number; anexar: (fotos: Blob[]) => void }) {
-  const [aberto, setAberto] = useState(false)
-  const [fotos, setFotos] = useState<Blob[]>([])
-  const total = MAX_FOTOS_RECADO - cabem
-  const resumo = total > 0 && <p className="text-sm">📷 {total === 1 ? '1 foto no recado' : `${total} fotos no recado`}</p>
-  if (cabem === 0) return resumo || null
-  if (!aberto) {
-    return (
-      <div className="flex flex-col gap-1">
-        {resumo}
-        <button type="button" className={`${BOTAO} self-start border border-escuro`} onClick={() => setAberto(true)}>
-          📷 Anexar foto
-        </button>
-      </div>
-    )
-  }
-  return (
-    <div className="rounded-lg bg-fundo p-3 flex flex-col gap-2" aria-label={`Fotos de ${a.cliente.nome}`}>
-      {resumo}
-      <FotosRecado fotos={fotos} max={cabem} onChange={setFotos} />
-      <div className="flex gap-2">
-        <button type="button" className={`${BOTAO} bg-amarelo`} disabled={fotos.length === 0}
-          onClick={() => { anexar(fotos); setFotos([]); setAberto(false) }}>Enviar {fotos.length > 1 ? 'fotos' : 'foto'}</button>
-        <button type="button" className={`${BOTAO} text-suave underline-offset-4 hover:underline`} onClick={() => { setFotos([]); setAberto(false) }}>Cancelar</button>
-      </div>
-    </div>
-  )
+  /** U119: observação para o Carlos, com fotos (reduzidas e enviadas pela fila, depois do texto) */
+  observar: (a: AtendimentoVan, texto: string, fotos: Blob[]) => void
 }
 
 /** U49: "Anotar no pet" no card finalizado de hoje (para quem esqueceu na correria). */
@@ -103,65 +74,82 @@ function guardarPedidosZona(p: Record<string, number>) {
   try { localStorage.setItem(CHAVE_ZONA, JSON.stringify(p)) } catch { /* sem armazenamento: vale até recarregar */ }
 }
 
+/** O que este card tem na fila do celular, ainda sem sinal. */
+type NaFila = { aviso: boolean; zona: boolean; observacao: boolean }
+
 /**
- * Botão "Suporte" (Thábata 16/12, item 11): um botão só no lugar de "Pedir zona azul" e "Avisar o Carlos". As
- * opções vão pela fila (funcionam sem sinal); o que for urgente, a equipe liga para o Carlos.
- * "Pode mandar descer" saiu (Thábata 19/12: "não tem mais isso"); o banco guarda os avisos antigos.
+ * U119 (Thábata 23/12): um botão "Avisar" para tudo que vai ao Carlos, em qualquer etapa. As opções saem de
+ * `lib/avisosVan` e vão pela fila (funcionam sem sinal); o que for urgente, a equipe liga para o Carlos.
  */
-function Suporte({ a, zonaAEnviar, zonaPedidaEm, acoes }: {
-  a: AtendimentoVan; zonaAEnviar: boolean; zonaPedidaEm: number | undefined; acoes: Acoes
+function Avisar({ a, naFila, zonaPedidaEm, fotosCabem, acoes }: {
+  a: AtendimentoVan; naFila: NaFila; zonaPedidaEm: number | undefined; fotosCabem: number; acoes: Acoes
 }) {
   const [aberto, setAberto] = useState(false)
-  const [outro, setOutro] = useState<string | null>(null)
-  const [enviado, setEnviado] = useState<string | null>(null)
+  const [observacao, setObservacao] = useState<string | null>(null)
+  const [fotos, setFotos] = useState<Blob[]>([])
+  const [enviou, setEnviou] = useState(false)
+  const resposta = respostaAtual(a)
+  const pedido = avisoEmAberto(a)
   const zonaRecente = zonaPedidaEm !== undefined && Date.now() - zonaPedidaEm < ZONA_AZUL_MS
-  const podeZona = a.situacao !== 'finalizado' && !zonaRecente && !zonaAEnviar
-  const espera = esperaAtual(a)
-  const demora = espera ?? 'Cliente demorando'
-  function avisar(motivo: string) {
-    acoes.avisar(a, motivo)
-    setEnviado(motivo)
-    setOutro(null)
+  const zonaRespondida = zonaRecente && !!a.resposta_suporte_em && new Date(a.resposta_suporte_em).getTime() > zonaPedidaEm
+  function fechar() {
     setAberto(false)
+    setObservacao(null)
+    setFotos([])
   }
-  const opcao = `${BOTAO} w-full justify-start border-2 border-escuro`
+  function escolher(tipo: TipoAvisoVan) {
+    if (tipo === 'observacao') { setObservacao(''); return }
+    if (tipo === 'zona_azul') acoes.pedirZonaAzul(a)
+    else acoes.avisar(a, opcaoAviso(tipo).rotulo)
+    fechar()
+  }
   return (
     <div className="flex flex-col gap-1">
-      {zonaAEnviar && <p role="status" className="text-sm font-bold text-amarelo-escuro">Zona azul: pedido a enviar</p>}
-      {!zonaAEnviar && zonaRecente && <p role="status" className="text-sm font-bold">✓ Zona azul: pedido enviado às {horaCurta(new Date(zonaPedidaEm!).toISOString())}</p>}
-      {enviado && <p role="status" className="text-sm font-bold">✓ {OResponsavel()} foi avisado: {enviado.toLocaleLowerCase('pt-BR')}</p>}
-      {/* Tata 19/12: a resposta do Carlos ao Suporte aparece aqui */}
-      {a.resposta_suporte && (
-        <p role="status" className="text-base font-bold rounded-lg px-2 py-1 bg-amarelo text-escuro">
-          {OResponsavel()} respondeu{a.resposta_suporte_em ? ` às ${horaCurta(a.resposta_suporte_em)}` : ''}: {a.resposta_suporte}
+      {pedido && (
+        <p role="status" className={`text-sm font-bold ${naFila.aviso ? 'text-amarelo-escuro' : ''}`}>
+          {naFila.aviso ? `${pedido.motivo}: aviso a enviar` : `✓ ${pedido.motivo}: ${oResponsavel()} foi avisado às ${horaCurta(pedido.hora)}`}
         </p>
       )}
-      <button type="button" aria-expanded={aberto} onClick={() => { setAberto(!aberto); setOutro(null) }}
-        className={`${BOTAO} self-start ${esperaDestacada(a) ? 'bg-amarelo border-2 border-escuro' : 'border-2 border-escuro'}`}>
-        Suporte
+      {naFila.zona ? <p role="status" className="text-sm font-bold text-amarelo-escuro">Zona azul: pedido a enviar</p>
+        : zonaRecente && !zonaRespondida && <p role="status" className="text-sm font-bold">✓ Zona azul: pedido enviado às {horaCurta(new Date(zonaPedidaEm!).toISOString())}</p>}
+      {naFila.observacao ? <p role="status" className="text-sm font-bold text-amarelo-escuro">Observação a enviar</p>
+        : enviou && <p role="status" className="text-sm font-bold">✓ Observação enviada</p>}
+      {resposta && (
+        <p role="status" className="text-base font-bold rounded-lg px-2 py-1 bg-amarelo text-escuro">
+          {OResponsavel()} respondeu{resposta.hora ? ` às ${horaCurta(resposta.hora)}` : ''}: {resposta.texto}
+        </p>
+      )}
+      <button type="button" aria-expanded={aberto} onClick={() => (aberto ? fechar() : setAberto(true))}
+        className={`${BOTAO} self-start border border-escuro`}>
+        Avisar
       </button>
-      {aberto && (
-        <div role="group" aria-label="Suporte" className="rounded-lg border border-borda bg-fundo p-2 flex flex-col gap-2">
-          <button type="button" className={opcao} onClick={() => avisar(demora)}>{demora}</button>
-          {a.situacao === 'finalizado' && !espera && (
-            <button type="button" className={opcao} onClick={() => avisar('Ninguém para receber o pet')}>Ninguém para receber o pet</button>
-          )}
-          {podeZona && (
-            <button type="button" className={opcao} onClick={() => { acoes.pedirZonaAzul(a); setAberto(false) }}>Pedir zona azul</button>
-          )}
-          {outro === null ? (
-            <button type="button" className={opcao} onClick={() => setOutro('')}>Outro problema</button>
-          ) : (
-            <form className="flex flex-col gap-2" onSubmit={(e) => { e.preventDefault(); if (outro.trim()) avisar(outro.trim()) }}>
-              <label className="flex flex-col gap-1 text-sm font-bold">
-                O que aconteceu?
-                <input className="campo" maxLength={200} value={outro} onChange={(e) => setOutro(e.target.value)} autoFocus />
-              </label>
-              <button type="submit" disabled={!outro.trim()} className={`${BOTAO} bg-amarelo text-escuro disabled:opacity-50`}>Enviar para {oResponsavel()}</button>
-            </form>
-          )}
+      {aberto && observacao === null && (
+        <div role="group" aria-label="Avisar" className="rounded-lg border border-borda bg-fundo p-2 flex flex-col gap-2">
+          {OPCOES_AVISO.filter((o) => o.tipo !== 'zona_azul' || (!naFila.zona && !zonaRecente)).map((o) => (
+            <button key={o.tipo} type="button" className={`${BOTAO} w-full justify-start border border-escuro bg-white`} onClick={() => escolher(o.tipo)}>{o.rotulo}</button>
+          ))}
           <p className="text-xs text-suave">Se for urgente, ligue para {oResponsavel()}.</p>
         </div>
+      )}
+      {aberto && observacao !== null && (
+        <form aria-label="Observação" className="rounded-lg border border-borda bg-fundo p-2 flex flex-col gap-2" onSubmit={(e) => {
+          e.preventDefault()
+          if (!observacao.trim()) return
+          acoes.observar(a, observacao.trim(), fotos)
+          setEnviou(true)
+          fechar()
+        }}>
+          <label className="flex flex-col gap-1">
+            <span className="font-bold">Observação para {oResponsavel()}</span>
+            <textarea className="rounded-lg border border-borda bg-white p-2" rows={3} maxLength={500} value={observacao}
+              onChange={(e) => setObservacao(e.target.value)} autoFocus />
+          </label>
+          <FotosRecado fotos={fotos} max={fotosCabem} onChange={setFotos} />
+          <div className="flex gap-2">
+            <button type="submit" disabled={!observacao.trim()} className={`${BOTAO} flex-1 bg-amarelo text-escuro disabled:opacity-50`}>Enviar</button>
+            <button type="button" className={`${BOTAO} text-suave underline-offset-4 hover:underline`} onClick={() => setObservacao(null)}>Voltar</button>
+          </div>
+        </form>
       )}
     </div>
   )
@@ -196,9 +184,9 @@ function Toques({ a, acoes }: { a: AtendimentoVan; acoes: Acoes }) {
   )
 }
 
-function Cartao({ a, parada, contatos, aEnviar, naoAceito, zonaAEnviar, zonaPedidaEm, fotosCabem, acoes }: {
+function Cartao({ a, parada, contatos, aEnviar, naoAceito, naFila, zonaPedidaEm, fotosCabem, acoes }: {
   a: AtendimentoVan; parada: number | undefined; contatos: ContatoVan[]; aEnviar: boolean; naoAceito: boolean
-  zonaAEnviar: boolean; zonaPedidaEm: number | undefined; fotosCabem: number; acoes: Acoes
+  naFila: NaFila; zonaPedidaEm: number | undefined; fotosCabem: number; acoes: Acoes
 }) {
   const cancelado = a.situacao === 'cancelado'
   const c = a.cliente
@@ -240,7 +228,7 @@ function Cartao({ a, parada, contatos, aEnviar, naoAceito, zonaAEnviar, zonaPedi
           <div className="flex gap-2">
             <a className={`${BOTAO} border border-escuro`} href={linkGps(c)} target="_blank" rel="noopener">GPS</a>
           </div>
-          <Suporte a={a} zonaAEnviar={zonaAEnviar} zonaPedidaEm={zonaPedidaEm} acoes={acoes} />
+          <Avisar a={a} naFila={naFila} zonaPedidaEm={zonaPedidaEm} fotosCabem={fotosCabem} acoes={acoes} />
           {(jan || c.restricao_horario) && (
             <p className="text-sm"><strong>Horário:</strong> {[jan, c.restricao_horario].filter(Boolean).join(' · ')}</p>
           )}
@@ -265,7 +253,6 @@ function Cartao({ a, parada, contatos, aEnviar, naoAceito, zonaAEnviar, zonaPedi
               </li>
             ))}
           </ul>
-          {a.situacao === 'finalizado' && <FotosDoCard a={a} cabem={fotosCabem} anexar={(f) => acoes.anexarFotos(a, f)} />}
           {a.situacao === 'finalizado' && <PagouAgora key={a.id} a={a} aEnviar={aEnviar} />}
           <Toques a={a} acoes={acoes} />
         </>
@@ -278,18 +265,13 @@ export type Finalizacao = {
   itensFeitos: string[]
   aMais: { pet_id: string; servico_id: string }[]
   petsG: string[]
-  recado: string | null
-  /** botão "Problema": o recado (ou só o aviso) vai destacado para o Carlos */
-  problema: boolean
   /** U49: anotações fixas por pet ("Anotar para as próximas vezes"), só as preenchidas */
   notas: { pet_id: string; texto: string }[]
-  /** 19/12: fotos do recado (ainda do tamanho original; a redução é no envio) */
-  fotos: Blob[]
 }
 
-/** Finalização: serviços feitos, "+ Fiz outro serviço", G por pet e recado para o Carlos. Sem nenhum valor. */
-function Finalizar({ a, pets, servicos, fotosCabem, aoConfirmar, aoFechar }: {
-  a: AtendimentoVan; pets: PetVan[]; servicos: ServicoVan[]; fotosCabem: number
+/** Finalização: serviços feitos, "+ Fiz outro serviço" e G por pet. Sem nenhum valor; recado para o Carlos é no "Avisar". */
+function Finalizar({ a, pets, servicos, aoConfirmar, aoFechar }: {
+  a: AtendimentoVan; pets: PetVan[]; servicos: ServicoVan[]
   aoConfirmar: (f: Finalizacao) => void; aoFechar: () => void
 }) {
   const [feitos, setFeitos] = useState<Set<string>>(() => new Set(a.itens.filter((i) => i.feito !== false).map((i) => i.id)))
@@ -298,13 +280,7 @@ function Finalizar({ a, pets, servicos, fotosCabem, aoConfirmar, aoFechar }: {
   const [novoServico, setNovoServico] = useState<string | null>(null)
   const [abrirOutro, setAbrirOutro] = useState(false)
   const [g, setG] = useState<Set<string>>(() => new Set(a.itens.filter((i) => i.g).map((i) => i.pet_id)))
-  const [recado, setRecado] = useState('')
-  const [problema, setProblema] = useState(false)
-  const [fotos, setFotos] = useState<Blob[]>([])
-  const temRecado = recado.trim() !== ''
-  const comProblema = problema && temRecado
-  // U49: anotação por pet; aberta = está no objeto. Com o Problema marcado, abre vazia com o recado como sugestão
-  // ("Usar o recado"): o recado não vira anotação fixa sem a equipe pedir (D-178)
+  // U49: anotação por pet; aberta = está no objeto
   const [notas, setNotas] = useState<Record<string, string>>({})
   // Tata 19/12 ("clica e não reage"): a janela abria fora da vista de quem estava rolado na lista. Agora cobre a tela
   // inteira, por cima de tudo, onde quer que o card esteja; começa do topo da janela.
@@ -318,11 +294,6 @@ function Finalizar({ a, pets, servicos, fotosCabem, aoConfirmar, aoFechar }: {
   // G: pets atendidos (com serviço agendado ou a mais)
   const petsAtendidos = [...new Set([...a.itens.map((i) => i.pet_id), ...aMais.map((x) => x.pet_id)])]
   const total = feitos.size + aMais.length
-  function marcarProblema() {
-    const marcar = !comProblema
-    setProblema(marcar)
-    if (marcar) setNotas((n) => Object.fromEntries(petsAtendidos.map((id) => [id, n[id] ?? ''])))
-  }
 
   function incluir() {
     if (!novoPet || !novoServico) return
@@ -385,33 +356,14 @@ function Finalizar({ a, pets, servicos, fotosCabem, aoConfirmar, aoFechar }: {
         ))}
       </fieldset>
 
-      <label className="flex flex-col gap-1">
-        <span className="font-bold">Recado para {oResponsavel()} (opcional)</span>
-        <textarea className="rounded-lg border border-borda p-2" rows={2} maxLength={500} value={recado} onChange={(e) => setRecado(e.target.value)} />
-      </label>
-      {/* 19/12: foto junto com o recado (só o admin vê; o cliente não) */}
-      <FotosRecado fotos={fotos} max={fotosCabem} onChange={setFotos} />
-      {/* D-092: o "Problema" só libera depois de escrever o que aconteceu */}
-      <button type="button" aria-pressed={comProblema} disabled={!temRecado}
-        className={`${BOTAO} self-start disabled:opacity-50 ${comProblema ? 'bg-erro text-white' : 'border-2 border-erro text-erro'}`}
-        onClick={marcarProblema}>
-        {comProblema ? '⚠ Problema marcado' : '⚠ Problema'}
-      </button>
-      {!temRecado && <p className="text-sm text-suave">Para marcar problema, escreva no recado o que aconteceu.</p>}
-
       <div className="flex flex-col gap-2">
         {petsAtendidos.map((id) => id in notas ? (
           <div key={id} className="flex flex-col gap-1">
             <label className="flex flex-col gap-1">
               <span className="font-bold">Anotar para as próximas vezes: {nomePet(id)} (opcional)</span>
               <textarea className="rounded-lg border border-borda p-2" rows={2} maxLength={500} value={notas[id]}
-                placeholder={comProblema ? recado.trim() : undefined}
                 onChange={(e) => setNotas((n) => ({ ...n, [id]: e.target.value }))} />
             </label>
-            {comProblema && notas[id].trim() === '' && (
-              <button type="button" className={`${BOTAO} self-start border border-escuro`}
-                onClick={() => setNotas((n) => ({ ...n, [id]: recado.trim() }))}>Usar o recado</button>
-            )}
           </div>
         ) : (
           <button key={id} type="button" className={`${BOTAO} self-start border border-escuro`}
@@ -424,8 +376,8 @@ function Finalizar({ a, pets, servicos, fotosCabem, aoConfirmar, aoFechar }: {
       {total === 0 && <p className="text-sm text-erro">Marque pelo menos um serviço feito.</p>}
       <div className="flex gap-2">
         <button type="button" className={`${BOTAO} flex-1 bg-amarelo`} disabled={total === 0}
-          onClick={() => aoConfirmar({ itensFeitos: [...feitos], aMais, petsG: [...g], recado: recado.trim() || null, problema: comProblema,
-            notas: Object.entries(notas).map(([pet_id, t]) => ({ pet_id, texto: t.trim() })).filter((x) => x.texto !== ''), fotos })}>
+          onClick={() => aoConfirmar({ itensFeitos: [...feitos], aMais, petsG: [...g],
+            notas: Object.entries(notas).map(([pet_id, t]) => ({ pet_id, texto: t.trim() })).filter((x) => x.texto !== '') })}>
           Confirmar Finalizado
         </button>
         <button type="button" className={`${BOTAO} text-suave underline-offset-4 hover:underline`} onClick={aoFechar}>Voltar</button>
@@ -543,13 +495,15 @@ export default function VanDia() {
   // Tudo o que a equipe toca vai pela fila: guarda no celular com a hora do toque e envia quando der.
   const enfileirar = useCallback(async (funcao: string, montar: (id: string, hora: string) => Record<string, unknown>) => {
     const fila = filaDaVan()
-    if (!fila) { setAviso('Não foi possível guardar o toque neste celular.'); return }
+    if (!fila) { setAviso('Não foi possível guardar o toque neste celular.'); return null }
     try {
-      await fila.adicionar(funcao, montar)
+      const { id } = await fila.adicionar(funcao, montar)
       setAviso(null)
       void fila.processar()
+      return id
     } catch {
       setAviso('Não foi possível guardar o toque neste celular. Tente de novo.')
+      return null
     }
   }, [])
 
@@ -561,15 +515,19 @@ export default function VanDia() {
     anotar: (a, petId, texto) => void enfileirar('anotar_pet', (_id, hora) =>
       ({ p_atendimento: a.id, p_pet: petId, p_texto: texto, p_hora_celular: hora })),
     abrirFinalizar: (a) => setFinalizando(a.id),
-    anexarFotos: (a, fotos) => {
-      if (!empresaId || !vanId) { setAviso('Não foi possível guardar a foto neste celular.'); return }
+    observar: (a, texto, fotos) => {
       void (async () => {
+        // o texto entra antes na fila: a foto chega ao banco com a observação dela já gravada
+        const observacao = await enfileirar('enviar_observacao', (id, hora) =>
+          ({ p_id: id, p_atendimento: a.id, p_texto: texto, p_hora_celular: hora }))
+        if (!observacao || !fotos.length) return
+        if (!empresaId || !vanId) { setAviso('Não foi possível guardar a foto neste celular.'); return }
         let falhou = 0
         for (const f of fotos) {
           let reduzida: Blob
           try { reduzida = await reduzirFoto(f) } catch { falhou++; continue }
           await enfileirar('anexar_foto_atendimento', (id, hora) => ({
-            p_id: id, p_atendimento: a.id, p_foto: `${empresaId}/${vanId}/${id}.jpg`, p_hora_celular: hora,
+            p_id: id, p_atendimento: a.id, p_foto: `${empresaId}/${vanId}/${id}.jpg`, p_hora_celular: hora, p_observacao: observacao,
             _foto: reduzida, _bucket: 'atendimentos',
           }))
         }
@@ -601,7 +559,10 @@ export default function VanDia() {
   const aEnviarTotal = pendentes.filter((p) => p.situacao === 'a_enviar')
   const naoAceitos = new Set(pendentes.filter((p) => p.situacao === 'erro').map((p) => String(p.args.p_atendimento ?? '')))
   const aFinalizar = at.find((a) => a.id === finalizando)
-  const zonaAEnviar = new Set(aEnviarTotal.filter((p) => p.funcao === 'pedir_zona_azul').map((p) => String(p.args.p_atendimento)))
+  const naFila = (id: string): NaFila => {
+    const tem = (funcao: string, tipo?: string) => aEnviarTotal.some((p) => p.funcao === funcao && p.args.p_atendimento === id && (!tipo || p.args.p_tipo === tipo))
+    return { aviso: tem('registrar_evento', 'avisar_carlos'), zona: tem('pedir_zona_azul'), observacao: tem('enviar_observacao') }
+  }
 
   return (
     <main className="p-4 flex flex-col gap-3 max-w-xl w-full mx-auto">
@@ -636,24 +597,20 @@ export default function VanDia() {
               a={aFinalizar}
               pets={lista?.pets ?? []}
               servicos={lista?.servicos ?? []}
-              fotosCabem={fotosQueCabem(aFinalizar, aEnviarTotal)}
               aoFechar={() => setFinalizando(null)}
               aoConfirmar={(f) => {
                 setFinalizando(null)
                 void enfileirar('finalizar_atendimento', (id, hora) => ({
                   p_id: id, p_atendimento: aFinalizar.id, p_hora_celular: hora,
-                  p_itens_feitos: f.itensFeitos, p_a_mais: f.aMais, p_pets_g: f.petsG, p_recado: f.recado,
-                  p_recado_problema: f.problema,
+                  p_itens_feitos: f.itensFeitos, p_a_mais: f.aMais, p_pets_g: f.petsG,
                 }))
                 // U49: a anotação vai depois do Finalizado, na mesma fila
                 for (const n of f.notas) acoes.anotar(aFinalizar, n.pet_id, n.texto)
-                // 19/12: as fotos do recado vão depois do Finalizado, na mesma fila
-                if (f.fotos.length) acoes.anexarFotos(aFinalizar, f.fotos)
               }}
             />
           )}
           <Cartao a={a} parada={nParada.get(a.id)} contatos={lista?.contatos ?? []} aEnviar={aEnviar.has(a.id)} naoAceito={naoAceitos.has(a.id)}
-            zonaAEnviar={zonaAEnviar.has(a.id)} zonaPedidaEm={pedidosZona[a.id]} fotosCabem={fotosQueCabem(a, aEnviarTotal)} acoes={acoes} />
+            naFila={naFila(a.id)} zonaPedidaEm={pedidosZona[a.id]} fotosCabem={fotosQueCabem(a, aEnviarTotal)} acoes={acoes} />
         </Fragment>
       ))}
     </main>

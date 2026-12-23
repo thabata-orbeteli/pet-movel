@@ -2,37 +2,31 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as dados from '../dados/planejamento'
-import { respostasSuporte } from '../lib/suporte'
 import RespostaSuporte from './RespostaSuporte'
 
 vi.mock('../dados/planejamento')
 const d = vi.mocked(dados)
+const botoes = () => screen.queryAllByRole('button').map((b) => b.textContent)
 
-describe('resposta do Carlos ao Suporte (Tata 19/12)', () => {
+describe('resposta de um toque ao "Avisar" da van (U119)', () => {
   beforeEach(() => { vi.resetAllMocks(); d.responderSuporte.mockResolvedValue() })
 
-  it('frases prontas conforme o pedido da van', () => {
-    expect(respostasSuporte('Cliente demorando', false)).toEqual(['Liguei, o cliente está descendo', 'Não atende, tentem tocar', 'Podem ir para o próximo, volta depois', 'Atendimento cancelado'])
-    expect(respostasSuporte('Cliente não trouxe o pet', false)[0]).toBe('Liguei, o cliente está descendo')
-    expect(respostasSuporte(null, true)).toEqual(['Ligado'])
-    expect(respostasSuporte('Portão fechado', false)).toEqual(['Estou vendo, já retorno', 'Resolvido'])
+  it('cada pedido tem as suas respostas; observação não tem', () => {
+    const r = render(<RespostaSuporte atendimentoId="a1" tipo="chamar_cliente" />)
+    expect(botoes()).toEqual(['Descendo', 'Não atende, toquem', 'Pular, volto depois'])
+    r.rerender(<RespostaSuporte atendimentoId="a1" tipo="zona_azul" />)
+    expect(botoes()).toEqual(['Ligado'])
+    r.rerender(<RespostaSuporte atendimentoId="a1" tipo="observacao" />)
+    expect(botoes()).toEqual([])
   })
 
-  it('escolhe na lista e manda para a van', async () => {
+  it('um toque manda; se falhar, mostra o erro', async () => {
     const u = userEvent.setup()
-    render(<RespostaSuporte atendimentoId="a1" motivo="Cliente demorando" zonaAzul={false} />)
-    await u.selectOptions(screen.getByLabelText('Resposta para a van'), 'Não atende, tentem tocar')
-    await u.click(screen.getByRole('button', { name: 'Enviar' }))
-    expect(d.responderSuporte).toHaveBeenCalledWith('a1', 'Não atende, tentem tocar')
-    expect(await screen.findByText(/Você respondeu às .*: Não atende, tentem tocar/)).toBeInTheDocument()
-  })
-
-  it('"Escrever resposta" abre o campo de texto', async () => {
-    const u = userEvent.setup()
-    render(<RespostaSuporte atendimentoId="a1" motivo="Portão fechado" zonaAzul={false} />)
-    await u.selectOptions(screen.getByLabelText('Resposta para a van'), 'Escrever resposta')
-    await u.type(screen.getByLabelText('Escreva a resposta'), 'Já liguei para o porteiro')
-    await u.click(screen.getByRole('button', { name: 'Enviar' }))
-    expect(d.responderSuporte).toHaveBeenCalledWith('a1', 'Já liguei para o porteiro')
+    render(<RespostaSuporte atendimentoId="a1" tipo="chamar_cliente" />)
+    await u.click(screen.getByRole('button', { name: 'Descendo' }))
+    expect(d.responderSuporte).toHaveBeenCalledWith('a1', 'Descendo', 'chamar_cliente')
+    d.responderSuporte.mockRejectedValue(new Error('Sem internet'))
+    await u.click(screen.getByRole('button', { name: 'Descendo' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Sem internet')
   })
 })

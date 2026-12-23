@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase'
 import { mensagemErro } from '../lib/erros'
 import { clienteNoEndereco, nomeDoLocal, type EnderecoDoDia } from '../lib/enderecoCliente'
 import { avisoAparece } from '../lib/sino'
+import type { TipoAvisoVan } from '../lib/avisosVan'
 import type { Pesos } from '../lib/capacidade'
 import { carregarCapacidade } from './capacidade'
 import { diasDaSemana, montarSemana, type AtendimentoSemana, type FeriadoSemana, type Semana } from '../lib/visaoSemana'
@@ -37,12 +38,13 @@ export type Dia = {
 }
 
 const CAMPOS_ATENDIMENTO = `id, data, van_id, ordem, situacao, janela_inicio, janela_fim, origem, alterado_manualmente, data_projetada, adiantou_semanal, motivo_cancelamento,
-  hora_no_local, hora_iniciado, hora_finalizado, hora_entregue, hora_a_caminho, alerta_motivo, alerta_em, mandar_descer_em, recado_equipe, recado_problema, resposta_suporte, resposta_suporte_em, conflito_conferir,
+  hora_no_local, hora_iniciado, hora_finalizado, hora_entregue, hora_a_caminho, alerta_motivo, alerta_em, alerta_respondido_em, mandar_descer_em, recado_equipe, recado_problema, resposta_suporte, resposta_suporte_em, conflito_conferir,
   recorrencia!atendimento_recorrencia_id_fkey(frequencia), endereco_id, endereco_avulso,
   endereco:endereco_cliente!atendimento_endereco_id_fkey(nome, torre, apto, rua, numero, bairro, cidade, recado_equipe, condominio:condominio!endereco_cliente_condominio_id_fkey(id, nome, bairro, cidade, tipo, complexo)),
   cliente!atendimento_cliente_id_fkey(id, nome, torre, apto, rua, numero, bairro, cidade, empresa_nome, restricao_horario, condominio!cliente_condominio_id_fkey(id, nome, bairro, cidade, tipo, complexo)),
   itens:atendimento_item!atendimento_item_atendimento_id_fkey(id, origem, feito, g, pet!atendimento_item_pet_id_fkey(id, nome, porte), servico!atendimento_item_servico_id_fkey(id, nome)),
-  fotos:atendimento_foto!atendimento_foto_atendimento_id_fkey(foto),
+  fotos:atendimento_foto!atendimento_foto_atendimento_id_fkey(foto, observacao_id),
+  observacoes:observacao_equipe!observacao_equipe_atendimento_id_fkey(id, origem, texto, hora),
   pedidos:pedido_encaixe!pedido_encaixe_atendimento_id_fkey(id),
   mensal:cliente!atendimento_cliente_id_fkey(cliente_mensal!cliente_mensal_cliente_id_fkey(ativo))`
 
@@ -294,8 +296,9 @@ export async function listarAvisos(): Promise<AvisoBanco[]> {
 
 /** Marca o aviso como visto; sem outro aviso aberto do atendimento, a etiqueta "conferir" sai (R38). */
 /** Tata 19/12: resposta do Carlos ao Suporte; a van vê no card do atendimento. */
-export async function responderSuporte(atendimentoId: string, texto: string): Promise<void> {
-  ok(await banco().rpc('responder_suporte', { p_atendimento: atendimentoId, p_texto: texto }))
+/** `tipo`: qual pedido da van a resposta fecha */
+export async function responderSuporte(atendimentoId: string, texto: string, tipo: TipoAvisoVan): Promise<void> {
+  ok(await banco().rpc('responder_suporte', { p_atendimento: atendimentoId, p_texto: texto, p_tipo: tipo }))
 }
 
 export async function marcarAvisoVisto(id: string): Promise<void> {

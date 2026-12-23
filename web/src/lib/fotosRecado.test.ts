@@ -31,7 +31,7 @@ describe('fotos do recado da equipe (19/12)', () => {
     expect(erroDefinitivo(r.error)).toBe(true)
     expect(chamar).not.toHaveBeenCalled()
     expect(textoDaResposta({ funcao: 'anexar_foto_atendimento', args: {} }, 'sem_foto', 'foto_nao_enviada'))
-      .toMatch(/foto do recado não foi enviada/)
+      .toMatch(/foto da observação não foi enviada/)
   })
 
   it('cabem até 3 por atendimento, contando as do banco e as da fila', () => {

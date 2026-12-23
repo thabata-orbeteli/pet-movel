@@ -5,7 +5,7 @@ import { supabase } from '../lib/supabase'
 import type { AtendimentoVan, ContatoVan, EscalaVan, ListaDia, PessoaEquipe, PetVan, ServicoVan } from '../lib/van'
 
 // Só o que a equipe precisa: nenhum valor em dinheiro, nenhum telefone.
-const CAMPOS = `id, ordem, situacao, janela_inicio, janela_fim, hora_no_local, hora_iniciado, hora_finalizado, hora_entregue, mandar_descer_em, resposta_suporte, resposta_suporte_em, endereco_avulso,
+const CAMPOS = `id, ordem, situacao, janela_inicio, janela_fim, hora_no_local, hora_iniciado, hora_finalizado, hora_entregue, mandar_descer_em, alerta_motivo, alerta_em, alerta_respondido_em, resposta_suporte, resposta_suporte_em, endereco_avulso,
   endereco:endereco_cliente!atendimento_endereco_id_fkey(nome, torre, apto, rua, numero, bairro, cidade, recado_equipe,
           condominio:condominio!endereco_cliente_condominio_id_fkey(id, nome, rua, numero, bairro, cidade, tipo)),
   cliente!atendimento_cliente_id_fkey(id, nome, torre, apto, rua, numero, bairro, cidade, empresa_nome, restricao_horario, recado_equipe, demora_descer,

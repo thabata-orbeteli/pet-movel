@@ -3,6 +3,7 @@ import { chaveParada, type TipoCondominio } from './condominio'
 import type { Abrangencia } from './feriados'
 import { normalizar } from './formatos'
 import type { Funcao } from './prestadores'
+import { opcaoAviso } from './avisosVan'
 import { oResponsavel } from './empresa'
 
 export type Situacao = 'agendado' | 'em_andamento' | 'finalizado' | 'cancelado'
@@ -57,6 +58,8 @@ export type AtendimentoDia = {
   hora_a_caminho?: string | null
   alerta_motivo: string | null
   alerta_em: string | null
+  /** U119: o Carlos já respondeu este aviso (pedido novo da van volta a nulo) */
+  alerta_respondido_em?: string | null
   /** U48: a van avisou "pode mandar descer" */
   mandar_descer_em?: string | null
   recado_equipe: string | null
@@ -66,7 +69,9 @@ export type AtendimentoDia = {
   resposta_suporte?: string | null
   resposta_suporte_em?: string | null
   /** 19/12: fotos do recado da equipe (caminhos no bucket "atendimentos") */
-  fotos?: { foto: string }[]
+  fotos?: { foto: string; observacao_id?: string | null }[]
+  /** U119: observações da equipe neste atendimento, uma por envio */
+  observacoes?: { id: string; origem: string; texto: string; hora: string }[]
   conflito_conferir: boolean
   frequencia: Frequencia | null
   /** Tata 20/12: veio de um pedido da aba Pendências (encaixe do pedido) */
@@ -313,18 +318,18 @@ export const ALERTA_MAXIMO_MIN = 120
 const toques = (a: AtendimentoDia) => [a.hora_no_local, a.hora_iniciado, a.hora_finalizado, a.hora_entregue]
 
 /**
- * Card em alerta: `alerta_em` preenchido e nenhum toque depois dele, nem neste atendimento nem em
+ * Card em alerta: `alerta_em` preenchido, sem resposta do Carlos e nenhum toque depois dele, nem neste atendimento nem em
  * outro da mesma van no dia (o alerta some quando a van toca o próximo atendimento).
  */
 export function emAlerta(a: AtendimentoDia, listaDaVan: AtendimentoDia[]): boolean {
-  if (!a.alerta_em || a.situacao === 'cancelado') return false
+  if (!a.alerta_em || a.alerta_respondido_em || a.situacao === 'cancelado') return false
   const limite = new Date(a.alerta_em).getTime()
   const lista = listaDaVan.some((x) => x.id === a.id) ? listaDaVan : [...listaDaVan, a]
   return !lista.some((x) => toques(x).some((t) => t && new Date(t).getTime() > limite))
 }
 
-/** Motivos do Suporte da van que são espera pelo cliente: contam o tempo do "Alerta de espera" (Cadastros). */
-export const MOTIVOS_DEMORA = ['Cliente demorando', 'Cliente não trouxe o pet', 'Cliente não veio buscar']
+/** Motivos do "Avisar" da van (e do antigo Suporte) que são espera pelo cliente: contam o tempo do "Alerta de espera" (Cadastros). */
+export const MOTIVOS_DEMORA = [opcaoAviso('chamar_cliente').rotulo, 'Cliente demorando', 'Cliente não trouxe o pet', 'Cliente não veio buscar']
 
 /**
  * Tata 19/12: o "Alerta de espera" passou a contar a partir do toque "Cliente demorando" no Suporte da van

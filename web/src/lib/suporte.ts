@@ -1,28 +1,32 @@
 import { useSyncExternalStore } from 'react'
+import { opcaoDoAviso, type TipoAvisoVan } from './avisosVan'
 import { demoraPassou, emAlerta, type AtendimentoDia } from './planejamento'
 
 /**
- * Suporte da van (Thábata 19/12, item 9): o que toca som e aparece em qualquer tela do admin até o Carlos marcar
- * "Visto": "Avisar o Carlos", "Problema" na finalização, pedido de zona azul, espera que passou do tempo, pedido da
- * equipe e os avisos com prioridade.
+ * Avisos da van (Thábata 19 e 23/12): o que aparece em qualquer tela do admin até o Carlos responder ou marcar
+ * "Visto": "Chamar o cliente", "Zona azul" (com som), "Observação" (sem som) e a espera que passou do tempo.
  */
 export type Novidade = { chave: string; texto: string; tipo: string; atendimentoId?: string | null }
 
 /** O que a conferida do minuto lê de cada atendimento de hoje. */
 export type AtendimentoSuporte = Pick<AtendimentoDia,
-  'id' | 'data' | 'van_id' | 'situacao' | 'hora_no_local' | 'hora_iniciado' | 'hora_finalizado' | 'hora_entregue' | 'alerta_em' | 'alerta_motivo' | 'recado_equipe' | 'recado_problema'
+  'id' | 'data' | 'van_id' | 'situacao' | 'hora_no_local' | 'hora_iniciado' | 'hora_finalizado' | 'hora_entregue' | 'alerta_em' | 'alerta_motivo' | 'alerta_respondido_em' | 'recado_equipe' | 'recado_problema'
 > & { van: string; cliente: string }
 
 /** "Problema" da finalização: avisa se chegou nas últimas 2 horas (abrir o app à noite não toca o da manhã). */
 export const PROBLEMA_RECENTE_MS = 2 * 60 * 60 * 1000
 
 export const chaveAvisar = (id: string, alertaEm: string) => `alerta-${id}-${alertaEm}`
+export const chaveAviso = (id: string) => `aviso-${id}`
 export const chaveProblema = (id: string) => `problema-${id}`
 export const chaveEspera = (id: string, alertaEm: string) => `demora-${id}-${alertaEm}`
 
+/** Some quando o Carlos responde o "Chamar o cliente" do atendimento. */
+export const pedidoRespondido = (n: Novidade) => opcaoDoAviso(n.tipo)?.tipo === 'chamar_cliente'
+
 /**
  * Conferida a cada minuto dos atendimentos de hoje (vale também se o tempo real cair com a aba em segundo plano):
- * pedido "Avisar o Carlos" ainda em aberto, "Cliente demorando" acima do "Alerta de espera" e "Problema" recente.
+ * "Chamar o cliente" ainda em aberto, a espera acima do "Alerta de espera" e "Problema" recente.
  */
 export function suporteDosAtendimentos(lista: AtendimentoSuporte[], minutos: number, agora: number): Novidade[] {
   const comoDia = lista as unknown as AtendimentoDia[]
@@ -35,7 +39,7 @@ export function suporteDosAtendimentos(lista: AtendimentoSuporte[], minutos: num
     const quem = `${a.van} · ${a.cliente}`
     if (a.alerta_em && emAlerta(d, daVan)) {
       saida.push({ chave: chaveAvisar(a.id, a.alerta_em), tipo: 'avisar_carlos', atendimentoId: a.id,
-        texto: `${quem}: a van pediu para avisar (${a.alerta_motivo ?? 'sem motivo escrito'}).` })
+        texto: `${quem}: ${a.alerta_motivo ?? 'a van pediu para avisar'}.` })
       // passou do "Alerta de espera" depois do "Cliente demorando": avisa de novo (Tata 19/12)
       const passou = demoraPassou(d, daVan, minutos, agora)
       if (passou !== null) saida.push({ chave: chaveEspera(a.id, a.alerta_em), tipo: 'espera', atendimentoId: a.id,
@@ -71,17 +75,27 @@ function mudou(nova: Novidade[]) {
   for (const o of ouvintes) o()
 }
 
-/** Junta o que chegou; devolve só o que é novo (nem aberto, nem já visto). */
+/** Junta o que chegou; devolve só o que é novo (nem aberto, nem já visto). O que já estava aberto só troca o texto. */
 export function adicionarSuporte(lista: Novidade[]): Novidade[] {
   const vistos = lerVistos()
   const novas = lista.filter((n) => !vistos[n.chave] && !abertos.some((x) => x.chave === n.chave))
-  if (novas.length) mudou([...novas, ...abertos])
+  const texto = new Map(lista.map((n) => [n.chave, n.texto]))
+  const trocou = abertos.some((x) => texto.has(x.chave) && texto.get(x.chave) !== x.texto)
+  if (novas.length || trocou) mudou([...novas, ...abertos.map((x) => ({ ...x, texto: texto.get(x.chave) ?? x.texto }))])
   return novas
 }
 
-/** "Visto": um atendimento (cartão da Agenda) ou tudo (faixa). */
-export function marcarSuporteVisto(atendimentoId?: string): void {
-  const sai = atendimentoId ? abertos.filter((n) => n.atendimentoId === atendimentoId) : abertos
+/** O que está aberto agora (para a conferida saber o que já estava lá antes de perguntar ao banco). */
+export const suporteAberto = (): Novidade[] => abertos
+
+/** "Visto": um atendimento (cartão da Agenda; com `tipo`, só aquele pedido) ou tudo (faixa). */
+export function marcarSuporteVisto(atendimentoId?: string, tipo?: TipoAvisoVan): void {
+  fecharSuporte((n) => (!atendimentoId || n.atendimentoId === atendimentoId) && (!tipo || opcaoDoAviso(n.tipo)?.tipo === tipo))
+}
+
+/** Tira da faixa o que já foi visto ou respondido (aqui ou em outro aparelho). */
+export function fecharSuporte(fechar: (n: Novidade) => boolean): void {
+  const sai = abertos.filter(fechar)
   if (!sai.length) return
   const vistos = lerVistos()
   for (const n of sai) vistos[n.chave] = Date.now()
@@ -97,17 +111,4 @@ export function useSuporteAberto(): Novidade[] {
 export function limparSuporte(): void {
   abertos = []
   try { localStorage.removeItem(CHAVE_VISTOS) } catch { /* nada */ }
-}
-
-// ---------------------------------------------------------------- resposta do Carlos (Tata 19/12)
-
-/** Frases prontas da resposta, conforme o que a van pediu; "Escrever resposta" é sempre possível. */
-export function respostasSuporte(motivo: string | null | undefined, zonaAzul: boolean): string[] {
-  if (zonaAzul) return ['Ligado']
-  const m = (motivo ?? '').toLocaleLowerCase('pt-BR')
-  if (m.startsWith('ninguém para receber')) return ['Liguei, alguém está indo buscar', 'Leva o pet na van, entrego depois']
-  if (m.startsWith('cliente')) {
-    return ['Liguei, o cliente está descendo', 'Não atende, tentem tocar', 'Podem ir para o próximo, volta depois', 'Atendimento cancelado']
-  }
-  return ['Estou vendo, já retorno', 'Resolvido']
 }

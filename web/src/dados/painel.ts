@@ -1,6 +1,6 @@
 import { mensagemErro } from '../lib/erros'
 import { supabase } from '../lib/supabase'
-import { chaveAvisar, chaveProblema, type AtendimentoSuporte, type Novidade } from '../lib/suporte'
+import { chaveAvisar, chaveAviso, chaveProblema, pedidoRespondido, type AtendimentoSuporte, type Novidade } from '../lib/suporte'
 
 /** O que só o painel calcula (130001): hoje por situação, bairros mais atendidos e dias da semana. */
 export type PainelBanco = {
@@ -47,24 +47,30 @@ export type { Novidade } from '../lib/suporte'
 
 /**
  * Thábata 19/12: a solicitação da van chega na hora, em qualquer tela do admin (o layout assina uma vez só).
- * Escuta avisos novos (zona azul, pedido da equipe, conflito...), o "Avisar o Carlos" e o "Problema" dos
- * atendimentos de hoje. Devolve a função que desassina. Sem banco configurado, não faz nada.
+ * Escuta avisos novos (zona azul, observação, conflito...), o "Chamar o cliente" e o "Problema" dos atendimentos de
+ * hoje. `aoFechar`: respondido ou resolvido em outro aparelho. Devolve a função que desassina. Sem banco
+ * configurado, não faz nada.
  */
-export function assinarSuporte(hoje: string, aoChegar: (n: Novidade) => void): () => void {
+export function assinarSuporte(hoje: string, aoChegar: (n: Novidade) => void, aoFechar: (fechado: (n: Novidade) => boolean) => void): () => void {
   if (!supabase) return () => {}
   const s = supabase
   const canal = s
     .channel(`suporte-${hoje}`)
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'aviso' }, (p) => {
       const a = p.new as { id: string; tipo: string; texto: string; atendimento_id?: string | null }
-      aoChegar({ chave: `aviso-${a.id}`, texto: a.texto, tipo: a.tipo, atendimentoId: a.atendimento_id ?? null })
+      aoChegar({ chave: chaveAviso(a.id), texto: a.texto, tipo: a.tipo, atendimentoId: a.atendimento_id ?? null })
+    })
+    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'aviso' }, (p) => {
+      const a = p.new as { id: string; resolvido_em?: string | null }
+      if (a.resolvido_em) aoFechar((n) => n.chave === chaveAviso(a.id))
     })
     .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'atendimento', filter: `data=eq.${hoje}` }, (p) => {
-      const a = p.new as { id: string; alerta_em: string | null; alerta_motivo: string | null; recado_problema?: boolean; recado_equipe?: string | null; hora_finalizado?: string | null }
+      const a = p.new as { id: string; alerta_em: string | null; alerta_motivo: string | null; alerta_respondido_em?: string | null; recado_problema?: boolean; recado_equipe?: string | null; hora_finalizado?: string | null }
       const agora = Date.now()
       // só o que acabou de chegar (outra mudança no mesmo atendimento não repete o aviso antigo)
-      if (a.alerta_em && agora - new Date(a.alerta_em).getTime() < 5 * 60 * 1000) {
-        aoChegar({ chave: chaveAvisar(a.id, a.alerta_em), texto: `A van pediu para avisar: ${a.alerta_motivo ?? 'sem motivo escrito'}.`, tipo: 'avisar_carlos', atendimentoId: a.id })
+      if (a.alerta_em && a.alerta_respondido_em) aoFechar((n) => n.atendimentoId === a.id && pedidoRespondido(n))
+      else if (a.alerta_em && agora - new Date(a.alerta_em).getTime() < 5 * 60 * 1000) {
+        aoChegar({ chave: chaveAvisar(a.id, a.alerta_em), texto: `Van: ${a.alerta_motivo ?? 'pediu para avisar'}.`, tipo: 'avisar_carlos', atendimentoId: a.id })
       }
       if (a.recado_problema && a.hora_finalizado && agora - new Date(a.hora_finalizado).getTime() < 5 * 60 * 1000) {
         aoChegar({ chave: chaveProblema(a.id), texto: `Problema${a.recado_equipe ? `: ${a.recado_equipe}` : ' (a equipe não deixou recado)'}.`, tipo: 'problema', atendimentoId: a.id })
@@ -74,18 +80,26 @@ export function assinarSuporte(hoje: string, aoChegar: (n: Novidade) => void): (
   return () => { void s.removeChannel(canal) }
 }
 
-/** Atendimentos de hoje (só os campos da conferida do suporte) e o limite de espera de Configurações › Empresa. */
-export async function listarSuporteHoje(hoje: string): Promise<{ lista: AtendimentoSuporte[]; minutos: number }> {
-  if (!supabase) return { lista: [], minutos: 10 }
-  const [at, emp] = await Promise.all([
+/**
+ * Atendimentos de hoje (só os campos da conferida do suporte), os avisos da van ainda abertos (zona azul e
+ * observação) e o limite de espera de Configurações › Empresa.
+ */
+export async function listarSuporteHoje(hoje: string): Promise<{ lista: AtendimentoSuporte[]; avisos: Novidade[]; minutos: number }> {
+  if (!supabase) return { lista: [], avisos: [], minutos: 10 }
+  const [at, emp, av] = await Promise.all([
     supabase.from('atendimento')
-      .select(`id, data, van_id, situacao, hora_no_local, hora_iniciado, hora_finalizado, hora_entregue, alerta_em, alerta_motivo, recado_equipe, recado_problema,
+      .select(`id, data, van_id, situacao, hora_no_local, hora_iniciado, hora_finalizado, hora_entregue, alerta_em, alerta_motivo, alerta_respondido_em, recado_equipe, recado_problema,
         van!atendimento_van_id_fkey(nome), cliente!atendimento_cliente_id_fkey(nome)`)
       .eq('data', hoje).neq('situacao', 'cancelado'),
     supabase.from('empresa').select('minutos_espera_alerta').limit(1).maybeSingle(),
+    supabase.from('aviso').select('id, tipo, texto, atendimento_id').eq('data', hoje).is('resolvido_em', null)
+      .in('tipo', ['zona_azul', 'observacao_van']).order('created_at', { ascending: false }),
   ])
   if (at.error) throw new Error(mensagemErro(at.error))
+  if (av.error) throw new Error(mensagemErro(av.error))
+  const avisos = ((av.data ?? []) as { id: string; tipo: string; texto: string; atendimento_id: string | null }[])
+    .map((a) => ({ chave: chaveAviso(a.id), tipo: a.tipo, texto: a.texto, atendimentoId: a.atendimento_id }))
   type Linha = Omit<AtendimentoSuporte, 'van' | 'cliente'> & { van: { nome: string } | null; cliente: { nome: string } | null }
   const lista = ((at.data ?? []) as unknown as Linha[]).map((a) => ({ ...a, van: a.van?.nome ?? 'Van', cliente: a.cliente?.nome ?? 'cliente' }))
-  return { lista, minutos: (emp.data as { minutos_espera_alerta: number } | null)?.minutos_espera_alerta ?? 10 }
+  return { lista, avisos, minutos: (emp.data as { minutos_espera_alerta: number } | null)?.minutos_espera_alerta ?? 10 }
 }

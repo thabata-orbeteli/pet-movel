@@ -10,7 +10,8 @@ import fonteVanDia from './VanDia.tsx?raw'
 import fonteDadosVan from '../dados/van.ts?raw'
 
 vi.mock('../dados/van')
-vi.mock('../auth/sessao', () => ({ useSessao: () => ({ usuario: { id: 'u1', nome: 'VAN 01', perfil: 'van', van_id: 'v1' } }) }))
+vi.mock('../lib/caixa', async (original) => ({ ...(await original<typeof import('../lib/caixa')>()), reduzirFoto: async (f: Blob) => f }))
+vi.mock('../auth/sessao', () => ({ useSessao: () => ({ usuario: { id: 'u1', nome: 'VAN 01', perfil: 'van', van_id: 'v1', empresa_id: 'e1' } }) }))
 const d = vi.mocked(dados)
 
 // fila de verdade, guardando na memória, com o celular sem sinal
@@ -203,36 +204,77 @@ describe('App da van · toques', () => {
     expect(within(screen.getByRole('article', { name: 'Atendimento de Teresa' })).getByRole('button', { name: 'Iniciar' })).toBeInTheDocument()
   })
 
-  it('Suporte: sem o No local, a opção é "Cliente demorando"; depois de finalizado, "Cliente não veio buscar" sem acender', async () => {
+  it('Avisar › Chamar o cliente: em qualquer etapa, um toque; fica "a enviar" sem sinal', async () => {
     const u = userEvent.setup()
     d.carregarDiaVan.mockResolvedValue(lista())
     render(<MemoryRouter><VanDia /></MemoryRouter>)
     const b = () => within(screen.getByRole('article', { name: 'Atendimento de Bruno' }))
     await screen.findByRole('article', { name: 'Atendimento de Bruno' })
-    expect(b().queryByRole('button', { name: /Avisar o Carlos/ })).not.toBeInTheDocument()
-    await u.click(b().getByRole('button', { name: 'Suporte' }))
-    await u.click(b().getByRole('button', { name: 'Cliente demorando' }))
+    await u.click(b().getByRole('button', { name: 'Avisar' }))
+    expect(within(b().getByRole('group', { name: 'Avisar' })).getAllByRole('button').map((x) => x.textContent))
+      .toEqual(['Chamar o cliente', 'Zona azul', 'Observação'])
+    await u.click(b().getByRole('button', { name: 'Chamar o cliente' }))
     await waitFor(async () => expect(await enfileiradas()).toEqual(['1:avisar_carlos']))
-    expect((await fila.listar())[0].args.p_dados).toEqual({ motivo: 'Cliente demorando' })
-    // depois do Finalizado, a espera é para buscar, mas o Suporte não fica amarelo em todo card finalizado
+    expect((await fila.listar())[0].args.p_dados).toEqual({ motivo: 'Chamar o cliente' })
+    expect(await b().findByText('Chamar o cliente: aviso a enviar')).toBeInTheDocument()
+    // finalizado: as mesmas opções
     const m = within(screen.getByRole('article', { name: 'Atendimento de Márcia' }))
-    expect(m.getByRole('button', { name: 'Suporte' })).not.toHaveClass('bg-amarelo')
-    await u.click(m.getByRole('button', { name: 'Suporte' }))
-    expect(m.getByRole('button', { name: 'Cliente não veio buscar' })).toBeInTheDocument()
+    await u.click(m.getByRole('button', { name: 'Avisar' }))
+    expect(m.getByRole('button', { name: 'Chamar o cliente' })).toBeInTheDocument()
   })
 
-  it('Suporte: "Outro problema" manda o texto escrito ao Carlos', async () => {
+  it('a resposta do Carlos aparece no card e fecha o "foi avisado"', async () => {
+    const l = lista()
+    l.atendimentos[0] = { ...l.atendimentos[0], alerta_em: '2026-12-03T12:00:00Z', alerta_motivo: 'Chamar o cliente' }
+    l.atendimentos[2] = { ...l.atendimentos[2], alerta_em: '2026-12-03T12:00:00Z', alerta_motivo: 'Chamar o cliente',
+      alerta_respondido_em: '2026-12-03T12:03:00Z', resposta_suporte: 'Descendo', resposta_suporte_em: '2026-12-03T12:03:00Z' }
+    d.carregarDiaVan.mockResolvedValue(l)
+    render(<MemoryRouter><VanDia /></MemoryRouter>)
+    const b = within(await screen.findByRole('article', { name: 'Atendimento de Bruno' }))
+    expect(b.getByText('✓ Chamar o cliente: o Carlos foi avisado às 09:00')).toBeInTheDocument()
+    const m = within(screen.getByRole('article', { name: 'Atendimento de Márcia' }))
+    expect(m.getByText('O Carlos respondeu às 09:03: Descendo')).toBeInTheDocument()
+    expect(m.queryByText(/foi avisado/)).not.toBeInTheDocument()
+  })
+
+  it('Avisar › Observação: texto livre, mais de uma vez, e a foto só pela câmera', async () => {
     const u = userEvent.setup()
     d.carregarDiaVan.mockResolvedValue(lista())
     render(<MemoryRouter><VanDia /></MemoryRouter>)
     const b = within(await screen.findByRole('article', { name: 'Atendimento de Bruno' }))
-    await u.click(b.getByRole('button', { name: 'Suporte' }))
-    await u.click(b.getByRole('button', { name: 'Outro problema' }))
-    expect(b.getByRole('button', { name: 'Enviar para o Carlos' })).toBeDisabled()
-    await u.type(b.getByLabelText('O que aconteceu?'), 'Portaria não deixa subir')
-    await u.click(b.getByRole('button', { name: 'Enviar para o Carlos' }))
-    await waitFor(async () => expect(await enfileiradas()).toEqual(['1:avisar_carlos']))
-    expect((await fila.listar())[0].args.p_dados).toEqual({ motivo: 'Portaria não deixa subir' })
+    const mandar = async (texto: string) => {
+      await u.click(b.getByRole('button', { name: 'Avisar' }))
+      await u.click(b.getByRole('button', { name: 'Observação' }))
+      expect(b.getByRole('button', { name: 'Enviar' })).toBeDisabled()
+      const foto = b.getByLabelText('Foto da observação')
+      expect(foto).toHaveAttribute('capture', 'environment')
+      expect(foto).not.toHaveAttribute('multiple')
+      await u.type(b.getByRole('textbox', { name: 'Observação para o Carlos' }), texto)
+      await u.click(b.getByRole('button', { name: 'Enviar' }))
+    }
+    await mandar('Portaria não deixa subir')
+    await mandar('Pet com alergia')
+    await waitFor(async () => expect(await fila.listar()).toHaveLength(2))
+    const acoes = await fila.listar()
+    expect(acoes.map((x) => x.funcao)).toEqual(['enviar_observacao', 'enviar_observacao'])
+    expect(acoes[0].args).toEqual({ p_id: acoes[0].id, p_atendimento: '1', p_texto: 'Portaria não deixa subir', p_hora_celular: acoes[0].hora })
+    expect(b.getByText('Observação a enviar')).toBeInTheDocument()
+  })
+
+  it('a foto vai na fila depois do texto, ligada à observação', async () => {
+    const u = userEvent.setup()
+    d.carregarDiaVan.mockResolvedValue(lista())
+    render(<MemoryRouter><VanDia /></MemoryRouter>)
+    const b = within(await screen.findByRole('article', { name: 'Atendimento de Bruno' }))
+    await u.click(b.getByRole('button', { name: 'Avisar' }))
+    await u.click(b.getByRole('button', { name: 'Observação' }))
+    await u.upload(b.getByLabelText('Foto da observação'), new File(['x'], 'foto.jpg', { type: 'image/jpeg' }))
+    expect(b.getByRole('button', { name: 'Tirar foto 1' })).toBeInTheDocument()
+    await u.type(b.getByRole('textbox', { name: 'Observação para o Carlos' }), 'Ferida na pata')
+    await u.click(b.getByRole('button', { name: 'Enviar' }))
+    await waitFor(async () => expect((await fila.listar()).map((x) => x.funcao)).toEqual(['enviar_observacao', 'anexar_foto_atendimento']))
+    const [texto, foto] = await fila.listar()
+    expect(foto.args).toMatchObject({ p_atendimento: '1', p_observacao: texto.id, _bucket: 'atendimentos' })
   })
 })
 
@@ -245,15 +287,11 @@ describe('App da van · pedir zona azul (U13)', () => {
     render(<MemoryRouter><VanDia /></MemoryRouter>)
     const b = () => within(screen.getByRole('article', { name: 'Atendimento de Bruno' }))
     await screen.findByRole('article', { name: 'Atendimento de Bruno' })
-    // finalizado e cancelado não têm o botão
-    const m = within(screen.getByRole('article', { name: 'Atendimento de Márcia' }))
-    await u.click(m.getByRole('button', { name: 'Suporte' }))
-    expect(m.queryByRole('button', { name: 'Pedir zona azul' })).not.toBeInTheDocument()
-    await u.click(b().getByRole('button', { name: 'Suporte' }))
-    await u.click(b().getByRole('button', { name: 'Pedir zona azul' }))
+    await u.click(b().getByRole('button', { name: 'Avisar' }))
+    await u.click(b().getByRole('button', { name: 'Zona azul' }))
     await waitFor(() => expect(b().getByText('Zona azul: pedido a enviar')).toBeInTheDocument())
-    await u.click(b().getByRole('button', { name: 'Suporte' }))
-    expect(b().queryByRole('button', { name: 'Pedir zona azul' })).not.toBeInTheDocument()
+    await u.click(b().getByRole('button', { name: 'Avisar' }))
+    expect(b().queryByRole('button', { name: 'Zona azul' })).not.toBeInTheDocument()
     const acoes = await fila.listar()
     expect(acoes).toHaveLength(1)
     expect(acoes[0].funcao).toBe('pedir_zona_azul')
@@ -268,8 +306,8 @@ describe('App da van · pedir zona azul (U13)', () => {
     const r = render(<MemoryRouter><VanDia /></MemoryRouter>)
     const b = () => within(screen.getByRole('article', { name: 'Atendimento de Bruno' }))
     await screen.findByRole('article', { name: 'Atendimento de Bruno' })
-    await u.click(b().getByRole('button', { name: 'Suporte' }))
-    await u.click(b().getByRole('button', { name: 'Pedir zona azul' }))
+    await u.click(b().getByRole('button', { name: 'Avisar' }))
+    await u.click(b().getByRole('button', { name: 'Zona azul' }))
     await waitFor(() => expect(b().getByText(/^✓ Zona azul: pedido enviado às \d{2}:\d{2}$/)).toBeInTheDocument())
     expect(enviar).toHaveBeenCalledWith('pedir_zona_azul', expect.objectContaining({ p_atendimento: '1' }))
     r.unmount()
@@ -278,8 +316,8 @@ describe('App da van · pedir zona azul (U13)', () => {
     localStorage.setItem('zona-azul-pedidos', JSON.stringify({ 1: Date.now() - 31 * 60_000 }))
     render(<MemoryRouter><VanDia /></MemoryRouter>)
     const b2 = within(await screen.findByRole('article', { name: 'Atendimento de Bruno' }))
-    await u.click(b2.getByRole('button', { name: 'Suporte' }))
-    expect(b2.getByRole('button', { name: 'Pedir zona azul' })).toBeInTheDocument()
+    await u.click(b2.getByRole('button', { name: 'Avisar' }))
+    expect(b2.getByRole('button', { name: 'Zona azul' })).toBeInTheDocument()
   })
 })
 
@@ -290,7 +328,7 @@ describe('App da van · finalização (T30)', () => {
     servicos: [{ id: 's1', nome: 'Banho' }, { id: 's3', nome: 'Hidratação' }],
   })
 
-  it('serviço a mais (pet do cliente), G por pet e recado vão na finalização, sem nenhum valor na tela', async () => {
+  it('serviço a mais (pet do cliente), G por pet vão na finalização, sem nenhum valor na tela', async () => {
     const u = userEvent.setup()
     d.carregarDiaVan.mockResolvedValue(comExtras(lista()))
     render(<MemoryRouter><VanDia /></MemoryRouter>)
@@ -306,43 +344,19 @@ describe('App da van · finalização (T30)', () => {
     await u.click(f.getByRole('button', { name: 'Incluir' }))
     expect(f.getByText('+ Thor · Hidratação')).toBeInTheDocument()
     await u.click(f.getByRole('checkbox', { name: 'Thor · G' }))
-    await u.type(f.getByRole('textbox', { name: 'Recado para o Carlos (opcional)' }), 'Estava com pulga')
+    // U119: recado, foto e Problema saíram do Finalizar (vão pelo "Avisar")
+    expect(f.queryByRole('textbox')).not.toBeInTheDocument()
+    expect(f.queryByRole('button', { name: /Problema|foto/i })).not.toBeInTheDocument()
     expect(screen.getByRole('dialog').textContent).not.toMatch(/R\$|comiss/i)
     await u.click(f.getByRole('button', { name: 'Confirmar Finalizado' }))
     await waitFor(async () => expect(await fila.listar()).toHaveLength(1))
     expect((await fila.listar())[0].args).toMatchObject({
       p_atendimento: '1', p_itens_feitos: ['i1', 'i2'], p_a_mais: [{ pet_id: 'p9', servico_id: 's3' }],
-      p_pets_g: ['p9'], p_recado: 'Estava com pulga', p_recado_problema: false,
+      p_pets_g: ['p9'],
     })
   })
 
-  it('botão "Problema" só libera com recado escrito e marca o recado como problema (D-092)', async () => {
-    const u = userEvent.setup()
-    d.carregarDiaVan.mockResolvedValue(comExtras(lista()))
-    render(<MemoryRouter><VanDia /></MemoryRouter>)
-    const b = within(await screen.findByRole('article', { name: 'Atendimento de Bruno' }))
-    await u.click(b.getByRole('button', { name: 'Finalizar' }))
-    const f = within(screen.getByRole('dialog', { name: 'Finalizar Bruno' }))
-    expect(f.getByRole('button', { name: '⚠ Problema' })).toBeDisabled()
-    expect(f.getByText('Para marcar problema, escreva no recado o que aconteceu.')).toBeInTheDocument()
-    await u.type(f.getByRole('textbox', { name: 'Recado para o Carlos (opcional)' }), 'Cão mordeu')
-    const problema = f.getByRole('button', { name: '⚠ Problema' })
-    expect(problema).toBeEnabled()
-    expect(problema).toHaveAttribute('aria-pressed', 'false')
-    await u.click(problema)
-    expect(f.getByRole('button', { name: '⚠ Problema marcado' })).toHaveAttribute('aria-pressed', 'true')
-    // apagou o recado: o problema desmarca junto
-    const caixa = f.getByRole('textbox', { name: 'Recado para o Carlos (opcional)' })
-    await u.clear(caixa)
-    expect(f.getByRole('button', { name: '⚠ Problema' })).toBeDisabled()
-    await u.type(caixa, 'Cão mordeu')
-    expect(f.getByRole('button', { name: '⚠ Problema marcado' })).toHaveAttribute('aria-pressed', 'true')
-    await u.click(f.getByRole('button', { name: 'Confirmar Finalizado' }))
-    await waitFor(async () => expect(await fila.listar()).toHaveLength(1))
-    expect((await fila.listar())[0].args).toMatchObject({ p_recado: 'Cão mordeu', p_recado_problema: true })
-  })
-
-  it('U49: anotação fixa do pet na finalização (com Problema, "Usar o recado") e no card finalizado', async () => {
+  it('U49: anotação fixa do pet na finalização e no card finalizado', async () => {
     const u = userEvent.setup()
     const l = lista()
     l.atendimentos[2].itens = [{ id: 'i9', pet_id: 'p9', feito: true, g: false, origem: 'agendado', servico: { nome: 'Banho' },
@@ -364,11 +378,8 @@ describe('App da van · finalização (T30)', () => {
     const b = within(screen.getByRole('article', { name: 'Atendimento de Bruno' }))
     await u.click(b.getByRole('button', { name: 'Finalizar' }))
     const f = within(screen.getByRole('dialog', { name: 'Finalizar Bruno' }))
-    await u.type(f.getByRole('textbox', { name: 'Recado para o Carlos (opcional)' }), 'Cão mordeu')
-    await u.click(f.getByRole('button', { name: '⚠ Problema' }))
-    // com o Problema, o campo abre vazio com o recado como sugestão
-    expect(f.getByRole('textbox', { name: 'Anotar para as próximas vezes: Luna (opcional)' })).toHaveValue('')
-    await u.click(f.getByRole('button', { name: 'Usar o recado' }))
+    await u.click(f.getByRole('button', { name: '+ Anotar para as próximas vezes: Luna' }))
+    await u.type(f.getByRole('textbox', { name: 'Anotar para as próximas vezes: Luna (opcional)' }), 'Cão mordeu')
     await u.click(f.getByRole('button', { name: 'Confirmar Finalizado' }))
     await waitFor(async () => expect((await fila.listar()).map((a) => a.funcao).sort()).toEqual(['anotar_pet', 'anotar_pet', 'finalizar_atendimento']))
     expect((await fila.listar()).find((a) => a.funcao === 'anotar_pet' && a.args.p_atendimento === '1')!.args)
@@ -487,18 +498,5 @@ describe('App da van · ações não aceitas (R33)', () => {
     for (const fonte of [fonteVanDia, fonteDadosVan]) {
       expect(fonte).not.toMatch(/valores_atendimentos|atendimento_item_valor|ajustar_valor_item|corrigir_atendimento_finalizado|valor_previsto|ValoresAtendimento|dados\/valores/)
     }
-  })
-})
-
-describe('App da van · sem "Pode mandar descer" (Thábata 19/12)', () => {
-  it('o Suporte não oferece mais a opção, nem para quem demorava', async () => {
-    const l = lista()
-    l.atendimentos[0].cliente.demora_descer = true
-    d.carregarDiaVan.mockResolvedValue(l)
-    render(<MemoryRouter><VanDia /></MemoryRouter>)
-    const b = within(await screen.findByRole('article', { name: 'Atendimento de Bruno' }))
-    expect(b.queryByText('Costuma demorar para descer')).not.toBeInTheDocument()
-    await userEvent.setup().click(b.getByRole('button', { name: 'Suporte' }))
-    expect(b.queryByRole('button', { name: 'Pode mandar descer' })).not.toBeInTheDocument()
   })
 })

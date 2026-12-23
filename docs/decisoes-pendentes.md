@@ -4,11 +4,19 @@ Cada decisão tomada sem você vem para cá. Nível **A** (estrutural ou bloquea
 
 Para responder, escreva na linha "Situação": `aprovada` ou `trocar por: …`. A próxima sessão aplica.
 
-Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-222.
+Decisão respondida sai deste arquivo (fica no histórico do git; a regra vai para `docs/requisitos.md`). Último número usado: D-223.
 
 ## Nível A
 
 ## Nível B
+
+## D-223 · B · 2026-12-23 · U119 Botão "Avisar" da van
+Dúvida: detalhes que a tarefa não fechou.
+Escolhi: (1) o limite de 3 fotos por atendimento continua, somando todas as observações; (2) a observação precisa de texto (foto sozinha não vai); (3) "Visto" continua na faixa, para calar o som sem responder; (4) saiu o "Escrever resposta": o Carlos só tem os botões de um toque; (5) "Anotar para as próximas vezes" (anotação fixa do pet) continua no Finalizar, porque é para a equipe e não para o Carlos; (6) nos relatórios de prestadores e duplas, "Recados" conta o atendimento com observação e "Recados de problema" para de crescer, porque o botão Problema saiu; (7) sem resposta, o som volta depois do "Alerta de espera", como antes.
+Alternativa: resposta escrita como quarta opção; coluna "Recados de problema" fora dos relatórios.
+Se estiver errado: só tela.
+Arquivos: web/src/lib/avisosVan.ts, web/src/paginas/VanDia.tsx, web/src/componentes/AvisoSuporte.tsx, web/src/componentes/ObservacoesAtendimento.tsx, supabase/migrations/20261223060000_avisar_van.sql
+Situação: aguardando Thábata
 
 ## D-206 · B · 2026-12-22 · U91 Pelagem padrão por raça
 Dúvida: a pelagem de cada uma das 111 raças e detalhes da tela.

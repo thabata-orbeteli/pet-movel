@@ -548,14 +548,22 @@ describe('Planejamento ao vivo (T32)', () => {
     expect(within(card).getByRole('alert')).toHaveTextContent('Alerta: Cliente demorando há 25 min')
   })
 
-  it('a caminho e recado da equipe aparecem no card', async () => {
+  it('a caminho e as observações da equipe (hora, texto e foto) aparecem no card', async () => {
     m.carregarDia.mockResolvedValue(dia({
-      atendimentos: [at('a1', 'v1', 1, cli('Priscila', '622'), { hora_a_caminho: '2026-12-01T12:30:00Z', recado_equipe: 'Estava com pulga' })],
+      atendimentos: [at('a1', 'v1', 1, cli('Priscila', '622'), {
+        hora_a_caminho: '2026-12-01T12:30:00Z', recado_equipe: 'Estava com pulga',
+        observacoes: [
+          { id: 'o2', origem: 'recado', texto: 'Dona pediu outro dia', hora: '2026-12-01T13:05:00Z' },
+          { id: 'o1', origem: 'recado', texto: 'Estava com pulga', hora: '2026-12-01T12:32:00Z' },
+        ],
+        fotos: [{ foto: 'e/v/1.jpg', observacao_id: 'o2' }],
+      })],
     }))
     abrir()
     const card = within(await screen.findByRole('listitem', { name: 'Swiss Park L 622 · Priscila' }))
     expect(card.getByText(/^a caminho \d{2}:30$/)).toBeInTheDocument()
-    expect(card.getByText('Recado da equipe: Estava com pulga')).toBeInTheDocument()
+    const obs = within(card.getByRole('list', { name: 'Observações da equipe' }))
+    expect(obs.getAllByRole('listitem').map((l) => l.textContent)).toEqual(['09:32 Estava com pulga', '10:05 Dona pediu outro dia📷 Ver 1 foto da equipe'])
   })
 
   it('recado marcado como problema aparece destacado no card', async () => {
@@ -568,7 +576,7 @@ describe('Planejamento ao vivo (T32)', () => {
     abrir()
     const p = within(await screen.findByRole('listitem', { name: 'Swiss Park L 622 · Priscila' }))
     expect(p.getByRole('alert')).toHaveTextContent('Problema: Cão mordeu')
-    expect(p.queryByText(/^Recado da equipe/)).not.toBeInTheDocument()
+    expect(p.queryByRole('list', { name: 'Observações da equipe' })).not.toBeInTheDocument()
     const b = within(screen.getByRole('listitem', { name: 'Swiss Park L 101 · Bruno' }))
     expect(b.getByRole('alert')).toHaveTextContent('Problema (a equipe não deixou recado)')
   })

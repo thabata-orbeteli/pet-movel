@@ -17,7 +17,8 @@ function Miniatura({ foto, rotulo }: { foto: Blob; rotulo: string }) {
 }
 
 /**
- * Fotos do recado da equipe (Thábata 19/12): até `max` fotos, câmera ou galeria. Mostra as miniaturas com "Tirar".
+ * Fotos da observação (Thábata 19 e 23/12): até `max` fotos, uma por vez. Só a câmera (`capture`): sem ele, o Android 14
+ * abre o seletor de fotos do sistema, que não tem câmera. Mostra as miniaturas com "Tirar".
  * A redução (~150 KB) e o envio ficam com quem usa (vão pela fila offline).
  */
 export default function FotosRecado({ fotos, max, onChange }: {
@@ -29,7 +30,7 @@ export default function FotosRecado({ fotos, max, onChange }: {
   const cabe = Math.max(0, max - fotos.length)
   return (
     <div className="flex flex-col gap-2">
-      <input ref={input} type="file" accept="image/*" multiple className="hidden" aria-label="Foto do recado"
+      <input ref={input} type="file" accept="image/*" capture="environment" className="hidden" aria-label="Foto da observação"
         onChange={(e) => {
           const novas = [...(e.target.files ?? [])].slice(0, cabe)
           if (novas.length) onChange([...fotos, ...novas])
@@ -48,7 +49,7 @@ export default function FotosRecado({ fotos, max, onChange }: {
       )}
       {cabe > 0 ? (
         <button type="button" className={`${BOTAO} self-start border-2 border-escuro bg-white`} onClick={() => input.current?.click()}>
-          📷 {fotos.length ? 'Mais uma foto' : 'Foto'}
+          📷 {fotos.length ? 'Tirar mais uma foto' : 'Tirar foto'}
         </button>
       ) : max > 0 && <p className="text-sm text-suave">Até {max === 3 ? '3 fotos' : `${max} foto${max > 1 ? 's' : ''} a mais`} por atendimento.</p>}
     </div>

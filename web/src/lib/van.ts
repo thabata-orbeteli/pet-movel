@@ -53,7 +53,11 @@ export type AtendimentoVan = {
   hora_entregue: string | null
   /** U48: último "Pode mandar descer" aceito pelo banco */
   mandar_descer_em?: string | null
-  /** Tata 19/12: resposta do Carlos ao Suporte (a última) */
+  /** U119: último "Chamar o cliente" e quando o Carlos respondeu */
+  alerta_motivo?: string | null
+  alerta_em?: string | null
+  alerta_respondido_em?: string | null
+  /** resposta do Carlos ao "Avisar" (a última) */
   resposta_suporte?: string | null
   resposta_suporte_em?: string | null
   /** U64: nome do lugar quando não é o endereço do cadastro ("Creche"); `cliente` já vem com o endereço do dia */
@@ -235,18 +239,18 @@ export function proximoToque(a: AtendimentoVan): Toque | null {
   return 'no_local'
 }
 
-/** "Avisar o Carlos" aparece nas duas esperas, com o motivo de cada uma. */
-export function esperaAtual(a: AtendimentoVan): string | null {
-  if (a.situacao === 'cancelado' || a.hora_entregue) return null
-  if (a.hora_finalizado) return 'Cliente não veio buscar'
-  if (a.hora_no_local && !a.hora_iniciado) return 'Cliente não trouxe o pet'
-  return null
+/** U119: "Chamar o cliente" (ou motivo antigo) que o Carlos ainda não respondeu. */
+export function avisoEmAberto(a: AtendimentoVan): { motivo: string; hora: string } | null {
+  if (!a.alerta_em || a.alerta_respondido_em || a.situacao === 'cancelado') return null
+  return { motivo: a.alerta_motivo ?? 'Aviso', hora: a.alerta_em }
 }
 
-/** Suporte em amarelo: só nas esperas que a equipe marcou de propósito (sem o "Entregue", finalizado não acende). */
-export function esperaDestacada(a: AtendimentoVan): boolean {
-  if (!esperaAtual(a)) return false
-  return TOQUES_COMPLETOS || !a.hora_finalizado
+/** Resposta do Carlos, enquanto a van não pedir de novo depois dela. */
+export function respostaAtual(a: AtendimentoVan): { texto: string; hora: string | null } | null {
+  if (!a.resposta_suporte) return null
+  const em = a.resposta_suporte_em ?? null
+  if (em && avisoEmAberto(a) && new Date(a.alerta_em!).getTime() > new Date(em).getTime()) return null
+  return { texto: a.resposta_suporte, hora: em }
 }
 
 /** Ação ainda guardada no celular, como a tela precisa dela. */
@@ -280,6 +284,15 @@ export function aplicarPendentes(lista: AtendimentoVan[], pendentes: Pendente[])
     }
     if (p.funcao !== 'registrar_evento') continue
     const tipo = p.args.p_tipo
+    if (tipo === 'avisar_carlos') {
+      // o banco também só fica com o último pedido, que reabre o aviso
+      if (!a.alerta_em || new Date(hora).getTime() > new Date(a.alerta_em).getTime()) {
+        a.alerta_em = hora
+        a.alerta_respondido_em = null
+        a.alerta_motivo = String((p.args.p_dados as { motivo?: string } | undefined)?.motivo ?? 'Aviso')
+      }
+      continue
+    }
     const alvos = tipo === 'no_local' && nParada.has(id)
       ? [...porId.values()].filter((x) => nParada.get(x.id) === nParada.get(id) && x.situacao !== 'cancelado')
       : [a]
@@ -287,7 +300,7 @@ export function aplicarPendentes(lista: AtendimentoVan[], pendentes: Pendente[])
       if (tipo === 'no_local') x.hora_no_local ??= hora
       if (tipo === 'iniciado') x.hora_iniciado ??= hora
       if (tipo === 'entregue') x.hora_entregue ??= hora
-      if (tipo !== 'avisar_carlos' && tipo !== 'mandar_descer' && x.situacao === 'agendado') x.situacao = 'em_andamento'
+      if (tipo !== 'mandar_descer' && x.situacao === 'agendado') x.situacao = 'em_andamento'
     }
   }
   return { atendimentos: lista.map((a) => porId.get(a.id)!), aEnviar }
