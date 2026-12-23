@@ -1,4 +1,5 @@
 import { mensagemErro } from '../lib/erros'
+import { somarDias } from '../lib/planejamento'
 import { supabase } from '../lib/supabase'
 import { chaveAvisar, chaveAviso, chaveProblema, pedidoRespondido, type AtendimentoSuporte, type Novidade } from '../lib/suporte'
 
@@ -82,7 +83,7 @@ export function assinarSuporte(hoje: string, aoChegar: (n: Novidade) => void, ao
 
 /**
  * Atendimentos de hoje (só os campos da conferida do suporte), os avisos da van ainda abertos (zona azul e
- * observação) e o limite de espera de Configurações › Empresa.
+ * observação, também de ontem: a fila do celular pode chegar depois da meia-noite) e o limite de espera de Configurações › Empresa.
  */
 export async function listarSuporteHoje(hoje: string): Promise<{ lista: AtendimentoSuporte[]; avisos: Novidade[]; minutos: number }> {
   if (!supabase) return { lista: [], avisos: [], minutos: 10 }
@@ -92,7 +93,7 @@ export async function listarSuporteHoje(hoje: string): Promise<{ lista: Atendime
         van!atendimento_van_id_fkey(nome), cliente!atendimento_cliente_id_fkey(nome)`)
       .eq('data', hoje).neq('situacao', 'cancelado'),
     supabase.from('empresa').select('minutos_espera_alerta').limit(1).maybeSingle(),
-    supabase.from('aviso').select('id, tipo, texto, atendimento_id').eq('data', hoje).is('resolvido_em', null)
+    supabase.from('aviso').select('id, tipo, texto, atendimento_id').gte('data', somarDias(hoje, -1)).is('resolvido_em', null)
       .in('tipo', ['zona_azul', 'observacao_van']).order('created_at', { ascending: false }),
   ])
   if (at.error) throw new Error(mensagemErro(at.error))

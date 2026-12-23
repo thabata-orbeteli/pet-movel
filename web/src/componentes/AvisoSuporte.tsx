@@ -4,7 +4,7 @@ import { assinarSuporte, listarSuporteHoje } from '../dados/painel'
 import { opcaoDoAviso } from '../lib/avisosVan'
 import { avisoMostraFaixa, avisoTocaSom } from '../lib/sino'
 import { destravarNoPrimeiroToque, tocarAviso } from '../lib/somAviso'
-import { adicionarSuporte, chaveAvisar, chaveEspera, fecharSuporte, marcarSuporteVisto, suporteAberto, suporteDosAtendimentos, useSuporteAberto, type Novidade } from '../lib/suporte'
+import { adicionarSuporte, chaveAvisar, chaveEspera, fecharSuporte, suporteAberto, suporteDosAtendimentos, useSuporteAberto, type Novidade } from '../lib/suporte'
 import { useHoje } from '../lib/useHoje'
 import RespostaSuporte from './RespostaSuporte'
 
@@ -89,6 +89,10 @@ export default function AvisoSuporte() {
   if (!aberto) return null
   // a espera que passou do tempo é o mesmo pedido: uma linha só, com um grupo de respostas
   const linhas = abertos.filter((n) => n.tipo !== 'avisar_carlos' || !abertos.some((x) => x.tipo === 'espera' && x.atendimentoId === n.atendimentoId))
+    .sort((x, y) => Number(avisoTocaSom(y.tipo)) - Number(avisoTocaSom(x.tipo)))
+  const visiveis = linhas.slice(0, 5)
+  // "Visto" fecha só o que está na tela (os outros sobem no lugar)
+  const visto = () => fecharSuporte((n) => visiveis.some((v) => v.chave === n.chave || (v.tipo === 'espera' && n.tipo === 'avisar_carlos' && v.atendimentoId === n.atendimentoId)))
   return (
     <>
       <div aria-hidden="true" className={`fixed inset-0 z-50 pointer-events-none border-8 motion-safe:animate-pulse ${comSom ? 'border-erro' : 'border-amarelo'}`} />
@@ -98,7 +102,7 @@ export default function AvisoSuporte() {
           {linhas.length > 1 ? `Chegaram ${linhas.length} avisos` : comSom ? 'A van está chamando' : 'Chegou recado'}
         </h2>
         <ul className="flex flex-col gap-2">
-          {linhas.slice(0, 5).map((n) => {
+          {visiveis.map((n) => {
             const opcao = opcaoDoAviso(n.tipo)
             return (
               <li key={n.chave} className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -109,7 +113,7 @@ export default function AvisoSuporte() {
           })}
         </ul>
         <div className="flex flex-wrap items-center gap-3">
-          <button type="button" className="botao-secundario min-h-11" onClick={() => marcarSuporteVisto()}>Visto</button>
+          <button type="button" className="botao-secundario min-h-11" onClick={visto}>Visto</button>
           <Link className="underline min-h-11 inline-flex items-center" to="/admin">Abrir a agenda</Link>
           {permissao === 'default' && (
             <button type="button" className="underline min-h-11"

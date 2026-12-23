@@ -34,7 +34,7 @@ type Acoes = {
   /** U49: anotação fixa do pet (vale para as próximas visitas) */
   anotar: (a: AtendimentoVan, petId: string, texto: string) => void
   /** U119: observação para o Carlos, com fotos (reduzidas e enviadas pela fila, depois do texto) */
-  observar: (a: AtendimentoVan, texto: string, fotos: Blob[]) => void
+  observar: (a: AtendimentoVan, texto: string, fotos: Blob[]) => Promise<boolean>
 }
 
 /** U49: "Anotar no pet" no card finalizado de hoje (para quem esqueceu na correria). */
@@ -75,7 +75,7 @@ function guardarPedidosZona(p: Record<string, number>) {
 }
 
 /** O que este card tem na fila do celular, ainda sem sinal. */
-type NaFila = { aviso: boolean; zona: boolean; observacao: boolean }
+type NaFila = { aviso: boolean; zona: boolean; observacao: boolean; observacaoRecusada: boolean }
 
 /**
  * U119 (Thábata 23/12): um botão "Avisar" para tudo que vai ao Carlos, em qualquer etapa. As opções saem de
@@ -113,7 +113,7 @@ function Avisar({ a, naFila, zonaPedidaEm, fotosCabem, acoes }: {
       {naFila.zona ? <p role="status" className="text-sm font-bold text-amarelo-escuro">Zona azul: pedido a enviar</p>
         : zonaRecente && !zonaRespondida && <p role="status" className="text-sm font-bold">✓ Zona azul: pedido enviado às {horaCurta(new Date(zonaPedidaEm!).toISOString())}</p>}
       {naFila.observacao ? <p role="status" className="text-sm font-bold text-amarelo-escuro">Observação a enviar</p>
-        : enviou && <p role="status" className="text-sm font-bold">✓ Observação enviada</p>}
+        : enviou && !naFila.observacaoRecusada && <p role="status" className="text-sm font-bold">✓ Observação enviada</p>}
       {resposta && (
         <p role="status" className="text-base font-bold rounded-lg px-2 py-1 bg-amarelo text-escuro">
           {OResponsavel()} respondeu{resposta.hora ? ` às ${horaCurta(resposta.hora)}` : ''}: {resposta.texto}
@@ -135,9 +135,8 @@ function Avisar({ a, naFila, zonaPedidaEm, fotosCabem, acoes }: {
         <form aria-label="Observação" className="rounded-lg border border-borda bg-fundo p-2 flex flex-col gap-2" onSubmit={(e) => {
           e.preventDefault()
           if (!observacao.trim()) return
-          acoes.observar(a, observacao.trim(), fotos)
-          setEnviou(true)
-          fechar()
+          // só fecha se ficou guardada no celular: senão o texto e as fotos continuam aqui
+          void acoes.observar(a, observacao.trim(), fotos).then((guardou) => { if (guardou) { setEnviou(true); fechar() } })
         }}>
           <label className="flex flex-col gap-1">
             <span className="font-bold">Observação para {oResponsavel()}</span>
@@ -515,24 +514,24 @@ export default function VanDia() {
     anotar: (a, petId, texto) => void enfileirar('anotar_pet', (_id, hora) =>
       ({ p_atendimento: a.id, p_pet: petId, p_texto: texto, p_hora_celular: hora })),
     abrirFinalizar: (a) => setFinalizando(a.id),
-    observar: (a, texto, fotos) => {
-      void (async () => {
-        // o texto entra antes na fila: a foto chega ao banco com a observação dela já gravada
-        const observacao = await enfileirar('enviar_observacao', (id, hora) =>
-          ({ p_id: id, p_atendimento: a.id, p_texto: texto, p_hora_celular: hora }))
-        if (!observacao || !fotos.length) return
-        if (!empresaId || !vanId) { setAviso('Não foi possível guardar a foto neste celular.'); return }
-        let falhou = 0
-        for (const f of fotos) {
-          let reduzida: Blob
-          try { reduzida = await reduzirFoto(f) } catch { falhou++; continue }
-          await enfileirar('anexar_foto_atendimento', (id, hora) => ({
-            p_id: id, p_atendimento: a.id, p_foto: `${empresaId}/${vanId}/${id}.jpg`, p_hora_celular: hora, p_observacao: observacao,
-            _foto: reduzida, _bucket: 'atendimentos',
-          }))
-        }
-        if (falhou) setAviso(falhou === 1 ? 'Uma foto não pôde ser lida. Tire outra.' : `${falhou} fotos não puderam ser lidas. Tire outras.`)
-      })()
+    observar: async (a, texto, fotos) => {
+      // o texto entra antes na fila: a foto chega ao banco com a observação dela já gravada
+      const observacao = await enfileirar('enviar_observacao', (id, hora) =>
+        ({ p_id: id, p_atendimento: a.id, p_texto: texto, p_hora_celular: hora }))
+      if (!observacao) return false
+      if (!fotos.length) return true
+      if (!empresaId || !vanId) { setAviso('Não foi possível guardar a foto neste celular.'); return true }
+      let falhou = 0
+      for (const f of fotos) {
+        let reduzida: Blob
+        try { reduzida = await reduzirFoto(f) } catch { falhou++; continue }
+        await enfileirar('anexar_foto_atendimento', (id, hora) => ({
+          p_id: id, p_atendimento: a.id, p_foto: `${empresaId}/${vanId}/${id}.jpg`, p_hora_celular: hora, p_observacao: observacao,
+          _foto: reduzida, _bucket: 'atendimentos',
+        }))
+      }
+      if (falhou) setAviso(falhou === 1 ? 'Uma foto não pôde ser lida. Tire outra.' : `${falhou} fotos não puderam ser lidas. Tire outras.`)
+      return true
     },
     pedirZonaAzul: (a) => {
       setPedidosZona((p) => {
@@ -561,7 +560,8 @@ export default function VanDia() {
   const aFinalizar = at.find((a) => a.id === finalizando)
   const naFila = (id: string): NaFila => {
     const tem = (funcao: string, tipo?: string) => aEnviarTotal.some((p) => p.funcao === funcao && p.args.p_atendimento === id && (!tipo || p.args.p_tipo === tipo))
-    return { aviso: tem('registrar_evento', 'avisar_carlos'), zona: tem('pedir_zona_azul'), observacao: tem('enviar_observacao') }
+    return { aviso: tem('registrar_evento', 'avisar_carlos'), zona: tem('pedir_zona_azul'), observacao: tem('enviar_observacao'),
+      observacaoRecusada: pendentes.some((p) => p.situacao === 'erro' && p.funcao === 'enviar_observacao' && p.args.p_atendimento === id) }
   }
 
   return (

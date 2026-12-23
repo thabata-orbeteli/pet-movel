@@ -4,7 +4,7 @@ set client_min_messages = warning;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(22);
+select plan(23);
 update empresa set dias_trabalho = '{1,2,3,4,5,6,7}';
 
 insert into auth.users (id, email) values
@@ -73,6 +73,8 @@ reset role;
 select isnt((select alerta_respondido_em from atendimento where id = pg_temp.at(1)), null, 'responder fecha o "Chamar o cliente"');
 update atendimento set alerta_em = now() + interval '1 minute' where id = pg_temp.at(1);
 select is((select alerta_respondido_em from atendimento where id = pg_temp.at(1)), null, 'pedido novo reabre');
+update atendimento set hora_iniciado = now() + interval '2 minutes' where id = pg_temp.at(1);
+select isnt((select alerta_respondido_em from atendimento where id = pg_temp.at(1)), null, 'a van seguiu: o pedido fecha sozinho');
 set local role authenticated;
 select throws_ok($$ select responder_suporte(pg_temp.at(1), 'x', 'outro') $$, '22023', 'Tipo de aviso inválido', 'tipo desconhecido é recusado');
 reset role;

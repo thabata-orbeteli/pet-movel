@@ -151,6 +151,11 @@ describe('andamento e alerta', () => {
     const anterior = at({ hora_entregue: '2026-12-01T11:00:00Z' })
     expect(emAlerta(a, [anterior, a])).toBe(true)
     expect(emAlerta(at(), [])).toBe(false)
+    // U119: "Chamar o cliente" vale enquanto a van termina outro; fecha com a resposta ou com um toque nele mesmo
+    const chamou = { ...a, alerta_motivo: 'Chamar o cliente' }
+    expect(emAlerta(chamou, [chamou, proximo])).toBe(true)
+    expect(emAlerta({ ...iniciou, alerta_motivo: 'Chamar o cliente' }, [])).toBe(false)
+    expect(emAlerta({ ...chamou, alerta_respondido_em: 'x' }, [])).toBe(false)
     expect(emAlerta({ ...a, situacao: 'cancelado' }, [a])).toBe(false)
   })
 })

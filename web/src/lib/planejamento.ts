@@ -324,6 +324,8 @@ const toques = (a: AtendimentoDia) => [a.hora_no_local, a.hora_iniciado, a.hora_
 export function emAlerta(a: AtendimentoDia, listaDaVan: AtendimentoDia[]): boolean {
   if (!a.alerta_em || a.alerta_respondido_em || a.situacao === 'cancelado') return false
   const limite = new Date(a.alerta_em).getTime()
+  // U119: a van chama o próximo cliente enquanto termina outro; só um toque neste atendimento encerra o pedido
+  if (a.alerta_motivo === opcaoAviso('chamar_cliente').rotulo) return !toques(a).some((t) => t && new Date(t).getTime() > limite)
   const lista = listaDaVan.some((x) => x.id === a.id) ? listaDaVan : [...listaDaVan, a]
   return !lista.some((x) => toques(x).some((t) => t && new Date(t).getTime() > limite))
 }
