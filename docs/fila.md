@@ -31,4 +31,3 @@ Rodar **em ordem** um item por vez. Detalhes completos de cada item em `docs/fil
 
 | ID | Status | Depende de | Modelo | Tarefa | Pronto quando |
 | --- | --- | --- | --- | --- | --- |
-| U116 | bloqueada: esperando o ok da Thábata na prévia (thread da fila, 22/12) | — | Sonnet | **E-mail estilo Gmail**: publicar a branch `previa/email-gmail` (ações em ícones pequenos com nome ao passar o mouse, Escrever no alto das pastas, Contatos/Assinatura/Respostas prontas em "Ajustes ▾", Responder/Encaminhar em pílulas no fim da mensagem, busca com lupa). Ajustar o que ela pedir na prévia; juntar na main | Ajustes feitos; testes e build sem erro; publicado |
