@@ -75,11 +75,11 @@ export type PainelDia = {
 /** `clientes`: quantos já estão marcados no dia, para avisar ou mudar de dia se não for trabalhar */
 export type FeriadoSemResposta = { data: string; nome: string; clientes: number }
 
-/** Feriados nacionais e estaduais dos próximos 10 dias sem "Vai trabalhar?", fora os dias em que a empresa já não abre. */
+/** Feriados nacionais e estaduais dos próximos 7 dias sem "Vai trabalhar?", fora os dias em que a empresa já não abre. */
 async function carregarFeriadosSemResposta(hoje: string): Promise<FeriadoSemResposta[]> {
   const b = banco()
   const [f, e] = await Promise.all([
-    b.from('feriado').select('data, nome, abrangencia, meio_expediente, trabalha').gte('data', hoje).lte('data', somarDias(hoje, 10)).order('data').order('nome'),
+    b.from('feriado').select('data, nome, abrangencia, meio_expediente, trabalha').gte('data', hoje).lte('data', somarDias(hoje, 7)).order('data').order('nome'),
     b.from('empresa').select('dias_trabalho').limit(1).maybeSingle(),
   ])
   const todos = ok<({ data: string; nome: string } & { abrangencia: Abrangencia; meio_expediente: boolean | null; trabalha: boolean | null })[]>(f)
