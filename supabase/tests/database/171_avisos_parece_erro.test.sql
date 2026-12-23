@@ -5,7 +5,7 @@ set client_min_messages = warning;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(14);
+select plan(24);
 -- datas relativas a hoje podem cair em domingo: aqui todo dia é de trabalho (dias sem trabalho no teste 179)
 update empresa set dias_trabalho = '{1,2,3,4,5,6,7}';
 
@@ -87,6 +87,34 @@ select is(gerar_avisos_parece_erro(), 1, 'mês fechado e sem envio: avisa');
 select ok((select texto from aviso where tipo = 'parece_fatura_parada')
           like '%está pronta há ' || (priv.hoje() - (date_trunc('month', priv.hoje()) - interval '1 month')::date) || ' dias%',
           'dias contados desde o fim do mês da cobrança');
+
+-- o motivo acabou: o aviso sai sozinho (Thábata 23/12)
+reset role;
+delete from aviso where tipo = 'parece_cliente_repetido';
+set local role authenticated;
+select is(gerar_avisos_parece_erro(), 1, 'os dois cadastros seguem iguais: avisa');
+update cliente set nome = 'Ana Souza Lima' where id = 'c1000000-0000-0000-0000-000000000001';
+select is((select count(*)::int from aviso where tipo = 'parece_cliente_repetido'), 1, 'mudou o nome, mas ainda parece repetido: fica');
+update cliente set apto = '102' where id = 'c1000000-0000-0000-0000-000000000001';
+select is((select count(*)::int from aviso where tipo = 'parece_cliente_repetido'), 0, 'arrumou a ficha: some na hora');
+update cliente set apto = '101' where id = 'c1000000-0000-0000-0000-000000000001';
+select gerar_avisos_parece_erro();
+select is((select count(*)::int from aviso where tipo = 'parece_cliente_repetido'), 1, 'voltou a ficar igual: avisa de novo');
+select juntar_clientes('c1000000-0000-0000-0000-000000000001', 'c1000000-0000-0000-0000-000000000002');
+select is((select count(*)::int from aviso where tipo = 'parece_cliente_repetido'), 0, 'juntou os dois: some na hora');
+reset role;
+insert into contato (empresa_id, cliente_id, nome, whatsapp, agenda)
+select '00000000-0000-0000-0000-000000000001', 'c1000000-0000-0000-0000-000000000003', 'Bia', '+5511900000003', true;
+select ok((select texto from aviso where tipo = 'parece_cadastro_incompleto') like '%Bia (falta nome do pet)%',
+          'pôs o WhatsApp: o aviso se atualiza com o que ainda falta');
+update pet set nome = 'Mel' where id = 'be000000-0000-0000-0000-000000000003';
+select is((select count(*)::int from aviso where tipo = 'parece_cadastro_incompleto'), 0, 'cadastro completo: some na hora');
+delete from atendimento where cliente_id = 'c1000000-0000-0000-0000-000000000003' and ordem = 2;
+select is((select count(*)::int from aviso where tipo = 'parece_agendamento_duplo'), 0, 'tirou o agendamento em dobro: some na hora');
+update atendimento set situacao = 'cancelado' where data = priv.hoje() - 2;
+select is((select count(*)::int from aviso where tipo = 'parece_nao_finalizado'), 0, 'resolveu o dia que passou: some na hora');
+update atendimento_item_valor set valor = 100 where valor = 300;
+select is((select count(*)::int from aviso where tipo = 'parece_valor_estranho'), 0, 'corrigiu o valor: some na hora');
 
 select * from finish();
 rollback;

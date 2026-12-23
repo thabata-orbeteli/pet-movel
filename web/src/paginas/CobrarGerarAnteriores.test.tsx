@@ -34,7 +34,8 @@ function consulta(tabela: string) {
   }
   return q
 }
-vi.mock('../lib/supabase', () => ({ supabase: { rpc: (n: string, a: Record<string, unknown>) => rpc(n, a), from: (t: string) => consulta(t) } }))
+const canal = vi.hoisted(() => { const c = { on: () => c, subscribe: () => c }; return c })
+vi.mock('../lib/supabase', () => ({ supabase: { rpc: (n: string, a: Record<string, unknown>) => rpc(n, a), from: (t: string) => consulta(t), channel: () => canal, removeChannel: () => {} } }))
 vi.mock('../lib/van', async (o) => ({ ...(await o<typeof import('../lib/van')>()), hojeSP: () => '2026-12-03' }))
 
 const { default: CobrarClientes } = await import('./CobrarClientes')

@@ -305,6 +305,25 @@ export async function atualizarContasAPagar(): Promise<number> {
 }
 
 /** Avisos ainda não vistos (conflitos, escala diferente, sem preço…), mais novos primeiro. */
+let telasOuvindo = 0
+/** Avisa quando um aviso nasce, muda ou sai (cada tela com o seu canal: duas podem ouvir ao mesmo tempo). */
+export function assinarAvisos(aoMudar: () => void, atrasoMs = 400): () => void {
+  if (!supabase) return () => {}
+  const s = supabase
+  let espera: ReturnType<typeof setTimeout> | undefined
+  const canal = s
+    .channel(`avisos-${++telasOuvindo}`)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'aviso' }, () => {
+      clearTimeout(espera)
+      espera = setTimeout(aoMudar, atrasoMs)
+    })
+    .subscribe()
+  return () => {
+    clearTimeout(espera)
+    void s.removeChannel(canal)
+  }
+}
+
 export async function listarAvisos(): Promise<AvisoBanco[]> {
   const l = ok<AvisoBanco[]>(await banco().from('aviso').select('id, tipo, texto, data, created_at, link')
     .is('resolvido_em', null).order('created_at', { ascending: false }).limit(100))

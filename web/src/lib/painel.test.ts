@@ -69,6 +69,15 @@ describe('Painel: semana', () => {
     expect(s.dias.map((d) => d.livres)).toEqual([10, 10, 10, 10, null, 10])
     expect(s.vans[0].celulas[4]).toMatchObject({ carga: 1, limite: 10 })
   })
+  it('vagas: meio expediente da empresa corta cada van pela metade; livres soma as vans (Thábata 23/12)', () => {
+    const s = vagasDaSemana({
+      datas: diasDaSemana('2026-12-21'), hoje: '2026-12-21', limite: 10, pesos: new Map(), vans: [{ id: 'a', nome: 'Van 1' }, { id: 'b', nome: 'Van 2', limite_pets: 10 }],
+      escala: [], atendimentos: [], feriados: [{ data: '2026-12-24', nome: 'Véspera', abrangencia: 'empresa', meio_expediente: true }],
+    })
+    expect(s.vans.map((v) => v.celulas[3]?.limite)).toEqual([5, 5])
+    expect(s.dias.map((d) => d.livres)).toEqual([20, 20, 20, 10, 20, 20])
+    expect(s.dias.map((d) => d.meio)).toEqual([false, false, false, true, false, false])
+  })
   it('top serviços só do que foi feito; adiantado não é cancelado', () => {
     const l = [
       at('2026-12-21', 'a', [['p1', 'Banho', true], ['p1', 'Tosa', false]], 'finalizado'), at('2026-12-22', 'a', [['p2', 'Banho', true], ['p2', 'Hidratação', true]], 'finalizado'),

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
-import { listarAvisos, marcarAvisoVisto, type AvisoBanco } from '../dados/planejamento'
+import { assinarAvisos, listarAvisos, marcarAvisoVisto, type AvisoBanco } from '../dados/planejamento'
 import { assuntoAviso, linkDoAviso, rotuloVisto, tituloDoGrupo, type AssuntoAviso } from '../lib/sino'
 
 const LINK = 'underline min-h-11 inline-flex items-center'
@@ -57,11 +57,16 @@ export default function AvisosDoAssunto({ assunto, ignorar }: {
   const [erro, setErro] = useState<string | null>(null)
   useEffect(() => {
     let vivo = true
-    new Promise<AvisoBanco[]>((ok) => ok(listarAvisos())).then(
-      (l) => { if (vivo) setAvisos((l ?? []).filter((a) => assuntoAviso(a.tipo) === assunto && !ignorar?.(a.tipo))) },
-      () => { /* aviso é extra: erro ao carregar não atrapalha a tela */ },
-    )
-    return () => { vivo = false }
+    const carregar = () => {
+      new Promise<AvisoBanco[]>((ok) => ok(listarAvisos())).then(
+        (l) => { if (vivo) setAvisos((l ?? []).filter((a) => assuntoAviso(a.tipo) === assunto && !ignorar?.(a.tipo))) },
+        () => { /* aviso é extra: erro ao carregar não atrapalha a tela */ },
+      )
+    }
+    carregar()
+    // resolvido aqui mesmo ou em outra tela, o aviso sai na hora (Thábata 23/12)
+    const parar = assinarAvisos?.(carregar)
+    return () => { vivo = false; parar?.() }
   }, [assunto, ignorar])
   async function visto(id: string) {
     try {

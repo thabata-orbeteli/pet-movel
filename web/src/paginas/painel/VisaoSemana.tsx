@@ -28,6 +28,7 @@ function Vagas({ v, segunda, hoje }: { v: VagasBanco; segunda: string; hoje: str
               {s.dias.map((d, i) => (
                 <th key={d.data} scope="col" className={`px-0.5 py-2 sm:px-2 font-semibold ${d.data === hoje ? 'text-escuro' : 'text-suave'}`}>
                   <Link className="no-underline text-inherit!" to={`/admin?dia=${d.data}`}>{DIAS_SEMANA[i + 1].slice(0, 3)} {Number(d.data.slice(8))}</Link>
+                  {d.meio && !d.folga && <span className="block text-xs font-normal text-suave">meio exp.</span>}
                 </th>
               ))}
             </tr>
@@ -54,7 +55,7 @@ function Vagas({ v, segunda, hoje }: { v: VagasBanco; segunda: string; hoje: str
           </tbody>
         </table>
       </div>
-      <Fonte>Procedimentos agendados ÷ limite de cada van (tosa conta 2). Pode passar do limite: é só a referência. Vermelho = menos de 40% ocupado, dia bom para encaixar avulsos. Feriado não entra nas livres, mas dá para agendar.</Fonte>
+      <Fonte>Procedimentos agendados ÷ limite de cada van (tosa conta 2). Pode passar do limite: é só a referência. Vermelho = menos de 40% ocupado, dia bom para encaixar avulsos. Feriado não entra nas livres, mas dá para agendar. Meio expediente: metade do limite. “Livres” soma as vans.</Fonte>
     </Cartao>
   )
 }
