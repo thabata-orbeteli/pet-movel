@@ -505,7 +505,7 @@ export default function Email() {
         </form>
       )}
 
-      <div className="grid lg:grid-cols-[13rem_minmax(0,2fr)_minmax(0,3fr)] gap-4 items-start print:block">
+      <div className="grid grid-cols-1 lg:grid-cols-[13rem_minmax(0,2fr)_minmax(0,3fr)] gap-4 items-start print:block">
         <nav aria-label="Pastas" className="print:hidden flex flex-col gap-0.5">
           <Botao className="mb-2 self-start gap-2 rounded-2xl px-5 shadow-sm" onClick={() => { setAberta(null); escrever(rascunhoVazio(blocoAssinatura(assinatura))) }}>
             <Icone nome="lapis" />Escrever
