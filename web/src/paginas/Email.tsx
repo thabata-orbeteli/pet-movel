@@ -58,6 +58,7 @@ export default function Email() {
   const [ocupado, setOcupado] = useState(false)
   const [confirmarApagar, setConfirmarApagar] = useState(false)
   const [novaPasta, setNovaPasta] = useState<string | null>(null)
+  const [pastasAbertas, setPastasAbertas] = useState(false)   // só na tela estreita; no computador a lista fica sempre à vista
   const [nomePasta, setNomePasta] = useState<string | null>(null)      // renomeando a pasta atual
   const [confirmarApagarPasta, setConfirmarApagarPasta] = useState(false)
   /** U115: pastas que parecem uma segunda "Enviados" (o app não junta nem apaga sozinho) */
@@ -120,6 +121,7 @@ export default function Email() {
   useEffect(() => { void carregar(pasta, buscando, filtro) }, [carregar, pasta, buscando, filtro])
 
   function trocarPasta(p: Pasta) {
+    setPastasAbertas(false)
     setPasta(p)
     setFiltro('todas')
     setNomePasta(null)
@@ -507,32 +509,45 @@ export default function Email() {
 
       <div className="grid grid-cols-1 lg:grid-cols-[13rem_minmax(0,2fr)_minmax(0,3fr)] gap-4 items-start print:block">
         <nav aria-label="Pastas" className="print:hidden flex flex-col gap-0.5">
-          <Botao className="mb-2 self-start gap-2 rounded-2xl px-5 shadow-sm" onClick={() => { setAberta(null); escrever(rascunhoVazio(blocoAssinatura(assinatura))) }}>
-            <Icone nome="lapis" />Escrever
-          </Botao>
-          {pastas.map((p) => (
-            <button key={p.nome} type="button" onClick={() => trocarPasta(p)} aria-current={p.nome === pasta.nome ? 'page' : undefined}
-              className={`flex items-center justify-between gap-2 text-left text-sm rounded-r-full pl-4 pr-3 min-h-11 ${p.nome === pasta.nome ? 'bg-amarelo/40 font-bold' : 'hover:bg-white'}`}>
-              <span className="truncate">{p.rotulo}</span>
-              {(naoLidas[p.nome] ?? 0) > 0 && (
-                <span className="text-xs font-bold" aria-label={`${naoLidas[p.nome]} não lidas`}>{naoLidas[p.nome]}</span>
-              )}
+          <div className="flex items-center gap-2 lg:mb-2">
+            <Botao className="shrink-0 gap-2 rounded-2xl px-5 shadow-sm" onClick={() => { setAberta(null); escrever(rascunhoVazio(blocoAssinatura(assinatura))) }}>
+              <Icone nome="lapis" />Escrever
+            </Botao>
+            {/* Tata 24/12: no celular as pastas ficam fechadas, para a caixa não descer */}
+            <button type="button" aria-expanded={pastasAbertas} aria-controls="pastas-email" aria-label={`Pastas: ${pasta.rotulo}`}
+              onClick={() => setPastasAbertas((a) => !a)}
+              className="lg:hidden flex-1 min-w-0 min-h-11 flex items-center gap-2 rounded-2xl border border-borda bg-white px-3 text-left text-sm font-semibold">
+              <Icone nome="mover" className="size-5 text-suave shrink-0" />
+              <span className="flex-1 truncate">{pasta.rotulo}</span>
+              {(naoLidas[pasta.nome] ?? 0) > 0 && <span className="text-xs font-bold">{naoLidas[pasta.nome]}</span>}
+              <span aria-hidden className="text-suave">{pastasAbertas ? '▴' : '▾'}</span>
             </button>
-          ))}
-          {novaPasta === null ? (
-            <button type="button" className="mt-1 min-h-11 pl-4 text-left text-sm text-suave hover:text-escuro" aria-label="Nova pasta" onClick={() => setNovaPasta('')}>+ Nova pasta</button>
-          ) : (
-            <form onSubmit={criarPastaNova} className="flex flex-col gap-2 mt-1">
-              <label className="flex flex-col gap-1 text-sm font-semibold">
-                Nome da pasta
-                <input className="campo" maxLength={60} value={novaPasta} onChange={(e) => setNovaPasta(e.target.value)} autoFocus />
-              </label>
-              <div className="flex gap-2">
-                <Botao type="submit" disabled={ocupado || !novaPasta.trim()}>Criar</Botao>
-                <Botao variante="voltar" onClick={() => setNovaPasta(null)}>Cancelar</Botao>
-              </div>
-            </form>
-          )}
+          </div>
+          <div id="pastas-email" className={`${pastasAbertas ? 'flex' : 'hidden'} lg:flex flex-col gap-0.5 mt-2 lg:mt-0`}>
+            {pastas.map((p) => (
+              <button key={p.nome} type="button" onClick={() => trocarPasta(p)} aria-current={p.nome === pasta.nome ? 'page' : undefined}
+                className={`flex items-center justify-between gap-2 text-left text-sm rounded-r-full pl-4 pr-3 min-h-11 ${p.nome === pasta.nome ? 'bg-amarelo/40 font-bold' : 'hover:bg-white'}`}>
+                <span className="truncate">{p.rotulo}</span>
+                {(naoLidas[p.nome] ?? 0) > 0 && (
+                  <span className="text-xs font-bold" aria-label={`${naoLidas[p.nome]} não lidas`}>{naoLidas[p.nome]}</span>
+                )}
+              </button>
+            ))}
+            {novaPasta === null ? (
+              <button type="button" className="mt-1 min-h-11 pl-4 text-left text-sm text-suave hover:text-escuro" aria-label="Nova pasta" onClick={() => setNovaPasta('')}>+ Nova pasta</button>
+            ) : (
+              <form onSubmit={criarPastaNova} className="flex flex-col gap-2 mt-1">
+                <label className="flex flex-col gap-1 text-sm font-semibold">
+                  Nome da pasta
+                  <input className="campo" maxLength={60} value={novaPasta} onChange={(e) => setNovaPasta(e.target.value)} autoFocus />
+                </label>
+                <div className="flex gap-2">
+                  <Botao type="submit" disabled={ocupado || !novaPasta.trim()}>Criar</Botao>
+                  <Botao variante="voltar" onClick={() => setNovaPasta(null)}>Cancelar</Botao>
+                </div>
+              </form>
+            )}
+          </div>
         </nav>
 
         <section aria-label={pasta.rotulo} className="print:hidden rounded-2xl border border-borda bg-white flex flex-col">

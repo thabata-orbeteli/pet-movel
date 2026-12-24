@@ -92,8 +92,8 @@ function Faturas() {
   const r = dados?.resumo
   const mesAnterior = rotuloMes(somarMeses(mes, -1)).split(' ')[0]
   const terminou = somarMeses(mes, 1) <= hojeSP()
-  // pendências que já aconteceram: dias que passaram (os de hoje em diante ainda vão acontecer)
-  const passados = useMemo(() => (r?.pendentes ?? []).filter((p) => p.data < hojeSP() || p.situacao !== 'agendado'), [r])
+  // só dias que já passaram; o de hoje, mesmo em andamento, ainda está acontecendo (Tata 24/12)
+  const passados = useMemo(() => (r?.pendentes ?? []).filter((p) => p.data < hojeSP()), [r])
   const passadosPorDia = useMemo(() => {
     const m = new Map<string, number>()
     for (const p of passados) m.set(p.data, (m.get(p.data) ?? 0) + 1)

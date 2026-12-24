@@ -96,7 +96,8 @@ describe('Cobrança', () => {
     d.carregarFechamento.mockResolvedValue(base({}, {
       pendentes: [{ id: 'a1', data: '2026-11-28', situacao: 'agendado', cliente: 'Sérgio', van: 'Van 2' },
         { id: 'a3', data: '2999-01-01', situacao: 'agendado', cliente: 'Futuro', van: 'Van 1' },
-        { id: 'a4', data: hoje, situacao: 'agendado', cliente: 'Hoje', van: 'Van 1' }],
+        { id: 'a4', data: hoje, situacao: 'agendado', cliente: 'Hoje', van: 'Van 1' },
+        { id: 'a5', data: hoje, situacao: 'em_andamento', cliente: 'Hoje em andamento', van: 'Van 3' }],
     }))
     abrir()
     expect(await screen.findByRole('region', { name: 'Antes de enviar' }))

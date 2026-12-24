@@ -451,4 +451,15 @@ describe('E-mail da empresa no app', () => {
     expect(await screen.findByText(/3 e-mails foram para Enviados/)).toBeInTheDocument()
     expect(d.apagarPasta).not.toHaveBeenCalled()
   })
+
+  it('no celular as pastas ficam fechadas; o botão mostra a pasta atual, abre a lista e ela fecha ao escolher (Tata 24/12)', async () => {
+    const u = userEvent.setup()
+    render(<Email />)
+    const botao = screen.getByRole('button', { name: 'Pastas: Caixa de entrada' })
+    expect(botao).toHaveAttribute('aria-expanded', 'false')
+    await u.click(botao)
+    expect(botao).toHaveAttribute('aria-expanded', 'true')
+    await u.click(await screen.findByRole('button', { name: /^Clientes/ }))
+    expect(screen.getByRole('button', { name: 'Pastas: Clientes' })).toHaveAttribute('aria-expanded', 'false')
+  })
 })
