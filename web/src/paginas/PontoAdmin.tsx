@@ -132,8 +132,9 @@ export default function PontoAdmin() {
                 const semAlmoco = !!dia?.saida_almoco && dia.saida_almoco === dia.volta_almoco
                 return (
                   <li key={data} className={`py-2 flex flex-col gap-2 ${pend ? 'bg-erro-fundo -mx-2 px-2 rounded-lg' : ''}`}>
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div>
+                    {/* botão sempre na linha do dia: embaixo, no celular, parecia ser do dia seguinte (Thábata 24/12) */}
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
                         <p className="font-semibold">
                           {rotuloDia(data)} · {min === null ? 'pendente' : formatarDuracao(min)}{dia?.meio && <span className="font-normal text-suave"> · meio expediente</span>}
                           {pend && <span className="ml-2 text-erro">{pend.motivo}</span>}
@@ -150,7 +151,7 @@ export default function PontoAdmin() {
                         )}
                       </div>
                       {corrigindo !== chave && (
-                        <Botao variante="secundario" className="text-sm" aria-label={`Corrigir ${p.nome} ${rotuloDia(data)}`}
+                        <Botao variante="secundario" className="text-sm shrink-0" aria-label={`Corrigir ${p.nome} ${rotuloDia(data)}`}
                           onClick={() => setCorrigindo(chave)}>Corrigir</Botao>
                       )}
                     </div>

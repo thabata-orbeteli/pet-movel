@@ -395,6 +395,7 @@ describe('comissões e vales na tela da semana (T60)', () => {
     expect(a.getByRole('list', { name: 'Vales de Angélica' })).toHaveTextContent('ter 01/12 · R$ 50,00 · caixa da van')
     await u.click(a.getByRole('button', { name: 'Apagar vale de ter 01/12' }))
     const f = within(a.getByRole('group', { name: 'Apagar vale de ter 01/12' }))
+    expect(f.getByText(/Sai também do caixa da van de 01\/12, e o saldo sobe R\$ 50,00/)).toBeInTheDocument()
     await u.type(f.getByLabelText('Motivo para apagar (opcional)'), 'pessoa errada')
     await u.click(f.getByRole('button', { name: 'Apagar vale' }))
     expect(d.apagarVale).toHaveBeenCalledWith('v1', 'pessoa errada')

@@ -39,7 +39,10 @@ from _d, (values (0, 2, 1, 'motorista'), (1, 1, 1, 'motorista'), (0, 1, 2, 'banh
 
 create function pg_temp.quem(d int, v uuid) returns text language sql as $$
   select string_agg(p.nome, ' + ' order by p.nome) from public.escala e join public.prestador p on p.id = e.prestador_id
-  where e.data = (select s + d from _d) and e.van_id = v $$;
+  where e.data = (select s + d from _d) and (v is null or e.van_id = v) $$;
+
+-- esta semana já foi puxada: o resultado não depende do dia da semana em que o teste roda
+update prestador set escala_puxada_ate = (select s - 1 from _d) where id in (select pg_temp.p(n) from generate_series(1, 4) n);
 
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000002","session_id":"e0000000-0000-0000-0000-000000000002"}';
@@ -53,7 +56,7 @@ select cmp_ok(puxar_escala(), '>=', 3, 'abriu a tela: puxa');
 select is((select pg_temp.quem(0, v2) from _d), 'Mot', 'na van do mesmo dia da semana; o lugar já tomado não é trocado');
 select is((select pg_temp.quem(0, v1) from _d), 'Ban', 'cada um na sua van; quem nunca trabalhou fica para o Carlos escolher');
 select is((select count(*)::int from escala, _d where data = s + 1), 0, 'feriado: ninguém entra sozinho');
-select is((select pg_temp.quem(2, v1) from _d), 'Mot', 'sem história no dia, vale a última van; quem não vem fica fora');
+select is((select pg_temp.quem(2, v2) from _d), 'Mot', 'sem história no dia, vale a última van (a de segunda); quem não vem fica fora');
 
 -- o Carlos tira: não volta sozinho
 select salvar_escala(s, v1, 'banho', null) from _d;
@@ -62,10 +65,10 @@ select is((select pg_temp.quem(0, v1) from _d), null, 'quem ele tirou não volta
 
 -- desmarcar e marcar o dia de costume
 update prestador set dias_costume = '{1,2}' where id = pg_temp.p(1);
-select is((select pg_temp.quem(2, v1) from _d), null, 'desmarcou o dia: sai o que entrou sozinho');
+select is((select pg_temp.quem(2, null) from _d), null, 'desmarcou o dia: sai o que entrou sozinho');
 select is((select pg_temp.quem(0, v2) from _d), 'Mot', 'os outros dias ficam');
 update prestador set dias_costume = '{1,2,3}' where id = pg_temp.p(1);
-select is((select pg_temp.quem(2, v1) from _d), 'Mot', 'marcou: entra na hora');
+select is((select pg_temp.quem(2, null) from _d), 'Mot', 'marcou: entra na hora');
 
 -- feriado não mexe em quem já está; sem expediente tira; desfeito, os de costume voltam
 insert into feriado (data, nome, abrangencia) select s, 'Estadual', 'estadual' from _d;
@@ -73,7 +76,7 @@ select is((select pg_temp.quem(0, v2) from _d), 'Mot', 'feriado deixa como está
 delete from feriado where nome = 'Estadual';
 insert into feriado (data, nome, abrangencia) select s, 'Recesso', 'empresa' from _d;
 select is((select count(*)::int from escala, _d where data = s), 0, 'sem expediente: todos saem');
-select is((select pg_temp.quem(2, v1) from _d), 'Mot', 'e só daquele dia');
+select is((select pg_temp.quem(2, null) from _d), 'Mot', 'e só daquele dia');
 delete from feriado where nome = 'Recesso';
 select is((select pg_temp.quem(0, v2) from _d), 'Mot', 'desfez: os de costume voltam');
 

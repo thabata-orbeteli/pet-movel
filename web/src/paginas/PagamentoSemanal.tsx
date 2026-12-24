@@ -281,6 +281,12 @@ function FormApagarVale({ v, aoSalvar, aoVoltar }: { v: ValeSemana; aoSalvar: ()
   }
   return (
     <div role="group" aria-label={`Apagar vale de ${rotuloDia(v.data)}`} className="flex flex-col gap-2 rounded-xl border border-borda p-3 bg-fundo">
+      {v.origem === 'caixa' && (
+        <p className="text-sm">
+          Sai também do caixa da van de {dataCurta(v.data)}, e o saldo sobe {formatarReais(v.valor)}. Se o dinheiro saiu mesmo e
+          só a pessoa está errada, lance o vale certo em Caixa das vans.
+        </p>
+      )}
       <label className="flex flex-col gap-1">
         <span className="font-semibold">Motivo para apagar (opcional)</span>
         <input className="campo" value={motivo} maxLength={300} onChange={(e) => setMotivo(e.target.value)} />
