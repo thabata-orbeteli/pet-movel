@@ -28,7 +28,7 @@ Na raiz (`npm ci` uma vez):
 - Front: `cd web && npm ci` e depois `npm run dev` / `npm run build` / `npm test`
 - Scripts Python: `pip install -r scripts/requirements.txt` e `python3 -m unittest discover scripts/testes` (amostras sintéticas em `scripts/amostras/`)
 - Cloudflare Pages grátis: 500 publicações por mês. Junte ajustes num push só e, em commit que não mexe em `web/`, comece a mensagem com `[CF-Pages-Skip]`.
-- GitHub Actions, cada um só quando a sua parte muda (repositório privado: 2.000 minutos/mês): `testes.yml` ("Testes", pgTAP no Supabase de verdade, quando muda `supabase/`; o "Publicar banco" vem depois dele), `front.yml` (testes e build do front, quando muda `web/`) e `scripts.yml` (Python, quando muda `scripts/`).
+- GitHub Actions, cada um só quando a sua parte muda (repositório privado: 2.000 minutos/mês): `testes.yml` ("Testes", pgTAP no Supabase de verdade, quando muda `supabase/`; o "Publicar banco" vem depois dele), `front.yml` (testes e build do front, quando muda `web/`), `scripts.yml` (Python, quando muda `scripts/`) e `limpar-branches.yml` (a cada push na main, apaga as branches cujo trabalho já está nela).
 
 ## Regras que não se negociam
 

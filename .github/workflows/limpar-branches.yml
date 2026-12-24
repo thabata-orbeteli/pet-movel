@@ -1,0 +1,71 @@
+name: Apagar branches mescladas
+
+# A cada push na main, apaga as branches cujo trabalho já está nela (pedido da Thábata, 24/12/2026).
+# O botão do GitHub que faz isso só vale para merge por pull request; aqui o merge costuma ir direto.
+# Uma branch só sai quando: (1) o último commit está na main; ou (2) todos os commits entraram por
+# rebase/cherry-pick; ou (3) juntar a branch não mudaria nada na main (commits juntados num só).
+# Na dúvida, fica. Rodando à mão (Actions › Run workflow), por padrão só mostra a lista.
+# Desfazer: o log guarda o commit de cada branch apagada (git push origin <commit>:refs/heads/<nome>).
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      apagar:
+        description: Apagar de verdade (desmarcado, só mostra a lista)
+        type: boolean
+        default: false
+
+permissions:
+  contents: write   # só para apagar branches
+
+concurrency:
+  group: limpar-branches
+  cancel-in-progress: false
+
+jobs:
+  limpar:
+    name: Apagar branches já na main
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      APAGAR: ${{ github.event_name == 'push' || inputs.apagar }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0   # precisa do histórico inteiro, de todas as branches
+      - name: Conferir e apagar
+        run: |
+          set -euo pipefail
+          main=$(git rev-parse origin/main)
+          arvore_main=$(git rev-parse "$main^{tree}")
+          falhas=0
+
+          ja_na_main() {
+            local commit=$1 pendentes arvore
+            git merge-base --is-ancestor "$commit" "$main" && return 0
+            if [ -z "$(git rev-list --merges "$main..$commit")" ]; then
+              pendentes=$(git cherry "$main" "$commit") || return 1
+              grep -q '^+' <<< "$pendentes" || return 0
+            fi
+            arvore=$(git merge-tree --write-tree "$main" "$commit" 2>/dev/null) || return 1
+            [ "$arvore" = "$arvore_main" ]
+          }
+
+          while read -r commit ref; do
+            nome=${ref#refs/remotes/origin/}
+            case "$nome" in main | HEAD) continue ;; esac
+            if ! ja_na_main "$commit"; then
+              echo "fica    $nome (tem trabalho fora da main)"
+            elif [ "$APAGAR" != true ]; then
+              echo "sairia  $nome ($commit)"
+            # o lease recusa se alguém mandou commit novo depois da conferência
+            elif git push --quiet --force-with-lease="refs/heads/$nome:$commit" origin ":refs/heads/$nome"; then
+              echo "apagada $nome ($commit)"
+            else
+              echo "::warning::Não consegui apagar $nome"
+              falhas=1
+            fi
+          done < <(git for-each-ref --format='%(objectname) %(refname)' refs/remotes/origin)
+          exit "$falhas"
