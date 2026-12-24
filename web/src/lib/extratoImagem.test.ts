@@ -168,6 +168,18 @@ describe('extrato em imagem de quem recebe por hora (R69)', () => {
     expect(textos).not.toContain('R$ 150,19')
   })
 
+  it('diárias: uma linha por dia no desenho e o total do banco', () => {
+    const l = linhaExtrato({
+      nome: 'Angélica', diarias: 2, valor_diarias: 290, total: 290,
+      dias: [dia('2026-12-01', { diaria: 150 }), dia('2026-12-02', { diaria: 140 })],
+    })
+    const m = montarModeloExtrato(l, [], [], '2026-11-29', '2026-12-05')
+    const textos: string[] = []
+    desenharExtrato(m, { font: '', fillStyle: '', textAlign: 'left', textBaseline: 'alphabetic', fillText: (t) => { textos.push(t) }, fillRect: () => {} })
+    for (const t of ['DIÁRIAS', 'Ter 01/12', 'R$ 150,00', 'Qua 02/12', 'R$ 140,00', 'Total · 2 diárias', 'R$ 290,00']) expect(textos).toContain(t)
+    expect(textos).not.toContain('HORAS')
+  })
+
   it('hora de Brasília e nome do arquivo', () => {
     expect(horaBrasilia('2026-11-02T11:00:00Z')).toBe('08:00')
     expect(horaBrasilia(null)).toBe('–')

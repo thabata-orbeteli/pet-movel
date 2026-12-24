@@ -1,6 +1,6 @@
 /**
- * Extrato da semana como imagem (R69), para quem recebe por hora (José Bispo): horas dia a dia, comissões dia a dia
- * por tipo, vales, resumo e "A receber". Modelo aprovado pela Thábata em 04/12: `docs/modelos/extrato-bispo.png`.
+ * Extrato da semana como imagem (R69), para todos os prestadores (Tata 24/12): horas ou diárias dia a dia, comissões
+ * dia a dia por tipo, vales, resumo e "A receber". Modelo aprovado pela Thábata em 04/12: `docs/modelos/extrato-bispo.png`.
  * `montarModeloExtrato` é a conta (testada); `desenharExtrato` só desenha o modelo num canvas.
  */
 import { formatarReais } from './formatos'
@@ -19,6 +19,7 @@ export type ModeloExtrato = {
   nome: string
   periodo: string
   horas: { linhas: LinhaHoras[]; total: string; valor: number; nota: string } | null
+  diarias: { linhas: ValorRotulado[]; total: string; valor: number } | null
   comissoes: { tipos: string[]; linhas: LinhaComissoes[]; totais: number[]; valor: number; nota: string } | null
   /** G, acertos de semanas pagas, ajuste e extra, nesta ordem */
   outros: ValorRotulado[]
@@ -102,6 +103,17 @@ export function montarModeloExtrato(l: LinhaSemana, comissoes: ComissaoExtrato[]
     }
   }
 
+  // diárias, uma linha por dia (o total é o do banco)
+  const diasDiaria = l.dias.filter((d) => d.diaria)
+  const qtdDiarias = diasDiaria.length || l.diarias
+  const diarias: ModeloExtrato['diarias'] = diasDiaria.length || l.valor_diarias
+    ? {
+        linhas: diasDiaria.map((d) => ({ rotulo: diaSemana(d.data), valor: d.diaria })),
+        total: `Total · ${qtdDiarias} ${qtdDiarias === 1 ? 'diária' : 'diárias'}`,
+        valor: l.valor_diarias,
+      }
+    : null
+
   // comissões da semana, dia a dia por tipo. Desde 30/11/2026 o G entra junto, no dia em que foi feito
   // (Thábata 18/12); antes, o G do mês ia numa linha própria (R65).
   const gNoDia = segundaDe(ate) >= '2026-11-30'
@@ -155,7 +167,7 @@ export function montarModeloExtrato(l: LinhaSemana, comissoes: ComissaoExtrato[]
   resumo.push({ rotulo: 'Vales', valor: -l.vales || 0 })
 
   return {
-    nome: l.nome, periodo, horas, comissoes: blocoComissoes, outros, vales, resumo, aReceber: l.total,
+    nome: l.nome, periodo, horas, diarias, comissoes: blocoComissoes, outros, vales, resumo, aReceber: l.total,
     aviso: l.saldo_seguinte
       ? `Ficou ${l.saldo_seguinte < 0 ? '− ' : ''}${reais(Math.abs(l.saldo_seguinte))} (descontos maiores que o ganho): desconto na próxima semana.`
       : null,
@@ -241,6 +253,12 @@ export function desenharExtrato(m: ModeloExtrato, p: Pincel | null): number {
     }
     linha([{ t: m.horas.total, x: M, a: 'left', negrito: true }, { t: reais(m.horas.valor), x: D, a: 'right', negrito: true }], true)
     nota(m.horas.nota)
+  }
+
+  if (m.diarias) {
+    secao('Diárias', [{ t: 'Dia', x: M, a: 'left' }, { t: 'Valor', x: D, a: 'right' }])
+    for (const d of m.diarias.linhas) linha([{ t: d.rotulo, x: M, a: 'left' }, { t: reais(d.valor), x: D, a: 'right' }])
+    linha([{ t: m.diarias.total, x: M, a: 'left', negrito: true }, { t: reais(m.diarias.valor), x: D, a: 'right', negrito: true }], true)
   }
 
   if (m.comissoes && m.comissoes.tipos.length) {

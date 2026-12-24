@@ -8,19 +8,23 @@ import type { ComissaoExtrato, PontoExtrato } from '../lib/extratoImagem'
 import type { LinhaSemana } from '../lib/semana'
 import { nomeEmpresa } from '../lib/empresa'
 import { dataCurta } from '../lib/lembretes'
+import { Filtros } from './Abas'
 import Botao from './Botao'
 import BotaoEmail from './BotaoEmail'
 import ExtratoImagem from './ExtratoImagem'
 
+const SEM_PONTO: PontoExtrato[] = []
+
 /**
- * "Enviar extrato da semana a cada um" (T61): um por vez, texto editável, abre o WhatsApp da pessoa.
- * Quem recebe por hora recebe o extrato como imagem (R69).
+ * "Enviar extrato da semana a cada um" (T61): um por vez, no WhatsApp da pessoa.
+ * Para todos, com imagem ou só texto (Tata 24/12); a escolha continua valendo ao passar para o próximo.
  */
 export default function EnvioExtratos({ pessoas, comissoes = [], de, ate, aoFechar }: {
   pessoas: LinhaSemana[]; comissoes?: ComissaoExtrato[]; de: string; ate: string; aoFechar: () => void
 }) {
   const [whatsapps, setWhatsapps] = useState<Record<string, string | null> | null>(null)
   const [erro, setErro] = useState<string | null>(null)
+  const [formato, setFormato] = useState<'imagem' | 'texto'>('imagem')
   const [vistos, setVistos] = useState<string[]>([])
   // texto editado por pessoa; sem edição, o texto acompanha a semana (que se atualiza sozinha)
   const [editados, setEditados] = useState<Record<string, string>>({})
@@ -65,8 +69,10 @@ export default function EnvioExtratos({ pessoas, comissoes = [], de, ate, aoFech
         <div className="flex flex-col gap-3">
           <p className="text-suave">{posicao} de {fila.length}</p>
           <p className="font-bold text-lg">{atual.nome}</p>
-          {atual.forma_pagamento === 'hora' ? (
-            <ExtratoImagem linha={atual} comissoes={comissoes} ponto={ponto[atual.prestador_id] ?? []} de={de} ate={ate} whatsapp={atual.whatsapp} />
+          <Filtros rotulo="Como enviar" atual={formato} onTrocar={setFormato}
+            opcoes={[['imagem', 'Com imagem'], ['texto', 'Só texto']]} />
+          {formato === 'imagem' ? (
+            <ExtratoImagem key={atual.prestador_id} linha={atual} comissoes={comissoes} ponto={ponto[atual.prestador_id] ?? SEM_PONTO} de={de} ate={ate} whatsapp={atual.whatsapp} />
           ) : (<>
           <label className="flex flex-col gap-1">
             <span className="text-sm font-semibold">Texto (dá para mudar antes de abrir)</span>

@@ -9,6 +9,8 @@ import EnvioExtratos from './EnvioExtratos'
 
 vi.mock('../dados/semana')
 vi.mock('../dados/email')
+vi.mock('../dados/pontoAdmin')
+vi.mock('../lib/extratoImagem', async (orig) => ({ ...(await orig<object>()), gerarPngExtrato: vi.fn(() => new Promise(() => {})) }))
 const d = vi.mocked(dados)
 const em = vi.mocked(email)
 
@@ -31,6 +33,7 @@ describe('Enviar extrato da semana a cada um (T61)', () => {
     const s = within(screen.getByRole('region', { name: 'Enviar extratos' }))
     expect(await s.findByText('1 de 2')).toBeInTheDocument()
     expect(s.getByText('Angélica')).toBeInTheDocument()
+    await u.click(s.getByRole('button', { name: 'Só texto' }))
     const texto = s.getByLabelText(/Texto/) as HTMLTextAreaElement
     expect(texto.value).toContain('Olá, Angélica!\n*Pagamento da prestação de serviço* · semana de 29/11 a 05/12')
     expect(s.getByRole('link', { name: 'Abrir no WhatsApp' }).getAttribute('href')).toMatch(/^https:\/\/wa\.me\/5511911112222\?text=Ol%C3%A1%2C%20Ang%C3%A9lica/)
@@ -59,6 +62,7 @@ describe('Enviar extrato da semana a cada um (T61)', () => {
     const u = userEvent.setup()
     render(<MemoryRouter><EnvioExtratos pessoas={pessoas} de="2026-11-29" ate="2026-12-05" aoFechar={() => {}} /></MemoryRouter>)
     const s = within(screen.getByRole('region', { name: 'Enviar extratos' }))
+    await u.click(await s.findByRole('button', { name: 'Só texto' }))
     await u.click(await s.findByRole('button', { name: 'Enviar por e-mail (angelica@exemplo.com)' }))
     expect(em.enviarEmail).toHaveBeenCalledWith(expect.objectContaining({
       para: 'angelica@exemplo.com', assunto: expect.stringContaining('Extrato da semana 29/11 a 05/12'),
