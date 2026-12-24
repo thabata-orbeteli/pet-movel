@@ -168,6 +168,22 @@ describe('extrato em imagem de quem recebe por hora (R69)', () => {
     expect(textos).not.toContain('R$ 150,19')
   })
 
+  it('reserva de férias usada: seção própria, linha no resumo e somada no "A receber"', () => {
+    const { l, comissoes, ponto } = exemploBispo()
+    const sem = montarModeloExtrato(l, comissoes, ponto, '2026-11-01', '2026-11-07')
+    expect(sem.reserva).toBeNull()
+    expect(sem.resumo.map((r) => r.rotulo)).not.toContain('Reserva de férias')
+    const m = montarModeloExtrato({ ...l, reservas: [{ data: '2026-11-04', valor: 300 }, { data: '2026-11-06', valor: 200.5 }] },
+      comissoes, ponto, '2026-11-01', '2026-11-07')
+    expect(m.reserva).toEqual({ linhas: [{ rotulo: 'Qua 04/11', valor: 300 }, { rotulo: 'Sex 06/11', valor: 200.5 }], total: 500.5 })
+    expect(m.resumo).toContainEqual({ rotulo: 'Reserva de férias', valor: 500.5 })
+    expect(m.aReceber).toBe(1353.22) // 852,72 da semana + 500,50
+    const textos: string[] = []
+    const p: Pincel = { font: '', fillStyle: '', textAlign: 'left', textBaseline: 'alphabetic', fillText: (t) => { textos.push(t) }, fillRect: () => {} }
+    expect(desenharExtrato(m, p)).toBe(desenharExtrato(m, null))
+    for (const t of ['RESERVA DE FÉRIAS', 'Qua 04/11', 'R$ 300,00', 'R$ 500,50', 'R$ 1.353,22']) expect(textos).toContain(t)
+  })
+
   it('diárias: uma linha por dia no desenho e o total do banco', () => {
     const l = linhaExtrato({
       nome: 'Angélica', diarias: 2, valor_diarias: 290, total: 290,

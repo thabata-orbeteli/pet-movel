@@ -129,6 +129,20 @@ describe('tela Pagamento semanal (T59)', () => {
     expect(a.getByText('Van avisou diferença na escala')).toBeInTheDocument()
   })
 
+  it('reserva de férias usada: soma no que a pessoa recebe, fora do total da semana', async () => {
+    d.carregarSemana.mockResolvedValue(dadosSemana([
+      { ...angelica, reservas: [{ data: '2026-12-02', valor: 500 }] },
+      linha({ prestador_id: 'm', nome: 'Márcia', so_reserva: true, reservas: [{ data: '2026-12-01', valor: 100 }] }),
+    ]))
+    abrir()
+    expect(await screen.findByLabelText('Reserva de férias de Angélica')).toHaveTextContent('+ Reserva de férias R$ 500,00 (02/12) = R$ 970,00 a receber')
+    expect(screen.getByLabelText('Total da semana')).toHaveTextContent('R$ 470,00')
+    expect(screen.getByText('Fora deste total: R$ 600,00 de reserva de férias')).toBeInTheDocument()
+    // de férias a semana toda: aparece, sem "Pago" e sem contar como "a pagar"
+    expect(screen.getByText('1 a pagar · 0 pagos')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Marcar Márcia como pago' })).toBeNull()
+  })
+
   it('G numa linha própria na semana em que foi feito', async () => {
     d.carregarSemana.mockResolvedValue(dadosSemana([linha({
       prestador_id: 'a', nome: 'Angélica', comissoes: 5, comissoes_g: 20, g: { mes: '2026-12-01', quantidade: 2, valor: 20 },

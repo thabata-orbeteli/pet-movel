@@ -40,6 +40,14 @@ describe('texto do extrato (R66)', () => {
     expect(t).toContain('Extra: R$ 150,00 (Diária de 30/11)\nExtra: R$ 20,00 (Frete)')
   })
 
+  it('reserva de férias usada na semana: linha própria e somada no total', () => {
+    const l = linhaExtrato({ nome: 'José Bispo', minutos: 60, valor_horas: 19.38, total: 19.38, reservas: [{ data: '2026-12-02', valor: 500 }] })
+    const t = textoExtrato(l, '2026-11-29', '2026-12-05')
+    expect(t).toContain('Reserva de férias usada em 02/12: R$ 500,00')
+    expect(t).toContain('Total: R$ 519,38')
+    expect(textoExtrato({ ...l, reservas: [] }, '2026-11-29', '2026-12-05')).not.toContain('Reserva')
+  })
+
   it('G numa linha própria, sem o bloco dia a dia', () => {
     const t = textoExtrato(linhaExtrato({
       nome: 'Angélica', comissoes: 5, comissoes_g: 20, g: { mes: '2026-12-01', quantidade: 2, valor: 20 }, total: 25,

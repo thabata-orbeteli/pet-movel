@@ -5,7 +5,7 @@
  */
 import { formatarReais } from './formatos'
 import { nomeEmpresa } from './empresa'
-import { extrasDaLinha, rotuloAjusteSemana, rotuloG, segundaDe, type LinhaSemana } from './semana'
+import { aReceberDaLinha, extrasDaLinha, reservaDaLinha, rotuloAjusteSemana, rotuloG, segundaDe, type LinhaSemana } from './semana'
 import { somarDiasData } from './pontoAdmin'
 
 export type ComissaoExtrato = { prestador_id: string | null; data: string; tipo: string; valor: number; pendente: boolean; g: boolean }
@@ -21,6 +21,8 @@ export type ModeloExtrato = {
   horas: { linhas: LinhaHoras[]; total: string; valor: number; nota: string } | null
   diarias: { linhas: ValorRotulado[]; total: string; valor: number } | null
   comissoes: { tipos: string[]; linhas: LinhaComissoes[]; totais: number[]; valor: number; nota: string } | null
+  /** reserva de férias usada na semana, uma linha por dia em que foi usada */
+  reserva: { linhas: ValorRotulado[]; total: number } | null
   /** G, acertos de semanas pagas, ajuste e extra, nesta ordem */
   outros: ValorRotulado[]
   vales: { linhas: ValorRotulado[]; total: number } | null
@@ -160,14 +162,20 @@ export function montarModeloExtrato(l: LinhaSemana, comissoes: ComissaoExtrato[]
     ? { linhas: diasVale.map((d) => ({ rotulo: ddmm(d.data), valor: -d.vales })), total: -l.vales }
     : null
 
+  const usos = l.reservas ?? []
+  const reserva = usos.length
+    ? { linhas: usos.map((r) => ({ rotulo: diaSemana(r.data), valor: r.valor })), total: reservaDaLinha(l) }
+    : null
+
   const semana = (centavos(l.valor_horas) + centavos(l.valor_diarias)) / 100
   const totalComissoes = (centavos(l.comissoes) + centavos(l.comissoes_g ?? 0)) / 100
   const resumo: ValorRotulado[] = [{ rotulo: 'Semana', valor: semana }, { rotulo: 'Comissões', valor: totalComissoes }]
   for (const o of outros) if (!o.rotulo.startsWith('G:')) resumo.push(o)
+  if (reserva) resumo.push({ rotulo: 'Reserva de férias', valor: reserva.total })
   resumo.push({ rotulo: 'Vales', valor: -l.vales || 0 })
 
   return {
-    nome: l.nome, periodo, horas, diarias, comissoes: blocoComissoes, outros, vales, resumo, aReceber: l.total,
+    nome: l.nome, periodo, horas, diarias, comissoes: blocoComissoes, outros, reserva, vales, resumo, aReceber: aReceberDaLinha(l),
     aviso: l.saldo_seguinte
       ? `Ficou ${l.saldo_seguinte < 0 ? '− ' : ''}${reais(Math.abs(l.saldo_seguinte))} (descontos maiores que o ganho): desconto na próxima semana.`
       : null,
@@ -281,6 +289,12 @@ export function desenharExtrato(m: ModeloExtrato, p: Pincel | null): number {
   if (m.outros.length) {
     y += 30
     for (const o of m.outros) linha([{ t: o.rotulo, x: M, a: 'left' }, { t: reaisComSinal(o.valor), x: D, a: 'right', cor: o.valor < 0 ? COR.erro : undefined }])
+  }
+
+  if (m.reserva) {
+    secao('Reserva de férias', [{ t: 'Usada em', x: M, a: 'left' }, { t: 'Valor', x: D, a: 'right' }])
+    for (const r of m.reserva.linhas) linha([{ t: r.rotulo, x: M, a: 'left' }, { t: reais(r.valor), x: D, a: 'right' }])
+    linha([{ t: 'Total', x: M, a: 'left', negrito: true }, { t: reais(m.reserva.total), x: D, a: 'right', negrito: true }], true)
   }
 
   if (m.vales) {

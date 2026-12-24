@@ -27,6 +27,9 @@ export type AjusteSemana = { semana: string; valor: number; saldo?: number; ganh
 /** Um extra lançado na semana (vários por pessoa; Thábata 18/12/2026) */
 export type ExtraSemana = { id: string; valor: number; motivo: string }
 
+/** Dinheiro tirado da reserva de férias num dia da semana (Prestadores › Reservas de férias) */
+export type ReservaUsada = { data: string; valor: number }
+
 export type LinhaSemana = {
   prestador_id: string
   nome: string
@@ -51,6 +54,10 @@ export type LinhaSemana = {
   extras?: ExtraSemana[]
   /** van onde os extras da semana entram no resultado (preenchida por carregarSemana) */
   van_extra?: string | null
+  /** reserva de férias usada na semana (preenchida por carregarSemana); fica fora de `total` */
+  reservas?: ReservaUsada[]
+  /** só está na semana por causa da reserva: não trabalhou nem tem lançamento */
+  so_reserva?: boolean
   ajuste: number
   motivo_ajuste: string | null
   ajuste_auto: number
@@ -115,6 +122,16 @@ export function rotuloG(g: GMes, reais: (v: number) => string): string {
 export function extrasDaLinha(l: LinhaSemana): { valor: number; motivo: string | null }[] {
   if (l.extras && l.extras.length > 0) return l.extras
   return l.extra ? [{ valor: l.extra, motivo: l.motivo_extra }] : []
+}
+
+/** Reserva de férias usada na semana. Já contou no resultado quando foi guardada: não entra em `total`. */
+export function reservaDaLinha(l: LinhaSemana): number {
+  return (l.reservas ?? []).reduce((t, r) => t + centavos(r.valor), 0) / 100
+}
+
+/** Quanto a pessoa recebe: o total da semana mais a reserva de férias usada nela. */
+export function aReceberDaLinha(l: LinhaSemana): number {
+  return (centavos(l.total) + centavos(reservaDaLinha(l))) / 100
 }
 
 /** Soma dos totais da semana (quanto sai no sábado). */

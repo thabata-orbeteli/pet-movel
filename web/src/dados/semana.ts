@@ -1,6 +1,6 @@
 import { mensagemErro } from '../lib/erros'
 import { somarDiasData } from '../lib/pontoAdmin'
-import { pagamentoG, type ExtraSemana, type ResumoSemana } from '../lib/semana'
+import { pagamentoG, type ExtraSemana, type LinhaSemana, type ResumoSemana } from '../lib/semana'
 import { supabase } from '../lib/supabase'
 
 function banco() {
@@ -59,7 +59,7 @@ export async function carregarSemana(semana: string): Promise<DadosSemana> {
   const b = banco()
   const de = somarDiasData(semana, -1)
   const ate = somarDiasData(semana, 5)
-  const [r, sp, cm, vl, pr, ex] = await Promise.all([
+  const [r, sp, cm, vl, pr, ex, rv] = await Promise.all([
     b.rpc('resumo_semana', { p_semana: semana }),
     b.from('semana_pagamento').select('prestador_id, pagador:usuario!semana_pagamento_pago_por_fkey(nome)')
       .eq('semana', semana).not('pago_em', 'is', null),
@@ -69,8 +69,10 @@ export async function carregarSemana(semana: string): Promise<DadosSemana> {
       .eq('atendimento.situacao', 'finalizado').gte('atendimento.data', somarDiasData(de, -42)).lte('atendimento.data', ate),
     b.from('vale').select('id, prestador_id, data, valor, origem, obs').is('apagado_em', null)
       .gte('data', de).lte('data', ate).order('data'),
-    b.from('prestador').select('id, nome, funcao, ativo, sem_custo').order('nome').order('id'),
+    b.from('prestador').select('id, nome, funcao, ativo, sem_custo, forma_pagamento').order('nome').order('id'),
     b.from('semana_pagamento').select('prestador_id, van_id, extras:semana_extra!semana_extra_semana_pagamento_id_fkey(id, valor, motivo, created_at)').eq('semana', semana),
+    b.from('reserva_movimento').select('data, valor, reserva:reserva!reserva_movimento_reserva_id_fkey!inner(prestador_id)')
+      .eq('tipo', 'usado').gte('data', de).lte('data', ate).order('data').order('created_at'),
   ])
   const pagoPor: Record<string, string> = {}
   for (const l of ok(sp) as unknown as LinhaPago[]) if (l.pagador) pagoPor[l.prestador_id] = l.pagador.nome
@@ -82,7 +84,7 @@ export async function carregarSemana(semana: string): Promise<DadosSemana> {
   })).filter((c) => (c.data >= de && c.data <= ate) || (c.g && pagamentoG(c.data) >= de && pagamentoG(c.data) <= ate))
     .sort((a, b2) => a.data.localeCompare(b2.data) || a.cliente.localeCompare(b2.cliente))
   const vales = (ok(vl) as ValeSemana[]).map((v) => ({ ...v, valor: Number(v.valor) }))
-  const prestadores = ok(pr) as (Omit<PessoaBanhoTosa, 'funcao'> & { funcao: PessoaBanhoTosa['funcao'] | 'motorista'; sem_custo?: boolean })[]
+  const prestadores = ok(pr) as (Cadastro & { ativo: boolean; sem_custo?: boolean })[]
   // extras um a um (vários por pessoa; Thábata 18/12/2026) e a van deles
   type LinhaExtras = { prestador_id: string; van_id: string | null; extras: (ExtraSemana & { created_at: string })[] }
   const porPessoa = new Map((ok(ex) as unknown as LinhaExtras[]).map((x) => [x.prestador_id, x]))
@@ -93,11 +95,32 @@ export async function carregarSemana(semana: string): Promise<DadosSemana> {
       .map((e) => ({ id: e.id, valor: Number(e.valor), motivo: e.motivo }))
     return { ...p, extras, van_extra: x?.van_id ?? null }
   })
+  const usos = (ok(rv) as unknown as { data: string; valor: number; reserva: { prestador_id: string } }[])
+    .map((u) => ({ prestador_id: u.reserva.prestador_id, data: u.data, valor: Number(u.valor) }))
+  resumo.pessoas = juntarReservas(resumo.pessoas, usos, prestadores)
   return {
     resumo, pagoPor, comissoes, vales,
-    banhoTosa: prestadores.filter((p): p is PessoaBanhoTosa => p.funcao !== 'motorista'),
+    banhoTosa: prestadores.filter((p): p is Cadastro & PessoaBanhoTosa => p.funcao !== 'motorista'),
     ativos: prestadores.filter((p) => p.ativo && !p.sem_custo).map((p) => ({ id: p.id, nome: p.nome })),
   }
+}
+
+type Cadastro = { id: string; nome: string; funcao: LinhaSemana['funcao']; forma_pagamento: LinhaSemana['forma_pagamento'] }
+
+/** Junta a reserva de férias usada na semana a cada pessoa; quem está de férias e não trabalhou entra zerado. */
+export function juntarReservas(
+  pessoas: LinhaSemana[], usos: { prestador_id: string; data: string; valor: number }[], cadastro: Cadastro[],
+): LinhaSemana[] {
+  const de = (id: string) => usos.filter((u) => u.prestador_id === id).map(({ data, valor }) => ({ data, valor }))
+  const naSemana = new Set(pessoas.map((p) => p.prestador_id))
+  const deFerias = cadastro.filter((c) => !naSemana.has(c.id) && usos.some((u) => u.prestador_id === c.id))
+    .map((c): LinhaSemana => ({
+      prestador_id: c.id, nome: c.nome, funcao: c.funcao, forma_pagamento: c.forma_pagamento, diarias: 0, valor_diarias: 0,
+      minutos: 0, valor_horas: 0, comissoes: 0, vales: 0, base: 0, extra: 0, motivo_extra: null, reservas: de(c.id),
+      so_reserva: true, ajuste: 0, motivo_ajuste: null, ajuste_auto: 0, ajuste_semanas: [], total: 0, pago_em: null,
+      congelado: false, sem_valor: false, ponto_pendente: false, van_avisou_diferenca: false, trabalhando_hoje: false, dias: [],
+    }))
+  return [...pessoas.map((p) => ({ ...p, reservas: de(p.prestador_id) })), ...deFerias]
 }
 
 /** Quem recebe e quanto (0 = sem comissão); fica registrado e não muda com correção da escala. */

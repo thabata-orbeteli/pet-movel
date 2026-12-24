@@ -4,7 +4,7 @@ import { nomeEmpresa } from './empresa'
 import { formatarReais } from './formatos'
 import { formatarDuracao } from './ponto'
 import { somarDiasData } from './pontoAdmin'
-import { extrasDaLinha, rotuloAjusteSemana, rotuloG, type LinhaSemana } from './semana'
+import { aReceberDaLinha, extrasDaLinha, rotuloAjusteSemana, rotuloG, type LinhaSemana } from './semana'
 
 const ddmm = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`
 const reais = (v: number) => formatarReais(v)
@@ -35,6 +35,7 @@ export function textoExtrato(l: LinhaSemana, de: string, ate: string): string {
   }
   if (l.ajuste) linhas.push(`Ajuste: ${sinal(l.ajuste)}${l.motivo_ajuste ? ` (${l.motivo_ajuste})` : ''}`)
   for (const e of extrasDaLinha(l)) linhas.push(`Extra: ${reais(e.valor)}${e.motivo ? ` (${e.motivo})` : ''}`)
+  for (const r of l.reservas ?? []) linhas.push(`Reserva de férias usada em ${ddmm(r.data)}: ${reais(r.valor)}`)
   const vales = l.dias.filter((d) => d.vales)
   if (vales.length) linhas.push('Vales:', ...vales.map((d) => `${ddmm(d.data)}: − ${reais(d.vales)}`))
   else if (l.vales) linhas.push(`Vales: − ${reais(l.vales)}`)
@@ -42,7 +43,7 @@ export function textoExtrato(l: LinhaSemana, de: string, ate: string): string {
   const partes = [
     `Olá, ${primeiroNome(l.nome)}!\n*Pagamento da prestação de serviço* · semana de ${ddmm(de)} a ${ddmm(ate)}`,
     linhas.join('\n'),
-    `Total: ${reais(l.total)}`,
+    `Total: ${reais(aReceberDaLinha(l))}`,
     l.saldo_seguinte ? `Ficou ${sinal(l.saldo_seguinte)} (descontos maiores que o ganho): desconto na próxima semana.` : '',
     `*${nomeEmpresa()}*`,
   ]

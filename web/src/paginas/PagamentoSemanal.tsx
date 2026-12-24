@@ -14,7 +14,7 @@ import { formatarReais } from '../lib/formatos'
 import { formatarDuracao } from '../lib/ponto'
 import { somarDiasData } from '../lib/pontoAdmin'
 import { rotuloFuncao } from '../lib/prestadores'
-import { extrasDaLinha, motivoNaoPagar, rotuloAjusteSemana, rotuloG, segundaDe, totalSemana, type LinhaSemana } from '../lib/semana'
+import { aReceberDaLinha, extrasDaLinha, motivoNaoPagar, reservaDaLinha, rotuloAjusteSemana, rotuloG, segundaDe, totalSemana, type LinhaSemana } from '../lib/semana'
 import { hojeSP } from '../lib/van'
 import { peloResponsavel } from '../lib/empresa'
 import SeletorSemana, { useSemanaNoEndereco } from '../componentes/SeletorSemana'
@@ -303,6 +303,7 @@ function Linha({ l, semana, de, ate, pagoPor, comissoes, vales, banhoTosa, edita
   const [erro, setErro] = useState<string | null>(null)
   const [pagando, setPagando] = useState(false)
   const naoPagar = motivoNaoPagar(l)
+  const reserva = reservaDaLinha(l)
   const chaveExtra = `extra|${l.prestador_id}`
   const chaveDesmarcar = `desmarcar|${l.prestador_id}`
   const chaveVale = `vale|${l.prestador_id}`
@@ -338,7 +339,7 @@ function Linha({ l, semana, de, ate, pagoPor, comissoes, vales, banhoTosa, edita
           <p className="font-semibold text-lg">
             {l.nome} <span className="text-sm font-normal text-suave">{rotuloFuncao(l.funcao)}</span>
           </p>
-          <p className="text-sm">{partes.join(' · ') || 'Nada lançado'}</p>
+          <p className="text-sm">{partes.join(' · ') || (l.so_reserva ? 'Não trabalhou na semana' : 'Nada lançado')}</p>
         </div>
         <p className="text-xl font-bold" aria-label={`Total de ${l.nome}`}>{formatarReais(l.total)}</p>
       </div>
@@ -349,6 +350,12 @@ function Linha({ l, semana, de, ate, pagoPor, comissoes, vales, banhoTosa, edita
             <ItemExtra key={e.id ?? i} id={e.id} valor={e.valor} motivo={e.motivo} nome={l.nome} podeTirar={!l.congelado} aoTirar={recarregar} />
           ))}
         </ul>
+      )}
+      {reserva > 0 && (
+        <p className="text-sm" aria-label={`Reserva de férias de ${l.nome}`}>
+          + Reserva de férias {formatarReais(reserva)} ({(l.reservas ?? []).map((x) => dataCurta(x.data)).join(', ')}) ={' '}
+          <span className="font-semibold">{formatarReais(aReceberDaLinha(l))} a receber</span>
+        </p>
       )}
       {l.ajuste !== 0 && <p className="text-sm">Ajuste {comSinal(l.ajuste)}{l.motivo_ajuste ? ` · ${l.motivo_ajuste}` : ''}</p>}
       {/* correção que se anula (ganho e vale iguais) não aparece; o ganho dela conta na NF e no resultado (S03) */}
@@ -406,13 +413,15 @@ function Linha({ l, semana, de, ate, pagoPor, comissoes, vales, banhoTosa, edita
                 + Extra
               </Botao>
             )}
-            <Botao variante="secundario" disabled={!!naoPagar || pagando} aria-label={`Marcar ${l.nome} como pago`} onClick={() => void pagar()}>
-              Pago
-            </Botao>
+            {!l.so_reserva && (
+              <Botao variante="secundario" disabled={!!naoPagar || pagando} aria-label={`Marcar ${l.nome} como pago`} onClick={() => void pagar()}>
+                Pago
+              </Botao>
+            )}
           </>
         )}
       </div>
-      {!l.congelado && naoPagar && <p className="text-sm text-suave">Ainda não dá para pagar: {naoPagar}.</p>}
+      {!l.congelado && naoPagar && !l.so_reserva && <p className="text-sm text-suave">Ainda não dá para pagar: {naoPagar}.</p>}
       {erro && <p role="alert" className="text-erro font-semibold">{erro}</p>}
 
       {editando === chaveExtra && (
@@ -568,7 +577,9 @@ export default function PagamentoSemanal() {
 
   const r = dados?.resumo
   const pessoas = r?.pessoas ?? []
-  const aPagar = pessoas.filter((p) => !p.congelado)
+  const trabalharam = pessoas.filter((p) => !p.so_reserva)
+  const aPagar = trabalharam.filter((p) => !p.congelado)
+  const reservas = pessoas.reduce((t, p) => t + Math.round(reservaDaLinha(p) * 100), 0) / 100
   const podemPagar = aPagar.filter((p) => !motivoNaoPagar(p))
   const pendentes = dados?.comissoes.filter((c) => c.pendente) ?? []
 
@@ -599,7 +610,8 @@ export default function PagamentoSemanal() {
             <div>
               <p className="text-sm text-suave">Total da semana</p>
               <p className="text-2xl font-bold" aria-label="Total da semana">{formatarReais(totalSemana(pessoas))}</p>
-              {aPagar.length > 0 && <p className="text-sm">{aPagar.length} a pagar · {pessoas.length - aPagar.length} pagos</p>}
+              {aPagar.length > 0 && <p className="text-sm">{aPagar.length} a pagar · {trabalharam.length - aPagar.length} pagos</p>}
+              {reservas > 0 && <p className="text-sm text-suave">Fora deste total: {formatarReais(reservas)} de reserva de férias</p>}
             </div>
             {aPagar.length > 0 && !confirmarTodos && (
               <Botao disabled={podemPagar.length === 0} onClick={() => setConfirmarTodos(true)}>Marcar todos como pagos</Botao>
