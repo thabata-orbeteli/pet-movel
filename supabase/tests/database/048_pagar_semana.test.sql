@@ -32,10 +32,11 @@ from _v, (values (1, 'Aaa Hora', 'tosador', 'hora'), (2, 'Aab Diaria', 'banhista
 insert into prestador_valor (empresa_id, prestador_id, valor, vigencia_inicio)
 select emp, ('f1000000-0000-0000-0000-00000000000' || n)::uuid, v, '2026-01-01'::date
 from _v, (values (1, 20), (2, 150), (3, 20)) x(n, v);
--- Hora: 8 h na segunda de W (sem almoço marcado: 09h às 18h − 1 h)
-insert into ponto (empresa_id, prestador_id, data, entrada, saida)
+-- Hora: 8 h na segunda de W (09h às 18h − 1 h de almoço marcada: o desconto automático muda conforme a data)
+insert into ponto (empresa_id, prestador_id, data, entrada, saida_almoco, volta_almoco, saida)
 select emp, 'f1000000-0000-0000-0000-000000000001', w,
-       (w::timestamp + interval '9 hours') at time zone 'America/Sao_Paulo', (w::timestamp + interval '18 hours') at time zone 'America/Sao_Paulo' from _v;
+       (w::timestamp + interval '9 hours') at time zone 'America/Sao_Paulo',
+       (w::timestamp + interval '12 hours') at time zone 'America/Sao_Paulo', (w::timestamp + interval '13 hours') at time zone 'America/Sao_Paulo', (w::timestamp + interval '18 hours') at time zone 'America/Sao_Paulo' from _v;
 insert into escala (empresa_id, data, van_id, prestador_id, funcao)
 select emp, w + 1, van1, 'f1000000-0000-0000-0000-000000000002'::uuid, 'banhista'::funcao_prestador from _v union all
 select emp, w + 2, van1, 'f1000000-0000-0000-0000-000000000003', 'tosador' from _v;   -- sem ponto: pendente

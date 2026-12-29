@@ -4,7 +4,7 @@ import { atualizarFaturas } from '../dados/fechamento'
 import { carregarFaturamentoClientes, type SituacaoCliente } from '../dados/relatorios'
 import { nomeEmpresa } from '../lib/empresa'
 import {
-  abasFaturamento, FILTROS_FATURAMENTO, filtrarFaturamento, mesEPosicao, nomeComEndereco, ordenarFaturamento, pdfFaturamento, textoSituacao, totaisFaturamento,
+  abasFaturamento, faltaPreco, FILTROS_FATURAMENTO, filtrarFaturamento, mesEPosicao, nomeComEndereco, ordenarFaturamento, pdfFaturamento, textoSituacao, totaisFaturamento,
   type ColunaFaturamento, type FiltroFaturamento,
 } from '../lib/faturamentoClientes'
 import { inicioMes, rotuloMes, somarMeses } from '../lib/fechamento'
@@ -122,7 +122,7 @@ export default function RelatorioFaturamento({ mes }: { mes: string }) {
                     </th>
                     <td className="py-2 pr-3 text-right whitespace-nowrap">{formatarReais(l.valor)}</td>
                     <td className="py-2 pr-3">
-                      <span className={`px-2 py-0.5 rounded-full font-semibold whitespace-nowrap ${COR[l.situacao]}`}>{textoSituacao(l)}</span>
+                      <span className={`px-2 py-0.5 rounded-full font-semibold whitespace-nowrap ${faltaPreco(l) ? 'bg-laranja-fundo text-laranja' : COR[l.situacao]}`}>{textoSituacao(l)}</span>
                       {/* no celular, o que falta fica embaixo da situação, para caber sem rolar de lado */}
                       {!!l.em_aberto && <span className="block sm:hidden text-xs mt-1">falta {formatarReais(l.em_aberto)}</span>}
                     </td>

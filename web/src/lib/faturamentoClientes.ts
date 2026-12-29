@@ -12,8 +12,13 @@ export function nomeComEndereco(l: FaturamentoCliente): string {
   return descreverCliente({ ...c, id: l.cliente_id, restricao_horario: null, condominio: condominio && { ...condominio, id: '' } })
 }
 
-/** "Pago", "Pago, a conferir", "Pago em parte", "Não pago" ou "Fatura não gerada". */
-export function textoSituacao(l: Pick<FaturamentoCliente, 'situacao' | 'a_conferir'>): string {
+/** Nada em aberto, mas com serviço finalizado sem preço: a conta ainda não está certa, então não é "Pago" (Tata 29/12). */
+export const faltaPreco = (l: Pick<FaturamentoCliente, 'situacao' | 'sem_preco'>) => l.situacao === 'pago' && l.sem_preco > 0
+const pago = (l: FaturamentoCliente) => l.situacao === 'pago' && !faltaPreco(l)
+
+/** "Pago", "Pago, a conferir", "Falta pôr preço", "Pago em parte", "Não pago" ou "Fatura não gerada". */
+export function textoSituacao(l: Pick<FaturamentoCliente, 'situacao' | 'a_conferir' | 'sem_preco'>): string {
+  if (faltaPreco(l)) return 'Falta pôr preço'
   switch (l.situacao) {
     case 'pago': return l.a_conferir ? 'Pago, a conferir' : 'Pago'
     case 'parte': return l.a_conferir ? 'Pago em parte, a conferir' : 'Pago em parte'
@@ -22,11 +27,11 @@ export function textoSituacao(l: Pick<FaturamentoCliente, 'situacao' | 'a_confer
   }
 }
 
-/** Quem entra no relatório (Tata 21/12). "Em aberto" é todo mundo que ainda não quitou, inclusive quem pagou em parte. */
+/** Quem entra no relatório (Tata 21/12). "Em aberto" é todo mundo que ainda não quitou, inclusive quem pagou em parte ou tem serviço sem preço. */
 export type FiltroFaturamento = 'todos' | 'pagos' | 'aberto'
 export const FILTROS_FATURAMENTO: [FiltroFaturamento, string][] = [['todos', 'Todos'], ['pagos', 'Já pagos'], ['aberto', 'Em aberto']]
 export function filtrarFaturamento(lista: FaturamentoCliente[], f: FiltroFaturamento): FaturamentoCliente[] {
-  return f === 'todos' ? lista : lista.filter((l) => (l.situacao === 'pago') === (f === 'pagos'))
+  return f === 'todos' ? lista : lista.filter((l) => pago(l) === (f === 'pagos'))
 }
 /** Ordem da lista (Tata 21/12): pelo nome do cliente (não pelo endereço que vem antes dele) ou pelo valor; empate pelo nome. */
 export type ColunaFaturamento = 'nome' | 'valor'
@@ -50,7 +55,7 @@ export function totaisFaturamento(lista: FaturamentoCliente[]) {
   return {
     faturamento: centavos(lista.reduce((s, l) => s + l.valor, 0)),
     clientes: lista.length,
-    pagos: lista.filter((l) => l.situacao === 'pago').length,
+    pagos: lista.filter(pago).length,
     emAberto: centavos(lista.reduce((s, l) => s + (l.em_aberto ?? 0), 0)),
   }
 }

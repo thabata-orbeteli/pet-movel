@@ -17,7 +17,7 @@ describe('texto do extrato (R66)', () => {
         dia('2026-12-02', { vales: 30 }), dia('2026-12-03', { diaria: 150 })],
     })
     expect(textoExtrato(l, '2026-11-29', '2026-12-05')).toBe([
-      'Olá, Angélica!\n*Pagamento da prestação de serviço* · semana de 29/11 a 05/12',
+      'Olá, Angélica!\n*Pagamento da prestação de serviço* · semana de 30/11 a 05/12',
       [
         'Diárias: 30/11, 01/12, 03/12 = 3 × R$ 150,00 = R$ 450,00',
         'Comissões: R$ 40,00',
@@ -90,9 +90,16 @@ describe('texto do extrato (R66)', () => {
     expect(seg).toContain('Saldo da semana de 29/11: − R$ 100,00\nAcerto da semana de 22/11: + R$ 5,00')
   })
 
+  it('domingo só entra nas datas quando houve trabalho nele, como na imagem (U125)', () => {
+    const domingo = linhaExtrato({ nome: 'Rubens', dias: [dia('2026-11-29', { diaria: 150 })] })
+    expect(textoExtrato(domingo, '2026-11-29', '2026-12-05')).toContain('semana de 29/11 a 05/12')
+    const soVale = linhaExtrato({ nome: 'Rubens', dias: [dia('2026-11-29', { vales: 50 })] })
+    expect(textoExtrato(soVale, '2026-11-29', '2026-12-05')).toContain('semana de 30/11 a 05/12')
+  })
+
   it('sem nada na semana: sem linhas vazias', () => {
     const t = textoExtrato(linhaExtrato({ nome: 'Rubens' }), '2026-11-29', '2026-12-05')
-    expect(t).toBe('Olá, Rubens!\n*Pagamento da prestação de serviço* · semana de 29/11 a 05/12\n\nTotal: R$ 0,00\n\n*Studio Pet Móvel*')
+    expect(t).toBe('Olá, Rubens!\n*Pagamento da prestação de serviço* · semana de 30/11 a 05/12\n\nTotal: R$ 0,00\n\n*Studio Pet Móvel*')
   })
 })
 

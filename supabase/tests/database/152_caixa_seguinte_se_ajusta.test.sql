@@ -1,4 +1,4 @@
--- 1002 · Lançar num dia anterior refaz o saldo inicial dos caixas seguintes abertos; caixa fechado para a cadeia.
+-- 1002 · Lançar num dia anterior refaz o saldo inicial dos caixas seguintes; o dinheiro contado de um caixa fechado não muda (20261229020000).
 begin;
 set client_min_messages = warning;
 create extension if not exists pgtap with schema extensions;
@@ -39,10 +39,10 @@ select fechar_caixa((select id from caixa_van where data = (select d3 from _v) a
 select lancar_no_caixa(gen_random_uuid(), (select van1 from _v), (select d4 from _v), 'gasto', 1, (select cat from _v), null, null, null, null);
 select is((select saldo_inicial from caixa_van where data = (select d4 from _v) and van_id = (select van1 from _v)), 30.00, 'dia 4 começa com o conferido do dia 3');
 
--- novo gasto no dia 1: o dia 3 (fechado) não muda, a cadeia para nele e o Carlos é avisado
+-- novo gasto no dia 1: o dia 3 (fechado com o contado) refaz o saldo inicial; o contado fica
 select lancar_no_caixa(gen_random_uuid(), (select van1 from _v), (select d1 from _v), 'gasto', 3, (select cat from _v), null, null, null, null);
-select is((select saldo_inicial from caixa_van where data = (select d3 from _v) and van_id = (select van1 from _v)), 33.00,
-          'caixa fechado não muda');
+select is((select saldo_inicial from caixa_van where data = (select d3 from _v) and van_id = (select van1 from _v)), 30.00,
+          'caixa fechado também refaz o saldo inicial');
 reset role;
 select is((select count(*)::int from aviso where tipo = 'caixa_seguinte_desatualizado' and data = (select d1 from _v)), 0,
           'o seguinte imediato (dia 2) está aberto: se ajustou, sem aviso');

@@ -19,7 +19,7 @@ const dp = vi.mocked(dadosPlan)
 
 const caixas = (fechado = false): dados.CaixaAdmin[] => [
   {
-    vanId: 'v1', vanNome: 'Van 1',
+    vanId: 'v1', vanNome: 'Van 1', diaAnterior: '2026-12-01',
     caixa: {
       id: 'cx1', saldo_inicial: 200, fechado_em: fechado ? '2026-12-03T22:00:00Z' : null,
       saldo_conferido: fechado ? 320 : null, saldo_calculado: fechado ? 330 : null, reposicao: fechado ? 50 : null, observacao: null,
@@ -73,7 +73,7 @@ describe('Caixas do dia (admin)', () => {
     render(<CaixasDoDia />)
     const v1 = within(await screen.findByRole('region', { name: 'Van 1' }))
     expect(v1.getByLabelText('Saldo calculado: R$ 370,00')).toBeInTheDocument()
-    expect(v1.getByText('Sobrou de ontem').nextSibling).toHaveTextContent('R$ 200,00')
+    expect(v1.getByText('Sobrou de 01/12').nextSibling).toHaveTextContent('R$ 200,00')
     expect(v1.getByText('Suprimento', { selector: 'dt' }).nextSibling).toHaveTextContent('R$ 40,00')
     expect(v1.getByText('+ R$ 40,00')).toBeInTheDocument()
     await u.click(v1.getByRole('button', { name: 'Lançar na Van 1' }))
@@ -140,18 +140,37 @@ describe('Caixas do dia (admin)', () => {
     await waitFor(() => expect(d.fecharCaixa).toHaveBeenCalledWith('cx1', 320, 0, null))
   })
 
-  it('conferir e fechar sem pedir o dinheiro contado, com a reposição (D-044)', async () => {
+  it('conferir e fechar sem pedir o dinheiro contado nem reposição (D-044, U126)', async () => {
     const u = userEvent.setup()
     render(<CaixasDoDia />)
     const v1 = within(await screen.findByRole('region', { name: 'Van 1' }))
     await u.click(v1.getByRole('button', { name: 'Conferir e fechar' }))
     expect(v1.queryByLabelText('Dinheiro contado')).toBeNull()
     expect(v1.getByText('Fecha com o saldo calculado: R$ 330,00')).toBeInTheDocument()
-    await u.type(v1.getByLabelText('Reposição da emergência'), '50')
+    expect(v1.queryByLabelText(/Reposição/)).toBeNull()
+    expect(v1.getByText('O próximo caixa começa com R$ 330,00')).toBeInTheDocument()
     d.carregarCaixasDoDia.mockResolvedValue(caixas(true))
     await u.click(v1.getByRole('button', { name: 'Fechar o caixa do dia' }))
-    await waitFor(() => expect(d.fecharCaixa).toHaveBeenCalledWith('cx1', null, 50, null))
-    expect(await v1.findByRole('status')).toHaveTextContent('Fechado · saldo R$ 320,00 (diferença de -R$ 10,00) · repôs R$ 50,00')
+    await waitFor(() => expect(d.fecharCaixa).toHaveBeenCalledWith('cx1', null, 0, null))
+    expect(await v1.findByRole('status')).toHaveTextContent('Fechado · saldo R$ 320,00 (diferença de -R$ 10,00) · repôs R$ 50,00 · o próximo caixa começa com R$ 370,00')
+  })
+
+  it('fechar de novo um caixa antigo com reposição não repete a de antes e manda lançar suprimento; mostra com quanto o próximo começa', async () => {
+    const u = userEvent.setup()
+    const lista = caixas()
+    lista[0].caixa = { ...lista[0].caixa!, saldo_inicial: 0, reposicao: 25, reaberto_em: '2026-12-24T17:10:00Z', motivo_reabertura: 'x' }
+    lista[0].movimentos = [
+      { id: 'm1', tipo: 'gasto', valor: 25, hora: '2026-12-08T11:10:00Z', descricao: 'Combustível', foto: null, aposFechamento: false },
+      { id: 'm2', tipo: 'dinheiro_carlos', valor: 25, hora: '2026-12-24T17:10:00Z', descricao: 'Suprimento', foto: null, aposFechamento: false },
+    ]
+    d.carregarCaixasDoDia.mockResolvedValue(lista)
+    render(<CaixasDoDia />)
+    const v1 = within(await screen.findByRole('region', { name: 'Van 1' }))
+    await u.click(v1.getByRole('button', { name: 'Conferir e fechar' }))
+    expect(v1.getByText('Antes de reabrir, a reposição era de R$ 25,00. Se esse dinheiro foi para a van, lance como suprimento.')).toBeInTheDocument()
+    expect(v1.getByText('O próximo caixa começa com R$ 0,00')).toBeInTheDocument()
+    await u.click(v1.getByRole('button', { name: 'Fechar o caixa do dia' }))
+    await waitFor(() => expect(d.fecharCaixa).toHaveBeenCalledWith('cx1', null, 0, null))
   })
 
   it('erro do banco aparece em português', async () => {

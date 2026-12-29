@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { useCarregar } from '../../componentes/Carregavel'
 import TrabalhaFeriado from '../../componentes/TrabalhaFeriado'
-import { carregarPainelDia, type PainelDia } from '../../dados/painelVisoes'
+import { carregarPainelDia, type EstadoCaixa, type PainelDia } from '../../dados/painelVisoes'
 import { definirTrabalhaFeriado } from '../../dados/cadastros'
 import { assinarDia } from '../../dados/planejamento'
 import { montarAoVivo, type EstadoParada, type Selo } from '../../lib/aoVivo'
@@ -22,6 +22,12 @@ const COR_SELO: Record<Selo['cor'], string> = {
   verde: 'bg-verde-fundo text-verde', laranja: 'bg-laranja-fundo text-laranja', neutro: 'bg-neutro-fundo text-suave',
 }
 
+const CAIXA: Record<EstadoCaixa | 'nao_aberto', { texto: string; cor: string }> = {
+  nao_aberto: { texto: 'caixa não aberto', cor: 'text-suave' },
+  aberto: { texto: 'caixa aberto', cor: 'text-escuro' },
+  fechado: { texto: 'caixa fechado', cor: 'text-verde' },
+}
+
 function Barra({ valor, meta, cor }: { valor: number; meta: number; cor: string }) {
   return (
     <span aria-hidden="true" className="block h-1.5 rounded-full bg-neutro-fundo overflow-hidden">
@@ -38,12 +44,12 @@ type Marca = { sinal: string; cor: string; barra: string }
  */
 function resumir(d: PainelDia, hoje: string, financeiro: boolean) {
   const ativos = d.dia!.atendimentos.filter((a) => a.situacao !== 'cancelado')
-  const r = resumoDoDia(d.meta, hoje, d.dia!.vans.filter((v) => ativos.some((a) => a.van_id === v.id)), new Set(d.caixasFechados ?? []))
+  const r = resumoDoDia(d.meta, hoje, d.dia!.vans.filter((v) => ativos.some((a) => a.van_id === v.id)), new Set(Object.entries(d.caixas ?? {}).filter(([, e]) => e === 'fechado').map(([van]) => van)))
   const pets = ativos.filter((a) => a.situacao === 'finalizado')
     .reduce((s, a) => s + new Set(a.itens.filter((i) => i.feito !== false).map((i) => i.pet.id)).size, 0)
   const marca = (faturado: number, meta: number | null): Marca => (meta != null && faturado >= meta ? { sinal: '✓ ', cor: 'text-verde', barra: 'bg-verde' }
     : meta != null && r.terminou ? { sinal: '✗ ', cor: 'text-erro', barra: 'bg-erro' } : { sinal: '', cor: '', barra: 'bg-amarelo' })
-  return { r, ticket: ticketPorPet(r.faturado, pets), marca, dinheiro: financeiro && !!d.meta, caixas: !!d.caixasFechados }
+  return { r, ticket: ticketPorPet(r.faturado, pets), marca, dinheiro: financeiro && !!d.meta, caixas: !!d.caixas }
 }
 
 function TotalDoDia({ d, resumo: { r, ticket, marca } }: { d: PainelDia; resumo: ReturnType<typeof resumir> }) {
@@ -80,6 +86,7 @@ function AoVivo({ d, hoje, financeiro }: { d: PainelDia; hoje: string; financeir
         {vans.map((v) => {
           const x = resumo.r.vans.find((y) => y.vanId === v.vanId)
           const m = x && resumo.marca(x.faturado, x.meta)
+          const caixa = CAIXA[(v.vanId && d.caixas?.[v.vanId]) || 'nao_aberto']
           return (
           <section key={v.vanId} aria-label={v.nome} className="py-3 first:pt-0 flex flex-col gap-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -89,7 +96,7 @@ function AoVivo({ d, hoje, financeiro }: { d: PainelDia; hoje: string; financeir
                 <p className="text-sm w-full sm:w-auto sm:ml-auto sm:-order-1">
                   {resumo.dinheiro && <strong className={m.cor}>{m.sinal}{formatarReais(x.faturado)}</strong>}
                   {resumo.dinheiro && resumo.caixas && ' · '}
-                  {resumo.caixas && <Link to="/admin/caixas" className={`underline inline-flex items-center min-h-11 lg:min-h-0 ${x.fechado ? 'text-verde' : 'text-suave'}`}>{x.fechado ? 'caixa fechado' : 'caixa aberto'}</Link>}
+                  {resumo.caixas && <Link to="/admin/caixas" className={`underline inline-flex items-center min-h-11 lg:min-h-0 ${caixa.cor}`}>{caixa.texto}</Link>}
                 </p>
               )}
             </div>

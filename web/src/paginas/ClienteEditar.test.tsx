@@ -15,6 +15,7 @@ vi.mock('../dados/clientes', async (original) => ({
   buscarNfCliente: vi.fn(),
   salvarNfCliente: vi.fn(),
   clientesParecidos: vi.fn(),
+  emAbertoCliente: vi.fn(),
 }))
 
 const m = vi.mocked(dados)
@@ -38,6 +39,7 @@ beforeEach(() => {
   ])
   m.salvarCliente.mockResolvedValue('novo-id')
   m.clientesParecidos.mockResolvedValue([])
+  m.emAbertoCliente.mockResolvedValue(null)
   m.buscarNfCliente.mockResolvedValue(null)
   m.salvarNfCliente.mockResolvedValue(undefined)
   m.listarBairrosAtendidos.mockResolvedValue([])
@@ -52,6 +54,25 @@ describe('ClienteEditar', () => {
     unmount()
     abrir('/admin/clientes/novo?voltar=https%3A%2F%2Fmal.example')
     expect(await screen.findByRole('link', { name: 'Voltar para clientes' })).toHaveAttribute('href', '/admin/clientes')
+  })
+
+  it('U125: serviço finalizado sem preço aparece como "Falta pôr preço", não "Em dia"', async () => {
+    m.buscarCliente.mockResolvedValue({
+      cliente: {
+        id: 'x1', nome: 'Bruno', condominio_id: null, torre: null, apto: null, cep: '09010000', rua: 'Rua das Figueiras',
+        numero: '88', bairro: 'Centro', cidade: 'Santo André', restricao_horario: null, recado_equipe: null,
+        forma_cobranca: 'plano', cliente_desde: null, ativo: true,
+      },
+      contatos: [],
+    })
+    m.emAbertoCliente.mockResolvedValue({ faturaId: 'f1', mes: '2026-12-01', valor: 0, semPreco: 1 })
+    const { unmount } = abrir('/admin/clientes/x1')
+    expect(await screen.findByText('Falta pôr preço')).toBeInTheDocument()
+    expect(screen.queryByText('Em dia')).not.toBeInTheDocument()
+    unmount()
+    m.emAbertoCliente.mockResolvedValue({ faturaId: 'f1', mes: '2026-12-01', valor: 0, semPreco: 0 })
+    abrir('/admin/clientes/x1')
+    expect(await screen.findByText('Em dia')).toBeInTheDocument()
   })
 
   it('cadastra cliente de condomínio com um contato em todos os papéis', async () => {

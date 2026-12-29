@@ -37,7 +37,7 @@ grant execute on function pg_temp.m(int), pg_temp.f(uuid, int) to authenticated;
 
 -- caixas: hoje (fechado) e há 10 dias, na Van 1
 insert into caixa_van (id, empresa_id, van_id, data, saldo_inicial, fechado_em, fechado_por, saldo_calculado, saldo_conferido, reposicao)
-select 'cc000000-0000-0000-0000-000000000001'::uuid, emp, van1, priv.hoje(), 100, now(), 'a0000000-0000-0000-0000-000000000001'::uuid, 0, 0, 0 from _v
+select 'cc000000-0000-0000-0000-000000000001'::uuid, emp, van1, priv.hoje(), 0, now(), 'a0000000-0000-0000-0000-000000000001'::uuid, 0, 0, 0 from _v
 union all
 select 'cc000000-0000-0000-0000-000000000002', emp, van1, priv.hoje() - 10, 100, now(), 'a0000000-0000-0000-0000-000000000001', 0, 0, 0 from _v;
 insert into movimento_caixa (id, empresa_id, caixa_van_id, tipo, valor, categoria_gasto_id, foto, hora_celular)

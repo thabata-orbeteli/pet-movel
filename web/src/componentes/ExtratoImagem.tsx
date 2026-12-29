@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { linkWhatsApp, primeiroNome } from '../lib/cobranca'
+import { inicioExtrato } from '../lib/extrato'
 import {
   gerarPngExtrato, montarModeloExtrato, nomeArquivoExtrato, type ComissaoExtrato, type PontoExtrato,
 } from '../lib/extratoImagem'
@@ -74,7 +75,7 @@ export default function ExtratoImagem({ linha, comissoes, ponto, de, ate, whatsa
     window.open(conversa, '_blank', 'noopener,noreferrer')
   }
 
-  const saudacao = `Olá, ${primeiroNome(linha.nome)}! Segue o extrato da semana de ${ddmm(de)} a ${ddmm(ate)}.`
+  const saudacao = `Olá, ${primeiroNome(linha.nome)}! Segue o extrato da semana de ${ddmm(inicioExtrato(linha, de))} a ${ddmm(ate)}.`
   const conversa = linkWhatsApp(whatsapp, saudacao)
 
   return (

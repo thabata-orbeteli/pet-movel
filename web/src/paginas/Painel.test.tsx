@@ -26,7 +26,7 @@ const meta = {
 const dia = (p: Partial<PainelDia> = {}) => ({
   dia: { pendencias: { pedidos: 4, mensais: 1 }, vans: [{ id: 'v1', nome: 'Van 1' }, { id: 'v2', nome: 'Van 2' }], atendimentos: [
     at('Thor', 'finalizado', { hora_iniciado: '2026-12-16T12:00:00Z', hora_finalizado: '2026-12-16T12:40:00Z', hora_entregue: '2026-12-16T12:45:00Z' }), at('Mel', 'agendado', { ordem: 2 })] },
-  operacao: null, caixasFechados: [], meta, ticketMes: 104,
+  operacao: null, caixas: { v1: 'aberto' }, meta, ticketMes: 104,
   contas: [{ id: 'c', vencimento: '2026-12-10', valor: 120, descricao: 'Luz' }, { id: 'f', vencimento: '2026-12-20', valor: 9, descricao: 'Futura' }],
   extra: { cobrancas: 0, caixas: [{ van: 'Van 1', data: '2026-12-15' }], pedidos: ['Repor shampoo'] },
   pendencias: {
@@ -106,9 +106,16 @@ describe('Painel em 3 visões (U117)', () => {
     expect(within(r).getByText('caixa aberto')).toBeInTheDocument()
     expect(within(r).queryByText(/✗/)).not.toBeInTheDocument()
     unmount()
-    m.carregarPainelDia.mockResolvedValue(dia({ meta: baixa, caixasFechados: ['v1'] }))
-    abrir()
+    m.carregarPainelDia.mockResolvedValue(dia({ meta: baixa, caixas: { v1: 'fechado' } }))
+    const { unmount: fechar } = abrir()
     expect(await screen.findByText('✗ Não atingiu a meta')).toBeInTheDocument()
+    expect(screen.getByText('caixa fechado')).toBeInTheDocument()
+    fechar()
+    // sem caixa no dia não é "aberto" (U125)
+    m.carregarPainelDia.mockResolvedValue(dia({ meta: baixa, caixas: {} }))
+    abrir()
+    expect(await screen.findByText('caixa não aberto')).toBeInTheDocument()
+    expect(screen.queryByText('caixa aberto')).not.toBeInTheDocument()
   })
   it('Semana: vagas, encaixes e faturado; troca pela aba', async () => {
     m.carregarPainelSemana.mockResolvedValue({
