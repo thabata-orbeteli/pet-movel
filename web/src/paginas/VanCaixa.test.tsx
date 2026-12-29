@@ -275,6 +275,17 @@ describe('Caixa da van', () => {
     expect(a.args).toEqual({ p_id: a.id, p_contado: 330, p_hora_celular: a.hora })
   })
 
+  it('dia sem suprimento nem gasto, com R$ 0 do dia anterior: confirma o zero (Thábata 28/12)', async () => {
+    const u = userEvent.setup()
+    d.carregarCaixa.mockResolvedValue(base({ caixa: { id: 'cx1', data: '2026-12-03', saldo_inicial: 0, fechado_em: null }, movimentos: [] }))
+    abrir()
+    const c = within(await screen.findByRole('region', { name: 'Conferi o caixa' }))
+    await u.click(c.getByRole('button', { name: 'Conferi o caixa' }))
+    await u.click(c.getByRole('button', { name: 'Bate' }))
+    const [a] = await fila.listar()
+    expect(a).toMatchObject({ funcao: 'conferir_caixa_van', args: { p_contado: 0 } })
+  })
+
   it('"Conferi o caixa" → Não bate: pede para conferir os lançamentos, depois quanto tem na van (U17)', async () => {
     const u = userEvent.setup()
     d.carregarCaixa.mockResolvedValue(base())

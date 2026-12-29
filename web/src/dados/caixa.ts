@@ -166,6 +166,8 @@ export type MovimentoAdmin = {
 }
 export type CaixaAdmin = {
   vanId: string; vanNome: string
+  /** dia do caixa anterior da van (de onde vem o saldo inicial); null = primeiro caixa */
+  diaAnterior?: string | null
   caixa: { id: string; saldo_inicial: number; fechado_em: string | null; saldo_conferido: number | null;
            saldo_calculado: number | null; reposicao: number | null; observacao: string | null
            reaberto_em: string | null; motivo_reabertura: string | null
@@ -197,10 +199,16 @@ export async function carregarCaixasDoDia(data: string): Promise<CaixaAdmin[]> {
       .select('id, tipo, valor, hora_celular, descricao, foto, nf, apos_fechamento, recebimento_de, caixa_van_id, categoria:categoria_gasto!movimento_caixa_categoria_gasto_id_fkey(nome:rotulo), cliente!movimento_caixa_cliente_id_fkey(nome), prestador!movimento_caixa_prestador_id_fkey(nome)')
       .in('caixa_van_id', ids).order('hora_celular')) as unknown as MovAdminBanco[]
     : []
+  // o "Sobrou de" vem do último caixa da van, que nem sempre é o de ontem
+  const anteriores = new Map(await Promise.all(lista.map(async (c) => {
+    const r = ok<{ data: string }[]>(await b.from('caixa_van').select('data').eq('van_id', c.van_id).lt('data', data)
+      .order('data', { ascending: false }).limit(1))
+    return [c.van_id, r[0]?.data ?? null] as const
+  })))
   return ok<{ id: string; nome: string }[]>(vans).map((v) => {
     const c = lista.find((x) => x.van_id === v.id) ?? null
     return {
-      vanId: v.id, vanNome: v.nome,
+      vanId: v.id, vanNome: v.nome, diaAnterior: anteriores.get(v.id) ?? null,
       caixa: c && { id: c.id, saldo_inicial: Number(c.saldo_inicial), fechado_em: c.fechado_em, saldo_conferido: num(c.saldo_conferido),
         saldo_calculado: num(c.saldo_calculado), reposicao: num(c.reposicao), observacao: c.observacao,
         reaberto_em: c.reaberto_em, motivo_reabertura: c.motivo_reabertura,

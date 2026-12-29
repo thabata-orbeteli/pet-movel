@@ -346,8 +346,11 @@ function CaixaDaVan({ c, data, listas, aoMudar }: { c: CaixaAdmin; data: string;
       </table>
     </div>
   )
+  // o saldo vem do último caixa da van, que pode ser de vários dias antes
+  const sobrou = c.diaAnterior ? `Sobrou de ${c.diaAnterior.slice(8, 10)}/${c.diaAnterior.slice(5, 7)}` : 'Saldo inicial'
+  const aFechar = conferencia.diferente && usarContado && cx.equipe_contado !== null ? cx.equipe_contado : Math.max(calculado, 0)
   const resumo: [string, number][] = [
-    [futuro ? 'Sobrou de ontem (até agora)' : 'Sobrou de ontem', cx.saldo_inicial],
+    [`${sobrou}${futuro ? ' (até agora)' : ''}`, cx.saldo_inicial],
     ['Recebido', soma('recebimento')],
     ['Gasto', soma('gasto')],
     ['Vales', soma('vale')],
@@ -391,7 +394,7 @@ function CaixaDaVan({ c, data, listas, aoMudar }: { c: CaixaAdmin; data: string;
           Fechado · saldo {formatarReais(cx.saldo_conferido ?? 0)}
           {cx.saldo_calculado !== null && cx.saldo_conferido !== null && cx.saldo_calculado !== cx.saldo_conferido
             ? ` (diferença de ${formatarReais(cx.saldo_conferido - cx.saldo_calculado)})` : ''}
-          {cx.reposicao ? ` · repôs ${formatarReais(cx.reposicao)}` : ''}
+          {cx.reposicao ? ` · repôs ${formatarReais(cx.reposicao)} · o próximo caixa começa com ${formatarReais((cx.saldo_conferido ?? 0) + cx.reposicao)}` : ''}
           {cx.observacao ? ` · ${cx.observacao}` : ''}
         </p>
       ) : null}
@@ -419,6 +422,12 @@ function CaixaDaVan({ c, data, listas, aoMudar }: { c: CaixaAdmin; data: string;
             <p className="font-semibold">Fecha com o saldo calculado: {formatarReais(calculado)}</p>
           )}
           <CampoDinheiro rotulo="Reposição da emergência" valor={reposicao} onChange={setReposicao} />
+          {cx.reposicao ? (
+            <p className="text-sm text-suave">
+              Antes de reabrir, a reposição era de {formatarReais(cx.reposicao)}. Preencha de novo só se esse dinheiro não foi lançado como suprimento.
+            </p>
+          ) : null}
+          <p className="text-sm font-semibold">O próximo caixa começa com {formatarReais(aFechar + (reposicao ?? 0))}</p>
           <label className="flex flex-col gap-1">
             <span className="font-semibold">Observação</span>
             <input className="campo" value={obs} onChange={(e) => setObs(e.target.value)} />
@@ -431,7 +440,7 @@ function CaixaDaVan({ c, data, listas, aoMudar }: { c: CaixaAdmin; data: string;
       ) : (
         <div className="flex flex-wrap items-center justify-between gap-2">
           {lancando === null ? areaLancar : <span />}
-          {!futuro && <Botao onClick={() => { setReposicao(cx.reposicao); setObs(cx.observacao ?? ''); setFechando(true) }}>Conferir e fechar</Botao>}
+          {!futuro && <Botao onClick={() => { setReposicao(null); setObs(cx.observacao ?? ''); setFechando(true) }}>Conferir e fechar</Botao>}
         </div>
       )}
       {erro && <p role="alert" className="text-erro">{erro}</p>}

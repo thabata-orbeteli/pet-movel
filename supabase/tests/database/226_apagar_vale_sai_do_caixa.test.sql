@@ -66,8 +66,8 @@ set local role authenticated;
 select apagar_vale(pg_temp.id_vale(3), 'errado');
 select is((pg_temp.cx(1)).saldo_calculado, 100::numeric, 'o calculado subiu');
 select is((pg_temp.cx(1)).saldo_conferido, 77::numeric, 'o dinheiro contado pela equipe não muda');
-select is((pg_temp.cx(2)).saldo_inicial, 77::numeric, 'caixa seguinte fechado não muda');
-select is((select count(*)::int from aviso where tipo = 'caixa_seguinte_desatualizado' and data = (select dia + 1 from _v)), 1, 'e o Carlos é avisado');
+select is((pg_temp.cx(2)).saldo_inicial, 77::numeric, 'o seguinte segue o contado: nada muda');
+select is((select count(*)::int from aviso where tipo = 'caixa_seguinte_desatualizado' and data = (select dia + 1 from _v)), 0, 'e não precisa de aviso');
 
 -- ================================================================ vale do Carlos e limites
 insert into _ids select 9, lancar_vale('b1000000-0000-0000-0000-000000000001', priv.hoje(), 30, null, (select van1 from _v));
