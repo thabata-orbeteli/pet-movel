@@ -6,6 +6,9 @@ import { criarItemReposicao, listarItensReposicao, mudarItemReposicao } from '..
 /** U111 (Thábata 22/12): lista "Pedidos de reposição"; cada item ativo vira um botão na aba Pedidos › Reposição da van. */
 export default function ItensReposicao({ className = '' }: { className?: string }) {
   const { dados: itens, erro: erroCarga, recarregar } = useCarregar(listarItensReposicao)
+  // ordem alfabética (Tata 29/12), com os desativados no fim
+  const emOrdem = [...(itens ?? [])].sort((a, b) =>
+    Number(b.ativo) - Number(a.ativo) || a.nome.localeCompare(b.nome, 'pt-BR', { sensitivity: 'base' }))
   const [erro, setErro] = useState<string | null>(null)
   const [novo, setNovo] = useState<string | null>(null)
   const [editando, setEditando] = useState<{ id: string; nome: string } | null>(null)
@@ -47,7 +50,7 @@ export default function ItensReposicao({ className = '' }: { className?: string 
       )}
       {(erro || erroCarga) && <p role="alert" className="text-erro">{erro ?? erroCarga}</p>}
       <ul className="divide-y divide-borda">
-        {(itens ?? []).map((i) => (
+        {emOrdem.map((i) => (
           <li key={i.id} className="py-1.5">
             {editando?.id === i.id ? (
               <form onSubmit={salvar} aria-label="Renomear item" className="flex flex-wrap items-end gap-2">

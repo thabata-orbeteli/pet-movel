@@ -29,4 +29,17 @@ describe('Pedidos de reposição (cadastro do Carlos, U111)', () => {
     await waitFor(() => expect(d.mudarItemReposicao).toHaveBeenCalledWith('i1', { ativo: false }))
     expect(d.listarItensReposicao).toHaveBeenCalledTimes(3)
   })
+
+  it('mostra em ordem alfabética, sem ligar para acento e maiúscula, com os desativados no fim', async () => {
+    d.listarItensReposicao.mockResolvedValue([
+      { id: 'i1', nome: 'Hidratação', ativo: true, ordem: 1 },
+      { id: 'i2', nome: 'álcool', ativo: true, ordem: 2 },
+      { id: 'i3', nome: 'Adesivos Macho', ativo: true, ordem: 3 },
+      { id: 'i4', nome: 'Aventais', ativo: false, ordem: 0 },
+    ])
+    render(<ItensReposicao />)
+    await screen.findByText('Hidratação')
+    expect(screen.getAllByRole('listitem').map((l) => l.querySelector('span')?.textContent))
+      .toEqual(['Adesivos Macho', 'álcool', 'Hidratação', 'Aventais · desativado'])
+  })
 })
