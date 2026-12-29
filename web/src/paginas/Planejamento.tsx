@@ -20,6 +20,7 @@ import BotaoFlutuante from '../componentes/BotaoFlutuante'
 import Botao from '../componentes/Botao'
 import CampoDinheiro from '../componentes/CampoDinheiro'
 import MetaDaVan, { useMetaDoDia, type MetaDoDia } from '../componentes/MetaDaVan'
+import CancelarQuinzenal from '../componentes/CancelarQuinzenal'
 import EditarDia from '../componentes/EditarDia'
 import ListaBusca from '../componentes/ListaBusca'
 import ObservacaoCliente from '../componentes/ObservacaoCliente'
@@ -57,6 +58,7 @@ type Acoes = {
   trocarVanFinalizado: (a: AtendimentoDia, vanId: string, motivo: string) => Promise<string | null>
   /** avulso/encaixe lançado por engano (ex.: repetido): exclui de vez, na fase de testes (Thábata 16/12) */
   excluirAvulso: (a: AtendimentoDia) => void
+  quinzenaMudou: (a: AtendimentoDia, data: string) => void
   cancelar: (a: AtendimentoDia) => void
   reativar: (a: AtendimentoDia) => void
   editar: (a: AtendimentoDia) => void
@@ -341,7 +343,11 @@ function Card({ a, posicao, mesmaParada, alerta, vans, acoes, valores, achado = 
                   <Botao variante="secundario" onClick={() => { setOpcoes(false); acoes.editar(a) }}>Reagendar ou editar</Botao>
                 )}
                 {/* Tata 23/12: só confirma; mudar o dia é no Reagendar ou editar (antes perguntava, 16/12) */}
-                {perguntaCancelar ? (
+                {perguntaCancelar && a.frequencia === 'quinzenal' ? (
+                  <CancelarQuinzenal a={a} onVoltar={() => setPerguntaCancelar(false)}
+                    onSoEste={() => { setPerguntaCancelar(false); acoes.cancelar(a) }}
+                    onMudou={(data) => { setPerguntaCancelar(false); acoes.quinzenaMudou(a, data) }} />
+                ) : perguntaCancelar ? (
                   <div role="group" aria-label={`Cancelar ${nome}`} className="flex flex-col gap-2 rounded-xl border border-borda bg-white p-3">
                     <p className="font-semibold">Cancelar este atendimento?</p>
                     {a.frequencia && <p className="text-sm text-suave">Só este dia. A agenda fixa continua igual.</p>}
@@ -939,6 +945,10 @@ export default function Planejamento() {
         desfazer: () => { setAviso(null); void agir(() => mudarSituacao(a.id, 'agendado')) },
       } : null)
     }),
+    quinzenaMudou: (a, novo) => {
+      setAviso({ texto: `${descreverCliente(a.cliente)} mudou a quinzena: próximo banho ${tituloDia(novo).toLowerCase()}.`, dia: novo })
+      recarregar()
+    },
     reativar: (a) => void agir(() => mudarSituacao(a.id, 'agendado')),
     editar: (a) => {
       setAvulso(false)

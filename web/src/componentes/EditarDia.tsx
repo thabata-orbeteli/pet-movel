@@ -10,6 +10,7 @@ import { itensMudaram } from '../lib/agendaFixa'
 import { mesmaEscolha, validarEscolha, type EscolhaEndereco } from '../lib/enderecoCliente'
 import { HORARIOS_JANELA, descreverCliente, formatarHora, validarJanela, type AtendimentoDia, type Van } from '../lib/planejamento'
 import { hojeISO } from '../lib/prestadores'
+import { segundaDaSemana } from '../lib/frequencia'
 
 type Linha = { chave: number; pet: string | null; servico: string | null }
 let seq = 0
@@ -110,6 +111,12 @@ export default function EditarDia({ a, vans, onFeito, onFechar, desde }: {
         </div>
         <ListaBusca rotulo="Van" obrigatorio opcoes={vans.map((v) => ({ valor: v.id, rotulo: v.nome }))} valor={van} onChange={setVan} />
       </div>
+      {a.frequencia === 'quinzenal' && data && segundaDaSemana(data) !== segundaDaSemana(a.data) && (
+        <p role="note" className="rounded-xl bg-aviso p-3 text-sm">
+          <strong>Este dia é de outra semana.</strong> Os próximos banhos não mudam. Se o cliente trocou de quinzena, volte e use
+          Cancelar › Mudar a quinzena.
+        </p>
+      )}
       <EscolherEndereco clienteId={a.cliente.id} valor={endereco} avulsoAberto={avulsoAberto}
         onChange={(v, aberto) => { setEndereco(v); setAvulsoAberto(aberto) }} />
       <fieldset className="flex min-w-0 flex-col gap-2">

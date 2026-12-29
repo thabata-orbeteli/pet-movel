@@ -393,3 +393,15 @@ export async function itemDoAtendimento(atendimentoId: string, petId: string, se
 export async function marcarNaoAtendido(atendimentoId: string, motivo: string): Promise<void> {
   ok(await banco().rpc('marcar_nao_atendido', { p_atendimento: atendimentoId, p_motivo: motivo }))
 }
+
+/** Regra da agenda fixa deste atendimento, para mostrar as próximas datas no Cancelar. */
+export async function regraDoAtendimento(id: string): Promise<{ frequencia: 'quinzenal'; intervalo_semanas: number | null; data_base: string | null; semana_do_mes: null; dia_semana: number } | null> {
+  const r = ok(await banco().from('atendimento')
+    .select('recorrencia!atendimento_recorrencia_id_fkey(frequencia, intervalo_semanas, data_base, semana_do_mes, dia_semana)').eq('id', id).maybeSingle())
+  return ((r as unknown as { recorrencia: unknown } | null)?.recorrencia ?? null) as never
+}
+
+/** Tata 29/12: este dia sai e a quinzena passa a contar da data nova, na van e na posição da lista escolhidas. */
+export async function mudarQuinzena(id: string, data: string, vanId: string | null, posicao: number | null): Promise<void> {
+  ok(await banco().rpc('mudar_quinzena', { p_atendimento: id, p_data: data, p_van: vanId, p_posicao: posicao }))
+}
