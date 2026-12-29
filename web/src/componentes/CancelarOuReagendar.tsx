@@ -39,7 +39,7 @@ export default function CancelarOuReagendar({ a, desde, soCancelar, onCancelar, 
   const opcoes: [Escolha, string][] = [
     ['cancelar', fixo ? 'Cancelar esta data' : 'Cancelar o atendimento'],
     ...(soCancelar ? [] : [['reagendar', fixo ? 'Reagendar esta data' : 'Reagendar'] as [Escolha, string]]),
-    ...(!soCancelar && a.frequencia === 'quinzenal' ? [['quinzena', 'Cancelar esta data e alterar a quinzena'] as [Escolha, string]] : []),
+    ...(!soCancelar && a.frequencia === 'quinzenal' ? [['quinzena', 'Cancelar e alterar a quinzena'] as [Escolha, string]] : []),
   ]
   return (
     <div role="group" aria-label={`Cancelar ou reagendar ${descreverCliente(a.cliente)}`}
