@@ -10,8 +10,8 @@ export type DataPrevista = { data: string; proximidade: Proximidade; motivo: str
 export type OpcaoQuinzena = { data: string; vanId: string; vanNome: string; datas: DataPrevista[]; perto: number; nota: number }
 
 /** As vans possíveis para uma quinzena que começa em `data`, da melhor para a pior rota. */
-export function vansDaQuinzena(opcoes: VanNoDia[], local: Local, cargaNova: number, limite: number, data: string): OpcaoQuinzena[] {
-  const datas = Array.from({ length: DATAS_NA_PREVISAO }, (_, i) => somarDias(data, 14 * i))
+export function vansDaQuinzena(opcoes: VanNoDia[], local: Local, cargaNova: number, limite: number, data: string, quantas = DATAS_NA_PREVISAO): OpcaoQuinzena[] {
+  const datas = Array.from({ length: quantas }, (_, i) => somarDias(data, 14 * i))
   return opcoes.filter((o) => o.data === data).map((primeira) => {
     const previstas = datas.flatMap((d): DataPrevista[] => {
       const o = opcoes.find((x) => x.data === d && x.vanId === primeira.vanId)
@@ -25,14 +25,14 @@ export function vansDaQuinzena(opcoes: VanNoDia[], local: Local, cargaNova: numb
       data, vanId: primeira.vanId, vanNome: primeira.vanNome, datas: previstas,
       perto: previstas.filter((d) => d.proximidade < 4).length,
       // sem vaga pesa mais do que longe; van fora do expediente numa das datas conta como longe
-      nota: previstas.reduce((s, d) => s + d.proximidade + (d.cabe ? 0 : 20), 0) + (DATAS_NA_PREVISAO - previstas.length) * 4,
+      nota: previstas.reduce((s, d) => s + d.proximidade + (d.cabe ? 0 : 20), 0) + (quantas - previstas.length) * 4,
     }
   }).sort((a, b) => a.nota - b.nota || a.datas[0].cargaDepois - b.datas[0].cargaDepois || a.vanNome.localeCompare(b.vanNome, 'pt-BR', { numeric: true }))
 }
 
 /** Os melhores dias (um por dia, com a melhor van dele) entre `datas`. */
-export function melhoresDias(opcoes: VanNoDia[], local: Local, cargaNova: number, limite: number, datas: string[], max = 3): OpcaoQuinzena[] {
-  const todos = datas.flatMap((d) => vansDaQuinzena(opcoes, local, cargaNova, limite, d).slice(0, 1)).filter((o) => o.datas[0].cabe)
+export function melhoresDias(opcoes: VanNoDia[], local: Local, cargaNova: number, limite: number, datas: string[], max = 3, quantas = DATAS_NA_PREVISAO): OpcaoQuinzena[] {
+  const todos = datas.flatMap((d) => vansDaQuinzena(opcoes, local, cargaNova, limite, d, quantas).slice(0, 1)).filter((o) => o.datas[0].cabe)
   // com algum dia perto, os de "lugar novo" nem aparecem: só atrapalhariam a rota
   return (todos.some((o) => o.perto) ? todos.filter((o) => o.perto) : todos)
     .sort((a, b) => a.nota - b.nota || a.data.localeCompare(b.data))

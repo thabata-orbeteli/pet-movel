@@ -20,7 +20,7 @@ import BotaoFlutuante from '../componentes/BotaoFlutuante'
 import Botao from '../componentes/Botao'
 import CampoDinheiro from '../componentes/CampoDinheiro'
 import MetaDaVan, { useMetaDoDia, type MetaDoDia } from '../componentes/MetaDaVan'
-import CancelarQuinzenal from '../componentes/CancelarQuinzenal'
+import CancelarOuReagendar from '../componentes/CancelarOuReagendar'
 import EditarDia from '../componentes/EditarDia'
 import ListaBusca from '../componentes/ListaBusca'
 import ObservacaoCliente from '../componentes/ObservacaoCliente'
@@ -58,7 +58,7 @@ type Acoes = {
   trocarVanFinalizado: (a: AtendimentoDia, vanId: string, motivo: string) => Promise<string | null>
   /** avulso/encaixe lançado por engano (ex.: repetido): exclui de vez, na fase de testes (Thábata 16/12) */
   excluirAvulso: (a: AtendimentoDia) => void
-  quinzenaMudou: (a: AtendimentoDia, data: string) => void
+  dataMudou: (a: AtendimentoDia, data: string, quinzena: boolean) => void
   cancelar: (a: AtendimentoDia) => void
   reativar: (a: AtendimentoDia) => void
   editar: (a: AtendimentoDia) => void
@@ -296,8 +296,8 @@ function Card({ a, posicao, mesmaParada, alerta, vans, acoes, valores, achado = 
         {opcoes && (
           <div className="flex flex-col gap-2 border-t border-borda pt-2">
             {/* no Finalizar os valores já estão no quadro: não repete aqui */}
-            {!finalizando && <ValoresAtendimento a={a} valores={valores} onMudou={acoes.valoresMudaram} onAberto={setMexendoValor} />}
-            {/* Tata 23/12: um caminho só. Agendado troca de van arrastando ou no Reagendar ou editar; aqui, só quem não abre a edição */}
+            {!finalizando && !perguntaCancelar && <ValoresAtendimento a={a} valores={valores} onMudou={acoes.valoresMudaram} onAberto={setMexendoValor} />}
+            {/* Tata 23/12: um caminho só. Agendado troca de van arrastando ou no Editar; aqui, só quem não abre a edição */}
             {!cancelado && a.situacao !== 'finalizado' && !podeEditar && !perguntando && (
               <ListaBusca
                 rotulo="Mover para"
@@ -339,27 +339,19 @@ function Card({ a, posicao, mesmaParada, alerta, vans, acoes, valores, achado = 
               <Botao variante="secundario" onClick={() => acoes.reativar(a)}>Reativar</Botao>
             ) : a.situacao === 'agendado' ? (
               <>
-                {podeEditar && !perguntando && (
-                  <Botao variante="secundario" onClick={() => { setOpcoes(false); acoes.editar(a) }}>Reagendar ou editar</Botao>
-                )}
-                {/* Tata 23/12: só confirma; mudar o dia é no Reagendar ou editar (antes perguntava, 16/12) */}
-                {perguntaCancelar && a.frequencia === 'quinzenal' ? (
-                  <CancelarQuinzenal a={a} onVoltar={() => setPerguntaCancelar(false)}
-                    onSoEste={() => { setPerguntaCancelar(false); acoes.cancelar(a) }}
-                    onMudou={(data) => { setPerguntaCancelar(false); acoes.quinzenaMudou(a, data) }} />
-                ) : perguntaCancelar ? (
-                  <div role="group" aria-label={`Cancelar ${nome}`} className="flex flex-col gap-2 rounded-xl border border-borda bg-white p-3">
-                    <p className="font-semibold">Cancelar este atendimento?</p>
-                    {a.frequencia && <p className="text-sm text-suave">Só este dia. A agenda fixa continua igual.</p>}
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Botao onClick={() => { setPerguntaCancelar(false); acoes.cancelar(a) }}>Sim, cancelar</Botao>
-                      <Botao variante="voltar" onClick={() => setPerguntaCancelar(false)}>Voltar</Botao>
-                    </div>
-                    {!a.frequencia && (
-                      <Botao variante="discreto" className="self-start" onClick={excluir}>Foi lançado por engano: excluir</Botao>
-                    )}
+                {/* Tata 29/12: mudou a data = Cancelar ou reagendar; mudou qualquer outra coisa = Editar */}
+                {!perguntando && (
+                  <div className="flex flex-wrap gap-2">
+                    {podeEditar && <Botao variante="secundario" onClick={() => { setOpcoes(false); acoes.editar(a) }}>Editar</Botao>}
+                    <Botao variante="secundario" onClick={() => setPerguntaCancelar(true)}>{podeEditar ? 'Cancelar ou reagendar' : 'Cancelar'}</Botao>
                   </div>
-                ) : null}
+                )}
+                {perguntaCancelar && (
+                  <CancelarOuReagendar a={a} desde={acoes.editarDesde} soCancelar={!podeEditar} onVoltar={() => setPerguntaCancelar(false)}
+                    onCancelar={() => { setPerguntaCancelar(false); acoes.cancelar(a) }}
+                    onMudou={(data, quinzena) => { setPerguntaCancelar(false); acoes.dataMudou(a, data, quinzena) }}
+                    onExcluir={a.frequencia ? undefined : excluir} />
+                )}
               </>
             ) : a.situacao === 'em_andamento' ? (
               motivo === null ? (
@@ -463,11 +455,9 @@ function Card({ a, posicao, mesmaParada, alerta, vans, acoes, valores, achado = 
               )
             )}
             {/* Tata 23/12: nada de contorno vermelho; o que tira da agenda fica discreto, no fim */}
-            {!perguntando && (a.situacao === 'agendado' || !a.frequencia) && (
+            {!perguntando && a.situacao !== 'agendado' && !a.frequencia && (
               <div className="flex flex-wrap gap-2">
-                {a.situacao === 'agendado'
-                  ? <Botao variante="discreto" onClick={() => setPerguntaCancelar(true)}>Cancelar</Botao>
-                  : <Botao variante="discreto" onClick={excluir}>Excluir {frequencia}</Botao>}
+                <Botao variante="discreto" onClick={excluir}>Excluir {frequencia}</Botao>
               </div>
             )}
           </div>
@@ -945,8 +935,9 @@ export default function Planejamento() {
         desfazer: () => { setAviso(null); void agir(() => mudarSituacao(a.id, 'agendado')) },
       } : null)
     }),
-    quinzenaMudou: (a, novo) => {
-      setAviso({ texto: `${descreverCliente(a.cliente)} mudou a quinzena: próximo banho ${tituloDia(novo).toLowerCase()}.`, dia: novo })
+    dataMudou: (a, novo, quinzena) => {
+      const nome = descreverCliente(a.cliente), dia = tituloDia(novo).toLowerCase()
+      setAviso({ texto: quinzena ? `${nome}: quinzena alterada, próximo atendimento ${dia}.` : `${nome} foi para ${dia}.`, dia: novo })
       recarregar()
     },
     reativar: (a) => void agir(() => mudarSituacao(a.id, 'agendado')),
@@ -1148,12 +1139,8 @@ export default function Planejamento() {
             key={editando.id}
             a={editando}
             vans={doDia.vans}
-            desde={acoes.editarDesde}
             onFechar={() => setEditando(null)}
-            onFeito={(novaData) => {
-              if (novaData) {
-                setAviso({ texto: `${descreverCliente(editando.cliente)} foi para ${tituloDia(novaData).toLowerCase()}.`, dia: novaData })
-              }
+            onFeito={() => {
               setEditando(null)
               recarregar()
             }}
