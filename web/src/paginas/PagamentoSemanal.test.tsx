@@ -1,3 +1,4 @@
+import { formatarReais } from '../lib/formatos'
 import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
@@ -372,8 +373,23 @@ describe('comissões e vales na tela da semana (T60)', () => {
     await u.click(a.getByRole('button', { name: 'Descontar na próxima semana: vale de ter 01/12' }))
     expect(d.adiarVale).toHaveBeenCalledWith('v1', true)
     expect(await a.findByText(/desconta na semana de 07\/12/)).toBeInTheDocument()
+    // soma no total da semana, sem mudar o que a pessoa tem a receber no "Pago"
+    const pagar = formatarReais(angelica.total), semana = formatarReais(angelica.total + 50)
+    expect(screen.getByLabelText('Total da semana')).toHaveTextContent(semana)
+    expect(screen.getByText(`Pagamentos ${pagar} + vales R$ 50,00 que descontam na próxima semana`)).toBeInTheDocument()
+    expect(a.getByLabelText('Total de Angélica')).toHaveTextContent(pagar)
+    expect(a.getByLabelText('Vale da próxima semana de Angélica')).toHaveTextContent(`+ Vale R$ 50,00 (desconta na próxima semana) = ${semana} na semana`)
     await u.click(a.getByRole('button', { name: 'Descontar nesta semana: vale de ter 01/12' }))
     expect(d.adiarVale).toHaveBeenLastCalledWith('v1', false)
+  })
+
+  it('vale que veio da semana anterior não soma no total desta', async () => {
+    const x = dadosSemana([angelica])
+    x.vales[0] = { ...x.vales[0], data: '2026-11-27', descontar_em: '2026-11-30' }
+    d.carregarSemana.mockResolvedValue(x)
+    abrir()
+    expect(await screen.findByLabelText('Total da semana')).toHaveTextContent(formatarReais(angelica.total))
+    expect(screen.queryByText(/que descontam na próxima semana/)).toBeNull()
   })
 
   it('semana paga: não dá para mudar a semana do vale', async () => {

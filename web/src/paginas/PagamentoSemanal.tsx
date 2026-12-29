@@ -308,6 +308,11 @@ function FormApagarVale({ v, aoSalvar, aoVoltar }: { v: ValeSemana; aoSalvar: ()
   )
 }
 
+/** Vales da semana que o Carlos passou para descontar na seguinte (não os que vieram da anterior). */
+function somarValesAdiados(vales: ValeSemana[], semana: string): number {
+  return vales.reduce((t, v) => t + (v.descontar_em && v.descontar_em !== semana ? Math.round(v.valor * 100) : 0), 0) / 100
+}
+
 function Linha({ l, semana, de, ate, pagoPor, comissoes, vales, banhoTosa, editando, setEditando, recarregar }: {
   l: LinhaSemana; semana: string; de: string; ate: string; pagoPor: string | undefined
   comissoes: ComissaoSemana[]; vales: ValeSemana[]; banhoTosa: PessoaBanhoTosa[]
@@ -318,6 +323,7 @@ function Linha({ l, semana, de, ate, pagoPor, comissoes, vales, banhoTosa, edita
   const [pagando, setPagando] = useState(false)
   const naoPagar = motivoNaoPagar(l)
   const reserva = reservaDaLinha(l)
+  const valeAdiado = somarValesAdiados(vales, semana)
   const chaveExtra = `extra|${l.prestador_id}`
   const chaveDesmarcar = `desmarcar|${l.prestador_id}`
   const chaveVale = `vale|${l.prestador_id}`
@@ -382,6 +388,12 @@ function Linha({ l, semana, de, ate, pagoPor, comissoes, vales, banhoTosa, edita
         <p className="text-sm" aria-label={`Reserva de férias de ${l.nome}`}>
           + Reserva de férias {formatarReais(reserva)} ({(l.reservas ?? []).map((x) => dataCurta(x.data)).join(', ')}) ={' '}
           <span className="font-semibold">{formatarReais(aReceberDaLinha(l))} a receber</span>
+        </p>
+      )}
+      {valeAdiado > 0 && (
+        <p className="text-sm" aria-label={`Vale da próxima semana de ${l.nome}`}>
+          + Vale {formatarReais(valeAdiado)} (desconta na próxima semana) ={' '}
+          <span className="font-semibold">{formatarReais(Math.round((l.total + valeAdiado) * 100) / 100)} na semana</span>
         </p>
       )}
       {l.ajuste !== 0 && <p className="text-sm">Ajuste {comSinal(l.ajuste)}{l.motivo_ajuste ? ` · ${l.motivo_ajuste}` : ''}</p>}
@@ -624,6 +636,9 @@ export default function PagamentoSemanal() {
   const trabalharam = pessoas.filter((p) => !p.so_reserva)
   const aPagar = trabalharam.filter((p) => !p.congelado)
   const reservas = pessoas.reduce((t, p) => t + Math.round(reservaDaLinha(p) * 100), 0) / 100
+  // vale desta semana que só desconta na próxima: é dinheiro desta semana, então soma no total dela (Thábata 29/12)
+  const valesAdiados = somarValesAdiados(dados?.vales ?? [], semana)
+  const aPessoas = totalSemana(pessoas)
   const podemPagar = aPagar.filter((p) => !motivoNaoPagar(p))
   const pendentes = dados?.comissoes.filter((c) => c.pendente) ?? []
 
@@ -653,7 +668,12 @@ export default function PagamentoSemanal() {
           <div className="rounded-2xl border border-borda bg-white p-4 flex flex-wrap items-center justify-between gap-3">
             <div>
               <p className="text-sm text-suave">Total da semana</p>
-              <p className="text-2xl font-bold" aria-label="Total da semana">{formatarReais(totalSemana(pessoas))}</p>
+              <p className="text-2xl font-bold" aria-label="Total da semana">{formatarReais(Math.round((aPessoas + valesAdiados) * 100) / 100)}</p>
+              {valesAdiados > 0 && (
+                <p className="text-sm">
+                  Pagamentos {formatarReais(aPessoas)} + vales {formatarReais(valesAdiados)} que descontam na próxima semana
+                </p>
+              )}
               {aPagar.length > 0 && <p className="text-sm">{aPagar.length} a pagar · {trabalharam.length - aPagar.length} pagos</p>}
               {reservas > 0 && <p className="text-sm text-suave">Fora deste total: {formatarReais(reservas)} de reserva de férias</p>}
             </div>
