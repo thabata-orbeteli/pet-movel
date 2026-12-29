@@ -7,6 +7,10 @@ import { somarDiasData } from './pontoAdmin'
 import { aReceberDaLinha, extrasDaLinha, rotuloAjusteSemana, rotuloG, type LinhaSemana } from './semana'
 
 const ddmm = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`
+/** Primeiro dia que aparece no extrato (imagem, texto e saudação): segunda; o domingo `de` só quando houve trabalho nele. */
+export function inicioExtrato(l: LinhaSemana, de: string): string {
+  return l.dias.some((d) => d.data === de && (d.minutos || d.diaria || d.comissoes || d.ponto_pendente)) ? de : somarDiasData(de, 1)
+}
 const reais = (v: number) => formatarReais(v)
 const sinal = (v: number) => `${v < 0 ? '− ' : '+ '}${reais(Math.abs(v))}`
 
@@ -41,7 +45,7 @@ export function textoExtrato(l: LinhaSemana, de: string, ate: string): string {
   else if (l.vales) linhas.push(`Vales: − ${reais(l.vales)}`)
 
   const partes = [
-    `Olá, ${primeiroNome(l.nome)}!\n*Pagamento da prestação de serviço* · semana de ${ddmm(de)} a ${ddmm(ate)}`,
+    `Olá, ${primeiroNome(l.nome)}!\n*Pagamento da prestação de serviço* · semana de ${ddmm(inicioExtrato(l, de))} a ${ddmm(ate)}`,
     linhas.join('\n'),
     `Total: ${reais(aReceberDaLinha(l))}`,
     l.saldo_seguinte ? `Ficou ${sinal(l.saldo_seguinte)} (descontos maiores que o ganho): desconto na próxima semana.` : '',

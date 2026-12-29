@@ -49,6 +49,23 @@ describe('Faturamento por cliente (Tata 21/12)', () => {
     expect(screen.getByRole('listitem', { name: 'Falta receber' })).toHaveTextContent('R$ 290,50')
   })
 
+  it('serviço sem preço: "Falta pôr preço", fora dos pagos na tela, no filtro, na planilha e no PDF (U125)', async () => {
+    vi.mocked(relatorios.carregarFaturamentoClientes).mockResolvedValue({ mes: '2026-12-01', clientes: [cli('1', {}), cli('2', { valor: 0, sem_preco: 1 })] })
+    const linhas = within(await abrir()).getAllByRole('row').slice(1).map((l) => l.textContent)
+    expect(linhas[1]).toContain('Falta pôr preço')
+    expect(linhas[1]).not.toContain('Pago')
+    expect(screen.getByRole('listitem', { name: 'Já pagaram' })).toHaveTextContent('1 de 2')
+    expect(screen.getByRole('button', { name: 'Já pagos · 1' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Em aberto · 1' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: /Baixar planilha/ }))
+    const abas = vi.mocked(planilha.baixarPlanilha).mock.calls[0][1]
+    expect(abas[0].linhas[1][2]).toBe('Falta pôr preço')
+    expect(abas[0].linhas.at(-1)![2]).toBe('1 de 2 pagos')
+    const pdf = texto(pdfFaturamento([cli('2', { valor: 0, sem_preco: 1 })], '2026-12-01', '2026-12-21', 'X', 'todos'))
+    expect(pdf).toContain('0 de 1 pagos')
+    expect(pdf).toMatch(/Falta p.{1,4}r pre/)
+  })
+
   it('baixa em Excel e em PDF com a data do dia no nome', async () => {
     await abrir()
     await userEvent.click(screen.getByRole('button', { name: /Baixar planilha/ }))

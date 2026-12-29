@@ -5,6 +5,7 @@
  */
 import { formatarReais } from './formatos'
 import { nomeEmpresa } from './empresa'
+import { inicioExtrato } from './extrato'
 import { aReceberDaLinha, extrasDaLinha, reservaDaLinha, rotuloAjusteSemana, rotuloG, segundaDe, type LinhaSemana } from './semana'
 import { somarDiasData } from './pontoAdmin'
 
@@ -76,10 +77,7 @@ const curto = (tipo: string) => tipo.split('/')[0].trim()
  * (para contar por tipo e por dia) e do ponto (entrada e saída). `de` = domingo, `ate` = sábado.
  */
 export function montarModeloExtrato(l: LinhaSemana, comissoes: ComissaoExtrato[], ponto: PontoExtrato[], de: string, ate: string): ModeloExtrato {
-  // período: de segunda a sábado; o domingo só quando houve trabalho nele
-  const domingo = l.dias.some((d) => d.data === de && (d.minutos || d.diaria || d.comissoes || d.ponto_pendente))
-  const inicio = domingo ? de : somarDiasData(de, 1)
-  const periodo = `Semana de ${ddmm(inicio)} a ${ddmm(ate)}/${ate.slice(0, 4)}`
+  const periodo = `Semana de ${ddmm(inicioExtrato(l, de))} a ${ddmm(ate)}/${ate.slice(0, 4)}`
 
   // horas
   let horas: ModeloExtrato['horas'] = null

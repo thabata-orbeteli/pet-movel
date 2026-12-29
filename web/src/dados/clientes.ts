@@ -304,17 +304,20 @@ export async function juntarClientes(fica: string, sai: string): Promise<void> {
   if (error) throw new Error(mensagemErro(error))
 }
 
-/** Quanto o cliente deve (pela fatura mais recente, que acumula os meses antes; negativo = crédito). Só o admin. */
-export async function emAbertoCliente(clienteId: string): Promise<{ faturaId: string; mes: string; valor: number } | null> {
+/** Quanto o cliente deve (pela fatura mais recente, que acumula os meses antes; negativo = crédito) e quantos serviços finalizados estão sem preço. Só o admin. */
+export async function emAbertoCliente(clienteId: string): Promise<{ faturaId: string; mes: string; valor: number; semPreco: number } | null> {
   const b = banco()
-  const { data, error } = await b.from('fatura').select('id, mes').eq('cliente_id', clienteId).order('mes', { ascending: false }).limit(1)
+  const { data, error } = await b.from('fatura').select('id, mes, sem_preco').eq('cliente_id', clienteId).order('mes', { ascending: false })
   if (error) throw new Error(mensagemErro(error))
-  const f = (data ?? [])[0] as { id: string; mes: string } | undefined
+  const faturas = (data ?? []) as { id: string; mes: string; sem_preco: number | null }[]
+  const f = faturas[0]
   if (!f) return null
   const r = await b.rpc('em_aberto_faturas', { p_faturas: [f.id] })
   if (r.error) throw new Error(mensagemErro(r.error))
   const valor = Number((r.data as Record<string, number> | null)?.[f.id] ?? 0)
-  return { faturaId: f.id, mes: f.mes, valor: Math.round(valor * 100) / 100 }
+  // o serviço sem preço pode ser de um mês antes do da última fatura
+  const semPreco = faturas.reduce((s, x) => s + Number(x.sem_preco ?? 0), 0)
+  return { faturaId: f.id, mes: f.mes, valor: Math.round(valor * 100) / 100, semPreco }
 }
 
 /** Cobrança antecipada (0195): fatura do mês em andamento só com o que já foi feito. Devolve o id da fatura. */

@@ -198,7 +198,6 @@ function LancarPeloCarlos({ vanId, vanNome, data, listas, aoMudar, tipo, onFecha
 }
 
 function CaixaDaVan({ c, data, listas, aoMudar }: { c: CaixaAdmin; data: string; listas: Listas | null; aoMudar: () => void }) {
-  const [reposicao, setReposicao] = useState<number | null>(null)
   const [obs, setObs] = useState('')
   const [erro, setErro] = useState<string | null>(null)
   const [fechando, setFechando] = useState(false)
@@ -258,9 +257,10 @@ function CaixaDaVan({ c, data, listas, aoMudar }: { c: CaixaAdmin; data: string;
   async function fechar() {
     setErro(null)
     try {
+      // sem reposição (Thábata 28/12): dinheiro que vai para a van é suprimento
       // D-044: sem pedir o dinheiro contado; o banco guarda o saldo calculado por ele
       const contado = conferencia.diferente && usarContado ? cx.equipe_contado : null
-      await fecharCaixa(cx.id, contado, reposicao ?? 0, obs.trim() || null)
+      await fecharCaixa(cx.id, contado, 0, obs.trim() || null)
       setFechando(false)
       aoMudar()
     } catch (e) {
@@ -421,13 +421,12 @@ function CaixaDaVan({ c, data, listas, aoMudar }: { c: CaixaAdmin; data: string;
           ) : (
             <p className="font-semibold">Fecha com o saldo calculado: {formatarReais(calculado)}</p>
           )}
-          <CampoDinheiro rotulo="Reposição da emergência" valor={reposicao} onChange={setReposicao} />
           {cx.reposicao ? (
             <p className="text-sm text-suave">
-              Antes de reabrir, a reposição era de {formatarReais(cx.reposicao)}. Preencha de novo só se esse dinheiro não foi lançado como suprimento.
+              Antes de reabrir, a reposição era de {formatarReais(cx.reposicao)}. Se esse dinheiro foi para a van, lance como suprimento.
             </p>
           ) : null}
-          <p className="text-sm font-semibold">O próximo caixa começa com {formatarReais(aFechar + (reposicao ?? 0))}</p>
+          <p className="text-sm font-semibold">O próximo caixa começa com {formatarReais(aFechar)}</p>
           <label className="flex flex-col gap-1">
             <span className="font-semibold">Observação</span>
             <input className="campo" value={obs} onChange={(e) => setObs(e.target.value)} />
@@ -440,7 +439,7 @@ function CaixaDaVan({ c, data, listas, aoMudar }: { c: CaixaAdmin; data: string;
       ) : (
         <div className="flex flex-wrap items-center justify-between gap-2">
           {lancando === null ? areaLancar : <span />}
-          {!futuro && <Botao onClick={() => { setReposicao(null); setObs(cx.observacao ?? ''); setFechando(true) }}>Conferir e fechar</Botao>}
+          {!futuro && <Botao onClick={() => { setObs(cx.observacao ?? ''); setFechando(true) }}>Conferir e fechar</Botao>}
         </div>
       )}
       {erro && <p role="alert" className="text-erro">{erro}</p>}

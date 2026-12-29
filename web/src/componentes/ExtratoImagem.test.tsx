@@ -44,7 +44,7 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 const abrir = (l = bispo) => render(<MemoryRouter><EnvioExtratos pessoas={[l]} comissoes={comissoes} de="2026-11-01" ate="2026-11-07" aoFechar={() => {}} /></MemoryRouter>)
-const CONVERSA = 'https://wa.me/5511933334444?text=Olá, José! Segue o extrato da semana de 01/11 a 07/11.'
+const CONVERSA = 'https://wa.me/5511933334444?text=Olá, José! Segue o extrato da semana de 02/11 a 07/11.'
 
 describe('extrato em imagem (R69)', () => {
   it('gera a imagem com horas, tosas e vales do banco; no computador copia a imagem e abre a conversa', async () => {

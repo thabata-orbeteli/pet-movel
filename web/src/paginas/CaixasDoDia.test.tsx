@@ -140,21 +140,22 @@ describe('Caixas do dia (admin)', () => {
     await waitFor(() => expect(d.fecharCaixa).toHaveBeenCalledWith('cx1', 320, 0, null))
   })
 
-  it('conferir e fechar sem pedir o dinheiro contado, com a reposição (D-044)', async () => {
+  it('conferir e fechar sem pedir o dinheiro contado nem reposição (D-044, U126)', async () => {
     const u = userEvent.setup()
     render(<CaixasDoDia />)
     const v1 = within(await screen.findByRole('region', { name: 'Van 1' }))
     await u.click(v1.getByRole('button', { name: 'Conferir e fechar' }))
     expect(v1.queryByLabelText('Dinheiro contado')).toBeNull()
     expect(v1.getByText('Fecha com o saldo calculado: R$ 330,00')).toBeInTheDocument()
-    await u.type(v1.getByLabelText('Reposição da emergência'), '50')
+    expect(v1.queryByLabelText(/Reposição/)).toBeNull()
+    expect(v1.getByText('O próximo caixa começa com R$ 330,00')).toBeInTheDocument()
     d.carregarCaixasDoDia.mockResolvedValue(caixas(true))
     await u.click(v1.getByRole('button', { name: 'Fechar o caixa do dia' }))
-    await waitFor(() => expect(d.fecharCaixa).toHaveBeenCalledWith('cx1', null, 50, null))
+    await waitFor(() => expect(d.fecharCaixa).toHaveBeenCalledWith('cx1', null, 0, null))
     expect(await v1.findByRole('status')).toHaveTextContent('Fechado · saldo R$ 320,00 (diferença de -R$ 10,00) · repôs R$ 50,00 · o próximo caixa começa com R$ 370,00')
   })
 
-  it('fechar de novo um caixa reaberto não repete a reposição de antes; mostra com quanto o próximo começa', async () => {
+  it('fechar de novo um caixa antigo com reposição não repete a de antes e manda lançar suprimento; mostra com quanto o próximo começa', async () => {
     const u = userEvent.setup()
     const lista = caixas()
     lista[0].caixa = { ...lista[0].caixa!, saldo_inicial: 0, reposicao: 25, reaberto_em: '2026-12-24T17:10:00Z', motivo_reabertura: 'x' }
@@ -166,7 +167,7 @@ describe('Caixas do dia (admin)', () => {
     render(<CaixasDoDia />)
     const v1 = within(await screen.findByRole('region', { name: 'Van 1' }))
     await u.click(v1.getByRole('button', { name: 'Conferir e fechar' }))
-    expect(v1.getByText(/Antes de reabrir, a reposição era de R\$ 25,00/)).toBeInTheDocument()
+    expect(v1.getByText('Antes de reabrir, a reposição era de R$ 25,00. Se esse dinheiro foi para a van, lance como suprimento.')).toBeInTheDocument()
     expect(v1.getByText('O próximo caixa começa com R$ 0,00')).toBeInTheDocument()
     await u.click(v1.getByRole('button', { name: 'Fechar o caixa do dia' }))
     await waitFor(() => expect(d.fecharCaixa).toHaveBeenCalledWith('cx1', null, 0, null))

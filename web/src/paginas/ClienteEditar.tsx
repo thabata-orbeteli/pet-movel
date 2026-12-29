@@ -240,11 +240,13 @@ function EmAbertoNoTopo({ clienteId }: { clienteId: string }) {
   const a = aberto.dados
   if (aberto.erro || a === undefined) return null
   const deve = !!a && a.valor > 0
+  // Tata 29/12: nada em aberto, mas com serviço finalizado sem preço, não é "Em dia"
+  const faltaPreco = !!a && a.valor === 0 && a.semPreco > 0
   // U101: faixa fina, borda vermelha se deve, verde se em dia; "Ver fatura" e "Cobrar agora" são links
   return (
-    <div className={`mb-3 rounded-xl border border-borda border-l-4 bg-white px-3 py-2 flex flex-wrap items-center justify-between gap-2 ${deve ? 'border-l-erro' : 'border-l-verde'}`}>
+    <div className={`mb-3 rounded-xl border border-borda border-l-4 bg-white px-3 py-2 flex flex-wrap items-center justify-between gap-2 ${deve ? 'border-l-erro' : faltaPreco ? 'border-l-laranja' : 'border-l-verde'}`}>
       <p className="font-semibold">
-        {!a ? 'Sem fatura ainda' : a.valor > 0 ? `Em aberto: ${formatarReais(a.valor)}` : a.valor < 0 ? `Crédito: ${formatarReais(-a.valor)}` : 'Em dia'}
+        {!a ? 'Sem fatura ainda' : a.valor > 0 ? `Em aberto: ${formatarReais(a.valor)}` : a.valor < 0 ? `Crédito: ${formatarReais(-a.valor)}` : faltaPreco ? 'Falta pôr preço' : 'Em dia'}
         {a && <span className="ml-2 text-sm font-normal text-suave">até a fatura de {a.mes.slice(5, 7)}/{a.mes.slice(0, 4)}</span>}
       </p>
       <div className="flex flex-wrap gap-4">

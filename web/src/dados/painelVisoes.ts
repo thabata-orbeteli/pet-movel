@@ -48,9 +48,12 @@ async function carregarOperacao(hoje: string): Promise<Operacao> {
   return { servicos: ok<ServicoTempo[]>(servicos), almocos: ok<Almoco[]>(pontos), deslocamento: d && d.n >= 20 ? d.minutos : null }
 }
 
-/** Vans com o caixa de hoje já fechado. */
-async function caixasFechadosHoje(hoje: string): Promise<string[]> {
-  return ok<{ van_id: string }[]>(await banco().from('caixa_van').select('van_id').eq('data', hoje).not('fechado_em', 'is', null)).map((c) => c.van_id)
+export type EstadoCaixa = 'aberto' | 'fechado'
+
+/** Caixa de hoje por van; van que não está aqui ainda não abriu o caixa (a mesma regra de Caixa das vans). */
+async function caixasDeHoje(hoje: string): Promise<Record<string, EstadoCaixa>> {
+  const l = ok<{ van_id: string; fechado_em: string | null }[]>(await banco().from('caixa_van').select('van_id, fechado_em').eq('data', hoje))
+  return Object.fromEntries(l.map((c) => [c.van_id, c.fechado_em ? 'fechado' : 'aberto']))
 }
 
 async function ticketDoMes(mes: string): Promise<number | null> {
@@ -64,7 +67,7 @@ export type PainelDia = {
   pendencias: PendenciasBanco | null
   avisos: AvisoBanco[] | null
   extra: HojeExtra | null
-  caixasFechados: string[] | null
+  caixas: Record<string, EstadoCaixa> | null
   contas: ContaPagar[] | null
   meta: MetaMes | null
   ticketMes: number | null
@@ -106,12 +109,12 @@ export async function carregarPainelDia(hoje: string, financeiro: boolean): Prom
   const nada = Promise.resolve(null)
   const mes = inicioMes(hoje)
   const [d, o, p, a, e, c, ct, m, t, f] = await Promise.allSettled([
-    carregarDia(hoje), carregarOperacao(hoje), carregarPendencias(), listarAvisos(), carregarHojeExtra(hoje), caixasFechadosHoje(hoje),
+    carregarDia(hoje), carregarOperacao(hoje), carregarPendencias(), listarAvisos(), carregarHojeExtra(hoje), caixasDeHoje(hoje),
     financeiro ? listarContasAPagar() : nada, financeiro ? carregarMeta(mes) : nada, financeiro ? ticketDoMes(mes) : nada,
     carregarProximosDias(hoje),
   ])
   return {
-    dia: valor(d), operacao: valor(o), pendencias: valor(p), avisos: valor(a), extra: valor(e), caixasFechados: valor(c),
+    dia: valor(d), operacao: valor(o), pendencias: valor(p), avisos: valor(a), extra: valor(e), caixas: valor(c),
     contas: valor(ct), meta: valor(m), ticketMes: valor(t), feriados: valor(f)?.semResposta ?? null, antecipar: valor(f)?.antecipar ?? null,
     erros: falhas([d, o, p, a, e, c, ct, m, t, f]),
   }

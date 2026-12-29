@@ -210,23 +210,28 @@ export default function Reservas() {
               <caption className="sr-only">Movimentos de {r.prestador}</caption>
               <thead>
                 <tr className="text-left text-suave">
-                  <th className="py-1">Movimento</th><th>Mês</th><th>Data</th><th className="text-right">Valor</th><th>Observação</th>
+                  <th className="py-1 pr-3">Movimento</th><th className="py-1 pr-3">Mês</th><th className="py-1 pr-3">Data</th>
+                  <th className="py-1 text-right">Valor</th><th className="py-1 pl-6 hidden sm:table-cell">Observação</th>
                 </tr>
               </thead>
               <tbody>
                 {r.movimentos.map((m) => (
-                  <tr key={m.id} className="border-t border-borda">
-                    <td className="py-1">{m.tipo === 'guardado' ? 'Guardado' : 'Usado'}</td>
-                    <td>{rotuloMes(m.mes.slice(0, 7) + '-01')}</td>
-                    <td>{formatarData(m.data)}</td>
-                    <td className="text-right">{m.tipo === 'usado' ? '−' : '+'} {formatarReais(m.valor)}</td>
-                    <td>{m.observacao ?? ''}</td>
+                  <tr key={m.id} className="border-t border-borda align-top">
+                    <td className="py-1 pr-3">
+                      {m.tipo === 'guardado' ? 'Guardado' : 'Usado'}
+                      {/* no celular a observação fica embaixo, para as colunas caberem separadas */}
+                      {m.observacao && <span className="block sm:hidden text-xs text-suave break-words">{m.observacao}</span>}
+                    </td>
+                    <td className="py-1 pr-3">{rotuloMes(m.mes.slice(0, 7) + '-01')}</td>
+                    <td className="py-1 pr-3 whitespace-nowrap">{formatarData(m.data)}</td>
+                    <td className="py-1 text-right whitespace-nowrap">{m.tipo === 'usado' ? '−' : '+'} {formatarReais(m.valor)}</td>
+                    <td className="py-1 pl-6 hidden sm:table-cell">{m.observacao ?? ''}</td>
                   </tr>
                 ))}
                 {r.saldo_inicial > 0 && (
                   <tr className="border-t border-borda text-suave">
-                    <td className="py-1" colSpan={3}>Saldo de antes</td>
-                    <td className="text-right">+ {formatarReais(r.saldo_inicial)}</td><td />
+                    <td className="py-1 pr-3" colSpan={3}>Saldo de antes</td>
+                    <td className="py-1 text-right whitespace-nowrap">+ {formatarReais(r.saldo_inicial)}</td><td className="hidden sm:table-cell" />
                   </tr>
                 )}
               </tbody>
