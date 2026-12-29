@@ -11,8 +11,10 @@ import * as dadosTestes from '../dados/faseTestes'
 import Planejamento from './Planejamento'
 import { adicionarSuporte, limparSuporte } from '../lib/suporte'
 
+const sugestoes = vi.hoisted(() => ({ opcoes: [] as unknown[] }))
 vi.mock('../dados/planejamento')
 vi.mock('../dados/clientes', async (o) => ({ ...(await o<object>()), lerObservacaoCliente: async () => null, salvarObservacaoCliente: async () => {} }))
+vi.mock('../dados/capacidade', async (o) => ({ ...(await o<object>()), carregarSugestoesEncaixe: async () => ({ opcoes: sugestoes.opcoes, local: { condominioId: null, complexo: null, bairro: null, cep: null }, limite: 10, pesos: new Map() }) }))
 vi.mock('../dados/valores')
 vi.mock('../dados/precos')
 vi.mock('../dados/faseTestes')
@@ -67,6 +69,8 @@ function dia(extra: Partial<dados.Dia> = {}): dados.Dia {
 
 beforeEach(() => {
   vi.resetAllMocks()
+  sugestoes.opcoes = []
+  m.regraDoAtendimento.mockResolvedValue(null)
   m.carregarDia.mockResolvedValue(dia())
   m.projetarAgenda.mockResolvedValue(0)
   m.puxarEscala.mockResolvedValue(0)
@@ -256,10 +260,10 @@ describe('Planejamento', () => {
     abrir()
     const card = await screen.findByRole('listitem', { name: 'Swiss Park L 131 · Renata' })
     await u.click(within(card).getByRole('button', { name: 'Mais' }))
-    await u.click(within(card).getByRole('button', { name: 'Cancelar' }))
-    expect(within(card).getByText('Cancelar este atendimento?')).toBeInTheDocument()
+    await u.click(within(card).getByRole('button', { name: /^Cancelar/ }))
+    await u.click(within(card).getByRole('radio', { name: /^Cancelar/ }))
     expect(m.mudarSituacao).not.toHaveBeenCalled()
-    await u.click(within(card).getByRole('button', { name: 'Sim, cancelar' }))
+    await u.click(within(card).getByRole('button', { name: 'Confirmar cancelamento' }))
     await waitFor(() => expect(m.mudarSituacao).toHaveBeenCalledWith('a2', 'cancelado'))
   })
 
@@ -271,8 +275,9 @@ describe('Planejamento', () => {
     expect(screen.queryByText(/Cancelados \(/)).not.toBeInTheDocument()
     expect(screen.queryByRole('listitem', { name: 'Swiss Park L 622 · Priscila' })).not.toBeInTheDocument()
     await u.click(within(card).getByRole('button', { name: 'Mais' }))
-    await u.click(within(card).getByRole('button', { name: 'Cancelar' }))
-    await u.click(within(card).getByRole('button', { name: 'Sim, cancelar' }))
+    await u.click(within(card).getByRole('button', { name: /^Cancelar/ }))
+    await u.click(within(card).getByRole('radio', { name: /^Cancelar/ }))
+    await u.click(within(card).getByRole('button', { name: 'Confirmar cancelamento' }))
     expect(await screen.findByText(/saiu da agenda de/)).toBeInTheDocument()
     await u.click(screen.getByRole('button', { name: 'Desfazer' }))
     await waitFor(() => expect(m.mudarSituacao).toHaveBeenLastCalledWith('a2', 'agendado'))
@@ -309,7 +314,7 @@ describe('Planejamento', () => {
     expect(within(form).getByRole('combobox', { name: 'Serviço 1' })).toHaveValue('Banho')
     await u.click(within(form).getByRole('combobox', { name: 'Janela: das (opcional)' }))
     await u.click(within(form).getByRole('option', { name: '9h' }))
-    await u.type(screen.getByRole('textbox', { name: 'Observação só deste dia (opcional)' }), 'Entregar para a vizinha')
+    await u.type(screen.getByRole('textbox', { name: 'Observação somente desta data (opcional)' }), 'Entregar para a vizinha')
     await u.click(within(form).getByRole('button', { name: 'Incluir no dia' }))
     expect(within(form).getByRole('alert')).toHaveTextContent('início e o fim')
     await u.click(within(form).getByRole('combobox', { name: 'até' }))
@@ -385,7 +390,8 @@ describe('Planejamento', () => {
     await u.click(within(card).getByRole('button', { name: 'Mais' }))
     // um caminho só (Tata 23/12): o excluir fica dentro do Cancelar
     expect(within(card).queryByRole('button', { name: /excluir/i })).not.toBeInTheDocument()
-    await u.click(within(card).getByRole('button', { name: 'Cancelar' }))
+    await u.click(within(card).getByRole('button', { name: /^Cancelar/ }))
+    await u.click(within(card).getByRole('radio', { name: /^Cancelar/ }))
     await u.click(within(card).getByRole('button', { name: /lançado por engano: excluir/i }))
     await waitFor(() => expect(vi.mocked(dadosTestes).excluirRegistro).toHaveBeenCalledWith('atendimento', 'a9'))
     confirmar.mockRestore()
@@ -431,13 +437,14 @@ describe('Planejamento', () => {
   })
 })
 
-describe('Editar este dia', () => {
+describe('Editar e Cancelar ou reagendar', () => {
   // não há atendimento no domingo: os dias do teste pulam o domingo (senão o teste falha em certos dias da semana)
   const semDomingo = (d: string) => (new Date(`${d}T12:00:00Z`).getUTCDay() === 0 ? somarDias(d, 1) : d)
   const FUTURO = semDomingo(somarDias(hojeISO(), 7))
   const daqui = (extra: Partial<AtendimentoDia> = {}) => at('a1', 'v1', 1, cli('Priscila', '622'), { data: FUTURO, ...extra })
 
   beforeEach(() => {
+    m.regraDoAtendimento.mockResolvedValue(null)
     m.carregarDia.mockResolvedValue(dia({ data: FUTURO, atendimentos: [daqui()] }))
     m.listarPetsCliente.mockResolvedValue([{ id: 'a1-p', nome: 'Thor', porte: 'P' }, { id: 'mel', nome: 'Mel', porte: 'M' }])
     m.listarServicosAtivos.mockResolvedValue([{ id: 's', nome: 'Banho' }, { id: 't', nome: 'Tosa' }])
@@ -451,8 +458,8 @@ describe('Editar este dia', () => {
     abrirFuturo()
     const card = await screen.findByRole('listitem', { name: 'Swiss Park L 622 · Priscila' })
     await u.click(within(card).getByRole('button', { name: 'Mais' }))
-    await u.click(within(card).getByRole('button', { name: 'Reagendar ou editar' }))
-    const form = await screen.findByRole('form', { name: 'Editar este dia' })
+    await u.click(within(card).getByRole('button', { name: 'Editar' }))
+    const form = await screen.findByRole('form', { name: 'Editar atendimento' })
     expect(within(form).getByRole('link', { name: 'abra a agenda fixa' })).toHaveAttribute('href', expect.stringContaining('secao=agenda-fixa'))
     await waitFor(() => expect(within(form).getByRole('combobox', { name: 'Pet 1' })).toHaveValue('Thor (P)'))
     return { u, form }
@@ -463,24 +470,74 @@ describe('Editar este dia', () => {
     abrirFuturo()
     const card = await screen.findByRole('listitem', { name: 'Swiss Park L 622 · Priscila' })
     await u.click(within(card).getByRole('button', { name: 'Mais' }))
-    await u.click(within(card).getByRole('button', { name: 'Cancelar' }))
+    await u.click(within(card).getByRole('button', { name: 'Cancelar ou reagendar' }))
     expect(within(card).queryByRole('combobox', { name: 'Mover para' })).not.toBeInTheDocument()
-    expect(within(card).queryByRole('button', { name: 'Reagendar ou editar' })).not.toBeInTheDocument()
+    expect(within(card).queryByRole('button', { name: 'Editar' })).not.toBeInTheDocument()
     await u.click(within(card).getByRole('button', { name: 'Voltar' }))
-    expect(within(card).getByRole('button', { name: 'Reagendar ou editar' })).toBeInTheDocument()
+    expect(within(card).getByRole('button', { name: 'Editar' })).toBeInTheDocument()
     expect(m.mudarSituacao).not.toHaveBeenCalled()
   })
 
-  it('reagenda para outro dia, chama a função e recarrega', async () => {
-    const { u, form } = await abrirForm()
+  async function abrirReagendar() {
+    const u = userEvent.setup()
+    abrirFuturo()
+    const card = await screen.findByRole('listitem', { name: 'Swiss Park L 622 · Priscila' })
+    await u.click(within(card).getByRole('button', { name: 'Mais' }))
+    await u.click(within(card).getByRole('button', { name: 'Cancelar ou reagendar' }))
+    await u.click(within(card).getByRole('radio', { name: /^Reagendar/ }))
+    return { u, card }
+  }
+
+  it('reagenda somente esta data, chama a função e recarrega (Tata 29/12)', async () => {
+    const { u, card } = await abrirReagendar()
     const outro = semDomingo(somarDias(FUTURO, 1))
-    fireEvent.change(within(form).getByLabelText('Dia'), { target: { value: outro } })
-    const chamadas = m.carregarDia.mock.calls.length
-    await u.click(within(form).getByRole('button', { name: 'Salvar este dia' }))
+    fireEvent.change(within(card).getByLabelText('Nova data'), { target: { value: outro } })
+    await u.click(within(card).getByRole('button', { name: 'Reagendar' }))
     await waitFor(() => expect(m.editarAtendimento).toHaveBeenCalledWith('a1', { data: outro }, null))
     expect(await screen.findByText(/Priscila foi para/)).toHaveAttribute('role', 'status')
-    await waitFor(() => expect(m.carregarDia.mock.calls.length).toBeGreaterThan(chamadas))
-    expect(screen.queryByRole('form', { name: 'Editar este dia' })).not.toBeInTheDocument()
+  })
+
+  it('reagendar recusa data que já passou e mostra o erro do banco', async () => {
+    m.editarAtendimento.mockRejectedValue(new Error('O cliente já tem atendimento nesse dia'))
+    const { u, card } = await abrirReagendar()
+    fireEvent.change(within(card).getByLabelText('Nova data'), { target: { value: somarDias(hojeISO(), -1) } })
+    await u.click(within(card).getByRole('button', { name: 'Reagendar' }))
+    expect(await within(card).findByText(/que já passou/)).toBeInTheDocument()
+    expect(m.editarAtendimento).not.toHaveBeenCalled()
+    fireEvent.change(within(card).getByLabelText('Nova data'), { target: { value: semDomingo(somarDias(FUTURO, 1)) } })
+    await u.click(within(card).getByRole('button', { name: 'Reagendar' }))
+    expect(await within(card).findByText('O cliente já tem atendimento nesse dia')).toBeInTheDocument()
+  })
+
+  it('cancelar e alterar a quinzena: abre na data e na van sugeridas, mostra as próximas e a posição na rota (Tata 29/12)', async () => {
+    const nova = semDomingo(somarDias(FUTURO, 7))
+    const local = { condominioId: null, complexo: null, bairro: null, cep: null }
+    sugestoes.opcoes = [0, 14, 28].map((n) => ({ data: somarDias(nova, n), vanId: 'v3', vanNome: 'Van 3', carga: 1, limite: null, locais: [local] }))
+    m.carregarDia.mockImplementation(async (d) => dia({ data: d, atendimentos: d === FUTURO
+      ? [daqui({ frequencia: 'quinzenal' })] : [at('b1', 'v3', 1, cli('Renata', '131'), { data: d })] }))
+    const u = userEvent.setup()
+    abrirFuturo()
+    const card = await screen.findByRole('listitem', { name: 'Swiss Park L 622 · Priscila' })
+    await u.click(within(card).getByRole('button', { name: 'Mais' }))
+    await u.click(within(card).getByRole('button', { name: 'Cancelar ou reagendar' }))
+    await u.click(within(card).getByRole('radio', { name: 'Cancelar e alterar a quinzena' }))
+    await waitFor(() => expect(within(card).getByLabelText('Nova quinzena a partir de')).toHaveValue(nova))
+    const br = (iso: string) => iso.slice(8) + '/' + iso.slice(5, 7)
+    expect(within(card).getByText(`${br(FUTURO)} sai da agenda. Próximas: ${[0, 14, 28].map((n) => br(somarDias(nova, n))).join(' · ')}`)).toBeInTheDocument()
+    await u.click(within(card).getByRole('button', { name: 'Ver rota' }))
+    await waitFor(() => expect(within(within(card).getByRole('list', { name: 'Rota da nova data' })).getAllByRole('listitem').map((x) => x.textContent))
+      .toEqual(['1. Swiss Park L 131 · Renata', '2. Swiss Park L 622 · Priscila']))
+    await u.click(within(card).getByRole('button', { name: 'Cancelar e alterar' }))
+    await waitFor(() => expect(m.mudarQuinzena).toHaveBeenCalledWith('a1', nova, 'v3', 2))
+    expect(m.editarAtendimento).not.toHaveBeenCalled()
+    expect(m.mudarSituacao).not.toHaveBeenCalled()
+    expect(await screen.findByText(/Priscila: quinzena alterada, próximo atendimento/)).toHaveAttribute('role', 'status')
+  })
+
+  it('alterar a quinzena só aparece para quem é quinzenal', async () => {
+    m.carregarDia.mockResolvedValue(dia({ data: FUTURO, atendimentos: [daqui({ frequencia: 'semanal' })] }))
+    const { card } = await abrirReagendar()
+    expect(within(card).queryByRole('radio', { name: /quinzena/ })).not.toBeInTheDocument()
   })
 
   it('muda van, janela e pets mandando só o que mudou', async () => {
@@ -489,28 +546,17 @@ describe('Editar este dia', () => {
     await u.click(await screen.findByRole('option', { name: /Van 3/ }))
     await u.click(within(form).getByRole('combobox', { name: 'Pet 1' }))
     await u.click(await screen.findByRole('option', { name: /Mel/ }))
-    await u.click(within(form).getByRole('button', { name: 'Salvar este dia' }))
+    await u.click(within(form).getByRole('button', { name: 'Salvar' }))
     await waitFor(() =>
       expect(m.editarAtendimento).toHaveBeenCalledWith('a1', { van_id: 'v3' }, [{ pet_id: 'mel', servico_id: 's' }]),
     )
   })
 
-  it('recusa dia no passado e "nada mudou" sem chamar o banco', async () => {
+  it('"nada mudou" não chama o banco', async () => {
     const { u, form } = await abrirForm()
-    await u.click(within(form).getByRole('button', { name: 'Salvar este dia' }))
+    await u.click(within(form).getByRole('button', { name: 'Salvar' }))
     expect(await within(form).findByRole('alert')).toHaveTextContent('Nada mudou.')
-    fireEvent.change(within(form).getByLabelText('Dia'), { target: { value: somarDias(hojeISO(), -1) } })
-    await u.click(within(form).getByRole('button', { name: 'Salvar este dia' }))
-    expect(await within(form).findByRole('alert')).toHaveTextContent('Não dá para reagendar para um dia que já passou.')
     expect(m.editarAtendimento).not.toHaveBeenCalled()
-  })
-
-  it('mostra o erro do banco em português', async () => {
-    m.editarAtendimento.mockRejectedValue(new Error('O cliente já tem atendimento nesse dia'))
-    const { u, form } = await abrirForm()
-    fireEvent.change(within(form).getByLabelText('Dia'), { target: { value: semDomingo(somarDias(FUTURO, 1)) } })
-    await u.click(within(form).getByRole('button', { name: 'Salvar este dia' }))
-    expect(await within(form).findByRole('alert')).toHaveTextContent('O cliente já tem atendimento nesse dia')
   })
 
   it('não oferece editar dia que já começou ou que já passou', async () => {
@@ -519,7 +565,7 @@ describe('Editar este dia', () => {
     abrirFuturo()
     const card = await screen.findByRole('listitem', { name: 'Swiss Park L 622 · Priscila' })
     await u.click(within(card).getByRole('button', { name: 'Mais' }))
-    expect(within(card).queryByRole('button', { name: 'Editar este dia' })).not.toBeInTheDocument()
+    expect(within(card).queryByRole('button', { name: 'Editar atendimento' })).not.toBeInTheDocument()
   })
 })
 

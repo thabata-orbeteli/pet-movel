@@ -9,29 +9,21 @@ import { editarAtendimento, listarPetsCliente, listarServicosAtivos, type Mudanc
 import { itensMudaram } from '../lib/agendaFixa'
 import { mesmaEscolha, validarEscolha, type EscolhaEndereco } from '../lib/enderecoCliente'
 import { HORARIOS_JANELA, descreverCliente, formatarHora, validarJanela, type AtendimentoDia, type Van } from '../lib/planejamento'
-import { hojeISO } from '../lib/prestadores'
 
 type Linha = { chave: number; pet: string | null; servico: string | null }
 let seq = 0
 const opcoesHora = (lista: string[]) => lista.map((h) => ({ valor: h, rotulo: formatarHora(h) }))
 const hhmm = (v: string | null) => (v ? v.slice(0, 5) : null)
 
-/** Domingo não tem atendimento. */
-const ehDomingo = (iso: string) => new Date(`${iso}T12:00:00Z`).getUTCDay() === 0
-
-/** "Editar este dia": só este atendimento muda; a posição-padrão do cliente fica como está. */
-export default function EditarDia({ a, vans, onFeito, onFechar, desde }: {
+/** "Editar" (Tata 29/12: a data muda no "Cancelar ou reagendar"): só este atendimento muda; a posição-padrão do cliente fica como está. */
+export default function EditarDia({ a, vans, onFeito, onFechar }: {
   a: AtendimentoDia
   vans: Van[]
-  onFeito: (novaData: string | null) => void
+  onFeito: () => void
   onFechar: () => void
-  /** primeiro dia aceito (hoje ou o início dos dados reais) */
-  desde?: string
 }) {
-  const hoje = desde ?? hojeISO()
   const pets = useCarregar(() => listarPetsCliente(a.cliente.id), a.cliente.id)
   const servicos = useCarregar(listarServicosAtivos)
-  const [data, setData] = useState(a.data)
   const [van, setVan] = useState<string | null>(a.van_id)
   const [inicio, setInicio] = useState<string | null>(hhmm(a.janela_inicio))
   const [fim, setFim] = useState<string | null>(hhmm(a.janela_fim))
@@ -53,9 +45,6 @@ export default function EditarDia({ a, vans, onFeito, onFechar, desde }: {
 
   async function enviar(e: FormEvent) {
     e.preventDefault()
-    if (!data) return setErro('Escolha o dia.')
-    if (data !== a.data && data < hoje) return setErro('Não dá para reagendar para um dia que já passou.')
-    if (ehDomingo(data)) return setErro('Não há atendimento no domingo.')
     if (!van) return setErro('Escolha a van.')
     const preenchidos = linhas.filter((l) => l.pet || l.servico)
     if (!preenchidos.length) return setErro('Escolha pelo menos um pet e um serviço.')
@@ -66,7 +55,6 @@ export default function EditarDia({ a, vans, onFeito, onFechar, desde }: {
     if (msgEndereco) return setErro(msgEndereco)
 
     const mudancas: MudancasDia = {}
-    if (data !== a.data) mudancas.data = data
     if (van !== a.van_id) mudancas.van_id = van
     if (inicio !== hhmm(a.janela_inicio) || fim !== hhmm(a.janela_fim)) {
       mudancas.janela_inicio = inicio
@@ -86,7 +74,7 @@ export default function EditarDia({ a, vans, onFeito, onFechar, desde }: {
     setErro(null)
     try {
       await editarAtendimento(a.id, mudancas, novosItens)
-      onFeito(mudancas.data ?? null)
+      onFeito()
     } catch (x) {
       setErro((x as Error).message)
     } finally {
@@ -95,19 +83,15 @@ export default function EditarDia({ a, vans, onFeito, onFechar, desde }: {
   }
 
   return (
-    <form noValidate onSubmit={enviar} aria-label="Editar este dia" className="bg-white rounded-2xl border border-borda p-4 flex flex-col gap-3">
-      <h2 className="text-xl font-bold">Editar este dia · {nome}</h2>
+    <form noValidate onSubmit={enviar} aria-label="Editar atendimento" className="bg-white rounded-2xl border border-borda p-4 flex flex-col gap-3">
+      <h2 className="text-xl font-bold">Editar atendimento · {nome}</h2>
       <p className="text-sm text-suave">
-        Muda só este dia.
+        Vale somente para esta data.
         {a.frequencia && <>{' '}Para mudar sempre, <Link className="font-semibold text-escuro underline"
           to={`/admin/clientes/${a.cliente.id}?voltar=${encodeURIComponent(`/admin?dia=${a.data}`)}&secao=agenda-fixa`}>abra a agenda fixa</Link>.</>}
       </p>
       {(erro || pets.erro || servicos.erro) && <p role="alert" className="text-erro font-semibold">{erro ?? pets.erro ?? servicos.erro}</p>}
       <div className="grid sm:grid-cols-2 gap-3">
-        <div className="flex flex-col gap-1">
-          <label htmlFor={`dia-${a.id}`} className="font-semibold">Dia</label>
-          <input id={`dia-${a.id}`} type="date" className="campo" min={hoje} value={data} onChange={(e) => setData(e.target.value)} />
-        </div>
         <ListaBusca rotulo="Van" obrigatorio opcoes={vans.map((v) => ({ valor: v.id, rotulo: v.nome }))} valor={van} onChange={setVan} />
       </div>
       <EscolherEndereco clienteId={a.cliente.id} valor={endereco} avulsoAberto={avulsoAberto}
@@ -148,7 +132,7 @@ export default function EditarDia({ a, vans, onFeito, onFechar, desde }: {
       <ObservacaoDoDia valor={observacao} onChange={setObservacao} />
       <div className="flex gap-2 justify-end">
         <Botao variante="voltar" onClick={onFechar}>Voltar</Botao>
-        <Botao type="submit" disabled={salvando}>{salvando ? 'Salvando…' : 'Salvar este dia'}</Botao>
+        <Botao type="submit" disabled={salvando}>{salvando ? 'Salvando…' : 'Salvar'}</Botao>
       </div>
     </form>
   )

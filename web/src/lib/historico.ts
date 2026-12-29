@@ -53,7 +53,7 @@ const CAMPOS: Record<string, string> = {
   cep: 'CEP',
   restricao_horario: 'Restrição de horário',
   recado_equipe: 'Observação do cliente',
-  observacao_dia: 'Observação só deste dia',
+  observacao_dia: 'Observação somente desta data',
   forma_cobranca: 'Forma de cobrança',
   cliente_desde: 'Cliente desde',
   ativo: 'Ativo',

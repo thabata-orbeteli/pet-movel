@@ -1,5 +1,5 @@
 // U64: outros endereços do cliente (creche, casa de parente). O do cadastro continua sendo o principal;
-// na Agenda ("Editar este dia", avulso, Pendências) o Carlos escolhe qual vale naquele dia.
+// na Agenda ("Editar", avulso, Pendências) o Carlos escolhe qual vale naquele dia.
 import { useState, type FormEvent } from 'react'
 import Botao from './Botao'
 import CampoCep from './CampoCep'
@@ -97,7 +97,7 @@ export default function EnderecosCliente({ clienteId }: { clienteId: string }) {
     <section className="bg-white rounded-2xl border border-borda p-4 flex flex-col gap-3 mt-4" aria-labelledby="titulo-enderecos">
       <h2 id="titulo-enderecos" className="text-xl font-bold">Outros endereços</h2>
       <p className="text-sm text-suave">
-        Para atender em outro lugar (creche, casa de parente). O endereço do dia se escolhe em “Editar este dia”.
+        Para atender em outro lugar (creche, casa de parente). O endereço do dia se escolhe em “Editar”, na Agenda.
       </p>
       {lista.erro && <p role="alert" className="rounded-xl bg-aviso p-3 text-erro">{lista.erro}</p>}
       {erro && !editando && <p role="alert" className="text-erro font-semibold">{erro}</p>}
