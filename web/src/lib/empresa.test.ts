@@ -25,13 +25,12 @@ describe('nome do responsável (U41)', () => {
     expect(oResponsavel()).toBe('o João')
     expect(textoDaResposta({ funcao: 'registrar_recebimento', args: {} }, { resultado: 'conferir' }))
       .toBe('Recebimento guardado. O João vai conferir o valor.')
-    expect(textoPadrao()).toMatch(/PET EXEMPLO - João$/)
+    expect(textoPadrao()).toMatch(/o Pet Exemplo vai até você.*responder aqui\.$/)
   })
 
-  it('empresa sem responsável: "o administrador" e lembrete sem assinatura', () => {
+  it('empresa sem responsável: "o administrador"', () => {
     definirEmpresa({ nome: 'Pet Exemplo', razao_social: null, nome_responsavel: null })
     expect(nomeResponsavel()).toBeNull()
     expect(OResponsavel()).toBe('O administrador')
-    expect(textoPadrao()).toMatch(/PET EXEMPLO$/)
   })
 })

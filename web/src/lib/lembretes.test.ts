@@ -8,7 +8,7 @@ import {
 const thor = { id: 'p1', nome: 'Thor', sexo: 'macho' as const }
 const lulu = { id: 'p2', nome: 'Lulu', sexo: 'femea' as const }
 const item = (pet: ItemLembrete['pet'], servico: string): ItemLembrete => ({ pet, servico: { nome: servico } })
-const base = { contatoNome: 'Priscila Souza', data: '2026-12-08', janelaInicio: '09:00:00', janelaFim: '10:00:00' }
+const base = { contatoNome: 'Priscila Souza', data: '2026-12-08', janelaInicio: '09:00:00', janelaFim: '10:00:00', hoje: '2026-12-07' }
 
 describe('datas', () => {
   it('dia da semana por extenso e data curta', () => {
@@ -26,25 +26,25 @@ describe('datas', () => {
 describe('montarTexto', () => {
   it('um pet macho', () => {
     expect(montarTexto({ ...base, itens: [item(thor, 'Banho')] })).toBe(
-      'Boa tarde, Priscila! Amanhã, terça-feira (08/12), o Studio Pet Móvel vai até você para o banho do Thor, entre 9h e 10h. ' +
-        'Se precisar remarcar, é só responder aqui.\nGrato\nSTUDIO PET MÓVEL - Carlos',
+      'Boa tarde, Priscila! Amanhã, terça-feira (08/12), o Studio Pet Móvel vai até você para o banho do Thor, no período da manhã. ' +
+        'Se precisar remarcar, é só responder aqui.',
     )
   })
   it('uma pet fêmea, com dois serviços', () => {
     const t = montarTexto({ ...base, itens: [item(lulu, 'Banho'), item(lulu, 'Hidratação')] })
-    expect(t).toContain('para o banho e hidratação da Lulu, entre 9h e 10h.')
+    expect(t).toContain('para o banho e hidratação da Lulu, no período da manhã.')
   })
   it('pet sem sexo usa "do"', () => {
     expect(montarTexto({ ...base, itens: [item({ ...thor, sexo: null }, 'Tosa')] })).toContain('para o tosa do Thor,')
   })
   it('dois pets com o mesmo serviço', () => {
     expect(montarTexto({ ...base, itens: [item(thor, 'Banho'), item(lulu, 'Banho')] })).toContain(
-      'para o banho do Thor e da Lulu, entre',
+      'para o banho do Thor e da Lulu, no período',
     )
   })
   it('serviços diferentes por pet', () => {
     const t = montarTexto({ ...base, itens: [item(thor, 'Banho'), item(lulu, 'Banho'), item(lulu, 'Tosa da raça')] })
-    expect(t).toContain('para o banho do Thor e banho e tosa da raça da Lulu, entre 9h e 10h.')
+    expect(t).toContain('para o banho do Thor e banho e tosa da raça da Lulu, no período da manhã.')
     expect(t).not.toContain('  ')
   })
   it('não repete o mesmo item', () => {
@@ -58,8 +58,21 @@ describe('montarTexto', () => {
   it('janela incompleta conta como sem janela', () => {
     expect(montarTexto({ ...base, janelaFim: null, itens: [item(thor, 'Banho')] })).toContain('ao longo do dia')
   })
-  it('meia hora', () => {
-    const t = montarTexto({ ...base, janelaInicio: '09:30:00', janelaFim: '10:30:00', itens: [item(thor, 'Banho')] })
+  it('período: antes do meio-dia é manhã, do meio-dia em diante é tarde', () => {
+    const t = (janelaInicio: string, janelaFim: string) => montarTexto({ ...base, janelaInicio, janelaFim, itens: [item(thor, 'Banho')] })
+    expect(t('11:30:00', '12:30:00')).toContain('do Thor, no período da manhã.')
+    expect(t('12:00:00', '13:00:00')).toContain('do Thor, no período da tarde.')
+    expect(t('15:00:00', '16:00:00')).toContain('do Thor, no período da tarde.')
+  })
+  it('"Amanhã" só quando é o dia seguinte ao de hoje', () => {
+    const itens = [item(thor, 'Banho')]
+    expect(montarTexto({ ...base, hoje: '2026-12-05', itens })).toContain('Boa tarde, Priscila! Na terça-feira (08/12), o Studio')
+    expect(montarTexto({ ...base, data: '2026-12-12', itens })).toContain('! No sábado (12/12), o')
+    const outro = { ...base, hoje: '2026-12-05', itens }
+    expect(montarTexto({ ...outro, modelo: 'Oi! Passamos amanhã. Até amanhã!' })).toBe('Oi! Passamos na terça-feira (08/12). Até terça-feira (08/12)!')
+  })
+  it('meia hora, no texto próprio com horários', () => {
+    const t = montarTexto({ ...base, modelo: 'entre {início} e {fim}.', janelaInicio: '09:30:00', janelaFim: '10:30:00', itens: [item(thor, 'Banho')] })
     expect(t).toContain('entre 9h30 e 10h30.')
   })
   it('texto próprio da empresa, com os mesmos marcadores', () => {
@@ -125,7 +138,15 @@ describe('montarLembretes', () => {
       at({ id: 'a2', ordem: 2, janela_inicio: '09:00:00', janela_fim: '10:00:00', itens: [item(lulu, 'Banho')] }),
     ], null)
     expect(lembretes).toHaveLength(1)
-    expect(lembretes[0].texto).toContain('para o banho do Thor e da Lulu, entre 9h e 11h.')
+    expect(lembretes[0].texto).toContain('para o banho do Thor e da Lulu, no período da manhã.')
+  })
+
+  it('dois atendimentos, um de manhã e um à tarde', () => {
+    const { lembretes } = montarLembretes('2026-12-08', vans, [
+      at({ id: 'a1' }),
+      at({ id: 'a2', ordem: 2, janela_inicio: '14:00:00', janela_fim: '15:00:00', itens: [item(lulu, 'Banho')] }),
+    ], null, '2026-12-07')
+    expect(lembretes[0].texto).toContain('da Lulu, de manhã e à tarde.')
   })
 
   it('usa o texto da empresa', () => {

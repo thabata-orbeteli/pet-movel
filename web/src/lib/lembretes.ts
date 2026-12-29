@@ -1,14 +1,13 @@
 // Lembretes de amanhã: texto pronto e link do WhatsApp (regras puras, sem banco).
 import { normalizar } from './formatos'
-import { nomeEmpresa, nomeResponsavel } from './empresa'
-import { formatarHora } from './planejamento'
+import { nomeEmpresa } from './empresa'
+import { formatarHora, somarDias } from './planejamento'
+import { hojeISO } from './prestadores'
 
 /** Modelo padrão do lembrete com o nome da empresa (U40). */
 export const textoPadrao = (empresa: string = nomeEmpresa()): string =>
   `Boa tarde, {nome}! Amanhã, {dia} ({data}), o ${empresa} vai até você para o {serviço} {do/da} {pet(s)}, ` +
-  'entre {início} e {fim}. Se precisar remarcar, é só responder aqui.\n' +
-  'Grato\n' +
-  `${empresa.toUpperCase()}${nomeResponsavel() ? ` - ${nomeResponsavel()}` : ''}`
+  '{período}. Se precisar remarcar, é só responder aqui.'
 
 export type ItemLembrete = {
   pet: { id: string; nome: string; sexo: 'macho' | 'femea' | null }
@@ -23,6 +22,10 @@ export type DadosTexto = {
   itens: ItemLembrete[]
   janelaInicio: string | null
   janelaFim: string | null
+  /** Começo de cada janela, quando o cliente tem mais de um atendimento no dia (manhã e tarde). */
+  inicios?: string[]
+  /** AAAA-MM-DD de hoje, para só dizer "Amanhã" quando for mesmo o dia seguinte. */
+  hoje?: string
   /** `empresa.texto_lembrete`; vazio ou nulo usa o padrão. */
   modelo?: string | null
 }
@@ -95,9 +98,29 @@ function limpar(texto: string): string {
     .trim()
 }
 
-/** Monta o texto do lembrete. Marcadores: {nome} {dia} {data} {serviço} {do/da} {pet(s)} {início} {fim}. */
+/** Período pelo começo da janela: antes do meio-dia é manhã; do meio-dia em diante, tarde. */
+export function periodo(inicios: string[]): string {
+  const manha = inicios.some((h) => Number(h.split(':')[0]) < 12)
+  const tarde = inicios.some((h) => Number(h.split(':')[0]) >= 12)
+  if (manha && tarde) return 'de manhã e à tarde'
+  if (manha) return 'no período da manhã'
+  return tarde ? 'no período da tarde' : 'ao longo do dia'
+}
+
+/** Quando o dia não é o seguinte ao de hoje, troca "amanhã" pelo dia da semana ("Na segunda-feira"). */
+function semAmanha(modelo: string, data: string): string {
+  const na = ['domingo', 'sábado'].includes(diaDaSemana(data)) ? 'no' : 'na'
+  const comCaixa = (m: string) => (m.startsWith('A') ? na[0].toUpperCase() + na.slice(1) : na)
+  return modelo
+    .replace(/(até|de|para)\s+amanhã/gi, '$1 {dia} ({data})')
+    .replace(/amanhã\s*,?\s*\{dia\}/gi, (m) => `${comCaixa(m)} {dia}`)
+    .replace(/amanhã/gi, (m) => `${comCaixa(m)} {dia} ({data})`)
+}
+
+/** Monta o texto do lembrete. Marcadores: {nome} {dia} {data} {serviço} {do/da} {pet(s)} {período} {início} {fim}. */
 export function montarTexto(d: DadosTexto): string {
-  const modelo = d.modelo?.trim() ? d.modelo : textoPadrao()
+  const escolhido = d.modelo?.trim() ? d.modelo : textoPadrao()
+  const modelo = d.data === somarDias(d.hoje ?? hojeISO(), 1) ? escolhido : semAmanha(escolhido, d.data)
   const { servico, doDa, pets } = pedacosDosPets(d.itens)
   const janela = d.janelaInicio && d.janelaFim
   const base = janela ? modelo : modelo.replace(/entre\s+\{in[ií]cio\}\s+e\s+\{fim\}/gi, 'ao longo do dia')
@@ -108,6 +131,7 @@ export function montarTexto(d: DadosTexto): string {
     servico,
     'do/da': doDa,
     'pet(s)': pets,
+    periodo: periodo(janela ? (d.inicios ?? [d.janelaInicio!]) : []),
     inicio: janela ? formatarHora(d.janelaInicio!) : '',
     fim: janela ? formatarHora(d.janelaFim!) : '',
   }
@@ -162,6 +186,7 @@ export function montarLembretes(
   vans: { id: string; nome: string }[],
   atendimentos: AtendimentoLembrete[],
   modelo: string | null,
+  hoje: string = hojeISO(),
 ): { lembretes: Lembrete[]; pendencias: Pendencia[] } {
   const posVan = (id: string) => {
     const i = vans.findIndex((v) => v.id === id)
@@ -189,7 +214,8 @@ export function montarLembretes(
       continue
     }
     const janelas = lista.filter((a) => a.janela_inicio && a.janela_fim)
-    const inicio = janelas.map((a) => a.janela_inicio!).sort()[0] ?? null
+    const inicios = janelas.map((a) => a.janela_inicio!).sort()
+    const inicio = inicios[0] ?? null
     const fim = janelas.map((a) => a.janela_fim!).sort().at(-1) ?? null
     lembretes.push({
       clienteId,
@@ -198,7 +224,7 @@ export function montarLembretes(
       vanNome: vans.find((v) => v.id === lista[0].van_id)?.nome ?? 'Van',
       contatoNome: contato.nome,
       whatsapp: contato.whatsapp!,
-      texto: montarTexto({ contatoNome: contato.nome, data, itens, janelaInicio: inicio, janelaFim: fim, modelo }),
+      texto: montarTexto({ contatoNome: contato.nome, data, itens, janelaInicio: inicio, janelaFim: fim, inicios, modelo, hoje }),
     })
   }
   return { lembretes, pendencias }
