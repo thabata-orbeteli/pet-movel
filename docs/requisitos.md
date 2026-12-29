@@ -150,9 +150,11 @@ Substituir a planilha de agenda, o papel do caixa, o Pet Control e as planilhas 
 - **Documento da van:** em Vans e região › Vans → "Documentos", o administrador sobe PDF ou foto (ex.: "CRLV 2026"), um ou mais por van, até 10 MB, bucket privado `documentos`. No app da van, aba **"Documento"**: só os da própria van; o celular guarda a lista e os arquivos e abre **sem sinal** (foto aparece direto na tela, PDF abre no leitor do celular). Sair do login apaga a cópia do celular. Reserva: CRLV-e oficial no app Carteira Digital de Trânsito.
 - **Lembretes de amanhã:** abre o WhatsApp do contato principal de agenda de cada cliente, um por vez, com o texto pronto. Envio manual.
 
-> Boa tarde, {nome}! Amanhã, {dia} ({data}), o Studio Pet Móvel vai até você para o {serviço} {do/da} {pet(s)}, entre {início} e {fim}. Se precisar remarcar, é só responder aqui.
-> Grato
-> STUDIO PET MÓVEL - Carlos
+> Boa tarde, {nome}! Amanhã, {dia} ({data}), o Studio Pet Móvel vai até você para o {serviço} {do/da} {pet(s)}, {período}. Se precisar remarcar, é só responder aqui.
+
+  - Termina aí, sem "Grato" nem assinatura.
+  - `{período}` vem do começo da janela: antes do meio-dia, "no período da manhã"; do meio-dia em diante, "no período da tarde"; cliente com um atendimento em cada, "de manhã e à tarde"; sem janela, "ao longo do dia". O cliente não recebe o horário.
+  - "Amanhã" só quando o dia é mesmo o seguinte ao de hoje; senão, "Na segunda-feira (07/12)", também no texto próprio da empresa.
 
 ## App da van
 

@@ -608,7 +608,7 @@ function SecaoEmpresa() {
             placeholder={textoPadrao()} />
           <span className="text-sm text-suave">
             Vazio usa o texto padrão. Partes trocadas sozinhas: {'{nome}'}, {'{dia}'}, {'{data}'}, {'{serviço}'}, {'{do/da}'},
-            {' '}{'{pet(s)}'}, {'{início}'} e {'{fim}'}.
+            {' '}{'{pet(s)}'}, {'{período}'} (manhã ou tarde), {'{início}'} e {'{fim}'}.
           </span>
         </label>
         <fieldset className="flex flex-col gap-3">
