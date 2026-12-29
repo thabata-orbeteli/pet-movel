@@ -1,5 +1,5 @@
 // U64: outros endereços do cliente (creche, casa de parente). O do cadastro continua sendo o principal;
-// na Agenda ("Editar este dia", avulso, Pendências) o Carlos escolhe qual vale naquele dia.
+// na Agenda ("Editar", avulso, Pendências) o Carlos escolhe qual vale naquele dia.
 import { useState, type FormEvent } from 'react'
 import Botao from './Botao'
 import CampoCep from './CampoCep'

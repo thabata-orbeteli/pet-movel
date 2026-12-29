@@ -11,9 +11,10 @@ import * as dadosTestes from '../dados/faseTestes'
 import Planejamento from './Planejamento'
 import { adicionarSuporte, limparSuporte } from '../lib/suporte'
 
+const sugestoes = vi.hoisted(() => ({ opcoes: [] as unknown[] }))
 vi.mock('../dados/planejamento')
 vi.mock('../dados/clientes', async (o) => ({ ...(await o<object>()), lerObservacaoCliente: async () => null, salvarObservacaoCliente: async () => {} }))
-vi.mock('../dados/capacidade', async (o) => ({ ...(await o<object>()), carregarSugestoesEncaixe: async () => ({ opcoes: [], local: { condominioId: null, complexo: null, bairro: null, cep: null }, limite: 10, pesos: new Map() }) }))
+vi.mock('../dados/capacidade', async (o) => ({ ...(await o<object>()), carregarSugestoesEncaixe: async () => ({ opcoes: sugestoes.opcoes, local: { condominioId: null, complexo: null, bairro: null, cep: null }, limite: 10, pesos: new Map() }) }))
 vi.mock('../dados/valores')
 vi.mock('../dados/precos')
 vi.mock('../dados/faseTestes')
@@ -67,8 +68,8 @@ function dia(extra: Partial<dados.Dia> = {}): dados.Dia {
 }
 
 beforeEach(() => {
-    m.regraDoAtendimento.mockResolvedValue(null)
   vi.resetAllMocks()
+  sugestoes.opcoes = []
   m.regraDoAtendimento.mockResolvedValue(null)
   m.carregarDia.mockResolvedValue(dia())
   m.projetarAgenda.mockResolvedValue(0)
@@ -313,7 +314,7 @@ describe('Planejamento', () => {
     expect(within(form).getByRole('combobox', { name: 'Serviço 1' })).toHaveValue('Banho')
     await u.click(within(form).getByRole('combobox', { name: 'Janela: das (opcional)' }))
     await u.click(within(form).getByRole('option', { name: '9h' }))
-    await u.type(screen.getByRole('textbox', { name: 'Observação só deste dia (opcional)' }), 'Entregar para a vizinha')
+    await u.type(screen.getByRole('textbox', { name: 'Observação somente desta data (opcional)' }), 'Entregar para a vizinha')
     await u.click(within(form).getByRole('button', { name: 'Incluir no dia' }))
     expect(within(form).getByRole('alert')).toHaveTextContent('início e o fim')
     await u.click(within(form).getByRole('combobox', { name: 'até' }))
@@ -436,7 +437,7 @@ describe('Planejamento', () => {
   })
 })
 
-describe('Editar este dia', () => {
+describe('Editar e Cancelar ou reagendar', () => {
   // não há atendimento no domingo: os dias do teste pulam o domingo (senão o teste falha em certos dias da semana)
   const semDomingo = (d: string) => (new Date(`${d}T12:00:00Z`).getUTCDay() === 0 ? somarDias(d, 1) : d)
   const FUTURO = semDomingo(somarDias(hojeISO(), 7))
@@ -506,6 +507,37 @@ describe('Editar este dia', () => {
     fireEvent.change(within(card).getByLabelText('Nova data'), { target: { value: semDomingo(somarDias(FUTURO, 1)) } })
     await u.click(within(card).getByRole('button', { name: 'Reagendar' }))
     expect(await within(card).findByText('O cliente já tem atendimento nesse dia')).toBeInTheDocument()
+  })
+
+  it('cancelar e alterar a quinzena: abre na data e na van sugeridas, mostra as próximas e a posição na rota (Tata 29/12)', async () => {
+    const nova = semDomingo(somarDias(FUTURO, 7))
+    const local = { condominioId: null, complexo: null, bairro: null, cep: null }
+    sugestoes.opcoes = [0, 14, 28].map((n) => ({ data: somarDias(nova, n), vanId: 'v3', vanNome: 'Van 3', carga: 1, limite: null, locais: [local] }))
+    m.carregarDia.mockImplementation(async (d) => dia({ data: d, atendimentos: d === FUTURO
+      ? [daqui({ frequencia: 'quinzenal' })] : [at('b1', 'v3', 1, cli('Renata', '131'), { data: d })] }))
+    const u = userEvent.setup()
+    abrirFuturo()
+    const card = await screen.findByRole('listitem', { name: 'Swiss Park L 622 · Priscila' })
+    await u.click(within(card).getByRole('button', { name: 'Mais' }))
+    await u.click(within(card).getByRole('button', { name: 'Cancelar ou reagendar' }))
+    await u.click(within(card).getByRole('radio', { name: 'Cancelar e alterar a quinzena' }))
+    await waitFor(() => expect(within(card).getByLabelText('Nova quinzena a partir de')).toHaveValue(nova))
+    const br = (iso: string) => iso.slice(8) + '/' + iso.slice(5, 7)
+    expect(within(card).getByText(`${br(FUTURO)} sai da agenda. Próximas: ${[0, 14, 28].map((n) => br(somarDias(nova, n))).join(' · ')}`)).toBeInTheDocument()
+    await u.click(within(card).getByRole('button', { name: 'Ver rota' }))
+    await waitFor(() => expect(within(within(card).getByRole('list', { name: 'Rota da nova data' })).getAllByRole('listitem').map((x) => x.textContent))
+      .toEqual(['1. Swiss Park L 131 · Renata', '2. Swiss Park L 622 · Priscila']))
+    await u.click(within(card).getByRole('button', { name: 'Cancelar e alterar' }))
+    await waitFor(() => expect(m.mudarQuinzena).toHaveBeenCalledWith('a1', nova, 'v3', 2))
+    expect(m.editarAtendimento).not.toHaveBeenCalled()
+    expect(m.mudarSituacao).not.toHaveBeenCalled()
+    expect(await screen.findByText(/Priscila: quinzena alterada, próximo atendimento/)).toHaveAttribute('role', 'status')
+  })
+
+  it('alterar a quinzena só aparece para quem é quinzenal', async () => {
+    m.carregarDia.mockResolvedValue(dia({ data: FUTURO, atendimentos: [daqui({ frequencia: 'semanal' })] }))
+    const { card } = await abrirReagendar()
+    expect(within(card).queryByRole('radio', { name: /quinzena/ })).not.toBeInTheDocument()
   })
 
   it('muda van, janela e pets mandando só o que mudou', async () => {

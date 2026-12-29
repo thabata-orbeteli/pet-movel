@@ -178,7 +178,7 @@ export type MudancasDia = {
 }
 
 /**
- * "Editar este dia": reagendar, trocar de van, mudar janela, pets e serviços de um atendimento ainda
+ * "Editar" e "Reagendar esta data": mudar a data, trocar de van, mudar janela, pets e serviços de um atendimento ainda
  * agendado, numa transação só no banco. `itens` null = mantém os pets e serviços.
  */
 export async function editarAtendimento(id: string, mudancas: MudancasDia, itens: { pet_id: string; servico_id: string }[] | null) {

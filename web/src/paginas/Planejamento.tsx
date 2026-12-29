@@ -73,7 +73,7 @@ type Acoes = {
   conferido: (a: AtendimentoDia) => void
   /** valores mudaram (ajuste ou correção): recarrega */
   valoresMudaram: () => void
-  /** primeiro dia que "Editar este dia" aceita: hoje, ou o início dos dados reais (Thábata 16/12, item 2) */
+  /** primeiro dia que "Editar" e "Reagendar" aceitam: hoje, ou o início dos dados reais (Thábata 16/12, item 2) */
   editarDesde: string
 }
 
@@ -738,7 +738,7 @@ function itensNoDia(atendimentos: AtendimentoDia[]): Map<string, Map<string, str
 export default function Planejamento() {
   const [params, setParams] = useSearchParams()
   const hoje = hojeISO()
-  // dados reais desde (01/12): "Editar este dia" vale também nos dias passados desde essa data
+  // dados reais desde (01/12): "Editar" e "Cancelar ou reagendar" valem também nos dias passados desde essa data
   const [desde, setDesde] = useState<string | null>(null)
   useEffect(() => {
     let vivo = true
