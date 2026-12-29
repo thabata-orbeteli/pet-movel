@@ -1,11 +1,11 @@
--- 20261229030000 · Cancelar e alterar a quinzena (Tata 29/12): a data sai mesmo já mexida, as anteriores ficam, a quinzena
+-- 20261229030000 · Cancelar e alterar a quinzena (Tata 29/12): a data e as seguintes saem mesmo já mexidas, as anteriores ficam, a quinzena
 -- passa a contar da data nova, na van e na posição escolhidas; só o admin, só quinzenal, só agendado.
 begin;
 set client_min_messages = warning;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(18);
+select plan(24);
 
 insert into auth.users (id, email) values ('a0000000-0000-0000-0000-000000000001', 'admin@teste.local'), ('a0000000-0000-0000-0000-000000000002', 'van@teste.local');
 insert into auth.sessions (id, user_id) values ('e0000000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000001'),
@@ -84,6 +84,37 @@ select lives_ok($$select pg_temp.mudar(1, nova, d2 + 2) from _v$$, 'altera outra
 select results_eq($$select data from atendimento where cliente_id = 'c1000000-0000-0000-0000-000000000001' and situacao <> 'cancelado'
                       and data > (select d1 from _v) and data < (select d2 + 30 from _v) order by data$$,
                   $$select d2 + n from _v, unnest(array[2, 16]) n order by 1$$, 'sem sobra da quinzena anterior');
+
+-- Outras datas mexidas mais à frente (Tata 29/12): mesma regra da ficha
+insert into cliente (id, empresa_id, nome, cep) values ('c1000000-0000-0000-0000-000000000004', '00000000-0000-0000-0000-000000000001', 'Cliente 4', '09010000');
+insert into pet (id, empresa_id, cliente_id, nome, especie_id, porte)
+select 'be000000-0000-0000-0000-000000000004', '00000000-0000-0000-0000-000000000001', 'c1000000-0000-0000-0000-000000000004', 'Pet 4', (select id from especie where nome = 'Cão'), 'M';
+create function pg_temp.dias4() returns int[] language sql as $$
+  select array_agg(data - (select d1 from _v) order by data) from public.atendimento
+   where cliente_id = 'c1000000-0000-0000-0000-000000000004' and situacao <> 'cancelado' and data <= (select d1 + 45 from _v)
+$$;
+select pg_temp.criar(4, 'quinzenal', 1, 'Van 1');
+update atendimento set van_id = (select id from van where nome = 'Van 2')
+ where id in (pg_temp.at(4, (select d1 from _v)), pg_temp.at(4, (select d1 + 28 from _v)));
+select pg_temp.mudar(4, d1 + 14, d1 + 21) from _v;
+select is(pg_temp.dias4(), array[0, 21, 35], 'a data mexida mais à frente também sai; a anterior, mesmo mexida, fica');
+select is((select motivo_cancelamento from atendimento where cliente_id = 'c1000000-0000-0000-0000-000000000004' and data = (select d1 + 28 from _v) and situacao = 'cancelado'),
+          (select 'Mudou a quinzena para ' || to_char(d1 + 21, 'DD/MM') from _v), 'com o motivo');
+-- pula uma vez: a de 35 já mexida cai na quinzena nova e fica com a van que o Carlos escolheu
+update atendimento set van_id = (select id from van where nome = 'Van 2') where id = pg_temp.at(4, (select d1 + 35 from _v));
+select pg_temp.mudar(4, d1 + 21, d1 + 35) from _v;
+select is(pg_temp.dias4(), array[0, 35], 'a mexida que já é da quinzena nova fica, sem repetir');
+select is((select v.nome from atendimento a join van v on v.id = a.van_id where a.id = pg_temp.at(4, (select d1 + 35 from _v))), 'Van 2', 'com a van escolhida para ela');
+-- reagendada de 35 para 37; a quinzena volta para 35: a de 37 sai e a de 35 nasce
+update atendimento set data = (select d1 + 37 from _v) where id = pg_temp.at(4, (select d1 + 35 from _v));
+select pg_temp.mudar(4, d1 + 37, d1 + 35) from _v;
+select is(pg_temp.dias4(), array[0, 35], 'reagendada que volta para o dia dela: nasce de novo');
+-- van já no local mais à frente: não mexe
+reset role;
+update atendimento set hora_no_local = now(), alterado_manualmente = true where id = pg_temp.at(4, (select d1 + 49 from _v));
+set local role authenticated;
+select pg_temp.mudar(4, d1 + 35, d1 + 42) from _v;
+select ok(pg_temp.at(4, (select d1 + 49 from _v)) is not null, 'atendimento com a van no local fica');
 
 -- Já em andamento
 update atendimento set situacao = 'em_andamento' where id = pg_temp.at(1, (select d2 + 2 from _v));
