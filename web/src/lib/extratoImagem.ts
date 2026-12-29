@@ -6,7 +6,7 @@
 import { formatarReais } from './formatos'
 import { nomeEmpresa } from './empresa'
 import { inicioExtrato } from './extrato'
-import { aReceberDaLinha, extrasDaLinha, reservaDaLinha, rotuloAjusteSemana, rotuloG, segundaDe, type LinhaSemana } from './semana'
+import { aReceberDaLinha, extrasDaLinha, reservaDaLinha, rotuloAjusteSemana, rotuloG, segundaDe, valesDaLinha, type LinhaSemana } from './semana'
 import { somarDiasData } from './pontoAdmin'
 
 export type ComissaoExtrato = { prestador_id: string | null; data: string; tipo: string; valor: number; pendente: boolean; g: boolean }
@@ -155,9 +155,9 @@ export function montarModeloExtrato(l: LinhaSemana, comissoes: ComissaoExtrato[]
   if (l.ajuste) outros.push({ rotulo: `Ajuste${l.motivo_ajuste ? ` (${l.motivo_ajuste})` : ''}`, valor: l.ajuste })
   for (const e of extrasDaLinha(l)) outros.push({ rotulo: `Extra${e.motivo ? ` (${e.motivo})` : ''}`, valor: e.valor })
 
-  const diasVale = l.dias.filter((d) => d.vales)
+  const diasVale = valesDaLinha(l)
   const vales = diasVale.length || l.vales
-    ? { linhas: diasVale.map((d) => ({ rotulo: ddmm(d.data), valor: -d.vales })), total: -l.vales }
+    ? { linhas: diasVale.map((d) => ({ rotulo: `${ddmm(d.data)}${d.anterior ? ' (semana anterior)' : ''}`, valor: -d.valor })), total: -l.vales }
     : null
 
   const usos = l.reservas ?? []

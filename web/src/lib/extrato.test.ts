@@ -9,6 +9,14 @@ const dia = (data: string, p: Partial<LinhaSemana['dias'][number]>) => ({
 })
 
 describe('texto do extrato (R66)', () => {
+  it('vale passado da semana anterior sai com o dia dele, separado do vale da segunda (Thábata 29/12)', () => {
+    const t = textoExtrato(linhaExtrato({
+      vales: 200, total: 100, vales_anteriores: [{ data: '2026-11-27', valor: 150 }],
+      dias: [dia('2026-11-30', { diaria: 300, vales: 200 })],
+    }), '2026-11-29', '2026-12-05')
+    expect(t).toContain('Vales:\n27/11 (semana anterior): − R$ 150,00\n30/11: − R$ 50,00')
+  })
+
   it('exemplo da Angélica: diárias com os dias, comissões, acerto, extra e vales um por dia', () => {
     const l = linhaExtrato({
       nome: 'Angélica Souza', diarias: 3, valor_diarias: 450, comissoes: 40, extra: 20, motivo_extra: 'ficou até mais tarde',

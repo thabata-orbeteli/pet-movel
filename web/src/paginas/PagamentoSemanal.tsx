@@ -7,14 +7,14 @@ import CampoDinheiro from '../componentes/CampoDinheiro'
 import EnvioExtratos from '../componentes/EnvioExtratos'
 import ListaBusca from '../componentes/ListaBusca'
 import {
-  adicionarExtra, apagarVale, carregarSemana, definirComissao, desmarcarPago, lancarVale, listarVansAtivas, marcarPago, marcarTodosPagos, removerExtra,
+  adiarVale, adicionarExtra, apagarVale, carregarSemana, definirComissao, desmarcarPago, lancarVale, listarVansAtivas, marcarPago, marcarTodosPagos, removerExtra,
   type ComissaoSemana, type DadosSemana, type PessoaBanhoTosa, type ResultadoTodos, type ValeSemana,
 } from '../dados/semana'
 import { formatarReais } from '../lib/formatos'
 import { formatarDuracao } from '../lib/ponto'
 import { somarDiasData } from '../lib/pontoAdmin'
 import { rotuloFuncao } from '../lib/prestadores'
-import { aReceberDaLinha, extrasDaLinha, motivoNaoPagar, reservaDaLinha, rotuloAjusteSemana, rotuloG, segundaDe, totalSemana, type LinhaSemana } from '../lib/semana'
+import { aReceberDaLinha, extrasDaLinha, motivoNaoPagar, reservaDaLinha, rotuloAjusteSemana, rotuloG, segundaDe, totalSemana, valesDaLinha, type LinhaSemana } from '../lib/semana'
 import { hojeSP } from '../lib/van'
 import { peloResponsavel } from '../lib/empresa'
 import SeletorSemana, { useSemanaNoEndereco } from '../componentes/SeletorSemana'
@@ -34,7 +34,7 @@ const comSinal = (v: number) => `${v < 0 ? '−' : '+'} ${formatarReais(Math.abs
 /** Semana em andamento: recarrega sozinha a cada minuto (PROVISÓRIA, D-075). */
 const RECARREGAR_MS = 60_000
 
-type Pessoa = Pick<LinhaSemana, 'prestador_id' | 'nome'>
+type Pessoa = Pick<LinhaSemana, 'prestador_id' | 'nome'> & { congelado?: boolean }
 
 /** Van onde o vale ou o extra entra no resultado do mês (R55): lista suspensa com busca. */
 function CampoVan({ valor, onChange }: { valor: string | null; onChange: (v: string | null) => void }) {
@@ -223,6 +223,7 @@ function FormVale({ linha, de, ate, aoSalvar, aoVoltar }: {
   const [valor, setValor] = useState<number | null>(null)
   const [obs, setObs] = useState('')
   const [van, setVan] = useState<string | null>(null)
+  const [proxima, setProxima] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
   const [salvando, setSalvando] = useState(false)
   async function salvar() {
@@ -232,7 +233,7 @@ function FormVale({ linha, de, ate, aoSalvar, aoVoltar }: {
     setErro(null)
     setSalvando(true)
     try {
-      await lancarVale(linha.prestador_id, data, valor, obs.trim(), van)
+      await lancarVale(linha.prestador_id, data, valor, obs.trim(), van, proxima)
     } catch (e) {
       setErro((e as Error).message)
       setSalvando(false)
@@ -254,6 +255,13 @@ function FormVale({ linha, de, ate, aoSalvar, aoVoltar }: {
         <input className="campo" value={obs} maxLength={300} onChange={(e) => setObs(e.target.value)} />
       </label>
       <CampoVan valor={van} onChange={setVan} />
+      {/* semana paga: o vale já entra sozinho na seguinte, como correção */}
+      {!linha.congelado && (
+        <label className="flex min-h-11 items-center gap-2">
+          <input type="checkbox" className="size-5" checked={proxima} onChange={(e) => setProxima(e.target.checked)} />
+          <span>Descontar na próxima semana</span>
+        </label>
+      )}
       {erro && <p role="alert" className="text-erro font-semibold">{erro}</p>}
       <div className="flex gap-2">
         <Botao disabled={salvando} onClick={() => void salvar()}>Lançar vale</Botao>
@@ -317,6 +325,19 @@ function Linha({ l, semana, de, ate, pagoPor, comissoes, vales, banhoTosa, edita
   // diária de dia escalado que ainda não chegou (Thábata 18/12): conta no total como previsto
   const hoje = hojeSP()
   const previstos = l.congelado ? [] : l.dias.filter((d) => d.data > hoje && d.diaria)
+
+  const [adiando, setAdiando] = useState(false)
+  async function adiar(v: ValeSemana, sim: boolean) {
+    setErro(null)
+    setAdiando(true)
+    try {
+      await adiarVale(v.id, sim)
+    } catch (e) {
+      setErro((e as Error).message)
+    }
+    setAdiando(false)
+    recarregar()
+  }
 
   async function pagar() {
     setErro(null)
@@ -450,7 +471,10 @@ function Linha({ l, semana, de, ate, pagoPor, comissoes, vales, banhoTosa, edita
             else if (d.minutos || d.valor_horas) itens.push(`${formatarDuracao(d.minutos)} ${formatarReais(d.valor_horas)}`)
             if (d.comissoes) itens.push(`comissões ${formatarReais(d.comissoes)}`)
             if (d.comissoes_g) itens.push(`G ${formatarReais(d.comissoes_g)}`)
-            if (d.vales) itens.push(`vale − ${formatarReais(d.vales)}`)
+            const daSemana = valesDaLinha(l).find((v) => !v.anterior && v.data === d.data)?.valor ?? 0
+            const anterior = Math.round((d.vales - daSemana) * 100) / 100
+            if (daSemana) itens.push(`vale − ${formatarReais(daSemana)}`)
+            if (anterior) itens.push(`vale da semana anterior − ${formatarReais(anterior)}`)
             if (d.sem_valor) itens.push('sem valor cadastrado')
             if (d.van_avisou_diferenca) itens.push('van avisou diferença')
             return (
@@ -497,10 +521,24 @@ function Linha({ l, semana, de, ate, pagoPor, comissoes, vales, banhoTosa, edita
                   <span>
                     {rotuloDia(v.data)} · {formatarReais(v.valor)} · {v.origem === 'caixa' ? 'caixa da van' : `lançado ${peloResponsavel()}`}
                     {v.obs ? ` · ${v.obs}` : ''}
+                    {v.descontar_em && (
+                      <span className="font-semibold">
+                        {v.descontar_em === semana ? ' · da semana anterior, desconta nesta' : ` · desconta na semana de ${dataCurta(v.descontar_em)}`}
+                      </span>
+                    )}
                   </span>
                   {editando !== `apagar|${v.id}` && (
-                    <Botao variante="discreto" className="min-w-24" aria-label={`Apagar vale de ${rotuloDia(v.data)}`}
-                      onClick={() => setEditando(`apagar|${v.id}`)}>Apagar</Botao>
+                    <span className="flex flex-wrap gap-2">
+                      {/* o que veio da semana anterior volta por lá, se ela ainda não foi paga */}
+                      {!l.congelado && v.descontar_em !== semana && (
+                        <Botao variante="discreto" disabled={adiando} onClick={() => void adiar(v, !v.descontar_em)}
+                          aria-label={`${v.descontar_em ? 'Descontar nesta semana' : 'Descontar na próxima semana'}: vale de ${rotuloDia(v.data)}`}>
+                          {v.descontar_em ? 'Descontar nesta semana' : 'Descontar na próxima semana'}
+                        </Botao>
+                      )}
+                      <Botao variante="discreto" className="min-w-24" aria-label={`Apagar vale de ${rotuloDia(v.data)}`}
+                        onClick={() => setEditando(`apagar|${v.id}`)}>Apagar</Botao>
+                    </span>
                   )}
                 </div>
                 {editando === `apagar|${v.id}` && (
@@ -650,7 +688,7 @@ export default function PagamentoSemanal() {
               Enviar extrato da semana a cada um
             </Botao>
           )}
-          {extratos && <EnvioExtratos pessoas={pessoas} comissoes={dados.comissoes} de={r.de} ate={r.ate} aoFechar={() => setExtratos(false)} />}
+          {extratos && <EnvioExtratos pessoas={pessoas.filter((p) => !p.so_reserva || reservaDaLinha(p) > 0)} comissoes={dados.comissoes} de={r.de} ate={r.ate} aoFechar={() => setExtratos(false)} />}
           {pendentes.length > 0 && (
             <ComissoesPendentes lista={pendentes} banhoTosa={dados.banhoTosa} recarregar={() => void carregar()} />
           )}

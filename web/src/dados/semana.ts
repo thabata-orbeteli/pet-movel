@@ -26,7 +26,9 @@ export type ComissaoSemana = {
   /** G: numa linha própria; desde 30/11/2026 pago na própria semana (antes: último sábado do mês, R65) */
   g: boolean
 }
-export type ValeSemana = { id: string; prestador_id: string; data: string; valor: number; origem: 'caixa' | 'carlos'; obs: string | null }
+export type ValeSemana = { id: string; prestador_id: string; data: string; valor: number; origem: 'caixa' | 'carlos'; obs: string | null
+  /** segunda-feira da semana seguinte, quando o Carlos passou o desconto para lá (Thábata 29/12); vazio = semana do dia */
+  descontar_em?: string | null }
 export type PessoaBanhoTosa = { id: string; nome: string; funcao: 'banhista' | 'tosador'; ativo: boolean }
 
 export type DadosSemana = {
@@ -67,8 +69,9 @@ export async function carregarSemana(semana: string): Promise<DadosSemana> {
       .select('id, valor, pendente, definida_pelo_carlos, prestador_id, pet!comissao_pet_id_fkey(nome), tipo:tipo_comissao!comissao_tipo_comissao_id_fkey(nome, marcada_pela_equipe), atendimento!comissao_atendimento_id_fkey!inner(data, situacao, cliente!atendimento_cliente_id_fkey(nome), van!atendimento_van_id_fkey(nome))')
       // desde 6 semanas antes: G antigos pagos no último sábado do mês (R65, até 29/11/2026)
       .eq('atendimento.situacao', 'finalizado').gte('atendimento.data', somarDiasData(de, -42)).lte('atendimento.data', ate),
-    b.from('vale').select('id, prestador_id, data, valor, origem, obs').is('apagado_em', null)
-      .gte('data', de).lte('data', ate).order('data'),
+    b.from('vale').select('id, prestador_id, data, valor, origem, obs, descontar_em').is('apagado_em', null)
+      // os da semana e os da semana anterior que descontam nesta
+      .or(`and(data.gte.${de},data.lte.${ate}),descontar_em.eq.${semana}`).order('data'),
     b.from('prestador').select('id, nome, funcao, ativo, sem_custo, forma_pagamento').order('nome').order('id'),
     b.from('semana_pagamento').select('prestador_id, van_id, extras:semana_extra!semana_extra_semana_pagamento_id_fkey(id, valor, motivo, created_at)').eq('semana', semana),
     b.from('reserva_movimento').select('data, valor, reserva:reserva!reserva_movimento_reserva_id_fkey!inner(prestador_id)')
@@ -93,11 +96,14 @@ export async function carregarSemana(semana: string): Promise<DadosSemana> {
     const x = porPessoa.get(p.prestador_id)
     const extras = (x?.extras ?? []).slice().sort((a, b2) => a.created_at.localeCompare(b2.created_at) || a.id.localeCompare(b2.id))
       .map((e) => ({ id: e.id, valor: Number(e.valor), motivo: e.motivo }))
-    return { ...p, extras, van_extra: x?.van_id ?? null }
+    const vales_anteriores = vales.filter((v) => v.prestador_id === p.prestador_id && v.descontar_em === semana)
+      .map(({ data, valor }) => ({ data, valor }))
+    return { ...p, extras, van_extra: x?.van_id ?? null, vales_anteriores }
   })
   const usos = (ok(rv) as unknown as { data: string; valor: number; reserva: { prestador_id: string } }[])
     .map((u) => ({ prestador_id: u.reserva.prestador_id, data: u.data, valor: Number(u.valor) }))
-  resumo.pessoas = juntarReservas(resumo.pessoas, usos, prestadores)
+  resumo.pessoas = juntarReservas(resumo.pessoas, usos, prestadores,
+    vales.filter((v) => v.descontar_em && v.descontar_em !== semana).map((v) => v.prestador_id))
   return {
     resumo, pagoPor, comissoes, vales,
     banhoTosa: prestadores.filter((p): p is Cadastro & PessoaBanhoTosa => p.funcao !== 'motorista'),
@@ -107,13 +113,17 @@ export async function carregarSemana(semana: string): Promise<DadosSemana> {
 
 type Cadastro = { id: string; nome: string; funcao: LinhaSemana['funcao']; forma_pagamento: LinhaSemana['forma_pagamento'] }
 
-/** Junta a reserva de férias usada na semana a cada pessoa; quem está de férias e não trabalhou entra zerado. */
+/**
+ * Junta a reserva de férias usada na semana a cada pessoa; quem está de férias e não trabalhou entra zerado.
+ * Também entra zerado quem só tem vale passado para a semana seguinte (`comValeAdiado`), para o vale não sumir da tela.
+ */
 export function juntarReservas(
   pessoas: LinhaSemana[], usos: { prestador_id: string; data: string; valor: number }[], cadastro: Cadastro[],
+  comValeAdiado: string[] = [],
 ): LinhaSemana[] {
   const de = (id: string) => usos.filter((u) => u.prestador_id === id).map(({ data, valor }) => ({ data, valor }))
   const naSemana = new Set(pessoas.map((p) => p.prestador_id))
-  const deFerias = cadastro.filter((c) => !naSemana.has(c.id) && usos.some((u) => u.prestador_id === c.id))
+  const deFerias = cadastro.filter((c) => !naSemana.has(c.id) && (usos.some((u) => u.prestador_id === c.id) || comValeAdiado.includes(c.id)))
     .map((c): LinhaSemana => ({
       prestador_id: c.id, nome: c.nome, funcao: c.funcao, forma_pagamento: c.forma_pagamento, diarias: 0, valor_diarias: 0,
       minutos: 0, valor_horas: 0, comissoes: 0, vales: 0, base: 0, extra: 0, motivo_extra: null, reservas: de(c.id),
@@ -129,8 +139,14 @@ export async function definirComissao(comissao: string, prestador: string, valor
 }
 
 /** A van onde o vale do Carlos entra no resultado (R55). */
-export async function lancarVale(prestador: string, data: string, valor: number, obs: string, van: string): Promise<void> {
-  ok(await banco().rpc('lancar_vale', { p_prestador: prestador, p_data: data, p_valor: valor, p_obs: obs || null, p_van: van }))
+export async function lancarVale(prestador: string, data: string, valor: number, obs: string, van: string, proximaSemana = false): Promise<void> {
+  ok(await banco().rpc('lancar_vale', { p_prestador: prestador, p_data: data, p_valor: valor, p_obs: obs || null, p_van: van,
+    p_proxima_semana: proximaSemana }))
+}
+
+/** Passa o desconto do vale para a semana seguinte, ou volta para a semana do dia dele (Thábata 29/12). */
+export async function adiarVale(vale: string, adiar: boolean): Promise<void> {
+  ok(await banco().rpc('adiar_vale', { p_vale: vale, p_adiar: adiar }))
 }
 
 /** Vans ativas, para o Carlos escolher a van do vale e do extra (R55). */

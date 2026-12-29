@@ -54,9 +54,11 @@ export type LinhaSemana = {
   extras?: ExtraSemana[]
   /** van onde os extras da semana entram no resultado (preenchida por carregarSemana) */
   van_extra?: string | null
+  /** vales da semana anterior que descontam nesta (preenchido por carregarSemana); já somados na segunda-feira de `dias` */
+  vales_anteriores?: { data: string; valor: number }[]
   /** reserva de férias usada na semana (preenchida por carregarSemana); fica fora de `total` */
   reservas?: ReservaUsada[]
-  /** só está na semana por causa da reserva: não trabalhou nem tem lançamento */
+  /** só está na semana por causa da reserva ou de vale passado para a seguinte: não trabalhou nem tem o que receber dela */
   so_reserva?: boolean
   ajuste: number
   motivo_ajuste: string | null
@@ -122,6 +124,26 @@ export function rotuloG(g: GMes, reais: (v: number) => string): string {
 export function extrasDaLinha(l: LinhaSemana): { valor: number; motivo: string | null }[] {
   if (l.extras && l.extras.length > 0) return l.extras
   return l.extra ? [{ valor: l.extra, motivo: l.motivo_extra }] : []
+}
+
+/**
+ * Vales que descontam na semana, um por dia; os passados da semana anterior vêm antes, com o dia em que saíram.
+ * No banco eles entram na segunda-feira: aqui saem dela. Se não fecharem com a segunda (semana paga e mexida depois),
+ * valem os dias como estão.
+ */
+export function valesDaLinha(l: LinhaSemana): { data: string; valor: number; anterior: boolean }[] {
+  const dias = l.dias.filter((d) => d.vales).map((d) => ({ data: d.data, valor: d.vales, anterior: false }))
+  const porDia = new Map<string, number>()
+  for (const v of l.vales_anteriores ?? []) porDia.set(v.data, (porDia.get(v.data) ?? 0) + centavos(v.valor))
+  if (porDia.size === 0) return dias
+  const soma = [...porDia.values()].reduce((t, v) => t + v, 0)
+  const segunda = dias.find((d) => new Date(`${d.data}T12:00:00Z`).getUTCDay() === 1)
+  if (!segunda || centavos(segunda.valor) < soma) return dias
+  segunda.valor = (centavos(segunda.valor) - soma) / 100
+  return [
+    ...[...porDia].sort(([a], [b]) => a.localeCompare(b)).map(([data, v]) => ({ data, valor: v / 100, anterior: true })),
+    ...dias.filter((d) => d.valor),
+  ]
 }
 
 /** Reserva de férias usada na semana. Já contou no resultado quando foi guardada: não entra em `total`. */

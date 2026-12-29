@@ -4,7 +4,7 @@ import { nomeEmpresa } from './empresa'
 import { formatarReais } from './formatos'
 import { formatarDuracao } from './ponto'
 import { somarDiasData } from './pontoAdmin'
-import { aReceberDaLinha, extrasDaLinha, rotuloAjusteSemana, rotuloG, type LinhaSemana } from './semana'
+import { aReceberDaLinha, extrasDaLinha, rotuloAjusteSemana, rotuloG, valesDaLinha, type LinhaSemana } from './semana'
 
 const ddmm = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`
 /** Primeiro dia que aparece no extrato (imagem, texto e saudação): segunda; o domingo `de` só quando houve trabalho nele. */
@@ -40,8 +40,8 @@ export function textoExtrato(l: LinhaSemana, de: string, ate: string): string {
   if (l.ajuste) linhas.push(`Ajuste: ${sinal(l.ajuste)}${l.motivo_ajuste ? ` (${l.motivo_ajuste})` : ''}`)
   for (const e of extrasDaLinha(l)) linhas.push(`Extra: ${reais(e.valor)}${e.motivo ? ` (${e.motivo})` : ''}`)
   for (const r of l.reservas ?? []) linhas.push(`Reserva de férias usada em ${ddmm(r.data)}: ${reais(r.valor)}`)
-  const vales = l.dias.filter((d) => d.vales)
-  if (vales.length) linhas.push('Vales:', ...vales.map((d) => `${ddmm(d.data)}: − ${reais(d.vales)}`))
+  const vales = valesDaLinha(l)
+  if (vales.length) linhas.push('Vales:', ...vales.map((d) => `${ddmm(d.data)}${d.anterior ? ' (semana anterior)' : ''}: − ${reais(d.valor)}`))
   else if (l.vales) linhas.push(`Vales: − ${reais(l.vales)}`)
 
   const partes = [
