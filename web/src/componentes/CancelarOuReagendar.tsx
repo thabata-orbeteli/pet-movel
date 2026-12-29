@@ -39,12 +39,13 @@ export default function CancelarOuReagendar({ a, desde, soCancelar, onCancelar, 
   const opcoes: [Escolha, string][] = [
     ['cancelar', fixo ? 'Cancelar somente esta data' : 'Cancelar o atendimento'],
     ...(soCancelar ? [] : [['reagendar', fixo ? 'Reagendar somente esta data' : 'Reagendar'] as [Escolha, string]]),
-    ...(!soCancelar && a.frequencia === 'quinzenal' ? [['quinzena', 'Alterar a quinzena'] as [Escolha, string]] : []),
+    ...(!soCancelar && a.frequencia === 'quinzenal' ? [['quinzena', 'Cancelar esta data e alterar a quinzena'] as [Escolha, string]] : []),
   ]
   return (
     <div role="group" aria-label={`Cancelar ou reagendar ${descreverCliente(a.cliente)}`}
       className="flex flex-col gap-2 rounded-xl border border-borda bg-white p-3">
       <p className="font-semibold">Cancelar ou reagendar · {diaCurto(a.data)}</p>
+      {!soCancelar && <p className="text-sm text-suave">O cliente vem em outra data? Use Reagendar.</p>}
       {opcoes.map(([valor, titulo]) => (
         <label key={valor} className="flex min-h-11 cursor-pointer items-center gap-2">
           <input type="radio" name={`mudar-${a.id}`} className="size-5 shrink-0" checked={escolha === valor} onChange={() => setEscolha(valor)} />
@@ -52,7 +53,6 @@ export default function CancelarOuReagendar({ a, desde, soCancelar, onCancelar, 
         </label>
       ))}
       {escolha === 'cancelar' && continua}
-      {escolha === 'cancelar' && !soCancelar && <p className="text-sm text-suave">O cliente vem em outra data? Use Reagendar.</p>}
       {(escolha === 'reagendar' || escolha === 'quinzena') && (
         <NovaData key={escolha} a={a} desde={escolha === 'quinzena' ? hojeISO() : desde} quinzena={escolha === 'quinzena'} continua={continua} onMudou={onMudou} onVoltar={onVoltar} />
       )}
@@ -130,11 +130,11 @@ function NovaData({ a, desde, quinzena, continua, onMudou, onVoltar }: {
 
   return (
     <div className="flex min-w-0 flex-col gap-2">
-      <label className="flex min-w-0 flex-col gap-1 font-semibold">Nova data
+      <label className="flex min-w-0 flex-col gap-1 font-semibold">{quinzena ? 'Nova quinzena a partir de' : 'Nova data'}
         <input type="date" className="campo w-full min-w-0 font-normal" min={desde} value={data}
           onChange={(e) => { setDigitada(e.target.value); setVan(null) }} />
       </label>
-      {quinzena && data ? <p className="text-sm text-suave">Próximas datas: {datas([0, 14, 28].map((n) => somarDias(data, n)))}</p> : continua}
+      {quinzena && data ? <p className="text-sm text-suave">{diaCurto(a.data).slice(-5)} sai da agenda. Próximas: {datas([0, 14, 28].map((n) => somarDias(data, n)))}</p> : continua}
       {atual && (
         <p className="text-sm">
           <span className="font-semibold">{atual.vanNome}</span> {cheia ? <span className="font-semibold text-erro">passa do limite em {diaCurto(cheia.data)}</span>
@@ -158,7 +158,7 @@ function NovaData({ a, desde, quinzena, continua, onMudou, onVoltar }: {
       {(erro || sug.erro) && <p role="alert" className="text-sm font-semibold text-erro">{erro ?? sug.erro}</p>}
       <div className="flex flex-wrap items-center gap-2">
         <Botao disabled={salvando || !data} onClick={() => void salvar()}>
-          {salvando ? 'Salvando…' : quinzena ? 'Alterar a quinzena' : 'Reagendar'}
+          {salvando ? 'Salvando…' : quinzena ? 'Cancelar e alterar' : 'Reagendar'}
         </Botao>
         <Botao variante="voltar" onClick={onVoltar}>Voltar</Botao>
       </div>
