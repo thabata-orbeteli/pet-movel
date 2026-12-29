@@ -196,12 +196,18 @@ function FormPosicao({ clienteId, velha, parte = 'tudo', petsNaFixa = [], onFeit
         onFeito(`Posição criada a partir de ${formatarData(data)}.`)
       } else {
         const m = mudancas(velha, campos)
+        // quinzenal que continua quinzenal, mas em outra semana ou outro dia
+        const mudouQuinzena = velha.frequencia === 'quinzenal' && n === 2 && regraPelaDataDoForm
+          && !proximasDatas(velha, data, 1).includes(data)
         // N semanas sem mudar a regra: não reenviar a data-base (a data do formulário é só "a partir de")
-        if (n != null && velha.frequencia !== 'mensal' && m.frequencia === undefined && m.intervalo_semanas === undefined
+        if (!mudouQuinzena && n != null && velha.frequencia !== 'mensal' && m.frequencia === undefined && m.intervalo_semanas === undefined
             && m.dia_semana === undefined) delete m.data_base
         const novosItens = itensMudaram(velha.itens, itens) ? itens : null
         if (!Object.keys(m).length && !novosItens) return setErro('Nada mudou.')
-        await mudarPosicao(velha.id, data, m, novosItens)
+        // mesma regra do "Dia ou data" (os dias antigos saem, mesmo os já mexidos)
+        if (mudouQuinzena) {
+          await mudarProximoBanho(velha.id, data, m, novosItens)
+        } else await mudarPosicao(velha.id, data, m, novosItens)
         onFeito(`Posição mudada a partir de ${formatarData(data)}.`)
       }
     } catch (x) {
@@ -330,7 +336,8 @@ function FormPosicao({ clienteId, velha, parte = 'tudo', petsNaFixa = [], onFeit
         <div className="text-sm rounded-xl bg-fundo p-2" aria-label="Antes e depois">
           {antesDatas.length > 0 && <p><span className="font-semibold">Antes:</span> {nomeDia(antesDatas[0])}, {datasCurtas(antesDatas)}</p>}
           {ficaDatas.length > 0 && <p><span className="font-semibold">Fica:</span> {nomeDia(ficaDatas[0])}, {datasCurtas(ficaDatas)}</p>}
-          <p className="text-suave">Dias já mudados na Agenda ficam como estão.</p>
+          <p className="text-suave">{velha.frequencia === 'quinzenal'
+            ? 'Os dias da quinzena antiga saem da Agenda, mesmo os já mudados.' : 'Dias já mudados na Agenda ficam como estão.'}</p>
         </div>
       )}
       {velha && fica && parte !== 'itens' && (

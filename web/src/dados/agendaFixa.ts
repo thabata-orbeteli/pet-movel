@@ -45,9 +45,14 @@ export async function mudarPosicao(id: string, aPartir: string, mudancas: Partia
   )
 }
 
-/** U102 "Mudar › Dia ou data": próximo banho nesta data; daí em diante, de N em N semanas nesse dia. */
-export async function mudarProximoBanho(id: string, data: string): Promise<string> {
-  return ok<string>(await banco().rpc('mudar_proximo_banho', { p_recorrencia: id, p_data: data }))
+/**
+ * U102 "Mudar › Dia ou data": próximo banho nesta data; daí em diante, de N em N semanas nesse dia. No quinzenal, os dias
+ * da quinzena antiga saem mesmo já mexidos (Tata 29/12). `mudancas` e `itens`: o que mais muda junto ("Outra coisa").
+ */
+export async function mudarProximoBanho(id: string, data: string, mudancas?: Partial<CamposPosicao>, itens?: Itens | null): Promise<string> {
+  return ok<string>(await banco().rpc('mudar_proximo_banho', {
+    p_recorrencia: id, p_data: data, ...(mudancas ? { p_mudancas: mudancas, p_itens: itens ?? null } : {}),
+  }))
 }
 
 /**

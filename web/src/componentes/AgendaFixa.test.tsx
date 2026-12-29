@@ -169,10 +169,25 @@ describe('Agenda fixa na ficha do cliente', () => {
     const quinta = proximoDiaDaSemana(somarDias(hoje, 1), 4)
     fireEvent.change(within(form).getByLabelText('Próximo banho em'), { target: { value: quinta } })
     expect(within(form).getByLabelText('Antes e depois')).toHaveTextContent(/Antes: terça/)
+    expect(form).toHaveTextContent('Os dias da quinzena antiga saem da Agenda, mesmo os já mudados.')
     expect(within(form).getByLabelText('Antes e depois')).toHaveTextContent(`Fica: quinta, ${quinta.slice(8, 10)}/${quinta.slice(5, 7)}`)
     await u.click(within(form).getByRole('button', { name: 'Confirmar' }))
     await waitFor(() => expect(a.mudarProximoBanho).toHaveBeenCalledWith('r1', quinta))
     expect(await screen.findByRole('status')).toHaveTextContent('de 2 em 2 semanas')
+  })
+
+  it('quinzenal: "Outra coisa" em outra semana usa a mesma regra do "Dia ou data" (Tata 29/12)', async () => {
+    const u = userEvent.setup()
+    abrir()
+    await u.click(within(await posicao()).getByRole('button', { name: 'Mudar' }))
+    await u.click(within(screen.getByRole('group', { name: 'O que muda?' })).getByRole('button', { name: 'Outra coisa (frequência, horário)' }))
+    const form = await screen.findByRole('form', { name: 'Mudar outra coisa' })
+    const campo = within(form).getByLabelText<HTMLInputElement>('Próximo banho em')
+    const outra = somarDias(campo.value, 7)
+    fireEvent.change(campo, { target: { value: outra } })
+    await u.click(within(form).getByRole('button', { name: 'Confirmar' }))
+    await waitFor(() => expect(a.mudarProximoBanho).toHaveBeenCalledWith('r1', outra, expect.objectContaining({ data_base: segundaDaSemana(outra) }), null))
+    expect(a.mudarPosicao).not.toHaveBeenCalled()
   })
 
   it('encerra; data no passado é recusada', async () => {
