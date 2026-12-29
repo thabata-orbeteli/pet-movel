@@ -657,10 +657,8 @@ O Carlos passa dezembro inteiro para o sistema (agenda, cobrança, escala e reci
 
 - Tabela de preços real.
 - Conferir a lista de raças (`docs/racas.md`).
-- Exportação do Pet Control e quantidade de clientes ativos.
 - Quantos clientes mensais existem.
 - WhatsApp e chave Pix de cada prestador.
-- Exportar os contatos do celular.
 - Tempo de espera que acende o alerta (padrão 10 minutos).
 - Lista das contas fixas (fornecedor, CNPJ, valor aproximado, dia do vencimento) e dos fornecedores mais frequentes (Thábata vai passar, 09/12).
 - Conferir a lista nova de categorias de despesa.

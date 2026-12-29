@@ -23,12 +23,14 @@ O repositório é **privado** e o plano grátis tem 2.000 minutos/mês de Action
 ## 2. Modelo
 
 - **Padrão:** o modelo da sessão (Opus), esforço médio.
+- **Quem escolhe (Thábata 28/12):** quem põe a tarefa na fila preenche a coluna Modelo. Sonnet: texto, nome, cor, espaçamento, documentação e tela simples. Opus: banco, dinheiro, permissão, agenda e quinzena, regra nova e na dúvida. Se o Sonnet não passar nos testes, o Opus assume a tarefa. Ajuste simples pedido em conversa vai para a fila.
 - **Revisão** (via Agent com `model: opus`, sem ver o raciocínio de quem escreveu): só no que é caro de errar — permissões (RLS) e funções que escondem valores, fila offline da van, preço/fatura/saldo/comissão. **Nunca usar Fable.** Onde a fila disser "Fable", leia "Opus".
 - **Sonnet** (via Agent com `model: sonnet`): trabalho repetitivo e bem especificado (seeds, telas de cadastro simples, amostras de teste, documentação).
 
 ## 3. Economia de tokens
 
 - Ler só a seção dos requisitos e só a tela da tarefa.
+- Tarefa na fila com descrição curta (o que muda e quando está pronto); detalhe longo fica em link, não na linha.
 - Mudanças pequenas e localizadas; não reescrever arquivos inteiros sem necessidade.
 - Os testes são a verificação; não reler o código para conferir.
 - Uma tarefa por vez; não abrir frentes paralelas na mesma sessão.
