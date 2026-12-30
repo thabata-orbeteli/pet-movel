@@ -5,7 +5,7 @@ set client_min_messages = warning;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(24);
+select plan(28);
 
 insert into auth.users (id, email) values ('a0000000-0000-0000-0000-000000000001', 'admin@teste.local'), ('a0000000-0000-0000-0000-000000000002', 'van@teste.local');
 insert into auth.sessions (id, user_id) values ('e0000000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000001'),
@@ -115,6 +115,27 @@ update atendimento set hora_no_local = now(), alterado_manualmente = true where 
 set local role authenticated;
 select pg_temp.mudar(4, d1 + 35, d1 + 42) from _v;
 select ok(pg_temp.at(4, (select d1 + 49 from _v)) is not null, 'atendimento com a van no local fica');
+
+-- Data nova mais de 2 semanas à frente (Tata 30/12): a posição começa nela, e projetar de novo não recria o banho de antes
+insert into cliente (id, empresa_id, nome, cep) values ('c1000000-0000-0000-0000-000000000005', '00000000-0000-0000-0000-000000000001', 'Cliente 5', '09010000');
+insert into pet (id, empresa_id, cliente_id, nome, especie_id, porte)
+select 'be000000-0000-0000-0000-000000000005', '00000000-0000-0000-0000-000000000001', 'c1000000-0000-0000-0000-000000000005', 'Pet 5', (select id from especie where nome = 'Cão'), 'M';
+create function pg_temp.dias5() returns int[] language sql as $$
+  select array_agg(data - (select d1 from _v) order by data) from public.atendimento
+   where cliente_id = 'c1000000-0000-0000-0000-000000000005' and situacao <> 'cancelado' and data <= (select d1 + 45 from _v)
+$$;
+create function pg_temp.inicio5() returns int language sql as $$
+  select max(vigencia_inicio) - (select d1 from _v) from public.recorrencia where cliente_id = 'c1000000-0000-0000-0000-000000000005'
+$$;
+select pg_temp.criar(5, 'quinzenal', 1, 'Van 1');
+select pg_temp.mudar(5, d1 + 14, d1 + 30) from _v;
+select is(pg_temp.inicio5(), 30, 'a ficha mostra o início na data nova');
+select public.projetar_agenda();
+select is(pg_temp.dias5(), array[0, 30, 44], 'projetar de novo não recria o banho de antes da data nova');
+-- mudou de ideia: volta para antes do início da posição
+select pg_temp.mudar(5, d1 + 30, d1 + 15) from _v;
+select is(pg_temp.dias5(), array[0, 15, 29, 43], 'dá para adiantar para antes do início');
+select is(pg_temp.inicio5(), 15, 'e o início acompanha');
 
 -- Já em andamento
 update atendimento set situacao = 'em_andamento' where id = pg_temp.at(1, (select d2 + 2 from _v));
