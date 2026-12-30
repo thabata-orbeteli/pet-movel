@@ -192,7 +192,11 @@ export function cidadeDoAtendimento(a: { cliente: Pick<ClienteDia, 'cidade' | 'c
 /** Um grupo por pet, na ordem em que aparecem: rótulo "Thor (P)" e os serviços. */
 export function gruposItens(itens: ItemDia[]): { petId: string; rotulo: string; servicos: string }[] {
   const porPet = new Map<string, { rotulo: string; servicos: string[] }>()
+  // Tata 30/12: serviço trocado na finalização (ex.: banho virou tosa) não aparece como "não feito";
+  // o "(não feito)" fica só no pet em que nada foi feito
+  const petsFeitos = new Set(itens.filter((i) => i.feito !== false).map((i) => i.pet.id))
   for (const i of itens) {
+    if (i.feito === false && petsFeitos.has(i.pet.id)) continue
     const g = porPet.get(i.pet.id) ?? { rotulo: i.pet.porte ? `${i.pet.nome} (${i.pet.porte})` : i.pet.nome, servicos: [] }
     // Thábata 18/12: o que foi desmarcado na finalização aparece como "não feito" (e não conta nos totais)
     g.servicos.push(i.feito === false ? `${i.servico.nome} (não feito)` : i.origem === 'a_mais' ? `${i.servico.nome} (a mais)` : i.servico.nome)

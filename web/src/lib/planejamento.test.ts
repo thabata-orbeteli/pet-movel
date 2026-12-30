@@ -62,6 +62,12 @@ describe('descrições', () => {
     expect(descreverItens([item('Thor', 'Banho'), item('Lulu', 'Banho'), item('Thor', 'Tosa')])).toBe('Thor (P): Banho, Tosa · Lulu (P): Banho')
     expect(descreverItens([{ ...item('Bob', 'Hidratação', 'G'), origem: 'a_mais' }])).toBe('Bob (G): Hidratação (a mais)')
   })
+  it('serviço trocado na finalização: o não feito some se o pet teve outro serviço feito (30/12)', () => {
+    expect(descreverItens([
+      { ...item('2 Spitz', 'Banho com tosa higiênica'), feito: false },
+      { ...item('2 Spitz', 'Tosa da raça'), origem: 'a_mais', feito: true },
+    ])).toBe('2 Spitz (P): Tosa da raça (a mais)')
+  })
 })
 
 describe('listas por van', () => {
