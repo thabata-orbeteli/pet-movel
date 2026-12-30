@@ -91,7 +91,7 @@ function Faturas() {
   const totalVisivel = visiveis.reduce((t, l) => t + Math.max(pagas ? l.total : l.saldo, 0), 0)
   const r = dados?.resumo
   const mesAnterior = rotuloMes(somarMeses(mes, -1)).split(' ')[0]
-  const terminou = somarMeses(mes, 1) <= hojeSP()
+  const terminou = dados?.terminou ?? somarMeses(mes, 1) <= hojeSP()
   // só dias que já passaram; o de hoje, mesmo em andamento, ainda está acontecendo (Tata 24/12)
   const passados = useMemo(() => (r?.pendentes ?? []).filter((p) => p.data < hojeSP()), [r])
   const passadosPorDia = useMemo(() => {

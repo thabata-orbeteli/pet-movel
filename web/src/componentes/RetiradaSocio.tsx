@@ -27,7 +27,7 @@ export default function RetiradaSocio({ mes }: { mes: string }) {
   const mesAntes = somarMeses(mes, -1)
   const antes = useCarregar(async () => {
     const [resumo, sd] = await Promise.all([carregarRetirada(mesAntes), carregarSaldoRetirada(mesAntes)])
-    return { mes: mesAntes, resumo, extras: Object.fromEntries(sd.socios.map((x) => [x.socio_id, x.extra])) as Record<string, number> }
+    return { mes: mesAntes, resumo, terminou: sd.mes_terminou, extras: Object.fromEntries(sd.socios.map((x) => [x.socio_id, x.extra])) as Record<string, number> }
   }, mesAntes)
   const dinheiro = useCarregar(() => carregarDinheiroPrestadores(mes), mes)
   const r = dados?.mes === mes ? dados : null
@@ -35,7 +35,7 @@ export default function RetiradaSocio({ mes }: { mes: string }) {
   if (!r) return <p>Carregando…</p>
   const c = r.confirmada
   const saldos = saldo.dados?.mes === mes ? saldo.dados : null
-  const mudou = () => { recarregar(); saldo.recarregar(); dinheiro.recarregar() }
+  const mudou = () => { recarregar(); saldo.recarregar(); dinheiro.recarregar(); antes.recarregar() }
 
   return (
     <section aria-labelledby="sec-retirada" className="bg-white rounded-2xl border border-borda p-4 flex flex-col gap-4">
@@ -64,7 +64,7 @@ export default function RetiradaSocio({ mes }: { mes: string }) {
         <ul className="flex flex-col gap-3" aria-label="Retiradas de cada sócio">
           {saldos.socios.map((s) => (
             <CartaoSocio key={s.socio_id} mes={mes} s={s} sobra={dinheiro.dados?.mes === mes ? { prestadores: dinheiro.dados.sobra_prestadores, caixa: dinheiro.dados.sobra_caixa } : SEM_SOBRA} terminou={saldos.mes_terminou}
-              antes={antes.dados?.mes === mesAntes ? antes.dados.resumo : null} extraAntes={antes.dados?.extras[s.socio_id] ?? 0}
+              antes={antes.dados?.mes === mesAntes ? antes.dados.resumo : null} antesTerminou={antes.dados?.terminou ?? true} extraAntes={antes.dados?.extras[s.socio_id] ?? 0}
               recibo={(r.socios.find((x) => x.socio_id === s.socio_id)?.confirmada?.distribuicao ?? 0) > 0} aoMudar={mudou} />
           ))}
         </ul>
@@ -138,8 +138,8 @@ const dataCurta = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`
 const mesCurto = (m: string) => rotuloMes(m).split(' ')[0].toLowerCase()
 
 /** Um sócio: saldo, retiradas lançadas no mês e "+ Retirada" (Tata 20/12). */
-function CartaoSocio({ mes, s, sobra, antes, extraAntes, terminou, recibo, aoMudar }: {
-  mes: string; s: SaldoSocio; sobra: Sobra; antes: RetiradaResumo | null; extraAntes: number; terminou: boolean; recibo: boolean; aoMudar: () => void
+function CartaoSocio({ mes, s, sobra, antes, antesTerminou, extraAntes, terminou, recibo, aoMudar }: {
+  mes: string; s: SaldoSocio; sobra: Sobra; antes: RetiradaResumo | null; antesTerminou: boolean; extraAntes: number; terminou: boolean; recibo: boolean; aoMudar: () => void
 }) {
   const hoje = hojeISO()
   const dataPadrao = hoje.slice(0, 7) === mes.slice(0, 7) ? hoje : mes
@@ -181,7 +181,7 @@ function CartaoSocio({ mes, s, sobra, antes, extraAntes, terminou, recibo, aoMud
   const nome = primeiroNome(s.nome)
   const agora = aTransferir(s)
   const falta = s.contas_empresa.filter((c) => c.situacao === 'falta')
-  const doMesAntes = s.a_receber > 0 ? antes?.socios.find((x) => x.socio_id === s.socio_id)?.sugerida : null
+  const doMesAntes = s.a_receber > 0 || extraAntes > 0 ? antes?.socios.find((x) => x.socio_id === s.socio_id)?.sugerida : null
   const tudo = antes && peloResultado(s, antes, extraAntes)
   // já fora o que foi marcado como retirada extra
   const adiantado = Math.max(Math.round((-s.a_receber - s.extra) * 100) / 100, 0)
@@ -197,11 +197,26 @@ function CartaoSocio({ mes, s, sobra, antes, extraAntes, terminou, recibo, aoMud
       <section aria-label={`Para transferir agora: ${s.nome}`} className="rounded-xl border-2 border-amarelo p-3">
         <h3 className="font-titulo font-bold text-xl uppercase">Para transferir agora</h3>
         <h4 className="font-semibold pt-1">{nome}{antes && doMesAntes ? `: o que falta pegar de ${mesCurto(antes.mes)}` : ''}</h4>
-        <dl className="text-sm">
-          <Linha t={doMesAntes ? `Pegando ${formatarReais(doMesAntes)}` : 'Saldo dos meses que já fecharam'} v={agora.dele} forte />
-          {tudo && <Linha t={`Pegando ${formatarReais(antes.resultado)} (resultado todo)`} v={tudo.total} forte />}
-        </dl>
-        {tudo && hoje < mes && <p className="text-sm text-suave">{mesCurto(antes.mes)[0].toUpperCase()}{mesCurto(antes.mes).slice(1)} ainda não fechou: o valor muda.</p>}
+        {tudo && doMesAntes ? (
+          <fieldset className="text-sm" disabled={salvando}>
+            <legend className="sr-only">Quanto {nome} pega de {mesCurto(antes.mes)}</legend>
+            {([[`Pegando ${formatarReais(doMesAntes)}`, tudo.padrao, 0], [`Pegando ${formatarReais(antes.resultado)} (resultado todo)`, tudo.total, tudo.passa]] as const).map(([t, v, extra]) => (
+              <label key={t} className="flex items-center gap-3 min-h-11 py-1 border-t border-borda font-bold text-base cursor-pointer">
+                <input type="radio" name={`pegando-${s.socio_id}`} className="w-5 h-5 shrink-0 accent-escuro" checked={extraAntes === extra}
+                  onChange={() => void rodar(() => definirRetiradaExtra(s.socio_id, antes.mes, extra))} />
+                <span className="grow">{t}</span><span className="whitespace-nowrap font-semibold">{formatarReais(v)}</span>
+              </label>
+            ))}
+            {extraAntes > 0 && extraAntes !== tudo.passa
+              ? <p className="text-erro">O resultado de {mesCurto(antes.mes)} mudou depois da escolha: marque de novo.</p>
+              : <p className="text-suave">O saldo e o "Ainda pode retirar" seguem a escolha. O que passa da retirada não desconta de {mesCurto(mes)}.</p>}
+          </fieldset>
+        ) : (
+          <dl className="text-sm">
+            <Linha t={doMesAntes ? `Pegando ${formatarReais(doMesAntes)}` : 'Saldo dos meses que já fecharam'} v={agora.dele} forte />
+          </dl>
+        )}
+        {tudo && !antesTerminou && <p className="text-sm text-suave">{mesCurto(antes.mes)[0].toUpperCase()}{mesCurto(antes.mes).slice(1)} ainda tem expediente: o valor muda.</p>}
         <h4 className="font-semibold pt-3">Contas da empresa, à parte</h4>
         <dl className="text-sm">
           <Linha t={falta.length === 0 ? 'Nada a pegar' : `Falta pegar ${falta.length === 1 ? '1 conta' : `${falta.length} contas`}`} v={agora.contas} forte />
@@ -258,6 +273,9 @@ function CartaoSocio({ mes, s, sobra, antes, extraAntes, terminou, recibo, aoMud
         <div>
           <dt className="text-suave">{pode != null && pode < 0 ? 'Passou (desconta do mês seguinte)' : 'Ainda pode retirar'}</dt>
           <dd className={`font-bold ${cor(pode)}`}>{pode == null ? '—' : reais(Math.abs(pode))}</dd>
+          {pode != null && s.a_receber > 0 && pode > s.a_receber && (
+            <dd className="text-suave">{formatarReais(s.a_receber)} de {antes ? mesCurto(antes.mes) : 'antes'} + {formatarReais(Math.round((pode - s.a_receber) * 100) / 100)} de {mesCurto(mes)}</dd>
+          )}
           {pode != null && pode < 0 && (
             <dd><Botao variante="discreto" disabled={salvando}
               onClick={() => void rodar(() => definirRetiradaExtra(s.socio_id, mes, Math.round((s.extra - pode) * 100) / 100))}>É retirada extra: não descontar</Botao></dd>

@@ -17,7 +17,7 @@ import { hojeSP } from '../lib/van'
 import { listarContasAPagar } from '../dados/contasPagar'
 import { notaGastoCaixa } from '../dados/caixa'
 import { Icone } from '../componentes/IconesEmail'
-import { listarParcelasFuturas } from '../dados/faturaCartao'
+import { listarFaturasAPagar, listarParcelasFuturas } from '../dados/faturaCartao'
 import { textoSemNf, type ParcelaFutura } from '../lib/contasPagar'
 import { useCarregar } from '../componentes/Carregavel'
 
@@ -395,7 +395,15 @@ export default function Despesas() {
   }
   // Tata 20/12 (opção A): abas sublinhadas logo embaixo do título, coladas na tabela; "A pagar" com o número de
   // contas em aberto (vermelho se alguma venceu). Erro na contagem não derruba a tela: a aba fica sem número.
-  const { dados: abertas } = useCarregar(async () => (await listarContasAPagar()) ?? [])
+  // Tata 30/12: o número é o do mês escolhido (com "Todas em aberto", o de todas), com a fatura do cartão que vence nele.
+  const { dados: todasAbertas, recarregar: recontar } = useCarregar(async () => {
+    const [contas, faturas] = await Promise.all([listarContasAPagar(), listarFaturasAPagar()])
+    return [...(contas ?? []).map((c) => ({ mes: c.mes, vencimento: c.vencimento })),
+      ...(faturas ?? []).map((f) => ({ mes: `${f.vencimento.slice(0, 7)}-01`, vencimento: f.vencimento }))]
+  })
+  const pedido = params.get('mes') ?? ''
+  const mesDaAba = /^\d{4}-\d{2}$/.test(pedido) ? pedido : hojeSP().slice(0, 7)
+  const abertas = aPagar && pedido === 'todas' ? todasAbertas : todasAbertas?.filter((c) => c.mes.slice(0, 7) === mesDaAba)
   const hoje = hojeSP()
   const vencidas = (abertas ?? []).filter((c) => c.vencimento < hoje).length
   const rotuloAPagar = (
@@ -415,7 +423,7 @@ export default function Despesas() {
   if (receitaAntiga) return <Navigate to={`/admin/receitas?${params.toString()}`} replace />
   return (
     <main className="p-4 flex flex-col gap-4 max-w-6xl">
-      {aPagar ? <ContasPagar embutida abas={abas} /> : <DespesasDoMes abas={abas} />}
+      {aPagar ? <ContasPagar embutida abas={abas} aoMudar={recontar} /> : <DespesasDoMes abas={abas} />}
     </main>
   )
 }

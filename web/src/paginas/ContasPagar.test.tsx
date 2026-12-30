@@ -148,6 +148,29 @@ describe('Despesas e contas a pagar numa tela só (item 14)', () => {
   })
 })
 
+describe('número da aba "A pagar" (Tata 30/12)', () => {
+  it('conta só o que está em aberto no mês escolhido; "todas" conta todas', async () => {
+    const { default: Despesas } = await import('./Despesas')
+    m.listarContasDoMes.mockResolvedValue([])
+    mc.listarFaturasCartao.mockResolvedValue([])
+    m.listarContasAPagar.mockResolvedValue([
+      conta('jan 1', '2027-01-05', { mes: '2027-01-01' }), conta('jan 2', '2027-01-10', { mes: '2027-01-01' }), conta('fev', '2027-02-10', { mes: '2027-02-01' }),
+    ])
+    mc.listarFaturasAPagar.mockResolvedValue([
+      { id: 'fc', mes: '2027-01-01', vencimento: '2027-01-15', total: 9, pago_em: null, forma_pagamento: null, cartao_id: null }])
+    const abrir = (mes: string) => render(<MemoryRouter initialEntries={[`/admin/despesas?aba=a-pagar&mes=${mes}`]}><Despesas /></MemoryRouter>)
+    const jan = abrir('2027-01')
+    expect(await screen.findByRole('tab', { name: /A pagar.*\(3\)/ })).toBeInTheDocument()
+    jan.unmount()
+    const todas = abrir('todas')
+    expect(await screen.findByRole('tab', { name: /A pagar.*\(4\)/ })).toBeInTheDocument()
+    todas.unmount()
+    abrir('2026-12')
+    expect(await screen.findByText('Contas de dezembro de 2026: R$ 0,00')).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'A pagar' })).toBeInTheDocument()
+  })
+})
+
 describe('Contas a pagar por mês (Thábata 19/12)', () => {
   it('"Por mês" mostra as contas do mês, pagas e a pagar, com os totais', async () => {
     m.listarContasDoMes.mockResolvedValue([

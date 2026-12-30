@@ -1,4 +1,4 @@
-import { render as montar, screen, within } from '@testing-library/react'
+import { fireEvent, render as montar, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ReactElement } from 'react'
 import { MemoryRouter } from 'react-router'
@@ -171,11 +171,28 @@ describe('RetiradaSocio: várias retiradas no mês com saldo (Tata 20/12)', () =
     vi.mocked(retirada.carregarRetirada).mockImplementation(async (m) => ({ ...resumo, mes: m, resultado: 1000 }))
     const s = { ...saldo.socios[0], saldo_anterior: 300, a_receber: 250, dele: 50, retirado: 50 }
     vi.mocked(retirada.carregarSaldoRetirada).mockResolvedValue({ ...saldo, socios: [s] })
+    vi.mocked(retirada.definirRetiradaExtra).mockResolvedValue()
     render(<RetiradaSocio mes={MES} />)
     const a = within(await screen.findByRole('region', { name: 'Para transferir agora: Ana' }))
     expect((await a.findByText('Pegando R$ 750,00')).nextSibling).toHaveTextContent('R$ 250,00')
     expect(a.getByText('Pegando R$ 1.000,00 (resultado todo)').nextSibling).toHaveTextContent('R$ 500,00') // 250 + (1.000 − 750)
     expect(a.getByText('Falta pegar 1 conta').nextSibling).toHaveTextContent('R$ 400,00') // separada, sem somar
+    // escolher o resultado todo grava a diferença como retirada extra do mês anterior: o saldo sobe e não desconta deste mês
+    expect(a.getByRole('radio', { name: /Pegando R\$ 750,00/ })).toBeChecked()
+    fireEvent.click(a.getByRole('radio', { name: /resultado todo/ }))
+    await waitFor(() => expect(retirada.definirRetiradaExtra).toHaveBeenCalledWith('s1', '2026-11-01', 250))
+  })
+
+  it('com o resultado todo escolhido: a opção fica marcada e o que pode retirar diz de que mês é (Tata 30/12)', async () => {
+    vi.mocked(retirada.carregarRetirada).mockImplementation(async (m) => ({ ...resumo, mes: m, resultado: 1000 }))
+    const s = { ...saldo.socios[0], saldo_anterior: 550, a_receber: 500, dele: 50, retirado: 50, pode_retirar: 1250 }
+    vi.mocked(retirada.carregarSaldoRetirada).mockImplementation(async (m) => ({ ...saldo, mes: m, socios: [m === MES ? s : { ...s, extra: 250 }] }))
+    render(<RetiradaSocio mes={MES} />)
+    const opcao = await screen.findByRole('radio', { name: /resultado todo/ })
+    expect(opcao).toBeChecked()
+    expect(opcao.closest('label')).toHaveTextContent('R$ 500,00')
+    expect(screen.getByRole('radio', { name: /Pegando R\$ 750,00/ }).closest('label')).toHaveTextContent('R$ 250,00')
+    expect(screen.getByText('R$ 500,00 de novembro + R$ 750,00 de dezembro')).toBeInTheDocument()
   })
 
   it('pegou a mais no mês em andamento: um toque não desconta do direito do mês (Tata 30/12)', async () => {

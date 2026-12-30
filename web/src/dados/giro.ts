@@ -1,6 +1,9 @@
 import { mensagemErro } from '../lib/erros'
 import { supabase } from '../lib/supabase'
 
+/** Despesas já conhecidas de um mês depois do giro */
+export type MesSeguinte = { mes: string; boleto: number; cartao: number }
+
 export interface FotoGiro {
   mes: string
   /** digitado pelo Carlos no fechamento; nulo = ainda não digitado */
@@ -15,7 +18,8 @@ export interface FotoGiro {
   a_receber: number
   clientes_devendo: number
   atendimentos_sem_fatura: number
-  a_pagar: { contas: number; cartao: number; prestadores: number; multas: number; credito_clientes: number; reservas: number; total: number }
+  /** contas e cartao: vencidas até o fim do mês sem pagar; *_seguintes: despesas dos meses seguintes (Tata 30/12) */
+  a_pagar: { contas: number; cartao: number; boleto_seguintes?: number; cartao_seguintes?: number; meses_seguintes?: MesSeguinte[]; prestadores: number; multas: number; credito_clientes: number; reservas: number; total: number }
   /** nulo enquanto não há saldo digitado */
   giro: number | null
   /** com o extrato do banco importado até o dia, o saldo vem dele (U31): data = último lançamento usado */

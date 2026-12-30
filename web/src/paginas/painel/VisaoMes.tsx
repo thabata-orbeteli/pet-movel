@@ -13,11 +13,13 @@ const maiuscula = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 
 function Faturado({ meta }: { meta: MetaMes }) {
   const a = meta.acumulado
+  // não tem mais expediente no mês (Tata 30/12)
+  const acabou = meta.dias_uteis > 0 && a.dias_uteis_passados >= meta.dias_uteis
   const pct = meta.meta ? Math.round((a.faturado / meta.meta) * 100) : null
   const bate = a.projecao != null && meta.meta != null && a.projecao >= meta.meta
   return (
     <div className="flex flex-col gap-1 sm:col-span-3 xl:col-span-2">
-      <span className="text-sm text-suave">Faturado até agora{pct != null && ' x meta do mês'}</span>
+      <span className="text-sm text-suave">{acabou ? 'Faturado no mês' : 'Faturado até agora'}{pct != null && ' x meta do mês'}</span>
       <span className="flex flex-wrap items-baseline gap-x-2">
         <span className="font-titulo font-bold text-4xl leading-tight">{formatarReais(a.faturado)}</span>
         {pct != null ? <span className="text-suave">de {formatarReais(meta.meta!)} (meta) · {pct}%</span>
@@ -31,7 +33,7 @@ function Faturado({ meta }: { meta: MetaMes }) {
       )}
       {a.projecao != null && (
         <span className={`text-sm font-semibold ${meta.meta == null ? '' : bate ? 'text-verde' : 'text-erro'}`}>
-          No ritmo atual, fecha em {formatarReais(a.projecao)}{meta.meta == null ? '' : bate ? ': bate a meta ✓' : `: faltam ${formatarReais(meta.meta - a.projecao)} para a meta`}
+          {acabou ? 'O mês fechou em' : 'No ritmo atual, fecha em'} {formatarReais(a.projecao)}{meta.meta == null ? '' : bate ? (acabou ? ': bateu a meta ✓' : ': bate a meta ✓') : `: ${acabou ? 'faltaram' : 'faltam'} ${formatarReais(meta.meta - a.projecao)} para a meta`}
         </span>
       )}
     </div>

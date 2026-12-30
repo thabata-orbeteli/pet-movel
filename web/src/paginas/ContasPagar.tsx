@@ -198,7 +198,8 @@ function PagarVarias({ contas, aoPagar, aoVoltar }: { contas: Conta[]; aoPagar: 
   )
 }
 
-export default function ContasPagar({ embutida = false, abas }: { embutida?: boolean; abas?: ReactNode }) {
+export default function ContasPagar({ embutida = false, abas, aoMudar }:
+  { embutida?: boolean; abas?: ReactNode; aoMudar?: () => void }) {
   const hoje = hojeSP()
   const [params, setParams] = useSearchParams()
   // abre em "Por mês", no mês atual (Thábata 20/12); ?mes=todas = todas em aberto
@@ -209,7 +210,9 @@ export default function ContasPagar({ embutida = false, abas }: { embutida?: boo
     p.set('mes', novo ? novo.slice(0, 7) : 'todas')
     setParams(p)
   }
-  const { dados, erro, recarregar } = useCarregar(() => carregar(mes), mes)
+  const { dados, erro, recarregar: recarregarLista } = useCarregar(() => carregar(mes), mes)
+  // o número da aba "A pagar" acompanha o que foi pago aqui
+  const recarregar = () => { recarregarLista(); aoMudar?.() }
   const [notaDe, setNotaDe] = useState<string | null>(null)
   // U113: ?marcar=id1,id2 (vem do "Pagar" do Painel) já abre com essas contas marcadas
   const marcar = params.get('marcar')

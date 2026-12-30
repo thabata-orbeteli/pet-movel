@@ -151,16 +151,17 @@ export function aTransferir(s: SaldoSocio): { dele: number; contas: number; tota
 }
 
 /**
- * Se o sócio pegar o resultado inteiro do mês anterior, no lugar da retirada padrão (Tata 30/12): `mais` = a parte dele do resultado
- * que passa da retirada, menos o que já pegou a mais; `total` = o que falta da retirada + `mais`. Sem as contas da empresa.
+ * As duas escolhas do mês anterior (Tata 30/12): pegar a retirada padrão ou o resultado inteiro. `passa` = a parte dele do
+ * resultado acima da retirada, que vira "retirada extra" do mês anterior quando ele escolhe o resultado todo (e aí o saldo
+ * sobe e não desconta do mês seguinte). `padrao` e `total` = o que falta pegar em cada escolha, sem as contas da empresa.
  */
-export function peloResultado(s: SaldoSocio, antes: RetiradaResumo, extraAntes: number): { mais: number; total: number } | null {
+export function peloResultado(s: SaldoSocio, antes: RetiradaResumo, extraAntes: number): { passa: number; padrao: number; total: number } | null {
   const sugerida = antes.socios.find((x) => x.socio_id === s.socio_id)?.sugerida
   if (!sugerida || !antes.sugerida) return null
   const passa = Math.round(((centavos(antes.resultado) - centavos(antes.sugerida)) * sugerida) / antes.sugerida)
-  const mais = passa - centavos(extraAntes) + Math.min(centavos(s.a_receber), 0)
-  if (mais <= 0) return null
-  return { mais: mais / 100, total: (Math.max(centavos(s.a_receber), 0) + mais) / 100 }
+  const padrao = centavos(s.a_receber) - centavos(extraAntes)
+  if (passa <= 0 || padrao + passa <= 0) return null
+  return { passa: passa / 100, padrao: Math.max(padrao, 0) / 100, total: (padrao + passa) / 100 }
 }
 
 /** Texto da sugestão: por que o sistema sugere esse valor. */

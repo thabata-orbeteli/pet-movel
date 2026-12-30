@@ -26,6 +26,8 @@ export type Resumo = {
   previsto_pendentes?: number
 }
 export type DadosFechamento = {
+  /** não tem mais expediente no mês (ou ele já passou) */
+  terminou?: boolean
   resumo: Resumo
   faturas: FaturaBanco[]
   /** cliente → atendimentos finalizados no mês */
@@ -113,13 +115,15 @@ export async function carregarFechamento(mes: string, mesAtual: string): Promise
     if (g) { avisoGerar = g.aviso; avisoGerarMes = g.mes }
     else r = await resumo(mes)
   }
-  const [fs, at, saldosLancados] = await Promise.all([
+  const [fs, at, saldosLancados, terminou] = await Promise.all([
     buscarTudo((de, ate) => b.from('fatura')
       .select('id, cliente_id, total, saldo_anterior, situacao, bloqueada, sem_preco, enviada_em, reenviar, cliente!fatura_cliente_id_fkey(nome, torre, apto, bairro, rua, numero, condominio!cliente_condominio_id_fkey(nome), contato!contato_cliente_id_fkey(nome, principal_paga)), pagamento!pagamento_fatura_id_fkey(valor, estornado_em), ajustes:fatura_ajuste!fatura_ajuste_fatura_id_fkey(motivo, valor)')
       .eq('mes', mes).order('id').range(de, ate)),
     buscarTudo((de, ate) => b.from('atendimento').select('cliente_id')
       .eq('situacao', 'finalizado').gte('data', mes).lt('data', somarMeses(mes, 1)).order('data').order('ordem').order('id').range(de, ate)),
     carregarSaldosLancados(mes),
+    // sem mais expediente no mês, ele já terminou (Tata 30/12); se a consulta falhar, vale o calendário
+    b.rpc('mes_terminou', { p_mes: mes }).then((x) => (x.error ? undefined : (x.data as boolean))),
   ])
   const atendimentos: Record<string, number> = {}
   for (const a of ok(at) as { cliente_id: string }[]) atendimentos[a.cliente_id] = (atendimentos[a.cliente_id] ?? 0) + 1
@@ -127,7 +131,7 @@ export async function carregarFechamento(mes: string, mesAtual: string): Promise
   const emAberto = faturas.length
     ? ok(await b.rpc('em_aberto_faturas', { p_faturas: faturas.map((f) => f.id) })) as Record<string, number>
     : {}
-  return { resumo: r, faturas, atendimentos, avisoGerar, avisoGerarMes, emAberto, saldosLancados }
+  return { resumo: r, faturas, atendimentos, avisoGerar, avisoGerarMes, emAberto, saldosLancados, terminou }
 }
 
 export async function fecharMes(mes: string): Promise<void> {

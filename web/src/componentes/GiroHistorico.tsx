@@ -73,10 +73,10 @@ export default function GiroHistorico({ mes }: { mes: string }) {
 export function abasGiro(meses: MesGiro[]): Aba[] {
   return [{
     nome: 'Histórico do giro',
-    colunas: ['Mês', 'Saldo da conta', 'Caixa das vans', 'Dinheiro com o sócio', 'A receber', 'Contas não pagas', 'Cartão não pago', 'Prestadores em aberto',
+    colunas: ['Mês', 'Saldo da conta', 'Caixa das vans', 'Dinheiro com o sócio', 'A receber', 'Meses seguintes: Boleto', 'Meses seguintes: Cartão', 'Contas vencidas', 'Cartão vencido', 'Prestadores em aberto',
       'Multas em aberto', 'Reservas de férias', 'Crédito de clientes', 'A pagar (total)', 'Giro', 'Contra o anterior'],
     linhas: meses.map((m) => [
-      mesCurto(m.mes), r(m.saldo_conta), r(m.caixa_vans), r(m.dinheiro_socio ?? 0), r(m.a_receber), r(m.a_pagar.contas), r(m.a_pagar.cartao),
+      mesCurto(m.mes), r(m.saldo_conta), r(m.caixa_vans), r(m.dinheiro_socio ?? 0), r(m.a_receber), r(m.a_pagar.boleto_seguintes ?? 0), r(m.a_pagar.cartao_seguintes ?? 0), r(m.a_pagar.contas), r(m.a_pagar.cartao),
       r(m.a_pagar.prestadores), r(m.a_pagar.multas), r(m.a_pagar.reservas), r(m.a_pagar.credito_clientes), r(m.a_pagar.total),
       r(m.giro), r(m.variacao),
     ]),

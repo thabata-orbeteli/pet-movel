@@ -36,6 +36,22 @@ describe('giro da empresa (U30)', () => {
     expect(screen.getAllByText('R$ 610,00').length).toBeGreaterThan(0)
   })
 
+  it('despesas dos meses seguintes separadas em Boleto e Cartão, com o mês a mês (Tata 30/12)', async () => {
+    const a = foto('2026-12-01', 1000, 610)
+    a.a_pagar = { ...a.a_pagar, contas: 0, cartao: 0, boleto_seguintes: 175, cartao_seguintes: 540, meses_seguintes: [
+      { mes: '2027-01-01', boleto: 150, cartao: 300 }, { mes: '2027-02-01', boleto: 25, cartao: 240 }] }
+    const ant = foto('2026-11-01', 500, 180)
+    ant.a_pagar = { ...ant.a_pagar, contas: 0, cartao: 0 }
+    d.carregarGiro.mockResolvedValue(giro({ atual: a, anterior: ant }))
+    abrir()
+    expect((await screen.findByText(/meses seguintes: Boleto/)).closest('tr')).toHaveTextContent('R$ 175,00')
+    expect(screen.getByText(/meses seguintes: Cartão/).closest('tr')).toHaveTextContent('R$ 540,00')
+    expect(screen.queryByText(/vencida/)).toBeNull()
+    const jan = screen.getByRole('link', { name: 'jan/27' })
+    expect(jan).toHaveAttribute('href', '/admin/despesas?mes=2027-01')
+    expect(jan.closest('tr')).toHaveTextContent('R$ 450,00')
+  })
+
   it('sem saldo digitado pede o saldo; diminuiu; aviso de atendimento sem fatura', async () => {
     d.carregarGiro.mockResolvedValue(giro({ atual: foto('2026-12-01', null, null), variacao: null }))
     const { unmount } = abrir()
