@@ -19,6 +19,10 @@ export type RetiradaResumo = {
   socios: RetiradaSocioMes[]
   socios_pendentes: number
   confirmada: RetiradaConfirmada | null
+  /** dinheiro do mês: o que entrou e o que saiu, sem a retirada dos sócios (Tata 30/12) */
+  entrou?: number
+  saiu?: number
+  /** entrou − saiu − o que foi dos sócios */
   capital_pet: number | null
   capital_acumulado: number | null
   meses_confirmados: number

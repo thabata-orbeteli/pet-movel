@@ -34,8 +34,8 @@ export default function RetiradaSocio({ mes }: { mes: string }) {
       <h2 id="sec-retirada" className="font-titulo font-bold text-2xl uppercase">Retirada dos sócios e Capital Pet</h2>
       <dl className="grid gap-3 grid-cols-2 sm:grid-cols-4">
         {([
-          ['Resultado do mês (vans somadas)', reais(r.resultado), cor(r.resultado)],
-          ['Retirada sugerida (sócios somados)', reais(r.sugerida), ''],
+          ['Entrou em dinheiro no mês', reais(r.entrou ?? null), ''],
+          ['Saiu para pagar contas e prestadores', reais(r.saiu ?? null), ''],
           ['Dos sócios no mês (sem contas da empresa)', c ? reais(c.valor) : 'nada lançado', ''],
           ['Capital Pet do mês', reais(r.capital_pet), cor(r.capital_pet)],
         ] as const).map(([t, v, k]) => (
@@ -45,7 +45,8 @@ export default function RetiradaSocio({ mes }: { mes: string }) {
           </div>
         ))}
       </dl>
-      <p className="text-sm text-suave">{motivoSugestao(r)}</p>
+      <p className="text-sm text-suave">Capital Pet = entrou − saiu − dos sócios, só com o que já foi recebido e pago no mês.</p>
+      <p className="text-sm text-suave">Resultado do mês (serviços feitos, pagos ou não): {reais(r.resultado)}. Retirada sugerida: {reais(r.sugerida)}. {motivoSugestao(r)}</p>
 
       {saldo.erro && <p role="alert" className="text-erro font-semibold">{saldo.erro}</p>}
       {saldos && saldos.socios.length > 0 && (
@@ -96,7 +97,7 @@ export default function RetiradaSocio({ mes }: { mes: string }) {
           </div>
         </>
       )}
-      <p className="text-sm text-suave">Lance cada retirada no dia em que saiu da conta. Pró-labore = o valor que caiu na conta. Capital Pet = resultado − o que foi dos sócios.</p>
+      <p className="text-sm text-suave">Lance cada retirada no dia em que saiu da conta. Pró-labore = o valor que caiu na conta. </p>
       <ComoCalcula>
         A retirada não é despesa da van: vem depois do resultado. Sugestão = a soma das retiradas padrão dos sócios, ou o
         resultado se for menor (zero se negativo), dividida pela retirada padrão de cada um. Cada retirada é lançada
@@ -106,8 +107,10 @@ export default function RetiradaSocio({ mes }: { mes: string }) {
         paga pela empresa (convênio) desconta. O que um parceiro deposita direto para o sócio vem do relatório dele (Equipe ›
         Parceiros) e desconta junto com o direito do mês, sem sair da conta da empresa. Ainda pode retirar = saldo dos meses anteriores + direito − o que ficou com o
         sócio − contas dele: o que passou desconta do mês seguinte (ou vira retirada extra, que não desconta) e o que sobrou
-        fica para o sócio. O direito do mês só entra em "Para transferir agora" quando o mês termina. Capital Pet = resultado
-        − o que foi dos sócios (com as contas deles); o acumulado soma os meses com retirada. Cada van paga uma parte da retirada proporcional ao resultado dela; van com resultado zero ou negativo não paga.
+        fica para o sócio. O direito do mês só entra em "Para transferir agora" quando o mês termina. Capital Pet = o dinheiro
+        que entrou no mês (recebido dos clientes pela data do pagamento e outras receitas) − o que saiu (despesas pagas,
+        gastos do caixa, prestadores pagos e vales) − o que foi dos sócios (com as contas deles), igual a Relatórios ›
+        Resultados › Entradas e saídas; o acumulado soma os meses com retirada. Cada van paga uma parte da retirada proporcional ao resultado dela; van com resultado zero ou negativo não paga.
       </ComoCalcula>
     </section>
   )
