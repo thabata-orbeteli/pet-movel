@@ -38,6 +38,8 @@ export type ParteRetirada = { tipo: 'conta' | 'reserva'; descricao: string; valo
 /** Conta da empresa que o sócio paga na conta pessoal: falta pegar, já pegou, ou paga com a reserva. */
 export type ContaEmpresa = {
   id: string; descricao: string; valor: number; vencimento: string; parcela: string | null
+  /** mês em que a conta entra (AAAA-MM-01) */
+  mes?: string
   situacao: 'falta' | 'pegou' | 'reserva'; pego_em: string | null
 }
 export type SemanaLivre = { id: string; nome: string; semana: string; livre: number }

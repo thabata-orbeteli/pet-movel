@@ -120,6 +120,17 @@ describe('RetiradaSocio: várias retiradas no mês com saldo (Tata 20/12)', () =
     ])
   })
 
+  it('separa por mês as contas que ainda faltam pegar (Tata 30/12)', async () => {
+    const base = await retirada.carregarSaldoRetirada(MES)
+    const conta = base.socios[0].contas_empresa[0]
+    vi.mocked(retirada.carregarSaldoRetirada).mockResolvedValue({ ...base, socios: base.socios.map((s) => ({ ...s,
+      contas_empresa: [{ ...conta, mes: MES }, { ...conta, id: 'c0', vencimento: '2026-11-10', mes: '2026-11-01' }] })) })
+    render(<RetiradaSocio mes={MES} />)
+    expect(within(await screen.findByRole('list', { name: /Contas de novembro/ })).getAllByRole('listitem')).toHaveLength(1)
+    expect(screen.getByText(/De novembro.*ainda não marcadas em uma retirada/)).toBeInTheDocument()
+    expect(within(screen.getByRole('list', { name: /Contas de dezembro/ })).getAllByRole('listitem')).toHaveLength(1)
+  })
+
   it('o que o parceiro deposita vem sozinho do relatório: sem lançar nem apagar (Tata 30/12)', async () => {
     const u = userEvent.setup()
     const base = await retirada.carregarSaldoRetirada(MES)

@@ -9,6 +9,7 @@ import {
   lancarRetirada, lancarRetiradaExtrato, usarReserva,
 } from '../dados/retirada'
 import { primeiroNome } from '../lib/acerto'
+import { rotuloMes } from '../lib/fechamento'
 import { formatarReais } from '../lib/formatos'
 import { aTransferir, motivoSugestao, partesDoPrestador, prestadoresDoMes, somarPartes, type ParteRetirada, type SaldoSocio, type SemanaLivre, type TipoRetirada } from '../lib/retirada'
 import { hojeISO } from '../lib/pets'
@@ -230,17 +231,26 @@ function CartaoSocio({ mes, s, semanas, terminou, recibo, aoMudar }: {
       {s.contas_empresa.length > 0 && (
         <section aria-label={`Contas da empresa que ${s.nome} paga`}>
           <h3 className="font-semibold">Contas da empresa que {nome} paga ({falta.length === 0 ? 'nada a pegar' : `falta pegar ${falta.length}`})</h3>
-          <ul className="flex flex-col divide-y divide-borda text-sm">
-            {s.contas_empresa.map((c) => (
-              <li key={c.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
-                <span className="grow">{c.descricao}{c.parcela && <span className="text-suave"> · {c.parcela}</span>}<span className="text-suave"> · vence {dataCurta(c.vencimento)}</span></span>
-                <span className={`px-2 rounded font-semibold ${c.situacao === 'falta' ? 'bg-aviso' : 'text-verde'}`}>
-                  {c.situacao === 'falta' ? 'falta pegar' : c.situacao === 'pegou' ? `já pegou em ${dataCurta(c.pego_em ?? mes)}` : 'paga com o saldo'}
-                </span>
-                <span className="font-semibold whitespace-nowrap">{formatarReais(c.valor)}</span>
-              </li>
-            ))}
-          </ul>
+          {/* Tata 30/12: as de meses anteriores ficam separadas, senão parecem duplicadas com as do mês */}
+          {[...new Set(s.contas_empresa.map((c) => c.mes ?? mes))].sort().map((m, _, meses) => {
+            const contas = s.contas_empresa.filter((c) => (c.mes ?? mes) === m)
+            return (
+              <div key={m}>
+                {(meses.length > 1 || m !== mes) && <h4 className="font-semibold text-sm text-suave pt-2">De {rotuloMes(m)}{m < mes && contas.some((c) => c.situacao === 'falta') ? ', ainda não marcadas em uma retirada' : ''}</h4>}
+                <ul className="flex flex-col divide-y divide-borda text-sm" aria-label={`Contas de ${rotuloMes(m)}`}>
+                  {contas.map((c) => (
+                    <li key={c.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
+                      <span className="grow">{c.descricao}{c.parcela && <span className="text-suave"> · {c.parcela}</span>}<span className="text-suave"> · vence {dataCurta(c.vencimento)}</span></span>
+                      <span className={`px-2 rounded font-semibold ${c.situacao === 'falta' ? 'bg-aviso' : 'text-verde'}`}>
+                        {c.situacao === 'falta' ? 'falta pegar' : c.situacao === 'pegou' ? `já pegou em ${dataCurta(c.pego_em ?? mes)}` : 'paga com o saldo'}
+                      </span>
+                      <span className="font-semibold whitespace-nowrap">{formatarReais(c.valor)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )
+          })}
         </section>
       )}
 
