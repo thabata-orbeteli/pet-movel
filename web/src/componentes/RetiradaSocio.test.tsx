@@ -168,15 +168,17 @@ describe('RetiradaSocio: várias retiradas no mês com saldo (Tata 20/12)', () =
   })
 
   it('mostra quanto completa a retirada do mês anterior e quanto dá para pegar no total (Tata 30/12)', async () => {
-    vi.mocked(retirada.carregarRetirada).mockImplementation(async (m) => ({ ...resumo, mes: m, capital_pet: 1000 }))
+    vi.mocked(retirada.carregarRetirada).mockImplementation(async (m) => ({ ...resumo, mes: m, resultado: 1000 }))
     const s = { ...saldo.socios[0], saldo_anterior: 300, a_receber: 250, dele: 50, retirado: 50 }
     vi.mocked(retirada.carregarSaldoRetirada).mockResolvedValue({ ...saldo, socios: [s] })
     render(<RetiradaSocio mes={MES} />)
     const a = within(await screen.findByRole('region', { name: 'Para transferir agora: Ana' }))
-    expect((await a.findByText('Ana: para completar os R$ 750,00 de novembro')).nextSibling).toHaveTextContent('R$ 250,00')
+    expect((await a.findByText('Ana: falta para completar os R$ 750,00 de novembro')).nextSibling).toHaveTextContent('R$ 250,00')
     expect(a.getByText('Total a transferir').nextSibling).toHaveTextContent('R$ 650,00')
-    expect(a.getByText(/Sobrou na empresa em novembro/).nextSibling).toHaveTextContent('R$ 700,00') // 1.000 − 50 já pego − 250
-    expect(a.getByText('Total, pegando tudo').nextSibling).toHaveTextContent('R$ 1.350,00')
+    const r = within(a.getByRole('region', { name: 'Se Ana pegar o resultado todo' }))
+    expect(r.getByText('Falta dos R$ 750,00').nextSibling).toHaveTextContent('R$ 250,00')
+    expect(r.getByText('Resultado que passa dos R$ 750,00').nextSibling).toHaveTextContent('R$ 250,00') // 1.000 − 750
+    expect(r.getByText('Ana teria direito a').nextSibling).toHaveTextContent('R$ 500,00') // sem as contas da empresa
   })
 
   it('pegou a mais no mês em andamento: um toque não desconta do direito do mês (Tata 30/12)', async () => {

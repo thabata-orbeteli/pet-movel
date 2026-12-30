@@ -151,15 +151,16 @@ export function aTransferir(s: SaldoSocio): { dele: number; contas: number; tota
 }
 
 /**
- * Quanto dá para o sócio pegar além do saldo dele (Tata 30/12): o que sobrou na empresa no mês anterior (Capital Pet, em dinheiro),
- * menos o que ele já pegou neste mês e menos o que ainda completa a retirada dele. `falta`: o caixa não cobre nem o saldo.
+ * Se o sócio pegar o resultado inteiro do mês anterior, no lugar da retirada padrão (Tata 30/12): `mais` = a parte dele do resultado
+ * que passa da retirada, menos o que já pegou a mais; `total` = o que falta da retirada + `mais`. Sem as contas da empresa.
  */
-export function pegarMais(s: SaldoSocio, capitalAnterior: number): { mais: number; falta: number; total: number } {
-  const livre = centavos(capitalAnterior) - centavos(s.dele) + centavos(s.de_parceiro)
-  const { dele, contas } = aTransferir(s)
-  const dif = livre - centavos(dele)
-  const mais = Math.max(dif, 0)
-  return { mais: mais / 100, falta: Math.max(-dif, 0) / 100, total: (centavos(dele) + centavos(contas) + mais) / 100 }
+export function peloResultado(s: SaldoSocio, antes: RetiradaResumo, extraAntes: number): { mais: number; total: number } | null {
+  const sugerida = antes.socios.find((x) => x.socio_id === s.socio_id)?.sugerida
+  if (!sugerida || !antes.sugerida) return null
+  const passa = Math.round(((centavos(antes.resultado) - centavos(antes.sugerida)) * sugerida) / antes.sugerida)
+  const mais = passa - centavos(extraAntes) + Math.min(centavos(s.a_receber), 0)
+  if (mais <= 0) return null
+  return { mais: mais / 100, total: (Math.max(centavos(s.a_receber), 0) + mais) / 100 }
 }
 
 /** Texto da sugestão: por que o sistema sugere esse valor. */

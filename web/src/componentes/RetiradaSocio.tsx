@@ -12,7 +12,7 @@ import {
 import { primeiroNome } from '../lib/acerto'
 import { rotuloMes, somarMeses } from '../lib/fechamento'
 import { formatarReais } from '../lib/formatos'
-import { aTransferir, motivoSugestao, pegarMais, somarPartes, type ParteRetirada, type RetiradaResumo, type SaldoSocio, type TipoRetirada } from '../lib/retirada'
+import { aTransferir, motivoSugestao, peloResultado, somarPartes, type ParteRetirada, type RetiradaResumo, type SaldoSocio, type TipoRetirada } from '../lib/retirada'
 import { hojeISO } from '../lib/pets'
 import ComoCalcula from './ComoCalcula'
 
@@ -23,9 +23,12 @@ const cor = (v: number | null) => (v == null || v === 0 ? '' : v > 0 ? 'text-ver
 export default function RetiradaSocio({ mes }: { mes: string }) {
   const { dados, erro, recarregar } = useCarregar(() => carregarRetirada(mes), mes)
   const saldo = useCarregar(() => carregarSaldoRetirada(mes), mes)
-  // o que sobrou na empresa no mês anterior: até quanto o sócio pode pegar a mais (Tata 30/12)
+  // o resultado do mês anterior: quanto seria do sócio se pegasse tudo, no lugar da retirada padrão (Tata 30/12)
   const mesAntes = somarMeses(mes, -1)
-  const antes = useCarregar(() => carregarRetirada(mesAntes), mesAntes)
+  const antes = useCarregar(async () => {
+    const [resumo, sd] = await Promise.all([carregarRetirada(mesAntes), carregarSaldoRetirada(mesAntes)])
+    return { mes: mesAntes, resumo, extras: Object.fromEntries(sd.socios.map((x) => [x.socio_id, x.extra])) as Record<string, number> }
+  }, mesAntes)
   const dinheiro = useCarregar(() => carregarDinheiroPrestadores(mes), mes)
   const r = dados?.mes === mes ? dados : null
   if (erro) return <p role="alert" className="text-erro font-semibold">{erro}</p>
@@ -61,7 +64,7 @@ export default function RetiradaSocio({ mes }: { mes: string }) {
         <ul className="flex flex-col gap-3" aria-label="Retiradas de cada sócio">
           {saldos.socios.map((s) => (
             <CartaoSocio key={s.socio_id} mes={mes} s={s} sobra={dinheiro.dados?.mes === mes ? { prestadores: dinheiro.dados.sobra_prestadores, caixa: dinheiro.dados.sobra_caixa } : SEM_SOBRA} terminou={saldos.mes_terminou}
-              antes={antes.dados?.mes === mesAntes ? antes.dados : null}
+              antes={antes.dados?.mes === mesAntes ? antes.dados.resumo : null} extraAntes={antes.dados?.extras[s.socio_id] ?? 0}
               recibo={(r.socios.find((x) => x.socio_id === s.socio_id)?.confirmada?.distribuicao ?? 0) > 0} aoMudar={mudou} />
           ))}
         </ul>
@@ -135,8 +138,8 @@ const dataCurta = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`
 const mesCurto = (m: string) => rotuloMes(m).split(' ')[0].toLowerCase()
 
 /** Um sócio: saldo, retiradas lançadas no mês e "+ Retirada" (Tata 20/12). */
-function CartaoSocio({ mes, s, sobra, antes, terminou, recibo, aoMudar }: {
-  mes: string; s: SaldoSocio; sobra: Sobra; antes: RetiradaResumo | null; terminou: boolean; recibo: boolean; aoMudar: () => void
+function CartaoSocio({ mes, s, sobra, antes, extraAntes, terminou, recibo, aoMudar }: {
+  mes: string; s: SaldoSocio; sobra: Sobra; antes: RetiradaResumo | null; extraAntes: number; terminou: boolean; recibo: boolean; aoMudar: () => void
 }) {
   const hoje = hojeISO()
   const dataPadrao = hoje.slice(0, 7) === mes.slice(0, 7) ? hoje : mes
@@ -179,7 +182,7 @@ function CartaoSocio({ mes, s, sobra, antes, terminou, recibo, aoMudar }: {
   const agora = aTransferir(s)
   const falta = s.contas_empresa.filter((c) => c.situacao === 'falta')
   const doMesAntes = s.a_receber > 0 ? antes?.socios.find((x) => x.socio_id === s.socio_id)?.sugerida : null
-  const aMais = antes?.capital_pet == null ? null : pegarMais(s, antes.capital_pet)
+  const tudo = antes && peloResultado(s, antes, extraAntes)
   // já fora o que foi marcado como retirada extra
   const adiantado = Math.max(Math.round((-s.a_receber - s.extra) * 100) / 100, 0)
 
@@ -194,21 +197,19 @@ function CartaoSocio({ mes, s, sobra, antes, terminou, recibo, aoMudar }: {
       <section aria-label={`Para transferir agora: ${s.nome}`} className="rounded-xl border-2 border-amarelo p-3">
         <h3 className="font-titulo font-bold text-xl uppercase">Para transferir agora</h3>
         <dl className="text-sm">
-          <Linha t={doMesAntes ? `${nome}: para completar os ${formatarReais(doMesAntes)} de ${mesCurto(antes!.mes)}` : `${nome}: saldo dos meses que já fecharam`} v={agora.dele} />
+          <Linha t={doMesAntes ? `${nome}: falta para completar os ${formatarReais(doMesAntes)} de ${mesCurto(antes!.mes)}` : `${nome}: saldo dos meses que já fecharam`} v={agora.dele} />
           <Linha t="Contas da empresa que falta pegar" v={agora.contas} />
           <Linha t="Total a transferir" v={agora.total} forte />
         </dl>
-        {aMais && aMais.falta > 0 && agora.dele > 0 && (
-          <p className="text-sm font-semibold">Em dinheiro, {mesCurto(antes!.mes)} deixou {formatarReais(aMais.falta)} a menos do que isso.</p>
-        )}
-        {aMais && aMais.mais > 0 && (
-          <section aria-label={`Se ${s.nome} quiser pegar mais`} className="rounded-xl bg-fundo p-3 mt-2 text-sm">
-            <h4 className="font-semibold">Se {nome} quiser pegar mais</h4>
+        {tudo && (
+          <section aria-label={`Se ${s.nome} pegar o resultado todo`} className="rounded-xl bg-fundo p-3 mt-2 text-sm">
+            <h4 className="font-semibold">Se {nome} pegar o resultado todo de {mesCurto(antes.mes)} ({formatarReais(antes.resultado)})</h4>
             <dl>
-              <Linha t={`Sobrou na empresa em ${mesCurto(antes!.mes)}, além disso: até`} v={aMais.mais} />
-              <Linha t="Total, pegando tudo" v={aMais.total} forte />
+              <Linha t={doMesAntes ? `Falta dos ${formatarReais(doMesAntes)}` : 'Falta da retirada padrão'} v={agora.dele} />
+              <Linha t={doMesAntes ? `Resultado que passa dos ${formatarReais(doMesAntes)}` : 'Resultado que ainda pode pegar'} v={tudo.mais} />
+              <Linha t={`${nome} teria direito a`} v={tudo.total} forte />
             </dl>
-            <p className="text-suave">Pegando tudo, não sobra nada de {mesCurto(antes!.mes)} para a empresa.{hoje < mes && ` ${mesCurto(antes!.mes)[0].toUpperCase()}${mesCurto(antes!.mes).slice(1)} ainda não fechou: o valor muda.`}</p>
+            <p className="text-suave">Sem contar as contas da empresa.{hoje < mes && ` ${mesCurto(antes.mes)[0].toUpperCase()}${mesCurto(antes.mes).slice(1)} ainda não fechou: o valor muda.`}</p>
           </section>
         )}
         {adiantado > 0 && (
