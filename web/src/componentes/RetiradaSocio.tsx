@@ -3,15 +3,16 @@ import Botao from './Botao'
 import BotaoRecibo from './BotaoRecibo'
 import CampoDinheiro from './CampoDinheiro'
 import { useCarregar } from './Carregavel'
+import DinheiroPrestadores from './DinheiroPrestadores'
 import PartesRetirada from './PartesRetirada'
 import {
-  apagarRetirada, carregarRetirada, carregarSaldoRetirada, definirRetiradaExtra, definirSaldoInicial, desfazerUsoReserva, dividirRetirada,
-  lancarRetirada, lancarRetiradaExtrato, usarReserva,
+  apagarRetirada, carregarDinheiroPrestadores, carregarRetirada, carregarSaldoRetirada, definirRetiradaExtra, definirSaldoInicial,
+  dividirRetirada, lancarRetirada, lancarRetiradaExtrato,
 } from '../dados/retirada'
 import { primeiroNome } from '../lib/acerto'
 import { rotuloMes } from '../lib/fechamento'
 import { formatarReais } from '../lib/formatos'
-import { aTransferir, motivoSugestao, partesDoPrestador, prestadoresDoMes, somarPartes, type ParteRetirada, type SaldoSocio, type SemanaLivre, type TipoRetirada } from '../lib/retirada'
+import { aTransferir, motivoSugestao, somarPartes, type ParteRetirada, type SaldoSocio, type TipoRetirada } from '../lib/retirada'
 import { hojeISO } from '../lib/pets'
 import ComoCalcula from './ComoCalcula'
 
@@ -22,12 +23,13 @@ const cor = (v: number | null) => (v == null || v === 0 ? '' : v > 0 ? 'text-ver
 export default function RetiradaSocio({ mes }: { mes: string }) {
   const { dados, erro, recarregar } = useCarregar(() => carregarRetirada(mes), mes)
   const saldo = useCarregar(() => carregarSaldoRetirada(mes), mes)
+  const dinheiro = useCarregar(() => carregarDinheiroPrestadores(mes), mes)
   const r = dados?.mes === mes ? dados : null
   if (erro) return <p role="alert" className="text-erro font-semibold">{erro}</p>
   if (!r) return <p>Carregando…</p>
   const c = r.confirmada
   const saldos = saldo.dados?.mes === mes ? saldo.dados : null
-  const mudou = () => { recarregar(); saldo.recarregar() }
+  const mudou = () => { recarregar(); saldo.recarregar(); dinheiro.recarregar() }
 
   return (
     <section aria-labelledby="sec-retirada" className="bg-white rounded-2xl border border-borda p-4 flex flex-col gap-4">
@@ -48,11 +50,14 @@ export default function RetiradaSocio({ mes }: { mes: string }) {
       <p className="text-sm text-suave">Capital Pet = entrou − saiu − dos sócios, só com o que já foi recebido e pago no mês.</p>
       <p className="text-sm text-suave">Resultado do mês (serviços feitos, pagos ou não): {reais(r.resultado)}. Retirada sugerida: {reais(r.sugerida)}. {motivoSugestao(r)}</p>
 
+      {dinheiro.erro && <p role="alert" className="text-erro font-semibold">{dinheiro.erro}</p>}
+      {dinheiro.dados?.mes === mes && <DinheiroPrestadores key={mes} d={dinheiro.dados} socios={r.socios} aoMudar={mudou} />}
+
       {saldo.erro && <p role="alert" className="text-erro font-semibold">{saldo.erro}</p>}
       {saldos && saldos.socios.length > 0 && (
         <ul className="flex flex-col gap-3" aria-label="Retiradas de cada sócio">
           {saldos.socios.map((s) => (
-            <CartaoSocio key={s.socio_id} mes={mes} s={s} semanas={saldos.semanas} terminou={saldos.mes_terminou}
+            <CartaoSocio key={s.socio_id} mes={mes} s={s} sobra={dinheiro.dados?.mes === mes ? dinheiro.dados.sobra : 0} terminou={saldos.mes_terminou}
               recibo={(r.socios.find((x) => x.socio_id === s.socio_id)?.confirmada?.distribuicao ?? 0) > 0} aoMudar={mudou} />
           ))}
         </ul>
@@ -103,7 +108,7 @@ export default function RetiradaSocio({ mes }: { mes: string }) {
         resultado se for menor (zero se negativo), dividida pela retirada padrão de cada um. Cada retirada é lançada
         com a data, o tipo (pró-labore, pelo valor que caiu na conta, ou distribuição de lucros) e o valor; o retirado do
         mês é a soma. Direito do mês = a retirada padrão enquanto o mês corre; depois que o mês termina, a sugestão pelo
-        resultado. Conta da empresa paga com a retirada (ou reserva para prestadores) não desconta do sócio. Conta do sócio
+        resultado. Conta da empresa paga com a retirada (ou dinheiro para prestadores sem NF) não desconta do sócio. Conta do sócio
         paga pela empresa (convênio) desconta. O que um parceiro deposita direto para o sócio vem do relatório dele (Equipe ›
         Parceiros) e desconta junto com o direito do mês, sem sair da conta da empresa. Ainda pode retirar = saldo dos meses anteriores + direito − o que ficou com o
         sócio − contas dele: o que passou desconta do mês seguinte (ou vira retirada extra, que não desconta) e o que sobrou
@@ -120,8 +125,8 @@ const ROTULO_TIPO: Record<TipoRetirada, string> = { pro_labore: 'Pró-labore', d
 const dataCurta = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`
 
 /** Um sócio: saldo, retiradas lançadas no mês e "+ Retirada" (Tata 20/12). */
-function CartaoSocio({ mes, s, semanas, terminou, recibo, aoMudar }: {
-  mes: string; s: SaldoSocio; semanas: SemanaLivre[]; terminou: boolean; recibo: boolean; aoMudar: () => void
+function CartaoSocio({ mes, s, sobra, terminou, recibo, aoMudar }: {
+  mes: string; s: SaldoSocio; sobra: number; terminou: boolean; recibo: boolean; aoMudar: () => void
 }) {
   const hoje = hojeISO()
   const dataPadrao = hoje.slice(0, 7) === mes.slice(0, 7) ? hoje : mes
@@ -257,8 +262,6 @@ function CartaoSocio({ mes, s, semanas, terminou, recibo, aoMudar }: {
         </section>
       )}
 
-      {(s.reserva > 0 || s.reserva_usos.length > 0) && <Reserva s={s} semanas={semanas} dataPadrao={dataPadrao} salvando={salvando} rodar={rodar} />}
-
       {s.lancamentos.length > 0 ? (
         <table className="w-full text-sm max-md:block max-md:[&_tbody]:block max-md:[&_tfoot]:block max-md:[&_tr]:flex max-md:[&_tr]:flex-wrap max-md:[&_td:nth-child(2)]:flex-1 max-md:[&_td:nth-child(4)]:w-full" aria-label={`Retiradas de ${s.nome}`}>
           <tbody>
@@ -308,7 +311,7 @@ function CartaoSocio({ mes, s, semanas, terminou, recibo, aoMudar }: {
       {dividindo && s.lancamentos.some((l) => l.id === dividindo.id) && (
         <div role="group" aria-label="Contas da empresa nesta retirada" className="rounded-xl bg-fundo p-3 flex flex-col gap-3">
           <p className="font-semibold">Retirada de {dataCurta(s.lancamentos.find((l) => l.id === dividindo.id)!.data)}: {formatarReais(s.lancamentos.find((l) => l.id === dividindo.id)!.valor)}</p>
-          <PartesRetirada mes={mes} s={s} semanas={semanas} total={s.lancamentos.find((l) => l.id === dividindo.id)!.valor} partes={dividindo.partes}
+          <PartesRetirada s={s} sobra={sobra} total={s.lancamentos.find((l) => l.id === dividindo.id)!.valor} partes={dividindo.partes}
             onChange={(p) => setDividindo({ ...dividindo, partes: p })} />
           <div className="flex gap-2">
             <Botao disabled={salvando} onClick={async () => { if (await rodar(() => dividirRetirada(dividindo.id, dividindo.partes))) setDividindo(null) }}>Salvar</Botao>
@@ -357,7 +360,7 @@ function CartaoSocio({ mes, s, semanas, terminou, recibo, aoMudar }: {
           <label className="flex flex-col gap-1 font-semibold grow min-w-40">Observação
             <input className="campo" value={obs} maxLength={200} onChange={(e) => setObs(e.target.value)} />
           </label>
-          {tipo === 'distribuicao' && <PartesRetirada mes={mes} s={s} semanas={semanas} total={valor} partes={partes} onChange={setPartes} />}
+          {tipo === 'distribuicao' && <PartesRetirada s={s} sobra={sobra} total={valor} partes={partes} onChange={setPartes} />}
           <div className="flex gap-2">
             <Botao type="submit" disabled={salvando}>Salvar</Botao>
             <Botao variante="voltar" type="button" onClick={() => { setAberto(false); setPartes([]); setMsg(null) }}>Cancelar</Botao>
@@ -378,66 +381,6 @@ function Linha({ t, v, forte = false }: { t: string; v: number; forte?: boolean 
     <div className={`flex justify-between gap-3 py-1 ${forte ? 'border-t border-borda font-bold text-base' : ''}`}>
       <dt>{t}</dt><dd className="whitespace-nowrap font-semibold">{formatarReais(v)}</dd>
     </div>
-  )
-}
-
-/** Dinheiro da empresa que está com o sócio, para prestadores sem NF: baixa a cada pagamento, e a sobra passa de mês. */
-function Reserva({ s, semanas, dataPadrao, salvando, rodar }: {
-  s: SaldoSocio; semanas: SemanaLivre[]; dataPadrao: string; salvando: boolean; rodar: Rodar
-}) {
-  const [usando, setUsando] = useState(false)
-  const [data, setData] = useState(dataPadrao)
-  const [conta, setConta] = useState('')
-  const [valor, setValor] = useState<number | null>(null)
-  const [erro, setErro] = useState<string | null>(null)
-  const prestadores = prestadoresDoMes(semanas)
-  const prestador = conta.startsWith('p:') ? prestadores.find((g) => g.chave === conta.slice(2)) : undefined
-  const escolher = (v: string) => {
-    setConta(v)
-    const g = v.startsWith('p:') ? prestadores.find((x) => x.chave === v.slice(2)) : undefined
-    setValor(g ? Math.min(g.livre, s.reserva) : null)
-  }
-  return (
-    <section aria-label={`Reserva com ${s.nome}`} className="rounded-xl bg-fundo p-3 flex flex-col gap-2 text-sm">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="font-semibold text-base">Saldo para prestadores com {primeiroNome(s.nome)}: {formatarReais(s.reserva)}</h3>
-        {!usando && s.reserva > 0 && <Botao variante="secundario" onClick={() => { setUsando(true); setErro(null) }}>Pagar com o saldo</Botao>}
-      </div>
-      {s.reserva_usos.map((u) => (
-        <p key={u.id} className="flex flex-wrap items-center gap-x-3">
-          <span>{dataCurta(u.data)}</span><span className="grow">{u.descricao}</span><span className="font-semibold">{formatarReais(u.valor)}</span>
-          <Botao variante="discreto" disabled={salvando} aria-label={`Desfazer ${u.descricao}`} onClick={() => void rodar(() => desfazerUsoReserva(u.id))}>Desfazer</Botao>
-        </p>
-      ))}
-      {usando && (
-        <div className="flex flex-wrap items-end gap-3" role="group" aria-label="Pagar com o saldo">
-          <label className="flex flex-col gap-1 font-semibold">Data
-            <input type="date" className="campo" value={data} onChange={(e) => setData(e.target.value)} />
-          </label>
-          <label className="flex flex-col gap-1 font-semibold">O que foi pago
-            <select className="campo" value={conta} onChange={(e) => escolher(e.target.value)}>
-              <option value="">Escolher…</option>
-              {s.contas_empresa.filter((c) => c.situacao === 'falta').map((c) => <option key={c.id} value={`l:${c.id}`}>{c.descricao} · {formatarReais(c.valor)}</option>)}
-              {prestadores.map((g) => <option key={g.chave} value={`p:${g.chave}`}>{g.rotulo} · {formatarReais(g.livre)}</option>)}
-            </select>
-          </label>
-          {prestador && <div className="w-36"><CampoDinheiro rotulo="Valor pago" valor={valor} onChange={setValor} /></div>}
-          <Botao disabled={salvando} onClick={async () => {
-            if (!conta) { setErro('Escolha o que foi pago.'); return }
-            if (prestador && !(valor && valor > 0)) { setErro('Digite o valor pago.'); return }
-            if (prestador && valor! > prestador.livre) { setErro(`${prestador.rotulo} tem ${formatarReais(prestador.livre)} em semanas pagas.`); return }
-            if (prestador && valor! > s.reserva) { setErro(`O saldo é de ${formatarReais(s.reserva)}.`); return }
-            setErro(null)
-            if (await rodar(async () => {
-              if (!prestador) return usarReserva(s.socio_id, data, { lancamento: conta.slice(2) })
-              for (const p of partesDoPrestador(prestador, valor)) await usarReserva(s.socio_id, data, { semana: p.semana_id!, valor: p.valor })
-            })) { setUsando(false); setConta('') }
-          }}>Salvar</Botao>
-          <Botao variante="voltar" onClick={() => setUsando(false)}>Cancelar</Botao>
-          {erro && <p role="alert" className="text-erro font-semibold w-full">{erro}</p>}
-        </div>
-      )}
-    </section>
   )
 }
 

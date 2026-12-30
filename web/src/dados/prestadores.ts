@@ -23,6 +23,8 @@ export type Prestador = {
   cnpj: string | null
   observacoes: string | null
   ativo: boolean
+  /** false = não emite NF: fora da Nota do mês e do contador; pago com o dinheiro que o sócio retira (Tata 30/12) */
+  emite_nf?: boolean
   /** dono da empresa na escala (o Carlos dirigindo): sem diária, comissão, vale nem pagamento semanal (16/12) */
   sem_custo?: boolean
   /** U121: dias em que costuma vir (1 = segunda … 7 = domingo), sem van; vazio = só quando o Carlos chama */
@@ -33,7 +35,7 @@ export type ValorPrestador = { id: string; valor: number; vigencia_inicio: strin
 export type ComissaoLiberada = { tipo_comissao_id: string; valor: number | null }
 export type Disponibilidade = { data: string; vem: boolean; comentario: string | null }
 
-const CAMPOS = 'nome, funcao, forma_pagamento, whatsapp, email, chave_pix, cnpj, observacoes, ativo, sem_custo, dias_costume'
+const CAMPOS = 'nome, funcao, forma_pagamento, whatsapp, email, chave_pix, cnpj, observacoes, ativo, sem_custo, dias_costume, emite_nf'
 
 export async function listarPrestadores(): Promise<PrestadorResumo[]> {
   const dados = ok<(PrestadorResumo & { valores: ValorPrestador[] | null })[]>(

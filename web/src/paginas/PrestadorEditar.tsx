@@ -23,7 +23,7 @@ import {
 } from '../lib/prestadores'
 
 const vazio: Prestador = {
-  nome: '', funcao: 'banhista', forma_pagamento: 'diaria', whatsapp: null, chave_pix: null, cnpj: null, observacoes: null, ativo: true, dias_costume: [],
+  nome: '', funcao: 'banhista', forma_pagamento: 'diaria', whatsapp: null, chave_pix: null, cnpj: null, observacoes: null, ativo: true, dias_costume: [], emite_nf: true,
 }
 
 function Erro({ erros }: { erros: string[] }) {
@@ -469,6 +469,17 @@ export default function PrestadorEditar() {
               onChange={(e) => muda('cnpj')(e.target.value || null)} />
             <span className="text-sm font-normal text-suave">Opcional. Pix para este CNPJ no extrato vira pagamento do prestador.</span>
           </label>
+          <fieldset className="flex flex-col gap-1">
+            <legend className="font-semibold">Emite nota fiscal?</legend>
+            <div className="flex gap-4">
+              {([['Sim', true], ['Não', false]] as const).map(([t, v]) => (
+                <label key={t} className="flex items-center gap-2 min-h-11">
+                  <input type="radio" name="emite_nf" className="size-5" checked={(p.emite_nf ?? true) === v} onChange={() => muda('emite_nf')(v)} />{t}
+                </label>
+              ))}
+            </div>
+            <span className="text-sm text-suave">Não: sai da Nota do mês e da lista do contador, e é pago com o dinheiro retirado para prestadores sem NF (Retirada dos sócios).</span>
+          </fieldset>
           <label className="flex flex-col gap-1 font-semibold">
             Observações
             <textarea className="campo py-2" rows={2} value={p.observacoes ?? ''}

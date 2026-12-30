@@ -86,10 +86,8 @@ export const somarPartes = (partes: ParteRetirada[]) => partes.reduce((t, p) => 
 /** Um prestador no mês inteiro: as semanas pagas dele (a semana conta no mês do sábado). */
 export type PrestadorMes = { chave: string; rotulo: string; semanas: SemanaLivre[]; livre: number }
 const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
-export const rotuloSemana = (w: { nome: string; semana: string }) => `${w.nome} · semana de ${w.semana.slice(8, 10)}/${w.semana.slice(5, 7)}`
-const descricaoSobra = (rotulo: string) => `Sobra para prestador: ${rotulo}`
 
-/** Agrupa as semanas livres (e as que já estão nesta retirada, com o valor delas) por prestador e mês. */
+/** Agrupa as semanas livres por prestador e mês. */
 export function prestadoresDoMes(semanas: SemanaLivre[]): PrestadorMes[] {
   const grupos = new Map<string, PrestadorMes>()
   for (const w of [...semanas].sort((a, b) => a.semana.localeCompare(b.semana))) {
@@ -105,37 +103,41 @@ export function prestadoresDoMes(semanas: SemanaLivre[]): PrestadorMes[] {
   return [...grupos.values()].sort((a, b) => b.chave.slice(0, 7).localeCompare(a.chave.slice(0, 7)) || a.rotulo.localeCompare(b.rotulo, 'pt-BR'))
 }
 
-/** As partes de um prestador no mês: paga as semanas em ordem com o valor retirado; o que sobrar fica de saldo (reserva). */
-export function partesDoPrestador(g: PrestadorMes, valor: number | null): ParteRetirada[] {
-  let resto = centavos(valor || 0)
-  const partes: ParteRetirada[] = []
-  for (const w of g.semanas) {
+/** O valor pago a um prestador, dividido pelas semanas em ordem (cada uma até o que ela tem livre). */
+export function dividirPelasSemanas(g: PrestadorMes, valor: number): { semana: string; valor: number }[] {
+  let resto = centavos(valor)
+  return g.semanas.flatMap((w) => {
     const v = Math.min(resto, centavos(w.livre))
-    if (v <= 0) break
-    partes.push({ tipo: 'conta', semana_id: w.id, descricao: rotuloSemana(w), valor: v / 100 })
     resto -= v
-  }
-  if (resto > 0) partes.push({ tipo: 'reserva', descricao: descricaoSobra(g.rotulo), valor: resto / 100 })
-  return partes
-}
-export const parteDoPrestador = (g: PrestadorMes, p: ParteRetirada) =>
-  (!!p.semana_id && g.semanas.some((w) => w.id === p.semana_id)) || (p.tipo === 'reserva' && p.descricao === descricaoSobra(g.rotulo))
-
-/** Semanas livres mais as que já estão na retirada aberta: ao salvar, as partes dela são refeitas do zero. */
-export function semanasParaDividir(livres: SemanaLivre[], partes: ParteRetirada[], mes: string): SemanaLivre[] {
-  const daRetirada = partes.flatMap((p): SemanaLivre[] => {
-    const m = p.semana_id ? /^(.*) · semana de (\d\d)\/(\d\d)$/.exec(p.descricao) : null
-    if (!m) return []
-    // a descrição não tem o ano: em janeiro, a semana de dezembro é do ano anterior
-    const ano = Number(mes.slice(0, 4)) - (Number(m[3]) > Number(mes.slice(5, 7)) ? 1 : 0)
-    return [{ id: p.semana_id!, nome: m[1], semana: `${ano}-${m[3]}-${m[2]}`, livre: p.valor ?? 0 }]
+    return v > 0 ? [{ semana: w.id, valor: v / 100 }] : []
   })
-  const juntas = new Map(livres.map((w) => [w.id, w]))
-  for (const w of daRetirada) {
-    const l = juntas.get(w.id)
-    juntas.set(w.id, l ? { ...l, livre: (centavos(l.livre) + centavos(w.livre)) / 100 } : w)
+}
+
+/** Pagamentos juntos por pessoa: "Leonardo · 4 semanas". Conta que não é semana de prestador fica sozinha. */
+export function pagamentosPorPessoa(pagamentos: DinheiroPrestadores['pagamentos']): { rotulo: string; valor: number; ids: string[] }[] {
+  const grupos = new Map<string, { nome: string; valor: number; ids: string[]; semanas: Set<string> }>()
+  for (const p of pagamentos) {
+    const [, nome, semana] = /^(.*) · semana de (\d\d\/\d\d)$/.exec(p.descricao) ?? [null, null, null]
+    const chave = nome ? `n:${nome}` : p.id
+    const g = grupos.get(chave) ?? { nome: nome ?? p.descricao, valor: 0, ids: [], semanas: new Set<string>() }
+    g.valor = (centavos(g.valor) + centavos(p.valor)) / 100
+    g.ids.push(p.id)
+    if (semana) g.semanas.add(semana)
+    grupos.set(chave, g)
   }
-  return [...juntas.values()]
+  return [...grupos.values()].map((g) => ({
+    rotulo: g.semanas.size === 0 ? g.nome : `${g.nome} · ${g.semanas.size === 1 ? `semana de ${[...g.semanas][0]}` : `${g.semanas.size} semanas`}`, valor: g.valor, ids: g.ids,
+  }))
+}
+
+/** Dinheiro que o sócio retira para prestadores sem NF: paga eles e o suprimento das vans; a sobra passa de mês e entra no giro. */
+export type DinheiroPrestadores = {
+  mes: string; desde: string | null; socio_id: string | null
+  saldo_anterior: number; retirado: number; sobra: number
+  pagamentos: { id: string; data: string; descricao: string; valor: number }[]
+  suprimentos: { id: string; data: string; van: string; valor: number }[]
+  /** semanas pagas de quem não emite NF, ainda sem dizer que foi deste dinheiro */
+  faltam: SemanaLivre[]
 }
 
 /** Quanto transferir agora: o que o sócio tem a receber de meses fechados e as contas da empresa que ele ainda não pegou. */

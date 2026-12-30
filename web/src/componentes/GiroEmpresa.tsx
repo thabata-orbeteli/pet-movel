@@ -31,7 +31,7 @@ export default function GiroEmpresa({ mes }: { mes: string }) {
           </p>
           <dl className="grid gap-3 grid-cols-2 sm:grid-cols-4">
             {([
-              ['Conta + caixa das vans', a.saldo_conta == null ? 'saldo não digitado' : reais(a.saldo_conta + a.caixa_vans), ''],
+              ['Conta + dinheiro', a.saldo_conta == null ? 'saldo não digitado' : reais(a.saldo_conta + a.caixa_vans + (a.dinheiro_socio ?? 0)), ''],
               ['A receber dos clientes', reais(a.a_receber), ''],
               ['A pagar', reais(p.total), ''],
               ['Giro', a.giro == null ? '—' : reais(a.giro), cor(a.giro)],
@@ -91,6 +91,7 @@ function linhas(g: Giro) {
   const l: [string, number | null, number | null, string][] = [
     ['Saldo da conta', x.saldo_conta, y.saldo_conta, ''],
     ['Dinheiro no caixa das vans', x.caixa_vans, y.caixa_vans, '+'],
+    ...(x.dinheiro_socio || y.dinheiro_socio ? [['Dinheiro para prestadores que sobrou com o sócio', x.dinheiro_socio ?? 0, y.dinheiro_socio ?? 0, '+'] as [string, number, number, string]] : []),
     ['A receber dos clientes', x.a_receber, y.a_receber, '+'],
     ['Contas não pagas', x.a_pagar.contas, y.a_pagar.contas, '−'],
     ['Fatura do cartão não paga', x.a_pagar.cartao, y.a_pagar.cartao, '−'],

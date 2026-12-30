@@ -7,6 +7,8 @@ export interface FotoGiro {
   saldo_conta: number | null
   /** dinheiro nos caixas das vans no último dia */
   caixa_vans: number
+  /** dinheiro para prestadores sem NF que ainda está com o sócio (Tata 30/12) */
+  dinheiro_socio?: number
   a_receber: number
   clientes_devendo: number
   atendimentos_sem_fatura: number

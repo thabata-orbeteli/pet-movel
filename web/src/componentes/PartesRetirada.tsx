@@ -1,33 +1,16 @@
-import { useState } from 'react'
 import Botao from './Botao'
 import CampoDinheiro from './CampoDinheiro'
 import { primeiroNome } from '../lib/acerto'
 import { formatarReais } from '../lib/formatos'
-import {
-  parteDoPrestador, partesDoPrestador, prestadoresDoMes, semanasParaDividir, somarPartes, type ParteRetirada, type SaldoSocio, type SemanaLivre,
-} from '../lib/retirada'
+import { somarPartes, type ParteRetirada, type SaldoSocio } from '../lib/retirada'
 
 const ddmm = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`
-const SALDO = 'Reserva para prestadores sem NF'
+const DINHEIRO = 'Dinheiro para prestadores sem NF'
 
 /** O que, dentro de uma retirada, é conta da empresa ou reserva (Tata 30/12). O resto é do sócio. */
-export default function PartesRetirada({ mes, s, semanas, total, partes, onChange }: {
-  mes: string; s: SaldoSocio; semanas: SemanaLivre[]; total: number | null; partes: ParteRetirada[]; onChange: (p: ParteRetirada[]) => void
+export default function PartesRetirada({ s, sobra, total, partes, onChange }: {
+  s: SaldoSocio; sobra: number; total: number | null; partes: ParteRetirada[]; onChange: (p: ParteRetirada[]) => void
 }) {
-  // as semanas que já estavam na retirada quando ela foi aberta
-  const [iniciais] = useState(partes)
-  const prestadores = prestadoresDoMes(semanasParaDividir(semanas, iniciais, mes))
-  // valor digitado (vazio enquanto apaga): sem ele, o prestador sumiria da lista ao limpar o campo
-  const [digitado, setDigitado] = useState<Record<string, number | null>>({})
-  const abertos = prestadores.filter((g) => g.chave in digitado || partes.some((p) => parteDoPrestador(g, p)))
-  const mudarPrestador = (g: (typeof prestadores)[number], valor: number | null) => {
-    setDigitado((d) => ({ ...d, [g.chave]: valor }))
-    onChange([...partes.filter((p) => !parteDoPrestador(g, p)), ...partesDoPrestador(g, valor)])
-  }
-  const tirarPrestador = (g: (typeof prestadores)[number]) => {
-    setDigitado((d) => Object.fromEntries(Object.entries(d).filter(([k]) => k !== g.chave)))
-    onChange(partes.filter((p) => !parteDoPrestador(g, p)))
-  }
   const contas = [
     // as que já estão nesta retirada continuam na lista, marcadas
     ...partes.filter((p) => p.lancamento_id).map((p) => ({ id: p.lancamento_id!, descricao: p.descricao, valor: p.valor ?? 0, extra: '' })),
@@ -52,50 +35,24 @@ export default function PartesRetirada({ mes, s, semanas, total, partes, onChang
           <span className="font-semibold whitespace-nowrap">{formatarReais(c.valor)}</span>
         </label>
       ))}
-      {abertos.map((g) => {
-        const minhas = partes.filter((p) => parteDoPrestador(g, p))
-        const sobra = somarPartes(minhas.filter((p) => p.tipo === 'reserva'))
-        return (
-          <div key={g.chave} role="group" aria-label={g.rotulo} className="flex flex-wrap items-end gap-2">
-            <span className="grow min-w-40 pb-1">
-              <span className="block">{g.rotulo}</span>
-              <span className="block text-sm text-suave">{g.semanas.length === 1 ? '1 semana paga' : `${g.semanas.length} semanas pagas`}: {formatarReais(g.livre)}
-                {sobra > 0 && <strong> · sobra {formatarReais(sobra)} de saldo com {primeiroNome(s.nome)}</strong>}</span>
-            </span>
-            <div className="w-36"><CampoDinheiro rotulo="Valor retirado" valor={g.chave in digitado ? digitado[g.chave] : somarPartes(minhas)} onChange={(v) => mudarPrestador(g, v)} /></div>
-            <Botao variante="discreto" onClick={() => tirarPrestador(g)} aria-label={`Tirar ${g.rotulo}`}>Tirar</Botao>
-          </div>
-        )
-      })}
-      {partes.map((p, i) => !p.lancamento_id && !prestadores.some((g) => parteDoPrestador(g, p)) && (
+      {partes.map((p, i) => !p.lancamento_id && (
         <div key={i} className="flex flex-wrap items-end gap-2">
           {p.tipo === 'reserva' || p.semana_id ? (
-            <span className="grow min-w-40 pb-3">{p.descricao}</span>
+            <span className="grow min-w-40 pb-3">{p.descricao}{p.tipo === 'reserva' && <span className="block text-sm text-suave">Só o total: para quem foi se diz em "Dinheiro para prestadores sem NF", no alto da tela.{sobra > 0 && ` Hoje sobram ${formatarReais(sobra)} com ${primeiroNome(s.nome)}: tire só a diferença.`}</span>}</span>
           ) : (
             <label className="flex flex-col gap-1 grow min-w-40"><span className="text-sm font-semibold">O que foi pago</span>
               <input className="campo" value={p.descricao} maxLength={200} onChange={(e) => trocar(i, { descricao: e.target.value })} />
             </label>
           )}
-          <div className="w-36"><CampoDinheiro rotulo={p.tipo === 'reserva' ? 'Valor do saldo' : 'Valor pago'} valor={p.valor} onChange={(v) => trocar(i, { valor: v })} /></div>
+          <div className="w-36"><CampoDinheiro rotulo={p.tipo === 'reserva' ? 'Valor retirado' : 'Valor pago'} valor={p.valor} onChange={(v) => trocar(i, { valor: v })} /></div>
           <Botao variante="discreto" type="button" onClick={() => tirar(i)} aria-label={`Tirar ${p.descricao || 'conta'}`}>Tirar</Botao>
         </div>
       ))}
       <div className="flex flex-wrap items-end gap-2">
-        {prestadores.length > abertos.length && (
-          <label className="flex flex-col gap-1"><span className="text-sm font-semibold">Prestador (mês inteiro)</span>
-            <select className="campo" value="" onChange={(e) => {
-              const g = prestadores.find((x) => x.chave === e.target.value)
-              if (g) mudarPrestador(g, g.livre)
-            }}>
-              <option value="">Escolher…</option>
-              {prestadores.filter((g) => !abertos.includes(g)).map((g) => <option key={g.chave} value={g.chave}>{g.rotulo} · {formatarReais(g.livre)}</option>)}
-            </select>
-          </label>
-        )}
         <Botao variante="secundario" type="button" onClick={() => onChange([...partes, { tipo: 'conta', descricao: '', valor: null }])}>+ Outra conta</Botao>
-        {!partes.some((p) => p.tipo === 'reserva' && p.descricao === SALDO) && (
+        {!partes.some((p) => p.tipo === 'reserva') && (
           <Botao variante="secundario" type="button"
-            onClick={() => onChange([...partes, { tipo: 'reserva', descricao: SALDO, valor: null }])}>+ Saldo para prestadores</Botao>
+            onClick={() => onChange([...partes, { tipo: 'reserva', descricao: DINHEIRO, valor: null }])}>+ Dinheiro para prestadores sem NF</Botao>
         )}
       </div>
       {partes.some((p) => p.tipo === 'conta' && !p.lancamento_id && !p.semana_id) && (
