@@ -89,9 +89,10 @@ export default function NotaDoMesPrestadores() {
         <Botao variante="secundario" className="text-sm self-start" aria-label="Baixar planilha: Nota do mês"
           onClick={() => baixarPlanilha(nomeArquivo('Nota do mês dos prestadores', rotuloMes(mes)), abasNf(n))}>Baixar planilha</Botao>
       )}
-      <p className="text-sm text-suave">Valor da nota de cada prestador: semanas pagas com sábado no mês e férias recebidas. Vales não descontam.</p>
+      <p className="text-sm text-suave">Valor da nota de cada prestador: semanas pagas com sábado no mês e férias recebidas. Semana sem trabalho no sábado conta no mês em que foi paga. Vales não descontam.</p>
       <ComoCalcula>
-        Semanas pagas com sábado no mês (a semana de 30/11 a 05/12 entra em dezembro): diárias ou horas + todas as
+        Semanas pagas com sábado no mês (a semana de 30/11 a 05/12 entra em dezembro; se ninguém
+        trabalha no sábado, vale o mês em que cada um foi pago): diárias ou horas + todas as
         comissões (com o G) + extra + correções de ganho de semanas já pagas (no mês em que a semana que as recebeu foi
         paga) + ajuste à mão + reserva de férias usada (no mês do sábado da semana em que foi paga). Vales não descontam.
       </ComoCalcula>

@@ -99,6 +99,10 @@ select is(pg_temp.aj(4), (select jsonb_build_array(jsonb_build_object('semana', 
           'dia esquecido: correção de + 100, toda de ganho');
 select results_eq($$select * from pg_temp.custo(4)$$, $$values ('Van 2'::text, 300::numeric)$$,
                   'a correção de ganho entra no "Pago" seguinte: 100 + 100 + 100 na Van 2');
+-- com gente na escala do sábado, vale o mês do sábado (sem ninguém, o do pagamento: teste 232)
+insert into prestador (id, empresa_id, nome, funcao, forma_pagamento)
+select 'f1000000-0000-0000-0000-000000000005', emp, 'Sábado', 'banhista', 'diaria' from _v;
+select pg_temp.escala(5, s + 5, van1) from _v;
 select is((select sum(valor) from priv.ganho_van('00000000-0000-0000-0000-000000000001', (select s + 5 from _v))
            where van_id = (select van2 from _v)) >= 200, true, 'ganho_van soma o congelado no mês do sábado');
 

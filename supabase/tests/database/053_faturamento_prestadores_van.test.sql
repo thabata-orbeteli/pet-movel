@@ -147,6 +147,10 @@ select pg_temp.pagar(1, '2026-12-28', jsonb_build_object('total', 300, 'dias', j
 -- Banhista: semana de 04/01 só com extra, sem van escolhida e sem dia → van da semana = primeira van ativa
 select pg_temp.pagar(1, '2027-01-04', jsonb_build_object('total', 100, 'extra', 100, 'dias', '[]'::jsonb));
 
+-- com gente na escala do sábado, vale o mês do sábado (sem ninguém, o do pagamento: teste 232)
+insert into escala (empresa_id, data, van_id, prestador_id, funcao)
+select emp, d, van3, 'f1000000-0000-0000-0000-000000000003', 'motorista' from _v, unnest(array['2027-01-02'::date, '2027-01-09']) d;
+
 select results_eq($$select * from pg_temp.prest('2026-12-01')$$,
                   $$values ('Van 1'::text, 128.33::numeric), ('Van 2', 106.67), ('Van 3', 325.50)$$,
                   'dezembro: diária pela escala (ou ponto), comissão pela van do atendimento, extra pela van escolhida, correção na van da semana de origem; vale fora');
