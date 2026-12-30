@@ -60,14 +60,14 @@ select is((select retirada_mes_resumo('2026-12-01') ->> 'sugerida'), '0', 'dezem
 update socio set retirada_padrao = 1000;
 select is((select retirada_mes_resumo('2026-11-01') ->> 'sugerida'), '800.00', 'padrão 1000 > resultado 800 → sugere 800');
 
--- "Peguei isso" em novembro (800): pró-labore 300 + distribuição 500; Capital Pet 0
+-- "Peguei isso" em novembro (800): pró-labore 300 + distribuição 500; Capital Pet: só o que saiu
 create temporary table _n as select confirmar_retirada('2026-11-01') as r;
 select is((select (r -> 'confirmada') - 'confirmado_em' from _n),
           '{"valor": 800.00, "pro_labore": 300.00, "distribuicao": 500.00, "sugerida": 800.00}'::jsonb, '"Peguei isso" grava a sugestão');
-select is((select (r -> 'capital_pet') || (r -> 'capital_acumulado') from _n), '[0, 0]'::jsonb, 'novembro: Capital Pet 0');
--- corrige: pegou 600 → Capital Pet 200
+select is((select (r -> 'capital_pet') || (r -> 'capital_acumulado') from _n), '[-1000.00, -1000.00]'::jsonb, 'novembro: Capital Pet pelo dinheiro (Tata 30/12): nada recebido, saíram 200 + 800');
+-- corrige: pegou 600
 select is((select (r -> 'capital_pet') || (r -> 'confirmada' -> 'distribuicao') from (select confirmar_retirada('2026-11-01', 600) r) s),
-          '[200, 300.00]'::jsonb, 'valor digitado (600): Capital Pet 200, distribuição 300');
+          '[-800.00, 300.00]'::jsonb, 'valor digitado (600): Capital Pet −200 − 600, distribuição 300');
 select is((select jsonb_agg(x - 'van_id') from (select retirada_mes_resumo('2026-11-01') r) s, jsonb_array_elements(r -> 'vans') x),
           '[{"nome": "Van 1", "ativa": true, "resultado": 800, "retirada": 600.00, "sobra": 200.00},
             {"nome": "Van 2", "ativa": true, "resultado": 0, "retirada": 0.00, "sobra": 0.00},
@@ -79,12 +79,12 @@ create temporary table _d as select confirmar_retirada('2026-12-01', 100) as r;
 select is((select (r -> 'confirmada') - 'confirmado_em' from _d),
           '{"valor": 100.00, "pro_labore": 100.00, "distribuicao": 0.00, "sugerida": 0}'::jsonb, 'dezembro: pró-labore limitado ao valor');
 select is((select (r -> 'capital_pet') || (r -> 'capital_acumulado') || (r -> 'meses_confirmados') from _d),
-          '[-1100, -900, 2]'::jsonb, 'Capital Pet de dezembro −1100; acumulado 200 − 1100 = −900');
+          '[-1600.00, -2400.00, 2]'::jsonb, 'Capital Pet de dezembro −1500 − 100; acumulado −800 − 1600');
 select is((select sum((x ->> 'retirada')::numeric) from _d, jsonb_array_elements(r -> 'vans') x), 100.00, 'nenhuma van com resultado positivo: divide igual (33,33 + 33,33 + 33,34 = 100)');
 select is((select fluxo_caixa('2026-12-01') -> 'retirada'), '100.00'::jsonb, 'a retirada sai no fluxo de caixa do mês');
 select is((select (h -> 'retirada') || (h -> 'capital_pet') from (select previsao_indicadores('2026-12-01', '2026-12-09') r) s,
            jsonb_array_elements(r -> 'historico' -> 'meses') h where h ->> 'mes' = '2026-11-01'),
-          '[600.00, 200]'::jsonb, 'histórico de 12 meses com retirada e Capital Pet');
+          '[600.00, -800.00]'::jsonb, 'histórico de 12 meses com retirada e Capital Pet');
 select throws_ok($$select confirmar_retirada('2026-12-01', -1)$$, '22023', 'A retirada não pode ser negativa', 'negativo recusado');
 select throws_ok($$insert into retirada_mes (mes, valor, pro_labore) values ('2027-01-01', 1, 0)$$, '42501', null,
                  'retirada só pela função');

@@ -79,8 +79,8 @@ create temporary table _r2 as select confirmar_retirada_socio('2026-11-01', '50c
 select is((select (x -> 'confirmada') - 'confirmado_em' - 'sugerida' from _r2, jsonb_array_elements(r -> 'socios') x where x ->> 'nome' = 'Bia'),
           '{"valor": 100.00, "pro_labore": 100.00, "distribuicao": 0.00}'::jsonb, 'Bia pegou 100: pró-labore limitado ao valor');
 select is((select ((r -> 'confirmada') - 'confirmado_em' - 'sugerida') || jsonb_build_object('capital_pet', r -> 'capital_pet') from _r2),
-          '{"valor": 700.00, "pro_labore": 400.00, "distribuicao": 300.00, "capital_pet": 100}'::jsonb,
-          'total do mês = soma dos sócios; Capital Pet = 800 − 700');
+          '{"valor": 700.00, "pro_labore": 400.00, "distribuicao": 300.00, "capital_pet": -900.00}'::jsonb,
+          'total do mês = soma dos sócios; Capital Pet: nada recebido, −200 − 700');
 select is((select fluxo_caixa('2026-11-01') -> 'retirada'), '700.00'::jsonb, 'fluxo de caixa usa a soma dos sócios');
 
 -- Bia sai: continua aparecendo em novembro (tem retirada), some de dezembro

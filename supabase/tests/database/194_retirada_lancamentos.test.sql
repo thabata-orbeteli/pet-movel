@@ -66,7 +66,7 @@ create temporary table _r as select retirada_mes_resumo('2026-11-01') as r;
 select is((select (x -> 'confirmada') - 'confirmado_em' - 'sugerida' from _r, jsonb_array_elements(r -> 'socios') x where x ->> 'nome' = 'Ana'),
           '{"valor": 670.00, "pro_labore": 270.00, "distribuicao": 400.00}'::jsonb, 'Ana: soma dos lançamentos do mês, pró-labore à parte');
 select is((select jsonb_build_array(r -> 'confirmada' -> 'valor', r -> 'confirmada' -> 'pro_labore', r -> 'capital_pet') from _r),
-          '[770.00, 370.00, 30]'::jsonb, 'total do mês = soma dos sócios; Capital Pet = 800 − 770');
+          '[770.00, 370.00, -970.00]'::jsonb, 'total do mês = soma dos sócios; Capital Pet: nada recebido, −200 − 770');
 select is((select observacao from retirada_lancamento where id = (select id from _l where k = 'a2')), 'Pix', 'observação sem espaços');
 
 create temporary table _s as select retirada_saldo('2026-12-01') as r;

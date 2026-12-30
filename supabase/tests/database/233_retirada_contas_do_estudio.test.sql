@@ -64,7 +64,7 @@ select is((select jsonb_agg(c ->> 'situacao') from _s, jsonb_array_elements(x ->
 select is((select jsonb_build_array(valor, transferido) from retirada_socio_mes where mes = '2026-10-01'), '[950.00, 1500.00]'::jsonb,
           'custo da sócia = 800 + convênio 150; transferido = Pix inteiro');
 select is((retirada_mes_resumo('2026-10-01') ->> 'capital_pet')::numeric,
-          (resultado_mes('2026-10-01') -> 'total' ->> 'resultado')::numeric - 950, 'Capital Pet = resultado − custo da sócia');
+          (fluxo_caixa('2026-10-01') ->> 'saldo')::numeric, 'Capital Pet = o dinheiro que entrou menos o que saiu');
 select is((select (x ->> 'saldo_anterior')::numeric from (select retirada_saldo('2026-11-01') r) s, jsonb_array_elements(r -> 'socios') x), 150::numeric,
           'a sobra de 150 passa para novembro');
 
