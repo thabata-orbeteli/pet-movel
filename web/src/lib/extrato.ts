@@ -43,6 +43,7 @@ export function textoExtrato(l: LinhaSemana, de: string, ate: string): string {
   const vales = valesDaLinha(l)
   if (vales.length) linhas.push('Vales:', ...vales.map((d) => `${ddmm(d.data)}${d.anterior ? ' (semana anterior)' : ''}: − ${reais(d.valor)}`))
   else if (l.vales) linhas.push(`Vales: − ${reais(l.vales)}`)
+  for (const v of l.vales_adiados ?? []) linhas.push(`Vale de ${ddmm(v.data)}: ${reais(v.valor)} (desconta na próxima semana)`)
 
   const partes = [
     `Olá, ${primeiroNome(l.nome)}!\n*Pagamento da prestação de serviço* · semana de ${ddmm(inicioExtrato(l, de))} a ${ddmm(ate)}`,

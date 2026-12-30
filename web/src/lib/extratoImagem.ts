@@ -27,6 +27,8 @@ export type ModeloExtrato = {
   /** G, acertos de semanas pagas, ajuste e extra, nesta ordem */
   outros: ValorRotulado[]
   vales: { linhas: ValorRotulado[]; total: number } | null
+  /** vales desta semana que só descontam na próxima: aparecem, sem entrar no resumo nem no "A receber" */
+  valesAdiados: ValorRotulado[]
   resumo: ValorRotulado[]
   aReceber: number
   aviso: string | null
@@ -173,7 +175,8 @@ export function montarModeloExtrato(l: LinhaSemana, comissoes: ComissaoExtrato[]
   resumo.push({ rotulo: 'Vales', valor: -l.vales || 0 })
 
   return {
-    nome: l.nome, periodo, horas, diarias, comissoes: blocoComissoes, outros, reserva, vales, resumo, aReceber: aReceberDaLinha(l),
+    nome: l.nome, periodo, horas, diarias, comissoes: blocoComissoes, outros, reserva, vales, resumo,
+    valesAdiados: (l.vales_adiados ?? []).map((v) => ({ rotulo: diaSemana(v.data), valor: v.valor })), aReceber: aReceberDaLinha(l),
     aviso: l.saldo_seguinte
       ? `Ficou ${l.saldo_seguinte < 0 ? '− ' : ''}${reais(Math.abs(l.saldo_seguinte))} (descontos maiores que o ganho): desconto na próxima semana.`
       : null,
@@ -299,6 +302,12 @@ export function desenharExtrato(m: ModeloExtrato, p: Pincel | null): number {
     secao('Vales', [{ t: 'Dia', x: M, a: 'left' }, { t: 'Valor', x: D, a: 'right' }])
     for (const v of m.vales.linhas) linha([{ t: v.rotulo, x: M, a: 'left' }, { t: reaisComSinal(v.valor), x: D, a: 'right', cor: COR.erro }])
     linha([{ t: 'Total', x: M, a: 'left', negrito: true }, { t: reaisComSinal(m.vales.total), x: D, a: 'right', cor: COR.erro, negrito: true }], true)
+  }
+
+  if (m.valesAdiados.length) {
+    secao('Vale para a próxima semana', [{ t: 'Dia', x: M, a: 'left' }, { t: 'Valor', x: D, a: 'right' }])
+    m.valesAdiados.forEach((v, i) => linha([{ t: v.rotulo, x: M, a: 'left' }, { t: reais(v.valor), x: D, a: 'right' }], i === m.valesAdiados.length - 1))
+    nota('Já recebido. Será descontado no pagamento da próxima semana.')
   }
 
   // resumo

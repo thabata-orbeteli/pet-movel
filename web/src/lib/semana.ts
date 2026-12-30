@@ -56,6 +56,8 @@ export type LinhaSemana = {
   van_extra?: string | null
   /** vales da semana anterior que descontam nesta (preenchido por carregarSemana); já somados na segunda-feira de `dias` */
   vales_anteriores?: { data: string; valor: number }[]
+  /** vales desta semana que só descontam na próxima (preenchido por carregarSemana); fora de `total` e de `dias` */
+  vales_adiados?: { data: string; valor: number }[]
   /** reserva de férias usada na semana (preenchida por carregarSemana); fica fora de `total` */
   reservas?: ReservaUsada[]
   /** só está na semana por causa da reserva ou de vale passado para a seguinte: não trabalhou nem tem o que receber dela */

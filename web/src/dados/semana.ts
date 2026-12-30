@@ -98,7 +98,9 @@ export async function carregarSemana(semana: string): Promise<DadosSemana> {
       .map((e) => ({ id: e.id, valor: Number(e.valor), motivo: e.motivo }))
     const vales_anteriores = vales.filter((v) => v.prestador_id === p.prestador_id && v.descontar_em === semana)
       .map(({ data, valor }) => ({ data, valor }))
-    return { ...p, extras, van_extra: x?.van_id ?? null, vales_anteriores }
+    const vales_adiados = vales.filter((v) => v.prestador_id === p.prestador_id && v.descontar_em && v.descontar_em !== semana)
+      .map(({ data, valor }) => ({ data, valor }))
+    return { ...p, extras, van_extra: x?.van_id ?? null, vales_anteriores, vales_adiados }
   })
   const usos = (ok(rv) as unknown as { data: string; valor: number; reserva: { prestador_id: string } }[])
     .map((u) => ({ prestador_id: u.reserva.prestador_id, data: u.data, valor: Number(u.valor) }))
