@@ -22,7 +22,7 @@ beforeEach(() => {
   d.renomearParceiro.mockResolvedValue()
   d.mudarTipoParceiro.mockResolvedValue()
   d.clientesComParceiro.mockResolvedValue(new Map([['c1', 'p3']]))
-  d.listarClientesDoParceiro.mockResolvedValue([{ id: 'c1', nome: 'Bruna' }])
+  d.listarClientesDoParceiro.mockResolvedValue([{ id: 'c1', nome: 'Bruna', rotulo: 'Swiss Park L 622 · Bruna' }])
   d.marcarClienteDoParceiro.mockResolvedValue()
   d.desmarcarClienteDoParceiro.mockResolvedValue()
   d.ativarParceiro.mockResolvedValue()

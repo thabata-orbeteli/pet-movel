@@ -2,6 +2,7 @@ import { mensagemErro } from '../lib/erros'
 import { somarMeses } from '../lib/fechamento'
 import { buscarTudo } from '../lib/paginar'
 import type { AtendimentoParceiro, ReceitaParceria, TipoParceiro } from '../lib/parcerias'
+import { descreverCliente, type ClienteDia } from '../lib/planejamento'
 import { supabase } from '../lib/supabase'
 
 function banco() {
@@ -44,12 +45,12 @@ export async function carregarReceitasParcerias(mes: string): Promise<ReceitaPar
   }))
 }
 
-/** Clientes marcados como da parceria. */
-export async function listarClientesDoParceiro(parceiroId: string): Promise<{ id: string; nome: string }[]> {
-  type Linha = { cliente: { id: string; nome: string } | null }
-  const r = ok(await banco().from('cliente_parceiro').select('cliente!cliente_parceiro_cliente_id_fkey(id, nome)')
+/** Clientes marcados como da parceria. `rotulo` = casa e nome, igual na Agenda (Tata 30/12). */
+export async function listarClientesDoParceiro(parceiroId: string): Promise<{ id: string; nome: string; rotulo: string }[]> {
+  type Linha = { cliente: ClienteDia | null }
+  const r = ok(await banco().from('cliente_parceiro').select('cliente!cliente_parceiro_cliente_id_fkey(id, nome, torre, apto, rua, numero, bairro, cidade, empresa_nome, restricao_horario, condominio!cliente_condominio_id_fkey(id, nome, bairro, cidade, tipo, complexo))')
     .eq('parceiro_id', parceiroId)) as unknown as Linha[]
-  return r.flatMap((l) => (l.cliente ? [l.cliente] : [])).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'))
+  return r.flatMap((l) => (l.cliente ? [{ id: l.cliente.id, nome: l.cliente.nome, rotulo: descreverCliente(l.cliente) }] : [])).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'))
 }
 
 /** Quais clientes já são de algum parceiro (um parceiro por cliente). */
