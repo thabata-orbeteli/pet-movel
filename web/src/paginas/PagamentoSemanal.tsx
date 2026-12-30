@@ -313,9 +313,9 @@ function somarValesAdiados(vales: ValeSemana[], semana: string): number {
   return vales.reduce((t, v) => t + (v.descontar_em && v.descontar_em !== semana ? Math.round(v.valor * 100) : 0), 0) / 100
 }
 
-function Linha({ l, semana, de, ate, pagoPor, comissoes, vales, banhoTosa, editando, setEditando, recarregar }: {
+function Linha({ l, semana, de, ate, pagoPor, comissoes, comissoesSemana, vales, banhoTosa, editando, setEditando, recarregar }: {
   l: LinhaSemana; semana: string; de: string; ate: string; pagoPor: string | undefined
-  comissoes: ComissaoSemana[]; vales: ValeSemana[]; banhoTosa: PessoaBanhoTosa[]
+  comissoes: ComissaoSemana[]; comissoesSemana: ComissaoSemana[]; vales: ValeSemana[]; banhoTosa: PessoaBanhoTosa[]
   editando: string | null; setEditando: (v: string | null) => void; recarregar: () => void
 }) {
   const [detalhe, setDetalhe] = useState(false)
@@ -327,6 +327,7 @@ function Linha({ l, semana, de, ate, pagoPor, comissoes, vales, banhoTosa, edita
   const chaveExtra = `extra|${l.prestador_id}`
   const chaveDesmarcar = `desmarcar|${l.prestador_id}`
   const chaveVale = `vale|${l.prestador_id}`
+  const chaveExtrato = `extrato|${l.prestador_id}`
   const fechar = () => { setEditando(null); recarregar() }
   // diária de dia escalado que ainda não chegou (Thábata 18/12): conta no total como previsto
   const hoje = hojeSP()
@@ -356,6 +357,11 @@ function Linha({ l, semana, de, ate, pagoPor, comissoes, vales, banhoTosa, edita
     setPagando(false)
     recarregar()
   }
+
+  // quem não trabalhou e não tem reserva usada não tem o que mandar (mesma regra da fila)
+  const botaoExtrato = (!l.so_reserva || reserva > 0) && editando !== chaveExtrato && (
+    <Botao variante="secundario" className="text-sm" aria-label={`Extrato de ${l.nome}`} onClick={() => setEditando(chaveExtrato)}>Extrato</Botao>
+  )
 
   const partes: string[] = []
   if (l.diarias || l.valor_diarias) partes.push(`${l.diarias} ${l.diarias === 1 ? 'diária' : 'diárias'} ${formatarReais(l.valor_diarias)}`)
@@ -438,6 +444,7 @@ function Linha({ l, semana, de, ate, pagoPor, comissoes, vales, banhoTosa, edita
         )}
         {l.congelado ? (
           <>
+            {botaoExtrato}
             <p className="font-semibold">
               ✓ Pago{l.pago_em ? ` em ${quando(l.pago_em)}` : ''}{pagoPor ? ` por ${pagoPor}` : ''}
             </p>
@@ -452,6 +459,7 @@ function Linha({ l, semana, de, ate, pagoPor, comissoes, vales, banhoTosa, edita
                 + Extra
               </Botao>
             )}
+            {botaoExtrato}
             {!l.so_reserva && (
               <Botao variante="secundario" disabled={!!naoPagar || pagando} aria-label={`Marcar ${l.nome} como pago`} onClick={() => void pagar()}>
                 Pago
@@ -468,6 +476,9 @@ function Linha({ l, semana, de, ate, pagoPor, comissoes, vales, banhoTosa, edita
       )}
       {editando === chaveVale && (
         <FormVale linha={l} de={de} ate={ate} aoVoltar={() => setEditando(null)} aoSalvar={fechar} />
+      )}
+      {editando === chaveExtrato && (
+        <EnvioExtratos individual pessoas={[l]} comissoes={comissoesSemana} de={de} ate={ate} aoFechar={fechar} />
       )}
       {editando === chaveDesmarcar && (
         <FormDesmarcar linha={l} semana={semana} aoVoltar={() => setEditando(null)} aoSalvar={() => { setEditando(null); recarregar() }} />
@@ -727,7 +738,7 @@ export default function PagamentoSemanal() {
               {pessoas.map((l) => (
                 <Linha key={l.prestador_id} l={l} semana={r.semana} de={r.de} ate={r.ate} pagoPor={dados.pagoPor[l.prestador_id]}
                   comissoes={dados.comissoes.filter((c) => !c.pendente && c.prestador_id === l.prestador_id)}
-                  vales={dados.vales.filter((v) => v.prestador_id === l.prestador_id)} banhoTosa={dados.banhoTosa}
+                  comissoesSemana={dados.comissoes} vales={dados.vales.filter((v) => v.prestador_id === l.prestador_id)} banhoTosa={dados.banhoTosa}
                   editando={editando} setEditando={setEditando} recarregar={() => void carregar()} />
               ))}
             </ul>

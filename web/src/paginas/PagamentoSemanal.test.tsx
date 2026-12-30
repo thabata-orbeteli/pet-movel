@@ -8,6 +8,8 @@ import { motivoNaoPagar, segundaDe, somarLinha, totalSemana, type LinhaSemana, t
 import PagamentoSemanal from './PagamentoSemanal'
 
 vi.mock('../dados/semana')
+vi.mock('../dados/pontoAdmin')
+vi.mock('../lib/extratoImagem', async (orig) => ({ ...(await orig<object>()), gerarPngExtrato: vi.fn(() => new Promise(() => {})) }))
 const d = vi.mocked(dados)
 
 function linha(p: Partial<LinhaSemana>): LinhaSemana {
@@ -197,7 +199,7 @@ describe('tela Pagamento semanal (T59)', () => {
     const l = within(screen.getByRole('listitem', { name: 'Leonardo' }))
     expect(l.getByText(/✓ Pago em 03\/12 às 10:20 por Carlos/)).toBeInTheDocument()
     expect(l.queryByRole('button', { name: /como pago/ })).not.toBeInTheDocument()
-    expect(l.queryByRole('button', { name: /Extra/ })).not.toBeInTheDocument()
+    expect(l.queryByRole('button', { name: '+ Extra' })).not.toBeInTheDocument()
   })
 
   it('valor mudou: mostra o recado do banco', async () => {
@@ -455,5 +457,27 @@ describe('comissões e vales na tela da semana (T60)', () => {
     await u.type(f.getByLabelText('Motivo para apagar (opcional)'), 'pessoa errada')
     await u.click(f.getByRole('button', { name: 'Apagar vale' }))
     expect(d.apagarVale).toHaveBeenCalledWith('v1', 'pessoa errada')
+  })
+
+  it('Extrato de um prestador só, também de quem já foi pago, sem fila (Tata 30/12)', async () => {
+    d.carregarWhatsApps.mockResolvedValue({ a: '5511911112222', l: null })
+    d.carregarEmailsPrestadores.mockResolvedValue({})
+    const u = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+    abrir()
+    const a = within(await screen.findByRole('listitem', { name: 'Angélica' }))
+    await u.click(a.getByRole('button', { name: 'Extrato de Angélica' }))
+    const s = within(a.getByRole('region', { name: 'Extrato de Angélica' }))
+    await u.click(await s.findByRole('button', { name: 'Só texto' }))
+    expect(s.getByRole('link', { name: 'Abrir no WhatsApp' }).getAttribute('href')).toMatch(/^https:\/\/wa\.me\/5511911112222\?/)
+    expect(s.queryByRole('button', { name: /próximo/ })).toBeNull()
+
+    // abre um por vez; o Leonardo já foi pago e não tem WhatsApp
+    const l = within(screen.getByRole('listitem', { name: 'Leonardo' }))
+    await u.click(l.getByRole('button', { name: 'Extrato de Leonardo' }))
+    expect(screen.queryByRole('region', { name: 'Extrato de Angélica' })).toBeNull()
+    const sl = within(l.getByRole('region', { name: 'Extrato de Leonardo' }))
+    expect(await sl.findByRole('link', { name: 'Leonardo' })).toHaveAttribute('href', '/admin/prestadores/l')
+    await u.click(sl.getByRole('button', { name: 'Fechar' }))
+    expect(l.getByRole('button', { name: 'Extrato de Leonardo' })).toBeInTheDocument()
   })
 })

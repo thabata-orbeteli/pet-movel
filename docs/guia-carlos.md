@@ -14,7 +14,7 @@ Entre pelo computador ou celular com o login `admin`. O menu fica no alto.
 
 1. **Prestadores → Pagamento semanal**: confira cada pessoa (diárias, horas do José Bispo, comissões, extra, vales). Resolva as **comissões pendentes** no alto.
 2. **Pago** em cada pessoa (ou **Marcar todos como pagos**). Ponto sem saída ou valor não cadastrado impede o pago e mostra o motivo.
-3. **Enviar extrato da semana a cada um**: abre o WhatsApp de cada pessoa com o texto pronto.
+3. **Enviar extrato da semana a cada um**: abre o WhatsApp de cada pessoa com o texto pronto. Para mandar só para uma pessoa, use o botão **Extrato** no quadro dela.
 4. O G entra na própria semana, numa linha própria ("G: N × R$ 10,00").
 
 ## Todo começo de mês

@@ -18,9 +18,10 @@ const SEM_PONTO: PontoExtrato[] = []
 /**
  * "Enviar extrato da semana a cada um" (T61): um por vez, no WhatsApp da pessoa.
  * Para todos, com imagem ou só texto (Tata 24/12); a escolha continua valendo ao passar para o próximo.
+ * `individual`: aberto pelo botão "Extrato" de um prestador (Tata 30/12), sem fila nem "próximo".
  */
-export default function EnvioExtratos({ pessoas, comissoes = [], de, ate, aoFechar }: {
-  pessoas: LinhaSemana[]; comissoes?: ComissaoExtrato[]; de: string; ate: string; aoFechar: () => void
+export default function EnvioExtratos({ pessoas, comissoes = [], de, ate, individual = false, aoFechar }: {
+  pessoas: LinhaSemana[]; comissoes?: ComissaoExtrato[]; de: string; ate: string; individual?: boolean; aoFechar: () => void
 }) {
   const [whatsapps, setWhatsapps] = useState<Record<string, string | null> | null>(null)
   const [erro, setErro] = useState<string | null>(null)
@@ -53,22 +54,25 @@ export default function EnvioExtratos({ pessoas, comissoes = [], de, ate, aoFech
   const texto = atual ? (editados[atual.prestador_id] ?? textoExtrato(atual, de, ate)) : ''
 
   return (
-    <section aria-label="Enviar extratos" className="rounded-2xl border-2 border-amarelo bg-white p-4 flex flex-col gap-3">
+    <section aria-label={individual ? `Extrato de ${pessoas[0]?.nome ?? ''}` : 'Enviar extratos'}
+      className={individual ? 'rounded-xl border border-borda bg-fundo p-3 flex flex-col gap-3' : 'rounded-2xl border-2 border-amarelo bg-white p-4 flex flex-col gap-3'}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-xl font-bold">Enviar extrato da semana</h2>
+        <h2 className={individual ? 'font-bold' : 'text-xl font-bold'}>{individual ? 'Extrato da semana' : 'Enviar extrato da semana'}</h2>
         <Botao variante="secundario" onClick={aoFechar}>Fechar</Botao>
       </div>
       {erro && <p role="alert" className="text-erro font-semibold">{erro}</p>}
       {!whatsapps && !erro && <p className="text-suave">Carregando…</p>}
-      {whatsapps && !atual && (
+      {whatsapps && !atual && !individual && (
         <p role="status" className="font-semibold">
           {fila.length === 0 ? 'Ninguém com WhatsApp para receber o extrato.' : 'Pronto: todos os extratos desta lista foram vistos.'}
         </p>
       )}
       {atual && (
         <div className="flex flex-col gap-3">
-          <p className="text-suave">{posicao} de {fila.length}</p>
-          <p className="font-bold text-lg">{atual.nome}</p>
+          {!individual && (<>
+            <p className="text-suave">{posicao} de {fila.length}</p>
+            <p className="font-bold text-lg">{atual.nome}</p>
+          </>)}
           <Filtros rotulo="Como enviar" atual={formato} onTrocar={setFormato}
             opcoes={[['imagem', 'Com imagem'], ['texto', 'Só texto']]} />
           {formato === 'imagem' ? (
@@ -84,12 +88,14 @@ export default function EnvioExtratos({ pessoas, comissoes = [], de, ate, aoFech
           </a>
           <BotaoEmail key={atual.prestador_id} para={emails[atual.prestador_id]} texto={texto}
             assunto={`Extrato da semana ${dataCurta(de)} a ${dataCurta(ate)} · ${nomeEmpresa()}`}
-            aoEnviar={() => setVistos((v) => [...v, atual.prestador_id])} />
+            aoEnviar={individual ? undefined : () => setVistos((v) => [...v, atual.prestador_id])} />
           </>)}
-          <div className="flex gap-2">
-            <Botao className="flex-1" onClick={() => setVistos((v) => [...v, atual.prestador_id])}>Enviei · próximo</Botao>
-            <Botao variante="secundario" onClick={() => setVistos((v) => [...v, atual.prestador_id])}>Pular</Botao>
-          </div>
+          {!individual && (
+            <div className="flex gap-2">
+              <Botao className="flex-1" onClick={() => setVistos((v) => [...v, atual.prestador_id])}>Enviei · próximo</Botao>
+              <Botao variante="secundario" onClick={() => setVistos((v) => [...v, atual.prestador_id])}>Pular</Botao>
+            </div>
+          )}
         </div>
       )}
       {whatsapps && pendencias.length > 0 && (
