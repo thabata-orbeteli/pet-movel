@@ -148,6 +148,18 @@ export function aTransferir(s: SaldoSocio): { dele: number; contas: number; tota
   return { dele: dele / 100, contas: contas / 100, total: (dele + contas) / 100 }
 }
 
+/**
+ * Quanto dá para o sócio pegar além do saldo dele (Tata 30/12): o que sobrou na empresa no mês anterior (Capital Pet, em dinheiro),
+ * menos o que ele já pegou neste mês e menos o que ainda completa a retirada dele. `falta`: o caixa não cobre nem o saldo.
+ */
+export function pegarMais(s: SaldoSocio, capitalAnterior: number): { mais: number; falta: number; total: number } {
+  const livre = centavos(capitalAnterior) - centavos(s.dele) + centavos(s.de_parceiro)
+  const { dele, contas } = aTransferir(s)
+  const dif = livre - centavos(dele)
+  const mais = Math.max(dif, 0)
+  return { mais: mais / 100, falta: Math.max(-dif, 0) / 100, total: (centavos(dele) + centavos(contas) + mais) / 100 }
+}
+
 /** Texto da sugestão: por que o sistema sugere esse valor. */
 export function motivoSugestao(r: RetiradaResumo): string {
   if (r.socios.length === 0) return 'Nenhum sócio cadastrado (Empresa › Sócios).'
