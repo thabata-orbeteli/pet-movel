@@ -86,13 +86,37 @@ describe('RetiradaSocio: várias retiradas no mês com saldo (Tata 20/12)', () =
     await u.click(screen.getByRole('button', { name: 'Contas da empresa na retirada de 10/12' }))
     const g = within(screen.getByRole('group', { name: 'Contas da empresa nesta retirada' }))
     await u.click(g.getByRole('checkbox', { name: /Financiamento/ }))
-    await u.click(g.getByRole('button', { name: '+ Reserva para prestadores' }))
-    await u.type(g.getByLabelText('Valor da reserva'), '100')
+    await u.click(g.getByRole('button', { name: '+ Saldo para prestadores' }))
+    await u.type(g.getByLabelText('Valor do saldo'), '100')
     expect(g.getByRole('status')).toHaveTextContent('Da empresa: R$ 500,00 · Do sócio: R$ 30,00')
     await u.click(g.getByRole('button', { name: 'Salvar' }))
     expect(retirada.dividirRetirada).toHaveBeenCalledWith('l2', [
       { tipo: 'conta', lancamento_id: 'c1', descricao: 'Financiamento', valor: 400 },
       { tipo: 'reserva', descricao: 'Reserva para prestadores sem NF', valor: 100 },
+    ])
+  })
+
+  it('prestador do mês inteiro: paga as semanas em ordem e a sobra fica de saldo (Tata 30/12)', async () => {
+    const u = userEvent.setup()
+    const base = await retirada.carregarSaldoRetirada(MES)
+    vi.mocked(retirada.carregarSaldoRetirada).mockResolvedValue({ ...base, semanas: [
+      { id: 'w2', nome: 'Beto', semana: '2026-12-07', livre: 90 }, { id: 'w1', nome: 'Beto', semana: '2026-11-30', livre: 60 }] })
+    render(<RetiradaSocio mes={MES} />)
+    await u.click(await screen.findByRole('button', { name: '+ Retirada' }))
+    const f = within(screen.getByRole('form', { name: 'Nova retirada de Ana' }))
+    await u.type(f.getByLabelText('Valor'), '500')
+    await u.selectOptions(f.getByLabelText('Prestador (mês inteiro)'), f.getByRole('option', { name: /Beto · dezembro/ }))
+    const g = within(f.getByRole('group', { name: 'Beto · dezembro' }))
+    expect(g.getByText(/2 semanas pagas/)).toHaveTextContent('R$ 150,00')
+    await u.clear(g.getByLabelText('Valor retirado'))
+    await u.type(g.getByLabelText('Valor retirado'), '200')
+    expect(g.getByText(/sobra/)).toHaveTextContent('sobra R$ 50,00 de saldo com Ana')
+    expect(f.getByRole('status')).toHaveTextContent('Da empresa: R$ 200,00 · Do sócio: R$ 300,00')
+    await u.click(f.getByRole('button', { name: 'Salvar' }))
+    expect(retirada.lancarRetirada).toHaveBeenCalledWith('s1', expect.any(String), 'distribuicao', 500, '', [
+      { tipo: 'conta', semana_id: 'w1', descricao: 'Beto · semana de 30/11', valor: 60 },
+      { tipo: 'conta', semana_id: 'w2', descricao: 'Beto · semana de 07/12', valor: 90 },
+      { tipo: 'reserva', descricao: 'Sobra para prestador: Beto · dezembro', valor: 50 },
     ])
   })
 
