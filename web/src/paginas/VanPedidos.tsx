@@ -47,7 +47,7 @@ export default function VanPedidos() {
   useEffect(() => { void carregar() }, [carregar])
   useEffect(() => {
     let vivo = true
-    void itensReposicaoVan().then((l) => { if (vivo) setItens(l) })
+    void itensReposicaoVan().then((l) => { if (vivo) setItens([...l].sort((a, b) => a.localeCompare(b, 'pt-BR', { sensitivity: 'base' }))) })
     return () => { vivo = false }
   }, [])
 

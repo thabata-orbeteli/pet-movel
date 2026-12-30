@@ -8,7 +8,7 @@ import { Fila, armazemMemoria, type Enviar } from '../lib/fila'
 import VanPedidos from './VanPedidos'
 
 vi.mock('../dados/pedidosEquipe')
-vi.mock('../dados/itensReposicao', () => ({ itensReposicaoVan: async () => ['Repor shampoo', 'Adesivo'] }))
+vi.mock('../dados/itensReposicao', () => ({ itensReposicaoVan: async () => ['Repor shampoo', 'álcool', 'Adesivo'] }))
 vi.mock('../auth/sessao', () => ({ useSessao: () => ({ usuario: { id: 'u1', nome: 'VAN 01', perfil: 'van', van_id: 'v1', empresa_id: 'e1' } }) }))
 const d = vi.mocked(dados)
 
@@ -55,7 +55,9 @@ describe('Pedidos da equipe na van (U47)', () => {
     abrir()
     const f = within(await screen.findByRole('region', { name: 'Novo pedido' }))
     expect(f.queryByRole('combobox', { name: 'Quem está pedindo' })).not.toBeInTheDocument()
-    await u.click(await f.findByRole('button', { name: 'Pedir: Adesivo' }))
+    await f.findByRole('button', { name: 'Pedir: Adesivo' })
+    expect(f.getAllByRole('button', { name: /^Pedir: / }).map((b) => b.textContent)).toEqual(['Adesivo', 'álcool', 'Repor shampoo'])
+    await u.click(f.getByRole('button', { name: 'Pedir: Adesivo' }))
     const lista = within(screen.getByRole('list', { name: 'Pedidos' }))
     expect(await lista.findByText('Adesivo')).toBeInTheDocument()
     expect(lista.queryByText(/Larissa/)).not.toBeInTheDocument()

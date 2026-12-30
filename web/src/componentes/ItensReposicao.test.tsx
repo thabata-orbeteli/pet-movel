@@ -35,11 +35,12 @@ describe('Pedidos de reposição (cadastro do Carlos, U111)', () => {
       { id: 'i1', nome: 'Hidratação', ativo: true, ordem: 1 },
       { id: 'i2', nome: 'álcool', ativo: true, ordem: 2 },
       { id: 'i3', nome: 'Adesivos Macho', ativo: true, ordem: 3 },
-      { id: 'i4', nome: 'Aventais', ativo: false, ordem: 0 },
+      { id: 'i5', nome: 'Toalhas', ativo: false, ordem: 0 },
+      { id: 'i4', nome: 'Aventais', ativo: false, ordem: 5 },
     ])
     render(<ItensReposicao />)
     await screen.findByText('Hidratação')
     expect(screen.getAllByRole('listitem').map((l) => l.querySelector('span')?.textContent))
-      .toEqual(['Adesivos Macho', 'álcool', 'Hidratação', 'Aventais · desativado'])
+      .toEqual(['Adesivos Macho', 'álcool', 'Hidratação', 'Aventais · desativado', 'Toalhas · desativado'])
   })
 })
