@@ -102,6 +102,24 @@ describe('Despesas do mês (T72)', () => {
     expect(screen.getAllByRole('button', { name: 'Baixar planilha: Despesas' })).toHaveLength(1)
   })
 
+  it('uma busca filtra os três blocos, com a contagem e a soma do que achou (Tata 30/12)', async () => {
+    const u = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+    abrir()
+    await u.type(await screen.findByRole('searchbox', { name: 'Buscar despesa' }), 'NOTEBOOK')
+    const boleto = within(screen.getByRole('region', { name: 'Boleto' }))
+    const caixa = within(screen.getByRole('region', { name: 'Do caixa das vans' }))
+    expect(boleto.getByText('Notebook')).toBeInTheDocument()
+    expect(boleto.queryByText('Escritório X')).not.toBeInTheDocument()
+    expect(boleto.getByText('1 de 2')).toBeInTheDocument()
+    expect(caixa.getByText('Nada encontrado neste bloco.')).toBeInTheDocument()
+    await u.clear(screen.getByRole('searchbox', { name: 'Buscar despesa' }))
+    await u.type(screen.getByRole('searchbox', { name: 'Buscar despesa' }), '50,00')
+    expect(caixa.getByText('Posto')).toBeInTheDocument()
+    expect(boleto.getByText('Nada encontrado neste bloco.')).toBeInTheDocument()
+    // a planilha continua à mão mesmo sem nada encontrado
+    expect(screen.getByRole('button', { name: 'Baixar planilha: Despesas' })).toBeInTheDocument()
+  })
+
   it('"Baixar planilha" baixa lançamentos e caixa com o nome e o mês (T78)', async () => {
     const u = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
     abrir()

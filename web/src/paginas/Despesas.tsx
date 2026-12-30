@@ -11,10 +11,11 @@ import { ApagarLancamento, NovoLancamento } from '../componentes/FormLancamento'
 import { carregarDespesas, type DespesasDoMes, type GastoCaixa, type Lancamento } from '../dados/despesas'
 import { abasDespesas, parcelaDoLancamento } from '../lib/despesas'
 import { inicioMes, rotuloMes } from '../lib/fechamento'
-import { formatarReais } from '../lib/formatos'
+import { formatarReais, normalizar } from '../lib/formatos'
 import { hojeSP } from '../lib/van'
 import { listarContasAPagar } from '../dados/contasPagar'
 import { notaGastoCaixa } from '../dados/caixa'
+import { Icone } from '../componentes/IconesEmail'
 import { textoSemNf } from '../lib/contasPagar'
 import { useCarregar } from '../componentes/Carregavel'
 
@@ -65,13 +66,20 @@ function celulaNf(l: Lancamento, d: DespesasDoMes) {
 // no celular cada linha vira um cartão, com o valor sempre à vista (.tabela-lista, index.css)
 const TABELA = 'tabela-lista w-full text-sm [&_th]:py-2 [&_th]:pr-3 [&_th]:whitespace-nowrap [&_td]:py-2 [&_td]:pr-3 [&_td]:align-top'
 
+/** Cada bloco rola por dentro, com o cabeçalho parado no alto (Tata 30/12); o fundo do cabeçalho é o da página. */
+const ROLAGEM = 'rolagem [&_thead_th]:bg-fundo max-md:[&_thead_th]:static'
+
+/** Ao abrir Editar, Apagar ou NF numa linha do fim do bloco, a rolagem leva até o quadro que abriu. */
+const irPara = (el: HTMLElement | null) => el?.scrollIntoView?.({ block: 'nearest' })
+
 const totalDe = (lista: Lancamento[]) => lista.reduce((t, l) => t + Math.round(l.valor * 100), 0) / 100
 
-function TituloBloco({ titulo, total }: { titulo: string; total: number }) {
+/** Título de um bloco com o total; durante a busca, mostra quantas linhas achou e a soma só delas. */
+function TituloBloco({ titulo, total, achadas }: { titulo: string; total: number; achadas?: string }) {
   return (
     <div className="flex flex-wrap items-baseline justify-between gap-x-4">
       <h2 className="font-titulo font-bold text-xl uppercase">{titulo}</h2>
-      <p className="font-bold">{formatarReais(total)}</p>
+      <p className="font-bold">{achadas && <span className="mr-2 font-normal text-sm text-suave">{achadas}</span>}{formatarReais(total)}</p>
     </div>
   )
 }
@@ -108,6 +116,20 @@ function DespesasDoMes({ abas }: { abas?: ReactNode }) {
   // a origem está no dado: compra importada da fatura tem fatura_cartao_id; o resto foi cadastrado no app (Tata 30/12)
   const doCartao = (d?.lancamentos ?? []).filter((l) => l.fatura_cartao_id)
   const cadastradas = (d?.lancamentos ?? []).filter((l) => !l.fatura_cartao_id)
+  // Tata 30/12: uma busca só, que filtra os três blocos enquanto digita
+  const [busca, setBusca] = useState('')
+  const buscando = normalizar(busca) !== ''
+  const acha = (data: string, categoria: string | null, valor: number, ...textos: (string | null | undefined)[]) => {
+    const reais = formatarReais(valor)
+    return normalizar([diaMes(data), nomeCategoria.get(categoria ?? ''), reais, reais.replace(/\./g, ''), ...textos].join(' ')).includes(normalizar(busca))
+  }
+  const filtrar = (lista: Lancamento[]) => !buscando ? lista : lista.filter((l) =>
+    acha(l.data, l.categoria_id, l.valor, l.descricao, l.nf, nomeFornecedor.get(l.fornecedor_id ?? ''), parcelaDoLancamento(l)))
+  const boletoVisivel = filtrar(cadastradas)
+  const cartaoVisivel = filtrar(doCartao)
+  const caixaVisivel = (d?.gastosCaixa ?? []).filter((g) => !buscando
+    || acha(g.data, g.categoria_id, g.valor, g.descricao, g.nf, d?.vans.find((v) => v.id === g.van_id)?.nome))
+  const achadas = (n: number, de: number) => (buscando ? `${n} de ${de}` : undefined)
   const vansColunas = useMemo(() => {
     if (!d) return []
     const usadas = new Set([...d.lancamentos.flatMap((l) => l.rateio.map((r) => r.van_id)), ...d.gastosCaixa.map((g) => g.van_id)])
@@ -127,6 +149,7 @@ function DespesasDoMes({ abas }: { abas?: ReactNode }) {
         </tr>
       </thead>
       <tbody>
+        {lista.length === 0 && <tr><td colSpan={7 + vansColunas.length}>Nada encontrado neste bloco.</td></tr>}
         {lista.map((l) => (
           <Fragment key={l.id}>
             <tr className="border-b border-borda">
@@ -163,18 +186,18 @@ function DespesasDoMes({ abas }: { abas?: ReactNode }) {
               </td>
             </tr>
             {apagando === l.id && (
-              <tr><td colSpan={7 + vansColunas.length}>
+              <tr ref={irPara}><td colSpan={7 + vansColunas.length}>
                 <ApagarLancamento l={l} aoVoltar={() => setApagando(null)} aoApagar={() => { setApagando(null); void carregar() }} />
               </td></tr>
             )}
             {editando === l.id && l.fatura_cartao_id && (
-              <tr><td colSpan={7 + vansColunas.length} className="py-2">
+              <tr ref={irPara}><td colSpan={7 + vansColunas.length} className="py-2">
                 <EditarCompraCartao l={l} fornecedores={d.fornecedores} categorias={d.categorias} vans={d.vans}
                   aoVoltar={() => setEditando(null)} aoSalvar={() => { setEditando(null); void carregar() }} />
               </td></tr>
             )}
             {editando === l.id && !l.fatura_cartao_id && (
-              <tr><td colSpan={7 + vansColunas.length} className="py-2">
+              <tr ref={irPara}><td colSpan={7 + vansColunas.length} className="py-2">
                 <NovoLancamento tipo="despesa" mes={mes} d={d} editando={l} aoVoltar={() => setEditando(null)}
                   aoSalvar={(para) => { setEditando(null); setFoiPara(para); void carregar() }} />
               </td></tr>
@@ -223,31 +246,39 @@ function DespesasDoMes({ abas }: { abas?: ReactNode }) {
               <Link className="underline" to={`?mes=${foiPara.slice(0, 7)}`}>Ver {rotuloMes(foiPara)}</Link>
             </p>
           )}
+          {d.lancamentos.length + d.gastosCaixa.length > 0 && (
+            <div role="search" className="flex items-center gap-2 px-4 rounded-full bg-white border border-borda focus-within:border-escuro w-full md:max-w-md">
+              <Icone nome="buscar" className="size-5 text-suave" />
+              <input type="search" className="flex-1 min-w-0 min-h-11 bg-transparent outline-none" aria-label="Buscar despesa"
+                placeholder="Buscar fornecedor, categoria, NF ou valor" value={busca} onChange={(e) => setBusca(e.target.value)} />
+            </div>
+          )}
           {d.lancamentos.length === 0 ? <p>Nenhum lançamento neste mês.</p> : (
             <>
-              <section aria-label="Boleto" className="overflow-x-auto">
-                <TituloBloco titulo="Boleto" total={totalDe(cadastradas)} />
+              <section aria-label="Boleto">
+                <TituloBloco titulo="Boleto" total={totalDe(boletoVisivel)} achadas={achadas(boletoVisivel.length, cadastradas.length)} />
                 <p className="text-sm text-suave">O que vocês lançaram, mais as contas fixas do mês.</p>
-                {cadastradas.length === 0 ? <p>Nenhum lançamento neste bloco neste mês.</p> : tabela(d, cadastradas, true)}
+                {cadastradas.length === 0 ? <p>Nenhum lançamento neste bloco neste mês.</p> : <div className={ROLAGEM}>{tabela(d, boletoVisivel, true)}</div>}
               </section>
-              <section aria-label="Do cartão" className="overflow-x-auto">
-                <TituloBloco titulo="Do cartão" total={totalDe(doCartao)} />
+              <section aria-label="Do cartão">
+                <TituloBloco titulo="Do cartão" total={totalDe(cartaoVisivel)} achadas={achadas(cartaoVisivel.length, doCartao.length)} />
                 <p className="text-sm text-suave">Compras da fatura do cartão (entram ao subir a fatura).{' '}
                   <Link className="underline" to="/admin/contabilidade">Ver Cartão e banco</Link></p>
-                {doCartao.length === 0 ? <p>Nenhuma compra do cartão neste mês.</p> : tabela(d, doCartao, cadastradas.length === 0)}
+                {doCartao.length === 0 ? <p>Nenhuma compra do cartão neste mês.</p> : <div className={ROLAGEM}>{tabela(d, cartaoVisivel, cadastradas.length === 0)}</div>}
               </section>
             </>
           )}
 
-          <section aria-label="Do caixa das vans" className="overflow-x-auto">
+          <section aria-label="Do caixa das vans">
             <h2 className="font-titulo font-bold text-xl uppercase">Do caixa das vans</h2>
             <p className="text-sm text-suave">Gastos do caixa das vans (entram sozinhos).{' '}
               <Link className="underline" to="/admin/caixas">Ver Caixa das vans</Link></p>
             {d.gastosCaixa.length === 0 ? <p>Nenhum gasto no caixa neste mês.</p> : (
-              <table className={TABELA}>
+              <div className={ROLAGEM}><table className={TABELA}>
                 <thead><tr className="text-left border-b border-borda"><th>Data</th><th>Van</th><th>Categoria</th><th>Descrição</th><th>NF</th><th className="text-right">Valor</th><th /></tr></thead>
                 <tbody>
-                  {d.gastosCaixa.map((g) => (
+                  {caixaVisivel.length === 0 && <tr><td colSpan={7}>Nada encontrado neste bloco.</td></tr>}
+                  {caixaVisivel.map((g) => (
                     <Fragment key={g.id}>
                       <tr className="border-b border-borda">
                         <td className="c-data whitespace-nowrap">{diaMes(g.data)}</td>
@@ -264,14 +295,14 @@ function DespesasDoMes({ abas }: { abas?: ReactNode }) {
                         </td>
                       </tr>
                       {notaDe === g.id && (
-                        <tr><td colSpan={7}>
+                        <tr ref={irPara}><td colSpan={7}>
                           <NotaGasto g={g} aoVoltar={() => setNotaDe(null)} aoSalvar={() => { setNotaDe(null); void carregar() }} />
                         </td></tr>
                       )}
                     </Fragment>
                   ))}
                 </tbody>
-              </table>
+              </table></div>
             )}
           </section>
 
