@@ -4,7 +4,7 @@ import { nomeEmpresa } from './empresa'
 import { formatarReais } from './formatos'
 import { formatarDuracao } from './ponto'
 import { somarDiasData } from './pontoAdmin'
-import { aReceberDaLinha, extrasDaLinha, rotuloAjusteSemana, rotuloG, valesDaLinha, type LinhaSemana } from './semana'
+import { aReceberNoExtrato, extrasDaLinha, rotuloAjusteSemana, rotuloG, valesDaLinha, type LinhaSemana } from './semana'
 
 const ddmm = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`
 /** Primeiro dia que aparece no extrato (imagem, texto e saudação): segunda; o domingo `de` só quando houve trabalho nele. */
@@ -48,7 +48,7 @@ export function textoExtrato(l: LinhaSemana, de: string, ate: string): string {
   const partes = [
     `Olá, ${primeiroNome(l.nome)}!\n*Pagamento da prestação de serviço* · semana de ${ddmm(inicioExtrato(l, de))} a ${ddmm(ate)}`,
     linhas.join('\n'),
-    `Total: ${reais(aReceberDaLinha(l))}`,
+    `Total: ${reais(aReceberNoExtrato(l))}`,
     l.saldo_seguinte ? `Ficou ${sinal(l.saldo_seguinte)} (descontos maiores que o ganho): desconto na próxima semana.` : '',
     `*${nomeEmpresa()}*`,
   ]

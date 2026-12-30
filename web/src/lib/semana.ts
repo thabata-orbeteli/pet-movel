@@ -56,7 +56,7 @@ export type LinhaSemana = {
   van_extra?: string | null
   /** vales da semana anterior que descontam nesta (preenchido por carregarSemana); já somados na segunda-feira de `dias` */
   vales_anteriores?: { data: string; valor: number }[]
-  /** vales desta semana que só descontam na próxima (preenchido por carregarSemana); fora de `total` e de `dias` */
+  /** vales desta semana que só descontam na próxima (preenchido por carregarSemana); fora de `total` e de `dias`, somados no extrato */
   vales_adiados?: { data: string; valor: number }[]
   /** reserva de férias usada na semana (preenchida por carregarSemana); fica fora de `total` */
   reservas?: ReservaUsada[]
@@ -156,6 +156,16 @@ export function reservaDaLinha(l: LinhaSemana): number {
 /** Quanto a pessoa recebe: o total da semana mais a reserva de férias usada nela. */
 export function aReceberDaLinha(l: LinhaSemana): number {
   return (centavos(l.total) + centavos(reservaDaLinha(l))) / 100
+}
+
+/** Vales desta semana que só descontam na próxima. */
+export function valesAdiadosDaLinha(l: LinhaSemana): number {
+  return (l.vales_adiados ?? []).reduce((t, v) => t + centavos(v.valor), 0) / 100
+}
+
+/** "A receber" do extrato: o da semana mais os vales que só descontam na próxima (Tata 30/12). O "Pago" não muda. */
+export function aReceberNoExtrato(l: LinhaSemana): number {
+  return (centavos(aReceberDaLinha(l)) + centavos(valesAdiadosDaLinha(l))) / 100
 }
 
 /** Soma dos totais da semana (quanto sai no sábado). */

@@ -136,12 +136,13 @@ describe('extrato em imagem de quem recebe por hora (R69)', () => {
     expect(m.resumo).toContainEqual({ rotulo: 'Comissões', valor: 45 })
   })
 
-  it('vale desta semana que desconta na próxima tem quadro próprio e não muda o "A receber" (Tata 30/12)', () => {
+  it('vale desta semana que desconta na próxima tem quadro próprio e soma no "A receber" (Tata 30/12)', () => {
     const m = montarModeloExtrato(linhaExtrato({ valor_diarias: 300, total: 300, vales_adiados: [{ data: '2026-12-30', valor: 150 }] }),
       [], [], '2026-12-27', '2027-01-02')
     expect(m.valesAdiados).toEqual([{ rotulo: 'Qua 30/12', valor: 150 }])
     expect(m.vales).toBeNull()
-    expect(m.aReceber).toBe(300)
+    expect(m.resumo).toEqual([{ rotulo: 'Semana', valor: 300 }, { rotulo: 'Comissões', valor: 0 }, { rotulo: 'Vale para a próxima semana', valor: 150 }])
+    expect(m.aReceber).toBe(450)
     expect(desenharExtrato(m, null)).toBeGreaterThan(desenharExtrato({ ...m, valesAdiados: [] }, null))
   })
 

@@ -6,7 +6,7 @@
 import { formatarReais } from './formatos'
 import { nomeEmpresa } from './empresa'
 import { inicioExtrato } from './extrato'
-import { aReceberDaLinha, extrasDaLinha, reservaDaLinha, rotuloAjusteSemana, rotuloG, segundaDe, valesDaLinha, type LinhaSemana } from './semana'
+import { aReceberNoExtrato, extrasDaLinha, reservaDaLinha, rotuloAjusteSemana, rotuloG, segundaDe, valesAdiadosDaLinha, valesDaLinha, type LinhaSemana } from './semana'
 import { somarDiasData } from './pontoAdmin'
 
 export type ComissaoExtrato = { prestador_id: string | null; data: string; tipo: string; valor: number; pendente: boolean; g: boolean }
@@ -27,7 +27,7 @@ export type ModeloExtrato = {
   /** G, acertos de semanas pagas, ajuste e extra, nesta ordem */
   outros: ValorRotulado[]
   vales: { linhas: ValorRotulado[]; total: number } | null
-  /** vales desta semana que só descontam na próxima: aparecem, sem entrar no resumo nem no "A receber" */
+  /** vales desta semana que só descontam na próxima: somam no resumo e no "A receber" */
   valesAdiados: ValorRotulado[]
   resumo: ValorRotulado[]
   aReceber: number
@@ -172,11 +172,13 @@ export function montarModeloExtrato(l: LinhaSemana, comissoes: ComissaoExtrato[]
   const resumo: ValorRotulado[] = [{ rotulo: 'Semana', valor: semana }, { rotulo: 'Comissões', valor: totalComissoes }]
   for (const o of outros) if (!o.rotulo.startsWith('G:')) resumo.push(o)
   if (reserva) resumo.push({ rotulo: 'Reserva de férias', valor: reserva.total })
-  resumo.push({ rotulo: 'Vales', valor: -l.vales || 0 })
+  const adiado = valesAdiadosDaLinha(l)
+  if (adiado) resumo.push({ rotulo: 'Vale para a próxima semana', valor: adiado })
+  if (l.vales || !adiado) resumo.push({ rotulo: 'Vales', valor: -l.vales || 0 })
 
   return {
     nome: l.nome, periodo, horas, diarias, comissoes: blocoComissoes, outros, reserva, vales, resumo,
-    valesAdiados: (l.vales_adiados ?? []).map((v) => ({ rotulo: diaSemana(v.data), valor: v.valor })), aReceber: aReceberDaLinha(l),
+    valesAdiados: (l.vales_adiados ?? []).map((v) => ({ rotulo: diaSemana(v.data), valor: v.valor })), aReceber: aReceberNoExtrato(l),
     aviso: l.saldo_seguinte
       ? `Ficou ${l.saldo_seguinte < 0 ? '− ' : ''}${reais(Math.abs(l.saldo_seguinte))} (descontos maiores que o ganho): desconto na próxima semana.`
       : null,
@@ -307,7 +309,7 @@ export function desenharExtrato(m: ModeloExtrato, p: Pincel | null): number {
   if (m.valesAdiados.length) {
     secao('Vale para a próxima semana', [{ t: 'Dia', x: M, a: 'left' }, { t: 'Valor', x: D, a: 'right' }])
     m.valesAdiados.forEach((v, i) => linha([{ t: v.rotulo, x: M, a: 'left' }, { t: reais(v.valor), x: D, a: 'right' }], i === m.valesAdiados.length - 1))
-    nota('Já recebido. Será descontado no pagamento da próxima semana.')
+    nota('Será descontado no pagamento da próxima semana.')
   }
 
   // resumo

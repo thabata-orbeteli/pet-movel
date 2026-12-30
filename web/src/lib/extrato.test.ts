@@ -17,13 +17,13 @@ describe('texto do extrato (R66)', () => {
     expect(t).toContain('Vales:\n27/11 (semana anterior): − R$ 150,00\n30/11: − R$ 50,00')
   })
 
-  it('vale desta semana que desconta na próxima aparece, sem mudar o total (Tata 30/12)', () => {
+  it('vale desta semana que desconta na próxima aparece e soma no total (Tata 30/12)', () => {
     const t = textoExtrato(linhaExtrato({
       valor_diarias: 300, total: 300, vales_adiados: [{ data: '2026-12-30', valor: 150 }],
       dias: [dia('2026-12-28', { diaria: 150 }), dia('2026-12-30', { diaria: 150 })],
     }), '2026-12-27', '2027-01-02')
     expect(t).toContain('Vale de 30/12: R$ 150,00 (desconta na próxima semana)')
-    expect(t).toContain('Total: R$ 300,00')
+    expect(t).toContain('Total: R$ 450,00')
   })
 
   it('exemplo da Angélica: diárias com os dias, comissões, acerto, extra e vales um por dia', () => {
