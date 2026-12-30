@@ -34,6 +34,9 @@ export function mensagemErro(e: ErroBanco, contexto?: ContextoErro): string {
     case 'PGRST205':
       // função ou coluna que o app espera não existe mais no banco: app antigo depois de atualização
       return 'O aplicativo está desatualizado. Atualize o aplicativo (feche e abra de novo) e toque em "Tentar de novo".'
+    case '57014':
+      // o banco cancelou por demora; acontece ao carregar também, então não fala em "salvar" (Tata 30/12)
+      return 'O sistema está demorando para responder. Tente de novo em instantes.'
     case '22023':
     case 'P0001':
     case 'P0002':

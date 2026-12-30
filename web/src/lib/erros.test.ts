@@ -27,6 +27,11 @@ describe('mensagemErro', () => {
     expect(mensagemErro({ message: 'TypeError: NetworkError when attempting to fetch resource.' })).toMatch(/Sem conexão/)
   })
 
+  it('banco demorou (57014): não fala em salvar', () => {
+    expect(mensagemErro({ code: '57014', message: 'canceling statement due to statement timeout' }))
+      .toBe('O sistema está demorando para responder. Tente de novo em instantes.')
+  })
+
   it('nunca devolve texto cru em inglês', () => {
     expect(mensagemErro({ code: 'XX000', message: 'internal error' })).toBe('Não foi possível salvar (erro XX000). Tente de novo.')
     expect(mensagemErro({ code: 'P0002', message: 'Cliente não encontrado' })).toBe('Cliente não encontrado')
