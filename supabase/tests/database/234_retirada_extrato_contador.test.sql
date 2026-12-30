@@ -85,10 +85,10 @@ select is((select count(*)::int from extrato_regra), 0, 'e não aprende o sócio
 
 -- contador
 create temporary table _p as select pagamentos_contador('2026-10-01') as r;
-select is((select l ->> 'pago_por_socio' from _p, jsonb_array_elements(r -> 'linhas') l where l ->> 'descricao' = 'Financiamento'),
-          'Ana · dentro da retirada de 01/10', 'financiamento marcado como pago dentro da retirada');
-select is((select l ->> 'pago_por_socio' from _p, jsonb_array_elements(r -> 'linhas') l where l ->> 'descricao' = 'Aluguel'), null, 'aluguel não');
-select is((select jsonb_build_array(r -> 'total', r -> 'total_socio') from _p), '[500.00, 400.00]'::jsonb, 'total e quanto dele foi pago pela sócia');
+select is((select jsonb_agg(l ->> 'descricao') from _p, jsonb_array_elements(r -> 'linhas') l), '["Aluguel"]'::jsonb,
+          'conta da empresa que a sócia paga não vai para o contador (Tata 30/12)');
+select is((select jsonb_build_array(r -> 'total', r -> 'total_socio') from _p), '[100.00, 0]'::jsonb, 'nem entra no total');
+select isnt((resultado_mes('2026-10-01') -> 'total' ->> 'resultado')::numeric, null, 'e o resultado do mês segue calculado');
 
 -- nota fiscal
 create temporary table _n as select notas_fiscais_mes('2026-10-01') as r;
