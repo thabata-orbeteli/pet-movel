@@ -21,6 +21,8 @@ beforeEach(() => {
           extra: 0, correcoes: 0, ajuste: -15, total: 6222.05, semanas_pagas: ['2026-11-02', '2026-11-09', '2026-11-16', '2026-11-23'] },
         { prestador_id: 'a', nome: 'Angela Souza', funcao: 'banhista', forma_pagamento: 'diaria', semana: 450, comissoes: 40,
           extra: 20, correcoes: 10, ajuste: 0, total: 520, semanas_pagas: ['2026-11-30'] },
+        { prestador_id: 'f', nome: 'Só Férias', funcao: 'tosador', forma_pagamento: 'diaria', semana: 0, comissoes: 0,
+          extra: 0, correcoes: 0, ajuste: 0, ferias: 800, total: 800, semanas_pagas: [] },
       ],
   })
 })
@@ -40,10 +42,13 @@ it('nota do mês de cada prestador: total sem vales, WhatsApp com o texto, copia
   expect(decodeURIComponent(href.split('text=')[1]).replace(/\u00a0/g, ' ')).toBe('Olá, José! Valor da nota de dezembro: R$ 6.222,05')
   await u.click(l.getByRole('button', { name: 'Copiar texto de Angela Souza' }))
   expect(copiado.replace(/\u00a0/g, ' ')).toBe('Olá, Angela! Valor da nota de dezembro: R$ 520,00')
+  const ferias = l.getByText('Só Férias').closest('li')!
+  expect(ferias).toHaveTextContent('Só Fériasférias R$ 800,00R$ 800,00')
   // semana já terminada sem ninguém pago
   expect(screen.getByText(/Ainda sem ninguém pago: semana de 23\/11 a 28\/11\./)).toBeInTheDocument()
   await u.click(screen.getByRole('button', { name: 'Baixar planilha: Nota do mês' }))
   const [arquivo, abas] = vi.mocked(planilha.baixarPlanilha).mock.calls[0]
   expect(arquivo).toBe('Nota do mês dos prestadores dezembro de 2026.xlsx')
-  expect(abas[0].linhas[0]).toEqual(['José Bispo', { reais: 3687.05 }, { reais: 2550 }, { reais: 0 }, { reais: 0 }, { reais: -15 }, { reais: 6222.05 }, 4])
+  expect(abas[0].linhas[0]).toEqual(['José Bispo', { reais: 3687.05 }, { reais: 2550 }, { reais: 0 }, { reais: 0 }, { reais: -15 }, { reais: 0 }, { reais: 6222.05 }, 4])
+  expect(abas[0].linhas[2].slice(6)).toEqual([{ reais: 800 }, { reais: 800 }, 0])
 })

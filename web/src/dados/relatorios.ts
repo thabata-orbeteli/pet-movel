@@ -147,6 +147,8 @@ export type LinhaNf = {
   correcoes: number
   /** ajuste à mão do Carlos (com sinal): entra no total, como o extra (D-123) */
   ajuste: number
+  /** reserva de férias usada (Thábata 30/12): entra no total; opcional até o banco publicar */
+  ferias?: number
   total: number
   semanas_pagas: string[]
 }
@@ -216,7 +218,7 @@ export async function carregarResultado(mes: string): Promise<ResultadoMes> {
   return ok(await banco().rpc('resultado_mes', { p_mes: mes })) as ResultadoMes
 }
 
-/** Nota do mês de cada prestador (R87): semanas pagas com sábado no mês. Fica no fim da tela Prestadores (U86). */
+/** Nota do mês de cada prestador (R87): semanas pagas com sábado no mês + férias usadas. Fica no fim da tela Prestadores (U86). */
 export async function carregarNfDoMes(mes: string): Promise<NfMes> {
   return ok(await banco().rpc('nf_do_mes', { p_mes: mes })) as NfMes
 }

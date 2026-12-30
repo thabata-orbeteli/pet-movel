@@ -38,12 +38,15 @@ export default function NotaDoMesPrestadores() {
     }
   }
   const partes = (l: LinhaNf) => [
-    `${l.semanas_pagas.length} ${l.semanas_pagas.length === 1 ? 'semana paga' : 'semanas pagas'}`,
-    `semana ${formatarReais(l.semana)}`,
+    ...(l.semanas_pagas.length ? [
+      `${l.semanas_pagas.length} ${l.semanas_pagas.length === 1 ? 'semana paga' : 'semanas pagas'}`,
+      `semana ${formatarReais(l.semana)}`,
+    ] : []),
     l.comissoes ? `comissões ${formatarReais(l.comissoes)}` : '',
     l.extra ? `extra ${formatarReais(l.extra)}` : '',
     l.correcoes ? `correções ${l.correcoes < 0 ? '− ' : '+ '}${formatarReais(Math.abs(l.correcoes))}` : '',
     l.ajuste ? `ajuste ${l.ajuste < 0 ? '− ' : '+ '}${formatarReais(Math.abs(l.ajuste))}` : '',
+    l.ferias ? `férias ${formatarReais(l.ferias)}` : '',
   ].filter(Boolean).join(' · ')
   return (
     <section aria-labelledby="sec-nota-mes" className="bg-white rounded-2xl border border-borda p-4 flex flex-col gap-3">
@@ -53,7 +56,7 @@ export default function NotaDoMesPrestadores() {
       </div>
       {(erro || erroCopiar) && <p role="alert" className="text-erro font-semibold">{erro ?? erroCopiar}</p>}
       {!n && !erro && <p>Carregando…</p>}
-      {n && n.pessoas.length === 0 && <p className="text-suave">Nenhuma semana paga com sábado neste mês.</p>}
+      {n && n.pessoas.length === 0 && <p className="text-suave">Nenhuma semana paga com sábado neste mês, nem férias.</p>}
       {n && n.pessoas.length > 0 && (
         <ul className="divide-y divide-borda" aria-label="Nota do mês por prestador">
           {n.pessoas.map((l) => {
@@ -86,11 +89,11 @@ export default function NotaDoMesPrestadores() {
         <Botao variante="secundario" className="text-sm self-start" aria-label="Baixar planilha: Nota do mês"
           onClick={() => baixarPlanilha(nomeArquivo('Nota do mês dos prestadores', rotuloMes(mes)), abasNf(n))}>Baixar planilha</Botao>
       )}
-      <p className="text-sm text-suave">Valor da nota de cada prestador: semanas pagas com sábado no mês. Vales não descontam.</p>
+      <p className="text-sm text-suave">Valor da nota de cada prestador: semanas pagas com sábado no mês e férias recebidas. Vales não descontam.</p>
       <ComoCalcula>
         Semanas pagas com sábado no mês (a semana de 30/11 a 05/12 entra em dezembro): diárias ou horas + todas as
         comissões (com o G) + extra + correções de ganho de semanas já pagas (no mês em que a semana que as recebeu foi
-        paga) + ajuste à mão. Vales não descontam.
+        paga) + ajuste à mão + reserva de férias usada (no mês do sábado da semana em que foi paga). Vales não descontam.
       </ComoCalcula>
     </section>
   )

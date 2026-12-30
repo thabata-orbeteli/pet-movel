@@ -5,7 +5,7 @@ set client_min_messages = warning;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(16);
+select plan(20);
 
 insert into auth.users (id, email) values
   ('a0000000-0000-0000-0000-000000000001', 'admin@teste.local'),
@@ -55,7 +55,7 @@ select is((select (pg_temp.p(r, 'José Bispo') ->> 'total')::numeric from _n), 6
   'Bispo: NF de novembro = R$ 3.687,05 + R$ 2.460,00 + G R$ 90,00 − ajuste R$ 10,00, sem descontar vales');
 select is((select pg_temp.p(r, 'José Bispo') -> 'ajuste' from _n), '-10'::jsonb, 'ajuste à mão do Carlos entra no total (D-123); correção sem parte de ganho não entra');
 select is((select pg_temp.p(r, 'Angela') - 'prestador_id' from _n),
-  '{"nome":"Angela","funcao":"banhista","forma_pagamento":"diaria","semana":450,"comissoes":40,"extra":20,"correcoes":10,"ajuste":0,"total":520,"semanas_pagas":["2026-11-02"]}'::jsonb,
+  '{"nome":"Angela","funcao":"banhista","forma_pagamento":"diaria","semana":450,"comissoes":40,"extra":20,"correcoes":10,"ajuste":0,"ferias":0,"total":520,"semanas_pagas":["2026-11-02"]}'::jsonb,
   'Angela: diárias + comissões + extra + R$ 10 de ganho da correção (o vale da correção e o saldo negativo levado ficam fora); outubro e dezembro fora');
 select is((select r -> 'semanas' from _n),
   '[{"semana":"2026-11-02","pagas":2},{"semana":"2026-11-09","pagas":1},{"semana":"2026-11-16","pagas":1},{"semana":"2026-11-23","pagas":1}]'::jsonb,
@@ -89,6 +89,29 @@ select is((select sum(valor) from priv.ganho_van('00000000-0000-0000-0000-000000
           7::numeric, 'semana sem vans_ganho: o ajuste entra uma vez, refeito pelo partes_ganho');
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000001","session_id":"e0000000-0000-0000-0000-000000000001"}';
+
+-- reserva de férias usada (Thábata 30/12): soma na nota do mês do sábado da semana em que foi paga
+reset role;
+insert into prestador (id, empresa_id, nome, funcao, forma_pagamento) values
+  ('f1000000-0000-0000-0000-000000000003', '00000000-0000-0000-0000-000000000001', 'Só Férias', 'tosador', 'diaria');
+insert into reserva (id, empresa_id, prestador_id, saldo_inicial, valor_mensal, mes_inicio)
+select ('f2000000-0000-0000-0000-00000000000' || n)::uuid, '00000000-0000-0000-0000-000000000001',
+       ('f1000000-0000-0000-0000-00000000000' || n)::uuid, 5000, 100, '2026-11-01' from unnest(array[1, 3]) n;
+insert into reserva_movimento (empresa_id, reserva_id, tipo, valor, mes, data, vans)
+select '00000000-0000-0000-0000-000000000001', ('f2000000-0000-0000-0000-00000000000' || x.n)::uuid, x.tipo, x.valor,
+       date_trunc('month', x.data)::date, x.data, x.vans
+from (values (1, 'usado', 1000.50, date '2026-11-10', null::jsonb), (1, 'usado', 200, '2026-11-28', null),
+             (1, 'usado', 70, '2026-11-29', null),            -- domingo: semana do sábado 05/12, dezembro
+             (1, 'guardado', 100, '2026-11-01', '{}'),        -- guardar não é pagar
+             (3, 'usado', 800, '2026-11-30', null)) x(n, tipo, valor, data, vans);
+set local role authenticated;
+create temporary table _f as select nf_do_mes('2026-11-01') as r, nf_do_mes('2026-12-01') as d;
+select is((select (pg_temp.p(r, 'José Bispo') ->> 'ferias')::numeric from _f), 1200.50, 'férias usadas em novembro, sem o guardado');
+select is((select (pg_temp.p(r, 'José Bispo') ->> 'total')::numeric from _f), 7427.55, 'nota = R$ 6.227,05 + férias R$ 1.200,50');
+select is((select (pg_temp.p(d, 'José Bispo') ->> 'total')::numeric from _f), 70.00, 'férias de domingo 29/11 entram em dezembro, com a semana');
+select is((select pg_temp.p(d, 'Só Férias') - 'prestador_id' from _f),
+  '{"nome":"Só Férias","funcao":"tosador","forma_pagamento":"diaria","semana":0,"comissoes":0,"extra":0,"correcoes":0,"ajuste":0,"ferias":800,"total":800,"semanas_pagas":[]}'::jsonb,
+  'quem só recebeu férias no mês aparece com a nota das férias');
 
 -- a van não lê
 set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000002","session_id":"e0000000-0000-0000-0000-000000000002"}';
