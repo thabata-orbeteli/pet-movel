@@ -167,6 +167,27 @@ describe('RetiradaSocio: várias retiradas no mês com saldo (Tata 20/12)', () =
     expect(screen.queryByRole('option', { name: /depositou direto/ })).not.toBeInTheDocument()
   })
 
+  it('mostra quanto completa a retirada do mês anterior e quanto dá para pegar no total (Tata 30/12)', async () => {
+    vi.mocked(retirada.carregarRetirada).mockImplementation(async (m) => ({ ...resumo, mes: m, capital_pet: 1000 }))
+    const s = { ...saldo.socios[0], saldo_anterior: 300, a_receber: 250, dele: 50, retirado: 50 }
+    vi.mocked(retirada.carregarSaldoRetirada).mockResolvedValue({ ...saldo, socios: [s] })
+    render(<RetiradaSocio mes={MES} />)
+    const a = within(await screen.findByRole('region', { name: 'Para transferir agora: Ana' }))
+    expect((await a.findByText('Ana: para completar os R$ 750,00 de novembro')).nextSibling).toHaveTextContent('R$ 250,00')
+    expect(a.getByText('Total a transferir').nextSibling).toHaveTextContent('R$ 650,00')
+    expect(a.getByText(/Sobrou na empresa em novembro/).nextSibling).toHaveTextContent('R$ 700,00') // 1.000 − 50 já pego − 250
+    expect(a.getByText('Total, pegando tudo').nextSibling).toHaveTextContent('R$ 1.350,00')
+  })
+
+  it('pegou a mais no mês em andamento: um toque não desconta do direito do mês (Tata 30/12)', async () => {
+    const u = userEvent.setup()
+    vi.mocked(retirada.definirRetiradaExtra).mockResolvedValue()
+    render(<RetiradaSocio mes={MES} />)
+    await u.click(await screen.findByText('Ver a conta'))
+    await u.click(screen.getByRole('button', { name: 'Pegou a mais: não descontar de dezembro' }))
+    expect(retirada.definirRetiradaExtra).toHaveBeenCalledWith('s1', MES, 870)
+  })
+
   it('passou do direito: um toque vira retirada extra', async () => {
     const u = userEvent.setup()
     vi.mocked(retirada.definirRetiradaExtra).mockResolvedValue()
