@@ -2,7 +2,8 @@ import { buscarTudo } from '../lib/paginar'
 import { supabase } from '../lib/supabase'
 import { mensagemErro } from '../lib/erros'
 import { clienteNoEndereco, nomeDoLocal, type EnderecoDoDia } from '../lib/enderecoCliente'
-import { avisoAparece } from '../lib/sino'
+import { avisoAparece, textoComDia } from '../lib/sino'
+import { hojeSP } from '../lib/van'
 import type { TipoAvisoVan } from '../lib/avisosVan'
 import type { Pesos } from '../lib/capacidade'
 import type { Porte } from '../lib/pets'
@@ -333,7 +334,11 @@ export function assinarAvisos(aoMudar: () => void, atrasoMs = 400): () => void {
 export async function listarAvisos(): Promise<AvisoBanco[]> {
   const l = ok(await banco().from('aviso').select('id, tipo, texto, data, created_at, link, atendimento!aviso_atendimento_id_empresa_fk(cliente_id)')
     .is('resolvido_em', null).order('created_at', { ascending: false }).limit(100)) as unknown as AvisoBanco[] | null
-  return (l ?? []).filter((a) => avisoAparece(a.tipo))
+  const hoje = hojeSP()
+  return (l ?? []).filter((a) => avisoAparece(a.tipo)).flatMap((a) => {
+    const texto = textoComDia(a, hoje)
+    return texto === null ? [] : [{ ...a, texto }]
+  })
 }
 
 /** Marca o aviso como visto; sem outro aviso aberto do atendimento, a etiqueta "conferir" sai (R38). */

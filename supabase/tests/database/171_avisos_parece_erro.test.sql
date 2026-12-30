@@ -5,7 +5,7 @@ set client_min_messages = warning;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(24);
+select plan(29);
 -- datas relativas a hoje podem cair em domingo: aqui todo dia é de trabalho (dias sem trabalho no teste 179)
 update empresa set dias_trabalho = '{1,2,3,4,5,6,7}';
 
@@ -107,6 +107,21 @@ insert into contato (empresa_id, cliente_id, nome, whatsapp, agenda)
 select '00000000-0000-0000-0000-000000000001', 'c1000000-0000-0000-0000-000000000003', 'Bia', '+5511900000003', true;
 select ok((select texto from aviso where tipo = 'parece_cadastro_incompleto') like '%Bia (falta nome do pet)%',
           'pôs o WhatsApp: o aviso se atualiza com o que ainda falta');
+-- virada do dia (Tata 30/12): o texto não diz "Amanhã", hoje também conta e o dia que passou sai sozinho
+select ok((select texto from aviso where tipo = 'parece_cadastro_incompleto') like to_char(priv.hoje() + 1, 'DD/MM') || ', 1 cliente com%',
+          'o texto leva só a data: "Hoje" ou "Amanhã" quem escreve é a tela');
+insert into atendimento (empresa_id, data, van_id, cliente_id, ordem)
+select '00000000-0000-0000-0000-000000000001', priv.hoje(), (select id from van where nome = 'Van 1'), 'c1000000-0000-0000-0000-000000000003', 1;
+insert into aviso (empresa_id, tipo, data, texto, chave)
+select '00000000-0000-0000-0000-000000000001', 'parece_cadastro_incompleto', d, 'Amanhã (x), 1 cliente', d::text
+from (values (priv.hoje() - 1), (priv.hoje() - 90)) x (d);
+set local role authenticated;
+select ok(gerar_avisos_parece_erro() >= 3, 'refaz: cria o de hoje e tira os que passaram');
+select is((select array_agg(data order by data) from aviso where tipo = 'parece_cadastro_incompleto'),
+          array[priv.hoje(), priv.hoje() + 1], 'só hoje e amanhã');
+select is((select link from aviso where tipo = 'parece_cadastro_incompleto' and data = priv.hoje()), '/admin?dia=' || priv.hoje(), 'o de hoje abre hoje');
+select is(gerar_avisos_parece_erro(), 0, 'de novo: não muda nada');
+reset role;
 update pet set nome = 'Mel' where id = 'be000000-0000-0000-0000-000000000003';
 select is((select count(*)::int from aviso where tipo = 'parece_cadastro_incompleto'), 0, 'cadastro completo: some na hora');
 delete from atendimento where cliente_id = 'c1000000-0000-0000-0000-000000000003' and ordem = 2;
