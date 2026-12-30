@@ -59,6 +59,13 @@ export function pedidosDoDia(lista: Pedido[], aba: AbaPedido, data: string): Ped
   return lista.filter((p) => p.aba === aba && diaDoPedido(p.hora) === data).sort((a, b) => b.hora.localeCompare(a.hora))
 }
 
+const chaveItem = (t: string) => t.trim().replace(/\s+/g, ' ').toLocaleLowerCase('pt-BR')
+
+/** Mesmo item já na lista do dia (Tata 30/12: um pedido por item por dia; o banco confere do mesmo jeito). */
+export function jaPedido(lista: Pick<Pedido, 'id' | 'texto'>[], texto: string, menos?: string): boolean {
+  return lista.some((p) => p.id !== menos && chaveItem(p.texto) === chaveItem(texto))
+}
+
 type Pendente = { id: string; funcao: string; args: Record<string, unknown>; hora: string }
 
 /** Junta o que ainda está no celular aos pedidos do banco (pedido novo, edição, apagado, reforço). */

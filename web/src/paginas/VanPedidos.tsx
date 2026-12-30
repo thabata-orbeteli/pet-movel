@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSessao } from '../auth/sessao'
 import { useHoje } from '../lib/useHoje'
 import NaoAceitas from '../componentes/NaoAceitas'
@@ -6,7 +6,7 @@ import { carregarPedidosVan, type DadosPedidosVan } from '../dados/pedidosEquipe
 import { itensReposicaoVan } from '../dados/itensReposicao'
 import { filaDaVan, type Acao } from '../lib/fila'
 import {
-  ABAS_PEDIDO, FUNCOES_PEDIDOS, aplicarPendentes, diaMes, pedidosDoDia, type AbaPedido, type Pedido,
+  ABAS_PEDIDO, FUNCOES_PEDIDOS, aplicarPendentes, diaMes, jaPedido, pedidosDoDia, type AbaPedido, type Pedido,
 } from '../lib/pedidosEquipe'
 import { oResponsavel } from '../lib/empresa'
 
@@ -21,6 +21,7 @@ const DICA: Record<AbaPedido, string> = {
  * pede) e "+ Outro"; Reparos em texto livre. A van não diz nem vê quem pediu: o banco grava pela escala do dia.
  * A van vê só os pedidos de hoje (Thábata 14/12: no dia seguinte a lista começa vazia; sem "Também precisa");
  * o histórico fica com o Carlos. Tudo pela fila offline.
+ * Reposição: um pedido por item por dia; o botão do item já pedido fica marcado (Tata 30/12).
  */
 export default function VanPedidos() {
   const { usuario } = useSessao()
@@ -33,6 +34,9 @@ export default function VanPedidos() {
   const [itens, setItens] = useState<string[]>([])
   const [outro, setOutro] = useState(false)
   const [texto, setTexto] = useState('')
+  const [repetido, setRepetido] = useState<string | null>(null)
+  /** toque duplo: o segundo chega antes de a lista mudar */
+  const enviando = useRef(false)
 
   const carregar = useCallback(async () => {
     if (!vanId) return
@@ -55,11 +59,17 @@ export default function VanPedidos() {
     const fila = filaDaVan()
     if (!fila) return
     const parar = fila.aoMudar(setPendentes)
-    const pararEntregas = fila.aoEntregar(() => void carregar())
+    const pararEntregas = fila.aoEntregar((acao) => {
+      // fica na lista até a recarga: sem isto o botão desmarcaria por um instante
+      if (FUNCOES_PEDIDOS.includes(acao.funcao)) {
+        setDados((d) => d && { ...d, pedidos: aplicarPendentes(d.pedidos, [acao], () => '', vanId ?? '').map((p) => ({ ...p, aEnviar: false })) })
+      }
+      void carregar()
+    })
     void fila.listar().then(setPendentes)
     const desligar = fila.ligar()
     return () => { parar(); pararEntregas(); desligar() }
-  }, [carregar])
+  }, [carregar, vanId])
 
   const nome = useCallback((id: string) => dados?.equipe.find((p) => p.id === id)?.nome ?? '', [dados])
   const lista = useMemo(() => {
@@ -87,9 +97,17 @@ export default function VanPedidos() {
     const t = (textoPronto ?? texto).trim()
     if (!t) { setErro('Escreva o que precisa.'); return }
     setErro(null)
-    // p_quem null: o banco grava quem pediu pela escala do dia (U111)
-    if (await enfileirar('registrar_pedido_equipe', (id, hora) => ({ p_id: id, p_aba: aba, p_texto: t, p_quem: null, p_hora_celular: hora }))) {
-      if (textoPronto == null) { setTexto(''); setOutro(false) }
+    setRepetido(null)
+    if (aba === 'reposicao' && jaPedido(daAba, t)) { setRepetido(t); return }
+    if (enviando.current) return
+    enviando.current = true
+    try {
+      // p_quem null: o banco grava quem pediu pela escala do dia (U111)
+      if (await enfileirar('registrar_pedido_equipe', (id, hora) => ({ p_id: id, p_aba: aba, p_texto: t, p_quem: null, p_hora_celular: hora }))) {
+        if (textoPronto == null) { setTexto(''); setOutro(false) }
+      }
+    } finally {
+      enviando.current = false
     }
   }
   const comItens = aba === 'reposicao' && itens.length > 0
@@ -102,7 +120,7 @@ export default function VanPedidos() {
         {ABAS_PEDIDO.map((a) => (
           <button key={a.valor} type="button" role="tab" aria-selected={aba === a.valor}
             className={`${BOTAO} min-h-14 ${aba === a.valor ? 'bg-amarelo' : 'bg-white border border-claro'}`}
-            onClick={() => setAba(a.valor)}>
+            onClick={() => { setAba(a.valor); setRepetido(null) }}>
             {a.rotulo}
           </button>
         ))}
@@ -115,12 +133,18 @@ export default function VanPedidos() {
       <section aria-label="Novo pedido" className="rounded-xl border-2 border-amarelo bg-white p-4 flex flex-col gap-3">
         {comItens && (
           <div className="grid grid-cols-2 gap-2">
-            {itens.map((i) => (
+            {itens.map((i) => (jaPedido(daAba, i) ? (
+              <button key={i} type="button" disabled aria-label={`${i}: pedido hoje`}
+                className={`${BOTAO} min-h-14 flex-col bg-verde-fundo border border-verde text-verde`}>
+                <span className="leading-tight">{i}</span>
+                <span className="text-sm leading-tight font-semibold">✓ Pedido hoje</span>
+              </button>
+            ) : (
               <button key={i} type="button" className={`${BOTAO} min-h-14 bg-white border border-claro`} aria-label={`Pedir: ${i}`}
                 onClick={() => void pedir(i)}>
                 {i}
               </button>
-            ))}
+            )))}
             {!outro && (
               <button type="button" className={`${BOTAO} min-h-14 bg-white border border-claro`} onClick={() => setOutro(true)}>+ Outro</button>
             )}
@@ -132,8 +156,9 @@ export default function VanPedidos() {
             <label className="flex flex-col gap-1">
               <span className="font-semibold">O que precisa</span>
               <textarea className="rounded-lg border border-borda p-2 min-h-20" maxLength={300} value={texto}
-                onChange={(e) => setTexto(e.target.value)} />
+                onChange={(e) => { setTexto(e.target.value); setRepetido(null) }} />
             </label>
+            {repetido && <p role="alert" className="text-erro font-bold">{repetido} já foi pedido hoje.</p>}
             <button type="button" className={`${BOTAO} min-h-14 bg-amarelo`} onClick={() => void pedir()}>Pedir</button>
           </>
         )}
@@ -141,7 +166,7 @@ export default function VanPedidos() {
 
       <ul aria-label="Pedidos" className="flex flex-col gap-2">
         {daAba.map((p) => (
-          <ItemPedido key={p.id} pedido={p} enfileirar={enfileirar} />
+          <ItemPedido key={p.id} pedido={p} doDia={daAba} enfileirar={enfileirar} />
         ))}
         {daAba.length === 0 && <li className="text-suave">Nenhum pedido hoje nesta aba.</li>}
       </ul>
@@ -149,8 +174,9 @@ export default function VanPedidos() {
   )
 }
 
-function ItemPedido({ pedido: p, enfileirar }: {
+function ItemPedido({ pedido: p, doDia, enfileirar }: {
   pedido: Pedido
+  doDia: Pedido[]
   enfileirar: (funcao: string, montar: (id: string, hora: string) => Record<string, unknown>) => Promise<boolean>
 }) {
   const [modo, setModo] = useState<'ver' | 'editar' | 'apagar'>('ver')
@@ -183,6 +209,7 @@ function ItemPedido({ pedido: p, enfileirar }: {
             <button type="button" className={`${BOTAO} flex-1 bg-amarelo`} onClick={() => {
               const t = texto.trim()
               if (!t) { setErro('Escreva o pedido.'); return }
+              if (p.aba === 'reposicao' && jaPedido(doDia, t, p.id)) { setErro(`${t} já foi pedido hoje.`); return }
               void feito(enfileirar('editar_pedido_equipe', () => ({ p_pedido: p.id, p_texto: t })))
             }}>Guardar</button>
             <button type="button" className={`${BOTAO} text-suave underline-offset-4 hover:underline`} onClick={() => setModo('ver')}>Voltar</button>

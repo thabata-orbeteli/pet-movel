@@ -81,6 +81,45 @@ describe('Pedidos da equipe na van (U47)', () => {
     expect(lista.getByText(/a enviar/)).toBeInTheDocument()
   })
 
+  it('Reposição: um pedido por item por dia; o botão fica marcado e apagar libera (Tata 30/12)', async () => {
+    const u = userEvent.setup()
+    abrir()
+    const f = within(await screen.findByRole('region', { name: 'Novo pedido' }))
+    await u.dblClick(await f.findByRole('button', { name: 'Pedir: Adesivo' }))
+    expect(await f.findByRole('button', { name: 'Adesivo: pedido hoje' })).toBeDisabled()
+    expect(await fila.listar()).toHaveLength(1)
+
+    await u.click(f.getByRole('button', { name: '+ Outro' }))
+    await u.type(f.getByLabelText('O que precisa'), ' shampoo  NEUTRO')
+    await u.click(f.getByRole('button', { name: 'Pedir' }))
+    expect(f.getByRole('alert')).toHaveTextContent('já foi pedido hoje.')
+    expect(await fila.listar()).toHaveLength(1)
+
+    const item = within(screen.getByRole('listitem', { name: 'Pedido Adesivo' }))
+    await u.click(item.getByRole('button', { name: 'Editar' }))
+    await u.clear(item.getByLabelText('Pedido'))
+    await u.type(item.getByLabelText('Pedido'), 'Shampoo neutro')
+    await u.click(item.getByRole('button', { name: 'Guardar' }))
+    expect(item.getByRole('alert')).toHaveTextContent('Shampoo neutro já foi pedido hoje.')
+    await u.click(item.getByRole('button', { name: 'Voltar' }))
+
+    await u.click(item.getByRole('button', { name: 'Apagar' }))
+    await u.click(within(item.getByRole('group', { name: 'Apagar pedido' })).getByRole('button', { name: 'Apagar' }))
+    expect(await f.findByRole('button', { name: 'Pedir: Adesivo' })).toBeEnabled()
+  })
+
+  it('entregue: o botão segue marcado enquanto a lista recarrega', async () => {
+    fila = new Fila({ armazem: armazemMemoria(), enviar: async () => ({ data: 'aplicado', error: null }), renovarSessao: async () => true, usuarioAtual: async () => 'u1' })
+    const u = userEvent.setup()
+    abrir()
+    const f = within(await screen.findByRole('region', { name: 'Novo pedido' }))
+    const botao = await f.findByRole('button', { name: 'Pedir: Adesivo' })
+    d.carregarPedidosVan.mockReturnValue(new Promise(() => {}))
+    await u.click(botao)
+    await waitFor(async () => expect(await fila.listar()).toHaveLength(0))
+    expect(f.getByRole('button', { name: 'Adesivo: pedido hoje' })).toBeDisabled()
+  })
+
   it('editar e apagar vão pela fila', async () => {
     const u = userEvent.setup()
     abrir()
