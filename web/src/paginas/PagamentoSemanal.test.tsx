@@ -197,7 +197,7 @@ describe('tela Pagamento semanal (T59)', () => {
     const l = within(screen.getByRole('listitem', { name: 'Leonardo' }))
     expect(l.getByText(/✓ Pago em 03\/12 às 10:20 por Carlos/)).toBeInTheDocument()
     expect(l.queryByRole('button', { name: /como pago/ })).not.toBeInTheDocument()
-    expect(l.queryByRole('button', { name: /Extra/ })).not.toBeInTheDocument()
+    expect(l.queryByRole('button', { name: '+ Extra' })).not.toBeInTheDocument()
   })
 
   it('valor mudou: mostra o recado do banco', async () => {
@@ -441,6 +441,20 @@ describe('comissões e vales na tela da semana (T60)', () => {
     await u.click(await f.findByRole('option', { name: 'Van 2' }))
     await u.click(f.getByRole('button', { name: /Salvar/ }))
     expect(d.adicionarExtra).toHaveBeenCalledWith('m', '2026-11-30', 30, 'cobriu folga', 'v2')
+  })
+
+  it('Extrato de cada pessoa abre só o dela, sem a fila (Tata 30/12)', async () => {
+    d.carregarWhatsApps.mockResolvedValue({ a: '11999990000', j: '11999990001', l: '11999990002' })
+    d.carregarEmailsPrestadores.mockResolvedValue({})
+    const u = userEvent.setup()
+    abrir()
+    await u.click(await screen.findByRole('button', { name: 'Extrato de Leonardo' })) // já paga: também tem
+    const e = within(screen.getByRole('region', { name: 'Extrato de Leonardo' }))
+    await u.click(await e.findByRole('button', { name: 'Só texto' }))
+    expect((e.getByLabelText(/Texto/) as HTMLTextAreaElement).value).toContain('Olá, Leonardo!')
+    expect(e.queryByRole('button', { name: /próximo/ })).toBeNull()
+    await u.click(e.getByRole('button', { name: 'Fechar' }))
+    expect(screen.queryByRole('region', { name: 'Extrato de Leonardo' })).toBeNull()
   })
 
   it('apagar vale com motivo opcional', async () => {
