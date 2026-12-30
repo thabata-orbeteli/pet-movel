@@ -45,6 +45,12 @@ export default function NotasFiscaisMes({ n }: { n: Dados }) {
               <th scope="row" colSpan={3} className="py-2 pr-3 text-left">Total do mês</th>
               <td className="py-2 pr-3 text-right whitespace-nowrap">{formatarReais(n.total)}</td>
             </tr>
+            {(n.fora ?? []).map((f) => (
+              <tr key={f.parceiro} className="text-suave border-t border-borda">
+                <th scope="row" colSpan={3} className="py-2 pr-3 text-left font-normal">Fora da NF: clientes de {f.parceiro} ({f.clientes})</th>
+                <td className="py-2 pr-3 text-right whitespace-nowrap">{formatarReais(f.valor)}</td>
+              </tr>
+            ))}
           </tbody>
         </table>
       </div>

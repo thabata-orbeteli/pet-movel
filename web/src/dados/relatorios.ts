@@ -240,8 +240,11 @@ export type LinhaPagamento = {
   sem_nf: boolean
   /** fornecedor marcado "não emite NF" (no lugar da NF sai o texto dele) */
   fornecedor_sem_nf?: boolean
+  /** paga pela conta pessoal do sócio (Tata 30/12): "Carlos · dentro da retirada de 02/12" */
+  pago_por_socio?: string | null
+  valor_socio?: number
 }
-export type PagamentosContador = { mes: string; linhas: LinhaPagamento[]; total: number }
+export type PagamentosContador = { mes: string; linhas: LinhaPagamento[]; total: number; total_socio?: number }
 
 /** Mais listas de clientes do mês (Thábata 20/12): atendidos, voltaram depois de parar e cancelados. */
 export type MetricasClientes = {
@@ -283,7 +286,10 @@ export type NotaCliente = {
   sem_cpf: boolean
   valor: number
 }
-export type NotasFiscaisMes = { mes: string; total: number; notas: NotaCliente[]; sem_tomador: number }
+export type NotasFiscaisMes = { mes: string; total: number; notas: NotaCliente[]; sem_tomador: number
+  /** clientes do parceiro que cobra e recebe por fora (Adriano): não entram no total (Tata 30/12) */
+  fora?: { parceiro: string; clientes: number; valor: number }[]
+}
 
 export async function carregarNotasFiscais(mes: string): Promise<NotasFiscaisMes> {
   return ok(await banco().rpc('notas_fiscais_mes', { p_mes: mes })) as NotasFiscaisMes

@@ -8,6 +8,7 @@ import {
   apagarRetirada, carregarRetirada, carregarSaldoRetirada, definirRetiradaExtra, definirSaldoInicial, desfazerUsoReserva, dividirRetirada,
   lancarRetirada, lancarRetiradaExtrato, usarReserva,
 } from '../dados/retirada'
+import { listarParceiros, type Parceiro } from '../dados/parcerias'
 import { primeiroNome } from '../lib/acerto'
 import { formatarReais } from '../lib/formatos'
 import { aTransferir, motivoSugestao, somarPartes, type ParteRetirada, type SaldoSocio, type SemanaLivre, type TipoRetirada } from '../lib/retirada'
@@ -21,6 +22,8 @@ const cor = (v: number | null) => (v == null || v === 0 ? '' : v > 0 ? 'text-ver
 export default function RetiradaSocio({ mes }: { mes: string }) {
   const { dados, erro, recarregar } = useCarregar(() => carregarRetirada(mes), mes)
   const saldo = useCarregar(() => carregarSaldoRetirada(mes), mes)
+  // parceiro que cobra os clientes dele e deposita para o sócio (Adriano); se falhar, a tela abre sem a opção
+  const { dados: parceiros } = useCarregar(() => listarParceiros().catch((e: unknown) => { console.error('parceiros', e); return [] as Parceiro[] }))
   const r = dados?.mes === mes ? dados : null
   if (erro) return <p role="alert" className="text-erro font-semibold">{erro}</p>
   if (!r) return <p>Carregando…</p>
@@ -50,7 +53,7 @@ export default function RetiradaSocio({ mes }: { mes: string }) {
       {saldos && saldos.socios.length > 0 && (
         <ul className="flex flex-col gap-3" aria-label="Retiradas de cada sócio">
           {saldos.socios.map((s) => (
-            <CartaoSocio key={s.socio_id} mes={mes} s={s} semanas={saldos.semanas} terminou={saldos.mes_terminou}
+            <CartaoSocio key={s.socio_id} mes={mes} s={s} semanas={saldos.semanas} parceiros={(parceiros ?? []).filter((p) => p.ativo && p.tipo === 'clientes')} terminou={saldos.mes_terminou}
               recibo={(r.socios.find((x) => x.socio_id === s.socio_id)?.confirmada?.distribuicao ?? 0) > 0} aoMudar={mudou} />
           ))}
         </ul>
@@ -115,14 +118,15 @@ const ROTULO_TIPO: Record<TipoRetirada, string> = { pro_labore: 'Pró-labore', d
 const dataCurta = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`
 
 /** Um sócio: saldo, retiradas lançadas no mês e "+ Retirada" (Tata 20/12). */
-function CartaoSocio({ mes, s, semanas, terminou, recibo, aoMudar }: {
-  mes: string; s: SaldoSocio; semanas: SemanaLivre[]; terminou: boolean; recibo: boolean; aoMudar: () => void
+function CartaoSocio({ mes, s, semanas, parceiros, terminou, recibo, aoMudar }: {
+  mes: string; s: SaldoSocio; semanas: SemanaLivre[]; parceiros: Parceiro[]; terminou: boolean; recibo: boolean; aoMudar: () => void
 }) {
   const hoje = hojeISO()
   const dataPadrao = hoje.slice(0, 7) === mes.slice(0, 7) ? hoje : mes
   const [aberto, setAberto] = useState(false)
   const [data, setData] = useState(dataPadrao)
   const [tipo, setTipo] = useState<TipoRetirada>('distribuicao')
+  const [parceiro, setParceiro] = useState<string | null>(null)
   const [valor, setValor] = useState<number | null>(null)
   const [obs, setObs] = useState('')
   const [partes, setPartes] = useState<ParteRetirada[]>([])
@@ -149,8 +153,8 @@ function CartaoSocio({ mes, s, semanas, terminou, recibo, aoMudar }: {
   const salvar = async (e: React.FormEvent) => {
     e.preventDefault()
     if (valor == null || valor <= 0) { setMsg('Digite o valor da retirada.'); return }
-    if (await rodar(() => lancarRetirada(s.socio_id, data, tipo, valor, obs.trim(), tipo === 'distribuicao' ? partes : []))) {
-      setAberto(false); setPartes([]); setValor(null); setObs(''); setData(dataPadrao)
+    if (await rodar(() => lancarRetirada(s.socio_id, data, tipo, valor, obs.trim(), tipo === 'distribuicao' && !parceiro ? partes : [], parceiro))) {
+      setAberto(false); setParceiro(null); setPartes([]); setValor(null); setObs(''); setData(dataPadrao)
     }
   }
   const pode = s.pode_retirar
@@ -180,7 +184,7 @@ function CartaoSocio({ mes, s, semanas, terminou, recibo, aoMudar }: {
             </summary>
             <dl>
               {s.lancamentos.map((l) => (
-                <Linha key={l.id} t={`${dataCurta(l.data)} · ${l.tipo === 'pro_labore' ? 'Pró-labore' : l.partes.length > 0 ? 'Retirada, sem as contas da empresa' : 'Retirada'}`}
+                <Linha key={l.id} t={`${dataCurta(l.data)} · ${l.parceiro ? `${l.parceiro} depositou direto` : l.tipo === 'pro_labore' ? 'Pró-labore' : l.partes.length > 0 ? 'Retirada, sem as contas da empresa' : 'Retirada'}`}
                   v={Math.round((l.valor - somarPartes(l.partes)) * 100) / 100} />
               ))}
               {s.saldo_anterior !== 0 && <Linha t={s.saldo_anterior > 0 ? 'Menos o saldo dos meses anteriores' : 'Mais o que já devia dos meses anteriores'} v={-s.saldo_anterior} />}
@@ -200,6 +204,7 @@ function CartaoSocio({ mes, s, semanas, terminou, recibo, aoMudar }: {
           <dt className="text-suave">Retirado no mês</dt>
           <dd className="font-bold">{reais(s.retirado)}</dd>
           {s.da_empresa > 0 && <dd className="text-suave">{nome}: {formatarReais(s.dele)} · empresa: {formatarReais(s.da_empresa)}</dd>}
+          {s.de_parceiro > 0 && <dd className="text-suave">saiu da conta da empresa: {formatarReais(Math.round((s.retirado - s.de_parceiro) * 100) / 100)} · de parceiro: {formatarReais(s.de_parceiro)}</dd>}
         </div>
         {s.contas_dele > 0 && (
           <div>
@@ -250,7 +255,7 @@ function CartaoSocio({ mes, s, semanas, terminou, recibo, aoMudar }: {
             {s.lancamentos.map((l) => (
               <tr key={l.id} className="border-b border-borda">
                 <td className="py-2 pr-3 whitespace-nowrap">{dataCurta(l.data)}</td>
-                <td className="py-2 pr-3">{ROTULO_TIPO[l.tipo]}{l.observacao && <span className="text-suave"> · {l.observacao}</span>}
+                <td className="py-2 pr-3">{l.parceiro ? `Faturamento de ${l.parceiro} (depositou direto)` : ROTULO_TIPO[l.tipo]}{l.observacao && <span className="text-suave"> · {l.observacao}</span>}
                   {l.partes.length > 0 && (
                     <ul className="text-suave">
                       {l.partes.map((p, i) => <li key={i}>{p.descricao}: {formatarReais(p.valor ?? 0)}</li>)}
@@ -267,7 +272,7 @@ function CartaoSocio({ mes, s, semanas, terminou, recibo, aoMudar }: {
                     </span>
                   ) : (
                     <span className="inline-flex flex-wrap justify-end gap-2">
-                      {l.tipo === 'distribuicao' && dividindo?.id !== l.id && (
+                      {l.tipo === 'distribuicao' && !l.parceiro && dividindo?.id !== l.id && (
                         <Botao variante="discreto" aria-label={`Contas da empresa na retirada de ${dataCurta(l.data)}`}
                           onClick={() => { setDividindo({ id: l.id, partes: l.partes }); setMsg(null) }}>Contas da empresa</Botao>
                       )}
@@ -281,7 +286,7 @@ function CartaoSocio({ mes, s, semanas, terminou, recibo, aoMudar }: {
           <tfoot>
             <tr>
               <td colSpan={4} className="pt-2 text-suave">
-                Pró-labore {formatarReais(s.pro_labore)} + distribuição de lucros {formatarReais(s.distribuicao)}
+                Pró-labore {formatarReais(s.pro_labore)} + distribuição de lucros {formatarReais(Math.round((s.distribuicao - s.de_parceiro) * 100) / 100)}{s.de_parceiro > 0 && ` + de parceiro ${formatarReais(s.de_parceiro)}`}
               </td>
             </tr>
           </tfoot>
@@ -333,16 +338,22 @@ function CartaoSocio({ mes, s, semanas, terminou, recibo, aoMudar }: {
             <input type="date" className="campo" value={data} required onChange={(e) => setData(e.target.value)} />
           </label>
           <label className="flex flex-col gap-1 font-semibold">Tipo
-            <select className="campo" value={tipo} onChange={(e) => setTipo(e.target.value as TipoRetirada)}>
+            <select className="campo" value={parceiro ? `parceiro:${parceiro}` : tipo} onChange={(e) => {
+              const v = e.target.value
+              setParceiro(v.startsWith('parceiro:') ? v.slice(9) : null)
+              setTipo(v.startsWith('parceiro:') ? 'distribuicao' : v as TipoRetirada)
+            }}>
               <option value="pro_labore">Pró-labore (o que caiu na conta)</option>
               <option value="distribuicao">Distribuição de lucros</option>
+              {parceiros.map((p) => <option key={p.id} value={`parceiro:${p.id}`}>{p.nome} depositou direto para {nome}</option>)}
             </select>
           </label>
           <div className="w-40"><CampoDinheiro rotulo="Valor" valor={valor} onChange={setValor} /></div>
           <label className="flex flex-col gap-1 font-semibold grow min-w-40">Observação
             <input className="campo" value={obs} maxLength={200} onChange={(e) => setObs(e.target.value)} />
           </label>
-          {tipo === 'distribuicao' && <PartesRetirada s={s} semanas={semanas} total={valor} partes={partes} onChange={setPartes} />}
+          {parceiro && <p className="text-sm text-suave w-full">Faturamento recebido na conta pessoal: desconta do que {nome} tem a receber, mas não saiu da conta da empresa.</p>}
+          {tipo === 'distribuicao' && !parceiro && <PartesRetirada s={s} semanas={semanas} total={valor} partes={partes} onChange={setPartes} />}
           <div className="flex gap-2">
             <Botao type="submit" disabled={salvando}>Salvar</Botao>
             <Botao variante="voltar" type="button" onClick={() => { setAberto(false); setPartes([]); setMsg(null) }}>Cancelar</Botao>

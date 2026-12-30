@@ -2,10 +2,12 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as retirada from '../dados/retirada'
+import * as parcerias from '../dados/parcerias'
 import type { RetiradaResumo, RetiradaSaldo } from '../lib/retirada'
 import RetiradaSocio from './RetiradaSocio'
 
 vi.mock('../dados/retirada')
+vi.mock('../dados/parcerias')
 const MES = '2026-12-01'
 const resumo: RetiradaResumo = {
   mes: MES, fechado: false, retirada_padrao: 750, pro_labore_padrao: 300, resultado: 2000, sugerida: 750,
@@ -21,7 +23,7 @@ const saldo: RetiradaSaldo = {
   socios: [{
     socio_id: 's1', nome: 'Ana', ativo: true, retirada_padrao: 750, sugerida: 750, saldo_anterior: -70, direito: 750,
     retirado: 800, pro_labore: 270, distribuicao: 530, pode_retirar: -120,
-    saldo_desde: null, saldo_inicial: 0, da_empresa: 0, dele: 800, contas_dele: 0, contas_dele_lista: [], extra: 0, a_receber: -870,
+    saldo_desde: null, saldo_inicial: 0, da_empresa: 0, dele: 800, de_parceiro: 0, contas_dele: 0, contas_dele_lista: [], extra: 0, a_receber: -870,
     reserva: 0, reserva_usos: [],
     contas_empresa: [{ id: 'c1', descricao: 'Financiamento', valor: 400, vencimento: '2026-12-10', parcela: null, situacao: 'falta', pego_em: null }],
     lancamentos: [
@@ -37,6 +39,8 @@ describe('RetiradaSocio: várias retiradas no mês com saldo (Tata 20/12)', () =
     vi.mocked(retirada.carregarRetirada).mockResolvedValue(resumo)
     vi.mocked(retirada.carregarSaldoRetirada).mockResolvedValue(saldo)
     vi.mocked(retirada.lancarRetirada).mockResolvedValue()
+    vi.mocked(parcerias.listarParceiros).mockResolvedValue([
+      { id: 'p1', nome: 'Beto', ativo: true, tipo: 'clientes' }, { id: 'p2', nome: 'Petlove', ativo: true, tipo: 'comissao' }])
     vi.mocked(retirada.apagarRetirada).mockResolvedValue()
     vi.mocked(retirada.lancarRetiradaExtrato).mockResolvedValue()
   })
@@ -71,7 +75,7 @@ describe('RetiradaSocio: várias retiradas no mês com saldo (Tata 20/12)', () =
     await u.selectOptions(f.getByLabelText('Tipo'), 'pro_labore')
     await u.type(f.getByLabelText('Valor'), '270')
     await u.click(f.getByRole('button', { name: 'Salvar' }))
-    expect(retirada.lancarRetirada).toHaveBeenCalledWith('s1', '2026-12-15', 'pro_labore', 270, '', [])
+    expect(retirada.lancarRetirada).toHaveBeenCalledWith('s1', '2026-12-15', 'pro_labore', 270, '', [], null)
   })
 
   it('separa o que é da empresa: conta que falta pegar, reserva e o que sobra para o sócio (Tata 30/12)', async () => {
@@ -94,6 +98,18 @@ describe('RetiradaSocio: várias retiradas no mês com saldo (Tata 20/12)', () =
       { tipo: 'conta', lancamento_id: 'c1', descricao: 'Financiamento', valor: 400 },
       { tipo: 'reserva', descricao: 'Reserva para prestadores sem NF', valor: 100 },
     ])
+  })
+
+  it('parceiro que deposita direto para o sócio (Tata 30/12)', async () => {
+    const u = userEvent.setup()
+    render(<RetiradaSocio mes={MES} />)
+    await u.click(await screen.findByRole('button', { name: '+ Retirada' }))
+    const f = within(screen.getByRole('form', { name: 'Nova retirada de Ana' }))
+    expect(f.queryByRole('option', { name: /Petlove/ })).not.toBeInTheDocument()
+    await u.selectOptions(f.getByLabelText('Tipo'), 'Beto depositou direto para Ana')
+    await u.type(f.getByLabelText('Valor'), '90')
+    await u.click(f.getByRole('button', { name: 'Salvar' }))
+    expect(retirada.lancarRetirada).toHaveBeenCalledWith('s1', expect.any(String), 'distribuicao', 90, '', [], 'p1')
   })
 
   it('passou do direito: um toque vira retirada extra', async () => {

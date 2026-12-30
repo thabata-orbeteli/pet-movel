@@ -28,7 +28,7 @@ export async function carregarSaldoRetirada(mes: string): Promise<RetiradaSaldo>
       ...s, retirada_padrao: n(s.retirada_padrao), sugerida: n(s.sugerida), direito: n(s.direito),
       saldo_anterior: Number(s.saldo_anterior), retirado: Number(s.retirado), pro_labore: Number(s.pro_labore),
       distribuicao: Number(s.distribuicao), pode_retirar: n(s.pode_retirar),
-      saldo_inicial: Number(s.saldo_inicial ?? 0), da_empresa: Number(s.da_empresa ?? 0), dele: Number(s.dele ?? s.retirado),
+      saldo_inicial: Number(s.saldo_inicial ?? 0), da_empresa: Number(s.da_empresa ?? 0), dele: Number(s.dele ?? s.retirado), de_parceiro: Number(s.de_parceiro ?? 0),
       contas_dele: Number(s.contas_dele ?? 0), extra: Number(s.extra ?? 0), reserva: Number(s.reserva ?? 0),
       a_receber: Number(s.a_receber ?? s.saldo_anterior - s.retirado),
       contas_dele_lista: valores(s.contas_dele_lista), contas_empresa: valores(s.contas_empresa), reserva_usos: valores(s.reserva_usos),
@@ -41,9 +41,10 @@ export async function carregarSaldoRetirada(mes: string): Promise<RetiradaSaldo>
 }
 
 /** Lança uma retirada do sócio (pró-labore = o valor que caiu na conta). */
-export async function lancarRetirada(socioId: string, data: string, tipo: TipoRetirada, valor: number, observacao: string, partes: ParteRetirada[] = []): Promise<void> {
+export async function lancarRetirada(socioId: string, data: string, tipo: TipoRetirada, valor: number, observacao: string, partes: ParteRetirada[] = [],
+  parceiro: string | null = null): Promise<void> {
   const { error } = await banco().rpc('lancar_retirada', {
-    p_socio: socioId, p_data: data, p_tipo: tipo, p_valor: valor, p_observacao: observacao || null, p_partes: partes,
+    p_socio: socioId, p_data: data, p_tipo: tipo, p_valor: valor, p_observacao: observacao || null, p_partes: partes, p_parceiro: parceiro,
   })
   if (error) throw new Error(mensagemErro(error))
 }

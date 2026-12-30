@@ -295,11 +295,15 @@ export function formatarCnpj(c: string | null): string {
 export function abasPagamentos(p: PagamentosContador): Aba[] {
   return [{
     nome: 'Pagamentos do mês',
-    colunas: ['Data', 'Fornecedor', 'CNPJ', 'Descrição', 'Categoria', 'Forma', 'Valor', 'NF', 'Valor da NF do prestador', 'Sem NF'],
+    colunas: ['Data', 'Fornecedor', 'CNPJ', 'Descrição', 'Categoria', 'Forma', 'Valor', 'NF', 'Valor da NF do prestador', 'Sem NF', 'Pago pelo sócio'],
     linhas: [
       ...p.linhas.map((l) => [dataBr(l.data), l.fornecedor ?? '', formatarCnpj(l.cnpj), l.descricao ?? '', l.categoria ?? '',
-        rotuloForma(l.forma), r$(l.valor), l.nf ?? '', r$(l.valor_nf), l.sem_nf ? 'SEM NF' : '']),
-      ['Total', '', '', '', '', '', r$(p.total), '', '', ''],
+        rotuloForma(l.forma), r$(l.valor), l.nf ?? '', r$(l.valor_nf), l.sem_nf ? 'SEM NF' : '', l.pago_por_socio ?? '']),
+      ['Total', '', '', '', '', '', r$(p.total), '', '', '', ''],
+      ...(p.total_socio ? [
+        ['Pago pelo sócio (já está nas retiradas do extrato)', '', '', '', '', '', r$(p.total_socio), '', '', '', ''],
+        ['Pago pela conta da empresa', '', '', '', '', '', r$(Math.round((p.total - p.total_socio) * 100) / 100), '', '', '', ''],
+      ] : []),
     ],
   }]
 }
@@ -316,12 +320,14 @@ export function abasNotasFiscais(n: NotasFiscaisMes): Aba[] {
   return [{
     nome: 'Notas fiscais do mês',
     colunas: ['Nota', 'Tomador', 'CPF/CNPJ', 'Valor'],
-    linhas: [...linhasNotas(n).map((l) => [l.nota, l.tomador, l.documento, r$(l.valor)]), ['Total', '', '', r$(n.total)]],
+    linhas: [...linhasNotas(n).map((l) => [l.nota, l.tomador, l.documento, r$(l.valor)]), ['Total', '', '', r$(n.total)],
+      ...(n.fora ?? []).map((f) => ['Fora da NF', `Clientes de ${f.parceiro}`, '', r$(f.valor)])],
   }]
 }
 
 /** Texto para colar (contadora ou portal da prefeitura): uma nota por linha e o total. */
 export function textoNotasFiscais(n: NotasFiscaisMes, mes: string): string {
   const linhas = linhasNotas(n).map((l) => `${l.nota}. ${l.tomador}${l.documento ? ` (${l.documento})` : ''}: ${formatarReais(l.valor)}`)
-  return [`Notas fiscais de ${mes}`, ...linhas, `Total: ${formatarReais(n.total)}`].join('\n')
+  return [`Notas fiscais de ${mes}`, ...linhas, `Total: ${formatarReais(n.total)}`,
+    ...(n.fora ?? []).map((f) => `Fora da NF: clientes de ${f.parceiro}, ${formatarReais(f.valor)}`)].join('\n')
 }

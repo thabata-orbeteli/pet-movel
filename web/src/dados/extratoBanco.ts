@@ -31,6 +31,8 @@ export async function extratoMes(mes: string, conta: string | null): Promise<Ext
       ...l, valor: Number(l.valor), saldo: num(l.saldo),
       vinculos: l.vinculos.map((v) => ({ ...v, valor: Number(v.valor) })),
       destinos: (l.destinos ?? []).map((d) => ({ ...d, valor: Number(d.valor) })),
+      retirada: l.retirada && { ...l.retirada, valor: Number(l.retirada.valor), dele: Number(l.retirada.dele),
+        partes: l.retirada.partes.map((p) => ({ ...p, valor: Number(p.valor) })) },
     })),
     sem_ligacao: r.sem_ligacao.map((i) => ({ ...i, valor: Number(i.valor) })),
     resumo: {

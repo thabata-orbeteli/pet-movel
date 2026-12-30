@@ -18,7 +18,7 @@ import {
   type AbertoComPix, type CandidatoCliente, type ClientesLinha, type ExtratoMes, type ItemSistema,
 } from '../dados/extratoBanco'
 import {
-  diferenca, ROTULO_DESTINO, textoDestinos, textoParaOnde, lerExtratoAbas, rotuloTipo, TIPOS_ENTRADA, TIPOS_SAIDA, type DestinoSaque, type LinhaExtrato, type TipoDestino, type TipoLinha, type Vinculo,
+  diferenca, ROTULO_DESTINO, textoDestinos, textoParaOnde, textoRetirada, lerExtratoAbas, rotuloTipo, TIPOS_ENTRADA, TIPOS_SAIDA, type DestinoSaque, type LinhaExtrato, type TipoDestino, type TipoLinha, type Vinculo,
 } from '../lib/extratoBanco'
 import { lerAbas } from '../lib/faturaCartao'
 import { rotuloMes } from '../lib/fechamento'
@@ -224,6 +224,7 @@ function Resumo({ d }: { d: ExtratoMes }) {
         <b>Valor da NF de serviços: {nf === null ? (notas.erro ? '—' : 'calculando…') : formatarReais(nf)}</b> (serviços
         finalizados no mês, pagos ou não; uma nota por cliente marcado e a nota sem tomador em{' '}
         <Link className="underline" to={`/admin/contabilidade?aba=contador&mes=${d.mes.slice(0, 7)}`}>Para o contador › Notas fiscais do mês</Link>).
+        {(notas.dados?.mes === d.mes ? notas.dados.fora ?? [] : []).map((f) => <span key={f.parceiro} className="block">Fora da NF: clientes de {f.parceiro}, {formatarReais(f.valor)}.</span>)}
       </p>
     </section>
   )
@@ -241,6 +242,8 @@ function LinhaBanco({ l, aberta, itens, clientes, aoAbrir, aoMudar, aoErro }: Pr
   const [oQue, setOQue] = useState(l.o_que_foi ?? '')
   const [editarDestinos, setEditarDestinos] = useState(false)
   const saida = l.valor < 0
+  // Pix do sócio não se liga a despesa: as contas da empresa se separam em Retirada dos sócios (Tata 30/12)
+  const doSocio = l.tipo === 'pro_labore' || l.tipo === 'retirada_socio'
   const paraOnde = textoParaOnde(l.para_onde, formatarReais)
   const dif = diferenca(l)
   const mudouNf = nf !== (l.nf ?? '') || just !== (l.justificativa ?? '')
@@ -288,7 +291,7 @@ function LinhaBanco({ l, aberta, itens, clientes, aoAbrir, aoMudar, aoErro }: Pr
             </label>
           )}
           {mudouNf && <Botao onClick={() => void salvarNf()}>Salvar NF</Botao>}
-          <Botao variante="secundario" onClick={aoAbrir}>{aberta ? 'Fechar' : l.vinculos.length ? 'Mudar ligação' : 'Ligar a um lançamento'}</Botao>
+          {(!doSocio || l.vinculos.length > 0) && <Botao variante="secundario" onClick={aoAbrir}>{aberta ? 'Fechar' : l.vinculos.length ? 'Mudar ligação' : 'Ligar a um lançamento'}</Botao>}
         </>)}
         {l.rotulo && !l.nf_efetiva && !l.justificativa && <span className="text-sm">Vai para o contador como “{l.rotulo}”</span>}
       </div>
@@ -300,6 +303,13 @@ function LinhaBanco({ l, aberta, itens, clientes, aoAbrir, aoMudar, aoErro }: Pr
               onChange={(e) => setOQue(e.target.value)} onBlur={() => void salvarOQue()} />
           </label>
         </div>
+      )}
+      {saida && doSocio && (
+        <p className="text-sm">
+          {l.retirada ? <>Retirada de {ddmm(l.retirada.data)}: {textoRetirada(l.retirada)}. </>
+            : <b className="text-erro">Falta lançar esta retirada. </b>}
+          <Link className="underline" to={`/admin/retirada?mes=${l.data_movimento.slice(0, 7)}`}>{l.retirada ? 'Separar as contas da empresa' : 'Lançar em Retirada dos sócios'}</Link>
+        </p>
       )}
       {paraOnde && <p className="text-sm">Para onde foi: {paraOnde}</p>}
       {l.tipo === 'cliente' && clientes && <BaixaCliente l={l} c={clientes} aoMudar={aoMudar} aoErro={aoErro} />}

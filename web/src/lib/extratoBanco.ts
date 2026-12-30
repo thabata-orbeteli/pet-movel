@@ -6,7 +6,7 @@
  */
 import type { CelulaLida } from './faturaCartao'
 import { lerValor } from './faturaCartao'
-import { normalizar } from './formatos'
+import { formatarReais, normalizar } from './formatos'
 import type { Aba, Celula } from './planilha'
 
 export type TipoLinha =
@@ -163,6 +163,14 @@ export type LinhaExtrato = {
   saque?: boolean
   /** destinos do saque além das ligações: caixa de uma van, compra ou outro */
   destinos?: DestinoSaque[]
+  /** Pix do sócio: a retirada lançada, separada no que é dele e no que é conta da empresa (Tata 30/12) */
+  retirada?: RetiradaLinha | null
+}
+export type RetiradaLinha = { id: string; data: string; valor: number; dele: number; partes: { tipo: 'conta' | 'reserva'; descricao: string; valor: number }[] }
+
+/** "do sócio R$ 700,00 + Financiamento R$ 400,00" (o que é dele primeiro) */
+export function textoRetirada(r: RetiradaLinha): string {
+  return [...(r.dele > 0 ? [`do sócio ${formatarReais(r.dele)}`] : []), ...r.partes.map((p) => `${p.descricao} ${formatarReais(p.valor)}`)].join(' + ')
 }
 export type TipoDestino = 'caixa_van' | 'compra' | 'outro'
 export type DestinoSaque = { tipo: TipoDestino; valor: number; van_id?: string | null; van?: string | null; texto?: string | null }
@@ -181,8 +189,9 @@ export type Vinculo = {
 const br = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`
 
 /** O que vai na coluna NF: a NF, senão a justificativa, senão o tipo (Pró-Labore, Planilha Cartões…). */
-export const textoNf = (l: Pick<LinhaExtrato, 'nf_efetiva' | 'justificativa' | 'rotulo'>) =>
-  l.nf_efetiva ?? l.justificativa ?? l.rotulo ?? ''
+export const textoNf = (l: Pick<LinhaExtrato, 'nf_efetiva' | 'justificativa' | 'rotulo' | 'retirada'>) =>
+  l.nf_efetiva ?? l.justificativa
+    ?? (l.rotulo && l.retirada?.partes.length ? `${l.rotulo}: ${textoRetirada(l.retirada)}` : l.rotulo) ?? ''
 
 /** Aba do mês no formato do extrato da Caixa, com a coluna NF. `mes` = "AAAA-MM-01". */
 export function abaExtrato(mes: string, linhas: LinhaExtrato[]): Aba {

@@ -27,7 +27,10 @@ export type RetiradaResumo = {
 
 /** Retiradas lançadas ao longo do mês e saldo de cada sócio (Tata 20/12). */
 export type TipoRetirada = 'pro_labore' | 'distribuicao'
-export type RetiradaLancamento = { id: string; data: string; tipo: TipoRetirada; valor: number; observacao: string | null; partes: ParteRetirada[] }
+export type RetiradaLancamento = { id: string; data: string; tipo: TipoRetirada; valor: number; observacao: string | null; partes: ParteRetirada[]
+  /** depositado pelo parceiro na conta pessoal do sócio: não saiu da conta da empresa */
+  parceiro?: string | null
+}
 /** Pedaço de uma retirada que é da empresa: conta (ligada ou só descrita) ou reserva que fica com o sócio (Tata 30/12). */
 export type ParteRetirada = { tipo: 'conta' | 'reserva'; descricao: string; valor: number | null; lancamento_id?: string | null; semana_id?: string | null }
 /** Conta da empresa que o sócio paga na conta pessoal: falta pegar, já pegou, ou paga com a reserva. */
@@ -47,6 +50,8 @@ export type SaldoSocio = {
   saldo_desde: string | null; saldo_inicial: number
   /** da retirada: contas da empresa e reserva; e o que ficou com o sócio */
   da_empresa: number; dele: number
+  /** do retirado, o que veio direto de parceiro (Adriano) e não saiu da conta da empresa */
+  de_parceiro: number
   /** contas do sócio que a empresa paga (convênio) */
   contas_dele: number
   contas_dele_lista: { id: string; descricao: string; valor: number }[]

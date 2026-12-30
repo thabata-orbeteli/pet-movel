@@ -74,7 +74,7 @@ export default function PagamentosContador({ p, recarregar }: { p: Dados; recarr
                     <td className="py-2 pr-3 whitespace-nowrap">{formatarCnpj(l.cnpj)}</td>
                     <td className="py-2 pr-3">{l.descricao}</td>
                     <td className="py-2 pr-3">{l.categoria}</td>
-                    <td className="py-2 pr-3">{rotuloForma(l.forma)}</td>
+                    <td className="py-2 pr-3">{rotuloForma(l.forma)}{l.pago_por_socio && <span className="block text-suave">pago por {l.pago_por_socio}</span>}</td>
                     <td className="py-2 pr-3 text-right whitespace-nowrap">{formatarReais(l.valor)}</td>
                     <td className="py-2 pr-3 whitespace-nowrap">
                       {l.sem_nf ? <strong>sem NF</strong> : l.nf ?? (l.valor_nf != null ? `NF do mês: ${formatarReais(l.valor_nf)}` : '')}
@@ -99,6 +99,17 @@ export default function PagamentosContador({ p, recarregar }: { p: Dados; recarr
                   <td />
                   <td />
                 </tr>
+                {!!p.total_socio && ([
+                  ['Pago pelo sócio (já está nas retiradas do extrato: não somar de novo)', p.total_socio],
+                  ['Pago pela conta da empresa', Math.round((p.total - p.total_socio) * 100) / 100],
+                ] as const).map(([t, v]) => (
+                  <tr key={t}>
+                    <th scope="row" colSpan={6} className="py-2 pr-3 text-left font-normal">{t}</th>
+                    <td className="py-2 pr-3 text-right whitespace-nowrap">{formatarReais(v)}</td>
+                    <td />
+                    <td />
+                  </tr>
+                ))}
               </tbody>
             </table>
           </div>

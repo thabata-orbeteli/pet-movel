@@ -131,4 +131,18 @@ describe('Extrato do banco com duas contas (U32)', () => {
     await u.click(within(dani).getByRole('button', { name: 'Não é' }))
     expect(within(sec).queryByRole('listitem', { name: 'Daniela Merit' })).not.toBeInTheDocument()
   })
+
+  it('Pix do sócio não se liga a despesa: mostra a separação ou manda lançar a retirada (Tata 30/12)', async () => {
+    const base = await m.extratoMes('2026-11-01', null)
+    m.extratoMes.mockResolvedValue({ ...base, linhas: [
+      linha({ id: 'a', nome: 'SOCIO A', tipo: 'retirada_socio', valor: -300, pendente: false,
+        retirada: { id: 'r1', data: '2026-11-10', valor: 300, dele: 200, partes: [{ tipo: 'conta', descricao: 'Financiamento', valor: 100 }] } }),
+      linha({ id: 'b', nome: 'SOCIO B', tipo: 'retirada_socio', valor: -50, pendente: false })] })
+    render(<MemoryRouter><ExtratoBanco /></MemoryRouter>)
+    const a = within(await screen.findByRole('listitem', { name: /SOCIO A/ }))
+    expect(a.queryByRole('button', { name: 'Ligar a um lançamento' })).not.toBeInTheDocument()
+    expect(a.getByText(/do sócio R\$\s200,00 \+ Financiamento R\$\s100,00/)).toBeInTheDocument()
+    const b = within(screen.getByRole('listitem', { name: /SOCIO B/ }))
+    expect(b.getByRole('link', { name: 'Lançar em Retirada dos sócios' })).toHaveAttribute('href', '/admin/retirada?mes=2026-11')
+  })
 })
