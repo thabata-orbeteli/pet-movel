@@ -4,7 +4,7 @@ begin;
 set client_min_messages = warning;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
-select plan(12);
+select plan(16);
 update empresa set dias_trabalho = '{1,2,3,4,5,6,7}';
 insert into auth.users (id, email) values
   ('a0000000-0000-0000-0000-000000000001', 'admin@teste.local'), ('a0000000-0000-0000-0000-000000000002', 'van01@teste.local');
@@ -52,7 +52,15 @@ select is((select jsonb_build_array(x -> 'dele', x -> 'da_empresa') from (select
 select lives_ok($$select dividir_retirada((select id from _l), '[{"tipo":"reserva","valor":200}]')$$, 'dá para corrigir para menos');
 select is((dinheiro_prestadores('2026-10-01') ->> 'sobra')::numeric, -150::numeric, 'faltou dinheiro: aparece negativo, sem travar');
 
+select lives_ok($$select dividir_retirada((select id from _l), '[{"tipo":"reserva","valor":400},{"tipo":"caixa","valor":120}]')$$, 'prestadores e caixa separados');
+select is((select jsonb_build_array(r -> 'retirado', r -> 'retirado_caixa', r -> 'sobra') from (select dinheiro_prestadores('2026-10-01') r) s), '[400.00, 120.00, 170.00]'::jsonb,
+          'cada parte com o seu valor; o saldo soma as duas: 400 + 120 − 300 − 50');
+
+select is((select jsonb_agg(jsonb_build_array(x -> 'nome', x -> 'dinheiro', x -> 'pix', x -> 'falta_dizer')) from jsonb_array_elements(relatorio_forma_prestadores('2026-10-01')) x),
+          '[["Beto", 300.00, 0, 200.00], ["Nina", 0, 500.00, 0]]'::jsonb, 'relatório: quem recebeu em dinheiro, por Pix e o que falta confirmar');
+
 set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000002","session_id":"e0000000-0000-0000-0000-000000000002"}';
+select throws_ok($$select relatorio_forma_prestadores('2026-10-01')$$, '42501', 'Sem permissão', 'nem a forma de pagamento');
 select throws_ok($$select dinheiro_prestadores('2026-10-01')$$, '42501', 'Sem permissão', 'a van não vê');
 select * from finish();
 rollback;
