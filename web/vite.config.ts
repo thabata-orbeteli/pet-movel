@@ -50,7 +50,8 @@ export default defineConfig(({ mode }) => {
         ],
       },
       // as fontes também ficam guardadas: o app abre com a letra certa sem sinal (R81)
-      workbox: { globPatterns: ['**/*.{js,css,html,woff2,svg,png}'] },
+      // 404.html de assets/ é só do Cloudflare (ver public/recuperar.js): fora do que o celular guarda
+      workbox: { globPatterns: ['**/*.{js,css,html,woff2,svg,png}'], globIgnores: ['assets/404.html'] },
     }),
   ],
   test: {
