@@ -1,7 +1,8 @@
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import type { LinhaPrestador } from '../dados/relatorios'
 import { MIN_DIAS_CLASSIFICAR, minutos, ordenarPrestadores, poucosDias, type ColunaPrestador } from '../lib/relatorios'
 import ComoCalcula from './ComoCalcula'
+import TituloOrdenavel, { useOrdem } from './TituloOrdenavel'
 
 const COLUNAS_PRESTADOR: [ColunaPrestador, string][] = [
   ['nome', 'Prestador'], ['dias', 'Dias'], ['pets', 'Pets'], ['pets_por_dia', 'Pets por dia'],
@@ -16,27 +17,17 @@ export function soQuemDaBanho(linhas: LinhaPrestador[]): LinhaPrestador[] {
 
 export default function ProducaoPrestadores({ linhas }: { linhas: LinhaPrestador[] }) {
   // classificação por pets por dia (Thábata 19/12): quem veio poucos dias fica no fim
-  const [coluna, setColuna] = useState<ColunaPrestador>('pets_por_dia')
-  const [crescente, setCrescente] = useState(false)
+  const ordem = useOrdem<ColunaPrestador>('pets_por_dia', 'nome')
+  const { coluna, crescente } = ordem
   const ordenadas = useMemo(() => ordenarPrestadores(linhas, coluna, crescente), [linhas, coluna, crescente])
   if (linhas.length === 0) return <p className="text-suave">Ninguém na escala neste mês.</p>
-  function ordenar(c: ColunaPrestador) {
-    if (c === coluna) setCrescente(!crescente)
-    else { setColuna(c); setCrescente(c === 'nome') }
-  }
   return (
     <>
       <div className="overflow-x-auto rolagem">
         <table className="w-full text-sm" aria-label="O que cada um fez">
           <thead>
             <tr className="text-left border-b border-borda">
-              {COLUNAS_PRESTADOR.map(([c, rot]) => (
-                <th key={c} className="py-1 pr-2" aria-sort={c === coluna ? (crescente ? 'ascending' : 'descending') : 'none'}>
-                  <button type="button" className="min-h-11 font-semibold text-left" onClick={() => ordenar(c)}>
-                    {rot}{c === coluna ? (crescente ? ' ▲' : ' ▼') : ''}
-                  </button>
-                </th>
-              ))}
+              {COLUNAS_PRESTADOR.map(([c, rot]) => <TituloOrdenavel key={c} coluna={c} ordem={ordem}>{rot}</TituloOrdenavel>)}
             </tr>
           </thead>
           <tbody>
@@ -62,7 +53,7 @@ export default function ProducaoPrestadores({ linhas }: { linhas: LinhaPrestador
         </table>
       </div>
       <p className="text-sm text-suave">
-        Ordenado por pets por dia; quem veio menos de {MIN_DIAS_CLASSIFICAR} dias fica no fim. Toque no título da coluna para ordenar.
+        Começa por quem fez mais pets por dia; nessa coluna, quem veio menos de {MIN_DIAS_CLASSIFICAR} dias fica no fim. Toque no título da coluna para ordenar.
       </p>
       <ComoCalcula>
         Pela escala do dia. Pets por dia compara quem veio mais dias com quem veio menos; quem veio menos de{' '}

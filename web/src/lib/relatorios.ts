@@ -47,17 +47,19 @@ export function classificarPorDia<T extends Pick<LinhaPrestador, 'dias' | 'pets_
     || (b.pets_por_dia ?? -1) - (a.pets_por_dia ?? -1) || a.nome.localeCompare(b.nome, 'pt-BR'))
 }
 
+/** Compara dois números de uma coluna; vazios sempre no fim, nos dois sentidos. 0 = empate. */
+function compararNumeros(x: number | null, y: number | null, crescente: boolean): number {
+  if (x === null || y === null) return Number(x === null) - Number(y === null)
+  return crescente ? x - y : y - x
+}
+
 /** Ordena por uma coluna; vazios sempre no fim; empate pelo nome. Por "pets por dia", poucos dias sempre no fim. */
 export function ordenarPrestadores(linhas: LinhaPrestador[], coluna: ColunaPrestador, crescente: boolean): LinhaPrestador[] {
+  const nome = (a: LinhaPrestador, b: LinhaPrestador) => a.nome.localeCompare(b.nome, 'pt-BR')
   return [...linhas].sort((a, b) => {
     if (coluna === 'pets_por_dia' && poucosDias(a) !== poucosDias(b)) return poucosDias(a) ? 1 : -1
-    if (coluna === 'nome') return (crescente ? 1 : -1) * a.nome.localeCompare(b.nome, 'pt-BR')
-    const x = a[coluna]
-    const y = b[coluna]
-    if (x === null && y === null) return a.nome.localeCompare(b.nome, 'pt-BR')
-    if (x === null) return 1
-    if (y === null) return -1
-    return (crescente ? x - y : y - x) || a.nome.localeCompare(b.nome, 'pt-BR')
+    if (coluna === 'nome') return (crescente ? 1 : -1) * nome(a, b)
+    return compararNumeros(a[coluna], b[coluna], crescente) || nome(a, b)
   })
 }
 
@@ -188,6 +190,17 @@ export function abasPrestadores(l: Relatorios['prestadores']): Aba[] {
 /** "Angela + Rui" (profissional + motorista); quem faltou na escala aparece como "sem motorista"/"sem profissional". */
 export function nomeDupla(d: Relatorios['duplas'][number]): string {
   return `${d.profissional ?? 'sem profissional'} + ${d.motorista ?? 'sem motorista'}`
+}
+
+export type ColunaDupla = 'dupla' | 'dias' | 'pets' | 'pets_por_dia' | 'intervalo_min' | 'tempo_servico_min' | 'tosas'
+  | 'problemas' | 'avisos' | 'faturamento' | 'faturamento_por_dia'
+
+/** Ordena as duplas por uma coluna; vazios sempre no fim; empate pelo nome da dupla. */
+export function ordenarDuplas(linhas: Relatorios['duplas'], coluna: ColunaDupla, crescente: boolean): Relatorios['duplas'] {
+  const nome = (a: Relatorios['duplas'][number], b: Relatorios['duplas'][number]) => nomeDupla(a).localeCompare(nomeDupla(b), 'pt-BR')
+  return [...linhas].sort((a, b) => (coluna === 'dupla'
+    ? (crescente ? 1 : -1) * nome(a, b)
+    : compararNumeros(a[coluna], b[coluna], crescente) || nome(a, b)))
 }
 
 export function abasDuplas(l: Relatorios['duplas']): Aba[] {

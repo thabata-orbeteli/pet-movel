@@ -15,13 +15,14 @@ import ResumoDespesas from '../componentes/ResumoDespesas'
 import ResultadoDoMes from '../componentes/ResultadoDoMes'
 import Secao from '../componentes/SecaoRelatorio'
 import SeletorMes from '../componentes/SeletorMes'
+import TituloOrdenavel, { useOrdem } from '../componentes/TituloOrdenavel'
 import { carregarMetricasClientes, carregarRelatorios, carregarRitmoClientes, type NumerosMes, type RitmoClientes, type Relatorios as Dados } from '../dados/relatorios'
 import { moduloLigado, oResponsavel } from '../lib/empresa'
 import { inicioMes, rotuloMes, somarMeses } from '../lib/fechamento'
 import { formatarReais } from '../lib/formatos'
 import {
   abasClientes, abasDuplas, abasFluxo, abasMultas, abasNumeros, abasProcedimentos, dataBr, dataHoraMulta, linhasFluxo, minutos, nomeDupla,
-  SITUACAO_MULTA, variacao,
+  ordenarDuplas, SITUACAO_MULTA, variacao, type ColunaDupla,
 } from '../lib/relatorios'
 import { hojeSP } from '../lib/van'
 
@@ -213,9 +214,16 @@ function Fluxo({ f }: { f: Dados['fluxo'] }) {
   )
 }
 
+const COLUNAS_DUPLA: [ColunaDupla, string][] = [
+  ['dupla', 'Dupla'], ['dias', 'Dias juntos'], ['pets', 'Pets'], ['pets_por_dia', 'Pets por dia'], ['intervalo_min', 'Intervalo'],
+  ['tempo_servico_min', 'Tempo de serviço'], ['tosas', 'Tosas'], ['problemas', 'Problemas'], ['avisos', 'Avisar'],
+  ['faturamento', 'Faturamento'], ['faturamento_por_dia', 'Por dia'],
+]
+
 function Duplas({ linhas }: { linhas: Dados['duplas'] }) {
+  const ordem = useOrdem<ColunaDupla>('pets_por_dia', 'dupla')
   if (linhas.length === 0) return <p className="text-suave">Ninguém na escala neste mês.</p>
-  const ordenadas = [...linhas].sort((a, b) => (b.pets_por_dia ?? -1) - (a.pets_por_dia ?? -1) || nomeDupla(a).localeCompare(nomeDupla(b), 'pt-BR'))
+  const ordenadas = ordenarDuplas(linhas, ordem.coluna, ordem.crescente)
   const num = (n: number | null) => (n === null ? '—' : n.toLocaleString('pt-BR', { minimumFractionDigits: 1 }))
   return (
     <>
@@ -223,8 +231,11 @@ function Duplas({ linhas }: { linhas: Dados['duplas'] }) {
         <table className="w-full text-sm" aria-label="Duplas">
           <thead>
             <tr className="text-left border-b border-borda">
-              {['Dupla', 'Dias juntos', 'Pets', 'Pets por dia', 'Intervalo', 'Tempo de serviço',
-                'Tosas', 'Problemas', `Avisar ${oResponsavel()}`, 'Faturamento', 'Por dia'].map((t) => <th key={t} className="py-2 pr-2">{t}</th>)}
+              {COLUNAS_DUPLA.map(([c, rot]) => (
+                <TituloOrdenavel key={c} coluna={c} ordem={ordem} direita={c.startsWith('faturamento')}>
+                  {c === 'avisos' ? `${rot} ${oResponsavel()}` : rot}
+                </TituloOrdenavel>
+              ))}
             </tr>
           </thead>
           <tbody>
@@ -239,15 +250,15 @@ function Duplas({ linhas }: { linhas: Dados['duplas'] }) {
                 <td className="py-2 pr-2">{d.tosas || '—'}</td>
                 <td className="py-2 pr-2">{d.problemas}</td>
                 <td className="py-2 pr-2">{d.avisos}</td>
-                <td className="py-2 pr-2 text-right">{formatarReais(d.faturamento)}</td>
-                <td className="py-2 pr-2 text-right">{d.faturamento_por_dia === null ? '—' : formatarReais(d.faturamento_por_dia)}</td>
+                <td className="py-2 pr-2 text-right whitespace-nowrap">{formatarReais(d.faturamento)}</td>
+                <td className="py-2 pr-2 text-right whitespace-nowrap">{d.faturamento_por_dia === null ? '—' : formatarReais(d.faturamento_por_dia)}</td>
               </tr>
             ))}
           </tbody>
         </table>
       </div>
       <p className="text-sm text-suave">
-        Profissional + motorista na mesma van e dia, de quem fez mais pets por dia para menos.
+        Profissional + motorista na mesma van e dia. Começa por quem fez mais pets por dia. Toque no título da coluna para ordenar.
       </p>
     </>
   )

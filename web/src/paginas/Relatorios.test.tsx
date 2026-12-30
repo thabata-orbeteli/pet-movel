@@ -7,7 +7,7 @@ import * as indicadores from '../dados/indicadores'
 import * as painel from '../dados/painel'
 import type { PrevisaoIndicadores } from '../lib/indicadores'
 import * as planilha from '../lib/planilha'
-import { abasClientes, ordenarPrestadores, variacao } from '../lib/relatorios'
+import { abasClientes, ordenarDuplas, ordenarPrestadores, variacao } from '../lib/relatorios'
 import Relatorios from './Relatorios'
 
 vi.mock('../dados/relatorios')
@@ -238,6 +238,36 @@ describe('tela Relatórios (T77)', () => {
     expect(linha).toHaveTextContent('55 min (em 2 de 3)')
     expect(linha).toHaveTextContent('R$ 250,00')
     expect(linha).toHaveTextContent('R$ 125,00')
+  })
+
+  it('duplas: ordena por qualquer coluna; número como número, texto como texto e vazio no fim (Tata 30/12)', async () => {
+    const u = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
+    const base = cheio()
+    const dupla = (profissional: string, p: Partial<dados.LinhaDupla>) => ({ ...base.duplas[0], profissionais: [profissional], profissional, ...p })
+    const duplas = [
+      dupla('Érica', { pets: 9, pets_por_dia: 4.5, tempo_servico_min: null, faturamento: 900 }),
+      dupla('Zeca', { pets: 100, pets_por_dia: 8, tempo_servico_min: 20, faturamento: 1000 }),
+      dupla('Fabi', { pets: 20, pets_por_dia: 10, tempo_servico_min: 30, faturamento: 80 }),
+    ]
+    d.carregarRelatorios.mockResolvedValue({ ...base, duplas })
+    abrir(EQ)
+    const t = within(await screen.findByRole('table', { name: 'Duplas' }))
+    const nomes = () => t.getAllByRole('row').slice(1).map((r) => r.querySelector('th')?.textContent?.split(' +')[0])
+    const tocar = (nome: string) => u.click(t.getByRole('button', { name: nome }))
+    expect(nomes()).toEqual(['Fabi', 'Zeca', 'Érica'])
+    expect(t.getByRole('columnheader', { name: 'Pets por dia' })).toHaveAttribute('aria-sort', 'descending')
+    await tocar('Pets')
+    expect(nomes()).toEqual(['Zeca', 'Fabi', 'Érica'])
+    await tocar('Pets')
+    expect(nomes()).toEqual(['Érica', 'Fabi', 'Zeca'])
+    expect(t.getByRole('columnheader', { name: 'Pets' })).toHaveAttribute('aria-sort', 'ascending')
+    await tocar('Faturamento')
+    expect(nomes()).toEqual(['Zeca', 'Érica', 'Fabi'])
+    await tocar('Dupla')
+    expect(nomes()).toEqual(['Érica', 'Fabi', 'Zeca'])
+    const tempo = (crescente: boolean) => ordenarDuplas(duplas, 'tempo_servico_min', crescente).map((x) => x.profissional)
+    expect(tempo(true)).toEqual(['Zeca', 'Fabi', 'Érica'])
+    expect(tempo(false)).toEqual(['Fabi', 'Zeca', 'Érica'])
   })
 
   it('multas: data em Brasília, situação e quem estava na escala (U11)', async () => {
