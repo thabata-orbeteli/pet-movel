@@ -16,7 +16,8 @@ import { hojeSP } from '../lib/van'
 import { listarContasAPagar } from '../dados/contasPagar'
 import { notaGastoCaixa } from '../dados/caixa'
 import { Icone } from '../componentes/IconesEmail'
-import { textoSemNf } from '../lib/contasPagar'
+import { listarParcelasFuturas } from '../dados/faturaCartao'
+import { textoSemNf, type ParcelaFutura } from '../lib/contasPagar'
 import { useCarregar } from '../componentes/Carregavel'
 
 const diaMes = (data: string) => `${data.slice(8, 10)}/${data.slice(5, 7)}`
@@ -90,6 +91,7 @@ function DespesasDoMes({ abas }: { abas?: ReactNode }) {
   const pedido = params.get('mes') ?? ''
   const mes = /^\d{4}-\d{2}$/.test(pedido) ? `${pedido}-01` : mesAtual
   const [d, setD] = useState<DespesasDoMes | null>(null)
+  const [parcelas, setParcelas] = useState<ParcelaFutura[]>([])
   const [erro, setErro] = useState<string | null>(null)
   const [novo, setNovo] = useState(false)
   const [apagando, setApagando] = useState<string | null>(null)
@@ -111,6 +113,13 @@ function DespesasDoMes({ abas }: { abas?: ReactNode }) {
     setD(null); setNovo(false); setApagando(null); setEditando(null); setNotaDe(null); setFoiPara(null); void carregar()
   }, [carregar])
 
+  // Tata 30/12: as parcelas que o app já conhece aparecem nos próximos meses, só para consulta (nada é gravado: quando a
+  // fatura do mês é importada, as compras dela tomam o lugar). Se falhar, a tela abre sem elas.
+  useEffect(() => {
+    listarParcelasFuturas().then((l) => setParcelas(l ?? []))
+      .catch((e: unknown) => console.error('parcelas futuras do cartão', e))
+  }, [])
+
   const nomeCategoria = useMemo(() => new Map((d?.categorias ?? []).map((c) => [c.id, c.nome])), [d])
   const nomeFornecedor = useMemo(() => new Map((d?.fornecedores ?? []).map((f) => [f.id, f.nome])), [d])
   // a origem está no dado: compra importada da fatura tem fatura_cartao_id; o resto foi cadastrado no app (Tata 30/12)
@@ -129,6 +138,11 @@ function DespesasDoMes({ abas }: { abas?: ReactNode }) {
   const cartaoVisivel = filtrar(doCartao)
   const caixaVisivel = (d?.gastosCaixa ?? []).filter((g) => !buscando
     || acha(g.data, g.categoria_id, g.valor, g.descricao, g.nf, d?.vans.find((v) => v.id === g.van_id)?.nome))
+  const previstas = d?.fechado ? [] : parcelas.filter((p) => p.mes === mes)
+  const previstasVisiveis = previstas.filter((p) => !buscando
+    || acha(p.compra?.data ?? p.vencimento, p.compra?.categoria_id ?? null, p.valor, p.compra?.descricao ?? p.descricao, p.compra?.nf,
+      nomeFornecedor.get(p.fornecedor_id ?? ''), p.parcela, 'prevista'))
+  const totalPrevisto = previstasVisiveis.reduce((t, p) => t + Math.round(p.valor * 100), 0) / 100
   const achadas = (n: number, de: number) => (buscando ? `${n} de ${de}` : undefined)
   const vansColunas = useMemo(() => {
     if (!d) return []
@@ -137,7 +151,7 @@ function DespesasDoMes({ abas }: { abas?: ReactNode }) {
   }, [d])
 
   /** Tabela de lançamentos: a mesma para as cadastradas no app e para as compras do cartão. */
-  const tabela = (d: DespesasDoMes, lista: Lancamento[], comPlanilha: boolean) => (
+  const tabela = (d: DespesasDoMes, lista: Lancamento[], comPlanilha: boolean, previstas: ParcelaFutura[] = []) => (
     // Tata 20/12: tabela no estilo dos Relatórios (linhas com borda, espaço entre as colunas)
     <table className={TABELA}>
       <thead>
@@ -149,7 +163,7 @@ function DespesasDoMes({ abas }: { abas?: ReactNode }) {
         </tr>
       </thead>
       <tbody>
-        {lista.length === 0 && <tr><td colSpan={7 + vansColunas.length}>Nada encontrado neste bloco.</td></tr>}
+        {lista.length + previstas.length === 0 && <tr><td colSpan={7 + vansColunas.length}>Nada encontrado neste bloco.</td></tr>}
         {lista.map((l) => (
           <Fragment key={l.id}>
             <tr className="border-b border-borda">
@@ -204,6 +218,22 @@ function DespesasDoMes({ abas }: { abas?: ReactNode }) {
             )}
           </Fragment>
         ))}
+        {previstas.map((p, i) => (
+          <tr key={`prevista-${i}`} className="border-b border-borda text-suave">
+            <td className="c-data whitespace-nowrap">{diaMes(p.compra?.data ?? p.vencimento)}</td>
+            <td className="c-cat">{nomeCategoria.get(p.compra?.categoria_id ?? '') ?? '—'}</td>
+            <td className="c-desc">{p.compra?.descricao ?? p.descricao}
+              {nomeFornecedor.get(p.fornecedor_id ?? '') && <span className="block">{nomeFornecedor.get(p.fornecedor_id ?? '')}</span>}</td>
+            <td className="c-parcela text-center whitespace-nowrap">{p.parcela}</td>
+            <td className="c-nf min-w-24" data-nf={p.compra?.nf ? '' : undefined}>{p.compra?.nf ?? ''}</td>
+            <td className="c-valor text-right whitespace-nowrap">{formatarReais(p.valor)}</td>
+            {vansColunas.map((v) => {
+              const r = p.compra?.rateio?.find((x) => x.van_id === v.id)
+              return <td key={v.id} className="c-van text-right whitespace-nowrap">{r && r.valor > 0 ? formatarReais(r.valor) : ''}</td>
+            })}
+            <td className="c-acoes text-right"><span className="text-sm">prevista</span></td>
+          </tr>
+        ))}
       </tbody>
     </table>
   )
@@ -246,14 +276,14 @@ function DespesasDoMes({ abas }: { abas?: ReactNode }) {
               <Link className="underline" to={`?mes=${foiPara.slice(0, 7)}`}>Ver {rotuloMes(foiPara)}</Link>
             </p>
           )}
-          {d.lancamentos.length + d.gastosCaixa.length > 0 && (
+          {d.lancamentos.length + d.gastosCaixa.length + previstas.length > 0 && (
             <div role="search" className="flex items-center gap-2 px-4 rounded-full bg-white border border-borda focus-within:border-escuro w-full md:max-w-md">
               <Icone nome="buscar" className="size-5 text-suave" />
               <input type="search" className="flex-1 min-w-0 min-h-11 bg-transparent outline-none" aria-label="Buscar despesa"
                 placeholder="Buscar fornecedor, categoria, NF ou valor" value={busca} onChange={(e) => setBusca(e.target.value)} />
             </div>
           )}
-          {d.lancamentos.length === 0 ? <p>Nenhum lançamento neste mês.</p> : (
+          {d.lancamentos.length + previstas.length === 0 ? <p>Nenhum lançamento neste mês.</p> : (
             <>
               <section aria-label="Boleto">
                 <TituloBloco titulo="Boleto" total={totalDe(boletoVisivel)} achadas={achadas(boletoVisivel.length, cadastradas.length)} />
@@ -261,10 +291,14 @@ function DespesasDoMes({ abas }: { abas?: ReactNode }) {
                 {cadastradas.length === 0 ? <p>Nenhum lançamento neste bloco neste mês.</p> : <div className={ROLAGEM}>{tabela(d, boletoVisivel, true)}</div>}
               </section>
               <section aria-label="Do cartão">
-                <TituloBloco titulo="Do cartão" total={totalDe(cartaoVisivel)} achadas={achadas(cartaoVisivel.length, doCartao.length)} />
+                <TituloBloco titulo="Do cartão" total={Math.round((totalDe(cartaoVisivel) + totalPrevisto) * 100) / 100}
+                  achadas={[achadas(cartaoVisivel.length + previstasVisiveis.length, doCartao.length + previstas.length),
+                    totalPrevisto > 0 && (cartaoVisivel.length === 0 ? 'previsto' : `inclui ${formatarReais(totalPrevisto)} previsto`)]
+                    .filter(Boolean).join(' · ') || undefined} />
                 <p className="text-sm text-suave">Compras da fatura do cartão (entram ao subir a fatura).{' '}
                   <Link className="underline" to="/admin/contabilidade">Ver Cartão e banco</Link></p>
-                {doCartao.length === 0 ? <p>Nenhuma compra do cartão neste mês.</p> : <div className={ROLAGEM}>{tabela(d, cartaoVisivel, cadastradas.length === 0)}</div>}
+                {previstas.length > 0 && <p className="text-sm text-suave">Previstas: parcelas de compras que já vieram numa fatura. Só para consulta, até a fatura deste mês subir.</p>}
+                {doCartao.length + previstas.length === 0 ? <p>Nenhuma compra do cartão neste mês.</p> : <div className={ROLAGEM}>{tabela(d, cartaoVisivel, cadastradas.length === 0 && d.lancamentos.length > 0, previstasVisiveis)}</div>}
               </section>
             </>
           )}

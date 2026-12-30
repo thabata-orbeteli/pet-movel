@@ -139,6 +139,11 @@ export function lerParcela(descricao: string): { numero: number; total: number }
   return numero >= 1 && total >= 2 && total <= 36 && numero <= total ? { numero, total } : null
 }
 
+/** A mesma descrição com outro número de parcela ("PTD 03 DE 05" → "PTD 04 DE 05"), como virá na próxima fatura. */
+export function trocarParcela(descricao: string, numero: number): string {
+  return descricao.replace(/(?<!\d)(\d{1,2})(?=\s*(?:\/|DE)\s*\d{1,2}(?!\d)(?!\s*\/))/i, (n) => String(numero).padStart(n.length, '0'))
+}
+
 export type CompraLida = {
   data: string; descricao: string; valor: number; cd: 'C' | 'D'
   /** colunas opcionais da planilha (Fornecedor, CNPJ, NF, Categoria, Van), quando existirem */

@@ -91,5 +91,6 @@ describe('parcelas futuras do cartão (Thábata 20/12)', () => {
       ['2027-02-01', '2027-02-15', '5/5', 100],
     ])
     expect(r[0].fornecedor_id).toBe('f1')
+    expect(r.map((p) => p.compra?.descricao)).toEqual(['PTD AUTO PECAS 04 DE 05', 'PTD AUTO PECAS 05 DE 05'])
   })
 })

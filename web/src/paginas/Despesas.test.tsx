@@ -50,6 +50,7 @@ beforeEach(() => {
   vi.resetAllMocks()
   vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-03T15:00:00Z') })
   d.carregarDespesas.mockResolvedValue(mes())
+  vi.mocked(cartao).listarParcelasFuturas.mockResolvedValue([])
   d.salvarLancamento.mockResolvedValue('novo')
   d.apagarLancamento.mockResolvedValue(1)
   d.definirFaturamentoReferencia.mockResolvedValue()
@@ -118,6 +119,23 @@ describe('Despesas do mês (T72)', () => {
     expect(boleto.getByText('Nada encontrado neste bloco.')).toBeInTheDocument()
     // a planilha continua à mão mesmo sem nada encontrado
     expect(screen.getByRole('button', { name: 'Baixar planilha: Despesas' })).toBeInTheDocument()
+  })
+
+  it('mês sem fatura importada mostra as parcelas já conhecidas do cartão, só para consulta (Tata 30/12)', async () => {
+    const parcela = (mes: string, n: number) => ({ mes, vencimento: mes.slice(0, 8) + '15', descricao: 'PTD 01 DE 03', parcela: `${n}/3`,
+      valor: 80, fornecedor_id: 'f1', cartao_id: 'k', compra: { data: '2026-10-20', categoria_id: 'c1', nf: '77',
+        rateio: [{ van_id: 'v1', valor: 80 }], descricao: `PTD 0${n} DE 03` } })
+    vi.mocked(cartao).listarParcelasFuturas.mockResolvedValue([parcela('2026-12-01', 2), parcela('2027-01-01', 3)])
+    abrir()
+    const c = within(await screen.findByRole('region', { name: 'Do cartão' }))
+    const linha = within((await c.findByText('PTD 02 DE 03')).closest('tr')!)
+    expect(linha.getByText('2/3')).toBeInTheDocument()
+    expect(linha.getByText('Contador')).toBeInTheDocument()
+    expect(linha.getByText('prevista')).toBeInTheDocument()
+    expect(linha.queryByRole('button')).not.toBeInTheDocument()
+    // só a do mês aberto, e o total avisa que é previsto
+    expect(c.queryByText('PTD 03 DE 03')).not.toBeInTheDocument()
+    expect(c.getByText('previsto')).toBeInTheDocument()
   })
 
   it('"Baixar planilha" baixa lançamentos e caixa com o nome e o mês (T78)', async () => {

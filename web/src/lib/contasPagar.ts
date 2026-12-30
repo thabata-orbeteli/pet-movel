@@ -1,5 +1,5 @@
 // Contas a pagar (U23): formas de pagamento, grupos da tela e conferências do cadastro.
-import { lerParcela } from './faturaCartao'
+import { lerParcela, trocarParcela } from './faturaCartao'
 
 export type FormaPagamento = 'pix' | 'boleto' | 'cartao' | 'debito' | 'dinheiro'
 export const FORMAS: { valor: FormaPagamento; rotulo: string }[] = [
@@ -40,7 +40,10 @@ export function totalDoMes(contas: ContaAPagar[], hoje: string): number {
 
 // ---------------------------------------------------------------- parcelas futuras do cartão (Thábata 20/12)
 export type FaturaBase = { id: string; mes: string; vencimento: string; cartao_id: string | null }
-export type CompraBase = { descricao: string | null; valor: number; fornecedor_id: string | null }
+export type CompraBase = {
+  descricao: string | null; valor: number; fornecedor_id: string | null
+  data?: string; categoria_id?: string | null; nf?: string | null; rateio?: { van_id: string; valor: number }[]
+}
 export type ParcelaFutura = {
   /** mês da fatura em que a parcela vai cair (AAAA-MM-01) */
   mes: string
@@ -51,6 +54,8 @@ export type ParcelaFutura = {
   valor: number
   fornecedor_id: string | null
   cartao_id: string | null
+  /** da compra, para mostrar em Despesas (Tata 30/12): a parcela seguinte herda data, categoria, NF e vans */
+  compra?: Pick<CompraBase, 'data' | 'categoria_id' | 'nf' | 'rateio'> & { descricao: string }
 }
 
 /** Mesmo dia, n meses depois (dia 31 em mês curto = último dia). */
@@ -89,6 +94,7 @@ export function parcelasFuturas(faturas: FaturaBase[], compras: Map<string, Comp
           mes: somarMesesInicio(f.mes, k), vencimento: somarMesesData(f.vencimento, k),
           descricao: c.descricao, parcela: `${p.numero + k}/${p.total}`, valor: c.valor,
           fornecedor_id: c.fornecedor_id, cartao_id: f.cartao_id,
+          compra: { data: c.data, categoria_id: c.categoria_id, nf: c.nf, rateio: c.rateio, descricao: trocarParcela(c.descricao, p.numero + k) },
         })
       }
     }
