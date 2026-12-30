@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { abaExtrato, diferenca, lerExtrato, lerExtratoAbas, textoNf, tipoDoTexto, type LinhaExtrato } from './extratoBanco'
+import { abaExtrato, diferenca, lerExtrato, lerExtratoAbas, textoNf, textoRetirada, tipoDoTexto, type LinhaExtrato } from './extratoBanco'
 
 // formato do arquivo da Caixa (tudo texto; débito com "- "); dados sintéticos
 const CAIXA = [
@@ -71,10 +71,10 @@ describe('planilha do contador', () => {
     expect(a.linhas[0].slice(0, 5)).toEqual(['03/11/2026', '31/10/2026', 'DEB PIX CHAVE', '1', { reais: -300 }])
   })
 
-  it('Pix do sócio: a coluna NF diz o que é dele e o que é conta da empresa (Tata 30/12)', () => {
+  it('Pix do sócio: para o contador vai inteiro como retirada, sem as contas da empresa (Tata 30/12)', () => {
     const retirada = { id: 'r1', data: '2026-10-30', valor: 300, dele: 200, partes: [{ tipo: 'conta' as const, descricao: 'Financiamento', valor: 100 }] }
-    expect(textoNf(linha({ rotulo: 'Retirada Sócio', retirada })).replace(/\s/g, ' ')).toBe('Retirada Sócio: do sócio R$ 200,00 + Financiamento R$ 100,00')
-    expect(textoNf(linha({ rotulo: 'Retirada Sócio', retirada: { ...retirada, dele: 300, partes: [] } }))).toBe('Retirada Sócio')
+    expect(textoNf(linha({ rotulo: 'Retirada Sócio', retirada }))).toBe('Retirada Sócio')
+    expect(textoRetirada(retirada).replace(/\s/g, ' ')).toBe('do sócio R$ 200,00 + Financiamento R$ 100,00')
   })
 
   it('diferença entre o banco e o que está ligado', () => {

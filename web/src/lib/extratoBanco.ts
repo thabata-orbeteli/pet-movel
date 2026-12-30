@@ -188,10 +188,10 @@ export type Vinculo = {
 
 const br = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`
 
-/** O que vai na coluna NF: a NF, senão a justificativa, senão o tipo (Pró-Labore, Planilha Cartões…). */
-export const textoNf = (l: Pick<LinhaExtrato, 'nf_efetiva' | 'justificativa' | 'rotulo' | 'retirada'>) =>
-  l.nf_efetiva ?? l.justificativa
-    ?? (l.rotulo && l.retirada?.partes.length ? `${l.rotulo}: ${textoRetirada(l.retirada)}` : l.rotulo) ?? ''
+/** O que vai na coluna NF: a NF, senão a justificativa, senão o tipo (Pró-Labore, Planilha Cartões…). O Pix do sócio vai
+ * inteiro como retirada: o contador não vê as contas da empresa pagas com ele (Tata 30/12). */
+export const textoNf = (l: Pick<LinhaExtrato, 'nf_efetiva' | 'justificativa' | 'rotulo'>) =>
+  l.nf_efetiva ?? l.justificativa ?? l.rotulo ?? ''
 
 /** Aba do mês no formato do extrato da Caixa, com a coluna NF. `mes` = "AAAA-MM-01". */
 export function abaExtrato(mes: string, linhas: LinhaExtrato[]): Aba {
