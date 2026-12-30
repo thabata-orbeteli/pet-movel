@@ -72,7 +72,7 @@ async function preencher(u: ReturnType<typeof userEvent.setup>, categoria: strin
 describe('Despesas do mês (T72)', () => {
   it('lista com parcela "2/4", valor por van, o bloco do caixa e o link do Resultado do mês', async () => {
     abrir()
-    const l = within(await screen.findByRole('region', { name: 'Cadastradas no app' }))
+    const l = within(await screen.findByRole('region', { name: 'Boleto' }))
     expect(d.carregarDespesas).toHaveBeenCalledWith('2026-12-01')
     const linha = l.getByText('Notebook').closest('tr')!
     expect(within(linha).getByText('2/4')).toBeInTheDocument()
@@ -91,7 +91,7 @@ describe('Despesas do mês (T72)', () => {
     d.carregarDespesas.mockResolvedValue({ ...m, lancamentos: [...m.lancamentos,
       { ...compra, id: 'k1', descricao: 'POSTO', valor: 80.1 }, { ...compra, id: 'k2', descricao: 'ESTORNO', valor: -10 }] })
     abrir()
-    const nossas = within(await screen.findByRole('region', { name: 'Cadastradas no app' }))
+    const nossas = within(await screen.findByRole('region', { name: 'Boleto' }))
     const cartao = within(screen.getByRole('region', { name: 'Do cartão' }))
     expect(nossas.getByText('R$ 125,00')).toBeInTheDocument()
     expect(nossas.queryByText('POSTO')).not.toBeInTheDocument()

@@ -225,10 +225,10 @@ function DespesasDoMes({ abas }: { abas?: ReactNode }) {
           )}
           {d.lancamentos.length === 0 ? <p>Nenhum lançamento neste mês.</p> : (
             <>
-              <section aria-label="Cadastradas no app" className="overflow-x-auto">
-                <TituloBloco titulo="Cadastradas no app" total={totalDe(cadastradas)} />
+              <section aria-label="Boleto" className="overflow-x-auto">
+                <TituloBloco titulo="Boleto" total={totalDe(cadastradas)} />
                 <p className="text-sm text-suave">O que vocês lançaram, mais as contas fixas do mês.</p>
-                {cadastradas.length === 0 ? <p>Nenhuma despesa cadastrada neste mês.</p> : tabela(d, cadastradas, true)}
+                {cadastradas.length === 0 ? <p>Nenhum lançamento neste bloco neste mês.</p> : tabela(d, cadastradas, true)}
               </section>
               <section aria-label="Do cartão" className="overflow-x-auto">
                 <TituloBloco titulo="Do cartão" total={totalDe(doCartao)} />
