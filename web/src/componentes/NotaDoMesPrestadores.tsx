@@ -15,7 +15,7 @@ import SeletorMes from './SeletorMes'
 
 const ddmm = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`
 
-/** Nota do mês de cada prestador (U86): era o relatório "NF do mês"; fica no fim de Prestadores, para mandar o valor a eles. */
+/** Nota do mês de cada prestador (U86): era o relatório "NF do mês"; fica na aba própria em Prestadores, para mandar o valor a eles. */
 export default function NotaDoMesPrestadores() {
   const hoje = hojeSP()
   const [mes, setMes] = useState(inicioMes(hoje))
@@ -51,7 +51,7 @@ export default function NotaDoMesPrestadores() {
   return (
     <section aria-labelledby="sec-nota-mes" className="bg-white rounded-2xl border border-borda p-4 flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 id="sec-nota-mes" className="font-titulo font-bold text-2xl uppercase">Nota do mês · {rotuloMes(mes).split(' ')[0]}</h2>
+        <h2 id="sec-nota-mes" className="font-titulo font-bold text-2xl uppercase">{rotuloMes(mes).split(' ')[0]}</h2>
         <SeletorMes mes={mes} onTrocar={setMes} />
       </div>
       {(erro || erroCopiar) && <p role="alert" className="text-erro font-semibold">{erro ?? erroCopiar}</p>}
