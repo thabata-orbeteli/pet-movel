@@ -31,7 +31,7 @@ export default function GiroEmpresa({ mes }: { mes: string }) {
           </p>
           <dl className="grid gap-3 grid-cols-2 sm:grid-cols-4">
             {([
-              ['Conta + dinheiro', a.saldo_conta == null ? 'saldo não digitado' : reais(a.saldo_conta + a.caixa_vans + (a.dinheiro_socio ?? 0)), ''],
+              ['Saldo da conta', a.saldo_conta == null ? 'não digitado' : reais(a.saldo_conta), ''],
               ['A receber dos clientes', reais(a.a_receber), ''],
               ['A pagar', reais(p.total), ''],
               ['Giro', a.giro == null ? '—' : reais(a.giro), cor(a.giro)],
@@ -91,7 +91,9 @@ function linhas(g: Giro) {
   const l: [string, number | null, number | null, string][] = [
     ['Saldo da conta', x.saldo_conta, y.saldo_conta, ''],
     ['Dinheiro em caixa nas vans', x.caixa_vans, y.caixa_vans, '+'],
-    ...(x.dinheiro_socio || y.dinheiro_socio ? [['Dinheiro em caixa com o sócio', x.dinheiro_socio ?? 0, y.dinheiro_socio ?? 0, '+'] as [string, number, number, string]] : []),
+    ...([['Dinheiro em caixa com o sócio (suprimentos)', x.dinheiro_socio_caixa ?? 0, y.dinheiro_socio_caixa ?? 0, '+'],
+      ['Dinheiro para prestadores com o sócio', x.dinheiro_socio_prestadores ?? 0, y.dinheiro_socio_prestadores ?? 0, '+'],
+    ] as [string, number, number, string][]).filter(([, m, n]) => m || n),
     ['A receber dos clientes', x.a_receber, y.a_receber, '+'],
     ['Contas não pagas', x.a_pagar.contas, y.a_pagar.contas, '−'],
     ['Fatura do cartão não paga', x.a_pagar.cartao, y.a_pagar.cartao, '−'],

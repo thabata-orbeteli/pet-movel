@@ -135,6 +135,8 @@ export type DinheiroPrestadores = {
   mes: string; desde: string | null; socio_id: string | null
   /** retirado = para prestadores; retirado_caixa = para o caixa; sobra = o que tem em caixa no fim */
   saldo_anterior: number; retirado: number; retirado_caixa: number; sobra: number
+  /** cada um com o seu saldo (Tata 30/12): o que sobra dos prestadores não vai para o caixa */
+  anterior_prestadores: number; sobra_prestadores: number; anterior_caixa: number; sobra_caixa: number
   pagamentos: { id: string; data: string; descricao: string; valor: number }[]
   suprimentos: { id: string; data: string; van: string; valor: number }[]
   /** semanas pagas de quem não emite NF, ainda sem dizer que foi deste dinheiro */

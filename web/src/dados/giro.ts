@@ -9,6 +9,9 @@ export interface FotoGiro {
   caixa_vans: number
   /** dinheiro para prestadores sem NF que ainda está com o sócio (Tata 30/12) */
   dinheiro_socio?: number
+  /** as duas partes dele, sem somar (Tata 30/12) */
+  dinheiro_socio_prestadores?: number
+  dinheiro_socio_caixa?: number
   a_receber: number
   clientes_devendo: number
   atendimentos_sem_fatura: number

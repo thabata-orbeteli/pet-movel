@@ -19,7 +19,7 @@ function Linha({ t, v, forte }: { t: string; v: string; forte?: boolean }) {
   )
 }
 
-/** Dois quadros (Tata 30/12): Prestadores sem NF (retirado e para quem foi) e Dinheiro em caixa (sobra, suprimento das vans e o que tem). */
+/** Dois quadros (Tata 30/12): Prestadores sem NF (retirado e para quem foi) e Dinheiro em caixa (suprimentos das vans), cada um com o seu saldo, sem somar. */
 export default function DinheiroPrestadores({ d, socios, aoMudar }: {
   d: Dinheiro; socios: { socio_id: string; ativo: boolean }[]; aoMudar: () => void
 }) {
@@ -56,8 +56,6 @@ export default function DinheiroPrestadores({ d, socios, aoMudar }: {
     })
   }
 
-  const pago = somarPartes(d.pagamentos.map((p) => ({ tipo: 'conta', descricao: '', valor: p.valor })))
-  const dosPrestadores = Math.round((d.retirado - pago) * 100) / 100
   const semDizer = somarPartes(faltam.map((g) => ({ tipo: 'conta', descricao: '', valor: g.livre })))
   const cartao = 'rounded-xl border border-borda p-3 flex flex-col gap-3 text-sm'
 
@@ -84,6 +82,7 @@ export default function DinheiroPrestadores({ d, socios, aoMudar }: {
         )}
         {erro && <p role="alert" className="text-erro font-semibold">{erro}</p>}
         <dl>
+          {d.anterior_prestadores !== 0 && <Linha t="Vindo dos meses anteriores" v={formatarReais(d.anterior_prestadores)} />}
           <Linha t="Retirado para prestadores" v={formatarReais(d.retirado)} />
           {pagamentosPorPessoa(d.pagamentos).map((p) => (
             <div key={p.ids[0]} className="flex items-center justify-between gap-3 py-1">
@@ -93,10 +92,11 @@ export default function DinheiroPrestadores({ d, socios, aoMudar }: {
               <dd className="whitespace-nowrap">− {formatarReais(p.valor)}</dd>
             </div>
           ))}
-          <Linha forte t={dosPrestadores < 0 ? 'Faltou (saiu do caixa)' : 'Sobrou (vai para o caixa)'} v={formatarReais(Math.abs(dosPrestadores))} />
+          <Linha forte t={d.sobra_prestadores < 0 ? 'Faltou para prestadores' : 'Sobrou dos prestadores'} v={formatarReais(Math.abs(d.sobra_prestadores))} />
         </dl>
         <p className="text-suave">
-          {semDizer > 0 && <>Falta confirmar {formatarReais(semDizer)}: esse valor ainda não saiu da conta acima. </>}
+          {semDizer > 0 ? <>Falta confirmar {formatarReais(semDizer)}: esse valor ainda não saiu da conta acima. </>
+            : d.sobra_prestadores > 0 && <>Fica para os prestadores do mês seguinte: na próxima retirada, tire <strong>{formatarReais(d.sobra_prestadores)}</strong> a menos para eles. </>}
           Quem não emite NF se marca em <Link to="/admin/prestadores">Prestadores</Link>.
         </p>
       </section>
@@ -104,11 +104,10 @@ export default function DinheiroPrestadores({ d, socios, aoMudar }: {
       <section aria-labelledby="sec-caixa" className={cartao}>
         <h3 id="sec-caixa" className="font-titulo font-bold text-xl uppercase">Dinheiro em caixa</h3>
         <dl>
-          <Linha t="Vindo dos meses anteriores" v={formatarReais(d.saldo_anterior)} />
+          {d.anterior_caixa !== 0 && <Linha t="Vindo dos meses anteriores" v={formatarReais(d.anterior_caixa)} />}
           <Linha t="Retirado para suprimentos" v={formatarReais(d.retirado_caixa)} />
-          <Linha t={dosPrestadores < 0 ? 'Faltou nos prestadores' : 'Sobrou dos prestadores'} v={dosPrestadores < 0 ? `− ${formatarReais(-dosPrestadores)}` : formatarReais(dosPrestadores)} />
           <Linha t="Suprimentos das vans (automático)" v={suprimentos ? `− ${formatarReais(suprimentos)}` : formatarReais(0)} />
-          <Linha forte t={d.sobra < 0 ? 'Faltou dinheiro' : 'Tem em caixa'} v={formatarReais(Math.abs(d.sobra))} />
+          <Linha forte t={d.sobra_caixa < 0 ? 'Faltou retirar para suprimentos' : 'Tem em caixa'} v={formatarReais(Math.abs(d.sobra_caixa))} />
         </dl>
         {d.suprimentos.length > 0 && (
           <details>
@@ -117,9 +116,8 @@ export default function DinheiroPrestadores({ d, socios, aoMudar }: {
           </details>
         )}
         <p className="text-suave">
-          {semDizer > 0 ? 'Ainda muda: falta confirmar prestadores.'
-            : d.sobra > 0 ? <>Conta no giro e passa para o mês seguinte. Na próxima retirada, tire <strong>{formatarReais(d.sobra)}</strong> a menos.</>
-              : d.sobra < 0 ? <>Saiu mais do que foi retirado: confira as retiradas de {rotuloMes(d.mes)}.</> : 'Não sobrou nada.'}
+          {d.sobra_caixa > 0 ? <>Passa para o mês seguinte. Na próxima retirada, tire <strong>{formatarReais(d.sobra_caixa)}</strong> a menos para suprimentos.</>
+            : d.sobra_caixa < 0 ? <>Os suprimentos passaram do que foi retirado para eles: confira as retiradas de {rotuloMes(d.mes)}.</> : 'Não sobrou nada.'}
         </p>
       </section>
     </div>

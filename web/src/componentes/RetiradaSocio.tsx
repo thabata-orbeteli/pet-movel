@@ -4,7 +4,7 @@ import BotaoRecibo from './BotaoRecibo'
 import CampoDinheiro from './CampoDinheiro'
 import { useCarregar } from './Carregavel'
 import DinheiroPrestadores from './DinheiroPrestadores'
-import PartesRetirada from './PartesRetirada'
+import PartesRetirada, { type Sobra } from './PartesRetirada'
 import {
   apagarRetirada, carregarDinheiroPrestadores, carregarRetirada, carregarSaldoRetirada, definirRetiradaExtra, definirSaldoInicial,
   dividirRetirada, lancarRetirada, lancarRetiradaExtrato,
@@ -57,7 +57,7 @@ export default function RetiradaSocio({ mes }: { mes: string }) {
       {saldos && saldos.socios.length > 0 && (
         <ul className="flex flex-col gap-3" aria-label="Retiradas de cada sócio">
           {saldos.socios.map((s) => (
-            <CartaoSocio key={s.socio_id} mes={mes} s={s} sobra={dinheiro.dados?.mes === mes ? dinheiro.dados.sobra : 0} terminou={saldos.mes_terminou}
+            <CartaoSocio key={s.socio_id} mes={mes} s={s} sobra={dinheiro.dados?.mes === mes ? { prestadores: dinheiro.dados.sobra_prestadores, caixa: dinheiro.dados.sobra_caixa } : SEM_SOBRA} terminou={saldos.mes_terminou}
               recibo={(r.socios.find((x) => x.socio_id === s.socio_id)?.confirmada?.distribuicao ?? 0) > 0} aoMudar={mudou} />
           ))}
         </ul>
@@ -121,6 +121,7 @@ export default function RetiradaSocio({ mes }: { mes: string }) {
   )
 }
 
+const SEM_SOBRA: Sobra = { prestadores: 0, caixa: 0 }
 const parteSuprimentos = (valor: number): ParteRetirada => ({ tipo: 'caixa', descricao: 'Dinheiro em caixa', valor })
 /** Retirada lançada como "Dinheiro para suprimentos": o valor inteiro é do caixa (Tata 30/12). */
 const soSuprimentos = (l: { valor: number; partes: ParteRetirada[] }) => l.partes.length === 1 && l.partes[0].tipo === 'caixa' && l.partes[0].valor === l.valor
@@ -129,7 +130,7 @@ const dataCurta = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`
 
 /** Um sócio: saldo, retiradas lançadas no mês e "+ Retirada" (Tata 20/12). */
 function CartaoSocio({ mes, s, sobra, terminou, recibo, aoMudar }: {
-  mes: string; s: SaldoSocio; sobra: number; terminou: boolean; recibo: boolean; aoMudar: () => void
+  mes: string; s: SaldoSocio; sobra: Sobra; terminou: boolean; recibo: boolean; aoMudar: () => void
 }) {
   const hoje = hojeISO()
   const dataPadrao = hoje.slice(0, 7) === mes.slice(0, 7) ? hoje : mes

@@ -84,7 +84,9 @@ export async function carregarDinheiroPrestadores(mes: string): Promise<Dinheiro
   if (error) throw new Error(mensagemErro(error))
   const d = data as DinheiroPrestadores
   return {
-    ...d, saldo_anterior: Number(d.saldo_anterior), retirado: Number(d.retirado), retirado_caixa: Number(d.retirado_caixa ?? 0), sobra: Number(d.sobra),
+    ...d, saldo_anterior: Number(d.saldo_anterior), retirado: Number(d.retirado), retirado_caixa: Number(d.retirado_caixa ?? 0),
+    anterior_prestadores: Number(d.anterior_prestadores ?? 0), sobra_prestadores: Number(d.sobra_prestadores ?? 0),
+    anterior_caixa: Number(d.anterior_caixa ?? 0), sobra_caixa: Number(d.sobra_caixa ?? 0), sobra: Number(d.sobra),
     pagamentos: valores(d.pagamentos), suprimentos: valores(d.suprimentos), faltam: d.faltam.map((w) => ({ ...w, livre: Number(w.livre) })),
   }
 }

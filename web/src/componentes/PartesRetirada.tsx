@@ -6,9 +6,12 @@ import { somarPartes, type ParteRetirada, type SaldoSocio } from '../lib/retirad
 
 const ddmm = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`
 
+/** Dinheiro que já está com o sócio, de cada um */
+export type Sobra = { prestadores: number; caixa: number }
+
 /** O que, dentro de uma retirada, é conta da empresa ou reserva (Tata 30/12). O resto é do sócio. */
 export default function PartesRetirada({ s, sobra, total, partes, onChange }: {
-  s: SaldoSocio; sobra: number; total: number | null; partes: ParteRetirada[]; onChange: (p: ParteRetirada[]) => void
+  s: SaldoSocio; sobra: Sobra; total: number | null; partes: ParteRetirada[]; onChange: (p: ParteRetirada[]) => void
 }) {
   const contas = [
     // as que já estão nesta retirada continuam na lista, marcadas
@@ -57,12 +60,12 @@ export default function PartesRetirada({ s, sobra, total, partes, onChange }: {
         <section aria-label="Prestadores" className="rounded-xl border border-borda bg-white p-3 flex flex-col gap-2">
           <h4 className="font-semibold">Prestadores sem NF</h4>
           <div className="max-w-44"><CampoDinheiro rotulo="Valor para prestadores" valor={valorDe('reserva')} onChange={(v) => mudarValor('reserva', v)} /></div>
-          <p className="text-sm text-suave">Só o total. Para quem foi se responde no quadro Prestadores, no alto da tela.</p>
+          <p className="text-sm text-suave">Só o total. Para quem foi se responde no quadro Prestadores, no alto da tela.{sobra.prestadores > 0 && ` ${primeiroNome(s.nome)} já tem ${formatarReais(sobra.prestadores)} para eles: tire só o que faltar.`}</p>
         </section>
         <section aria-label="Dinheiro em caixa" className="rounded-xl border border-borda bg-white p-3 flex flex-col gap-2">
           <h4 className="font-semibold">Dinheiro em caixa</h4>
           <div className="max-w-44"><CampoDinheiro rotulo="Valor para suprimentos" valor={valorDe('caixa')} onChange={(v) => mudarValor('caixa', v)} /></div>
-          <p className="text-sm text-suave">Para os suprimentos das vans.{sobra > 0 && ` ${primeiroNome(s.nome)} já tem ${formatarReais(sobra)} em caixa: tire só o que faltar.`}</p>
+          <p className="text-sm text-suave">Para os suprimentos das vans.{sobra.caixa > 0 && ` ${primeiroNome(s.nome)} já tem ${formatarReais(sobra.caixa)} em caixa: tire só o que faltar.`}</p>
         </section>
       </div>
       {partes.some((p) => p.tipo === 'conta' && !p.lancamento_id && !p.semana_id) && (

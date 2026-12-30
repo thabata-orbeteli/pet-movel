@@ -10,7 +10,7 @@ import RetiradaSocio from './RetiradaSocio'
 vi.mock('../dados/retirada')
 const MES = '2026-12-01'
 const render = (e: ReactElement) => montar(<MemoryRouter>{e}</MemoryRouter>)
-const dinheiro: DinheiroPrestadores = { mes: MES, desde: null, socio_id: null, saldo_anterior: 0, retirado: 0, retirado_caixa: 0, sobra: 0, pagamentos: [], suprimentos: [], faltam: [] }
+const dinheiro: DinheiroPrestadores = { mes: MES, desde: null, socio_id: null, saldo_anterior: 0, retirado: 0, retirado_caixa: 0, sobra: 0, anterior_prestadores: 0, sobra_prestadores: 0, anterior_caixa: 0, sobra_caixa: 0, pagamentos: [], suprimentos: [], faltam: [] }
 const resumo: RetiradaResumo = {
   mes: MES, fechado: false, retirada_padrao: 750, pro_labore_padrao: 300, resultado: 2000, sugerida: 750,
   socios: [{ socio_id: 's1', nome: 'Ana', cpf: null, ativo: true, pro_labore_padrao: 300, retirada_padrao: 750, sugerida: 750,
@@ -119,7 +119,7 @@ describe('RetiradaSocio: várias retiradas no mês com saldo (Tata 20/12)', () =
   it('dinheiro para prestadores sem NF: pergunta para quem foi, desconta o suprimento e mostra a sobra (Tata 30/12)', async () => {
     const u = userEvent.setup()
     vi.mocked(retirada.usarReserva).mockResolvedValue()
-    vi.mocked(retirada.carregarDinheiroPrestadores).mockResolvedValue({ ...dinheiro, desde: '2026-12-02', socio_id: 's1', retirado: 550, retirado_caixa: 50, sobra: 250,
+    vi.mocked(retirada.carregarDinheiroPrestadores).mockResolvedValue({ ...dinheiro, desde: '2026-12-02', socio_id: 's1', retirado: 550, retirado_caixa: 90, sobra: 290, sobra_prestadores: 250, sobra_caixa: 40,
       pagamentos: [{ id: 'p1', data: '2026-12-10', descricao: 'Caio · semana de 30/11', valor: 200 }, { id: 'p2', data: '2026-12-10', descricao: 'Caio · semana de 07/12', valor: 100 }],
       suprimentos: [{ id: 'm1', data: '2026-12-06', van: 'Van 1', valor: 50 }],
       faltam: [{ id: 'w2', nome: 'Beto', semana: '2026-12-07', livre: 90 }, { id: 'w1', nome: 'Beto', semana: '2026-11-30', livre: 60 }] })
@@ -128,8 +128,8 @@ describe('RetiradaSocio: várias retiradas no mês com saldo (Tata 20/12)', () =
     const cx = within(screen.getByRole('region', { name: 'Dinheiro em caixa' }))
     expect(cx.getByText('Suprimentos das vans (automático)').nextSibling).toHaveTextContent('− R$ 50,00')
     expect(d.getByText('Caio · 2 semanas').nextSibling).toHaveTextContent('− R$ 300,00')
-    expect(d.getByText('Sobrou (vai para o caixa)').nextSibling).toHaveTextContent('R$ 250,00')
-    expect(cx.getByText('Tem em caixa').nextSibling).toHaveTextContent('R$ 250,00')
+    expect(d.getByText('Sobrou dos prestadores').nextSibling).toHaveTextContent('R$ 250,00')
+    expect(cx.getByText('Tem em caixa').nextSibling).toHaveTextContent('R$ 40,00')
     expect(d.getByText(/2 semanas, /)).toHaveTextContent('R$ 150,00')
     await u.clear(d.getByLabelText('Valor'))
     await u.type(d.getByLabelText('Valor'), '100')
@@ -140,7 +140,7 @@ describe('RetiradaSocio: várias retiradas no mês com saldo (Tata 20/12)', () =
     await u.click(screen.getByRole('button', { name: '+ Retirada' }))
     const f = within(screen.getByRole('form', { name: 'Nova retirada de Ana' }))
     expect(f.queryByText(/Beto/)).not.toBeInTheDocument()
-    expect(f.getByText(/Ana já tem R\$ 250,00 em caixa/)).toBeInTheDocument()
+    expect(f.getByText(/Ana já tem R\$ 40,00 em caixa/)).toBeInTheDocument()
   })
 
   it('separa por mês as contas que ainda faltam pegar (Tata 30/12)', async () => {
