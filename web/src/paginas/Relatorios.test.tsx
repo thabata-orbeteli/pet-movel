@@ -164,6 +164,7 @@ describe('tela Relatórios (T77)', () => {
     expect(t.getByRole('row', { name: /^Entrou/ })).toHaveTextContent(/R\$\s165,00R\$\s165,00/)
     expect(t.getByRole('row', { name: /^Rateio/ })).toHaveTextContent('R$ 20,00')
     expect(t.getByRole('row', { name: /^Sobrou/ })).toHaveTextContent('R$ 80,00')
+    expect(screen.queryByRole('row', { name: /^Margem da van/ })).not.toBeInTheDocument()
     expect(await within(screen.getByRole('listitem', { name: 'Sobrou' })).findByText('+ 100% vs novembro')).toBeInTheDocument()
     expect(d.carregarResultado).toHaveBeenCalledWith('2026-11-01')
     expect(screen.queryByText(/Notas fiscais do mês|para o contador|NF do mês/)).not.toBeInTheDocument()

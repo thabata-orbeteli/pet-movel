@@ -135,7 +135,6 @@ export function linhasResultado(r: Relatorios['resultado'], ret?: Relatorios['re
     linha('Férias', (t) => t.reservas),
     linha('Saiu', (t) => entrouSaiuSobrou(t).saiu, true),
     linha('Sobrou', (t) => t.resultado, true),
-    linha('Margem da van', (t) => t.margem),
   ]
   const c = ret?.confirmada
   if (c) {
