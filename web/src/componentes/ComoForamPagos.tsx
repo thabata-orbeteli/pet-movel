@@ -41,7 +41,7 @@ export default function ComoForamPagos({ linhas, mes }: { linhas: FormaPrestador
       </div>
       <p className="text-sm text-suave">
         Pelo dia em que foi pago. Quem emite NF conta como Pix; quem não emite conta como dinheiro depois de confirmado.
-        {t.falta_dizer > 0 && <> Confirme em <Link className="underline" to={`/admin/retirada?mes=${mes.slice(0, 7)}`}>Retirada dos sócios › Prestadores sem NF</Link>.</>}
+        {t.falta_dizer > 0 && <> Confirme em <Link className="underline" to={`/admin/retirada?mes=${mes.slice(0, 7)}`}>Sócios › Prestadores sem NF</Link>.</>}
       </p>
     </>
   )

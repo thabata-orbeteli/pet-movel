@@ -143,6 +143,6 @@ describe('Extrato do banco com duas contas (U32)', () => {
     expect(a.queryByRole('button', { name: 'Ligar a um lançamento' })).not.toBeInTheDocument()
     expect(a.getByText(/do sócio R\$\s200,00 \+ Financiamento R\$\s100,00/)).toBeInTheDocument()
     const b = within(screen.getByRole('listitem', { name: /SOCIO B/ }))
-    expect(b.getByRole('link', { name: 'Lançar em Retirada dos sócios' })).toHaveAttribute('href', '/admin/retirada?mes=2026-11')
+    expect(b.getByRole('link', { name: 'Lançar em Sócios' })).toHaveAttribute('href', '/admin/retirada?mes=2026-11')
   })
 })

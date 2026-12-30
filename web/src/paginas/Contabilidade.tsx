@@ -182,7 +182,7 @@ function EnviarContador() {
 
         {retC.dados?.mes === mesIso && (
           <Item titulo="Recibos de distribuição de lucros"
-            situacao={socios.length ? 'Um PDF por sócio.' : 'Nenhuma distribuição de lucros confirmada no mês (Financeiro › Retirada dos sócios).'}>
+            situacao={socios.length ? 'Um PDF por sócio.' : 'Nenhuma distribuição de lucros confirmada no mês (Financeiro › Sócios).'}>
             {socios.map((s) => <BotaoRecibo key={s.socio_id} mes={mesIso} socioId={s.socio_id} nome={s.nome} />)}
           </Item>
         )}

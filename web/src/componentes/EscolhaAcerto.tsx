@@ -16,7 +16,7 @@ export default function EscolhaAcerto({ socios, acerto, socioId, onChange }: {
         }}>
         {opcoesAcerto(lista).map((o) => <option key={o.valor} value={o.valor}>{o.rotulo}</option>)}
       </select>
-      {acerto === 'socio_paga' && <span className="text-sm text-suave">Continua nos relatórios e entra na lista do que o sócio precisa pegar (Retirada dos sócios).</span>}
+      {acerto === 'socio_paga' && <span className="text-sm text-suave">Continua nos relatórios e entra na lista do que o sócio precisa pegar (Sócios).</span>}
       {acerto === 'do_socio' && <span className="text-sm text-suave">Vai para o contador, fica fora dos relatórios e desconta do que o sócio tem a receber.</span>}
     </label>
   )

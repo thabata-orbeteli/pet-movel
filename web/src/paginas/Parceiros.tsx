@@ -271,7 +271,7 @@ function ContaDoParceiro({ parceiro, aoMudar }: { parceiro: Parceiro; aoMudar: (
           if (!v || v === (parceiro.recebe_socio_id ?? 'empresa')) return
           definirDepositoParceiro(parceiro.id, v === 'empresa' ? null : v).then(() => { setFalha(null); aoMudar() }, (e: Error) => setFalha(e.message))
         }} />
-      {parceiro.recebe_socio_id && <p className="text-sm text-suave">O total do relatório do mês entra sozinho em Financeiro › Retirada dos sócios.</p>}
+      {parceiro.recebe_socio_id && <p className="text-sm text-suave">O total do relatório do mês entra sozinho em Financeiro › Sócios.</p>}
       {falha && <p role="alert" className="text-erro font-semibold">{falha}</p>}
     </div>
   )

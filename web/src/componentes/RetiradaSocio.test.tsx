@@ -98,7 +98,7 @@ describe('RetiradaSocio: várias retiradas no mês com saldo (Tata 20/12)', () =
     vi.mocked(retirada.dividirRetirada).mockResolvedValue()
     render(<RetiradaSocio mes={MES} />)
     const agora = within(await screen.findByRole('region', { name: 'Para transferir agora: Ana' }))
-    expect(agora.getByText('Total a transferir').nextSibling).toHaveTextContent('R$ 400,00')
+    expect(agora.getByText('Falta pegar 1 conta').nextSibling).toHaveTextContent('R$ 400,00')
     expect(agora.getByText(/já adiantou/)).toHaveTextContent('R$ 870,00')
     expect(agora.getByText('05/12 · Pró-labore').nextSibling).toHaveTextContent('R$ 270,00')
     expect(agora.getByText('Total adiantado deste mês').nextSibling).toHaveTextContent('R$ 870,00')
@@ -173,12 +173,9 @@ describe('RetiradaSocio: várias retiradas no mês com saldo (Tata 20/12)', () =
     vi.mocked(retirada.carregarSaldoRetirada).mockResolvedValue({ ...saldo, socios: [s] })
     render(<RetiradaSocio mes={MES} />)
     const a = within(await screen.findByRole('region', { name: 'Para transferir agora: Ana' }))
-    expect((await a.findByText('Ana: falta para completar os R$ 750,00 de novembro')).nextSibling).toHaveTextContent('R$ 250,00')
-    expect(a.getByText('Total a transferir').nextSibling).toHaveTextContent('R$ 650,00')
-    const r = within(a.getByRole('region', { name: 'Se Ana pegar o resultado todo' }))
-    expect(r.getByText('Falta dos R$ 750,00').nextSibling).toHaveTextContent('R$ 250,00')
-    expect(r.getByText('Resultado que passa dos R$ 750,00').nextSibling).toHaveTextContent('R$ 250,00') // 1.000 − 750
-    expect(r.getByText('Ana teria direito a').nextSibling).toHaveTextContent('R$ 500,00') // sem as contas da empresa
+    expect((await a.findByText('Pegando R$ 750,00')).nextSibling).toHaveTextContent('R$ 250,00')
+    expect(a.getByText('Pegando R$ 1.000,00 (resultado todo)').nextSibling).toHaveTextContent('R$ 500,00') // 250 + (1.000 − 750)
+    expect(a.getByText('Falta pegar 1 conta').nextSibling).toHaveTextContent('R$ 400,00') // separada, sem somar
   })
 
   it('pegou a mais no mês em andamento: um toque não desconta do direito do mês (Tata 30/12)', async () => {

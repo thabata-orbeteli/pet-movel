@@ -4,7 +4,7 @@ import SeletorMes from '../componentes/SeletorMes'
 import { inicioMes, rotuloMes } from '../lib/fechamento'
 import { hojeSP } from '../lib/van'
 
-/** Financeiro › Retirada dos sócios (Tata 23/12): lançar é do Financeiro; saiu de Metas e previsão. */
+/** Financeiro › Sócios (Tata 23/12): lançar é do Financeiro; saiu de Metas e previsão. */
 export default function RetiradaSocios() {
   const [params, setParams] = useSearchParams()
   const pedido = params.get('mes') ?? ''

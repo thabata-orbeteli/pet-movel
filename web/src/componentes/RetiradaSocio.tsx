@@ -196,22 +196,16 @@ function CartaoSocio({ mes, s, sobra, antes, extraAntes, terminou, recibo, aoMud
       </div>
       <section aria-label={`Para transferir agora: ${s.nome}`} className="rounded-xl border-2 border-amarelo p-3">
         <h3 className="font-titulo font-bold text-xl uppercase">Para transferir agora</h3>
+        <h4 className="font-semibold pt-1">{nome}{antes && doMesAntes ? `: o que falta pegar de ${mesCurto(antes.mes)}` : ''}</h4>
         <dl className="text-sm">
-          <Linha t={doMesAntes ? `${nome}: falta para completar os ${formatarReais(doMesAntes)} de ${mesCurto(antes!.mes)}` : `${nome}: saldo dos meses que já fecharam`} v={agora.dele} />
-          <Linha t="Contas da empresa que falta pegar" v={agora.contas} />
-          <Linha t="Total a transferir" v={agora.total} forte />
+          <Linha t={doMesAntes ? `Pegando ${formatarReais(doMesAntes)}` : 'Saldo dos meses que já fecharam'} v={agora.dele} forte />
+          {tudo && <Linha t={`Pegando ${formatarReais(antes.resultado)} (resultado todo)`} v={tudo.total} forte />}
         </dl>
-        {tudo && (
-          <section aria-label={`Se ${s.nome} pegar o resultado todo`} className="rounded-xl bg-fundo p-3 mt-2 text-sm">
-            <h4 className="font-semibold">Se {nome} pegar o resultado todo de {mesCurto(antes.mes)} ({formatarReais(antes.resultado)})</h4>
-            <dl>
-              <Linha t={doMesAntes ? `Falta dos ${formatarReais(doMesAntes)}` : 'Falta da retirada padrão'} v={agora.dele} />
-              <Linha t={doMesAntes ? `Resultado que passa dos ${formatarReais(doMesAntes)}` : 'Resultado que ainda pode pegar'} v={tudo.mais} />
-              <Linha t={`${nome} teria direito a`} v={tudo.total} forte />
-            </dl>
-            <p className="text-suave">Sem contar as contas da empresa.{hoje < mes && ` ${mesCurto(antes.mes)[0].toUpperCase()}${mesCurto(antes.mes).slice(1)} ainda não fechou: o valor muda.`}</p>
-          </section>
-        )}
+        {tudo && hoje < mes && <p className="text-sm text-suave">{mesCurto(antes.mes)[0].toUpperCase()}{mesCurto(antes.mes).slice(1)} ainda não fechou: o valor muda.</p>}
+        <h4 className="font-semibold pt-3">Contas da empresa, à parte</h4>
+        <dl className="text-sm">
+          <Linha t={falta.length === 0 ? 'Nada a pegar' : `Falta pegar ${falta.length === 1 ? '1 conta' : `${falta.length} contas`}`} v={agora.contas} forte />
+        </dl>
         {adiantado > 0 && (
           <details className="text-sm">
             <summary className="min-h-11 flex items-center cursor-pointer">

@@ -242,7 +242,7 @@ function LinhaBanco({ l, aberta, itens, clientes, aoAbrir, aoMudar, aoErro }: Pr
   const [oQue, setOQue] = useState(l.o_que_foi ?? '')
   const [editarDestinos, setEditarDestinos] = useState(false)
   const saida = l.valor < 0
-  // Pix do sócio não se liga a despesa: as contas da empresa se separam em Retirada dos sócios (Tata 30/12)
+  // Pix do sócio não se liga a despesa: as contas da empresa se separam em Sócios (Tata 30/12)
   const doSocio = l.tipo === 'pro_labore' || l.tipo === 'retirada_socio'
   const paraOnde = textoParaOnde(l.para_onde, formatarReais)
   const dif = diferenca(l)
@@ -308,7 +308,7 @@ function LinhaBanco({ l, aberta, itens, clientes, aoAbrir, aoMudar, aoErro }: Pr
         <p className="text-sm">
           {l.retirada ? <>Retirada de {ddmm(l.retirada.data)}: {textoRetirada(l.retirada)}. </>
             : <b className="text-erro">Falta lançar esta retirada. </b>}
-          <Link className="underline" to={`/admin/retirada?mes=${l.data_movimento.slice(0, 7)}`}>{l.retirada ? 'Separar as contas da empresa' : 'Lançar em Retirada dos sócios'}</Link>
+          <Link className="underline" to={`/admin/retirada?mes=${l.data_movimento.slice(0, 7)}`}>{l.retirada ? 'Separar as contas da empresa' : 'Lançar em Sócios'}</Link>
         </p>
       )}
       {paraOnde && <p className="text-sm">Para onde foi: {paraOnde}</p>}

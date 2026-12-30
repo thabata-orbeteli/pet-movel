@@ -15,8 +15,8 @@ describe('Menu do admin (opção B, Tata 19/12)', () => {
     expect(PRINCIPAIS.map(([, r]) => r)).toEqual(['Painel', 'Agenda', 'Pendências', 'Clientes', 'Caixa das vans', 'Pedidos da equipe', 'Cobrança', 'Relatórios'])
     expect(GRUPOS.map((g) => g.rotulo)).toEqual(['Financeiro', 'Equipe', 'Configurações'])
   })
-  it('Financeiro: Despesas, Cartão e banco, Retirada dos sócios, Outras receitas (U87)', () => {
-    expect(GRUPOS.find((g) => g.rotulo === 'Financeiro')?.itens.map(([, r]) => r)).toEqual(['Despesas', 'Cartão e banco', 'Retirada dos sócios', 'Outras receitas'])
+  it('Financeiro: Despesas, Cartão e banco, Sócios, Outras receitas (U87)', () => {
+    expect(GRUPOS.find((g) => g.rotulo === 'Financeiro')?.itens.map(([, r]) => r)).toEqual(['Despesas', 'Cartão e banco', 'Sócios', 'Outras receitas'])
   })
   it('Configurações: Cadastros dividido (U88)', () => {
     expect(GRUPOS.find((g) => g.rotulo === 'Configurações')?.itens.map(([, r]) => r))
@@ -39,11 +39,11 @@ describe('Módulos por empresa (item 9)', () => {
   const rotulos = (e: Parameters<typeof menuDaEmpresa>[0]) =>
     menuDaEmpresa(e).flatMap((m) => (Array.isArray(m) ? [m[1]] : [m.rotulo, ...m.itens.map(([, r]) => r)]))
   it('sem a informação do banco, tudo aparece', () => {
-    expect(rotulos({ nome: 'X', razao_social: null })).toEqual(expect.arrayContaining(['Retirada dos sócios', 'Despesas', 'E-mail', 'Pedidos da equipe', 'Cartão e banco']))
+    expect(rotulos({ nome: 'X', razao_social: null })).toEqual(expect.arrayContaining(['Sócios', 'Despesas', 'E-mail', 'Pedidos da equipe', 'Cartão e banco']))
   })
   it('módulo desligado some do menu; o núcleo fica', () => {
     const r = rotulos({ nome: 'X', razao_social: null, modulos: [] })
-    for (const fora of ['Retirada dos sócios', 'Despesas', 'E-mail', 'Pedidos da equipe', 'Cartão e banco']) expect(r).not.toContain(fora)
+    for (const fora of ['Sócios', 'Despesas', 'E-mail', 'Pedidos da equipe', 'Cartão e banco']) expect(r).not.toContain(fora)
     for (const fica of ['Painel', 'Agenda', 'Caixa das vans', 'Clientes', 'Relatórios', 'Cobrança', 'Prestadores', 'Parceiros'])
       expect(r).toContain(fica)
   })

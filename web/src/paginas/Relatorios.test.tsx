@@ -403,6 +403,6 @@ describe('Quanto cada prestador fez (Thábata 19/12)', () => {
     const t = await screen.findByRole('table', { name: 'Como cada um foi pago' })
     expect(within(t).getByRole('row', { name: /^Ana Banho/ })).toHaveTextContent('Ana BanhoR$ 200,00—R$ 50,00—R$ 47,00R$ 297,00')
     expect(within(t).getByRole('row', { name: /^Total/ })).toHaveTextContent('R$ 797,00')
-    expect(screen.getByRole('link', { name: 'Retirada dos sócios › Prestadores sem NF' })).toHaveAttribute('href', '/admin/retirada?mes=2026-12')
+    expect(screen.getByRole('link', { name: 'Sócios › Prestadores sem NF' })).toHaveAttribute('href', '/admin/retirada?mes=2026-12')
   })
 })

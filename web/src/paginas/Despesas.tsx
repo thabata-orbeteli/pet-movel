@@ -304,7 +304,7 @@ function DespesasDoMes({ abas }: { abas?: ReactNode }) {
                   <TituloBloco titulo={`${nomesSocios(socioPaga)} ${new Set(socioPaga.map((l) => l.acerto_socio_id)).size > 1 ? 'pagam' : 'paga'}`}
                     total={totalDe(socioPagaVisivel)} achadas={achadas(socioPagaVisivel.length, socioPaga.length)} />
                   <p className="text-sm">Conta da empresa paga na conta pessoal: continua nos relatórios e entra no que falta pegar
-                    em <Link className="underline" to={`/admin/retirada?mes=${mes.slice(0, 7)}`}>Retirada dos sócios</Link>.</p>
+                    em <Link className="underline" to={`/admin/retirada?mes=${mes.slice(0, 7)}`}>Sócios</Link>.</p>
                   <div className="rolagem [&_thead_th]:static [&_thead_th]:bg-transparent [&_thead]:bg-transparent">{tabela(d, socioPagaVisivel, cadastradas.length === 0)}</div>
                 </section>
               )}
