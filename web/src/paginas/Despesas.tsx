@@ -1,6 +1,6 @@
 import { Fragment, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import SeletorMes from '../componentes/SeletorMes'
-import Abas, { Filtros } from '../componentes/Abas'
+import Abas from '../componentes/Abas'
 import { Link, Navigate, useSearchParams } from 'react-router'
 import ContasPagar from './ContasPagar'
 import Botao from '../componentes/Botao'
@@ -108,10 +108,6 @@ function DespesasDoMes({ abas }: { abas?: ReactNode }) {
   // a origem está no dado: compra importada da fatura tem fatura_cartao_id; o resto foi cadastrado no app (Tata 30/12)
   const doCartao = (d?.lancamentos ?? []).filter((l) => l.fatura_cartao_id)
   const cadastradas = (d?.lancamentos ?? []).filter((l) => !l.fatura_cartao_id)
-  // PRÉVIA: ?opcao=filtro mostra a segunda opção; sai do código depois da escolha
-  const porFiltro = params.get('opcao') === 'filtro'
-  const [mostrar, setMostrar] = useState<'todas' | 'cadastradas' | 'cartao'>('todas')
-  const listaFiltrada = mostrar === 'cartao' ? doCartao : mostrar === 'cadastradas' ? cadastradas : d?.lancamentos ?? []
   const vansColunas = useMemo(() => {
     if (!d) return []
     const usadas = new Set([...d.lancamentos.flatMap((l) => l.rateio.map((r) => r.van_id)), ...d.gastosCaixa.map((g) => g.van_id)])
@@ -227,17 +223,7 @@ function DespesasDoMes({ abas }: { abas?: ReactNode }) {
               <Link className="underline" to={`?mes=${foiPara.slice(0, 7)}`}>Ver {rotuloMes(foiPara)}</Link>
             </p>
           )}
-          {d.lancamentos.length === 0 ? <p>Nenhum lançamento neste mês.</p> : porFiltro ? (
-            <section aria-label="Lançamentos" className="flex flex-col gap-2 overflow-x-auto">
-              <Filtros rotulo="Mostrar" atual={mostrar} onTrocar={setMostrar} opcoes={([
-                ['todas', `Todas (${d.lancamentos.length})`],
-                ['cadastradas', `Cadastradas (${cadastradas.length})`],
-                ['cartao', `Cartão (${doCartao.length})`],
-              ] as const).filter(([v]) => v === 'todas' || (v === 'cartao' ? doCartao : cadastradas).length > 0)} />
-              <p className="text-sm">Total: <strong>{formatarReais(totalDe(listaFiltrada))}</strong></p>
-              {tabela(d, listaFiltrada, true)}
-            </section>
-          ) : (
+          {d.lancamentos.length === 0 ? <p>Nenhum lançamento neste mês.</p> : (
             <>
               <section aria-label="Cadastradas no app" className="overflow-x-auto">
                 <TituloBloco titulo="Cadastradas no app" total={totalDe(cadastradas)} />

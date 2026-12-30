@@ -72,7 +72,7 @@ async function preencher(u: ReturnType<typeof userEvent.setup>, categoria: strin
 describe('Despesas do mês (T72)', () => {
   it('lista com parcela "2/4", valor por van, o bloco do caixa e o link do Resultado do mês', async () => {
     abrir()
-    const l = within(await screen.findByRole('region', { name: 'Lançamentos' }))
+    const l = within(await screen.findByRole('region', { name: 'Cadastradas no app' }))
     expect(d.carregarDespesas).toHaveBeenCalledWith('2026-12-01')
     const linha = l.getByText('Notebook').closest('tr')!
     expect(within(linha).getByText('2/4')).toBeInTheDocument()
@@ -83,6 +83,23 @@ describe('Despesas do mês (T72)', () => {
     expect(caixa.getByRole('link', { name: 'Ver Caixa das vans' })).toHaveAttribute('href', '/admin/caixas')
     // U86: o total por van fica só no Resultado do mês
     expect(screen.getByRole('link', { name: 'Relatórios › Resultado do mês' })).toHaveAttribute('href', '/admin/relatorios?mes=2026-12&aba=resultados')
+  })
+
+  it('separa as cadastradas no app das compras do cartão, cada bloco com o seu total (Tata 30/12)', async () => {
+    const m = mes()
+    const compra = { ...m.lancamentos[1], parcela_numero: null, parcela_total: null, fatura_cartao_id: 'fc1' }
+    d.carregarDespesas.mockResolvedValue({ ...m, lancamentos: [...m.lancamentos,
+      { ...compra, id: 'k1', descricao: 'POSTO', valor: 80.1 }, { ...compra, id: 'k2', descricao: 'ESTORNO', valor: -10 }] })
+    abrir()
+    const nossas = within(await screen.findByRole('region', { name: 'Cadastradas no app' }))
+    const cartao = within(screen.getByRole('region', { name: 'Do cartão' }))
+    expect(nossas.getByText('R$ 125,00')).toBeInTheDocument()
+    expect(nossas.queryByText('POSTO')).not.toBeInTheDocument()
+    expect(cartao.getByText('R$ 70,10')).toBeInTheDocument()
+    expect(cartao.getByText('POSTO')).toBeInTheDocument()
+    expect(cartao.queryByText('Notebook')).not.toBeInTheDocument()
+    // um botão de planilha só, com tudo
+    expect(screen.getAllByRole('button', { name: 'Baixar planilha: Despesas' })).toHaveLength(1)
   })
 
   it('"Baixar planilha" baixa lançamentos e caixa com o nome e o mês (T78)', async () => {
