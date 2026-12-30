@@ -1,7 +1,9 @@
 import type { Divisao, EnvioLancamento, LinhaVan, TipoLancamento } from '../lib/despesas'
+import type { Acerto, SocioAcerto } from '../lib/acerto'
 import { mensagemErro } from '../lib/erros'
 import { somarMeses } from '../lib/fechamento'
 import { supabase } from '../lib/supabase'
+import { listarSociosAcerto } from './acerto'
 import { listarFornecedores, type Fornecedor } from './contasPagar'
 
 function banco() {
@@ -33,6 +35,9 @@ export type Lancamento = {
   conta_fixa_id?: string | null
   /** compra da fatura do cartão: edita com editar_compra_cartao (Thábata 20/12) */
   fatura_cartao_id?: string | null
+  /** acerto com o sócio (Tata 30/12) */
+  acerto?: Acerto | null
+  acerto_socio_id?: string | null
   rateio: LinhaVan[]
 }
 export type GastoCaixa = {
@@ -46,6 +51,7 @@ export type DespesasDoMes = {
   lancamentos: Lancamento[]
   gastosCaixa: GastoCaixa[]
   fornecedores: Fornecedor[]
+  socios?: SocioAcerto[]
   fechado: boolean
 }
 
@@ -53,15 +59,16 @@ export type DespesasDoMes = {
 export async function carregarDespesas(mes: string): Promise<DespesasDoMes> {
   const b = banco()
   const fim = somarMeses(mes, 1)
-  const [vn, ct, lc, mf, cx, fornecedores] = await Promise.all([
+  const [vn, ct, lc, mf, cx, fornecedores, socios] = await Promise.all([
     b.from('van').select('id, nome, ativa').order('nome'),
     b.from('categoria_gasto').select('id, nome:rotulo, codigo, uso, ativa').order('rotulo'),
     b.from('lancamento_financeiro')
-      .select('id, data, tipo, categoria_id, descricao, valor, divisao, parcela_numero, parcela_total, vencimento, pago_em, fornecedor_id, forma_pagamento, nf, conta_fixa_id, fatura_cartao_id')
+      .select('id, data, tipo, categoria_id, descricao, valor, divisao, parcela_numero, parcela_total, vencimento, pago_em, fornecedor_id, forma_pagamento, nf, conta_fixa_id, fatura_cartao_id, acerto, acerto_socio_id')
       .eq('mes', mes).is('apagado_em', null).order('data').order('created_at'),
     b.from('mes_financeiro').select('situacao').eq('mes', mes).maybeSingle(),
     b.from('caixa_van').select('id, van_id, data').gte('data', mes).lt('data', fim),
     listarFornecedores(),
+    listarSociosAcerto(),
   ])
   const lancs = ok(lc) as Omit<Lancamento, 'rateio'>[]
   const caixas = ok(cx) as { id: string; van_id: string; data: string }[]
@@ -91,6 +98,7 @@ export async function carregarDespesas(mes: string): Promise<DespesasDoMes> {
     })),
     gastosCaixa,
     fornecedores,
+    socios,
     fechado: (ok(mf) as { situacao: string } | null)?.situacao === 'fechado',
   }
 }

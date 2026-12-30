@@ -9,7 +9,9 @@ import Botao from '../componentes/Botao'
 import CampoDinheiro from '../componentes/CampoDinheiro'
 import { useCarregar } from '../componentes/Carregavel'
 import ListaBusca from '../componentes/ListaBusca'
+import { listarSociosAcerto } from '../dados/acerto'
 import { listarCategoriasGasto } from '../dados/cadastros'
+import { rotuloAcerto } from '../lib/acerto'
 import {
   atualizarContasAPagar, definirNfDespesa, idsValorVaria, listarContasAPagar, listarContasDoMes, listarFornecedores, marcarContaPaga, type ContaPagar,
 } from '../dados/contasPagar'
@@ -29,11 +31,13 @@ type Conta = ContaPagar & { fatura?: boolean; pago_em?: string | null; forma_pag
 async function carregar(mes: string | null) {
   // cria as contas fixas do mês e os avisos antes de listar (não duplica)
   await atualizarContasAPagar().catch((e: unknown) => console.error('atualizar_contas_a_pagar falhou', e))
-  const [lancamentos, fornecedores, categorias, variaveis, faturas, parcelas] = await Promise.all([
+  const [lancamentos, fornecedores, categorias, variaveis, faturas, parcelas, socios] = await Promise.all([
     mes ? listarContasDoMes(mes) : listarContasAPagar(), listarFornecedores(), listarCategoriasGasto(), idsValorVaria(),
     mes ? listarFaturasCartao().then((l) => l.filter((f) => inicioMes(f.vencimento) === mes)) : listarFaturasAPagar(),
     // só consulta: se falhar, a tela abre sem elas
     listarParcelasFuturas().catch((e: unknown) => { console.error('parcelas futuras do cartão', e); return [] as ParcelaFutura[] }),
+    // só para a etiqueta de quem paga: se falhar, a tela abre sem o nome
+    listarSociosAcerto().catch((e: unknown) => { console.error('sócios', e); return [] }),
   ])
   const todas: Conta[] = [
     ...lancamentos,
@@ -50,6 +54,7 @@ async function carregar(mes: string | null) {
     fornecedor: new Map(fornecedores.map((f) => [f.id, f.nome])),
     // fornecedor que não emite NF (Uber, Zul…): pagar sem NF não gera aviso
     semNf: new Map(fornecedores.filter((f) => f.usa_recibo).map((f) => [f.id, textoSemNf(f)])),
+    socios: new Map(socios.map((s) => [s.id, s.nome])),
     categoria: new Map(categorias.map((c) => [c.id, c.rotulo])),
   }
 }
@@ -240,6 +245,7 @@ export default function ContasPagar({ embutida = false, abas }: { embutida?: boo
                   <span className="font-semibold w-14">{ddmm(c.vencimento)}</span>
                   <span className="font-semibold">{c.descricao ?? dados.categoria.get(c.categoria_id ?? '') ?? 'Conta'}</span>
                   <span className="text-sm">{dados.fornecedor.get(c.fornecedor_id ?? '') ?? ''}</span>
+                  {c.acerto && <span className="px-2 rounded bg-aviso text-sm font-semibold">{rotuloAcerto(c.acerto, dados.socios.get(c.acerto_socio_id ?? ''))}</span>}
                   {c.nf && <span className="text-sm text-suave">NF {c.nf}</span>}
                   </div>
                   {/* valor e botões sempre à direita, na mesma linha (Thábata 20/12) */}
@@ -274,6 +280,7 @@ export default function ContasPagar({ embutida = false, abas }: { embutida?: boo
                 <span className="font-semibold w-14">{ddmm(c.vencimento)}</span>
                 <span className="font-semibold">{c.descricao ?? dados.categoria.get(c.categoria_id ?? '') ?? 'Conta'}</span>
                 <span className="text-sm">{dados.fornecedor.get(c.fornecedor_id ?? '') ?? ''}</span>
+                {c.acerto && <span className="px-2 rounded bg-aviso text-sm font-semibold">{rotuloAcerto(c.acerto, dados.socios.get(c.acerto_socio_id ?? ''))}</span>}
                 <span className="text-sm text-suave">paga {c.pago_em ? ddmm(c.pago_em) : ''}{c.forma_pagamento ? ` · ${rotuloForma(c.forma_pagamento)}` : ''}
                   {!c.fatura && (c.nf ? ` · NF ${c.nf}` : (c.fornecedor_id && dados.semNf.get(c.fornecedor_id)) ? ` · ${dados.semNf.get(c.fornecedor_id!)}` : ' · sem NF')}</span>
                 </div>

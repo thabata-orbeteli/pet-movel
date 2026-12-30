@@ -3,7 +3,10 @@ import { useEffect, useRef, useState, type FormEvent } from 'react'
 import Botao from './Botao'
 import CampoDinheiro from './CampoDinheiro'
 import { useCarregar } from './Carregavel'
+import EscolhaAcerto from './EscolhaAcerto'
 import ListaBusca from './ListaBusca'
+import { listarSociosAcerto } from '../dados/acerto'
+import { rotuloAcerto } from '../lib/acerto'
 import * as cad from '../dados/cadastros'
 import {
   criarContaFixa, criarFornecedor, editarContaFixa, editarFornecedor, listarContasFixas, listarFornecedores,
@@ -146,10 +149,14 @@ type FormFixa = Omit<ContaFixaForm, 'valor'> & { id: string | null; valor: numbe
 const fixaVazia: FormFixa = {
   id: null, descricao: '', fornecedor_id: null, categoria_id: '', valor: null, valor_varia: false, dia_vencimento: 10,
   divisao: 'todas', van1_id: null, van2_id: null, comeca_em: null,
+  acerto: null, acerto_socio_id: null,
 }
 
 export function SecaoContasFixas() {
-  const { dados, erro: erroCarga, recarregar } = useCarregar(async () => ({ ...(await carregarBase()), contas: await listarContasFixas() }))
+  const { dados, erro: erroCarga, recarregar } = useCarregar(async () => {
+    const [base, contas, socios] = await Promise.all([carregarBase(), listarContasFixas(), listarSociosAcerto()])
+    return { ...base, contas, socios }
+  })
   const { erro, setErro, rodar } = useAcao(recarregar)
   const [form, setForm] = useState<FormFixa | null>(null)
   const cats = dados?.categorias ?? []
@@ -224,6 +231,8 @@ export function SecaoContasFixas() {
             <ListaBusca rotulo="Segunda van" obrigatorio valor={form.van2_id} opcoes={opcoesVan}
               onChange={(v) => setForm({ ...form, van2_id: v })} />
           )}
+          <EscolhaAcerto socios={dados?.socios ?? []} acerto={form.acerto ?? null} socioId={form.acerto_socio_id ?? null}
+            onChange={(acerto, socio) => setForm({ ...form, acerto, acerto_socio_id: socio })} />
           {erro && <p role="alert" className="text-erro font-semibold">{erro}</p>}
           <div className="flex gap-2">
             <Botao type="submit">Salvar</Botao>
@@ -239,6 +248,7 @@ export function SecaoContasFixas() {
             <span className="text-sm">dia {c.dia_vencimento} · {formatarReais(c.valor)}{c.valor_varia ? ' (varia)' : ''}</span>
             {c.comeca_em && <span className="text-sm">começa em {rotuloMesAno(c.comeca_em)}</span>}
             <span className="text-sm">{nomeCat.get(c.categoria_id) ?? ''}</span>
+            {c.acerto && <span className="text-sm bg-aviso px-2 rounded">{rotuloAcerto(c.acerto, dados?.socios?.find((s) => s.id === c.acerto_socio_id)?.nome)}</span>}
             {!c.ativa && <span className="text-sm">(inativa)</span>}
             <span className="ml-auto flex gap-2">
               <Botao variante="discreto" className="min-w-24" aria-label={`Editar ${c.descricao}`}

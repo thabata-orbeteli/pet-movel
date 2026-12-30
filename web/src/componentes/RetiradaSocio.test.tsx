@@ -17,12 +17,16 @@ const resumo: RetiradaResumo = {
 }
 const saldo: RetiradaSaldo = {
   mes: MES, mes_terminou: false,
+  semanas: [{ id: 'w1', nome: 'Beto', semana: '2026-12-07', livre: 90 }],
   socios: [{
     socio_id: 's1', nome: 'Ana', ativo: true, retirada_padrao: 750, sugerida: 750, saldo_anterior: -70, direito: 750,
     retirado: 800, pro_labore: 270, distribuicao: 530, pode_retirar: -120,
+    saldo_desde: null, saldo_inicial: 0, da_empresa: 0, dele: 800, contas_dele: 0, contas_dele_lista: [], extra: 0, a_receber: -870,
+    reserva: 0, reserva_usos: [],
+    contas_empresa: [{ id: 'c1', descricao: 'Financiamento', valor: 400, vencimento: '2026-12-10', parcela: null, situacao: 'falta', pego_em: null }],
     lancamentos: [
-      { id: 'l1', data: '2026-12-05', tipo: 'pro_labore', valor: 270, observacao: null },
-      { id: 'l2', data: '2026-12-10', tipo: 'distribuicao', valor: 530, observacao: 'Pix' },
+      { id: 'l1', data: '2026-12-05', tipo: 'pro_labore', valor: 270, observacao: null, partes: [] },
+      { id: 'l2', data: '2026-12-10', tipo: 'distribuicao', valor: 530, observacao: 'Pix', partes: [] },
     ],
     no_extrato: [{ id: 'e1', data: '2026-12-12', valor: 100, nome: 'ANA', tipo: 'distribuicao' }],
   }],
@@ -67,7 +71,37 @@ describe('RetiradaSocio: várias retiradas no mês com saldo (Tata 20/12)', () =
     await u.selectOptions(f.getByLabelText('Tipo'), 'pro_labore')
     await u.type(f.getByLabelText('Valor'), '270')
     await u.click(f.getByRole('button', { name: 'Salvar' }))
-    expect(retirada.lancarRetirada).toHaveBeenCalledWith('s1', '2026-12-15', 'pro_labore', 270, '')
+    expect(retirada.lancarRetirada).toHaveBeenCalledWith('s1', '2026-12-15', 'pro_labore', 270, '', [])
+  })
+
+  it('separa o que é da empresa: conta que falta pegar, reserva e o que sobra para o sócio (Tata 30/12)', async () => {
+    const u = userEvent.setup()
+    vi.mocked(retirada.dividirRetirada).mockResolvedValue()
+    render(<RetiradaSocio mes={MES} />)
+    const agora = within(await screen.findByRole('region', { name: 'Para transferir agora: Ana' }))
+    expect(agora.getByText('Total a transferir').nextSibling).toHaveTextContent('R$ 400,00')
+    expect(agora.getByText(/já adiantou/)).toHaveTextContent('R$ 870,00')
+    expect(agora.getByText('05/12 · Pró-labore').nextSibling).toHaveTextContent('R$ 270,00')
+    expect(agora.getByText('Total adiantado deste mês').nextSibling).toHaveTextContent('R$ 870,00')
+    await u.click(screen.getByRole('button', { name: 'Contas da empresa na retirada de 10/12' }))
+    const g = within(screen.getByRole('group', { name: 'Contas da empresa nesta retirada' }))
+    await u.click(g.getByRole('checkbox', { name: /Financiamento/ }))
+    await u.click(g.getByRole('button', { name: '+ Reserva para prestadores' }))
+    await u.type(g.getByLabelText('Valor da reserva'), '100')
+    expect(g.getByRole('status')).toHaveTextContent('Da empresa: R$ 500,00 · Do sócio: R$ 30,00')
+    await u.click(g.getByRole('button', { name: 'Salvar' }))
+    expect(retirada.dividirRetirada).toHaveBeenCalledWith('l2', [
+      { tipo: 'conta', lancamento_id: 'c1', descricao: 'Financiamento', valor: 400 },
+      { tipo: 'reserva', descricao: 'Reserva para prestadores sem NF', valor: 100 },
+    ])
+  })
+
+  it('passou do direito: um toque vira retirada extra', async () => {
+    const u = userEvent.setup()
+    vi.mocked(retirada.definirRetiradaExtra).mockResolvedValue()
+    render(<RetiradaSocio mes={MES} />)
+    await u.click(await screen.findByRole('button', { name: 'É retirada extra: não descontar' }))
+    expect(retirada.definirRetiradaExtra).toHaveBeenCalledWith('s1', MES, 120)
   })
 
   it('apagar pede confirmação', async () => {

@@ -9,6 +9,7 @@ import BotaoPlanilha from '../componentes/BotaoPlanilha'
 import EditarCompraCartao from '../componentes/EditarCompraCartao'
 import { ApagarLancamento, NovoLancamento } from '../componentes/FormLancamento'
 import { carregarDespesas, type DespesasDoMes, type GastoCaixa, type Lancamento } from '../dados/despesas'
+import { primeiroNome, rotuloAcerto } from '../lib/acerto'
 import { abasDespesas, parcelaDoLancamento } from '../lib/despesas'
 import { inicioMes, rotuloMes } from '../lib/fechamento'
 import { formatarReais, normalizar } from '../lib/formatos'
@@ -124,7 +125,10 @@ function DespesasDoMes({ abas }: { abas?: ReactNode }) {
   const nomeFornecedor = useMemo(() => new Map((d?.fornecedores ?? []).map((f) => [f.id, f.nome])), [d])
   // a origem está no dado: compra importada da fatura tem fatura_cartao_id; o resto foi cadastrado no app (Tata 30/12)
   const doCartao = (d?.lancamentos ?? []).filter((l) => l.fatura_cartao_id)
-  const cadastradas = (d?.lancamentos ?? []).filter((l) => !l.fatura_cartao_id)
+  // conta do sócio que a empresa paga (convênio): bloco próprio, fora do total e dos relatórios (Tata 30/12)
+  const cadastradas = (d?.lancamentos ?? []).filter((l) => !l.fatura_cartao_id && l.acerto !== 'do_socio')
+  const doSocio = (d?.lancamentos ?? []).filter((l) => l.acerto === 'do_socio')
+  const nomeSocio = (id: string | null | undefined) => d?.socios?.find((s) => s.id === id)?.nome
   // Tata 30/12: uma busca só, que filtra os três blocos enquanto digita
   const [busca, setBusca] = useState('')
   const buscando = normalizar(busca) !== ''
@@ -133,9 +137,10 @@ function DespesasDoMes({ abas }: { abas?: ReactNode }) {
     return normalizar([diaMes(data), nomeCategoria.get(categoria ?? ''), reais, reais.replace(/\./g, ''), ...textos].join(' ')).includes(normalizar(busca))
   }
   const filtrar = (lista: Lancamento[]) => !buscando ? lista : lista.filter((l) =>
-    acha(l.data, l.categoria_id, l.valor, l.descricao, l.nf, nomeFornecedor.get(l.fornecedor_id ?? ''), parcelaDoLancamento(l)))
+    acha(l.data, l.categoria_id, l.valor, l.descricao, l.nf, nomeFornecedor.get(l.fornecedor_id ?? ''), parcelaDoLancamento(l), rotuloAcerto(l.acerto, nomeSocio(l.acerto_socio_id))))
   const boletoVisivel = filtrar(cadastradas)
   const cartaoVisivel = filtrar(doCartao)
+  const socioVisivel = filtrar(doSocio)
   const caixaVisivel = (d?.gastosCaixa ?? []).filter((g) => !buscando
     || acha(g.data, g.categoria_id, g.valor, g.descricao, g.nf, d?.vans.find((v) => v.id === g.van_id)?.nome))
   const previstas = d?.fechado ? [] : parcelas.filter((p) => p.mes === mes)
@@ -169,7 +174,8 @@ function DespesasDoMes({ abas }: { abas?: ReactNode }) {
             <tr className="border-b border-borda">
               <td className="c-data whitespace-nowrap">{diaMes(l.data)}</td>
               <td className="c-cat">{nomeCategoria.get(l.categoria_id ?? '') ?? '—'}</td>
-              <td className="c-desc">{l.descricao ?? ''}{!l.pago_em && l.vencimento && (
+              <td className="c-desc">{l.descricao ?? ''}{l.acerto === 'socio_paga' && (
+                <span className="ml-1 px-2 rounded bg-aviso text-sm font-semibold whitespace-nowrap">{rotuloAcerto(l.acerto, nomeSocio(l.acerto_socio_id))}</span>)}{!l.pago_em && l.vencimento && (
                 <span className="ml-1 text-sm font-semibold text-erro">a pagar · vence {diaMes(l.vencimento)}</span>)}
                 {l.fornecedor_id && nomeFornecedor.get(l.fornecedor_id) && (
                   <span className="block text-suave">{nomeFornecedor.get(l.fornecedor_id)}</span>)}</td>
@@ -290,6 +296,15 @@ function DespesasDoMes({ abas }: { abas?: ReactNode }) {
                 <p className="text-sm text-suave">O que vocês lançaram, mais as contas fixas do mês.</p>
                 {cadastradas.length === 0 ? <p>Nenhum lançamento neste bloco neste mês.</p> : <div className={ROLAGEM}>{tabela(d, boletoVisivel, true)}</div>}
               </section>
+              {doSocio.length > 0 && (
+                <section aria-label="Contas do sócio" className="rounded-2xl border-2 border-amarelo bg-aviso/40 p-3">
+                  <TituloBloco titulo={`Contas de ${[...new Set(doSocio.map((l) => primeiroNome(nomeSocio(l.acerto_socio_id) ?? 'sócio')))].join(' e ')}`}
+                    total={totalDe(socioVisivel)} achadas={achadas(socioVisivel.length, doSocio.length)} />
+                  <p className="text-sm">A empresa paga e vai para o contador, mas não é despesa da empresa: fica fora dos relatórios e desconta
+                    da <Link className="underline" to={`/admin/retirada?mes=${mes.slice(0, 7)}`}>retirada do sócio</Link>.</p>
+                  <div className="rolagem [&_thead_th]:static [&_thead_th]:bg-transparent [&_thead]:bg-transparent">{tabela(d, socioVisivel, cadastradas.length === 0)}</div>
+                </section>
+              )}
               <section aria-label="Do cartão">
                 <TituloBloco titulo="Do cartão" total={Math.round((totalDe(cartaoVisivel) + totalPrevisto) * 100) / 100}
                   achadas={[achadas(cartaoVisivel.length + previstasVisiveis.length, doCartao.length + previstas.length),
@@ -298,7 +313,7 @@ function DespesasDoMes({ abas }: { abas?: ReactNode }) {
                 <p className="text-sm text-suave">Compras da fatura do cartão (entram ao subir a fatura).{' '}
                   <Link className="underline" to="/admin/contabilidade">Ver Cartão e banco</Link></p>
                 {previstas.length > 0 && <p className="text-sm text-suave">Previstas: parcelas de compras que já vieram numa fatura. Só para consulta, até a fatura deste mês subir.</p>}
-                {doCartao.length + previstas.length === 0 ? <p>Nenhuma compra do cartão neste mês.</p> : <div className={ROLAGEM}>{tabela(d, cartaoVisivel, cadastradas.length === 0 && d.lancamentos.length > 0, previstasVisiveis)}</div>}
+                {doCartao.length + previstas.length === 0 ? <p>Nenhuma compra do cartão neste mês.</p> : <div className={ROLAGEM}>{tabela(d, cartaoVisivel, cadastradas.length + doSocio.length === 0 && d.lancamentos.length > 0, previstasVisiveis)}</div>}
               </section>
             </>
           )}

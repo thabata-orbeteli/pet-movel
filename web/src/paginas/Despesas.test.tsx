@@ -8,6 +8,7 @@ import * as parcerias from '../dados/parcerias'
 import * as planilha from '../lib/planilha'
 import * as caixa from '../dados/caixa'
 import * as cartao from '../dados/faturaCartao'
+import * as acerto from '../dados/acerto'
 import { montarEnvio, type FormLancamento } from '../lib/despesas'
 import Despesas from './Despesas'
 
@@ -16,6 +17,7 @@ vi.mock('../dados/contasPagar')
 vi.mock('../dados/parcerias')
 const pa = vi.mocked(parcerias)
 vi.mock('../dados/caixa')
+vi.mock('../dados/acerto')
 vi.mock('../dados/faturaCartao')
 vi.mock('../lib/planilha', async (orig) => ({ ...(await orig<typeof planilha>()), baixarPlanilha: vi.fn() }))
 const d = vi.mocked(dados)
@@ -71,6 +73,32 @@ async function preencher(u: ReturnType<typeof userEvent.setup>, categoria: strin
 }
 
 describe('Despesas do mês (T72)', () => {
+  it('conta do sócio (convênio) em bloco próprio, fora do total de Boleto; a que o sócio paga continua, com etiqueta (Tata 30/12)', async () => {
+    const base = mes()
+    const [l1, l2] = base.lancamentos
+    d.carregarDespesas.mockResolvedValue({ ...base, socios: [{ id: 's1', nome: 'Ana Souza', ativo: true }], lancamentos: [
+      l1, { ...l2, acerto: 'socio_paga', acerto_socio_id: 's1' },
+      { ...l1, id: 'l3', descricao: 'Convênio', valor: 70, acerto: 'do_socio', acerto_socio_id: 's1' }] })
+    abrir()
+    const socio = within(await screen.findByRole('region', { name: 'Contas do sócio' }))
+    expect(socio.getByRole('heading', { name: 'Contas de Ana' })).toBeInTheDocument()
+    expect(socio.getByText('Convênio')).toBeInTheDocument()
+    const boleto = within(screen.getByRole('region', { name: 'Boleto' }))
+    expect(boleto.queryByText('Convênio')).not.toBeInTheDocument()
+    expect(boleto.getByText('Ana paga')).toBeInTheDocument()
+    expect(boleto.getByText('R$ 125,00')).toBeInTheDocument()
+  })
+
+  it('nova despesa marcada como paga pelo sócio', async () => {
+    const u = userEvent.setup()
+    d.carregarDespesas.mockResolvedValue({ ...mes(), socios: [{ id: 's1', nome: 'Ana Souza', ativo: true }] })
+    abrir()
+    const f = await preencher(u, 'Contador', '40')
+    await u.selectOptions(f.getByLabelText(/Quem paga e de quem é/), 'Ana paga, conta da empresa')
+    await u.click(f.getByRole('button', { name: 'Salvar' }))
+    expect(vi.mocked(acerto).definirAcerto).toHaveBeenCalledWith('novo', 'socio_paga', 's1')
+  })
+
   it('lista com parcela "2/4", valor por van, o bloco do caixa e o link do Resultado do mês', async () => {
     abrir()
     const l = within(await screen.findByRole('region', { name: 'Boleto' }))

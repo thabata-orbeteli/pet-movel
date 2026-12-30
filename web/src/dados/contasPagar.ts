@@ -1,3 +1,4 @@
+import type { Acerto } from '../lib/acerto'
 import type { FormaPagamento, FornecedorPlanilha } from '../lib/contasPagar'
 import { mensagemErro } from '../lib/erros'
 import { supabase } from '../lib/supabase'
@@ -36,12 +37,13 @@ export type ContaFixa = {
   id: string; descricao: string; fornecedor_id: string | null; categoria_id: string; valor: number; valor_varia: boolean
   dia_vencimento: number; divisao: DivisaoFixa; van1_id: string | null; van2_id: string | null; ativa: boolean
   comeca_em: string | null
+  acerto?: Acerto | null; acerto_socio_id?: string | null
 }
 export type ContaFixaForm = Omit<ContaFixa, 'id' | 'ativa'>
 
 export async function listarContasFixas(): Promise<ContaFixa[]> {
   const l = ok<ContaFixa[]>(await banco().from('conta_fixa')
-    .select('id, descricao, fornecedor_id, categoria_id, valor, valor_varia, dia_vencimento, divisao, van1_id, van2_id, ativa, comeca_em')
+    .select('id, descricao, fornecedor_id, categoria_id, valor, valor_varia, dia_vencimento, divisao, van1_id, van2_id, ativa, comeca_em, acerto, acerto_socio_id')
     .order('dia_vencimento').order('descricao'))
   return l.map((c) => ({ ...c, valor: Number(c.valor) }))
 }
@@ -52,6 +54,7 @@ export const editarContaFixa = async (id: string, f: Partial<ContaFixaForm> & { 
 export type ContaPagar = {
   id: string; vencimento: string; valor: number; descricao: string | null; categoria_id: string | null
   fornecedor_id: string | null; conta_fixa_id: string | null; nf: string | null; mes: string
+  acerto?: Acerto | null; acerto_socio_id?: string | null
 }
 
 /** Cria as contas fixas do mês e os avisos do sino (não duplica). */
@@ -60,7 +63,7 @@ export const atualizarContasAPagar = async () => ok<number>(await banco().rpc('a
 /** Despesas ainda não pagas, com vencimento (sem as compras da fatura do cartão). */
 export async function listarContasAPagar(): Promise<ContaPagar[]> {
   const l = ok<ContaPagar[]>(await banco().from('lancamento_financeiro')
-    .select('id, vencimento, valor, descricao, categoria_id, fornecedor_id, conta_fixa_id, nf, mes')
+    .select('id, vencimento, valor, descricao, categoria_id, fornecedor_id, conta_fixa_id, nf, mes, acerto, acerto_socio_id')
     .eq('tipo', 'despesa').is('apagado_em', null).is('pago_em', null).not('vencimento', 'is', null)
     .is('fatura_cartao_id', null) // compras da fatura do cartão: a conta é a fatura (U24)
     .order('vencimento'))
@@ -75,7 +78,7 @@ export type ContaDoMes = ContaPagar & { pago_em: string | null; forma_pagamento:
  */
 export async function listarContasDoMes(mes: string): Promise<ContaDoMes[]> {
   const l = ok<ContaDoMes[]>(await banco().from('lancamento_financeiro')
-    .select('id, vencimento, valor, descricao, categoria_id, fornecedor_id, conta_fixa_id, nf, mes, pago_em, forma_pagamento')
+    .select('id, vencimento, valor, descricao, categoria_id, fornecedor_id, conta_fixa_id, nf, mes, pago_em, forma_pagamento, acerto, acerto_socio_id')
     .eq('tipo', 'despesa').is('apagado_em', null).not('vencimento', 'is', null).is('fatura_cartao_id', null)
     .eq('mes', mes).order('vencimento'))
   return l.map((c) => ({ ...c, valor: Number(c.valor) }))

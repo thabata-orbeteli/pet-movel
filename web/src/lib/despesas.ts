@@ -1,3 +1,4 @@
+import { rotuloAcerto, type Acerto, type SocioAcerto } from './acerto'
 import { lerParcela } from './faturaCartao'
 import { formatarReais } from './formatos'
 import type { Aba } from './planilha'
@@ -106,21 +107,27 @@ export function abasDespesas(d: {
   vans: { id: string; nome: string }[]
   categorias: { id: string; nome: string }[]
   lancamentos: { data: string; tipo: string; categoria_id: string | null; descricao: string | null; valor: number;
-    parcela_numero: number | null; parcela_total: number | null; fatura_cartao_id?: string | null; rateio: { van_id: string; valor: number }[] }[]
+    parcela_numero: number | null; parcela_total: number | null; fatura_cartao_id?: string | null; acerto?: Acerto | null; acerto_socio_id?: string | null; rateio: { van_id: string; valor: number }[] }[]
+  socios?: SocioAcerto[]
   gastosCaixa: { data: string; van_id: string; categoria_id: string | null; descricao: string | null; valor: number }[]
 }): Aba[] {
   const cat = new Map(d.categorias.map((c) => [c.id, c.nome]))
   const van = new Map(d.vans.map((v) => [v.id, v.nome]))
+  const socio = new Map((d.socios ?? []).map((s) => [s.id, s.nome]))
+  // a conta do sócio (convênio) vai em aba própria: não soma com as despesas da empresa (Tata 30/12)
+  const aba = (nome: string, lista: typeof d.lancamentos): Aba => ({
+    nome,
+    colunas: ['Data', 'Categoria', 'Descrição', 'Parcela', 'Valor', ...d.vans.map((v) => v.nome)],
+    linhas: lista.map((l) => [
+      l.data, cat.get(l.categoria_id ?? '') ?? '',
+      [l.descricao, rotuloAcerto(l.acerto, socio.get(l.acerto_socio_id ?? ''))].filter(Boolean).join(' · '), parcelaDoLancamento(l), { reais: l.valor },
+      ...d.vans.map((v) => { const r = l.rateio.find((x) => x.van_id === v.id); return r ? { reais: r.valor } : null }),
+    ]),
+  })
+  const doSocio = d.lancamentos.filter((l) => l.acerto === 'do_socio')
   return [
-    {
-      nome: 'Lançamentos',
-      colunas: ['Data', 'Categoria', 'Descrição', 'Parcela', 'Valor', ...d.vans.map((v) => v.nome)],
-      linhas: d.lancamentos.map((l) => [
-        l.data, cat.get(l.categoria_id ?? '') ?? '',
-        l.descricao ?? '', parcelaDoLancamento(l), { reais: l.valor },
-        ...d.vans.map((v) => { const r = l.rateio.find((x) => x.van_id === v.id); return r ? { reais: r.valor } : null }),
-      ]),
-    },
+    aba('Lançamentos', d.lancamentos.filter((l) => l.acerto !== 'do_socio')),
+    ...(doSocio.length > 0 ? [aba('Contas do sócio', doSocio)] : []),
     {
       nome: 'Do caixa das vans',
       colunas: ['Data', 'Van', 'Categoria', 'Descrição', 'Valor'],

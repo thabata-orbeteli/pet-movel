@@ -2,7 +2,10 @@ import { useState } from 'react'
 import Botao from './Botao'
 import CampoDinheiro from './CampoDinheiro'
 import { useCarregar } from './Carregavel'
+import EscolhaAcerto from './EscolhaAcerto'
 import ListaBusca from './ListaBusca'
+import { definirAcerto } from '../dados/acerto'
+import type { Acerto } from '../lib/acerto'
 import { criarCategoriaGasto } from '../dados/cadastros'
 import { definirPagamento } from '../dados/contasPagar'
 import { apagarLancamento, definirFaturamentoReferencia, salvarLancamento, type DespesasDoMes, type Lancamento } from '../dados/despesas'
@@ -58,6 +61,8 @@ export function NovoLancamento({ tipo, mes, d, aoSalvar, aoVoltar, editando = nu
   const [pg, setPg] = useState<Pagamento>(() => (editando ? pagamentoDe(editando) : pagamentoVazio))
   // fornecedor marcado "não emite NF" (Cadastros): a despesa não pede NF e sai com o texto dele
   const fornecedorSemNf = d.fornecedores.find((x) => x.id === pg.fornecedor && x.usa_recibo) ?? null
+  // quem paga e de quem é a conta (Tata 30/12)
+  const [acerto, setAcerto] = useState<{ acerto: Acerto | null; socio: string | null }>({ acerto: editando?.acerto ?? null, socio: editando?.acerto_socio_id ?? null })
   // receita de parceria (ex.: comissão da Petlove): parceiro e NF emitida para ele (Thábata 18/12)
   const [parceria, setParceria] = useState<{ parceiro: string | null; nf: string }>({ parceiro: comissaoDe?.id ?? null, nf: '' })
   const [versaoParceiros, setVersaoParceiros] = useState(0)
@@ -118,6 +123,9 @@ export function NovoLancamento({ tipo, mes, d, aoSalvar, aoVoltar, editando = nu
           vencimento: pg.vencimento || null, pagoEm: pg.pagoEm || (pg.vencimento ? null : f.data), forma: pg.forma,
           fornecedor: pg.fornecedor, nf: fornecedorSemNf ? null : pg.nf.trim() || null,
         })
+      }
+      if (f.tipo === 'despesa' && (acerto.acerto !== (editando?.acerto ?? null) || acerto.socio !== (editando?.acerto_socio_id ?? null))) {
+        await definirAcerto(id, acerto.acerto, acerto.socio)
       }
       // a despesa conta no mês do vencimento, ou no do pagamento se for paga antes (o banco aplica a regra;
       // aqui só avisa quando ela não fica no mês da tela). Mês de destino fechado: o banco a deixa neste mês.
@@ -215,6 +223,10 @@ export function NovoLancamento({ tipo, mes, d, aoSalvar, aoVoltar, editando = nu
         </>
       )}
 
+      {f.tipo === 'despesa' && !ehDas && (
+        <EscolhaAcerto socios={d.socios ?? []} acerto={acerto.acerto} socioId={acerto.socio}
+          onChange={(a, socio) => setAcerto({ acerto: a, socio })} />
+      )}
       {f.tipo === 'despesa' && (
         <div className="grid gap-3 sm:grid-cols-2" role="group" aria-label="Pagamento">
           <label className="flex flex-col gap-1">
