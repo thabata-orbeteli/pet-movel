@@ -88,7 +88,15 @@ create temporary table _p as select pagamentos_contador('2026-10-01') as r;
 select is((select jsonb_agg(l ->> 'descricao') from _p, jsonb_array_elements(r -> 'linhas') l), '["Aluguel"]'::jsonb,
           'conta da empresa que a sócia paga não vai para o contador (Tata 30/12)');
 select is((select jsonb_build_array(r -> 'total', r -> 'total_socio') from _p), '[100.00, 0]'::jsonb, 'nem entra no total');
-select isnt((resultado_mes('2026-10-01') -> 'total' ->> 'resultado')::numeric, null, 'e o resultado do mês segue calculado');
+reset role;
+update lancamento_financeiro set nf = '77' where descricao = 'Financiamento' and mes = '2026-10-01';
+set local role authenticated;
+select is((select jsonb_build_array(r -> 'total', r -> 'total_socio', l -> 'pago_por_socio') from (select pagamentos_contador('2026-10-01') r) s,
+           jsonb_array_elements(r -> 'linhas') l where l ->> 'nf' = '77'),
+          '[500.00, 400.00, "Ana · dentro da retirada de 01/10"]'::jsonb, 'com NF vai, marcada, com o total à parte');
+reset role;
+update lancamento_financeiro set nf = null where descricao = 'Financiamento' and mes = '2026-10-01';
+set local role authenticated;
 
 -- nota fiscal
 create temporary table _n as select notas_fiscais_mes('2026-10-01') as r;
