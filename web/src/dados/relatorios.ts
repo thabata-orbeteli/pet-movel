@@ -19,6 +19,8 @@ export type NumerosMes = {
   visitas: number
   atendimentos: number
   pets_atendidos: number
+  /** serviços feitos (um por pet, serviço e atendimento); a soma de "Serviços mais feitos" */
+  servicos: number
   clientes_ativos: number
   media_por_cliente: number | null
   em_aberto: number | null

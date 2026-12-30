@@ -47,8 +47,8 @@ function Numeros({ atual, anterior }: { atual: NumerosMes; anterior: NumerosMes 
   const itens: [string, keyof NumerosMes, boolean][] = [
     ['Faturamento', 'faturamento', true],
     ['Visitas', 'visitas', false],
-    ['Atendimentos', 'atendimentos', false],
     ['Pets atendidos', 'pets_atendidos', false],
+    ['Total de serviços', 'servicos', false],
     ['Clientes ativos', 'clientes_ativos', false],
     ['Média por cliente', 'media_por_cliente', true],
     ['Em aberto', 'em_aberto', true],
@@ -57,8 +57,8 @@ function Numeros({ atual, anterior }: { atual: NumerosMes; anterior: NumerosMes 
     <>
       <ul className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         {itens.map(([rotulo, chave, reais]) => {
-          const a = atual[chave] as number | null
-          const v = variacao(a, anterior[chave] as number | null)
+          const a = (atual[chave] ?? null) as number | null
+          const v = variacao(a, (anterior[chave] ?? null) as number | null)
           return (
             <li key={chave} aria-label={rotulo} className="rounded-xl border border-borda p-3 flex flex-col gap-1">
               <span className="text-sm text-suave">{rotulo}</span>
@@ -71,7 +71,8 @@ function Numeros({ atual, anterior }: { atual: NumerosMes; anterior: NumerosMes 
         })}
       </ul>
       <p className="text-sm text-suave">
-        Visita = parada (mesmo condomínio em seguida conta uma). Em aberto = o que falta receber, com meses anteriores.
+        Visita = parada (mesmo condomínio em seguida conta uma). Pets atendidos = cada vez que um pet foi atendido.
+        Total de serviços = banho, tosa e os outros serviços feitos, sem os marcados como não feito. Em aberto = o que falta receber, com meses anteriores.
       </p>
     </>
   )

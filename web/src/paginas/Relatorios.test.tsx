@@ -22,7 +22,7 @@ vi.mock('../lib/planilha', async (orig) => ({ ...(await orig<typeof planilha>())
 const d = vi.mocked(dados)
 
 const num = (mes: string, p: Partial<dados.NumerosMes>): dados.NumerosMes => ({
-  mes, faturamento: 0, visitas: 0, atendimentos: 0, pets_atendidos: 0, clientes_ativos: 0, media_por_cliente: null, em_aberto: null, ...p,
+  mes, faturamento: 0, visitas: 0, atendimentos: 0, pets_atendidos: 0, servicos: 0, clientes_ativos: 0, media_por_cliente: null, em_aberto: null, ...p,
 })
 const linhaVan = (nome: string, p: Partial<dados.LinhaResultado>) => ({
   nome, visitas: 0, atendimentos: 0, faturamento: 0, despesas_van: 0, prestadores: 0, margem: 0, receitas: 0, rateio: 0, das: 0,
@@ -37,8 +37,8 @@ function cheio(mes = '2026-12-01'): dados.Relatorios {
   return {
     geral: {
       mes,
-      atual: num(mes, { faturamento: 235, visitas: 2, atendimentos: 3, pets_atendidos: 3, clientes_ativos: 3, media_por_cliente: 78.33, em_aberto: 295 }),
-      anterior: num('2026-11-01', { faturamento: 300, visitas: 2, atendimentos: 1, pets_atendidos: 1, clientes_ativos: 1, media_por_cliente: 60, em_aberto: 60 }),
+      atual: num(mes, { faturamento: 235, visitas: 2, atendimentos: 3, pets_atendidos: 3, servicos: 4, clientes_ativos: 3, media_por_cliente: 78.33, em_aberto: 295 }),
+      anterior: num('2026-11-01', { faturamento: 300, visitas: 2, atendimentos: 1, pets_atendidos: 1, servicos: 2, clientes_ativos: 1, media_por_cliente: 60, em_aberto: 60 }),
     },
     procedimentos: [
       { servico_id: 's1', servico: 'Banho', quantidade: 3, por_porte: { P: 1, M: 1, G: 1 }, por_van: [{ van_id: 'v1', van: 'Van 1', quantidade: 2 }, { van_id: 'v2', van: 'Van 2', quantidade: 1 }] },
@@ -146,7 +146,11 @@ describe('tela Relatórios (T77)', () => {
     expect(d.carregarRelatorios).toHaveBeenCalledWith('2026-12-01')
     expect(fat.getByText('R$ 235,00')).toBeInTheDocument()
     expect(fat.getByText('− 22% vs novembro')).toBeInTheDocument()
-    expect(within(screen.getByRole('listitem', { name: 'Atendimentos' })).getByText('+ 200% vs novembro')).toBeInTheDocument()
+    expect(screen.queryByRole('listitem', { name: 'Atendimentos' })).not.toBeInTheDocument()
+    expect(within(screen.getByRole('listitem', { name: 'Pets atendidos' })).getByText('+ 200% vs novembro')).toBeInTheDocument()
+    const serv = within(screen.getByRole('listitem', { name: 'Total de serviços' }))
+    expect(serv.getByText('4')).toBeInTheDocument()
+    expect(serv.getByText('+ 100% vs novembro')).toBeInTheDocument()
     expect(within(screen.getByRole('listitem', { name: 'Em aberto' })).getByText('R$ 295,00')).toBeInTheDocument()
     expect(screen.getByText(/Por van: Van 1 2 · Van 2 1/)).toBeInTheDocument()
     const seg = within(await screen.findByRole('table', { name: 'Dias da semana' })).getByRole('row', { name: /Segunda/ })
@@ -327,6 +331,7 @@ describe('tela Relatórios (T77)', () => {
     const [arq, abas] = vi.mocked(planilha.baixarPlanilha).mock.calls[0]
     expect(arq).toBe('Relatório Números do mês dezembro de 2026.xlsx')
     expect(abas[0].colunas).toEqual(['Número', 'dezembro', 'novembro', 'Diferença'])
+    expect(abas[0].linhas.map((l) => l[0])).toEqual(['Faturamento', 'Visitas', 'Pets atendidos', 'Total de serviços', 'Clientes ativos', 'Média por cliente', 'Em aberto'])
     expect(abas[0].linhas[0]).toEqual(['Faturamento', { reais: 235 }, { reais: 300 }, { reais: -65 }])
     await u.click(screen.getByRole('tab', { name: 'Resultados' }))
     await screen.findByRole('button', { name: 'Baixar planilha: Relatório Receitas de parcerias' })

@@ -4,7 +4,7 @@ set client_min_messages = warning;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(16);
+select plan(17);
 -- datas relativas a hoje podem cair em domingo: aqui todo dia é de trabalho (dias sem trabalho no teste 179)
 update empresa set dias_trabalho = '{1,2,3,4,5,6,7}';
 
@@ -81,11 +81,12 @@ select is((select g -> 'atual' ->> 'faturamento' from _r)::numeric, 235::numeric
 select is((select (g -> 'atual' ->> 'visitas')::int from _r), 2, 'parada com 2 clientes conta 1 visita (+ 1 casa)');
 select is((select (g -> 'atual' ->> 'atendimentos')::int from _r), 3, 'e 2 atendimentos (+ 1); cancelado fora');
 select is((select (g -> 'atual' ->> 'pets_atendidos')::int from _r), 3, 'pet com 2 serviços conta 1 pet');
+select is((select (g -> 'atual' ->> 'servicos')::int from _r), 4, 'total de serviços: 2 do Rex + 1 da Mel + 1 do Tom; desmarcado e cancelado fora');
 select is((select (g -> 'atual' ->> 'clientes_ativos')::int from _r), 3, 'clientes ativos');
 select is((select (g -> 'atual' ->> 'media_por_cliente')::numeric from _r), 78.33, 'média por cliente');
 select is((select (g -> 'atual' ->> 'em_aberto')::numeric from _r), 295::numeric, 'em aberto acumulado (novembro ainda devido)');
 select is((select g -> 'anterior' from _r),
-          '{"mes": "2026-11-01", "faturamento": 60, "visitas": 1, "atendimentos": 1, "pets_atendidos": 1, "clientes_ativos": 1, "media_por_cliente": 60.00, "em_aberto": 60}'::jsonb,
+          '{"mes": "2026-11-01", "faturamento": 60, "visitas": 1, "atendimentos": 1, "pets_atendidos": 1, "servicos": 1, "clientes_ativos": 1, "media_por_cliente": 60.00, "em_aberto": 60}'::jsonb,
           'comparação com o mês anterior');
 
 select is((select (p -> 0 ->> 'servico') || ':' || (p -> 0 ->> 'quantidade') from _r), 'Banho:3', 'banho é o mais feito');

@@ -71,8 +71,8 @@ const r$ = (v: number | null | undefined) => (v === null || v === undefined ? nu
 /** Abas de cada relatório para baixar em .xlsx (T78): uma planilha por bloco da tela. */
 export function abasNumeros(g: Relatorios['geral'], nomeAtual: string, nomeAnterior: string): Aba[] {
   const itens: [string, keyof Relatorios['geral']['atual'], boolean][] = [
-    ['Faturamento', 'faturamento', true], ['Visitas', 'visitas', false], ['Atendimentos', 'atendimentos', false],
-    ['Pets atendidos', 'pets_atendidos', false], ['Clientes ativos', 'clientes_ativos', false],
+    ['Faturamento', 'faturamento', true], ['Visitas', 'visitas', false], ['Pets atendidos', 'pets_atendidos', false],
+    ['Total de serviços', 'servicos', false], ['Clientes ativos', 'clientes_ativos', false],
     ['Média por cliente', 'media_por_cliente', true], ['Em aberto', 'em_aberto', true],
   ]
   return [{
