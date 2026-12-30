@@ -87,9 +87,9 @@ do $$ begin perform definir_acerto('1f000000-0000-0000-0000-000000000004', 'soci
 create temporary table _u as select usar_reserva('50c10000-0000-0000-0000-000000000001', '2026-10-20', '1f000000-0000-0000-0000-000000000004') as id;
 select is((select jsonb_build_array(x -> 'reserva', x -> 'dele') from (select retirada_saldo('2026-10-01') r) s, jsonb_array_elements(r -> 'socios') x),
           '[100.00, 800.00]'::jsonb, 'usar a reserva baixa a reserva e não mexe no que é dela');
-select throws_ok($$select dividir_retirada((select di from _l), '[]')$$, '22023', null, 'reserva já usada não some');
-select throws_ok($$select apagar_retirada((select di from _l))$$, '22023', null, 'nem apagando a retirada');
-do $$ begin perform desfazer_uso_reserva((select id from _u)); perform apagar_retirada((select di from _l)); end $$;
+select lives_ok($$select apagar_retirada((select di from _l))$$, 'apagar a retirada não trava por pagamento já feito com o dinheiro (Tata 30/12)');
+select is((dinheiro_prestadores('2026-10-01') -> 'pagamentos' -> 0 ->> 'valor')::numeric, 100::numeric, 'e o pagamento continua à mostra');
+do $$ begin perform desfazer_uso_reserva((select id from _u)); end $$;
 select is((select count(*)::int from retirada_parte), 0, 'desfeito o uso, apagar a retirada leva as partes');
 
 -- retirada extra: aumenta o direito do mês
