@@ -478,7 +478,7 @@ export default function PrestadorEditar() {
                 </label>
               ))}
             </div>
-            <span className="text-sm text-suave">Não: sai da Nota do mês e da lista do contador, e é pago com o dinheiro retirado para prestadores sem NF (Sócios).</span>
+            <span className="text-sm text-suave">Não: sai da aba Nota Fiscal e da lista do contador, e é pago com o dinheiro retirado para prestadores sem NF (Sócios).</span>
           </fieldset>
           <label className="flex flex-col gap-1 font-semibold">
             Observações

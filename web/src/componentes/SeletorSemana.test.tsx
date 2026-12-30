@@ -19,7 +19,7 @@ describe('semana de Prestadores (Thábata 23/12)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Semana anterior' }))
     expect(screen.getByRole('link', { name: 'Pagamento semanal' })).toHaveAttribute('href', '/admin/prestadores/pagamento?dia=2026-12-14')
     expect(screen.getByRole('link', { name: 'Escala da semana' })).toHaveAttribute('aria-current', 'page')
-    expect(screen.getByRole('link', { name: 'Nota do mês' })).toHaveAttribute('href', '/admin/prestadores/nota')
+    expect(screen.getByRole('link', { name: 'Nota Fiscal' })).toHaveAttribute('href', '/admin/prestadores/nota')
     expect(screen.getByRole('link', { name: 'Reservas de férias' })).toHaveAttribute('href', '/admin/prestadores/reservas')
     await userEvent.click(screen.getByRole('button', { name: 'Esta semana' }))
     expect(screen.getByRole('link', { name: 'Pagamento semanal' })).toHaveAttribute('href', '/admin/prestadores/pagamento')

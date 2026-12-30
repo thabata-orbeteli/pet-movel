@@ -33,7 +33,7 @@ it('nota do mês de cada prestador: total sem vales, WhatsApp com o texto, copia
   let copiado = ''
   Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t: string) => { copiado = t } } })
   render(<NotaDoMesPrestadores />)
-  const l = within(await screen.findByRole('list', { name: 'Nota do mês por prestador' }))
+  const l = within(await screen.findByRole('list', { name: 'Nota Fiscal por prestador' }))
   const bispo = l.getByText('José Bispo').closest('li')!
   expect(bispo).toHaveTextContent('R$ 6.222,05')
   expect(bispo).toHaveTextContent('4 semanas pagas · semana R$ 3.687,05 · comissões R$ 2.550,00 · ajuste − R$ 15,00')
@@ -46,9 +46,9 @@ it('nota do mês de cada prestador: total sem vales, WhatsApp com o texto, copia
   expect(ferias).toHaveTextContent('Só Fériasférias R$ 800,00R$ 800,00')
   // semana já terminada sem ninguém pago
   expect(screen.getByText(/Ainda sem ninguém pago: semana de 23\/11 a 28\/11\./)).toBeInTheDocument()
-  await u.click(screen.getByRole('button', { name: 'Baixar planilha: Nota do mês' }))
+  await u.click(screen.getByRole('button', { name: 'Baixar planilha: Nota Fiscal' }))
   const [arquivo, abas] = vi.mocked(planilha.baixarPlanilha).mock.calls[0]
-  expect(arquivo).toBe('Nota do mês dos prestadores dezembro de 2026.xlsx')
+  expect(arquivo).toBe('Nota Fiscal dos prestadores dezembro de 2026.xlsx')
   expect(abas[0].linhas[0]).toEqual(['José Bispo', { reais: 3687.05 }, { reais: 2550 }, { reais: 0 }, { reais: 0 }, { reais: -15 }, { reais: 0 }, { reais: 6222.05 }, 4])
   expect(abas[0].linhas[2].slice(6)).toEqual([{ reais: 800 }, { reais: 800 }, 0])
 })

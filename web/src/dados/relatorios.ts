@@ -221,7 +221,7 @@ export async function carregarResultado(mes: string): Promise<ResultadoMes> {
   return ok(await banco().rpc('resultado_mes', { p_mes: mes })) as ResultadoMes
 }
 
-/** Nota do mês de cada prestador (R87): semanas pagas com sábado no mês + férias usadas. Fica no fim da tela Prestadores (U86). */
+/** Nota Fiscal de cada prestador (R87): semanas pagas com sábado no mês + férias usadas. Fica no fim da tela Prestadores (U86). */
 export async function carregarNfDoMes(mes: string): Promise<NfMes> {
   return ok(await banco().rpc('nf_do_mes', { p_mes: mes })) as NfMes
 }

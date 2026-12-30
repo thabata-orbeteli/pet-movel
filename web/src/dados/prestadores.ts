@@ -23,7 +23,7 @@ export type Prestador = {
   cnpj: string | null
   observacoes: string | null
   ativo: boolean
-  /** false = não emite NF: fora da Nota do mês e do contador; pago com o dinheiro que o sócio retira (Tata 30/12) */
+  /** false = não emite NF: fora da Nota Fiscal e do contador; pago com o dinheiro que o sócio retira (Tata 30/12) */
   emite_nf?: boolean
   /** dono da empresa na escala (o Carlos dirigindo): sem diária, comissão, vale nem pagamento semanal (16/12) */
   sem_custo?: boolean

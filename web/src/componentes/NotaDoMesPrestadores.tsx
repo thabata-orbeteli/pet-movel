@@ -15,7 +15,7 @@ import SeletorMes from './SeletorMes'
 
 const ddmm = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`
 
-/** Nota do mês de cada prestador (U86): era o relatório "NF do mês"; fica na aba própria em Prestadores, para mandar o valor a eles. */
+/** Nota Fiscal de cada prestador (U86): era o relatório "NF do mês"; fica na aba própria em Prestadores, para mandar o valor a eles. */
 export default function NotaDoMesPrestadores() {
   const hoje = hojeSP()
   const [mes, setMes] = useState(inicioMes(hoje))
@@ -58,7 +58,7 @@ export default function NotaDoMesPrestadores() {
       {!n && !erro && <p>Carregando…</p>}
       {n && n.pessoas.length === 0 && <p className="text-suave">Nenhuma semana paga com sábado neste mês, nem férias.</p>}
       {n && n.pessoas.length > 0 && (
-        <ul className="divide-y divide-borda" aria-label="Nota do mês por prestador">
+        <ul className="divide-y divide-borda" aria-label="Nota Fiscal por prestador">
           {n.pessoas.map((l) => {
             const zap = dados?.zap[l.prestador_id]
             return (
@@ -86,8 +86,8 @@ export default function NotaDoMesPrestadores() {
         </p>
       )}
       {n && n.pessoas.length > 0 && (
-        <Botao variante="secundario" className="text-sm self-start" aria-label="Baixar planilha: Nota do mês"
-          onClick={() => baixarPlanilha(nomeArquivo('Nota do mês dos prestadores', rotuloMes(mes)), abasNf(n))}>Baixar planilha</Botao>
+        <Botao variante="secundario" className="text-sm self-start" aria-label="Baixar planilha: Nota Fiscal"
+          onClick={() => baixarPlanilha(nomeArquivo('Nota Fiscal dos prestadores', rotuloMes(mes)), abasNf(n))}>Baixar planilha</Botao>
       )}
       <p className="text-sm text-suave">Valor da nota de cada prestador: semanas pagas com sábado no mês e férias recebidas. Semana sem trabalho no sábado conta no mês em que foi paga. Vales não descontam.</p>
       <ComoCalcula>

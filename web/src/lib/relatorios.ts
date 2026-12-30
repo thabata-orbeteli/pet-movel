@@ -271,7 +271,7 @@ export function textoNf(l: LinhaNf, rotuloDoMes: string): string {
 
 export function abasNf(n: NfMes): Aba[] {
   return [{
-    nome: 'Nota do mês',
+    nome: 'Nota Fiscal',
     colunas: ['Prestador', 'Semana', 'Comissões', 'Extra', 'Correções', 'Ajuste à mão', 'Férias', 'Total da NF', 'Semanas pagas'],
     linhas: n.pessoas.map((p) => [p.nome, { reais: p.semana }, { reais: p.comissoes }, { reais: p.extra }, { reais: p.correcoes },
       { reais: p.ajuste }, { reais: p.ferias ?? 0 }, { reais: p.total }, p.semanas_pagas.length]),

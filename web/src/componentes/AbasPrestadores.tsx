@@ -2,7 +2,7 @@ import { useLocation, useSearchParams } from 'react-router'
 import { moduloLigado, useEmpresa } from '../lib/empresa'
 import { AbasLinks } from './Abas'
 
-/** Prestadores, Escala da semana (U121), Pagamento semanal, Nota do mês, Ponto e Reservas de férias como abas (Tata 20/12). Ponto só com o módulo ligado. */
+/** Prestadores, Escala da semana (U121), Pagamento semanal, Nota Fiscal, Ponto e Reservas de férias como abas (Tata 20/12). Ponto só com o módulo ligado. */
 export default function AbasPrestadores() {
   const { pathname } = useLocation()
   // Thábata 23/12: a semana escolhida acompanha as abas (Escala, Pagamento e Ponto)
@@ -13,7 +13,7 @@ export default function AbasPrestadores() {
     ['/admin/prestadores', 'Prestadores'],
     [naSemana('/admin/prestadores/escala'), 'Escala da semana'],
     [naSemana('/admin/prestadores/pagamento'), 'Pagamento semanal'],
-    ['/admin/prestadores/nota', 'Nota do mês'],
+    ['/admin/prestadores/nota', 'Nota Fiscal'],
     ...(ponto ? [[naSemana('/admin/prestadores/ponto'), 'Ponto'] as [string, string]] : []),
     ['/admin/prestadores/reservas', 'Reservas de férias'],
   ]
