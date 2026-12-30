@@ -32,7 +32,7 @@ describe('giro da empresa (U30)', () => {
     expect(screen.getByText(/crédito de clientes/i)).toBeInTheDocument()
     expect(screen.getByText(/reservas de férias dos prestadores/i)).toBeInTheDocument()
     expect(screen.getByText(/dinheiro em caixa nas vans/i)).toBeInTheDocument()
-    expect(screen.getByText('R$ 1.000,00')).toBeInTheDocument()
+    expect(screen.getAllByText('R$ 1.000,00').length).toBe(2) // saldo da conta: no quadro e na tabela, sem somar o dinheiro
     expect(screen.getAllByText('R$ 610,00').length).toBeGreaterThan(0)
   })
 
