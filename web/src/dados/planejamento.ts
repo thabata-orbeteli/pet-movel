@@ -5,6 +5,7 @@ import { clienteNoEndereco, nomeDoLocal, type EnderecoDoDia } from '../lib/ender
 import { avisoAparece } from '../lib/sino'
 import type { TipoAvisoVan } from '../lib/avisosVan'
 import type { Pesos } from '../lib/capacidade'
+import type { Porte } from '../lib/pets'
 import { contarMensaisDoMes } from '../lib/encaixe'
 import { limiteDoDia, temMeioExpediente } from '../lib/capacidade'
 import { carregarCapacidade } from './capacidade'
@@ -45,7 +46,7 @@ const CAMPOS_ATENDIMENTO = `id, data, van_id, ordem, situacao, janela_inicio, ja
   recorrencia!atendimento_recorrencia_id_fkey(frequencia), endereco_id, endereco_avulso, observacao_dia,
   endereco:endereco_cliente!atendimento_endereco_id_fkey(nome, torre, apto, rua, numero, bairro, cidade, recado_equipe, condominio:condominio!endereco_cliente_condominio_id_fkey(id, nome, bairro, cidade, tipo, complexo)),
   cliente!atendimento_cliente_id_fkey(id, nome, torre, apto, rua, numero, bairro, cidade, empresa_nome, restricao_horario, condominio!cliente_condominio_id_fkey(id, nome, bairro, cidade, tipo, complexo)),
-  itens:atendimento_item!atendimento_item_atendimento_id_fkey(id, origem, feito, g, pet!atendimento_item_pet_id_fkey(id, nome, porte), servico!atendimento_item_servico_id_fkey(id, nome)),
+  itens:atendimento_item!atendimento_item_atendimento_id_fkey(id, origem, feito, g, pet!atendimento_item_pet_id_fkey(id, nome, porte, raca!pet_raca_id_fkey(porte_padrao)), servico!atendimento_item_servico_id_fkey(id, nome)),
   fotos:atendimento_foto!atendimento_foto_atendimento_id_fkey(foto, observacao_id),
   observacoes:observacao_equipe!observacao_equipe_atendimento_id_fkey(id, origem, texto, hora),
   pedidos:pedido_encaixe!pedido_encaixe_atendimento_id_fkey(id),
@@ -251,8 +252,8 @@ export async function listarClientesAtivos(): Promise<ClienteOpcao[]> {
   return data as unknown as ClienteOpcao[]
 }
 
-export async function listarPetsCliente(clienteId: string): Promise<{ id: string; nome: string; porte: string | null }[]> {
-  return ok(await banco().from('pet').select('id, nome, porte').eq('cliente_id', clienteId).eq('ativo', true).order('nome'))
+export async function listarPetsCliente(clienteId: string): Promise<{ id: string; nome: string; porte: string | null; raca?: { porte_padrao: Porte | null } | null }[]> {
+  return ok(await banco().from('pet').select('id, nome, porte, raca!pet_raca_id_fkey(porte_padrao)').eq('cliente_id', clienteId).eq('ativo', true).order('nome')) as unknown as { id: string; nome: string; porte: string | null; raca: { porte_padrao: Porte | null } | null }[]
 }
 
 export async function listarServicosAtivos(): Promise<{ id: string; nome: string }[]> {

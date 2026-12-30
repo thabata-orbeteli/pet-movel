@@ -62,7 +62,7 @@ export async function listarAtendimentosCliente(clienteId: string, mes: string):
 export async function listarAtendimentosClientePeriodo(clienteId: string, de: string, ate: string, limite = 1000): Promise<AtendimentoCliente[]> {
   type Linha = Omit<AtendimentoCliente, 'cliente'> & { cliente_id: string }
   const r = ok(await banco().from('atendimento')
-    .select('id, data, situacao, cliente_id, van!atendimento_van_id_fkey(nome), itens:atendimento_item!atendimento_item_atendimento_id_fkey(id, origem, feito, g, pet!atendimento_item_pet_id_fkey(id, nome, porte), servico!atendimento_item_servico_id_fkey(id, nome))')
+    .select('id, data, situacao, cliente_id, van!atendimento_van_id_fkey(nome), itens:atendimento_item!atendimento_item_atendimento_id_fkey(id, origem, feito, g, pet!atendimento_item_pet_id_fkey(id, nome, porte, raca!pet_raca_id_fkey(porte_padrao)), servico!atendimento_item_servico_id_fkey(id, nome))')
     .eq('cliente_id', clienteId).gte('data', de).lte('data', ate)
     .order('data').order('ordem').limit(limite)) as unknown as Linha[] | null
   return (r ?? []).map(({ cliente_id, ...x }) => ({ ...x, cliente: { id: cliente_id } }))

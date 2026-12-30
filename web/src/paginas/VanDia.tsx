@@ -9,6 +9,7 @@ import { assinarDiaVan, carregarDiaVan, lerDiaGuardado, valorAReceber } from '..
 import { filaDaVan, type Acao } from '../lib/fila'
 import { reduzirFoto } from '../lib/caixa'
 import { formatarReais } from '../lib/formatos'
+import { mostraG } from '../lib/pets'
 import {
   BOTAO_TOQUE, ajudaEncerrada, andamento, aplicarPendentes, avisoEmAberto, contatosDoCliente, endereco, finalizou, fotosQueCabem, horaCurta, janela,
   linkGps, paradas, petsDoAtendimento, proximoToque, quemE, respostaAtual, TOQUES_COMPLETOS, unidade,
@@ -261,8 +262,10 @@ function Finalizar({ a, pets, servicos, aoConfirmar, aoFechar }: {
   const petsCliente = pets.filter((p) => p.cliente_id === a.cliente.id)
   const nomePet = (id: string) => pets.find((p) => p.id === id)?.nome ?? a.itens.find((i) => i.pet_id === id)?.pet.nome ?? ''
   const nomeServico = (id: string) => servicos.find((s) => s.id === id)?.nome ?? ''
-  // G: pets atendidos (com serviço agendado ou a mais)
+  const racaPet = (id: string) => a.itens.find((i) => i.pet_id === id)?.pet.raca ?? pets.find((p) => p.id === id)?.raca
+  // G: pets atendidos (com serviço agendado ou a mais), menos os de raça porte P
   const petsAtendidos = [...new Set([...a.itens.map((i) => i.pet_id), ...aMais.map((x) => x.pet_id)])]
+  const petsComG = petsAtendidos.filter((id) => mostraG(racaPet(id), a.itens.some((i) => i.pet_id === id && i.g)))
   const total = feitos.size + aMais.length
 
   function incluir() {
@@ -316,15 +319,15 @@ function Finalizar({ a, pets, servicos, aoConfirmar, aoFechar }: {
       )}
 
       {/* U61 (Thábata 14/12): só "G" na caixa de marcar, sem o texto "era muito grande" */}
-      <fieldset className="flex flex-col gap-1">
+      {petsComG.length > 0 && <fieldset className="flex flex-col gap-1">
         <legend className="font-bold">G</legend>
-        {petsAtendidos.map((id) => (
+        {petsComG.map((id) => (
           <label key={id} className="min-h-11 flex items-center gap-3">
             <input type="checkbox" className="size-6" checked={g.has(id)} onChange={() => setG((s) => alternar(s, id))} />
             <span>{nomePet(id)} · G</span>
           </label>
         ))}
-      </fieldset>
+      </fieldset>}
 
       {total === 0 && <p className="text-sm text-erro">Marque pelo menos um serviço feito.</p>}
       <div className="flex gap-2">

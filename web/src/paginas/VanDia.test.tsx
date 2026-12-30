@@ -389,6 +389,27 @@ describe('App da van · finalização (T30)', () => {
     })
   })
 
+  it('raça porte P: o G nem aparece no Finalizar, nem no serviço a mais (Tata 30/12)', async () => {
+    const u = userEvent.setup()
+    const l = comExtras(lista())
+    l.pets![1].raca = { porte_padrao: 'P' }
+    for (const i of l.atendimentos.flatMap((a) => a.itens)) if (i.pet_id === 'p1') i.pet.raca = { nome: 'Shih Tzu', porte_padrao: 'P' }
+    d.carregarDiaVan.mockResolvedValue(l)
+    render(<MemoryRouter><VanDia /></MemoryRouter>)
+    const b = within(await screen.findByRole('article', { name: 'Atendimento de Bruno' }))
+    await u.click(b.getByRole('button', { name: 'Finalizar' }))
+    const f = within(screen.getByRole('dialog', { name: 'Finalizar Bruno' }))
+    await u.click(f.getByRole('button', { name: '+ Fiz outro serviço' }))
+    await u.click(f.getByRole('combobox', { name: 'Pet' }))
+    await u.click(f.getByRole('option', { name: 'Thor' }))
+    await u.click(f.getByRole('combobox', { name: 'Serviço' }))
+    await u.click(f.getByRole('option', { name: 'Hidratação' }))
+    await u.click(f.getByRole('button', { name: 'Incluir' }))
+    expect(f.getByText('+ Thor · Hidratação')).toBeInTheDocument()
+    expect(f.queryByRole('checkbox', { name: / · G$/ })).not.toBeInTheDocument()
+    expect(f.queryByText('G')).not.toBeInTheDocument()
+  })
+
   it('anotação antiga do pet continua no card, mas a van não anota mais para sempre (Tata 23/12)', async () => {
     const l = lista()
     l.atendimentos[2].itens = [{ id: 'i9', pet_id: 'p9', feito: true, g: false, origem: 'agendado', servico: { nome: 'Banho' },

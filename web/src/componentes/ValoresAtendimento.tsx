@@ -3,6 +3,7 @@ import { listarPetsCliente, listarServicosAtivos } from '../dados/planejamento'
 import { guardarPrecoPet } from '../dados/precos'
 import { ajustarValor, corrigirServicos } from '../dados/valores'
 import { formatarReais } from '../lib/formatos'
+import { mostraG, type Porte } from '../lib/pets'
 import { resumirValores, type ValorItem } from '../lib/valores'
 import type { ItemDia, Situacao } from '../lib/planejamento'
 import Botao from './Botao'
@@ -90,7 +91,7 @@ function Correcao({ a, onFeito, onVoltar }: { a: AtendimentoValores; onFeito: ()
   const [feitos, setFeitos] = useState(() => new Set(a.itens.filter((i) => i.feito !== false).map((i) => i.id)))
   const [g, setG] = useState(() => new Set(a.itens.filter((i) => i.g).map((i) => i.pet.id)))
   const [aMais, setAMais] = useState<{ pet_id: string; servico_id: string; texto: string }[]>([])
-  const [opcoes, setOpcoes] = useState<{ pets: { id: string; nome: string }[]; servicos: { id: string; nome: string }[] } | null>(null)
+  const [opcoes, setOpcoes] = useState<{ pets: { id: string; nome: string; raca?: { porte_padrao: Porte | null } | null }[]; servicos: { id: string; nome: string }[] } | null>(null)
   const [pet, setPet] = useState<string | null>(null)
   const [servico, setServico] = useState<string | null>(null)
   const [motivo, setMotivo] = useState('')
@@ -99,6 +100,9 @@ function Correcao({ a, onFeito, onVoltar }: { a: AtendimentoValores; onFeito: ()
 
   const pets = [...new Map(a.itens.map((i) => [i.pet.id, i.pet.nome])).entries()]
   const petsAtendidos = new Set([...a.itens.filter((i) => feitos.has(i.id)).map((i) => i.pet.id), ...aMais.map((x) => x.pet_id)])
+  // raça porte P não tem G (Tata 30/12)
+  const temG = (id: string) => mostraG(a.itens.find((i) => i.pet.id === id)?.pet.raca ?? opcoes?.pets.find((p) => p.id === id)?.raca,
+    a.itens.some((i) => i.pet.id === id && i.g))
   const pode = (feitos.size > 0 || aMais.length > 0) && !salvando // motivo opcional (Thábata 16/12)
 
   function alternar<T>(s: Set<T>, v: T) {
@@ -164,7 +168,7 @@ function Correcao({ a, onFeito, onVoltar }: { a: AtendimentoValores; onFeito: ()
       ) : (
         <Botao variante="discreto" className="self-start" onClick={() => void abrirAMais()}>+ Serviço feito a mais</Botao>
       )}
-      {pets.filter(([id]) => petsAtendidos.has(id)).map(([id, nome]) => (
+      {pets.filter(([id]) => petsAtendidos.has(id) && temG(id)).map(([id, nome]) => (
         <label key={id} className="min-h-11 flex items-center gap-2 text-sm">
           <input type="checkbox" className="size-5" checked={g.has(id)} onChange={() => setG((s) => alternar(s, id))} />
           {nome}: G

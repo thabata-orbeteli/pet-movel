@@ -12,7 +12,7 @@ const CAMPOS = `id, ordem, situacao, janela_inicio, janela_fim, hora_no_local, h
   cliente!atendimento_cliente_id_fkey(id, nome, torre, apto, rua, numero, bairro, cidade, empresa_nome, restricao_horario, recado_equipe, demora_descer,
           condominio!cliente_condominio_id_fkey(id, nome, rua, numero, bairro, cidade, tipo)),
   itens:atendimento_item!atendimento_item_atendimento_id_fkey(id, pet_id, feito, g, origem,
-          pet!atendimento_item_pet_id_fkey(nome, observacoes, nota_equipe, idoso, nascimento, raca!pet_raca_id_fkey(nome)), servico!atendimento_item_servico_id_fkey(nome)),
+          pet!atendimento_item_pet_id_fkey(nome, observacoes, nota_equipe, idoso, nascimento, raca!pet_raca_id_fkey(nome, porte_padrao)), servico!atendimento_item_servico_id_fkey(nome)),
   fotos:atendimento_foto!atendimento_foto_atendimento_id_fkey(id)`
 
 const chave = (vanId: string, data: string) => `lista:${vanId}:${data}`
@@ -42,12 +42,12 @@ export async function carregarDiaVan(vanId: string, data: string): Promise<Lista
     if (clientes.length) {
       const [c, p] = await Promise.all([
         b.from('v_contato_equipe').select('cliente_id, nome, quem_e, principal').in('cliente_id', clientes),
-        b.from('pet').select('id, nome, cliente_id').in('cliente_id', clientes).eq('ativo', true).order('nome'),
+        b.from('pet').select('id, nome, cliente_id, raca!pet_raca_id_fkey(porte_padrao)').in('cliente_id', clientes).eq('ativo', true).order('nome'),
       ])
       if (c.error) throw new Error(mensagemErro(c.error))
       if (p.error) throw new Error(mensagemErro(p.error))
       contatos = (c.data ?? []) as ContatoVan[]
-      pets = (p.data ?? []) as PetVan[]
+      pets = (p.data ?? []) as unknown as PetVan[]
     }
     const [sv, es, eq] = await Promise.all([
       b.from('servico').select('id, nome').eq('ativo', true).order('ordem').order('nome'),

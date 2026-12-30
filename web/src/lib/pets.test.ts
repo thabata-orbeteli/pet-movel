@@ -1,11 +1,21 @@
 import { describe, expect, it } from 'vitest'
-import { ehIdoso, idadeEmAnos, motivoParaGravar, textoInativo, nomeAoTrocarRaca, nomeCurtoRaca, nomeGenerico, porteAoTrocarRaca, porteSugerido, racaAoTrocarEspecie, racasDaEspecie, validarPet } from './pets'
+import { ehIdoso, idadeEmAnos, mostraG, motivoParaGravar, textoInativo, nomeAoTrocarRaca, nomeCurtoRaca, nomeGenerico, porteAoTrocarRaca, porteSugerido, racaAoTrocarEspecie, racasDaEspecie, validarPet } from './pets'
 
 const racas = [
   { id: 'r1', especie_id: 'cao', nome: 'Poodle', porte_padrao: 'P' as const },
   { id: 'r2', especie_id: 'cao', nome: 'Vira-lata', porte_padrao: null },
   { id: 'r3', especie_id: 'gato', nome: 'Siamês', porte_padrao: 'P' as const },
 ]
+
+describe('mostraG (Tata 30/12)', () => {
+  it('raça porte P não tem G; as outras, sem raça e lista antiga têm', () => {
+    expect(mostraG({ porte_padrao: 'P' })).toBe(false)
+    for (const porte_padrao of ['M', 'G', 'GG', null] as const) expect(mostraG({ porte_padrao })).toBe(true)
+    expect(mostraG(null)).toBe(true)
+    expect(mostraG({})).toBe(true)
+  })
+  it('G já marcado continua visível para poder desmarcar', () => expect(mostraG({ porte_padrao: 'P' }, true)).toBe(true))
+})
 
 describe('porteSugerido', () => {
   it('usa o porte-padrão da raça', () => expect(porteSugerido(racas[0])).toBe('P'))

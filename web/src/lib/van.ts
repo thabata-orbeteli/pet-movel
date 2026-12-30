@@ -1,6 +1,6 @@
 /** App da van: tipos da lista do dia e regras puras (paradas, endereço, mapa, ordem dos contatos). */
 import { chaveParada, rotulosUnidade, type TipoCondominio } from './condominio'
-import { ehIdoso } from './pets'
+import { ehIdoso, type Porte } from './pets'
 
 export type SituacaoAtendimento = 'agendado' | 'em_andamento' | 'finalizado' | 'cancelado'
 
@@ -34,7 +34,7 @@ export type ItemVan = {
   feito: boolean | null
   g: boolean
   origem: 'agendado' | 'a_mais'
-  pet: { nome: string; observacoes: string | null; nota_equipe?: string | null; idoso?: boolean | null; nascimento?: string | null; raca: { nome: string } | null }
+  pet: { nome: string; observacoes: string | null; nota_equipe?: string | null; idoso?: boolean | null; nascimento?: string | null; raca: { nome: string; porte_padrao?: Porte | null } | null }
   servico: { nome: string }
 }
 
@@ -80,7 +80,7 @@ export function fotosQueCabem(a: Pick<AtendimentoVan, 'id' | 'fotos'>, pendentes
 }
 
 /** Para "+ Fiz outro serviço": pets ativos dos clientes da lista e serviços ativos (sem preço). */
-export type PetVan = { id: string; nome: string; cliente_id: string }
+export type PetVan = { id: string; nome: string; cliente_id: string; raca?: { porte_padrao: Porte | null } | null }
 export type ServicoVan = { id: string; nome: string }
 
 export type EscalaVan = { prestador_id: string; funcao: 'motorista' | 'banhista' | 'tosador'; confirmado_em: string | null }

@@ -3,6 +3,7 @@ import { fechaEmpresa } from './capacidade'
 import { chaveParada, type TipoCondominio } from './condominio'
 import type { Abrangencia } from './feriados'
 import { normalizar } from './formatos'
+import type { Porte } from './pets'
 import type { Funcao } from './prestadores'
 import { opcaoAviso } from './avisosVan'
 import { oResponsavel } from './empresa'
@@ -29,7 +30,7 @@ export type ClienteDia = {
 export type ItemDia = {
   id: string
   origem: 'agendado' | 'a_mais'
-  pet: { id: string; nome: string; porte: string | null }
+  pet: { id: string; nome: string; porte: string | null; raca?: { porte_padrao: Porte | null } | null }
   servico: { id: string; nome: string }
   /** confirmado na finalização (nulo = ainda não); só a tela do Carlos lê */
   feito?: boolean | null

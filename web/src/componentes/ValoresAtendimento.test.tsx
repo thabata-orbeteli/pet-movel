@@ -167,6 +167,20 @@ describe('ValoresAtendimento', () => {
     expect(onMudou).toHaveBeenCalled()
   })
 
+  it('corrigir serviços: raça porte P não tem G, a não ser que já esteja marcado (Tata 30/12)', async () => {
+    const u = userEvent.setup()
+    const raca = { porte_padrao: 'P' as const }
+    render(<ValoresAtendimento a={at({ itens: [
+      item('i1', 'Thor', 'Banho', { pet: { id: 'p-Thor', nome: 'Thor', porte: 'P', raca } }),
+      item('i2', 'Lulu', 'Banho', { g: true, pet: { id: 'p-Lulu', nome: 'Lulu', porte: 'P', raca } }),
+      item('i3', 'Rex', 'Banho', { pet: { id: 'p-Rex', nome: 'Rex', porte: 'G', raca: { porte_padrao: 'G' } } }),
+    ] })} valores={[valor('i1', 50)]} onMudou={() => {}} />)
+    await u.click(screen.getByRole('button', { name: 'Corrigir serviços' }))
+    expect(screen.queryByRole('checkbox', { name: 'Thor: G' })).not.toBeInTheDocument()
+    expect(screen.getByRole('checkbox', { name: 'Lulu: G' })).toBeChecked()
+    expect(screen.getByRole('checkbox', { name: 'Rex: G' })).toBeInTheDocument()
+  })
+
   it('cancelado não mostra valores', () => {
     const { container } = render(<ValoresAtendimento a={at({ situacao: 'cancelado' })} valores={[valor('i1', 50)]} onMudou={() => {}} />)
     expect(container).toBeEmptyDOMElement()

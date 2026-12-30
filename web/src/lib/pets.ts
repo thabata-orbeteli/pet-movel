@@ -22,6 +22,14 @@ export function porteSugerido(raca: Pick<RacaOpcao, 'porte_padrao'> | null | und
 }
 
 /**
+ * A caixa "G" (cão muito grande, comissão) não aparece quando a raça é porte P (Tata 30/12). Sem raça, sem porte-padrão
+ * ou em lista guardada antiga (sem o porte), aparece. Se o G já está marcado, continua visível para poder desmarcar.
+ */
+export function mostraG(raca: { porte_padrao?: Porte | null } | null | undefined, jaMarcado = false): boolean {
+  return jaMarcado || raca?.porte_padrao !== 'P'
+}
+
+/**
  * Ao trocar a raça: sugere o porte-padrão da nova raça; sem porte-padrão (ou sem raça), mantém o atual.
  * `sugerido` diz se o porte veio da raça (para a tela avisar "sugerido pela raça").
  */
