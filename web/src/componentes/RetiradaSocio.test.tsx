@@ -187,6 +187,18 @@ describe('RetiradaSocio: várias retiradas no mês com saldo (Tata 20/12)', () =
     expect(retirada.definirRetiradaExtra).toHaveBeenCalledWith('s1', MES, 870)
   })
 
+  it('saldo inicial só no começo da conta; nos outros meses some (Tata 30/12)', async () => {
+    const com = (desde: string) => ({ ...saldo, socios: [{ ...saldo.socios[0], saldo_desde: desde, saldo_inicial: 100 }] })
+    vi.mocked(retirada.carregarSaldoRetirada).mockResolvedValue(com('2026-11-01'))
+    const { unmount } = render(<RetiradaSocio mes={MES} />)
+    expect(await screen.findByRole('button', { name: 'Mudar saldo inicial' })).toBeInTheDocument()
+    unmount()
+    vi.mocked(retirada.carregarSaldoRetirada).mockResolvedValue(com('2026-10-01'))
+    render(<RetiradaSocio mes={MES} />)
+    await screen.findByRole('region', { name: 'Para transferir agora: Ana' })
+    expect(screen.queryByRole('button', { name: 'Mudar saldo inicial' })).toBeNull()
+  })
+
   it('passou do direito: um toque vira retirada extra', async () => {
     const u = userEvent.setup()
     vi.mocked(retirada.definirRetiradaExtra).mockResolvedValue()

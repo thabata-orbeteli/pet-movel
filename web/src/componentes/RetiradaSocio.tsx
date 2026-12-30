@@ -403,7 +403,8 @@ function CartaoSocio({ mes, s, sobra, antes, extraAntes, terminou, recibo, aoMud
         </form>
       )}
       {msg && <p role="alert" className="text-erro font-semibold">{msg}</p>}
-      <SaldoInicial s={s} mes={mes} salvando={salvando} rodar={rodar} />
+      {/* só no começo da conta (o primeiro mês e o seguinte); depois o saldo vem sozinho do mês anterior (Tata 30/12) */}
+      {(!s.saldo_desde || mes <= somarMeses(s.saldo_desde, 1)) && <SaldoInicial s={s} mes={mes} salvando={salvando} rodar={rodar} />}
       {recibo && <div><BotaoRecibo mes={mes} socioId={s.socio_id} nome={s.nome} /></div>}
     </li>
   )
