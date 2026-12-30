@@ -85,8 +85,11 @@ describe('Despesas do mês (T72)', () => {
     expect(socio.getByText('Convênio')).toBeInTheDocument()
     const boleto = within(screen.getByRole('region', { name: 'Boleto' }))
     expect(boleto.queryByText('Convênio')).not.toBeInTheDocument()
-    expect(boleto.getByText('Ana paga')).toBeInTheDocument()
-    expect(boleto.getByText('R$ 125,00')).toBeInTheDocument()
+    // conta da empresa que o sócio paga: caixa própria, com o total dela
+    const paga = within(screen.getByRole('region', { name: 'O sócio paga' }))
+    expect(paga.getByRole('heading', { name: 'Ana paga' })).toBeInTheDocument()
+    expect(paga.getByText(l2.descricao!)).toBeInTheDocument()
+    expect(boleto.queryByText(l2.descricao!)).not.toBeInTheDocument()
   })
 
   it('nova despesa marcada como paga pelo sócio', async () => {
