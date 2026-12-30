@@ -106,6 +106,9 @@ beforeEach(() => {
     cancelados: [{ cliente_id: 'c4', nome: 'Duda', n: 2, motivos: ['Cliente viajou'] }],
   })
   d.carregarRitmoClientes.mockResolvedValue({ mes: '2026-12-01', atual: true, pronto_em: '2027-02-01', menos: [], mais: [] })
+  d.carregarFormaPrestadores.mockResolvedValue([
+    { prestador_id: 'p1', nome: 'Ana Banho', dinheiro: 200, pix: 0, falta_dizer: 47, vale_caixa: 50, vale_carlos: 0 },
+    { prestador_id: 'p2', nome: 'Beto', dinheiro: 0, pix: 500, falta_dizer: 0, vale_caixa: 0, vale_carlos: 0 }])
   d.carregarFeitoNoMes.mockResolvedValue({
     mes: '2026-12-01', de: '2026-12-01', ate: '2026-12-31',
     pessoas: [{
@@ -342,7 +345,7 @@ describe('tela Relatórios (T77)', () => {
     await u.click(await screen.findByRole('button', { name: 'Baixar planilha: Relatório Quanto cada prestador fez e custou' }))
     expect(screen.getAllByRole('button', { name: /^Baixar planilha/ })).toHaveLength(3)
     const equipe = vi.mocked(planilha.baixarPlanilha).mock.calls[2][1]
-    expect(equipe.map((a) => a.nome)).toEqual(['O que cada um fez', 'Por prestador', 'Por semana'])
+    expect(equipe.map((a) => a.nome)).toEqual(['O que cada um fez', 'Por prestador', 'Por semana', 'Como foi pago'])
     expect(equipe[0].linhas[0].slice(0, 5)).toEqual(['Angela', 'banhista', 2, 3, 4])
   })
 
@@ -393,5 +396,13 @@ describe('Quanto cada prestador fez (Thábata 19/12)', () => {
     await userEvent.setup().click(within(t).getByRole('button', { name: /Ana Banho/ }))
     expect(within(t).getByText('Semana 01/12 a 05/12')).toBeInTheDocument()
     expect(within(t).getByText('Extra: Diária de 30/11')).toBeInTheDocument()
+  })
+
+  it('mostra quem foi pago em dinheiro e quem foi por Pix (Tata 30/12)', async () => {
+    render(<MemoryRouter initialEntries={['/admin/relatorios?mes=2026-12&aba=equipe']}><Relatorios /></MemoryRouter>)
+    const t = await screen.findByRole('table', { name: 'Como cada um foi pago' })
+    expect(within(t).getByRole('row', { name: /^Ana Banho/ })).toHaveTextContent('Ana BanhoR$ 200,00—R$ 50,00—R$ 47,00R$ 297,00')
+    expect(within(t).getByRole('row', { name: /^Total/ })).toHaveTextContent('R$ 797,00')
+    expect(screen.getByRole('link', { name: 'Retirada dos sócios › Prestadores sem NF' })).toHaveAttribute('href', '/admin/retirada?mes=2026-12')
   })
 })

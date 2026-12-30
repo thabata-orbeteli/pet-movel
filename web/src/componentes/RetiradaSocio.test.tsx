@@ -10,7 +10,7 @@ import RetiradaSocio from './RetiradaSocio'
 vi.mock('../dados/retirada')
 const MES = '2026-12-01'
 const render = (e: ReactElement) => montar(<MemoryRouter>{e}</MemoryRouter>)
-const dinheiro: DinheiroPrestadores = { mes: MES, desde: null, socio_id: null, saldo_anterior: 0, retirado: 0, sobra: 0, pagamentos: [], suprimentos: [], faltam: [] }
+const dinheiro: DinheiroPrestadores = { mes: MES, desde: null, socio_id: null, saldo_anterior: 0, retirado: 0, retirado_caixa: 0, sobra: 0, pagamentos: [], suprimentos: [], faltam: [] }
 const resumo: RetiradaResumo = {
   mes: MES, fechado: false, retirada_padrao: 750, pro_labore_padrao: 300, resultado: 2000, sugerida: 750,
   socios: [{ socio_id: 's1', nome: 'Ana', cpf: null, ativo: true, pro_labore_padrao: 300, retirada_padrao: 750, sugerida: 750,
@@ -43,7 +43,7 @@ describe('RetiradaSocio: várias retiradas no mês com saldo (Tata 20/12)', () =
     vi.mocked(retirada.carregarDinheiroPrestadores).mockResolvedValue(dinheiro)
     vi.mocked(retirada.lancarRetirada).mockResolvedValue()
     vi.mocked(retirada.apagarRetirada).mockResolvedValue()
-    vi.mocked(retirada.lancarRetiradaExtrato).mockResolvedValue()
+    vi.mocked(retirada.lancarRetiradaExtrato).mockResolvedValue('r9')
   })
 
   it('no extrato, falta lançar: um toque lança com o tipo escolhido', async () => {
@@ -79,6 +79,20 @@ describe('RetiradaSocio: várias retiradas no mês com saldo (Tata 20/12)', () =
     expect(retirada.lancarRetirada).toHaveBeenCalledWith('s1', '2026-12-15', 'pro_labore', 270, '', [])
   })
 
+  it('tipo "Dinheiro para suprimentos" lança o valor inteiro para o caixa (Tata 30/12)', async () => {
+    const u = userEvent.setup()
+    vi.mocked(retirada.lancarRetirada).mockResolvedValue()
+    render(<RetiradaSocio mes={MES} />)
+    await u.click(await screen.findByRole('button', { name: /Retirada$/ }))
+    const f = within(screen.getByRole('form'))
+    await u.clear(f.getByLabelText('Data'))
+    await u.type(f.getByLabelText('Data'), '2026-12-15')
+    await u.selectOptions(f.getByLabelText('Tipo'), 'suprimentos')
+    await u.type(f.getByLabelText('Valor'), '300')
+    await u.click(f.getByRole('button', { name: 'Salvar' }))
+    expect(retirada.lancarRetirada).toHaveBeenCalledWith('s1', '2026-12-15', 'distribuicao', 300, '', [{ tipo: 'caixa', descricao: 'Dinheiro em caixa', valor: 300 }])
+  })
+
   it('separa o que é da empresa: conta que falta pegar, reserva e o que sobra para o sócio (Tata 30/12)', async () => {
     const u = userEvent.setup()
     vi.mocked(retirada.dividirRetirada).mockResolvedValue()
@@ -91,40 +105,42 @@ describe('RetiradaSocio: várias retiradas no mês com saldo (Tata 20/12)', () =
     await u.click(screen.getByRole('button', { name: 'Contas da empresa na retirada de 10/12' }))
     const g = within(screen.getByRole('group', { name: 'Contas da empresa nesta retirada' }))
     await u.click(g.getByRole('checkbox', { name: /Financiamento/ }))
-    await u.click(g.getByRole('button', { name: '+ Dinheiro para prestadores sem NF' }))
-    await u.type(g.getByLabelText('Valor retirado'), '100')
+    await u.type(g.getByLabelText('Valor para prestadores'), '80')
+    await u.type(g.getByLabelText('Valor para suprimentos'), '20')
     expect(g.getByRole('status')).toHaveTextContent('Da empresa: R$ 500,00 · Do sócio: R$ 30,00')
     await u.click(g.getByRole('button', { name: 'Salvar' }))
     expect(retirada.dividirRetirada).toHaveBeenCalledWith('l2', [
       { tipo: 'conta', lancamento_id: 'c1', descricao: 'Financiamento', valor: 400 },
-      { tipo: 'reserva', descricao: 'Dinheiro para prestadores sem NF', valor: 100 },
+      { tipo: 'reserva', descricao: 'Prestadores sem NF', valor: 80 },
+      { tipo: 'caixa', descricao: 'Dinheiro em caixa', valor: 20 },
     ])
   })
 
   it('dinheiro para prestadores sem NF: pergunta para quem foi, desconta o suprimento e mostra a sobra (Tata 30/12)', async () => {
     const u = userEvent.setup()
     vi.mocked(retirada.usarReserva).mockResolvedValue()
-    vi.mocked(retirada.carregarDinheiroPrestadores).mockResolvedValue({ ...dinheiro, desde: '2026-12-02', socio_id: 's1', retirado: 600, sobra: 250,
+    vi.mocked(retirada.carregarDinheiroPrestadores).mockResolvedValue({ ...dinheiro, desde: '2026-12-02', socio_id: 's1', retirado: 550, retirado_caixa: 50, sobra: 250,
       pagamentos: [{ id: 'p1', data: '2026-12-10', descricao: 'Caio · semana de 30/11', valor: 200 }, { id: 'p2', data: '2026-12-10', descricao: 'Caio · semana de 07/12', valor: 100 }],
       suprimentos: [{ id: 'm1', data: '2026-12-06', van: 'Van 1', valor: 50 }],
       faltam: [{ id: 'w2', nome: 'Beto', semana: '2026-12-07', livre: 90 }, { id: 'w1', nome: 'Beto', semana: '2026-11-30', livre: 60 }] })
     render(<RetiradaSocio mes={MES} />)
-    const d = within(await screen.findByRole('region', { name: 'Dinheiro para prestadores sem NF' }))
-    expect(d.getByText('Suprimento do caixa das vans (automático)').nextSibling).toHaveTextContent('− R$ 50,00')
+    const d = within(await screen.findByRole('region', { name: 'Prestadores sem NF' }))
+    const cx = within(screen.getByRole('region', { name: 'Dinheiro em caixa' }))
+    expect(cx.getByText('Suprimentos das vans (automático)').nextSibling).toHaveTextContent('− R$ 50,00')
     expect(d.getByText('Caio · 2 semanas').nextSibling).toHaveTextContent('− R$ 300,00')
-    expect(d.getByText('Sobrou em dinheiro').nextSibling).toHaveTextContent('R$ 250,00')
-    expect(d.getByText(/2 semanas pagas/)).toHaveTextContent('R$ 150,00')
+    expect(d.getByText('Sobrou (vai para o caixa)').nextSibling).toHaveTextContent('R$ 250,00')
+    expect(cx.getByText('Tem em caixa').nextSibling).toHaveTextContent('R$ 250,00')
+    expect(d.getByText(/2 semanas, /)).toHaveTextContent('R$ 150,00')
     await u.clear(d.getByLabelText('Valor'))
     await u.type(d.getByLabelText('Valor'), '100')
-    await u.click(d.getByRole('button', { name: 'Foi para Beto · dezembro' }))
+    await u.click(d.getByRole('button', { name: 'Confirmar Beto · dezembro' }))
     expect(vi.mocked(retirada.usarReserva).mock.calls.map(([s, , c]) => [s, c])).toEqual([
       ['s1', { semana: 'w1', valor: 60 }], ['s1', { semana: 'w2', valor: 40 }]])
     // na retirada do sócio, nenhum nome de prestador
     await u.click(screen.getByRole('button', { name: '+ Retirada' }))
     const f = within(screen.getByRole('form', { name: 'Nova retirada de Ana' }))
     expect(f.queryByText(/Beto/)).not.toBeInTheDocument()
-    await u.click(f.getByRole('button', { name: '+ Dinheiro para prestadores sem NF' }))
-    expect(f.getByText(/Hoje sobram R\$ 250,00 com Ana/)).toBeInTheDocument()
+    expect(f.getByText(/Ana já tem R\$ 250,00 em caixa/)).toBeInTheDocument()
   })
 
   it('separa por mês as contas que ainda faltam pegar (Tata 30/12)', async () => {

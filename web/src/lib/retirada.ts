@@ -37,8 +37,8 @@ export type RetiradaLancamento = { id: string; data: string; tipo: TipoRetirada;
   /** veio sozinho do relatório do parceiro: acompanha o relatório e não se apaga à mão */
   automatico?: boolean
 }
-/** Pedaço de uma retirada que é da empresa: conta (ligada ou só descrita) ou reserva que fica com o sócio (Tata 30/12). */
-export type ParteRetirada = { tipo: 'conta' | 'reserva'; descricao: string; valor: number | null; lancamento_id?: string | null; semana_id?: string | null }
+/** Pedaço de uma retirada que é da empresa: conta (ligada ou só descrita), reserva (prestadores sem NF) ou caixa (suprimento) (Tata 30/12). */
+export type ParteRetirada = { tipo: 'conta' | 'reserva' | 'caixa'; descricao: string; valor: number | null; lancamento_id?: string | null; semana_id?: string | null }
 /** Conta da empresa que o sócio paga na conta pessoal: falta pegar, já pegou, ou paga com a reserva. */
 export type ContaEmpresa = {
   id: string; descricao: string; valor: number; vencimento: string; parcela: string | null
@@ -133,7 +133,8 @@ export function pagamentosPorPessoa(pagamentos: DinheiroPrestadores['pagamentos'
 /** Dinheiro que o sócio retira para prestadores sem NF: paga eles e o suprimento das vans; a sobra passa de mês e entra no giro. */
 export type DinheiroPrestadores = {
   mes: string; desde: string | null; socio_id: string | null
-  saldo_anterior: number; retirado: number; sobra: number
+  /** retirado = para prestadores; retirado_caixa = para o caixa; sobra = o que tem em caixa no fim */
+  saldo_anterior: number; retirado: number; retirado_caixa: number; sobra: number
   pagamentos: { id: string; data: string; descricao: string; valor: number }[]
   suprimentos: { id: string; data: string; van: string; valor: number }[]
   /** semanas pagas de quem não emite NF, ainda sem dizer que foi deste dinheiro */

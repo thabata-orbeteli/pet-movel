@@ -121,6 +121,9 @@ export default function RetiradaSocio({ mes }: { mes: string }) {
   )
 }
 
+const parteSuprimentos = (valor: number): ParteRetirada => ({ tipo: 'caixa', descricao: 'Dinheiro em caixa', valor })
+/** Retirada lançada como "Dinheiro para suprimentos": o valor inteiro é do caixa (Tata 30/12). */
+const soSuprimentos = (l: { valor: number; partes: ParteRetirada[] }) => l.partes.length === 1 && l.partes[0].tipo === 'caixa' && l.partes[0].valor === l.valor
 const ROTULO_TIPO: Record<TipoRetirada, string> = { pro_labore: 'Pró-labore', distribuicao: 'Distribuição de lucros' }
 const dataCurta = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`
 
@@ -132,13 +135,13 @@ function CartaoSocio({ mes, s, sobra, terminou, recibo, aoMudar }: {
   const dataPadrao = hoje.slice(0, 7) === mes.slice(0, 7) ? hoje : mes
   const [aberto, setAberto] = useState(false)
   const [data, setData] = useState(dataPadrao)
-  const [tipo, setTipo] = useState<TipoRetirada>('distribuicao')
+  const [tipo, setTipo] = useState<TipoRetirada | 'suprimentos'>('distribuicao')
   const [valor, setValor] = useState<number | null>(null)
   const [obs, setObs] = useState('')
   const [partes, setPartes] = useState<ParteRetirada[]>([])
   const [dividindo, setDividindo] = useState<{ id: string; partes: ParteRetirada[] } | null>(null)
   const [apagando, setApagando] = useState<string | null>(null)
-  const [tipoExtrato, setTipoExtrato] = useState<Record<string, TipoRetirada>>({})
+  const [tipoExtrato, setTipoExtrato] = useState<Record<string, TipoRetirada | 'suprimentos'>>({})
   const [salvando, setSalvando] = useState(false)
   const [msg, setMsg] = useState<string | null>(null)
 
@@ -159,7 +162,8 @@ function CartaoSocio({ mes, s, sobra, terminou, recibo, aoMudar }: {
   const salvar = async (e: React.FormEvent) => {
     e.preventDefault()
     if (valor == null || valor <= 0) { setMsg('Digite o valor da retirada.'); return }
-    if (await rodar(() => lancarRetirada(s.socio_id, data, tipo, valor, obs.trim(), tipo === 'distribuicao' ? partes : []))) {
+    if (await rodar(() => lancarRetirada(s.socio_id, data, tipo === 'suprimentos' ? 'distribuicao' : tipo, valor, obs.trim(),
+      tipo === 'distribuicao' ? partes : tipo === 'suprimentos' ? [parteSuprimentos(valor)] : []))) {
       setAberto(false); setPartes([]); setValor(null); setObs(''); setData(dataPadrao)
     }
   }
@@ -268,8 +272,8 @@ function CartaoSocio({ mes, s, sobra, terminou, recibo, aoMudar }: {
             {s.lancamentos.map((l) => (
               <tr key={l.id} className="border-b border-borda">
                 <td className="py-2 pr-3 whitespace-nowrap">{dataCurta(l.data)}</td>
-                <td className="py-2 pr-3">{l.parceiro ? l.automatico ? `${l.parceiro} deposita direto para ${nome} (total do relatório do mês)` : `Faturamento de ${l.parceiro} (depositou direto)` : ROTULO_TIPO[l.tipo]}{l.observacao && <span className="text-suave"> · {l.observacao}</span>}
-                  {l.partes.length > 0 && (
+                <td className="py-2 pr-3">{l.parceiro ? l.automatico ? `${l.parceiro} deposita direto para ${nome} (total do relatório do mês)` : `Faturamento de ${l.parceiro} (depositou direto)` : soSuprimentos(l) ? 'Dinheiro para suprimentos' : ROTULO_TIPO[l.tipo]}{l.observacao && <span className="text-suave"> · {l.observacao}</span>}
+                  {l.partes.length > 0 && !soSuprimentos(l) && (
                     <ul className="text-suave">
                       {l.partes.map((p, i) => <li key={i}>{p.descricao}: {formatarReais(p.valor ?? 0)}</li>)}
                       <li>{nome}: {formatarReais(Math.round((l.valor - somarPartes(l.partes)) * 100) / 100)}</li>
@@ -331,12 +335,17 @@ function CartaoSocio({ mes, s, sobra, terminou, recibo, aoMudar }: {
                 {l.nome && <span className="text-suave truncate max-w-48">{l.nome}</span>}
                 <select className="campo ml-auto" aria-label={`Tipo da retirada de ${dataCurta(l.data)}`}
                   value={tipoExtrato[l.id] ?? l.tipo}
-                  onChange={(e) => setTipoExtrato((t) => ({ ...t, [l.id]: e.target.value as TipoRetirada }))}>
+                  onChange={(e) => setTipoExtrato((t) => ({ ...t, [l.id]: e.target.value as TipoRetirada | 'suprimentos' }))}>
                   <option value="pro_labore">Pró-labore</option>
                   <option value="distribuicao">Distribuição de lucros</option>
+                  <option value="suprimentos">Dinheiro para suprimentos</option>
                 </select>
                 <Botao variante="secundario" disabled={salvando}
-                  onClick={() => void rodar(() => lancarRetiradaExtrato(l.id, s.socio_id, tipoExtrato[l.id] ?? l.tipo))}>
+                  onClick={() => void rodar(async () => {
+                    const t = tipoExtrato[l.id] ?? l.tipo
+                    const id = await lancarRetiradaExtrato(l.id, s.socio_id, t === 'suprimentos' ? 'distribuicao' : t)
+                    if (t === 'suprimentos') await dividirRetirada(id, [parteSuprimentos(l.valor)])
+                  })}>
                   Lançar
                 </Botao>
               </li>
@@ -351,9 +360,10 @@ function CartaoSocio({ mes, s, sobra, terminou, recibo, aoMudar }: {
             <input type="date" className="campo" value={data} required onChange={(e) => setData(e.target.value)} />
           </label>
           <label className="flex flex-col gap-1 font-semibold">Tipo
-            <select className="campo" value={tipo} onChange={(e) => setTipo(e.target.value as TipoRetirada)}>
+            <select className="campo" value={tipo} onChange={(e) => setTipo(e.target.value as TipoRetirada | 'suprimentos')}>
               <option value="pro_labore">Pró-labore (o que caiu na conta)</option>
               <option value="distribuicao">Distribuição de lucros</option>
+              <option value="suprimentos">Dinheiro para suprimentos (caixa das vans)</option>
             </select>
           </label>
           <div className="w-40"><CampoDinheiro rotulo="Valor" valor={valor} onChange={setValor} /></div>

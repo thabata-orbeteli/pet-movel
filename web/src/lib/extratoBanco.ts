@@ -166,7 +166,7 @@ export type LinhaExtrato = {
   /** Pix do sócio: a retirada lançada, separada no que é dele e no que é conta da empresa (Tata 30/12) */
   retirada?: RetiradaLinha | null
 }
-export type RetiradaLinha = { id: string; data: string; valor: number; dele: number; partes: { tipo: 'conta' | 'reserva'; descricao: string; valor: number }[] }
+export type RetiradaLinha = { id: string; data: string; valor: number; dele: number; partes: { tipo: 'conta' | 'reserva' | 'caixa'; descricao: string; valor: number }[] }
 
 /** "do sócio R$ 700,00 + Financiamento R$ 400,00" (o que é dele primeiro) */
 export function textoRetirada(r: RetiradaLinha): string {

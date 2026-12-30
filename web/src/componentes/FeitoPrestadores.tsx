@@ -1,7 +1,7 @@
 import { Fragment, useState } from 'react'
 import Secao from './SecaoRelatorio'
 import { useCarregar } from './Carregavel'
-import { carregarFeitoNoMes, type LinhaPrestador } from '../dados/relatorios'
+import { carregarFeitoNoMes, carregarFormaPrestadores, type LinhaPrestador } from '../dados/relatorios'
 import { abasPrestadores } from '../lib/relatorios'
 import ProducaoPrestadores, { soQuemDaBanho } from './ProducaoPrestadores'
 import { Link } from 'react-router'
@@ -9,6 +9,8 @@ import { abasFeito, horasMin, rotuloSemana, totalFeito, type PartesFeito } from 
 import { rotuloMes } from '../lib/fechamento'
 import { formatarReais } from '../lib/formatos'
 import ComoCalcula from './ComoCalcula'
+import ComoForamPagos from './ComoForamPagos'
+import { abaForma } from '../lib/formaPrestador'
 
 const reais = (v: number) => (v ? formatarReais(v) : '—')
 
@@ -36,11 +38,13 @@ function Celulas({ x }: { x: PartesFeito }) {
  */
 export default function FeitoPrestadores({ mes, producao }: { mes: string; producao: LinhaPrestador[] }) {
   const { dados, erro } = useCarregar(() => carregarFeitoNoMes(mes), mes)
+  const forma = useCarregar(async () => ({ mes, linhas: await carregarFormaPrestadores(mes) }), mes)
+  const pg = forma.dados?.mes === mes ? forma.dados.linhas : null
   const [aberto, setAberto] = useState<string | null>(null)
   const f = dados?.mes === mes ? dados : null
   return (
     <Secao titulo="Quanto cada prestador fez e custou"
-      planilha={f ? { mes: rotuloMes(mes), abas: () => [...abasPrestadores(soQuemDaBanho(producao)), ...abasFeito(f)] } : undefined}>
+      planilha={f && pg ? { mes: rotuloMes(mes), abas: () => [...abasPrestadores(soQuemDaBanho(producao)), ...abasFeito(f), abaForma(pg)] } : undefined}>
       <h3 className="font-titulo font-bold text-xl uppercase">O que cada um fez</h3>
       <ProducaoPrestadores linhas={soQuemDaBanho(producao)} />
       <h3 className="font-titulo font-bold text-xl uppercase">Quanto cada um custou</h3>
@@ -90,6 +94,10 @@ export default function FeitoPrestadores({ mes, producao }: { mes: string; produ
         </div>
       )}
       <p className="text-sm text-suave">Tudo o que cada um fez no mês, pago ou não. Toque no nome para ver por semana. O valor da nota de cada um fica no fim de <Link className="underline" to="/admin/prestadores">Equipe › Prestadores</Link>.</p>
+      <h3 className="font-titulo font-bold text-xl uppercase">Como cada um foi pago</h3>
+      {forma.erro && <p role="alert" className="text-erro font-semibold">{forma.erro}</p>}
+      {!pg && !forma.erro && <p>Carregando…</p>}
+      {pg && <ComoForamPagos linhas={pg} mes={mes} />}
       <ComoCalcula>
         O que cada um fez dentro do mês, pago ou não: diárias dos dias na escala (inclusive os que ainda vão chegar,
         marcados como previstas), horas pelo ponto, comissões e G dos atendimentos finalizados. A semana que atravessa a

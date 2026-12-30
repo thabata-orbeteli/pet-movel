@@ -90,8 +90,8 @@ function linhas(g: Giro) {
   const y = g.anterior
   const l: [string, number | null, number | null, string][] = [
     ['Saldo da conta', x.saldo_conta, y.saldo_conta, ''],
-    ['Dinheiro no caixa das vans', x.caixa_vans, y.caixa_vans, '+'],
-    ...(x.dinheiro_socio || y.dinheiro_socio ? [['Dinheiro para prestadores que sobrou com o sócio', x.dinheiro_socio ?? 0, y.dinheiro_socio ?? 0, '+'] as [string, number, number, string]] : []),
+    ['Dinheiro em caixa nas vans', x.caixa_vans, y.caixa_vans, '+'],
+    ...(x.dinheiro_socio || y.dinheiro_socio ? [['Dinheiro em caixa com o sócio', x.dinheiro_socio ?? 0, y.dinheiro_socio ?? 0, '+'] as [string, number, number, string]] : []),
     ['A receber dos clientes', x.a_receber, y.a_receber, '+'],
     ['Contas não pagas', x.a_pagar.contas, y.a_pagar.contas, '−'],
     ['Fatura do cartão não paga', x.a_pagar.cartao, y.a_pagar.cartao, '−'],

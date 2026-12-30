@@ -50,9 +50,10 @@ export async function lancarRetirada(socioId: string, data: string, tipo: TipoRe
 }
 
 /** Lança a retirada a partir de uma linha do extrato (data e valor da linha). */
-export async function lancarRetiradaExtrato(linhaId: string, socioId: string, tipo: TipoRetirada): Promise<void> {
-  const { error } = await banco().rpc('lancar_retirada_extrato', { p_linha: linhaId, p_socio: socioId, p_tipo: tipo })
+export async function lancarRetiradaExtrato(linhaId: string, socioId: string, tipo: TipoRetirada): Promise<string> {
+  const { data, error } = await banco().rpc('lancar_retirada_extrato', { p_linha: linhaId, p_socio: socioId, p_tipo: tipo })
   if (error) throw new Error(mensagemErro(error))
+  return data as string
 }
 
 export async function apagarRetirada(id: string): Promise<void> {
@@ -83,7 +84,7 @@ export async function carregarDinheiroPrestadores(mes: string): Promise<Dinheiro
   if (error) throw new Error(mensagemErro(error))
   const d = data as DinheiroPrestadores
   return {
-    ...d, saldo_anterior: Number(d.saldo_anterior), retirado: Number(d.retirado), sobra: Number(d.sobra),
+    ...d, saldo_anterior: Number(d.saldo_anterior), retirado: Number(d.retirado), retirado_caixa: Number(d.retirado_caixa ?? 0), sobra: Number(d.sobra),
     pagamentos: valores(d.pagamentos), suprimentos: valores(d.suprimentos), faltam: d.faltam.map((w) => ({ ...w, livre: Number(w.livre) })),
   }
 }

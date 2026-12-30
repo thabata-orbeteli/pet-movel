@@ -1,6 +1,7 @@
 import type { RetiradaResumo } from '../lib/retirada'
 import { mensagemErro } from '../lib/erros'
 import { normalizarFeito, type FeitoNoMes } from '../lib/feitoNoMes'
+import { normalizarForma, type FormaPrestador } from '../lib/formaPrestador'
 import { supabase } from '../lib/supabase'
 
 function banco() {
@@ -300,6 +301,11 @@ export async function carregarNotasFiscais(mes: string): Promise<NotasFiscaisMes
 /** Quanto cada prestador fez no mês, semana a semana (Thábata 19/12/2026). Só admin. */
 export async function carregarFeitoNoMes(mes: string): Promise<FeitoNoMes> {
   return normalizarFeito(ok(await banco().rpc('relatorio_prestadores_mes', { p_mes: mes })) as FeitoNoMes)
+}
+
+/** Quem foi pago em dinheiro e quem foi por Pix no mês (Tata 30/12). Só admin. */
+export async function carregarFormaPrestadores(mes: string): Promise<FormaPrestador[]> {
+  return (ok(await banco().rpc('relatorio_forma_prestadores', { p_mes: mes })) as FormaPrestador[]).map(normalizarForma)
 }
 
 /** Faturamento por cliente (Tata 21/12): o que cada cliente gastou no mês e se já pagou, do maior para o menor. */
