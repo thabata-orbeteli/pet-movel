@@ -320,7 +320,7 @@ function TodasAsAbas() {
   const mes = /^\d{4}-\d{2}$/.test(pedido) ? `${pedido}-01` : inicioMes(hojeSP())
   const abas = ABAS.filter(([a]) => a !== 'metas' || moduloLigado('financeiro'))
   const pedida = ABA_DA_URL[params.get('aba') ?? '']
-  const aba = abas.find(([a]) => a === pedida)?.[0] ?? 'atendimentos'
+  const aba = abas.find(([a]) => a === pedida)?.[0] ?? 'resultados'
   const { dados, erro } = useCarregar(() => carregarRelatorios(mes), mes)
   const atual = dados?.geral.mes === mes ? dados : null
   const trocar = (novo: { mes?: string; aba?: Aba }) => {

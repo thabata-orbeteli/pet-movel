@@ -141,7 +141,7 @@ describe('variação e ordenação (T77)', () => {
 
 describe('tela Relatórios (T77)', () => {
   it('mostra os números do banco com a variação, do mês de hoje', async () => {
-    abrir()
+    abrir('/admin/relatorios?aba=atendimentos')
     const fat = within(await screen.findByRole('listitem', { name: 'Faturamento' }))
     expect(d.carregarRelatorios).toHaveBeenCalledWith('2026-12-01')
     expect(fat.getByText('R$ 235,00')).toBeInTheDocument()
@@ -158,7 +158,7 @@ describe('tela Relatórios (T77)', () => {
     const u = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
     abrir()
     expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Resultados', 'Atendimentos', 'Saídas', 'Clientes', 'Equipe', 'Metas'])
-    expect(screen.getByRole('tab', { name: 'Atendimentos' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByRole('tab', { name: 'Resultados' })).toHaveAttribute('aria-selected', 'true')
     await u.click(screen.getByRole('tab', { name: 'Resultados' }))
     const t = within(await screen.findByRole('table', { name: 'Resultado do mês' }))
     expect(t.getByRole('row', { name: /^Entrou/ })).toHaveTextContent(/R\$\s165,00R\$\s165,00/)
@@ -304,7 +304,7 @@ describe('tela Relatórios (T77)', () => {
       fluxo: { mes: '2027-01-01', recebido: 0, receitas_avulsas: 0, despesas: 0, gastos_caixa: 0, prestadores: 0, vales: 0, entradas: 0, saidas: 0, saldo: 0 },
     }
     d.carregarRelatorios.mockResolvedValue(vazio)
-    const { unmount } = abrir('/admin/relatorios?mes=2027-01')
+    const { unmount } = abrir('/admin/relatorios?mes=2027-01&aba=atendimentos')
     expect(await screen.findByText('Nenhum atendimento finalizado no mês.')).toBeInTheDocument()
     expect(d.carregarRelatorios).toHaveBeenCalledWith('2027-01-01')
     expect(within(screen.getByRole('listitem', { name: 'Em aberto' })).getByText('—')).toBeInTheDocument()
@@ -319,7 +319,7 @@ describe('tela Relatórios (T77)', () => {
 
   it('"Baixar planilha" em cada bloco baixa o arquivo com o nome do relatório e do mês (T78)', async () => {
     const u = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
-    abrir()
+    abrir('/admin/relatorios?aba=atendimentos')
     await screen.findByRole('button', { name: 'Baixar planilha: Relatório Dias da semana' })
     expect(screen.getAllByRole('button', { name: /^Baixar planilha/ })).toHaveLength(3)
     await u.click(screen.getByRole('button', { name: 'Baixar planilha: Relatório Números do mês' }))
