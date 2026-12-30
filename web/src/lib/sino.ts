@@ -1,4 +1,5 @@
 import { opcaoDoAviso } from './avisosVan'
+import { somarDias } from './contasPagar'
 
 /**
  * Sino em dois níveis (Thábata 16/12, item 15): "Prioridade" é o que pede ação no dia (alertas das vans, valor
@@ -133,4 +134,16 @@ export function tituloDoGrupo(avisos: { tipo: string; data: string | null }[]): 
   const datas = [...new Set(avisos.flatMap((a) => (a.data ? [a.data] : [])))].sort().map((d) => `${d.slice(8, 10)}/${d.slice(5, 7)}`)
   if (!datas.length) return nome
   return `${nome} · ${datas.length === 1 ? datas[0] : `${datas[0]} a ${datas[datas.length - 1]}`}`
+}
+
+/**
+ * Cadastro incompleto de quem vem hoje ou amanhã (Tata 30/12): o banco guarda só a data ("31/12, 2 clientes com...") e
+ * a tela escreve "Hoje" ou "Amanhã" na hora de mostrar, para não envelhecer. Null = o dia já passou, o aviso não aparece.
+ * Aceita também o texto antigo, gravado com "Amanhã (31/12), ...".
+ */
+export function textoComDia(a: { tipo: string; data: string | null; texto: string }, hoje: string): string | null {
+  if (a.tipo !== 'parece_cadastro_incompleto' || !a.data) return a.texto
+  if (a.data < hoje) return null
+  const dia = a.data === hoje ? 'Hoje' : a.data === somarDias(hoje, 1) ? 'Amanhã' : null
+  return a.texto.replace(/^(?:Amanhã \()?(\d\d\/\d\d)\)?,/, (_, data: string) => (dia ? `${dia} (${data}),` : `${data},`))
 }

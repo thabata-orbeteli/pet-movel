@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { assuntoAviso, nivelAviso, rotuloVisto, textoSino } from './sino'
+import { assuntoAviso, nivelAviso, rotuloVisto, textoComDia, textoSino } from './sino'
 
 describe('sino em dois níveis', () => {
   it('alertas do dia vão para "Agora"; o que é só para ver, "Quando der"; tipo novo fica em "Agora"', () => {
@@ -19,5 +19,16 @@ describe('sino em dois níveis', () => {
       ['fatura_reenviar', 'cobranca'], ['sem_preco', 'cobranca'], ['parece_fatura_parada', 'cobranca'], ['ponto_fora_escala', 'ponto'], ['semana_negativa', 'pagamento'],
       ['comissao_conferir', 'pagamento'], ['pedido_equipe', 'pedidos'], ['rotina_nao_fiz', 'pedidos'], ['multa_vence', 'vans'], ['licenciamento_mes', 'vans'], ['parece_cliente_repetido', 'clientes']]
     for (const [t, assunto] of casos) expect(assuntoAviso(t)).toBe(assunto)
+  })
+  it('cadastro incompleto diz "Hoje" ou "Amanhã" pela data, e some quando o dia passa (Tata 30/12)', () => {
+    const a = { tipo: 'parece_cadastro_incompleto', data: '2026-12-31', texto: '31/12, 1 cliente com cadastro incompleto: Bia (falta endereço).' }
+    expect(textoComDia(a, '2026-12-30')).toBe('Amanhã (31/12), 1 cliente com cadastro incompleto: Bia (falta endereço).')
+    expect(textoComDia(a, '2026-12-31')).toBe('Hoje (31/12), 1 cliente com cadastro incompleto: Bia (falta endereço).')
+    expect(textoComDia(a, '2027-01-01')).toBeNull()
+    expect(textoComDia(a, '2026-12-29')).toBe(a.texto)
+    // texto gravado antes da correção
+    expect(textoComDia({ ...a, texto: 'Amanhã (31/12), 1 cliente' }, '2026-12-31')).toBe('Hoje (31/12), 1 cliente')
+    // os outros tipos não mudam, nem de dia que passou
+    expect(textoComDia({ ...a, tipo: 'parece_nao_finalizado', texto: '31/12, x' }, '2027-01-01')).toBe('31/12, x')
   })
 })

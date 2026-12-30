@@ -43,6 +43,7 @@ import {
   ROTULO_TIPO_CARD, mudouDeDia, tipoDoCard, type AtendimentoDia, type Papel, type Van,
 } from '../lib/planejamento'
 import { hojeISO, rotuloFuncao } from '../lib/prestadores'
+import { useHoje } from '../lib/useHoje'
 import { assuntoAviso, rotuloVisto, textoDaVan, textoSino } from '../lib/sino'
 import { opcaoDoAviso } from '../lib/avisosVan'
 import { marcarSuporteVisto, useSuporteAberto } from '../lib/suporte'
@@ -474,6 +475,7 @@ function Card({ a, posicao, mesmaParada, alerta, vans, acoes, valores, achado = 
  * ficam no Painel e na tela do assunto (lib/sino assuntoAviso). Recarrega com o dia.
  */
 function Sino({ versao }: { versao: unknown }) {
+  const hoje = useHoje()
   const [avisos, setAvisos] = useState<AvisoBanco[]>([])
   const [aberto, setAberto] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
@@ -482,8 +484,8 @@ function Sino({ versao }: { versao: unknown }) {
   const carregar = useCallback(() => {
     listarAvisos().then((l) => { setAvisos((l ?? []).filter((x) => assuntoAviso(x.tipo) === 'agenda')); setErro(null) }, (e: Error) => setErro(e.message))
   }, [])
-  useEffect(() => { carregar() }, [carregar, versao])
-  // Ao abrir: avisos de licenciamento e multas das vans (U10); nascendo algum, recarrega
+  useEffect(() => { carregar() }, [carregar, versao, hoje])
+  // Ao abrir e na virada do dia (Tata 30/12): avisos de licenciamento e multas das vans (U10); nascendo algum, recarrega
   useEffect(() => {
     Promise.resolve(gerarAvisosVans()).then(
       (n) => { if (n) carregar() },
@@ -499,7 +501,7 @@ function Sino({ versao }: { versao: unknown }) {
       (n) => { if (n) carregar() },
       (e: unknown) => console.error('atualizar_contas_a_pagar falhou', e),
     )
-  }, [carregar])
+  }, [carregar, hoje])
   async function visto(id: string) {
     try {
       await marcarAvisoVisto(id)
