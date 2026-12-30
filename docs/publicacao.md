@@ -204,7 +204,7 @@ Faça depois do roteiro 7, com o computador logado como `admin` e o celular como
 | 15 | Ponto (ou Pagamento semanal) | Corrigir o ponto de um dia da semana **já paga** | A semana paga não muda; a diferença aparece como "Correção da semana paga de dd/mm" na semana em andamento da pessoa. |
 | 16 | Pagamento semanal | **Marcar todos como pagos** → **Confirmar** | Diz quantas pessoas foram pagas e lista quem ficou de fora e por quê. |
 | 17 | Pagamento semanal | **Desmarcar** um pago (com motivo) | A linha volta a ficar aberta; sem motivo não desmarca. Marque de novo no fim. |
-| 18 | Pagamento semanal | **Enviar extrato da semana a cada um** | Um por vez: nome, texto "Olá, {nome}!" / "*Pagamento da prestação de serviço* · semana de dd/mm a dd/mm" com as diárias e os dias, comissões, G da semana, acertos, extra e um vale por linha, **Abrir no WhatsApp** (abre o WhatsApp da pessoa) e **Enviei · próximo**. Quem não tem WhatsApp no cadastro aparece em **Pendências**. Teste mandando para você (ponha o seu WhatsApp num prestador de teste). |
+| 18 | Pagamento semanal | **Extrato**, na linha da pessoa | Só o dela: nome, texto "Olá, {nome}!" / "*Pagamento da prestação de serviço* · semana de dd/mm a dd/mm" com as diárias e os dias, comissões, G da semana, acertos, extra e um vale por linha, **Abrir no WhatsApp** (abre o WhatsApp da pessoa) e **Enviei · próximo**. Quem não tem WhatsApp no cadastro aparece em **Pendências**. Teste mandando para você (ponha o seu WhatsApp num prestador de teste). |
 
 | 19 | Pagamento semanal | Ver uma semana com G marcado (desde 30/11/2026) | O G entra na própria semana, no dia em que foi feito, como as outras comissões (Thábata 18/12; antes ia para o último sábado do mês) |
 

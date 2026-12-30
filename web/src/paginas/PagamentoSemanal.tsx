@@ -576,35 +576,6 @@ function Linha({ l, semana, de, ate, pagoPor, comissoes, vales, banhoTosa, edita
   )
 }
 
-/** Vale ou extra para quem ainda não está na semana (R53): escolher a pessoa e depois o lançamento. */
-function OutraPessoa({ ativos, naSemana, semana, de, ate, aoSalvar, aoVoltar }: {
-  ativos: { id: string; nome: string }[]; naSemana: Set<string>; semana: string; de: string; ate: string
-  aoSalvar: () => void; aoVoltar: () => void
-}) {
-  const [pessoa, setPessoa] = useState<string | null>(null)
-  const [tipo, setTipo] = useState<'vale' | 'extra' | null>(null)
-  const opcoes = ativos.filter((p) => !naSemana.has(p.id)).map((p) => ({ valor: p.id, rotulo: p.nome }))
-  const escolhida = ativos.find((p) => p.id === pessoa)
-  const linha = escolhida ? { prestador_id: escolhida.id, nome: escolhida.nome } : null
-  return (
-    <section aria-label="Vale ou extra para outra pessoa" className="flex flex-col gap-2 rounded-2xl border border-borda bg-white p-4">
-      <h2 className="font-bold">Vale ou extra para outra pessoa</h2>
-      {opcoes.length === 0 ? <p className="text-suave">Todos os prestadores ativos já estão na semana.</p> : (
-        <ListaBusca rotulo="Pessoa" opcoes={opcoes} valor={pessoa} onChange={(v) => { setPessoa(v); setTipo(null) }} />
-      )}
-      {linha && !tipo && (
-        <div className="flex gap-2">
-          <Botao variante="secundario" onClick={() => setTipo('vale')}>+ Vale</Botao>
-          <Botao variante="secundario" onClick={() => setTipo('extra')}>+ Extra</Botao>
-        </div>
-      )}
-      {linha && tipo === 'vale' && <FormVale linha={linha} de={de} ate={ate} aoVoltar={() => setTipo(null)} aoSalvar={aoSalvar} />}
-      {linha && tipo === 'extra' && <FormExtra linha={linha} semana={semana} aoVoltar={() => setTipo(null)} aoSalvar={aoSalvar} />}
-      {!tipo && <Botao variante="voltar" className="self-start" onClick={aoVoltar}>Voltar</Botao>}
-    </section>
-  )
-}
-
 export default function PagamentoSemanal() {
   const atual = segundaDe(hojeSP())
   const [escolhida, setSemana] = useSemanaNoEndereco(hojeSP())
@@ -615,7 +586,6 @@ export default function PagamentoSemanal() {
   const [editando, setEditando] = useState<string | null>(null)
   const [confirmarTodos, setConfirmarTodos] = useState(false)
   const [resultado, setResultado] = useState<ResultadoTodos | null>(null)
-  const [extratos, setExtratos] = useState(false)
   const editandoRef = useRef(editando)
   const semanaRef = useRef(semana)
   useEffect(() => { editandoRef.current = editando; semanaRef.current = semana })
@@ -631,7 +601,7 @@ export default function PagamentoSemanal() {
     }
   }, [semana])
 
-  useEffect(() => { setDados(null); setResultado(null); setConfirmarTodos(false); setExtratos(false); void carregar() }, [carregar])
+  useEffect(() => { setDados(null); setResultado(null); setConfirmarTodos(false); void carregar() }, [carregar])
 
   // semana em andamento: atualiza sozinha (sem atrapalhar quem está preenchendo um formulário)
   useEffect(() => {
@@ -714,25 +684,10 @@ export default function PagamentoSemanal() {
               )}
             </div>
           )}
-          {pessoas.length > 0 && !extratos && (
-            <Botao variante="secundario" className="self-start" onClick={() => setExtratos(true)}>
-              Enviar extrato da semana a cada um
-            </Botao>
-          )}
-          {extratos && <EnvioExtratos pessoas={pessoas.filter((p) => !p.so_reserva || reservaDaLinha(p) > 0)} comissoes={dados.comissoes} de={r.de} ate={r.ate} aoFechar={() => setExtratos(false)} />}
           {pendentes.length > 0 && (
             <ComissoesPendentes lista={pendentes} banhoTosa={dados.banhoTosa} recarregar={() => void carregar()} />
           )}
           {pessoas.length === 0 && <p className="text-suave">Ninguém trabalhou nesta semana.</p>}
-          {editando !== 'outra' && (
-            <Botao variante="secundario" className="self-start" onClick={() => setEditando('outra')}>
-              + Vale ou extra para outra pessoa
-            </Botao>
-          )}
-          {editando === 'outra' && (
-            <OutraPessoa ativos={dados.ativos} naSemana={new Set(pessoas.map((p) => p.prestador_id))} semana={r.semana}
-              de={r.de} ate={r.ate} aoVoltar={() => setEditando(null)} aoSalvar={() => { setEditando(null); void carregar() }} />
-          )}
           {pessoas.length > 0 && (
             <ul className="bg-white rounded-2xl border border-borda divide-y divide-borda">
               {pessoas.map((l) => (
