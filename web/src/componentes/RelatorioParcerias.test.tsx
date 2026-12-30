@@ -14,7 +14,7 @@ const cl = vi.mocked(clientes)
 beforeEach(() => {
   vi.resetAllMocks()
   d.listarParceiros.mockResolvedValue([{ id: 'p1', nome: 'Petlove', ativo: true, tipo: 'comissao' }, { id: 'p2', nome: 'Adriano', ativo: true, tipo: 'clientes' }])
-  d.listarClientesDoParceiro.mockResolvedValue([{ id: 'c1', nome: 'Bruna' }])
+  d.listarClientesDoParceiro.mockResolvedValue([{ id: 'c1', nome: 'Bruna', rotulo: 'Swiss Park L 622 · Bruna' }])
   d.carregarAtendimentosClientes.mockResolvedValue({
     atendimentos: [{ data: '2026-12-02', cliente_id: 'c1', itens: [{ feito: true, pet: { nome: 'Rex' }, servico: { nome: 'Tosa' }, valor: { valor: 90 } }] }],
     ajustes: {},
@@ -40,6 +40,7 @@ describe('Clientes Adriano', () => {
     expect(await screen.findByRole('heading', { name: 'Clientes Adriano' })).toBeInTheDocument()
     const t = await screen.findByRole('table', { name: 'Atendimentos dos clientes Adriano' })
     expect(within(t).getByText('Rex')).toBeInTheDocument()
+    expect(within(t).getAllByText('Swiss Park L 622 · Bruna').length).toBeGreaterThan(0) // casa e nome, igual na Agenda (Tata 30/12)
     expect(within(t).getAllByText('R$ 90,00').length).toBeGreaterThan(0)
     expect(d.carregarAtendimentosClientes).toHaveBeenCalledWith(['c1'], '2026-12-01')
   })

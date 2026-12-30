@@ -126,7 +126,7 @@ export function ClientesDoParceiro({ mes }: { mes: string }) {
     if (!escolhido) return null
     const clientes = await listarClientesDoParceiro(escolhido)
     const { atendimentos, ajustes } = await carregarAtendimentosClientes(clientes.map((c) => c.id), mes)
-    return { chave: `${escolhido}-${mes}`, clientes, linhas: montarClientesParceiro(clientes, atendimentos, ajustes) }
+    return { chave: `${escolhido}-${mes}`, clientes, linhas: montarClientesParceiro(clientes.map((c) => ({ id: c.id, nome: c.rotulo })), atendimentos, ajustes) }
   }, `${escolhido}-${mes}`)
   const atual = dados?.chave === `${escolhido}-${mes}` ? dados : null
 
