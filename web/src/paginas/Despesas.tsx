@@ -1,6 +1,6 @@
 import { Fragment, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import SeletorMes from '../componentes/SeletorMes'
-import Abas from '../componentes/Abas'
+import Abas, { Filtros } from '../componentes/Abas'
 import { Link, Navigate, useSearchParams } from 'react-router'
 import ContasPagar from './ContasPagar'
 import Botao from '../componentes/Botao'
@@ -65,6 +65,17 @@ function celulaNf(l: Lancamento, d: DespesasDoMes) {
 // no celular cada linha vira um cartão, com o valor sempre à vista (.tabela-lista, index.css)
 const TABELA = 'tabela-lista w-full text-sm [&_th]:py-2 [&_th]:pr-3 [&_th]:whitespace-nowrap [&_td]:py-2 [&_td]:pr-3 [&_td]:align-top'
 
+const totalDe = (lista: Lancamento[]) => lista.reduce((t, l) => t + Math.round(l.valor * 100), 0) / 100
+
+function TituloBloco({ titulo, total }: { titulo: string; total: number }) {
+  return (
+    <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+      <h2 className="font-titulo font-bold text-xl uppercase">{titulo}</h2>
+      <p className="font-bold">{formatarReais(total)}</p>
+    </div>
+  )
+}
+
 function DespesasDoMes({ abas }: { abas?: ReactNode }) {
   const [params, setParams] = useSearchParams()
   const mesAtual = inicioMes(hojeSP())
@@ -94,11 +105,89 @@ function DespesasDoMes({ abas }: { abas?: ReactNode }) {
 
   const nomeCategoria = useMemo(() => new Map((d?.categorias ?? []).map((c) => [c.id, c.nome])), [d])
   const nomeFornecedor = useMemo(() => new Map((d?.fornecedores ?? []).map((f) => [f.id, f.nome])), [d])
+  // a origem está no dado: compra importada da fatura tem fatura_cartao_id; o resto foi cadastrado no app (Tata 30/12)
+  const doCartao = (d?.lancamentos ?? []).filter((l) => l.fatura_cartao_id)
+  const cadastradas = (d?.lancamentos ?? []).filter((l) => !l.fatura_cartao_id)
+  // PRÉVIA: ?opcao=filtro mostra a segunda opção; sai do código depois da escolha
+  const porFiltro = params.get('opcao') === 'filtro'
+  const [mostrar, setMostrar] = useState<'todas' | 'cadastradas' | 'cartao'>('todas')
+  const listaFiltrada = mostrar === 'cartao' ? doCartao : mostrar === 'cadastradas' ? cadastradas : d?.lancamentos ?? []
   const vansColunas = useMemo(() => {
     if (!d) return []
     const usadas = new Set([...d.lancamentos.flatMap((l) => l.rateio.map((r) => r.van_id)), ...d.gastosCaixa.map((g) => g.van_id)])
     return d.vans.filter((v) => v.ativa || usadas.has(v.id))
   }, [d])
+
+  /** Tabela de lançamentos: a mesma para as cadastradas no app e para as compras do cartão. */
+  const tabela = (d: DespesasDoMes, lista: Lancamento[], comPlanilha: boolean) => (
+    // Tata 20/12: tabela no estilo dos Relatórios (linhas com borda, espaço entre as colunas)
+    <table className={TABELA}>
+      <thead>
+        <tr className="text-left border-b border-borda">
+          <th>Data</th><th>Categoria</th><th>Descrição</th><th className="text-center">Parcela</th><th>NF</th>
+          <th className="text-right">Valor</th>
+          {vansColunas.map((v) => <th key={v.id} className="text-right whitespace-nowrap">{v.nome}</th>)}
+          <th className="text-right">{comPlanilha && <BotaoPlanilha relatorio="Despesas" mes={rotuloMes(mes)} abas={() => abasDespesas(d)} />}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {lista.map((l) => (
+          <Fragment key={l.id}>
+            <tr className="border-b border-borda">
+              <td className="c-data whitespace-nowrap">{diaMes(l.data)}</td>
+              <td className="c-cat">{nomeCategoria.get(l.categoria_id ?? '') ?? '—'}</td>
+              <td className="c-desc">{l.descricao ?? ''}{!l.pago_em && l.vencimento && (
+                <span className="ml-1 text-sm font-semibold text-erro">a pagar · vence {diaMes(l.vencimento)}</span>)}
+                {l.fornecedor_id && nomeFornecedor.get(l.fornecedor_id) && (
+                  <span className="block text-suave">{nomeFornecedor.get(l.fornecedor_id)}</span>)}</td>
+              <td className="c-parcela text-center whitespace-nowrap">{parcelaDoLancamento(l)}</td>
+              <td className="c-nf min-w-24" data-nf={l.nf ? '' : undefined}>{celulaNf(l, d)}</td>
+              <td className="c-valor text-right whitespace-nowrap">{formatarReais(l.valor)}</td>
+              {vansColunas.map((v) => {
+                const r = l.rateio.find((x) => x.van_id === v.id)
+                return <td key={v.id} className="c-van text-right whitespace-nowrap">{r && r.valor > 0 ? formatarReais(r.valor) : ''}</td>
+              })}
+              <td className="c-acoes text-right">
+                {l.fatura_cartao_id ? (
+                  // compra do cartão: edita fornecedor, categoria, NF e van, ou divide (Thábata 20/12)
+                  editando !== l.id && (
+                    <div className="flex gap-2 justify-end">
+                      <Botao variante="discreto" aria-label={`Editar ${l.descricao ?? 'compra'} ${diaMes(l.data)}`}
+                        onClick={() => { setEditando(l.id); setApagando(null); setNovo(false) }}>Editar</Botao>
+                    </div>
+                  )
+                ) : !d.fechado && apagando !== l.id && editando !== l.id && (
+                  <div className="flex gap-2 justify-end">
+                    <Botao variante="discreto" aria-label={`Editar ${l.descricao ?? 'lançamento'} ${diaMes(l.data)}`}
+                      onClick={() => { setEditando(l.id); setApagando(null); setNovo(false) }}>Editar</Botao>
+                    <Botao variante="discreto" aria-label={`Apagar ${l.descricao ?? 'lançamento'} ${diaMes(l.data)}`}
+                      onClick={() => { setApagando(l.id); setEditando(null) }}>Apagar</Botao>
+                  </div>
+                )}
+              </td>
+            </tr>
+            {apagando === l.id && (
+              <tr><td colSpan={7 + vansColunas.length}>
+                <ApagarLancamento l={l} aoVoltar={() => setApagando(null)} aoApagar={() => { setApagando(null); void carregar() }} />
+              </td></tr>
+            )}
+            {editando === l.id && l.fatura_cartao_id && (
+              <tr><td colSpan={7 + vansColunas.length} className="py-2">
+                <EditarCompraCartao l={l} fornecedores={d.fornecedores} categorias={d.categorias} vans={d.vans}
+                  aoVoltar={() => setEditando(null)} aoSalvar={() => { setEditando(null); void carregar() }} />
+              </td></tr>
+            )}
+            {editando === l.id && !l.fatura_cartao_id && (
+              <tr><td colSpan={7 + vansColunas.length} className="py-2">
+                <NovoLancamento tipo="despesa" mes={mes} d={d} editando={l} aoVoltar={() => setEditando(null)}
+                  aoSalvar={(para) => { setEditando(null); setFoiPara(para); void carregar() }} />
+              </td></tr>
+            )}
+          </Fragment>
+        ))}
+      </tbody>
+    </table>
+  )
 
   return (
     <div className="flex flex-col gap-4">
@@ -138,77 +227,31 @@ function DespesasDoMes({ abas }: { abas?: ReactNode }) {
               <Link className="underline" to={`?mes=${foiPara.slice(0, 7)}`}>Ver {rotuloMes(foiPara)}</Link>
             </p>
           )}
-          <section aria-label="Lançamentos" className="overflow-x-auto">
-            {d.lancamentos.length === 0 ? <p>Nenhum lançamento neste mês.</p> : (
-              // Tata 20/12: tabela no estilo dos Relatórios (linhas com borda, espaço entre as colunas)
-              <table className={TABELA}>
-                <thead>
-                  <tr className="text-left border-b border-borda">
-                    <th>Data</th><th>Categoria</th><th>Descrição</th><th className="text-center">Parcela</th><th>NF</th>
-                    <th className="text-right">Valor</th>
-                    {vansColunas.map((v) => <th key={v.id} className="text-right whitespace-nowrap">{v.nome}</th>)}
-                    <th className="text-right"><BotaoPlanilha relatorio="Despesas" mes={rotuloMes(mes)} abas={() => abasDespesas(d)} /></th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {d.lancamentos.map((l) => (
-                    <Fragment key={l.id}>
-                      <tr className="border-b border-borda">
-                        <td className="c-data whitespace-nowrap">{diaMes(l.data)}</td>
-                        <td className="c-cat">{nomeCategoria.get(l.categoria_id ?? '') ?? '—'}</td>
-                        <td className="c-desc">{l.descricao ?? ''}{!l.pago_em && l.vencimento && (
-                          <span className="ml-1 text-sm font-semibold text-erro">a pagar · vence {diaMes(l.vencimento)}</span>)}
-                          {l.fornecedor_id && nomeFornecedor.get(l.fornecedor_id) && (
-                            <span className="block text-suave">{nomeFornecedor.get(l.fornecedor_id)}</span>)}</td>
-                        <td className="c-parcela text-center whitespace-nowrap">{parcelaDoLancamento(l)}</td>
-                        <td className="c-nf min-w-24" data-nf={l.nf ? '' : undefined}>{celulaNf(l, d)}</td>
-                        <td className="c-valor text-right whitespace-nowrap">{formatarReais(l.valor)}</td>
-                        {vansColunas.map((v) => {
-                          const r = l.rateio.find((x) => x.van_id === v.id)
-                          return <td key={v.id} className="c-van text-right whitespace-nowrap">{r && r.valor > 0 ? formatarReais(r.valor) : ''}</td>
-                        })}
-                        <td className="c-acoes text-right">
-                          {l.fatura_cartao_id ? (
-                            // compra do cartão: edita fornecedor, categoria, NF e van, ou divide (Thábata 20/12)
-                            editando !== l.id && (
-                              <div className="flex gap-2 justify-end">
-                                <Botao variante="discreto" aria-label={`Editar ${l.descricao ?? 'compra'} ${diaMes(l.data)}`}
-                                  onClick={() => { setEditando(l.id); setApagando(null); setNovo(false) }}>Editar</Botao>
-                              </div>
-                            )
-                          ) : !d.fechado && apagando !== l.id && editando !== l.id && (
-                            <div className="flex gap-2 justify-end">
-                              <Botao variante="discreto" aria-label={`Editar ${l.descricao ?? 'lançamento'} ${diaMes(l.data)}`}
-                                onClick={() => { setEditando(l.id); setApagando(null); setNovo(false) }}>Editar</Botao>
-                              <Botao variante="discreto" aria-label={`Apagar ${l.descricao ?? 'lançamento'} ${diaMes(l.data)}`}
-                                onClick={() => { setApagando(l.id); setEditando(null) }}>Apagar</Botao>
-                            </div>
-                          )}
-                        </td>
-                      </tr>
-                      {apagando === l.id && (
-                        <tr><td colSpan={7 + vansColunas.length}>
-                          <ApagarLancamento l={l} aoVoltar={() => setApagando(null)} aoApagar={() => { setApagando(null); void carregar() }} />
-                        </td></tr>
-                      )}
-                      {editando === l.id && l.fatura_cartao_id && (
-                        <tr><td colSpan={7 + vansColunas.length} className="py-2">
-                          <EditarCompraCartao l={l} fornecedores={d.fornecedores} categorias={d.categorias} vans={d.vans}
-                            aoVoltar={() => setEditando(null)} aoSalvar={() => { setEditando(null); void carregar() }} />
-                        </td></tr>
-                      )}
-                      {editando === l.id && !l.fatura_cartao_id && (
-                        <tr><td colSpan={7 + vansColunas.length} className="py-2">
-                          <NovoLancamento tipo="despesa" mes={mes} d={d} editando={l} aoVoltar={() => setEditando(null)}
-                            aoSalvar={(para) => { setEditando(null); setFoiPara(para); void carregar() }} />
-                        </td></tr>
-                      )}
-                    </Fragment>
-                  ))}
-                </tbody>
-              </table>
-            )}
-          </section>
+          {d.lancamentos.length === 0 ? <p>Nenhum lançamento neste mês.</p> : porFiltro ? (
+            <section aria-label="Lançamentos" className="flex flex-col gap-2 overflow-x-auto">
+              <Filtros rotulo="Mostrar" atual={mostrar} onTrocar={setMostrar} opcoes={([
+                ['todas', `Todas (${d.lancamentos.length})`],
+                ['cadastradas', `Cadastradas (${cadastradas.length})`],
+                ['cartao', `Cartão (${doCartao.length})`],
+              ] as const).filter(([v]) => v === 'todas' || (v === 'cartao' ? doCartao : cadastradas).length > 0)} />
+              <p className="text-sm">Total: <strong>{formatarReais(totalDe(listaFiltrada))}</strong></p>
+              {tabela(d, listaFiltrada, true)}
+            </section>
+          ) : (
+            <>
+              <section aria-label="Cadastradas no app" className="overflow-x-auto">
+                <TituloBloco titulo="Cadastradas no app" total={totalDe(cadastradas)} />
+                <p className="text-sm text-suave">O que vocês lançaram, mais as contas fixas do mês.</p>
+                {cadastradas.length === 0 ? <p>Nenhuma despesa cadastrada neste mês.</p> : tabela(d, cadastradas, true)}
+              </section>
+              <section aria-label="Do cartão" className="overflow-x-auto">
+                <TituloBloco titulo="Do cartão" total={totalDe(doCartao)} />
+                <p className="text-sm text-suave">Compras da fatura do cartão (entram ao subir a fatura).{' '}
+                  <Link className="underline" to="/admin/contabilidade">Ver Cartão e banco</Link></p>
+                {doCartao.length === 0 ? <p>Nenhuma compra do cartão neste mês.</p> : tabela(d, doCartao, cadastradas.length === 0)}
+              </section>
+            </>
+          )}
 
           <section aria-label="Do caixa das vans" className="overflow-x-auto">
             <h2 className="font-titulo font-bold text-xl uppercase">Do caixa das vans</h2>
