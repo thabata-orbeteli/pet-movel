@@ -4,7 +4,7 @@ set client_min_messages = warning;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(23);
+select plan(26);
 -- datas relativas a hoje podem cair em domingo: aqui todo dia é de trabalho (dias sem trabalho no teste 179)
 update empresa set dias_trabalho = '{1,2,3,4,5,6,7}';
 
@@ -38,10 +38,11 @@ select emp, ('fa000000-0000-0000-0000-00000000000' || f)::uuid, v, d::date, 'car
 from _v, (values (1, 100, '2026-11-20', null), (2, 50, '2027-01-05', null), (3, 100, '2026-12-15', null),
                  (4, 60, '2026-12-20', '2026-12-28 10:00-03')) x(f, v, d, e);
 
--- Contas: novembro 70 paga em 05/12 (aberta no fim de novembro); dezembro 150 não paga; janeiro 999 (fora)
-insert into lancamento_financeiro (id, empresa_id, data, mes, categoria_id, descricao, valor, divisao, tipo, vencimento, pago_em, forma_pagamento)
+-- Contas: novembro 70 paga em 05/12 (aberta no fim de novembro); dezembro 150 não paga, vence em janeiro (boleto dos meses
+-- seguintes); 999 só lançada em janeiro (fora: em dezembro ninguém sabia dela)
+insert into lancamento_financeiro (id, empresa_id, data, mes, categoria_id, descricao, valor, divisao, tipo, vencimento, pago_em, forma_pagamento, created_at)
 select ('1f000000-0000-0000-0000-00000000000' || n)::uuid, emp, d::date, m::date, contador, 'Conta ' || n, valor, 'todas', 'despesa',
-       vc::date, p::date, case when p is not null then 'pix' end
+       vc::date, p::date, case when p is not null then 'pix' end, (d || ' 12:00-03')::timestamptz
 from _v, (values (1, '2026-11-20', '2026-11-01', 70, '2026-12-05', '2026-12-05'), (2, '2026-12-20', '2026-12-01', 150, '2027-01-10', null),
                  (3, '2027-01-02', '2027-01-01', 999, '2027-01-10', null)) x(n, d, m, valor, vc, p);
 insert into lancamento_rateio (empresa_id, lancamento_id, van_id, valor)
@@ -108,12 +109,14 @@ create temporary table _r as select giro_empresa('2026-12-01') as r;
 select is((select (r -> 'atual' ->> 'a_receber')::numeric || ' ' || (r -> 'atual' ->> 'clientes_devendo') from _r), '260.00 2',
           'a receber: Ana 200 (pagou só em janeiro) + Caio 60 (estornado em dezembro); Bia não abate');
 select is((select (r -> 'atual' -> 'a_pagar') from _r),
-          '{"contas": 150, "cartao": 300, "prestadores": 130, "multas": 50, "credito_clientes": 20, "reservas": 170, "total": 820}'::jsonb,
+          '{"contas": 0, "cartao": 0, "boleto_seguintes": 150, "cartao_seguintes": 300, "prestadores": 130, "multas": 50, "credito_clientes": 20,
+            "reservas": 170, "total": 820, "meses_seguintes": [{"mes": "2027-01-01", "boleto": 150, "cartao": 300}]}'::jsonb,
           'a pagar em dezembro: conta, cartão, semanas (40 + 90 até 31/12), multa, crédito da Bia e reserva (100 + 50 + 50 − 30)');
 select is((select (r -> 'atual' ->> 'caixa_vans')::numeric || ' ' || (r -> 'atual' ->> 'giro')::numeric from _r), '110.00 550.00',
           'caixa das vans 80 + 30 (o de janeiro fora); giro de dezembro = 1000 + 110 + 260 − 820');
 select is((select (r -> 'anterior' -> 'a_pagar') from _r),
-          '{"contas": 70, "cartao": 120, "prestadores": 0, "multas": 130, "credito_clientes": 0, "reservas": 150, "total": 470}'::jsonb,
+          '{"contas": 0, "cartao": 0, "boleto_seguintes": 70, "cartao_seguintes": 120, "prestadores": 0, "multas": 130, "credito_clientes": 0,
+            "reservas": 150, "total": 470, "meses_seguintes": [{"mes": "2026-12-01", "boleto": 70, "cartao": 120}]}'::jsonb,
           'novembro: o que foi pago em dezembro ainda estava aberto');
 select is((select (r -> 'anterior' ->> 'a_receber')::numeric || ' ' || (r -> 'anterior' ->> 'giro')::numeric from _r), '0 70.00',
           'novembro: Ana pagou; giro 500 + 40 (caixa) − 470');
@@ -157,6 +160,31 @@ select throws_ok($$select definir_saldo_conta((date_trunc('month', now() at time
 set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000002","session_id":"e0000000-0000-0000-0000-000000000002"}';
 select throws_ok($$select giro_empresa('2026-12-01')$$, '42501', null, 'a van não vê o giro');
 select is((select count(*)::int from saldo_conta), 0, 'a van não lê o saldo da conta');
+
+-- meses seguintes (Tata 30/12): parcelas do cartão pela última fatura, parcelas de boleto, e a conta pessoal do sócio fora
+reset role;
+insert into socio (id, empresa_id, nome, retirada_padrao, pro_labore)
+select '50c10000-0000-0000-0000-0000000000a1', emp, 'Sócio Teste', 5000, 1500 from _v;
+insert into lancamento_financeiro (empresa_id, data, mes, categoria_id, descricao, valor, divisao, tipo, fatura_cartao_id)
+select emp, '2026-12-05', '2026-12-01', contador, dsc, v, 'todas', 'despesa', (select id from fatura_cartao where mes = '2026-12-01')
+from _v, (values ('LOJA 02 DE 04', 100), ('PNEU 1/2', 40), ('A VISTA', 60), ('ESTORNO 1/3', -10)) x(dsc, v);
+insert into lancamento_financeiro (empresa_id, data, mes, categoria_id, descricao, valor, divisao, tipo, vencimento, created_at)
+select emp, '2026-12-10', '2027-02-01', contador, 'Boleto 2/2', 25, 'todas', 'despesa', '2027-02-10', '2026-12-10 12:00-03' from _v;
+insert into lancamento_financeiro (empresa_id, data, mes, categoria_id, descricao, valor, divisao, tipo, vencimento, created_at, acerto, acerto_socio_id)
+select emp, '2026-12-10', '2027-01-01', contador, 'Convênio', 500, 'todas', 'despesa', '2027-01-10', '2026-12-10 12:00-03', 'do_socio',
+       '50c10000-0000-0000-0000-0000000000a1' from _v;
+insert into lancamento_financeiro (empresa_id, data, mes, categoria_id, descricao, valor, divisao, tipo, vencimento, created_at)
+select emp, '2026-12-10', '2026-12-01', contador, 'Vencida', 33, 'todas', 'despesa', '2026-12-15', '2026-12-10 12:00-03' from _v;
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000001","session_id":"e0000000-0000-0000-0000-000000000001"}';
+create temporary table _s as select giro_empresa('2026-12-01') -> 'atual' -> 'a_pagar' as r;
+select is((select r -> 'meses_seguintes' from _s),
+          '[{"mes": "2027-01-01", "boleto": 150, "cartao": 300}, {"mes": "2027-02-01", "boleto": 25, "cartao": 140},
+            {"mes": "2027-03-01", "boleto": 0, "cartao": 100}]'::jsonb,
+          'mês a mês: fatura de janeiro, parcelas 3/4 e 4/4 e 2/2; à vista, estorno e conta pessoal do sócio fora');
+select is((select (r ->> 'boleto_seguintes')::numeric || ' ' || (r ->> 'cartao_seguintes')::numeric from _s), '175.00 540.00',
+          'totais de boleto e de cartão');
+select is((select (r ->> 'contas')::numeric from _s), 33.00, 'conta vencida em dezembro sem pagar: linha própria');
 
 select * from finish();
 rollback;

@@ -62,7 +62,7 @@ select is(((resumo_fechamento('2026-11-01') -> 'pendentes' -> 0) - array['id', '
 select is((resumo_fechamento('2026-11-01') ->> 'previsto_pendentes')::numeric, 50::numeric, 'R79: soma do previsto das pendências');
 select throws_like($$select fechar_mes('2026-11-01')$$, 'Não dá para fechar 11/2026: 1 atendimento agendado ou em andamento%',
                    'fechar com agendado falha em português');
-select throws_ok($$select fechar_mes((date_trunc('month', now() at time zone 'America/Sao_Paulo'))::date)$$, '22023', null,
+select throws_ok($$select fechar_mes((date_trunc('month', now() at time zone 'America/Sao_Paulo') + interval '1 month')::date)$$, '22023', null,
                  'mês que ainda não terminou não fecha');
 select throws_ok($$update mes_financeiro set situacao = 'fechado', fechado_em = now()$$, '42501', null,
                  'fechar à mão (sem a função) não pode');
