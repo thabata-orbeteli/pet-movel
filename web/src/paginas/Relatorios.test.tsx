@@ -157,7 +157,8 @@ describe('tela Relatórios (T77)', () => {
   it('6 abas; resultado do mês: entrou, saiu por grupo e sobrou, no total e por van (U86)', async () => {
     const u = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
     abrir()
-    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Atendimentos', 'Saídas', 'Clientes', 'Resultados', 'Equipe', 'Metas'])
+    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Resultados', 'Atendimentos', 'Saídas', 'Clientes', 'Equipe', 'Metas'])
+    expect(screen.getByRole('tab', { name: 'Atendimentos' })).toHaveAttribute('aria-selected', 'true')
     await u.click(screen.getByRole('tab', { name: 'Resultados' }))
     const t = within(await screen.findByRole('table', { name: 'Resultado do mês' }))
     expect(t.getByRole('row', { name: /^Entrou/ })).toHaveTextContent(/R\$\s165,00R\$\s165,00/)

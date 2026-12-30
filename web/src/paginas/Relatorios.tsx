@@ -31,7 +31,7 @@ const nomeMes = (mes: string) => rotuloMes(mes).split(' ')[0]
 
 // U86 (Tata 22/12): sem repetidos. Tata 23/12: Relatórios é só para olhar; ganhou Saídas (era um bloco de Resultados) e Metas
 // (era Financeiro › Metas e previsão).
-const ABAS = [['atendimentos', 'Atendimentos'], ['saidas', 'Saídas'], ['clientes', 'Clientes'], ['resultados', 'Resultados'], ['equipe', 'Equipe'], ['metas', 'Metas']] as const
+const ABAS = [['resultados', 'Resultados'], ['atendimentos', 'Atendimentos'], ['saidas', 'Saídas'], ['clientes', 'Clientes'], ['equipe', 'Equipe'], ['metas', 'Metas']] as const
 type Aba = (typeof ABAS)[number][0]
 /** `?aba=cliente` (links antigos) abre a aba Clientes. */
 const ABA_DA_URL: Record<string, Aba> = {
