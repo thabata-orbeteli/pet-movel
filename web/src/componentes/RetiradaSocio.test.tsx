@@ -2,12 +2,10 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as retirada from '../dados/retirada'
-import * as parcerias from '../dados/parcerias'
 import type { RetiradaResumo, RetiradaSaldo } from '../lib/retirada'
 import RetiradaSocio from './RetiradaSocio'
 
 vi.mock('../dados/retirada')
-vi.mock('../dados/parcerias')
 const MES = '2026-12-01'
 const resumo: RetiradaResumo = {
   mes: MES, fechado: false, retirada_padrao: 750, pro_labore_padrao: 300, resultado: 2000, sugerida: 750,
@@ -39,8 +37,6 @@ describe('RetiradaSocio: várias retiradas no mês com saldo (Tata 20/12)', () =
     vi.mocked(retirada.carregarRetirada).mockResolvedValue(resumo)
     vi.mocked(retirada.carregarSaldoRetirada).mockResolvedValue(saldo)
     vi.mocked(retirada.lancarRetirada).mockResolvedValue()
-    vi.mocked(parcerias.listarParceiros).mockResolvedValue([
-      { id: 'p1', nome: 'Beto', ativo: true, tipo: 'clientes' }, { id: 'p2', nome: 'Petlove', ativo: true, tipo: 'comissao' }])
     vi.mocked(retirada.apagarRetirada).mockResolvedValue()
     vi.mocked(retirada.lancarRetiradaExtrato).mockResolvedValue()
   })
@@ -75,7 +71,7 @@ describe('RetiradaSocio: várias retiradas no mês com saldo (Tata 20/12)', () =
     await u.selectOptions(f.getByLabelText('Tipo'), 'pro_labore')
     await u.type(f.getByLabelText('Valor'), '270')
     await u.click(f.getByRole('button', { name: 'Salvar' }))
-    expect(retirada.lancarRetirada).toHaveBeenCalledWith('s1', '2026-12-15', 'pro_labore', 270, '', [], null)
+    expect(retirada.lancarRetirada).toHaveBeenCalledWith('s1', '2026-12-15', 'pro_labore', 270, '', [])
   })
 
   it('separa o que é da empresa: conta que falta pegar, reserva e o que sobra para o sócio (Tata 30/12)', async () => {
@@ -100,16 +96,17 @@ describe('RetiradaSocio: várias retiradas no mês com saldo (Tata 20/12)', () =
     ])
   })
 
-  it('parceiro que deposita direto para o sócio (Tata 30/12)', async () => {
+  it('o que o parceiro deposita vem sozinho do relatório: sem lançar nem apagar (Tata 30/12)', async () => {
     const u = userEvent.setup()
+    const base = await retirada.carregarSaldoRetirada(MES)
+    vi.mocked(retirada.carregarSaldoRetirada).mockResolvedValue({ ...base, socios: base.socios.map((s) => ({ ...s, de_parceiro: 90,
+      lancamentos: [{ id: 'lp', data: MES.slice(0, 8) + '28', tipo: 'distribuicao' as const, valor: 90, observacao: null, partes: [], parceiro: 'Beto', automatico: true }] })) })
     render(<RetiradaSocio mes={MES} />)
-    await u.click(await screen.findByRole('button', { name: '+ Retirada' }))
-    const f = within(screen.getByRole('form', { name: 'Nova retirada de Ana' }))
-    expect(f.queryByRole('option', { name: /Petlove/ })).not.toBeInTheDocument()
-    await u.selectOptions(f.getByLabelText('Tipo'), 'Beto depositou direto para Ana')
-    await u.type(f.getByLabelText('Valor'), '90')
-    await u.click(f.getByRole('button', { name: 'Salvar' }))
-    expect(retirada.lancarRetirada).toHaveBeenCalledWith('s1', expect.any(String), 'distribuicao', 90, '', [], 'p1')
+    const linha = within((await screen.findByText('Beto deposita direto para Ana (total do relatório do mês)')).closest('tr')!)
+    expect(linha.getByText('automático')).toBeInTheDocument()
+    expect(linha.queryByRole('button')).not.toBeInTheDocument()
+    await u.click(screen.getByRole('button', { name: '+ Retirada' }))
+    expect(screen.queryByRole('option', { name: /depositou direto/ })).not.toBeInTheDocument()
   })
 
   it('passou do direito: um toque vira retirada extra', async () => {

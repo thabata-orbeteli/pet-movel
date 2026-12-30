@@ -7,9 +7,10 @@ import { useCarregar } from '../componentes/Carregavel'
 import ListaBusca from '../componentes/ListaBusca'
 import SeletorMes from '../componentes/SeletorMes'
 import { ClientesDoParceiro, MarcarClientes } from '../componentes/RelatorioParcerias'
+import { listarSociosAcerto } from '../dados/acerto'
 import { listarClientes } from '../dados/clientes'
 import {
-  apagarParceiro, ativarParceiro, clientesComParceiro, criarParceiro, listarClientesDoParceiro, type Parceiro, estornarProdutoCliente, lancarProdutoCliente, listarParceiros, listarProdutosCliente,
+  apagarParceiro, ativarParceiro, definirDepositoParceiro, clientesComParceiro, criarParceiro, listarClientesDoParceiro, type Parceiro, estornarProdutoCliente, lancarProdutoCliente, listarParceiros, listarProdutosCliente,
   mudarTipoParceiro, renomearParceiro,
 } from '../dados/parcerias'
 import { TIPOS_PARCEIRO, type TipoParceiro } from '../lib/parcerias'
@@ -93,7 +94,8 @@ function SecaoParceiros({ criando, aoFecharNovo }: { criando: boolean; aoFecharN
       <h2 id="sec-parceiros" className="text-2xl font-bold">Cadastro</h2>
       <p className="text-suave">Tipo <b>Comissão</b>: o parceiro deposita comissão (ex.: Petlove); lance em "Lançar comissão" e veja o
         acumulado em <Link className="underline" to="/admin/relatorios?aba=resultados">Relatórios › Receitas de parcerias</Link>.
-        Tipo <b>Relatório de clientes</b>: só para tirar a lista dos atendimentos dos clientes dele (ex.: Adriano), no fim desta tela.</p>
+        Tipo <b>Relatório de clientes</b>: só para tirar a lista dos atendimentos dos clientes dele (ex.: Adriano), no fim desta tela.
+        Em "Clientes" se diz também em que conta ele deposita.</p>
       {criando && <form onSubmit={criar} aria-label="Novo parceiro" className="flex flex-wrap items-end gap-2">
         <input className="campo flex-1" value={novo} maxLength={80} onChange={(e) => setNovo(e.target.value)}
           placeholder="Novo parceiro (ex.: Petlove)" aria-label="Nome do novo parceiro" />
@@ -255,6 +257,26 @@ function SecaoProdutos({ mes }: { mes: string }) {
   )
 }
 
+/** Em que conta o parceiro deposita; na de um sócio, o total do relatório entra sozinho em Retirada dos sócios (Tata 30/12). */
+function ContaDoParceiro({ parceiro, aoMudar }: { parceiro: Parceiro; aoMudar: () => void }) {
+  const { dados: socios, erro } = useCarregar(listarSociosAcerto)
+  const [falha, setFalha] = useState<string | null>(null)
+  if (erro) return <p role="alert" className="text-erro">{erro}</p>
+  if (!socios) return null
+  return (
+    <div className="max-w-md">
+      <ListaBusca rotulo={`${parceiro.nome} deposita na conta de`} obrigatorio valor={parceiro.recebe_socio_id ?? 'empresa'}
+        opcoes={[{ valor: 'empresa', rotulo: 'Empresa' }, ...socios.filter((s) => s.ativo || s.id === parceiro.recebe_socio_id).map((s) => ({ valor: s.id, rotulo: s.nome }))]}
+        onChange={(v) => {
+          if (!v || v === (parceiro.recebe_socio_id ?? 'empresa')) return
+          definirDepositoParceiro(parceiro.id, v === 'empresa' ? null : v).then(() => { setFalha(null); aoMudar() }, (e: Error) => setFalha(e.message))
+        }} />
+      {parceiro.recebe_socio_id && <p className="text-sm text-suave">O total do relatório do mês entra sozinho em Financeiro › Retirada dos sócios.</p>}
+      {falha && <p role="alert" className="text-erro font-semibold">{falha}</p>}
+    </div>
+  )
+}
+
 /** Clientes do parceiro do tipo "Relatório de clientes" (ex.: Adriano): marcar e tirar aqui; o relatório só exibe (Tata 20/12). */
 function ClientesDoParceiroEditar({ parceiro, aoMudar }: { parceiro: Parceiro; aoMudar: () => void }) {
   const [versao, setVersao] = useState(0)
@@ -262,7 +284,8 @@ function ClientesDoParceiroEditar({ parceiro, aoMudar }: { parceiro: Parceiro; a
   if (erro) return <p role="alert" className="text-erro">{erro}</p>
   if (!dados) return <p className="text-suave">Carregando…</p>
   return (
-    <div className="mt-2">
+    <div className="mt-2 flex flex-col gap-3">
+      <ContaDoParceiro parceiro={parceiro} aoMudar={aoMudar} />
       <MarcarClientes parceiro={parceiro} marcados={dados} aoMudar={() => { setVersao((v) => v + 1); aoMudar() }} />
     </div>
   )

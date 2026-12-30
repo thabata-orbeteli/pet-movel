@@ -2,12 +2,14 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import * as acerto from '../dados/acerto'
 import * as clientes from '../dados/clientes'
 import * as dados from '../dados/parcerias'
 import Parceiros from './Parceiros'
 
 vi.mock('../dados/parcerias')
 vi.mock('../dados/clientes')
+vi.mock('../dados/acerto')
 const d = vi.mocked(dados)
 const cl = vi.mocked(clientes)
 
@@ -30,6 +32,8 @@ beforeEach(() => {
   ])
   d.lancarProdutoCliente.mockResolvedValue()
   d.estornarProdutoCliente.mockResolvedValue()
+  d.definirDepositoParceiro.mockResolvedValue()
+  vi.mocked(acerto.listarSociosAcerto).mockResolvedValue([{ id: 's1', nome: 'Carlos', ativo: true }])
   cl.listarClientes.mockResolvedValue([
     { id: 'c1', nome: 'Bruna', torre: null, apto: null, bairro: null, ativo: true, completar_endereco: false, sem_contato: false, condominio: null },
     { id: 'c2', nome: 'Carla', torre: null, apto: null, bairro: null, ativo: true, completar_endereco: false, sem_contato: false, condominio: null, pets: [{ nome: 'Mel' }] },
@@ -39,6 +43,18 @@ beforeEach(() => {
 const abrir = () => render(<MemoryRouter initialEntries={['/admin/parceiros?mes=2026-12']}><Parceiros /></MemoryRouter>)
 
 describe('Equipe › Parceiros', () => {
+  it('diz em que conta o parceiro deposita (Tata 30/12)', async () => {
+    const u = userEvent.setup()
+    abrir()
+    await u.click(await screen.findByRole('button', { name: 'Clientes de Adriano (1)' }))
+    const conta = await screen.findByRole('combobox', { name: 'Adriano deposita na conta de' })
+    expect(conta).toHaveValue('Empresa')
+    await u.clear(conta)
+    await u.type(conta, 'Carl')
+    await u.click(await screen.findByRole('option', { name: 'Carlos' }))
+    expect(d.definirDepositoParceiro).toHaveBeenCalledWith('p3', 's1')
+  })
+
   it('cadastro: adicionar, editar, desativar e apagar (usado avisa)', async () => {
     const u = userEvent.setup()
     vi.spyOn(window, 'confirm').mockReturnValue(true)

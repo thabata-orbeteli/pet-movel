@@ -30,6 +30,8 @@ export type TipoRetirada = 'pro_labore' | 'distribuicao'
 export type RetiradaLancamento = { id: string; data: string; tipo: TipoRetirada; valor: number; observacao: string | null; partes: ParteRetirada[]
   /** depositado pelo parceiro na conta pessoal do sócio: não saiu da conta da empresa */
   parceiro?: string | null
+  /** veio sozinho do relatório do parceiro: acompanha o relatório e não se apaga à mão */
+  automatico?: boolean
 }
 /** Pedaço de uma retirada que é da empresa: conta (ligada ou só descrita) ou reserva que fica com o sócio (Tata 30/12). */
 export type ParteRetirada = { tipo: 'conta' | 'reserva'; descricao: string; valor: number | null; lancamento_id?: string | null; semana_id?: string | null }

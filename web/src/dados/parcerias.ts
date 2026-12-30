@@ -13,10 +13,12 @@ function ok<T>(r: { data: T | null; error: { code?: string; message?: string } |
   return r.data as T
 }
 
-export type Parceiro = { id: string; nome: string; ativo: boolean; tipo: TipoParceiro }
+export type Parceiro = { id: string; nome: string; ativo: boolean; tipo: TipoParceiro
+  /** sócio que recebe na conta pessoal o que o parceiro cobra; null = conta da empresa */
+  recebe_socio_id?: string | null }
 
 export async function listarParceiros(): Promise<Parceiro[]> {
-  return ok(await banco().from('parceiro').select('id, nome, ativo, tipo').order('nome')) as Parceiro[]
+  return ok(await banco().from('parceiro').select('id, nome, ativo, tipo, recebe_socio_id').order('nome')) as Parceiro[]
 }
 
 export async function criarParceiro(nome: string, tipo: TipoParceiro = 'comissao'): Promise<string> {
@@ -92,7 +94,13 @@ export async function renomearParceiro(id: string, nome: string): Promise<void> 
 }
 
 export async function mudarTipoParceiro(id: string, tipo: TipoParceiro): Promise<void> {
-  ok(await banco().from('parceiro').update({ tipo }).eq('id', id))
+  // só o tipo Relatório de clientes deposita para sócio
+  ok(await banco().from('parceiro').update(tipo === 'clientes' ? { tipo } : { tipo, recebe_socio_id: null }).eq('id', id))
+}
+
+/** Em que conta o parceiro deposita: na de um sócio (o total do relatório entra sozinho na retirada dele) ou na da empresa. */
+export async function definirDepositoParceiro(id: string, socioId: string | null): Promise<void> {
+  ok(await banco().from('parceiro').update({ recebe_socio_id: socioId }).eq('id', id))
 }
 
 export async function ativarParceiro(id: string, ativo: boolean): Promise<void> {
