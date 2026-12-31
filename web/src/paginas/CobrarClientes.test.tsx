@@ -98,7 +98,10 @@ describe('Cobrança', () => {
     abrir()
     expect(await screen.findByRole('note', { name: 'Por que não fecha' }))
       .toHaveTextContent('2 atendimentos ainda não foram finalizados; 1 serviço está sem preço')
-    expect(screen.getByRole('button', { name: 'Fechar o mês' })).toBeDisabled()
+    const fechar = screen.getByRole('button', { name: 'Fechar o mês' })
+    expect(fechar).toBeDisabled()
+    // Tata 31/12: a lista vem antes; fechar é o último passo
+    expect(screen.getByRole('list', { name: 'Faturas' }).compareDocumentPosition(fechar) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(screen.getByRole('link', { name: /28\/11 · Van 2 · Sérgio/ })).toHaveAttribute('href', '/admin?dia=2026-11-28')
     // Thábata 16/12: só o que já aconteceu, por dia, sem previsão; a lista fica recolhida
     expect(screen.getByRole('link', { name: '28/11: 1' })).toHaveAttribute('href', '/admin?dia=2026-11-28')

@@ -20,7 +20,7 @@ function Diferenca({ v, sufixo = '' }: { v: number; sufixo?: string }) {
   )
 }
 
-/** U108 · Saídas do mês (Relatórios › Saídas; até 23/12 "Despesas do mês", em Resultados): todas as saídas por grupo e categoria, com o mês anterior. */
+/** U108 · Saídas do mês (Relatórios › Dinheiro › Para onde foi; até 23/12 "Despesas do mês", em Resultados): todas as saídas por grupo e categoria, com o mês anterior. */
 export default function ResumoDespesas({ mes }: { mes: string }) {
   const { dados, erro } = useCarregar(() => carregarResumoDespesas(mes), mes)
   const r = dados?.mes === mes ? dados : null
@@ -31,7 +31,7 @@ export default function ResumoDespesas({ mes }: { mes: string }) {
   const totalAnt = grupos.reduce((a, g) => a + g.anterior, 0)
   const ant = r ? mesCurto(r.anterior) : ''
   return (
-    <Secao titulo="Saídas do mês"
+    <Secao titulo="Para onde foi o dinheiro"
       planilha={r ? { mes: rotuloMes(mes), abas: () => abasResumoDespesas(grupos, rotuloMes(mes), rotuloMes(r.anterior), r.retirada) } : undefined}>
       {erro && <p role="alert" className="text-erro font-semibold">{erro}</p>}
       {!r && !erro && <p>Carregando…</p>}
@@ -48,9 +48,9 @@ export default function ResumoDespesas({ mes }: { mes: string }) {
             ))}
           </dl>
           <p className="text-sm text-suave">
-            Só para consultar. Para lançar ou pagar, abra <Link to={`/admin/despesas?mes=${mes.slice(0, 7)}`} className="font-semibold underline">Financeiro › Despesas</Link>.
+            <strong>Conta no vencimento</strong>, mesmo que ainda não tenha sido paga; “Entradas e saídas” conta no dia do pagamento, por isso os
+            totais podem ser diferentes. Só para consultar: para lançar ou pagar, abra <Link to={`/admin/despesas?mes=${mes.slice(0, 7)}`} className="font-semibold underline">Financeiro › Despesas</Link>.
           </p>
-          <h3 className="font-titulo font-bold text-xl uppercase">Para onde foi o dinheiro</h3>
           <div className="overflow-x-auto rolagem">
             <table className="w-full text-sm" aria-label="Para onde foi o dinheiro">
               <thead>

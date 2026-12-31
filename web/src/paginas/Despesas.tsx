@@ -2,6 +2,7 @@ import { Fragment, useCallback, useEffect, useMemo, useState, type ReactNode } f
 import SeletorMes from '../componentes/SeletorMes'
 import Abas from '../componentes/Abas'
 import { Link, Navigate, useSearchParams } from 'react-router'
+import { SecaoContasFixas } from '../componentes/CadastrosContas'
 import ContasPagar from './ContasPagar'
 import Botao from '../componentes/Botao'
 import BotaoFlutuante from '../componentes/BotaoFlutuante'
@@ -369,13 +370,17 @@ function DespesasDoMes({ abas }: { abas?: ReactNode }) {
 
           {/* U86: os totais por van viraram um lugar só, o Resultado do mês */}
           <p className="text-sm">
-            O total de cada van fica em <Link className="underline" to={`/admin/relatorios?mes=${mes.slice(0, 7)}&aba=resultados`}>Relatórios › Resultado do mês</Link>.
+            O total de cada van fica em <Link className="underline" to={`/admin/relatorios?mes=${mes.slice(0, 7)}&aba=resultados`}>Relatórios › Resultado</Link>.
           </p>
         </>
       )}
     </div>
   )
 }
+
+// Contas fixas saíram de Configurações › Empresa (Tata 31/12): o cadastro do que se repete todo mês fica ao lado do que se paga
+const ABAS_DESPESAS = ['a-pagar', 'lancadas', 'contas-fixas'] as const
+type AbaDespesas = (typeof ABAS_DESPESAS)[number]
 
 /**
  * Item 14 (Thábata 16/12): Despesas e Contas a pagar numa tela só, em duas abas, sem juntar as listas.
@@ -384,13 +389,14 @@ function DespesasDoMes({ abas }: { abas?: ReactNode }) {
  */
 export default function Despesas() {
   const [params, setParams] = useSearchParams()
-  const aPagar = params.get('aba') === 'a-pagar'
+  const aba: AbaDespesas = ABAS_DESPESAS.find((a) => a === params.get('aba')) ?? 'lancadas'
+  const aPagar = aba === 'a-pagar'
   const receitaAntiga = params.get('receita')
-  function trocar(paraAPagar: boolean) {
+  function trocar(para: AbaDespesas) {
     const p: Record<string, string> = {}
     const mes = params.get('mes')
     if (mes) p.mes = mes
-    if (paraAPagar) p.aba = 'a-pagar'
+    if (para !== 'lancadas') p.aba = para
     setParams(p)
   }
   // Tata 20/12 (opção A): abas sublinhadas logo embaixo do título, coladas na tabela; "A pagar" com o número de
@@ -416,14 +422,20 @@ export default function Despesas() {
     </>
   )
   const abas = (
-    <Abas rotulo="Abas das despesas" abas={[['a-pagar', rotuloAPagar], ['lancadas', 'Lançadas']] as const}
-      atual={aPagar ? 'a-pagar' : 'lancadas'} onTrocar={(v) => trocar(v === 'a-pagar')} />
+    <Abas rotulo="Abas das despesas" abas={[['a-pagar', rotuloAPagar], ['lancadas', 'Lançadas'], ['contas-fixas', 'Contas fixas']] as const}
+      atual={aba} onTrocar={trocar} />
   )
   // endereço antigo de "Lançar comissão" (até 23/12)
   if (receitaAntiga) return <Navigate to={`/admin/receitas?${params.toString()}`} replace />
   return (
     <main className="p-4 flex flex-col gap-4 max-w-6xl">
-      {aPagar ? <ContasPagar embutida abas={abas} aoMudar={recontar} /> : <DespesasDoMes abas={abas} />}
+      {aPagar ? <ContasPagar embutida abas={abas} aoMudar={recontar} /> : aba === 'lancadas' ? <DespesasDoMes abas={abas} /> : (
+        <>
+          <h1 className="font-titulo font-bold text-3xl uppercase">Despesas</h1>
+          {abas}
+          <SecaoContasFixas />
+        </>
+      )}
     </main>
   )
 }

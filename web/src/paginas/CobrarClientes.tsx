@@ -19,14 +19,14 @@ const COR: Record<string, string> = {
   'paga parcial': 'bg-laranja-fundo text-laranja',
   'paga a conferir': 'bg-laranja-fundo text-laranja',
   paga: 'bg-verde-fundo text-verde',
-  'mês em andamento': 'bg-vermelho-fundo text-vermelho',
+  'mês em andamento': 'bg-neutro-fundo text-suave',
 }
 const dataCurta = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`
 const quando = (iso: string) => new Date(iso).toLocaleString('pt-BR', {
   day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo',
 })
 
-// Tata 20/12: o saldo da conta no fim do mês saiu daqui; fica só no giro (Relatórios › Metas › Giro)
+// Tata 20/12: o saldo da conta no fim do mês saiu daqui; fica só no giro (Relatórios › Dinheiro › Giro)
 
 function Cartao({ titulo, valor, detalhe }: { titulo: string; valor: string; detalhe: string }) {
   return (
@@ -133,7 +133,7 @@ function Faturas() {
   }
 
   return (
-    <main className="p-4 flex flex-col gap-4 max-w-5xl w-full mx-auto">
+    <main className="p-4 flex flex-col gap-4 max-w-6xl">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="font-titulo font-bold text-3xl uppercase">Cobrança · {rotuloMes(mes)}</h1>
@@ -174,7 +174,7 @@ function Faturas() {
             abas={ABAS.map(([v, rotulo]) => [v, `${rotulo} · ${daAba(v).length}`] as const)} />
 
           {aba === 'a-cobrar' && (passados.length > 0 || r.sem_preco > 0) && (
-            <section aria-label="Antes de enviar" className="rounded-xl bg-aviso p-3 flex flex-col gap-2">
+            <section aria-label="Antes de enviar" className="rounded-xl bg-aviso px-3 py-2 flex flex-col">
               <p className="font-bold">
                 Antes de enviar:
                 {passados.length > 0 && ` ${passados.length === 1 ? '1 atendimento de dia que já passou ainda não foi finalizado' : `${passados.length} atendimentos de dias que já passaram ainda não foram finalizados`}.`}
@@ -206,53 +206,6 @@ function Faturas() {
                   </ul>
                 </details>
               )}
-            </section>
-          )}
-
-          {aba === 'a-cobrar' && <section aria-label="Situação do mês" className="rounded-xl border border-borda bg-white p-3 flex flex-col gap-2">
-            {r.fechado ? (
-              <>
-                <p className="font-bold">Mês fechado{r.fechado_em ? ` em ${quando(r.fechado_em)}` : ''}. Para alterar algo, reabra.</p>
-                {!reabrindo ? (
-                  <Botao variante="secundario" onClick={() => setReabrindo(true)}>Reabrir</Botao>
-                ) : (
-                  <div className="flex flex-col gap-2">
-                    <label className="flex flex-col gap-1">
-                      <span className="font-semibold">Motivo da reabertura (opcional)</span>
-                      <input className="campo" value={motivo} maxLength={300} onChange={(e) => setMotivo(e.target.value)} />
-                    </label>
-                    <div className="flex gap-2">
-                      <Botao disabled={ocupado} onClick={() => void agir(() => reabrirMes(mes, motivo.trim() || 'Reaberto pelo administrador'))}>Reabrir o mês</Botao>
-                      <Botao variante="voltar" onClick={() => { setReabrindo(false); setMotivo('') }}>Voltar</Botao>
-                    </div>
-                  </div>
-                )}
-              </>
-            ) : (
-              <>
-                {motivosNaoFecha.length > 0 && (
-                  <p role="note" aria-label="Por que não fecha">Ainda não dá para fechar: {motivosNaoFecha.join('; ')}.</p>
-                )}
-                <Botao disabled={ocupado || motivosNaoFecha.length > 0} onClick={() => void agir(() => fecharMes(mes))}>Fechar o mês</Botao>
-              </>
-            )}
-          </section>}
-
-          {/* U110: o saldo de um mês anterior, lançado na ficha, é cobrado na fatura do mês em que foi lançado */}
-          {aba === 'a-cobrar' && dados.saldosLancados.length > 0 && (
-            <section aria-label="Saldos lançados na ficha" className="rounded-xl border border-borda bg-white p-3 flex flex-col gap-1">
-              <h2 className="font-bold">Saldos de {rotuloMes(mes)} lançados na ficha do cliente</h2>
-              <p className="text-sm text-suave">São cobrados na fatura do mês em que foram lançados. Não somam nos números acima.</p>
-              <ul className="flex flex-col divide-y divide-borda">
-                {dados.saldosLancados.map((s) => (
-                  <li key={s.faturaId}>
-                    <Link className="min-h-11 flex flex-wrap items-center justify-between gap-x-3" to={`/admin/faturas/${s.faturaId}`}>
-                      <span><strong>{s.cliente}</strong> · <span className="underline">fatura de {rotuloMes(s.mesFatura)}</span>{s.emAberto <= 0 && ' · quitada'}</span>
-                      <span className="font-bold">{s.valor < 0 ? `crédito de ${formatarReais(-s.valor)}` : formatarReais(s.valor)}</span>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
             </section>
           )}
 
@@ -292,6 +245,54 @@ function Faturas() {
             ))}
             {visiveis.length === 0 && <li className="p-2 text-suave">{busca ? 'Nenhuma fatura com esse nome.' : aba === 'a-cobrar' ? 'Nada a cobrar neste mês.' : aba === 'enviadas' ? 'Nenhuma cobrança esperando pagamento.' : 'Nenhuma fatura paga neste mês.'}</li>}
           </ul>
+
+          {/* U110: o saldo de um mês anterior, lançado na ficha, é cobrado na fatura do mês em que foi lançado */}
+          {aba === 'a-cobrar' && dados.saldosLancados.length > 0 && (
+            <section aria-label="Saldos lançados na ficha" className="rounded-xl border border-borda bg-white p-3 flex flex-col gap-1">
+              <h2 className="font-bold">Saldos de {rotuloMes(mes)} lançados na ficha do cliente</h2>
+              <p className="text-sm text-suave">São cobrados na fatura do mês em que foram lançados. Não somam nos números acima.</p>
+              <ul className="flex flex-col divide-y divide-borda">
+                {dados.saldosLancados.map((s) => (
+                  <li key={s.faturaId}>
+                    <Link className="min-h-11 flex flex-wrap items-center justify-between gap-x-3" to={`/admin/faturas/${s.faturaId}`}>
+                      <span><strong>{s.cliente}</strong> · <span className="underline">fatura de {rotuloMes(s.mesFatura)}</span>{s.emAberto <= 0 && ' · quitada'}</span>
+                      <span className="font-bold">{s.valor < 0 ? `crédito de ${formatarReais(-s.valor)}` : formatarReais(s.valor)}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          {/* fechar é o último passo do mês, por isso fica no fim (Tata 31/12) */}
+          {aba === 'a-cobrar' && <section aria-label="Situação do mês" className="rounded-xl border border-borda bg-white p-3 flex flex-col gap-2">
+            {r.fechado ? (
+              <>
+                <p className="font-bold">Mês fechado{r.fechado_em ? ` em ${quando(r.fechado_em)}` : ''}. Para alterar algo, reabra.</p>
+                {!reabrindo ? (
+                  <Botao variante="secundario" onClick={() => setReabrindo(true)}>Reabrir</Botao>
+                ) : (
+                  <div className="flex flex-col gap-2">
+                    <label className="flex flex-col gap-1">
+                      <span className="font-semibold">Motivo da reabertura (opcional)</span>
+                      <input className="campo" value={motivo} maxLength={300} onChange={(e) => setMotivo(e.target.value)} />
+                    </label>
+                    <div className="flex gap-2">
+                      <Botao disabled={ocupado} onClick={() => void agir(() => reabrirMes(mes, motivo.trim() || 'Reaberto pelo administrador'))}>Reabrir o mês</Botao>
+                      <Botao variante="voltar" onClick={() => { setReabrindo(false); setMotivo('') }}>Voltar</Botao>
+                    </div>
+                  </div>
+                )}
+              </>
+            ) : (
+              <>
+                {motivosNaoFecha.length > 0 && (
+                  <p role="note" aria-label="Por que não fecha">Ainda não dá para fechar: {motivosNaoFecha.join('; ')}.</p>
+                )}
+                <Botao disabled={ocupado || motivosNaoFecha.length > 0} onClick={() => void agir(() => fecharMes(mes))}>Fechar o mês</Botao>
+              </>
+            )}
+          </section>}
         </>
       )}
     </main>

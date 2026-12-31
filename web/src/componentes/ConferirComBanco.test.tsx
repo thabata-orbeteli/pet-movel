@@ -36,5 +36,5 @@ it('bate quando a conta fecha; sem o saldo do banco, pede ele', async () => {
   unmount()
   vi.mocked(giro.carregarGiro).mockResolvedValue(fotos(null))
   abrir(fluxo(500))
-  expect(await screen.findByRole('link', { name: 'Pôr o saldo no Giro' })).toHaveAttribute('href', '/admin/relatorios?mes=2026-11&aba=metas')
+  expect(await screen.findByRole('link', { name: 'Pôr o saldo no Giro' })).toHaveAttribute('href', '/admin/relatorios?mes=2026-11&aba=dinheiro&ver=giro')
 })

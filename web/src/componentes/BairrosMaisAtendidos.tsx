@@ -37,7 +37,7 @@ export default function BairrosMaisAtendidos({ mes }: { mes: string }) {
           </table>
         </div>
       )}
-      <p className="text-sm text-suave">Atendimentos do mês, pelo bairro do cliente.</p>
+      <p className="text-sm text-suave">Atendimentos finalizados no mês, pelo bairro do cliente.</p>
     </Secao>
   )
 }

@@ -139,7 +139,7 @@ export default function OutrasReceitas() {
             )}
           </section>
           <p className="text-sm text-suave">
-            Entra no resultado da van escolhida, em <Link className="underline" to={`/admin/relatorios?mes=${mes.slice(0, 7)}&aba=resultados`}>Relatórios › Resultados</Link>.
+            Entra no resultado da van escolhida, em <Link className="underline" to={`/admin/relatorios?mes=${mes.slice(0, 7)}&aba=resultados`}>Relatórios › Resultado</Link>.
           </p>
         </>
       )}

@@ -56,7 +56,7 @@ export default function ResultadoDoMes({ mes, r, ret }: { mes: string; r: Relato
           </tbody>
         </table>
       </div>
-      <p className="text-sm text-suave">Pelos serviços feitos no mês, pagos ou não. O dinheiro que entrou e saiu da conta fica em Entradas e saídas, abaixo.</p>
+      <p className="text-sm text-suave">Pelos serviços feitos no mês, pagos ou não. O dinheiro que entrou e saiu da conta fica em Dinheiro › Entradas e saídas.</p>
       <ComoCalcula>
         Sobrou = o que fica da van depois de todas as despesas (é o que fica para {oResponsavel()}). Sobrou = faturamento + receitas −
         despesas da van − prestadores − rateio das despesas divididas − impostos (DAS, pelo faturamento do mês anterior) − reserva

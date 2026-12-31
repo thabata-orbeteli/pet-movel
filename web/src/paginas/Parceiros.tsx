@@ -93,7 +93,7 @@ function SecaoParceiros({ criando, aoFecharNovo }: { criando: boolean; aoFecharN
     <section className={caixa} aria-labelledby="sec-parceiros">
       <h2 id="sec-parceiros" className="text-2xl font-bold">Cadastro</h2>
       <p className="text-suave">Tipo <b>Comissão</b>: o parceiro deposita comissão (ex.: Petlove); lance em "Lançar comissão" e veja o
-        acumulado em <Link className="underline" to="/admin/relatorios?aba=resultados">Relatórios › Receitas de parcerias</Link>.
+        acumulado em <Link className="underline" to="/admin/relatorios?aba=dinheiro&ver=parcerias">Relatórios › Dinheiro › Parcerias</Link>.
         Tipo <b>Relatório de clientes</b>: só para tirar a lista dos atendimentos dos clientes dele (ex.: Adriano), no fim desta tela.
         Em "Clientes" se diz também em que conta ele deposita.</p>
       {criando && <form onSubmit={criar} aria-label="Novo parceiro" className="flex flex-wrap items-end gap-2">

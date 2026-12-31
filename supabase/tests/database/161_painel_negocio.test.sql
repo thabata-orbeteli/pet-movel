@@ -50,7 +50,7 @@ create temporary table _p as select painel_negocio(priv.hoje()) as j;
 select is((select (j->'hoje'->>'finalizados')::int from _p), 1, 'hoje: 1 finalizado');
 select is((select (j->'hoje'->>'agendados')::int from _p), 1, 'hoje: 1 agendado');
 select is((select (j->'hoje'->'vans'->0->>'total')::int from _p), 2, 'hoje por van sem os cancelados');
-select is((select j->'regioes'->0->>'bairro' from _p), 'Centro', 'bairros: empate por nome');
+select is((select jsonb_path_query_array(j, '$.regioes[*].bairro')::text from _p), '["Jardim"]', 'bairros: só finalizado; agendado e cancelado ficam fora');
 select is((select (j->'regioes' @> '[{"bairro":"Jardim","atendimentos":1,"pets":2}]') from _p), true,
   'bairro conta atendimentos e pets; cancelado fica fora');
 
@@ -67,7 +67,7 @@ reset role;
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000002","session_id":"e0000000-0000-0000-0000-000000000002"}';
 select throws_ok($$select painel_negocio(priv.hoje())$$, '42501', null, 'van não lê o painel');
-select is((select count(*)::int from jsonb_array_elements((select j->'semana' from _p))), 1, 'um dia da semana no mês');
+select is((select jsonb_path_query_array(j, '$.semana[*].atendimentos')::text from _p), '[1]', 'dia da semana conta só o finalizado');
 
 select * from finish();
 rollback;

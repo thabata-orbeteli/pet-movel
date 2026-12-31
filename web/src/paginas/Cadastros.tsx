@@ -1,7 +1,7 @@
 import { textoPadrao } from '../lib/lembretes'
 import ItensReposicao from '../componentes/ItensReposicao'
 import { useState, type FormEvent, type ReactNode } from 'react'
-import { useSearchParams } from 'react-router'
+import { Navigate, useSearchParams } from 'react-router'
 import Abas from '../componentes/Abas'
 import Botao from '../componentes/Botao'
 import CampoDinheiro from '../componentes/CampoDinheiro'
@@ -10,7 +10,7 @@ import ListaBusca from '../componentes/ListaBusca'
 import TestarEmail from '../componentes/TestarEmail'
 import MultasVan from '../componentes/MultasVan'
 import DocumentosVan from '../componentes/DocumentosVan'
-import { SecaoContasFixas, SecaoFornecedores } from '../componentes/CadastrosContas'
+import { SecaoFornecedores } from '../componentes/CadastrosContas'
 import SecaoCondominios from '../componentes/SecaoCondominios'
 import { SecaoRotina } from '../componentes/CadastrosRotina'
 import { AtalhoFaseTestes } from './FaseTestes'
@@ -745,7 +745,7 @@ function useAba<T extends string>(abas: readonly (readonly [T, string])[]): [T, 
   return [abas.find(([a]) => a === params.get('aba'))?.[0] ?? abas[0][0], (aba) => setParams({ aba })]
 }
 
-const ABAS_EMPRESA = [['dados', 'Dados'], ['socios', 'Sócios'], ['fornecedores', 'Fornecedores'], ['contas-fixas', 'Contas fixas']] as const
+const ABAS_EMPRESA = [['dados', 'Dados'], ['socios', 'Sócios'], ['fornecedores', 'Fornecedores']] as const
 
 /**
  * Configurações › Empresa (U88, Tata 22/12): a antiga tela "Cadastros" virou três: Empresa, Cadastros (vans e região) e Categorias
@@ -753,13 +753,14 @@ const ABAS_EMPRESA = [['dados', 'Dados'], ['socios', 'Sócios'], ['fornecedores'
  */
 export function Empresa() {
   const [aba, ir] = useAba(ABAS_EMPRESA)
+  const [params] = useSearchParams()
+  if (params.get('aba') === 'contas-fixas') return <Navigate to="/admin/despesas?aba=contas-fixas" replace />   // mudou em 31/12
   return (
     <Tela titulo="Empresa">
       <Abas rotulo="Abas de Empresa" abas={ABAS_EMPRESA} atual={aba} onTrocar={ir} />
       {aba === 'dados' && <><SecaoEmpresa /><TempoServicos /><AtalhoFaseTestes /></>}
       {aba === 'socios' && <SecaoSocios />}
       {aba === 'fornecedores' && <SecaoFornecedores />}
-      {aba === 'contas-fixas' && <SecaoContasFixas />}
     </Tela>
   )
 }

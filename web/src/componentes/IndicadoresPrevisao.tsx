@@ -32,7 +32,7 @@ const td = 'py-2 pr-3 text-right whitespace-nowrap'
 /** nome da linha parado à esquerda quando a tabela rola para o lado */
 const fixa = 'sticky left-0 z-10 bg-white'
 
-/** Relatórios › Metas › Histórico: indicadores do mês e histórico de 12 meses (U26). */
+/** Relatórios › Resultado › Indicadores e histórico: indicadores do mês e histórico de 12 meses (U26). */
 export default function IndicadoresPrevisao({ mes }: { mes: string }) {
   const [meses, setMeses] = useState(12)
   const { dados, erro } = useCarregar(() => carregar(mes, meses), `${mes}-${meses}`)

@@ -4,6 +4,7 @@ import { definirNfDespesa } from '../dados/contasPagar'
 import type { LinhaPagamento, PagamentosContador as Dados } from '../dados/relatorios'
 import { formatarReais } from '../lib/formatos'
 import { dataBr, formatarCnpj, rotuloForma } from '../lib/relatorios'
+import { Filtros } from './Abas'
 import Botao from './Botao'
 import Secao from './SecaoRelatorio'
 
@@ -46,37 +47,42 @@ function NotaPagamento({ l, aoSalvar, aoVoltar }: { l: LinhaPagamento; aoSalvar:
   )
 }
 
-/** Pagamentos do mês, um por linha, com "Incluir NF" (U28). Saiu de Relatórios (U86): fica só em Cartão e banco › Para o contador. */
+/** Pagamentos do mês, um por linha, com "Incluir NF" (U28). Saiu de Relatórios (U86): fica só em Para o contador, abrindo nos que faltam (Tata 31/12). */
 export default function PagamentosContador({ p, recarregar }: { p: Dados; recarregar: () => void }) {
   const [notaDe, setNotaDe] = useState<string | null>(null)
   const semNf = p.linhas.filter((l) => l.sem_nf).length
+  const [ver, setVer] = useState<'sem' | 'todos'>(semNf > 0 ? 'sem' : 'todos')
+  const so = ver === 'sem'
+  const some = so ? 'max-md:hidden' : ''   // no celular, nos que faltam, sobra lugar para o "Incluir NF"
+  const linhas = so ? p.linhas.filter((l) => l.sem_nf) : p.linhas
   return (
     <Secao titulo="Pagamentos do mês">
       {p.linhas.length === 0 && <p className="text-suave">Nenhum pagamento neste mês.</p>}
       {p.linhas.length > 0 && (
         <>
-          {semNf > 0 && <p className="font-semibold">{semNf} {semNf === 1 ? 'pagamento sem NF' : 'pagamentos sem NF'} (destacados em amarelo).</p>}
+          <Filtros rotulo="Quais pagamentos" atual={ver} onTrocar={setVer} opcoes={[['sem', `Sem NF · ${semNf}`], ['todos', `Todos · ${p.linhas.length}`]] as const} />
+          {so && semNf === 0 && <p className="font-semibold text-verde">Todos os pagamentos do mês têm NF ✓</p>}
           <div className="overflow-x-auto rolagem">
             <table className="w-full text-sm" aria-label="Pagamentos do mês">
               <thead>
                 <tr className="text-left border-b border-borda">
                   {['Data', 'Fornecedor', 'CNPJ', 'Descrição', 'Categoria', 'Forma', 'Valor', 'NF', ''].map((c) => (
-                    <th key={c} className={`py-2 pr-3 whitespace-nowrap ${c === 'Valor' ? 'text-right' : ''}`}>{c}</th>
+                    <th key={c} className={`py-2 pr-3 whitespace-nowrap ${c === 'Valor' ? 'text-right' : ''} ${['Fornecedor', 'CNPJ', 'Categoria', 'Forma', 'NF'].includes(c) ? some : ''}`}>{c}</th>
                   ))}
                 </tr>
               </thead>
               <tbody>
-                {p.linhas.map((l, i) => (
+                {linhas.map((l, i) => (
                   <Fragment key={i}>
-                  <tr className={`border-b border-borda ${l.sem_nf ? 'bg-amarelo/30' : ''}`}>
+                  <tr className={`border-b border-borda ${l.sem_nf && !so ? 'bg-amarelo/30' : ''}`}>
                     <td className="py-2 pr-3 whitespace-nowrap">{dataBr(l.data)}</td>
-                    <td className="py-2 pr-3">{l.fornecedor ?? '—'}</td>
-                    <td className="py-2 pr-3 whitespace-nowrap">{formatarCnpj(l.cnpj)}</td>
-                    <td className="py-2 pr-3">{l.descricao}</td>
-                    <td className="py-2 pr-3">{l.categoria}</td>
-                    <td className="py-2 pr-3">{rotuloForma(l.forma)}{l.pago_por_socio && <span className="block text-suave">pago por {l.pago_por_socio}</span>}</td>
+                    <td className={`py-2 pr-3 ${some}`}>{l.fornecedor ?? '—'}</td>
+                    <td className={`py-2 pr-3 whitespace-nowrap ${some}`}>{formatarCnpj(l.cnpj)}</td>
+                    <td className="py-2 pr-3">{l.descricao}{so && l.fornecedor && l.fornecedor !== l.descricao && <span className="block text-suave md:hidden" aria-hidden="true">{l.fornecedor}</span>}</td>
+                    <td className={`py-2 pr-3 ${some}`}>{l.categoria}</td>
+                    <td className={`py-2 pr-3 ${some}`}>{rotuloForma(l.forma)}{l.pago_por_socio && <span className="block text-suave">pago por {l.pago_por_socio}</span>}</td>
                     <td className="py-2 pr-3 text-right whitespace-nowrap">{formatarReais(l.valor)}</td>
-                    <td className="py-2 pr-3 whitespace-nowrap">
+                    <td className={`py-2 pr-3 whitespace-nowrap ${some}`}>
                       {l.sem_nf ? <strong>sem NF</strong> : l.nf ?? (l.valor_nf != null ? `NF do mês: ${formatarReais(l.valor_nf)}` : '')}
                     </td>
                     <td className="py-1 pr-3 text-right">
@@ -93,13 +99,13 @@ export default function PagamentosContador({ p, recarregar }: { p: Dados; recarr
                   )}
                   </Fragment>
                 ))}
-                <tr className="font-bold">
+                {!so && <tr className="font-bold">
                   <th scope="row" colSpan={6} className="py-2 pr-3 text-left">Total pago no mês</th>
                   <td className="py-2 pr-3 text-right whitespace-nowrap">{formatarReais(p.total)}</td>
                   <td />
                   <td />
-                </tr>
-                {!!p.total_socio && ([
+                </tr>}
+                {!so && !!p.total_socio && ([
                   ['Pago pelo sócio (já está nas retiradas do extrato: não somar de novo)', p.total_socio],
                   ['Pago pela conta da empresa', Math.round((p.total - p.total_socio) * 100) / 100],
                 ] as const).map(([t, v]) => (
@@ -116,7 +122,7 @@ export default function PagamentosContador({ p, recarregar }: { p: Dados; recarr
         </>
       )}
       <p className="text-sm text-suave">
-        Tudo o que foi pago no mês, pela data do pagamento. O arquivo sai em “Baixar”, na lista acima.
+        Tudo o que foi pago no mês, pela data do pagamento. O arquivo sai em “Baixar”, na aba Enviar no mês.
       </p>
     </Secao>
   )

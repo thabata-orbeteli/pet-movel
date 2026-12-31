@@ -93,8 +93,8 @@ export const PRINCIPAIS: ItemMenu[] = [
 
 export const GRUPOS: GrupoMenu[] = [
   // Tata 23/12: Financeiro é para fazer (pagar, lançar, importar); Metas e previsão virou Relatórios › Metas, para olhar
-  { rotulo: 'Financeiro', itens: [['/admin/despesas', 'Despesas'], ['/admin/contabilidade', 'Cartão e banco'],
-    ['/admin/retirada', 'Sócios'], ['/admin/receitas', 'Outras receitas']] }, // Tata 23/12: no fim da lista
+  { rotulo: 'Financeiro', itens: [['/admin/despesas', 'Despesas'], ['/admin/receitas', 'Outras receitas'],
+    ['/admin/contabilidade', 'Cartão e banco'], ['/admin/retirada', 'Sócios'], ['/admin/contador', 'Para o contador']] },
   // Tata 20/12: só Prestadores e Parceiros; Pagamento semanal, Ponto e Reservas abrem pelos botões da tela Prestadores
   { rotulo: 'Equipe', itens: [['/admin/prestadores', 'Prestadores'], ['/admin/comissoes', 'Comissões'], ['/admin/parceiros', 'Parceiros']] },
   // U88: Empresa, Cadastros (Vans, Condomínios, Bairros e Feriados; até 23/12 "Vans e região") e Categorias de gasto
@@ -112,6 +112,7 @@ const MODULO_DA_TELA: Record<string, Modulo> = {
   '/admin/despesas': 'financeiro',
   '/admin/contas-a-pagar': 'financeiro',
   '/admin/contabilidade': 'financeiro',
+  '/admin/contador': 'financeiro',
   '/admin/fatura-cartao': 'financeiro',
   '/admin/extrato-banco': 'financeiro',
   '/admin/prestadores/ponto': 'ponto',

@@ -1,11 +1,13 @@
 import { useSearchParams } from 'react-router'
-import Abas from '../componentes/Abas'
+import Abas, { Filtros } from '../componentes/Abas'
 import BairrosMaisAtendidos from '../componentes/BairrosMaisAtendidos'
 import { useCarregar } from '../componentes/Carregavel'
 import ConferirComBanco from '../componentes/ConferirComBanco'
 import DiasDaSemana from '../componentes/DiasDaSemana'
 import FeitoPrestadores from '../componentes/FeitoPrestadores'
 import FornecedoresMaisGasto from '../componentes/FornecedoresMaisGasto'
+import GiroEmpresa from '../componentes/GiroEmpresa'
+import IndicadoresPrevisao from '../componentes/IndicadoresPrevisao'
 import LinkCadastro from '../componentes/LinkCadastro'
 import MetasRelatorio from '../componentes/MetasRelatorio'
 import RedirecionaTela from '../componentes/RedirecionaTela'
@@ -30,17 +32,22 @@ import { hojeSP } from '../lib/van'
 const ddmm = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`
 const nomeMes = (mes: string) => rotuloMes(mes).split(' ')[0]
 
-// U86 (Tata 22/12): sem repetidos. Tata 23/12: Relatórios é só para olhar; ganhou Saídas (era um bloco de Resultados) e Metas
-// (era Financeiro › Metas e previsão).
-const ABAS = [['resultados', 'Resultados'], ['atendimentos', 'Atendimentos'], ['saidas', 'Saídas'], ['clientes', 'Clientes'], ['equipe', 'Equipe'], ['metas', 'Metas']] as const
+// U86 (Tata 22/12): sem repetidos. Tata 23/12: Relatórios é só para olhar. Tata 31/12: Saídas, Entradas e saídas, Parcerias e Giro
+// ficam juntos em Dinheiro, o Histórico fica com o Resultado e Metas é só meta.
+const ABAS = [['resultados', 'Resultado'], ['dinheiro', 'Dinheiro'], ['atendimentos', 'Atendimentos'], ['clientes', 'Clientes'], ['equipe', 'Equipe'], ['metas', 'Metas']] as const
 type Aba = (typeof ABAS)[number][0]
+const VER_RESULTADO = [['mes', 'Resultado do mês'], ['historico', 'Indicadores e histórico']] as const
+const VER_DINHEIRO = [['fluxo', 'Entradas e saídas'], ['saidas', 'Para onde foi'], ['parcerias', 'Parcerias'], ['giro', 'Giro']] as const
 /** `?aba=cliente` (links antigos) abre a aba Clientes. */
 const ABA_DA_URL: Record<string, Aba> = {
   atendimentos: 'atendimentos', clientes: 'clientes', cliente: 'clientes', resultados: 'resultados', equipe: 'equipe',
-  saidas: 'saidas', metas: 'metas',
+  dinheiro: 'dinheiro', metas: 'metas',
 }
-/** Abas antigas que agora ficam dentro de Metas (?aba=metas&ver=). */
-const ABA_PREVISAO: Record<string, string> = { previsao: 'andamento', andamento: 'andamento', proximo: 'proximo' }
+/** Endereços antigos (?aba= ou ?aba=metas&ver=) e onde cada um ficou. */
+const MUDOU: Record<string, { aba: Aba; ver: string }> = {
+  previsao: { aba: 'metas', ver: 'andamento' }, andamento: { aba: 'metas', ver: 'andamento' }, proximo: { aba: 'metas', ver: 'proximo' },
+  saidas: { aba: 'dinheiro', ver: 'saidas' }, 'metas/giro': { aba: 'dinheiro', ver: 'giro' }, 'metas/historico': { aba: 'resultados', ver: 'historico' },
+}
 
 const COR_SINAL = { 1: 'text-verde', 0: 'text-suave', [-1]: 'text-erro' } as const
 
@@ -210,7 +217,8 @@ function Fluxo({ f }: { f: Dados['fluxo'] }) {
         </tbody>
       </table>
       <p className="text-sm text-suave">
-        Dinheiro que entrou e saiu no mês, pela data do pagamento (fatura de novembro paga em dezembro entra em dezembro).
+        <strong>Conta no dia do pagamento</strong> (fatura de novembro paga em dezembro entra em dezembro). “Para onde foi” conta no
+        vencimento, por isso os totais podem ser diferentes.
       </p>
     </>
   )
@@ -306,8 +314,9 @@ function Multas({ linhas }: { linhas: Dados['multas'] }) {
 
 export default function Relatorios() {
   const [params] = useSearchParams()
-  const previsao = ABA_PREVISAO[params.get('aba') ?? '']
-  return previsao ? <RedirecionaTela para="/admin/relatorios" mais={{ aba: 'metas', ver: previsao }} /> : <TodasAsAbas />
+  const aba = params.get('aba') ?? ''
+  const novo = MUDOU[aba] ?? MUDOU[`${aba}/${params.get('ver')}`]
+  return novo ? <RedirecionaTela para="/admin/relatorios" mais={novo} /> : <TodasAsAbas />
 }
 
 /** /admin/metas (tela antiga do Financeiro): abre Relatórios › Metas na mesma parte e no mesmo mês. */
@@ -328,9 +337,16 @@ function TodasAsAbas() {
   const trocar = (novo: { mes?: string; aba?: Aba }) => {
     const p: Record<string, string> = { mes: (novo.mes ?? mes).slice(0, 7), aba: novo.aba ?? aba }
     const ver = params.get('ver')
-    if (p.aba === 'metas' && ver) p.ver = ver
+    if (p.aba === aba && ver) p.ver = ver   // trocar só o mês continua na mesma parte
     setParams(p)
   }
+  const verDe = <T extends string>(op: readonly (readonly [T, string])[]) => op.find(([v]) => v === params.get('ver'))?.[0] ?? op[0][0]
+  const trocarVer = (ver: string) => setParams({ mes: mes.slice(0, 7), aba, ver })
+  const financeiro = moduloLigado('financeiro')
+  const opcoesDinheiro = VER_DINHEIRO.filter(([v]) => v !== 'giro' || financeiro)
+  const resultado = financeiro ? verDe(VER_RESULTADO) : 'mes'
+  const dinheiro = verDe(opcoesDinheiro)
+  const esperaDados = !(aba === 'metas' || (aba === 'dinheiro' && dinheiro !== 'fluxo') || (aba === 'resultados' && resultado === 'historico'))
   const planilha = rotuloMes(mes)
 
   return (
@@ -344,9 +360,23 @@ function TodasAsAbas() {
       </div>
       <Abas rotulo="Abas dos relatórios" abas={abas} atual={aba} onTrocar={(a) => trocar({ aba: a })} />
       {erro && <p role="alert" className="text-erro font-semibold">{erro}</p>}
-      {!atual && !erro && aba !== 'saidas' && aba !== 'metas' && <p>Carregando…</p>}
+      {!atual && !erro && esperaDados && <p>Carregando…</p>}
 
-      {aba === 'saidas' && <><ResumoDespesas mes={mes} />{moduloLigado('financeiro') && <FornecedoresMaisGasto mes={mes} />}</>}
+      {aba === 'resultados' && financeiro && <Filtros rotulo="O que ver em Resultado" opcoes={VER_RESULTADO} atual={resultado} onTrocar={trocarVer} />}
+      {aba === 'resultados' && resultado === 'mes' && atual && <ResultadoDoMes mes={mes} r={atual.resultado} ret={atual.retirada} />}
+      {aba === 'resultados' && resultado === 'historico' && <IndicadoresPrevisao mes={mes} />}
+
+      {aba === 'dinheiro' && <Filtros rotulo="O que ver em Dinheiro" opcoes={opcoesDinheiro} atual={dinheiro} onTrocar={trocarVer} />}
+      {aba === 'dinheiro' && dinheiro === 'fluxo' && atual && (
+        <Secao titulo="Entradas e saídas" planilha={{ mes: planilha, abas: () => abasFluxo(atual.fluxo) }}>
+          <Fluxo f={atual.fluxo} />
+          {atual.fluxo.primeiro_mes && <ConferirComBanco fluxo={atual.fluxo} aoSalvar={recarregar} />}
+        </Secao>
+      )}
+      {aba === 'dinheiro' && dinheiro === 'saidas' && <><ResumoDespesas mes={mes} />{financeiro && <FornecedoresMaisGasto mes={mes} />}</>}
+      {aba === 'dinheiro' && dinheiro === 'parcerias' && <ReceitasParcerias mes={mes} />}
+      {aba === 'dinheiro' && dinheiro === 'giro' && <GiroEmpresa mes={mes} />}
+
       {aba === 'metas' && <MetasRelatorio mes={mes} />}
 
       {aba === 'atendimentos' && atual && (
@@ -370,17 +400,6 @@ function TodasAsAbas() {
       )}
       {aba === 'clientes' && <RelatorioFaturamento mes={mes} />}
       {aba === 'clientes' && <BairrosMaisAtendidos mes={mes} />}
-
-      {aba === 'resultados' && atual && (
-        <>
-          <ResultadoDoMes mes={mes} r={atual.resultado} ret={atual.retirada} />
-          <Secao titulo="Entradas e saídas" planilha={{ mes: planilha, abas: () => abasFluxo(atual.fluxo) }}>
-            <Fluxo f={atual.fluxo} />
-            {atual.fluxo.primeiro_mes && <ConferirComBanco fluxo={atual.fluxo} aoSalvar={recarregar} />}
-          </Secao>
-          <ReceitasParcerias mes={mes} />
-        </>
-      )}
 
       {aba === 'equipe' && atual && (
         <>

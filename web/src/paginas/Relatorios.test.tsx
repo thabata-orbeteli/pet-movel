@@ -13,6 +13,8 @@ import Relatorios from './Relatorios'
 vi.mock('../dados/relatorios')
 vi.mock('../dados/indicadores')
 vi.mock('../dados/painel')
+vi.mock('../componentes/GiroEmpresa', () => ({ default: () => <p>giro</p> }))
+vi.mock('../componentes/FornecedoresMaisGasto', () => ({ default: () => <p>fornecedores</p> }))
 vi.mock('../componentes/RelatorioFaturamento', () => ({ default: () => <p>faturamento por cliente</p> }))
 vi.mock('../componentes/RelatorioCliente', () => ({ default: () => <p>atendimentos por cliente</p> }))
 vi.mock('../dados/parcerias', () => ({
@@ -164,9 +166,9 @@ describe('tela Relatórios (T77)', () => {
   it('6 abas; resultado do mês: entrou, saiu por grupo e sobrou, no total e por van (U86)', async () => {
     const u = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
     abrir()
-    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Resultados', 'Atendimentos', 'Saídas', 'Clientes', 'Equipe', 'Metas'])
-    expect(screen.getByRole('tab', { name: 'Resultados' })).toHaveAttribute('aria-selected', 'true')
-    await u.click(screen.getByRole('tab', { name: 'Resultados' }))
+    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Resultado', 'Dinheiro', 'Atendimentos', 'Clientes', 'Equipe', 'Metas'])
+    expect(screen.getByRole('tab', { name: 'Resultado' })).toHaveAttribute('aria-selected', 'true')
+    await u.click(screen.getByRole('tab', { name: 'Resultado' }))
     const t = within(await screen.findByRole('table', { name: 'Resultado do mês' }))
     expect(t.getByRole('row', { name: /^Entrou/ })).toHaveTextContent(/R\$\s165,00R\$\s165,00/)
     expect(t.getByRole('row', { name: /^Rateio/ })).toHaveTextContent('R$ 20,00')
@@ -336,9 +338,8 @@ describe('tela Relatórios (T77)', () => {
     expect(abas[0].colunas).toEqual(['Número', 'dezembro', 'novembro', 'Diferença'])
     expect(abas[0].linhas.map((l) => l[0])).toEqual(['Faturamento', 'Visitas', 'Pets atendidos', 'Total de serviços', 'Clientes ativos', 'Média por cliente', 'Em aberto'])
     expect(abas[0].linhas[0]).toEqual(['Faturamento', { reais: 235 }, { reais: 300 }, { reais: -65 }])
-    await u.click(screen.getByRole('tab', { name: 'Resultados' }))
-    await screen.findByRole('button', { name: 'Baixar planilha: Relatório Receitas de parcerias' })
-    expect(screen.getAllByRole('button', { name: /^Baixar planilha/ })).toHaveLength(3)
+    await u.click(screen.getByRole('tab', { name: 'Resultado' }))
+    await screen.findByRole('button', { name: 'Baixar planilha: Relatório Resultado do mês' })
     await u.click(screen.getByRole('button', { name: 'Baixar planilha: Relatório Resultado do mês' }))
     expect(vi.mocked(planilha.baixarPlanilha).mock.calls[1][1][0].linhas).toContainEqual(['Entrou', { reais: 165 }, { reais: 165 }])
     await u.click(screen.getByRole('tab', { name: 'Equipe' }))
@@ -369,7 +370,7 @@ describe('tela Relatórios (T77)', () => {
 
   it('fluxo de caixa do mês com os números do banco e a planilha (R74)', async () => {
     const u = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
-    abrir(RES)
+    abrir('/admin/relatorios?aba=dinheiro')
     const t = within(await screen.findByRole('table', { name: 'Entradas e saídas' }))
     expect(t.getByRole('row', { name: /Recebido dos clientes/ })).toHaveTextContent('R$ 1.000,00')
     expect(t.getByRole('row', { name: /Prestadores pagos/ })).toHaveTextContent('− R$ 600,00')
@@ -378,6 +379,22 @@ describe('tela Relatórios (T77)', () => {
     const [arquivo, abas] = vi.mocked(planilha.baixarPlanilha).mock.calls[0]
     expect(arquivo).toBe('Relatório Entradas e saídas dezembro de 2026.xlsx')
     expect(abas[0].linhas.at(-1)).toEqual(['Saldo do mês', { reais: 85 }])
+  })
+
+  it('Dinheiro junta entradas e saídas, para onde foi, parcerias e giro; endereços antigos continuam abrindo (Tata 31/12)', async () => {
+    const parte = (nome: string) => screen.getByRole('button', { name: nome })
+    const { unmount } = render(<MemoryRouter initialEntries={['/admin/relatorios?mes=2026-12&aba=saidas']}><Relatorios /></MemoryRouter>)
+    expect(await screen.findByRole('tab', { name: 'Dinheiro' })).toHaveAttribute('aria-selected', 'true')
+    expect(within(screen.getByRole('group', { name: 'O que ver em Dinheiro' })).getAllByRole('button').map((b) => b.textContent))
+      .toEqual(['Entradas e saídas', 'Para onde foi', 'Parcerias', 'Giro'])
+    expect(parte('Para onde foi')).toHaveAttribute('aria-pressed', 'true')
+    unmount()
+    const giro = render(<MemoryRouter initialEntries={['/admin/relatorios?aba=metas&ver=giro']}><Relatorios /></MemoryRouter>)
+    expect(parte('Giro')).toHaveAttribute('aria-pressed', 'true')
+    giro.unmount()
+    render(<MemoryRouter initialEntries={['/admin/relatorios?aba=metas&ver=historico']}><Relatorios /></MemoryRouter>)
+    expect(screen.getByRole('tab', { name: 'Resultado' })).toHaveAttribute('aria-selected', 'true')
+    expect(parte('Indicadores e histórico')).toHaveAttribute('aria-pressed', 'true')
   })
 
   it('erro do banco aparece em português', async () => {

@@ -6,7 +6,7 @@ import { linhasNotas, textoNotasFiscais } from '../lib/relatorios'
 import Botao from './Botao'
 import Secao from './SecaoRelatorio'
 
-/** Notas fiscais do mês (U35), por competência. Não emite nada. Saiu de Relatórios (U86): fica só em Cartão e banco › Para o contador. */
+/** Notas fiscais do mês (U35), por competência. Não emite nada. Saiu de Relatórios (U86): fica só em Para o contador › NF dos clientes. */
 export default function NotasFiscaisMes({ n }: { n: Dados }) {
   const [copiado, setCopiado] = useState(false)
   const [erroCopiar, setErroCopiar] = useState<string | null>(null)

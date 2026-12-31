@@ -3,7 +3,7 @@ import Secao from './SecaoRelatorio'
 import { carregarIndicadores } from '../dados/indicadores'
 import { formatarReais } from '../lib/formatos'
 
-/** Relatórios › Saídas: fornecedores com mais gasto no mês (saiu dos Indicadores em 23/12). Sem nenhum, não aparece. */
+/** Relatórios › Dinheiro › Para onde foi: fornecedores com mais gasto no mês (saiu dos Indicadores em 23/12). Sem nenhum, não aparece. */
 export default function FornecedoresMaisGasto({ mes }: { mes: string }) {
   const { dados, erro } = useCarregar(() => carregarIndicadores(mes, 3), mes)
   if (erro) return <p role="alert" className="text-erro font-semibold">{erro}</p>

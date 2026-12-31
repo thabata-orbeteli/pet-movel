@@ -75,7 +75,7 @@ export default function ConferirComBanco({ fluxo, aoSalvar }: { fluxo: FluxoCaix
         </tbody>
       </table>
       {falta == null ? (
-        <p className="text-sm">Falta o saldo do banco no fim de {antes == null ? passado : nomeMes(mes)}. <Link className="underline font-semibold" to={`/admin/relatorios?mes=${(antes == null ? somarMeses(mes, -1) : mes).slice(0, 7)}&aba=metas`}>Pôr o saldo no Giro</Link></p>
+        <p className="text-sm">Falta o saldo do banco no fim de {antes == null ? passado : nomeMes(mes)}. <Link className="underline font-semibold" to={`/admin/relatorios?mes=${(antes == null ? somarMeses(mes, -1) : mes).slice(0, 7)}&aba=dinheiro&ver=giro`}>Pôr o saldo no Giro</Link></p>
       ) : falta === 0 ? <p className="font-semibold text-verde">Bate com o banco ✓</p> : (
         <p className="font-semibold text-erro">
           {falta > 0 ? `Diferença de ${formatarReais(falta)}: tem mais dinheiro do que o app explica.` : `Diferença de ${formatarReais(-falta)}: tem menos dinheiro do que o app explica.`}

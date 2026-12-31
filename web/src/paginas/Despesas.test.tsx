@@ -114,7 +114,7 @@ describe('Despesas do mês (T72)', () => {
     expect(caixa.getByText('Posto')).toBeInTheDocument()
     expect(caixa.getByRole('link', { name: 'Ver Caixa das vans' })).toHaveAttribute('href', '/admin/caixas')
     // U86: o total por van fica só no Resultado do mês
-    expect(screen.getByRole('link', { name: 'Relatórios › Resultado do mês' })).toHaveAttribute('href', '/admin/relatorios?mes=2026-12&aba=resultados')
+    expect(screen.getByRole('link', { name: 'Relatórios › Resultado' })).toHaveAttribute('href', '/admin/relatorios?mes=2026-12&aba=resultados')
   })
 
   it('separa as cadastradas no app das compras do cartão, cada bloco com o seu total (Tata 30/12)', async () => {
