@@ -531,7 +531,7 @@ function EmAbertoComPix({ a, aoMudar, aoErro }: { a: { clientes: AbertoComPix[];
   return (
     <section aria-label="Clientes em aberto que podem ter pago" className="flex flex-col gap-2 p-3 rounded border-2 border-amarelo">
       <h2 className="font-titulo font-bold text-xl uppercase">Clientes em aberto que podem ter pago ({lista.length})</h2>
-      <p className="text-sm text-suave">Clientes em aberto e os Pix que podem ser deles. Confira antes de cobrar de novo.
+      <p className="text-sm text-suave">Clientes em aberto e os Pix que podem ser deles. O Pix só vale para cobrança de mês anterior: o de dezembro paga novembro. Confira antes de cobrar de novo.
         {a.sem_pix > 0 && ` Outros ${a.sem_pix} clientes em aberto não têm nenhum Pix parecido no extrato.`}</p>
       {!lista.length && <p>Nenhum Pix no extrato parece ser de cliente em aberto.</p>}
       <ul className="flex flex-col divide-y">
