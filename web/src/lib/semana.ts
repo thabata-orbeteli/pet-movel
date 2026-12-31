@@ -169,6 +169,13 @@ export function aReceberNoExtrato(l: LinhaSemana): number {
 }
 
 /** Soma dos totais da semana (quanto sai no sábado). */
+/** O que a semana custou com a pessoa, antes dos vales (Tata 31/12): a mesma conta de Prestadores nos Relatórios (`priv.ganho_van`). */
+export function custoDaLinha(l: LinhaSemana): number {
+  const c = (v: number | null | undefined) => centavos(v ?? 0)
+  return (c(l.valor_diarias) + c(l.valor_horas) + c(l.comissoes) + c(l.comissoes_g) + c(l.extra) + c(l.ajuste)
+    + l.ajuste_semanas.reduce((t, a) => t + c(a.ganho), 0)) / 100
+}
+
 export function totalSemana(pessoas: LinhaSemana[]): number {
   return pessoas.reduce((t, p) => t + centavos(p.total), 0) / 100
 }

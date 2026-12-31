@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import * as dados from '../dados/semana'
-import { motivoNaoPagar, segundaDe, somarLinha, totalSemana, type LinhaSemana, type ResumoSemana } from '../lib/semana'
+import { custoDaLinha, motivoNaoPagar, segundaDe, somarLinha, totalSemana, type LinhaSemana, type ResumoSemana } from '../lib/semana'
 import PagamentoSemanal from './PagamentoSemanal'
 
 vi.mock('../dados/semana')
@@ -120,13 +120,15 @@ describe('contas do pagamento semanal (T59)', () => {
 describe('tela Pagamento semanal (T59)', () => {
   it('pede a semana em andamento e mostra os totais do resumo_semana', async () => {
     abrir()
-    expect(await screen.findByLabelText('Total da semana')).toHaveTextContent('R$ 815,04')
-    expect(screen.getByText('Pagamentos R$ 765,04 + vales R$ 50,00')).toBeInTheDocument()
+    expect(await screen.findByLabelText('Total da semana')).toHaveTextContent(formatarReais([angelica, jose, leonardo].reduce((t, p) => t + custoDaLinha(p), 0)))
+    expect(screen.getByText('Vales já recebidos R$ 50,00 · pagamentos R$ 765,04')).toBeInTheDocument()
     expect(d.carregarSemana).toHaveBeenCalledWith('2026-11-30')
     expect(screen.getByText(/dom 29\/11 a sáb 05\/12/)).toBeInTheDocument()
     const a = within(screen.getByRole('listitem', { name: 'Angélica' }))
-    expect(a.getByLabelText('Total de Angélica')).toHaveTextContent('R$ 470,00')
-    expect(a.getByText('3 diárias R$ 450,00 · comissões R$ 40,00 · extra R$ 20,00 · vales − R$ 50,00')).toBeInTheDocument()
+    // Tata 31/12: o número grande é o custo da semana; o vale só diminui o que falta pagar
+    expect(a.getByLabelText('Total de Angélica')).toHaveTextContent('R$ 510,00')
+    expect(a.getByLabelText('Pagamento de Angélica')).toHaveTextContent('vales − R$ 50,00 · a pagar R$ 470,00')
+    expect(a.getByText('3 diárias R$ 450,00 · comissões R$ 40,00 · extra R$ 20,00')).toBeInTheDocument()
     expect(a.getByText('Extra R$ 20,00 · ficou até mais tarde')).toBeInTheDocument()
     expect(a.getByText('Correção da semana paga de 22/11: + R$ 10,00')).toBeInTheDocument()
     expect(a.getByText('Van avisou diferença na escala')).toBeInTheDocument()
@@ -139,7 +141,7 @@ describe('tela Pagamento semanal (T59)', () => {
     ]))
     abrir()
     expect(await screen.findByLabelText('Reserva de férias de Angélica')).toHaveTextContent('+ Reserva de férias R$ 500,00 (02/12) = R$ 970,00 a receber')
-    expect(screen.getByLabelText('Total da semana')).toHaveTextContent('R$ 520,00')
+    expect(screen.getByLabelText('Total da semana')).toHaveTextContent('R$ 510,00')
     expect(screen.getByText('Fora deste total: R$ 600,00 de reserva de férias')).toBeInTheDocument()
     // de férias a semana toda: aparece, sem "Pago" e sem contar como "a pagar"
     expect(screen.getByText('1 a pagar · 0 pagos')).toBeInTheDocument()
@@ -369,23 +371,20 @@ describe('comissões e vales na tela da semana (T60)', () => {
     await u.click(a.getByRole('button', { name: 'Descontar na próxima semana: vale de ter 01/12' }))
     expect(d.adiarVale).toHaveBeenCalledWith('v1', true)
     expect(await a.findByText(/desconta na semana de 07\/12/)).toBeInTheDocument()
-    // soma no total da semana, sem mudar o que a pessoa tem a receber no "Pago"
-    const pagar = formatarReais(angelica.total), semana = formatarReais(angelica.total + 50)
-    expect(screen.getByLabelText('Total da semana')).toHaveTextContent(semana)
-    expect(screen.getByText(`Pagamentos ${pagar} + vales R$ 50,00 (R$ 50,00 descontam na próxima semana)`)).toBeInTheDocument()
-    expect(a.getByLabelText('Total de Angélica')).toHaveTextContent(pagar)
-    expect(a.getByLabelText('Vale da próxima semana de Angélica')).toHaveTextContent(`+ Vale R$ 50,00 (desconta na próxima semana) = ${semana} na semana`)
+    // o custo da semana não muda com o vale
+    expect(screen.getByLabelText('Total da semana')).toHaveTextContent('R$ 510,00')
+    expect(a.getByLabelText('Total de Angélica')).toHaveTextContent('R$ 510,00')
+    expect(a.getByLabelText('Vale da próxima semana de Angélica')).toHaveTextContent('Vale de R$ 50,00 já recebido: desconta na próxima semana')
     await u.click(a.getByRole('button', { name: 'Descontar nesta semana: vale de ter 01/12' }))
     expect(d.adiarVale).toHaveBeenLastCalledWith('v1', false)
   })
 
-  it('vale que veio da semana anterior não soma no total desta', async () => {
+  it('vale que veio da semana anterior não muda o total desta', async () => {
     const x = dadosSemana([angelica])
     x.vales[0] = { ...x.vales[0], data: '2026-11-27', descontar_em: '2026-11-30' }
     d.carregarSemana.mockResolvedValue(x)
     abrir()
-    expect(await screen.findByLabelText('Total da semana')).toHaveTextContent(formatarReais(angelica.total))
-    expect(screen.queryByText(/\+ vales/)).toBeNull()
+    expect(await screen.findByLabelText('Total da semana')).toHaveTextContent('R$ 510,00')
   })
 
   it('semana paga: não dá para mudar a semana do vale', async () => {

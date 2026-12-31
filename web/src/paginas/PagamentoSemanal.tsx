@@ -14,7 +14,7 @@ import { formatarReais } from '../lib/formatos'
 import { formatarDuracao } from '../lib/ponto'
 import { somarDiasData } from '../lib/pontoAdmin'
 import { rotuloFuncao } from '../lib/prestadores'
-import { aReceberDaLinha, extrasDaLinha, motivoNaoPagar, reservaDaLinha, rotuloAjusteSemana, rotuloG, segundaDe, totalSemana, valesDaLinha, type LinhaSemana } from '../lib/semana'
+import { aReceberDaLinha, custoDaLinha, extrasDaLinha, motivoNaoPagar, reservaDaLinha, rotuloAjusteSemana, rotuloG, segundaDe, totalSemana, valesDaLinha, type LinhaSemana } from '../lib/semana'
 import { hojeSP } from '../lib/van'
 import { peloResponsavel } from '../lib/empresa'
 import SeletorSemana, { useSemanaNoEndereco } from '../componentes/SeletorSemana'
@@ -366,7 +366,7 @@ function Linha({ l, semana, de, ate, pagoPor, comissoes, vales, banhoTosa, edita
   if (l.comissoes) partes.push(`comissões ${formatarReais(l.comissoes)}`)
   if (l.g) partes.push(rotuloG(l.g, formatarReais))
   if (l.extra) partes.push(`extra ${formatarReais(l.extra)}`)
-  if (l.vales) partes.push(`vales − ${formatarReais(l.vales)}`)
+  const custo = custoDaLinha(l)
 
   return (
     <li aria-label={l.nome} className={`p-4 flex flex-col gap-2 ${l.congelado ? 'bg-fundo' : ''}`}>
@@ -377,7 +377,15 @@ function Linha({ l, semana, de, ate, pagoPor, comissoes, vales, banhoTosa, edita
           </p>
           <p className="text-sm">{partes.join(' · ') || (l.so_reserva ? 'Não trabalhou na semana' : 'Nada lançado')}</p>
         </div>
-        <p className="text-xl font-bold" aria-label={`Total de ${l.nome}`}>{formatarReais(l.total)}</p>
+        <div className="sm:text-right">
+          <p className="text-xl font-bold" aria-label={`Total de ${l.nome}`}>{formatarReais(l.so_reserva ? 0 : custo)}</p>
+          {(l.vales > 0 || custo !== l.total) && !l.so_reserva && (
+            <p className="text-sm" aria-label={`Pagamento de ${l.nome}`}>
+              {l.vales > 0 && `vales − ${formatarReais(l.vales)} · `}{l.congelado ? 'pago' : 'a pagar'}{' '}
+              <span className="font-semibold">{formatarReais(l.total)}</span>
+            </p>
+          )}
+        </div>
       </div>
 
       {l.extra > 0 && (
@@ -395,8 +403,7 @@ function Linha({ l, semana, de, ate, pagoPor, comissoes, vales, banhoTosa, edita
       )}
       {valeAdiado > 0 && (
         <p className="text-sm" aria-label={`Vale da próxima semana de ${l.nome}`}>
-          + Vale {formatarReais(valeAdiado)} (desconta na próxima semana) ={' '}
-          <span className="font-semibold">{formatarReais(Math.round((l.total + valeAdiado) * 100) / 100)} na semana</span>
+          Vale de {formatarReais(valeAdiado)} já recebido: desconta na próxima semana
         </p>
       )}
       {l.ajuste !== 0 && <p className="text-sm">Ajuste {comSinal(l.ajuste)}{l.motivo_ajuste ? ` · ${l.motivo_ajuste}` : ''}</p>}
@@ -614,10 +621,9 @@ export default function PagamentoSemanal() {
   const trabalharam = pessoas.filter((p) => !p.so_reserva)
   const aPagar = trabalharam.filter((p) => !p.congelado)
   const reservas = pessoas.reduce((t, p) => t + Math.round(reservaDaLinha(p) * 100), 0) / 100
-  // todo vale que saiu nesta semana soma no total dela, desconte agora ou na próxima (Tata 31/12): assim a soma das semanas do
-  // mês bate com Prestadores em Relatórios; o que veio da semana anterior já somou lá
-  const valesDaSemana = (dados?.vales ?? []).filter((v) => v.descontar_em !== semana).reduce((t, v) => t + Math.round(v.valor * 100), 0) / 100
-  const valesAdiados = somarValesAdiados(dados?.vales ?? [], semana)
+  // o total é o que a semana custou, com vale ou sem; o vale só muda quanto sai agora (Tata 31/12)
+  const custoSemana = trabalharam.reduce((t, p) => t + Math.round(custoDaLinha(p) * 100), 0) / 100
+  const valesDescontados = trabalharam.reduce((t, p) => t + Math.round(p.vales * 100), 0) / 100
   const aPessoas = totalSemana(pessoas)
   const podemPagar = aPagar.filter((p) => !motivoNaoPagar(p))
   const pendentes = dados?.comissoes.filter((c) => c.pendente) ?? []
@@ -638,7 +644,7 @@ export default function PagamentoSemanal() {
       <AbasPrestadores />
       <SeletorSemana semana={semana} de={somarDiasData(semana, -1)} ate={somarDiasData(semana, 5)} hoje={hojeSP()} max={atual} onTrocar={setSemana} />
       <AvisosDoAssunto assunto="pagamento" />
-      <p className="text-sm text-suave">Diárias + horas + comissões + extra − vales. Domingo entra na semana seguinte. Semana paga não muda; correção entra na semana aberta.</p>
+      <p className="text-sm text-suave">O total é o custo da semana: diárias + horas + comissões + extra. O vale só diminui o que falta pagar. Domingo entra na semana seguinte. Semana paga não muda; correção entra na semana aberta.</p>
 
       {erro && <p role="alert" className="text-erro font-semibold">{erro}</p>}
       {!dados && !erro && <p className="text-suave">Carregando…</p>}
@@ -648,12 +654,9 @@ export default function PagamentoSemanal() {
           <div className="rounded-2xl border border-borda bg-white p-4 flex flex-wrap items-center justify-between gap-3">
             <div>
               <p className="text-sm text-suave">Total da semana</p>
-              <p className="text-2xl font-bold" aria-label="Total da semana">{formatarReais(Math.round((aPessoas + valesDaSemana) * 100) / 100)}</p>
-              {valesDaSemana > 0 && (
-                <p className="text-sm">
-                  Pagamentos {formatarReais(aPessoas)} + vales {formatarReais(valesDaSemana)}
-                  {valesAdiados > 0 && ` (${formatarReais(valesAdiados)} descontam na próxima semana)`}
-                </p>
+              <p className="text-2xl font-bold" aria-label="Total da semana">{formatarReais(custoSemana)}</p>
+              {valesDescontados > 0 && (
+                <p className="text-sm">Vales já recebidos {formatarReais(valesDescontados)} · pagamentos {formatarReais(aPessoas)}</p>
               )}
               {aPagar.length > 0 && <p className="text-sm">{aPagar.length} a pagar · {trabalharam.length - aPagar.length} pagos</p>}
               {reservas > 0 && <p className="text-sm text-suave">Fora deste total: {formatarReais(reservas)} de reserva de férias</p>}
