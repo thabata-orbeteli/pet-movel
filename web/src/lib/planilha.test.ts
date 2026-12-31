@@ -29,6 +29,15 @@ describe('planilha .xlsx (T78)', () => {
     expect(z['xl/styles.xml']).toContain('formatCode="&quot;R$&quot; #,##0.00"')
   })
 
+  it('modelo do contador (Tata 31/12): título em cima, cabeçalho amarelo com borda, dinheiro sem R$ e célula vazia com borda', () => {
+    const z = abrir(gerarXlsx([{ nome: 'x', titulo: 'T', modelo: 'cartao', colunas: ['a', 'b'], linhas: [[{ reais: 2 }, null]] }]))
+    const f = z['xl/worksheets/sheet1.xml']
+    expect(f).toContain('<c r="A1" t="inlineStr" s="2">')
+    expect(f).toContain('<c r="B2" t="inlineStr" s="3">')
+    expect(f).toContain('<row r="3"><c r="A3" s="5"><v>2</v></c><c r="B3" s="4"/></row>')
+    expect(z['xl/styles.xml'].match(/<xf /g)).toHaveLength(9)
+  })
+
   it('colunas depois do Z e nomes de aba e arquivo seguros', () => {
     expect([0, 25, 26, 27, 701, 702].map(letraColuna)).toEqual(['A', 'Z', 'AA', 'AB', 'ZZ', 'AAA'])
     const z = abrir(gerarXlsx([{ nome: 'Despesas/Receitas: [dez]', colunas: [], linhas: [] }, { nome: 'despesas receitas   dez', colunas: [], linhas: [] }]))

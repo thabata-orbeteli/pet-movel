@@ -144,7 +144,7 @@ export default function Contador() {
       </p>
       <ul className="flex flex-col gap-2" aria-label="Arquivos para o contador">
         {faturasC.dados && (
-          <Item titulo={`Faturas do cartão ${ano} (uma aba por mês)`} falta={doMes.length === 0} embaixo={mesesAntes('cartao', null)}
+          <Item titulo={`Planilha controle cartão ${ano} (uma aba por mês)`} falta={doMes.length === 0}
             situacao={doMes.length === 0 ? `Nenhuma fatura de ${rotuloMes(mesIso)} importada. Suba em Cartão e banco › Fatura do cartão.`
               : doMes.map((f) => `${cartoes.length > 1 ? `${nomeCartao(f.cartao_id)}, ` : ''}${rotuloMes(f.mes)}: ${formatarReais(f.total)}${f.pago_em ? '' : ' (ainda não paga)'}`).join(' · ')}>
             <Botao variante="secundario" onClick={() => void baixar(() => baixarFaturasAno(ano))}>Baixar</Botao>

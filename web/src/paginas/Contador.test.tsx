@@ -73,7 +73,7 @@ describe('Para o contador (Tata 31/12)', () => {
     vi.mocked(contab.planilhasAntes).mockResolvedValue([{ id: 'a', tipo: 'extrato', conta_id: 'b1', abas: [{ mes: '2026-10-01', colunas: [], linhas: [] }] }])
     render(<MemoryRouter initialEntries={['/admin/contador']}><Contador /></MemoryRouter>)
     expect(await screen.findByText('Com 1 mês de antes do app.')).toBeInTheDocument()
-    await u.upload(screen.getByLabelText('Juntar a planilha de janeiro a outubro'), new File(['x'], 'errado.xlsx'))
+    await u.upload(screen.getByLabelText('Trocar planilha'), new File(['x'], 'errado.xlsx'))
     expect(await screen.findByText(/Não consegui abrir o arquivo/)).toBeInTheDocument()
     expect(contab.guardarPlanilhaAntes).not.toHaveBeenCalled()
     await u.click(screen.getByRole('button', { name: 'Próximo mês' }))

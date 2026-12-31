@@ -61,5 +61,5 @@ export function juntarAntes(tipo: TipoContador, ano: number, doApp: AbaMes[], an
   const meses = new Set(guardadas.map((a) => a.mes))
   return [...guardadas.map((a) => ({ ...a, nome: nomeAbaMes(tipo, a.mes) })), ...doApp.filter((a) => !meses.has(a.mes))]
     .sort((a, b) => a.mes.localeCompare(b.mes))
-    .map(({ nome, colunas, linhas }) => ({ nome, colunas, linhas }))
+    .map(({ mes: _mes, ...aba }) => aba)
 }

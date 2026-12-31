@@ -73,14 +73,20 @@ describe('fatura do cartão (U24)', () => {
     expect(lojaVariavel('MERCADOCAR SANTO ANDRE')).toBe(false)
   })
 
-  it('planilha do contador: colunas pedidas e total D − C no fim', () => {
+  it('planilha do contador no padrão da Tata (31/12): título com o vencimento, colunas dela, CNPJ com pontos, sem total', () => {
     const aba = abaContador([
-      { data: '2026-11-03', descricao: 'A', fornecedor: 'F', cnpj: '1', nf: '9', categoria: 'C', van: 'Todas', valor: 100, cd: 'D' },
-      { data: '2026-11-04', descricao: 'B', fornecedor: '', cnpj: '', nf: '', categoria: 'C', van: 'Van 1', valor: 30, cd: 'C' },
+      { data: '2026-11-03', descricao: 'A', cnpj: '12345678000190, 98765432000110', nf: '9', categoria: 'Estacionamento', valor: 100, cd: 'D' },
+      { data: '2026-11-04', descricao: 'B', cnpj: '', nf: '', categoria: 'C', valor: 30, cd: 'C' },
+    ], '12.2026', '2026-12-15')
+    expect([aba.nome, aba.titulo]).toEqual(['12.2026', 'Fatura cartão vct 15/12/2026'])
+    expect(aba.colunas).toEqual(['DATA', 'DESCRIÇÃO', 'VALOR', 'TIPO', 'CNPJ', 'NF', 'OBSERVAÇÃO'])
+    expect(aba.linhas).toEqual([
+      ['03/11/2026', 'A', { reais: 100 }, 'D', '12.345.678/0001-90, 98.765.432/0001-10', '9', 'Estacionamento'],
+      ['04/11/2026', 'B', { reais: 30 }, 'C', '', '', 'C'],
     ])
-    expect(aba.colunas).toEqual(['Data', 'Descrição', 'Fornecedor', 'CNPJ', 'NF', 'Categoria', 'Valor', 'C/D'])
-    expect(aba.linhas[0][0]).toBe('03/11/2026')
-    expect(aba.linhas.at(-1)?.[6]).toEqual({ reais: 70 })
+    // subida de volta, a planilha é lida igual
+    const grade = [[aba.titulo!], aba.colunas, ...aba.linhas.map((l) => l.map((c) => (typeof c === 'object' && c ? c.reais : c ?? null)))]
+    expect(lerFatura(grade, '2026-12-01')).toMatchObject([{ data: '2026-11-03', valor: 100, cd: 'D', nf: '9' }, { data: '2026-11-04', valor: 30, cd: 'C' }])
   })
 })
 
