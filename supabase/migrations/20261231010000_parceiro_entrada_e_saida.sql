@@ -1,25 +1,42 @@
 -- Parceiro que deposita direto para o sócio (Tata 31/12): conta como entrada E como saída do sócio em todos os relatórios
--- de dinheiro (Painel, Entradas e saídas, Capital Pet). Antes só a saída entrava. O faturado já incluía esses clientes.
--- A distinção continua só nos documentos do contador e na conta do sócio (nada muda ali).
--- - Baixa dada na fatura desses clientes não soma de novo: nos meses com o depósito lançado, vale o depósito.
--- - "A receber" do Painel sem esses clientes: quem recebe é o sócio.
+-- de dinheiro (Painel, Entradas e saídas, Capital Pet), quando o administrador marca pago na fatura do cliente, no dia do
+-- pagamento. Até lá o valor está no "A receber". O faturado já incluía esses clientes.
+-- A conta do sócio (lançamento sozinho pelo relatório do parceiro) e os documentos do contador não mudam: no dinheiro, a
+-- baixa entra no lugar desse lançamento, senão a saída contaria sem a entrada ou duas vezes.
+create function priv.fatura_do_parceiro(p_fatura uuid, p_automatico boolean) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.fatura f
+                 join public.cliente_parceiro cp on cp.cliente_id = f.cliente_id
+                 join public.retirada_lancamento l on l.parceiro_id = cp.parceiro_id and (l.mes_parceiro is not null) = p_automatico
+                  and l.data >= f.mes and l.data < (f.mes + interval '1 month')::date
+                 where f.id = p_fatura)
+$$;
+comment on function priv.fatura_do_parceiro(uuid, boolean) is
+  'Cliente de parceiro com depósito para o sócio no mês da fatura: vindo do relatório (automático) ou lançado à mão';
+revoke execute on function priv.fatura_do_parceiro(uuid, boolean) from public, anon, authenticated;
+
+-- depósito de parceiro lançado à mão na retirada: entra no mesmo valor da saída (e a baixa desses clientes não soma de novo)
 create function priv.parceiro_para_socio(p_empresa uuid, p_mes date) returns numeric
 language sql stable security definer set search_path = '' as $$
   select coalesce(sum(l.valor), 0) from public.retirada_lancamento l
-  where l.empresa_id = p_empresa and l.parceiro_id is not null
+  where l.empresa_id = p_empresa and l.parceiro_id is not null and l.mes_parceiro is null
     and l.data >= p_mes and l.data < (p_mes + interval '1 month')::date
 $$;
 revoke execute on function priv.parceiro_para_socio(uuid, date) from public, anon, authenticated;
 
-create function priv.fatura_paga_ao_socio(p_fatura uuid) returns boolean
+-- o que foi dos sócios no mês, pela data do dinheiro
+create function priv.retirada_no_dinheiro(p_empresa uuid, p_mes date) returns numeric
 language sql stable security definer set search_path = '' as $$
-  select exists (select 1 from public.fatura f
-                 join public.cliente_parceiro cp on cp.cliente_id = f.cliente_id
-                 join public.retirada_lancamento l on l.parceiro_id = cp.parceiro_id
-                  and l.data >= f.mes and l.data < (f.mes + interval '1 month')::date
-                 where f.id = p_fatura)
+  select coalesce((select r.valor from public.retirada_mes r where r.empresa_id = p_empresa and r.mes = p_mes), 0)
+       - coalesce((select sum(l.valor) from public.retirada_lancamento l
+                   where l.empresa_id = p_empresa and l.mes_parceiro is not null
+                     and l.data >= p_mes and l.data < (p_mes + interval '1 month')::date), 0)
+       + coalesce((select sum(p.valor) from public.pagamento p
+                   where p.empresa_id = p_empresa and p.estornado_em is null
+                     and p.data >= p_mes and p.data < (p_mes + interval '1 month')::date
+                     and priv.fatura_do_parceiro(p.fatura_id, true)), 0)
 $$;
-revoke execute on function priv.fatura_paga_ao_socio(uuid) from public, anon, authenticated;
+revoke execute on function priv.retirada_no_dinheiro(uuid, date) from public, anon, authenticated;
 
 -- Recebido de antes do app (Tata 31/12): no primeiro mês (o de empresa.dados_reais_desde) entram pagamentos de serviços do mês
 -- anterior, que o app não tem. Um valor só, lançado pelo administrador, para o saldo do mês chegar ao do banco. Conta só no
@@ -84,7 +101,7 @@ AS $function$
     select 'entrada' as tipo, 'Clientes' as categoria, p.valor
     from public.pagamento p
     where p.empresa_id = p_empresa and p.estornado_em is null and p.data >= p_ini and p.data < p_ate
-      and not priv.fatura_paga_ao_socio(p.fatura_id)
+      and not priv.fatura_do_parceiro(p.fatura_id, false)
     union all
     -- o mês inteiro, como a retirada do sócio (as duas pontas juntas)
     select 'entrada', 'Clientes de parceiro, direto para o sócio', x.valor
@@ -144,7 +161,7 @@ begin
   v_fim := (v_ini + interval '1 month')::date;
   select coalesce(sum(p.valor), 0) into v_rec from public.pagamento p
   where p.empresa_id = v_empresa and p.estornado_em is null and p.data >= v_ini and p.data < v_fim
-    and not priv.fatura_paga_ao_socio(p.fatura_id);
+    and not priv.fatura_do_parceiro(p.fatura_id, false);
   v_parc := priv.parceiro_para_socio(v_empresa, v_ini);
   v_antes := priv.recebido_antes(v_empresa, v_ini);
   select coalesce(sum(l.valor), 0) into v_rav
@@ -163,7 +180,7 @@ begin
     and (s.pago_em at time zone 'America/Sao_Paulo')::date >= v_ini and (s.pago_em at time zone 'America/Sao_Paulo')::date < v_fim;
   select coalesce(sum(v.valor), 0) into v_vale from public.vale v
   where v.empresa_id = v_empresa and v.apagado_em is null and v.data >= v_ini and v.data < v_fim;
-  select coalesce(sum(r.valor), 0) into v_ret from public.retirada_mes r where r.empresa_id = v_empresa and r.mes = v_ini;
+  v_ret := priv.retirada_no_dinheiro(v_empresa, v_ini);
   return jsonb_build_object(
     'mes', v_ini, 'recebido', v_rec, 'parceiro_socio', v_parc, 'recebido_antes', v_antes,
     'primeiro_mes', coalesce(v_ini = (select date_trunc('month', e.dados_reais_desde)::date from public.empresa e where e.id = v_empresa), false), 'receitas_avulsas', v_rav, 'despesas', v_desp, 'gastos_caixa', v_gasto,
@@ -171,78 +188,5 @@ begin
     'entradas', v_rec + v_parc + v_antes + v_rav, 'saidas', v_desp + v_gasto + v_prest + v_vale + v_ret,
     'saldo', v_rec + v_parc + v_antes + v_rav - v_desp - v_gasto - v_prest - v_vale - v_ret);
 end $function$;
-
-create or replace function public.painel_mes(p_hoje date default null) returns jsonb
-language plpgsql stable security definer set search_path = '' as $$
-declare
-  v_empresa uuid := priv.empresa_id();
-  v_hoje    date := coalesce(p_hoje, priv.hoje());
-  v_ini     date := date_trunc('month', coalesce(p_hoje, priv.hoje()))::date;
-  v_dia     int  := extract(day from coalesce(p_hoje, priv.hoje()))::int;
-  v_mov     jsonb;
-  v_cli     jsonb;
-  v_receber jsonb;
-begin
-  if not priv.is_admin() then
-    raise exception 'Sem permissão' using errcode = '42501';
-  end if;
-
-  with meses as (
-    -- mês atual (0) e os 3 anteriores, cada um até o mesmo dia (mês mais curto: até o último dia dele)
-    select n, i.ini, least(i.ini + v_dia, (i.ini + interval '1 month')::date) as ate
-    from generate_series(0, 3) n
-    cross join lateral (select (v_ini - make_interval(months => n))::date as ini) i
-  ),
-  mov as (select m.n, x.* from meses m cross join lateral priv.movimento_ate(v_empresa, m.ini, m.ate) x),
-  base as (select count(distinct n)::int as meses from mov where tipo = 'saida' and n > 0),
-  cat as (
-    select mov.categoria, coalesce(sum(mov.valor) filter (where n = 0), 0) as valor,
-           round(sum(mov.valor) filter (where n > 0) / nullif((select meses from base), 0), 2) as media
-    from mov where tipo = 'saida' group by mov.categoria
-  )
-  select jsonb_build_object(
-    'entradas', (select coalesce(sum(valor), 0) from mov where tipo = 'entrada' and n = 0),
-    'entradas_anterior', (select sum(valor) from mov where tipo = 'entrada' and n = 1),
-    'saidas', (select coalesce(sum(valor), 0) from mov where tipo = 'saida' and n = 0),
-    'saidas_anterior', (select sum(valor) from mov where tipo = 'saida' and n = 1),
-    'meses_media', (select meses from base),
-    'acima_da_media', coalesce((select jsonb_agg(jsonb_build_object('categoria', c.categoria, 'valor', c.valor, 'media', c.media)
-                                                 order by c.valor - c.media desc, c.categoria)
-                                from cat c where c.media > 0 and c.valor > c.media * 1.1), '[]'::jsonb))
-  into v_mov;
-
-  with fin as (
-    select a.cliente_id, date_trunc('month', a.data)::date as mes, a.data
-    from public.atendimento a
-    where a.empresa_id = v_empresa and a.situacao = 'finalizado' and a.data <= v_hoje
-  ),
-  por_mes as (
-    select mes, count(distinct cliente_id)::int as n from fin
-    where mes >= (v_ini - interval '3 months')::date and mes < v_ini group by mes
-  )
-  select jsonb_build_object(
-    'atendidos', (select count(distinct cliente_id)::int from fin where mes = v_ini),
-    -- sem nenhum atendimento antes deste mês não dá para saber quem é novo
-    'novos', case when exists (select 1 from fin where mes < v_ini)
-                  then (select count(*)::int from (select cliente_id from fin group by cliente_id having min(data) >= v_ini) x) end,
-    'media', (select round(avg(n))::int from por_mes),
-    'meses_media', (select count(*)::int from por_mes))
-  into v_cli;
-
-  with ult as (
-    select distinct on (f.cliente_id) f.cliente_id, f.id from public.fatura f
-    where f.empresa_id = v_empresa and f.mes <= v_ini and priv.parceiro_do_cliente(f.cliente_id) is null order by f.cliente_id, f.mes desc
-  ),
-  passada as (
-    select distinct on (f.cliente_id) f.cliente_id, f.id from public.fatura f
-    where f.empresa_id = v_empresa and f.mes < v_ini and priv.parceiro_do_cliente(f.cliente_id) is null order by f.cliente_id, f.mes desc
-  )
-  select jsonb_build_object(
-    'total', (select sum(greatest(priv.em_aberto_fatura(u.id), 0)) from ult u),
-    'atrasados', (select count(*)::int from passada p where priv.em_aberto_fatura(p.id) > 0))
-  into v_receber;
-
-  return jsonb_build_object('mes', v_ini, 'dia', v_dia, 'clientes', v_cli, 'a_receber', v_receber) || v_mov;
-end $$;
 
 notify pgrst, 'reload schema';

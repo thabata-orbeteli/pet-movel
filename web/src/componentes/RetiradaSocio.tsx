@@ -35,6 +35,8 @@ export default function RetiradaSocio({ mes }: { mes: string }) {
   if (!r) return <p>Carregando…</p>
   const c = r.confirmada
   const saldos = saldo.dados?.mes === mes ? saldo.dados : null
+  // pela data do dinheiro, como os outros três números: o depósito do parceiro entra quando a fatura é marcada paga (Tata 31/12)
+  const dosSocios = r.entrou != null && r.saiu != null && r.capital_pet != null ? Math.round((r.entrou - r.saiu - r.capital_pet) * 100) / 100 : null
   const mudou = () => { recarregar(); saldo.recarregar(); dinheiro.recarregar(); antes.recarregar() }
 
   return (
@@ -44,7 +46,7 @@ export default function RetiradaSocio({ mes }: { mes: string }) {
         {([
           ['Entrou em dinheiro no mês', reais(r.entrou ?? null), ''],
           ['Saiu para pagar contas e prestadores', reais(r.saiu ?? null), ''],
-          ['Dos sócios no mês (sem contas da empresa)', c ? reais(c.valor) : 'nada lançado', ''],
+          ['Dos sócios no mês (sem contas da empresa)', c ? reais(dosSocios ?? c.valor) : 'nada lançado', ''],
           ['Capital Pet do mês', reais(r.capital_pet), cor(r.capital_pet)],
         ] as const).map(([t, v, k]) => (
           <div key={t} className="rounded-xl bg-fundo p-3">

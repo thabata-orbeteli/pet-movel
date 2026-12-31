@@ -54,28 +54,29 @@ create temporary table _antes as select fluxo_caixa('2026-10-01') f, painel_mes(
 select is((select (p #>> '{a_receber,total}')::numeric from _antes), 290::numeric, 'depositando na empresa, o parceiro está no a receber');
 do $$ begin update parceiro set recebe_socio_id = '50c10000-0000-0000-0000-000000000001' where id = '9a000000-0000-0000-0000-000000000001'; end $$;
 create temporary table _d as select fluxo_caixa('2026-10-01') f, painel_mes('2026-10-15') p;
-select is((select jsonb_build_array(f -> 'parceiro_socio', (f ->> 'entradas')::numeric, (f ->> 'retirada')::numeric) from _d), '[90.00, 90.00, 90.00]'::jsonb, 'entra e sai no mesmo valor');
-select is((select (f ->> 'saldo')::numeric from _d), (select (f ->> 'saldo')::numeric from _antes), 'o saldo do mês não muda');
-select is((select (p ->> 'entradas')::numeric from _d), 90::numeric, 'Painel: conta no recebido, antes mesmo do fim do mês');
-select is((select (p #>> '{a_receber,total}')::numeric from _d), 200::numeric, 'Painel: sai do a receber');
+select is((select jsonb_build_array((f ->> 'entradas')::numeric, (f ->> 'retirada')::numeric, f -> 'saldo') from _d), jsonb_build_array(0, 0.00, (select f -> 'saldo' from _antes)), 'antes de marcar pago, nada entra nem sai');
+select is((select (p #>> '{a_receber,total}')::numeric from _d), 290::numeric, 'e continua no a receber');
+select is((select valor from retirada_lancamento where mes_parceiro = '2026-10-01'), 90.00, 'na conta do sócio, o depósito vem sozinho como antes');
 select is(resultado_mes('2026-10-01') #> '{total,faturamento}', (select r #> '{total,faturamento}' from _antes), 'o faturado já tinha os clientes dele');
--- baixa na fatura do cliente do parceiro e na da cliente comum
+-- metade no meio do mês, o resto no mês seguinte
 do $$ begin
-  perform registrar_pagamento((select id from fatura where cliente_id = 'c1000000-0000-0000-0000-000000000002' and mes = '2026-10-01'), 90, '2026-10-20');
+  perform registrar_pagamento((select id from fatura where cliente_id = 'c1000000-0000-0000-0000-000000000002' and mes = '2026-10-01'), 40, '2026-10-15');
+  perform registrar_pagamento((select id from fatura where cliente_id = 'c1000000-0000-0000-0000-000000000002' and mes = '2026-10-01'), 50, '2026-11-03');
   perform registrar_pagamento((select id from fatura where cliente_id = 'c1000000-0000-0000-0000-000000000001' and mes = '2026-10-01'), 200, '2026-10-20');
 end $$;
-select is((fluxo_caixa('2026-10-01') ->> 'entradas')::numeric, 290::numeric, 'baixa na fatura dele não soma de novo');
-select is((painel_mes('2026-10-25') ->> 'entradas')::numeric, 290::numeric, 'Painel igual a Entradas e saídas');
+select is((select jsonb_build_array((f ->> 'entradas')::numeric, (f ->> 'retirada')::numeric) from fluxo_caixa('2026-10-01') f), '[240.00, 40.00]'::jsonb, 'marcou pago: entra e sai no mesmo valor, no mês do pagamento');
+select is((select jsonb_build_array((f ->> 'entradas')::numeric, (f ->> 'retirada')::numeric) from fluxo_caixa('2026-11-01') f), '[50.00, 50.00]'::jsonb, 'pago no mês seguinte conta no mês seguinte');
+select is((painel_mes('2026-10-25') ->> 'entradas')::numeric, 240::numeric, 'Painel igual a Entradas e saídas');
 do $$ begin update parceiro set recebe_socio_id = null where id = '9a000000-0000-0000-0000-000000000001'; end $$;
-select is((fluxo_caixa('2026-10-01') ->> 'recebido')::numeric, 290::numeric, 'voltou a depositar na empresa: vale a baixa');
+select is((select jsonb_build_array((f ->> 'recebido')::numeric, (f ->> 'retirada')::numeric) from fluxo_caixa('2026-10-01') f), '[240.00, 0]'::jsonb, 'voltou a depositar na empresa: a baixa fica na empresa');
 -- recebido de antes do app: só no primeiro mês, só no dinheiro
 select throws_ok($$select definir_recebido_antes('2026-10-01', 500)$$, '22023', 'Só o primeiro mês do app tem esse lançamento', 'fora do primeiro mês, recusa');
 reset role;
 update empresa set dados_reais_desde = '2026-10-01';
 set local role authenticated;
 do $$ begin perform definir_recebido_antes('2026-10-01', 500); end $$;
-select is((select jsonb_build_array(f -> 'recebido_antes', (f ->> 'entradas')::numeric, f -> 'primeiro_mes') from fluxo_caixa('2026-10-01') f), '[500.00, 790.00, true]'::jsonb, 'entra no dinheiro do mês');
-select is((painel_mes('2026-10-25') ->> 'entradas')::numeric, 790::numeric, 'e no Painel');
+select is((select jsonb_build_array(f -> 'recebido_antes', (f ->> 'entradas')::numeric, f -> 'primeiro_mes') from fluxo_caixa('2026-10-01') f), '[500.00, 740.00, true]'::jsonb, 'entra no dinheiro do mês');
+select is((painel_mes('2026-10-25') ->> 'entradas')::numeric, 740::numeric, 'e no Painel');
 select is(resultado_mes('2026-10-01') -> 'total', (select r -> 'total' from _antes), 'o resultado não muda');
 set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000002","session_id":"e0000000-0000-0000-0000-000000000002"}';
 select throws_ok($$select definir_recebido_antes('2026-10-01', 1)$$, '42501', null, 'a van não lança');

@@ -127,7 +127,7 @@ export type FluxoCaixa = {
   receitas_avulsas: number
   despesas: number
   gastos_caixa: number
-  /** parceiro (ex.: Adriano) que deposita direto para o sócio: entra aqui e sai na retirada (Tata 31/12) */
+  /** depósito de parceiro para o sócio lançado à mão: entra aqui e sai na retirada (o automático entra pela baixa, em recebido) */
   parceiro_socio?: number
   /** primeiro mês do app: recebido por serviços do mês anterior, lançado à mão (só dinheiro) */
   recebido_antes?: number

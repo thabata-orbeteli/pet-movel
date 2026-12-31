@@ -187,11 +187,11 @@ export async function carregarPainelSemana(segunda: string, hoje: string, financ
 /** `retirada`: o que foi dos sócios no mês (null = não carregou). Igual à linha "Retirada do sócio" de Entradas e saídas. */
 export type PainelMes = { mes: PainelMesBanco | null; meta: MetaMes | null; retirada: number | null; erros: string[] }
 
-/** Só a parte dos sócios (retirada_mes.valor já vem sem as contas da empresa, prestadores e suprimentos do mesmo Pix). */
+/** Só a parte dos sócios, a mesma de Entradas e saídas (sem as contas da empresa, prestadores e suprimentos do mesmo Pix). */
 async function carregarRetiradaMes(mes: string): Promise<number> {
-  const r = await banco().from('retirada_mes').select('valor').eq('mes', mes).maybeSingle()
+  const r = await banco().rpc('fluxo_caixa', { p_mes: mes })
   if (r.error) throw new Error(mensagemErro(r.error))
-  return Number(r.data?.valor ?? 0)
+  return Number((r.data as { retirada: number }).retirada)
 }
 
 export async function carregarPainelMes(hoje: string, financeiro: boolean): Promise<PainelMes> {
