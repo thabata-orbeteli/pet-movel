@@ -14,7 +14,7 @@ import { baixarExtratosAno } from '../dados/contabilidade'
 import { listarClientesAtivos } from '../dados/planejamento'
 import { carregarNotasFiscais } from '../dados/relatorios'
 import {
-  apagarExtratoMes, baixaClienteExtrato, classificarExtrato, desfazerBaixaExtrato, extratoClientesMes, destinosSaque, emAbertoComPix, extratoMes, extratoMeses, importarExtrato, ligarBaixaExtrato, ligarExtrato, listarContasBancarias, nfExtrato, oQueFoiExtrato,
+  apagarExtratoMes, baixaClienteExtrato, classificarExtrato, desfazerBaixaExtrato, extratoClientesMes, destinosSaque, emAbertoComPix, extratoMes, extratoMeses, importarExtrato, ligarBaixaExtrato, ligarExtrato, listarContasBancarias, nfExtrato, oQueFoiExtrato, procurarNotasExtrato,
   type AbertoComPix, type CandidatoCliente, type ClientesLinha, type ExtratoMes, type ItemSistema,
 } from '../dados/extratoBanco'
 import {
@@ -45,7 +45,8 @@ export default function ExtratoBanco() {
   const nomeConta = contas.find((c) => c.id === conta)?.nome ?? ''
   const { dados, erro, recarregar } = useCarregar(
     () => (conta
-      ? extratoClientesMes(mesIso, conta)
+      // acha as notas dos boletos lançados depois do extrato; se falhar, a tela abre assim mesmo
+      ? procurarNotasExtrato(mesIso).catch(() => 0).then(() => extratoClientesMes(mesIso, conta))
         .then((clientes) => Promise.all([extratoMes(mesIso, conta), extratoMeses(ano, conta), emAbertoComPix(conta)])
           .then(([m, meses, abertos]) => ({ m, meses, clientes, abertos })))
       : new Promise<never>(() => {})), `${mesIso}|${conta}`)

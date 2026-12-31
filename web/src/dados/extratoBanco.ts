@@ -58,6 +58,11 @@ export async function ligarExtrato(linha: string, itens: { tipo: Vinculo['tipo']
   ok(await banco().rpc('ligar_extrato', { p_linha: linha, p_itens: itens }))
 }
 
+/** Procura as notas das saídas ainda sem ligação (boleto lançado depois de subir o extrato). */
+export async function procurarNotasExtrato(mes: string): Promise<number> {
+  return ok<number>(await banco().rpc('procurar_notas_extrato', { p_mes: mes }))
+}
+
 /** "O que foi" da linha do extrato (vazio apaga). */
 export async function oQueFoiExtrato(linha: string, texto: string): Promise<void> {
   ok(await banco().rpc('o_que_foi_extrato', { p_linha: linha, p_texto: texto }))
