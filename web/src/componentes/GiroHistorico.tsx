@@ -31,32 +31,33 @@ export default function GiroHistorico({ mes }: { mes: string }) {
       {erro && <p role="alert" className="text-erro font-semibold">{erro}</p>}
       {!erro && !lista && <p>Carregando…</p>}
       {antes && <p>O histórico começa em dezembro de 2026.</p>}
+      {lista && lista.length > 0 && <p className="text-lg">{comparacao(lista[0], lista[1])}</p>}
       {lista && lista.length > 0 && (
         <div className="overflow-x-auto rolagem">
           <table className="w-full text-sm" aria-label="Histórico do giro">
             <thead>
               <tr className="text-left border-b border-borda">
                 <th className="py-2 pr-3">Mês</th>
+                <th className="py-2 pr-3 text-right">Giro</th>
+                <th className="py-2 pr-3 text-right whitespace-nowrap">Contra o anterior</th>
                 <th className="py-2 pr-3 text-right whitespace-nowrap">Conta + dinheiro</th>
                 <th className="py-2 pr-3 text-right whitespace-nowrap">A receber</th>
                 <th className="py-2 pr-3 text-right whitespace-nowrap">A pagar</th>
-                <th className="py-2 pr-3 text-right">Giro</th>
-                <th className="py-2 pr-3 text-right whitespace-nowrap">Contra o anterior</th>
               </tr>
             </thead>
             <tbody>
               {lista.map((m) => (
                 <tr key={m.mes} className="border-b border-borda">
                   <th scope="row" className="py-2 pr-3 text-left font-normal whitespace-nowrap">
-                    {mesCurto(m.mes)}{!m.mes_terminou && <span className="text-suave"> (em andamento)</span>}
+                    {mesCurto(m.mes)}{!m.mes_terminou && <span className="block text-suave"> (em andamento)</span>}
                   </th>
-                  <td className="py-2 pr-3 text-right whitespace-nowrap">{m.saldo_conta == null ? 'saldo não digitado' : reais(conta(m))}</td>
-                  <td className="py-2 pr-3 text-right whitespace-nowrap">{reais(m.a_receber)}</td>
-                  <td className="py-2 pr-3 text-right whitespace-nowrap">{reais(m.a_pagar.total)}</td>
                   <td className={`py-2 pr-3 text-right whitespace-nowrap font-semibold ${cor(m.giro)}`}>{reais(m.giro)}</td>
                   <td className={`py-2 pr-3 text-right whitespace-nowrap ${cor(m.variacao)}`}>
                     {m.variacao == null ? '—' : `${m.variacao > 0 ? '+' : ''}${formatarReais(m.variacao)}`}
                   </td>
+                  <td className="py-2 pr-3 text-right whitespace-nowrap">{m.saldo_conta == null ? 'saldo não digitado' : reais(conta(m))}</td>
+                  <td className="py-2 pr-3 text-right whitespace-nowrap">{reais(m.a_receber)}</td>
+                  <td className="py-2 pr-3 text-right whitespace-nowrap">{reais(m.a_pagar.total)}</td>
                 </tr>
               ))}
             </tbody>
@@ -69,6 +70,15 @@ export default function GiroHistorico({ mes }: { mes: string }) {
       </p>
     </section>
   )
+}
+
+/** O mês escolhido contra o anterior, em uma frase (Tata 31/12: saiu do quadro do mês e veio para cá). */
+function comparacao(m: MesGiro, anterior?: MesGiro): string {
+  if (!anterior) return 'A comparação entre os meses começa em janeiro de 2027.'
+  const [mes, ant] = [rotuloMes(m.mes).split(' ')[0], rotuloMes(anterior.mes).split(' ')[0]]
+  if (m.variacao == null) return `Falta o saldo da conta de ${m.saldo_conta == null ? mes : ant} para comparar ${mes} com ${ant}.`
+  if (m.variacao === 0) return `Em ${mes}, a empresa ficou igual a ${ant}.`
+  return `Em ${mes}, a empresa ${m.variacao > 0 ? 'cresceu' : 'diminuiu'} ${formatarReais(Math.abs(m.variacao))} contra ${ant}.`
 }
 
 /** Planilha: um mês por linha, com todas as partes do giro. */

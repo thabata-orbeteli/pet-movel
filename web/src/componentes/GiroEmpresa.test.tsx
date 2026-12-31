@@ -25,12 +25,13 @@ beforeEach(() => {
 })
 
 describe('giro da empresa (U30)', () => {
-  it('mostra saldo, a receber, a pagar, giro e quanto a empresa cresceu', async () => {
+  it('mostra saldo, a receber, a pagar e giro só do mês escolhido, sem comparar (Tata 31/12)', async () => {
     d.carregarGiro.mockResolvedValue(giroJan())
     abrir('2027-01-01')
-    expect(await screen.findByText(/a empresa cresceu R\$ 430,00/)).toBeInTheDocument()
+    expect(await screen.findByRole('columnheader', { name: 'janeiro' })).toBeInTheDocument()
     expect(d.carregarGiro).toHaveBeenCalledWith('2027-01-01')
-    expect(screen.getByRole('columnheader', { name: 'dezembro' })).toBeInTheDocument()
+    expect(screen.queryByRole('columnheader', { name: 'dezembro' })).toBeNull()
+    expect(screen.queryByText(/cresceu/)).toBeNull()
     expect(screen.getByText('Semanas de prestadores em aberto', { exact: false })).toBeInTheDocument()
     expect(screen.getByText(/crédito de clientes/i)).toBeInTheDocument()
     expect(screen.getByText(/reservas de férias dos prestadores/i)).toBeInTheDocument()
@@ -55,7 +56,7 @@ describe('giro da empresa (U30)', () => {
     expect(jan.closest('tr')).toHaveTextContent('R$ 450,00')
   })
 
-  it('dezembro/2026 não mostra novembro nem compara; valor só de novembro não cria linha (Tata 31/12)', async () => {
+  it('dezembro/2026 não mostra novembro nem compara com ele (Tata 31/12)', async () => {
     const a = foto('2026-12-01', 1000, 610)
     a.a_pagar = { ...a.a_pagar, contas: 0 }
     const ant = foto('2026-11-01', -110, -10000)
@@ -63,12 +64,11 @@ describe('giro da empresa (U30)', () => {
     d.carregarGiro.mockResolvedValue(giro({ atual: a, anterior: ant }))
     d.carregarHistoricoGiro.mockResolvedValue([{ ...a, mes_terminou: true, variacao: 430 }])
     abrir()
-    expect(await screen.findByText(/comparação com o mês anterior começa em janeiro de 2027/)).toBeInTheDocument()
+    expect(await screen.findByText(/comparação entre os meses começa em janeiro de 2027/)).toBeInTheDocument()
+    expect(await screen.findByRole('columnheader', { name: 'dezembro' })).toBeInTheDocument()
     expect(screen.queryByRole('columnheader', { name: 'novembro' })).toBeNull()
     expect(screen.queryByText(/contas vencidas sem pagar/i)).toBeNull()
-    expect(screen.queryByText(/cresceu/)).toBeNull()
-    const tabela = await screen.findByRole('table', { name: 'Histórico do giro' })
-    expect(tabela).not.toHaveTextContent('430,00')
+    expect(screen.getByRole('table', { name: 'Histórico do giro' })).not.toHaveTextContent('430,00')
   })
 
   it('novembro/2026 mostra só o saldo da conta', async () => {
@@ -78,15 +78,14 @@ describe('giro da empresa (U30)', () => {
     expect(screen.queryByText(/de onde vem o giro/i)).toBeNull()
   })
 
-  it('sem saldo digitado pede o saldo; diminuiu; aviso de atendimento sem fatura', async () => {
+  it('sem saldo digitado pede o saldo; aviso de atendimento sem fatura', async () => {
     d.carregarGiro.mockResolvedValue(giro({ atual: foto('2026-12-01', null, null), variacao: null }))
     const { unmount } = abrir()
     expect(await screen.findByText(/digite o saldo da conta no fim de dezembro/i)).toBeInTheDocument()
     unmount()
-    d.carregarGiro.mockResolvedValue(giroJan({ variacao: -50, atual: foto('2027-01-01', 1000, 610, { atendimentos_sem_fatura: 3 }) }))
+    d.carregarGiro.mockResolvedValue(giroJan({ atual: foto('2027-01-01', 1000, 610, { atendimentos_sem_fatura: 3 }) }))
     abrir('2027-01-01')
-    expect(await screen.findByText(/a empresa diminuiu R\$ 50,00/)).toBeInTheDocument()
-    expect(screen.getByText(/3 atendimentos finalizados/)).toBeInTheDocument()
+    expect(await screen.findByText(/3 atendimentos finalizados/)).toBeInTheDocument()
   })
 
   it('com o extrato importado mostra o saldo do extrato e não pede para digitar (U31)', async () => {
@@ -105,6 +104,7 @@ describe('giro da empresa (U30)', () => {
     fireEvent.click(screen.getByRole('button', { name: /gravar saldo/i }))
     await waitFor(() => expect(d.definirSaldoConta).toHaveBeenCalledWith('2026-12-01', -1234.5))
     await waitFor(() => expect(d.carregarGiro).toHaveBeenCalledTimes(2))
+    await waitFor(() => expect(d.carregarHistoricoGiro).toHaveBeenCalledTimes(2))
   })
 
   it('histórico do giro: de dezembro/2026 até o mês, do mais novo ao mais antigo', async () => {
@@ -119,5 +119,17 @@ describe('giro da empresa (U30)', () => {
     const linhas = tabela.querySelectorAll('tbody tr')
     expect(linhas[0].textContent).toMatch(/jan\/27 \(em andamento\).*saldo não digitado/)
     expect(linhas[1].textContent).toMatch(/dez\/26.*R\$ 610,00/)
+    expect(screen.getByText('Falta o saldo da conta de janeiro para comparar janeiro com dezembro.')).toBeInTheDocument()
+  })
+
+  it.each([[430, 'Em janeiro, a empresa cresceu R$ 430,00 contra dezembro.'], [-50, 'Em janeiro, a empresa diminuiu R$ 50,00 contra dezembro.'],
+    [0, 'Em janeiro, a empresa ficou igual a dezembro.']])('o histórico diz como ficou contra o mês anterior (%s)', async (variacao, texto) => {
+    d.carregarGiro.mockResolvedValue(giroJan())
+    d.carregarHistoricoGiro.mockResolvedValue([
+      { ...foto('2026-12-01', 1000, 610), mes_terminou: true, variacao: null },
+      { ...foto('2027-01-01', 1000, 610 + variacao), mes_terminou: true, variacao },
+    ])
+    abrir('2027-01-01')
+    expect(await screen.findByText((_, e) => e?.tagName === 'P' && e.textContent?.replace(/\u00a0/g, ' ') === texto)).toBeInTheDocument()
   })
 })
