@@ -614,7 +614,9 @@ export default function PagamentoSemanal() {
   const trabalharam = pessoas.filter((p) => !p.so_reserva)
   const aPagar = trabalharam.filter((p) => !p.congelado)
   const reservas = pessoas.reduce((t, p) => t + Math.round(reservaDaLinha(p) * 100), 0) / 100
-  // vale desta semana que só desconta na próxima: é dinheiro desta semana, então soma no total dela (Thábata 29/12)
+  // todo vale que saiu nesta semana soma no total dela, desconte agora ou na próxima (Tata 31/12): assim a soma das semanas do
+  // mês bate com Prestadores em Relatórios; o que veio da semana anterior já somou lá
+  const valesDaSemana = (dados?.vales ?? []).filter((v) => v.descontar_em !== semana).reduce((t, v) => t + Math.round(v.valor * 100), 0) / 100
   const valesAdiados = somarValesAdiados(dados?.vales ?? [], semana)
   const aPessoas = totalSemana(pessoas)
   const podemPagar = aPagar.filter((p) => !motivoNaoPagar(p))
@@ -646,10 +648,11 @@ export default function PagamentoSemanal() {
           <div className="rounded-2xl border border-borda bg-white p-4 flex flex-wrap items-center justify-between gap-3">
             <div>
               <p className="text-sm text-suave">Total da semana</p>
-              <p className="text-2xl font-bold" aria-label="Total da semana">{formatarReais(Math.round((aPessoas + valesAdiados) * 100) / 100)}</p>
-              {valesAdiados > 0 && (
+              <p className="text-2xl font-bold" aria-label="Total da semana">{formatarReais(Math.round((aPessoas + valesDaSemana) * 100) / 100)}</p>
+              {valesDaSemana > 0 && (
                 <p className="text-sm">
-                  Pagamentos {formatarReais(aPessoas)} + vales {formatarReais(valesAdiados)} que descontam na próxima semana
+                  Pagamentos {formatarReais(aPessoas)} + vales {formatarReais(valesDaSemana)}
+                  {valesAdiados > 0 && ` (${formatarReais(valesAdiados)} descontam na próxima semana)`}
                 </p>
               )}
               {aPagar.length > 0 && <p className="text-sm">{aPagar.length} a pagar · {trabalharam.length - aPagar.length} pagos</p>}
