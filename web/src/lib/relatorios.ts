@@ -243,6 +243,9 @@ export function abasMultas(l: Relatorios['multas']): Aba[] {
 export function linhasFluxo(f: FluxoCaixa): [string, number][] {
   return [
     ['Recebido dos clientes (pela data do pagamento)', f.recebido],
+    // só para quem tem parceiro que deposita para o sócio
+    ...(f.parceiro_socio ? [['Clientes de parceiro, pagos direto ao sócio', f.parceiro_socio] as [string, number]] : []),
+    ...(f.recebido_antes ? [['Recebido do mês anterior ao app', f.recebido_antes] as [string, number]] : []),
     ['Outras receitas', f.receitas_avulsas],
     ['Despesas do mês', -f.despesas],
     ['Gastos do caixa das vans', -f.gastos_caixa],

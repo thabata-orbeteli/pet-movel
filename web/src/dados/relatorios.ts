@@ -127,6 +127,11 @@ export type FluxoCaixa = {
   receitas_avulsas: number
   despesas: number
   gastos_caixa: number
+  /** parceiro (ex.: Adriano) que deposita direto para o sócio: entra aqui e sai na retirada (Tata 31/12) */
+  parceiro_socio?: number
+  /** primeiro mês do app: recebido por serviços do mês anterior, lançado à mão (só dinheiro) */
+  recebido_antes?: number
+  primeiro_mes?: boolean
   prestadores: number
   vales: number
   entradas: number
@@ -214,6 +219,11 @@ export async function carregarRelatorios(mes: string): Promise<Relatorios> {
     fluxo: ok(fx) as FluxoCaixa,
     retirada: ok(rt) as RetiradaResumo,
   }
+}
+
+/** Recebido de antes do app, só no primeiro mês; nulo ou zero apaga. */
+export async function definirRecebidoAntes(mes: string, valor: number | null): Promise<void> {
+  ok(await banco().rpc('definir_recebido_antes', { p_mes: mes, p_valor: valor }))
 }
 
 /** Só o resultado de um mês (para comparar com o mês anterior). */

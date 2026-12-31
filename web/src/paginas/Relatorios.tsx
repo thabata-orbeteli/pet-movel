@@ -2,6 +2,7 @@ import { useSearchParams } from 'react-router'
 import Abas from '../componentes/Abas'
 import BairrosMaisAtendidos from '../componentes/BairrosMaisAtendidos'
 import { useCarregar } from '../componentes/Carregavel'
+import ConferirComBanco from '../componentes/ConferirComBanco'
 import DiasDaSemana from '../componentes/DiasDaSemana'
 import FeitoPrestadores from '../componentes/FeitoPrestadores'
 import FornecedoresMaisGasto from '../componentes/FornecedoresMaisGasto'
@@ -322,7 +323,7 @@ function TodasAsAbas() {
   const abas = ABAS.filter(([a]) => a !== 'metas' || moduloLigado('financeiro'))
   const pedida = ABA_DA_URL[params.get('aba') ?? '']
   const aba = abas.find(([a]) => a === pedida)?.[0] ?? 'resultados'
-  const { dados, erro } = useCarregar(() => carregarRelatorios(mes), mes)
+  const { dados, erro, recarregar } = useCarregar(() => carregarRelatorios(mes), mes)
   const atual = dados?.geral.mes === mes ? dados : null
   const trocar = (novo: { mes?: string; aba?: Aba }) => {
     const p: Record<string, string> = { mes: (novo.mes ?? mes).slice(0, 7), aba: novo.aba ?? aba }
@@ -375,6 +376,7 @@ function TodasAsAbas() {
           <ResultadoDoMes mes={mes} r={atual.resultado} ret={atual.retirada} />
           <Secao titulo="Entradas e saídas" planilha={{ mes: planilha, abas: () => abasFluxo(atual.fluxo) }}>
             <Fluxo f={atual.fluxo} />
+            {atual.fluxo.primeiro_mes && <ConferirComBanco fluxo={atual.fluxo} aoSalvar={recarregar} />}
           </Secao>
           <ReceitasParcerias mes={mes} />
         </>
