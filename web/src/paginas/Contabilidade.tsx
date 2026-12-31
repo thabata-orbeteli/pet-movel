@@ -8,11 +8,14 @@ import { useSearchParams } from 'react-router'
 import Botao from '../componentes/Botao'
 import BotaoRecibo from '../componentes/BotaoRecibo'
 import { useCarregar } from '../componentes/Carregavel'
-import { abasExtratosAno, abasFaturaSalva, arquivoFaturaContador } from '../dados/contabilidade'
+import { dadosReaisDesde } from '../dados/agendaFixa'
+import { baixarExtratosAno, baixarFaturasAno, guardarPlanilhaAntes, planilhasAntes } from '../dados/contabilidade'
 import { extratoMeses, listarContasBancarias } from '../dados/extratoBanco'
 import { listarCartoes, listarFaturasCartao } from '../dados/faturaCartao'
 import { carregarNotasFiscais, carregarPagamentosContador } from '../dados/relatorios'
 import { carregarRetirada } from '../dados/retirada'
+import { lerAntes, type TipoContador } from '../lib/contadorAntes'
+import { lerAbas } from '../lib/faturaCartao'
 import { rotuloMes } from '../lib/fechamento'
 import { formatarReais } from '../lib/formatos'
 import { baixarPlanilha, nomeArquivo } from '../lib/planilha'
@@ -65,15 +68,38 @@ export default function Contabilidade() {
 }
 
 /** Uma linha da lista de arquivos: o que é, como está e o botão de baixar. */
-function Item({ titulo, situacao, falta, children }: { titulo: string; situacao: ReactNode; falta?: boolean; children?: ReactNode }) {
+function Item({ titulo, situacao, falta, embaixo, children }: { titulo: string; situacao: ReactNode; falta?: boolean; embaixo?: ReactNode; children?: ReactNode }) {
   return (
     <li className={`p-3 rounded-xl border flex flex-wrap items-center justify-between gap-3 ${falta ? 'border-amarelo bg-aviso' : 'border-borda bg-white'}`}>
       <div className="flex flex-col">
         <span className="font-semibold">{titulo}</span>
         <span className="text-sm">{situacao}</span>
+        {embaixo}
       </div>
       {children && <div className="flex flex-wrap gap-2">{children}</div>}
     </li>
+  )
+}
+
+/** Meses de antes do app (Tata 31/12): a planilha que já ia para o contador é guardada só para completar o arquivo do ano. */
+function MesesAntes({ desde, guardados, aoEscolher }: { desde: string; guardados: number; aoEscolher: (a: File) => Promise<void> }) {
+  const [enviando, setEnviando] = useState(false)
+  const ultimo = Number(desde.slice(5, 7)) - 1
+  const nome = (m: number) => new Date(Date.UTC(2026, m - 1, 1)).toLocaleDateString('pt-BR', { month: 'long', timeZone: 'UTC' })
+  const meses = ultimo === 1 ? nome(1) : `${nome(1)} a ${nome(ultimo)}`
+  return (
+    <span className="text-sm flex flex-wrap items-center gap-x-2">
+      {guardados ? `Com ${plural(guardados, 'mês', 'meses')} de antes do app.` : `Sem ${meses} (antes do app).`}
+      <label className="underline cursor-pointer min-h-11 inline-flex items-center focus-within:outline-2">
+        {enviando ? 'Lendo…' : guardados ? 'Trocar planilha' : `Juntar a planilha de ${meses}`}
+        <input type="file" accept=".xlsx" className="sr-only" disabled={enviando}
+          onChange={(e) => {
+            const a = e.target.files?.[0]
+            e.target.value = ''
+            if (a) { setEnviando(true); void aoEscolher(a).finally(() => setEnviando(false)) }
+          }} />
+      </label>
+    </span>
   )
 }
 
@@ -95,6 +121,22 @@ function EnviarContador() {
   const pagC = useCarregar(() => carregarPagamentosContador(mesIso), mesIso)
   const nfC = useCarregar(() => carregarNotasFiscais(mesIso), mesIso)
   const retC = useCarregar(() => carregarRetirada(mesIso), mesIso)
+
+  const antesC = useCarregar(() => Promise.all([dadosReaisDesde(), planilhasAntes()]))
+
+  // no ano em que o app começou, os meses de antes dele vêm da planilha guardada
+  const [desde, antes] = antesC.dados ?? [null, []]
+  const temAntes = desde != null && Number(desde.slice(0, 4)) === ano && desde.slice(5, 7) !== '01'
+  function mesesAntes(tipo: TipoContador, conta: string | null) {
+    if (!temAntes) return null
+    return (
+      <MesesAntes desde={desde} guardados={antes.find((a) => a.tipo === tipo && a.conta_id === conta)?.abas.length ?? 0}
+        aoEscolher={(arquivo) => baixar(async () => {
+          await guardarPlanilhaAntes(tipo, conta, lerAntes(lerAbas(new Uint8Array(await arquivo.arrayBuffer())), desde))
+          antesC.recarregar()
+        })} />
+    )
+  }
 
   const [faturas, cartoes] = faturasC.dados ?? [[], []]
   const doMes = faturas.filter((f) => f.mes === mesIso)
@@ -118,7 +160,7 @@ function EnviarContador() {
     }
   }
 
-  const erros = [faturasC.erro, extratoC.erro, pagC.erro, nfC.erro, retC.erro].filter(Boolean)
+  const erros = [faturasC.erro, extratoC.erro, pagC.erro, nfC.erro, retC.erro, antesC.erro].filter(Boolean)
   const marca = (ok: boolean | null, sim: string, nao: string) => (ok == null ? '…' : ok ? `${sim} ✓` : `${nao} ✗`)
 
   return (
@@ -136,32 +178,23 @@ function EnviarContador() {
       {aviso && <p role="alert" className="text-erro font-semibold">{aviso}</p>}
 
       <ul className="flex flex-col gap-2" aria-label="Arquivos para o contador">
-        {faturasC.dados && doMes.length === 0 && (
-          <Item titulo="Fatura do cartão" falta situacao={<>Nenhuma fatura de {rotuloMes(mesIso)} importada. Suba na aba Fatura do cartão.</>} />
-        )}
-        {doMes.map((f) => (
-          <Item key={f.id} titulo={cartoes.length > 1 ? `Fatura do cartão · ${nomeCartao(f.cartao_id)}` : 'Fatura do cartão'}
-            situacao={`${rotuloMes(f.mes)}: ${formatarReais(f.total)}${f.pago_em ? '' : ' (ainda não paga)'}`}>
-            <Botao variante="secundario" onClick={() => void baixar(async () => {
-              const arq = arquivoFaturaContador(f.mes)
-              baixarPlanilha(cartoes.length > 1 ? arq.replace('.xlsx', ` ${nomeCartao(f.cartao_id)}.xlsx`) : arq, await abasFaturaSalva(f.id))
-            })}>Baixar</Botao>
+        {faturasC.dados && (
+          <Item titulo={`Faturas do cartão ${ano} (uma aba por mês)`} falta={doMes.length === 0} embaixo={mesesAntes('cartao', null)}
+            situacao={doMes.length === 0 ? `Nenhuma fatura de ${rotuloMes(mesIso)} importada. Suba na aba Fatura do cartão.`
+              : doMes.map((f) => `${cartoes.length > 1 ? `${nomeCartao(f.cartao_id)}, ` : ''}${rotuloMes(f.mes)}: ${formatarReais(f.total)}${f.pago_em ? '' : ' (ainda não paga)'}`).join(' · ')}>
+            <Botao variante="secundario" onClick={() => void baixar(() => baixarFaturasAno(ano))}>Baixar</Botao>
           </Item>
-        ))}
+        )}
 
         {extratoC.dados && contas.length === 0 && (
           <Item titulo="Extrato bancário" falta situacao="Nenhuma conta bancária cadastrada (aba Extrato bancário)." />
         )}
         {extratoDoMes.map(({ conta, mesExt }) => (
-          <Item key={conta.id} titulo={`Extratos ${ano}${contas.length > 1 ? ` · ${conta.nome}` : ''} (uma aba por mês)`} falta={!mesExt?.linhas}
+          <Item key={conta.id} titulo={`Extratos ${ano}${contas.length > 1 ? ` · ${conta.nome}` : ''} (uma aba por mês)`} falta={!mesExt?.linhas} embaixo={mesesAntes('extrato', conta.id)}
             situacao={mesExt?.linhas
               ? `${rotuloMes(mesIso)} no sistema: ${plural(mesExt.linhas, 'linha', 'linhas')}${mesExt.pendentes ? `, ${plural(mesExt.pendentes, 'sem NF', 'sem NF')}` : ', todas com NF'}`
               : `Extrato de ${rotuloMes(mesIso)} ainda não subido.`}>
-            <Botao variante="secundario" onClick={() => void baixar(async () => {
-              const abas = await abasExtratosAno(ano, conta.id)
-              if (!abas.length) throw new Error(`Nenhum extrato de ${ano} no sistema`)
-              baixarPlanilha(contas.length > 1 ? `Extratos ${ano} ${conta.nome}.xlsx` : `Extratos ${ano}.xlsx`, abas)
-            })}>Baixar</Botao>
+            <Botao variante="secundario" onClick={() => void baixar(() => baixarExtratosAno(ano, conta.id, contas.length > 1 ? conta.nome : undefined))}>Baixar</Botao>
           </Item>
         ))}
 
@@ -188,7 +221,7 @@ function EnviarContador() {
         )}
       </ul>
       <p className="text-sm text-suave">
-        Cartão: compras com NF e categoria. Extratos: o ano, uma aba por mês. Pagamentos: tudo pago no mês.
+        Cartão e extratos: o ano, uma aba por mês. Pagamentos: tudo pago no mês.
         Notas fiscais: o que emitir aos clientes.
       </p>
       {/* U86: saíram de Relatórios; aqui é o único lugar */}

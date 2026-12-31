@@ -10,7 +10,7 @@ import Botao from '../componentes/Botao'
 import { useCarregar } from '../componentes/Carregavel'
 import ContasBancarias from '../componentes/ContasBancarias'
 import ListaBusca from '../componentes/ListaBusca'
-import { abasExtratosAno } from '../dados/contabilidade'
+import { baixarExtratosAno } from '../dados/contabilidade'
 import { listarClientesAtivos } from '../dados/planejamento'
 import { carregarNotasFiscais } from '../dados/relatorios'
 import {
@@ -25,7 +25,6 @@ import { rotuloMes } from '../lib/fechamento'
 import { useMesDaUrl } from '../lib/mesDaUrl'
 import { listarVansAtivas } from '../dados/semana'
 import { formatarReais, lerReais, normalizar } from '../lib/formatos'
-import { baixarPlanilha } from '../lib/planilha'
 
 const ddmm = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`
 const chaveItem = (i: Pick<Vinculo, 'tipo' | 'id'>) => `${i.tipo}:${i.id}`
@@ -82,9 +81,7 @@ export default function ExtratoBanco() {
   async function baixarAno() {
     setAviso(null)
     try {
-      const abas = await abasExtratosAno(ano, conta)
-      if (!abas.length) { setAviso(`Nenhum extrato de ${ano} no sistema`); return }
-      baixarPlanilha(contas.length > 1 ? `Extratos ${ano} ${nomeConta}.xlsx` : `Extratos ${ano}.xlsx`, abas)
+      await baixarExtratosAno(ano, conta, contas.length > 1 ? nomeConta : undefined)
     } catch (e) {
       setAviso((e as Error).message)
     }

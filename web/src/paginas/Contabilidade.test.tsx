@@ -2,6 +2,7 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import * as agendaFixa from '../dados/agendaFixa'
 import * as contab from '../dados/contabilidade'
 import * as contasPagar from '../dados/contasPagar'
 import * as extrato from '../dados/extratoBanco'
@@ -11,6 +12,7 @@ import * as retirada from '../dados/retirada'
 import * as planilha from '../lib/planilha'
 import Contabilidade from './Contabilidade'
 
+vi.mock('../dados/agendaFixa')
 vi.mock('../dados/contabilidade')
 vi.mock('../dados/contasPagar')
 vi.mock('../dados/extratoBanco')
@@ -36,8 +38,10 @@ beforeEach(() => {
   vi.mocked(relatorios.carregarPagamentosContador).mockResolvedValue({ mes: '2026-11-01', total: 100, linhas: [linhaPag(true), linhaPag(false)] } as relatorios.PagamentosContador)
   vi.mocked(relatorios.carregarNotasFiscais).mockResolvedValue({ mes: '2026-11-01', total: 500, notas: [], sem_tomador: 500 })
   vi.mocked(retirada.carregarRetirada).mockResolvedValue({ mes: '2026-11-01', socios: [] } as unknown as Awaited<ReturnType<typeof retirada.carregarRetirada>>)
-  vi.mocked(contab.abasFaturaSalva).mockResolvedValue([{ nome: 'Fatura', colunas: [], linhas: [] }])
-  vi.mocked(contab.arquivoFaturaContador).mockReturnValue('Fatura_cartao_11-2026.xlsx')
+  vi.mocked(contab.planilhasAntes).mockResolvedValue([])
+  vi.mocked(contab.baixarFaturasAno).mockResolvedValue()
+  vi.mocked(contab.baixarExtratosAno).mockResolvedValue()
+  vi.mocked(agendaFixa.dadosReaisDesde).mockResolvedValue('2026-11-01')
 })
 afterEach(() => vi.useRealTimers())
 
@@ -68,8 +72,23 @@ describe('Contabilidade (Thábata 19/12)', () => {
     expect(screen.getByText('novembro de 2026 no sistema: 40 linhas, 3 sem NF')).toBeInTheDocument()
     expect(screen.getByText(/Nenhuma distribuição de lucros/)).toBeInTheDocument()
     await u.click(screen.getAllByRole('button', { name: 'Baixar' })[0])
-    expect(contab.abasFaturaSalva).toHaveBeenCalledWith('f1')
-    expect(planilha.baixarPlanilha).toHaveBeenCalledWith('Fatura_cartao_11-2026.xlsx', [{ nome: 'Fatura', colunas: [], linhas: [] }])
+    expect(contab.baixarFaturasAno).toHaveBeenCalledWith(2026)
+    await u.click(screen.getAllByRole('button', { name: 'Baixar' })[1])
+    expect(contab.baixarExtratosAno).toHaveBeenCalledWith(2026, 'b1', undefined)
+  })
+
+  it('meses de antes do app (Tata 31/12): junta a planilha no ano em que ele começou; no ano seguinte não aparece', async () => {
+    const u = userEvent.setup()
+    vi.mocked(contab.planilhasAntes).mockResolvedValue([{ id: 'a', tipo: 'extrato', conta_id: 'b1', abas: [{ mes: '2026-10-01', colunas: [], linhas: [] }] }])
+    render(<MemoryRouter initialEntries={['/admin/contabilidade?aba=contador']}><Contabilidade /></MemoryRouter>)
+    expect(await screen.findByText('Com 1 mês de antes do app.')).toBeInTheDocument()
+    await u.upload(screen.getByLabelText('Juntar a planilha de janeiro a outubro'), new File(['x'], 'errado.xlsx'))
+    expect(await screen.findByText(/Não consegui abrir o arquivo/)).toBeInTheDocument()
+    expect(contab.guardarPlanilhaAntes).not.toHaveBeenCalled()
+    await u.click(screen.getByRole('button', { name: 'Próximo mês' }))
+    await u.click(screen.getByRole('button', { name: 'Próximo mês' }))
+    expect(await screen.findByRole('heading', { name: /janeiro de 2027/ })).toBeInTheDocument()
+    expect(screen.queryByText(/antes do app/)).not.toBeInTheDocument()
   })
 
   it('mostra o que falta quando não há extrato nem fatura', async () => {

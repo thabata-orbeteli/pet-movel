@@ -9,21 +9,20 @@ import CampoDinheiro from '../componentes/CampoDinheiro'
 import { useCarregar } from '../componentes/Carregavel'
 import ListaBusca, { type Opcao } from '../componentes/ListaBusca'
 import { criarCategoriaGasto, listarCategoriasGasto, listarVans } from '../dados/cadastros'
-import { abasFaturaSalva, arquivoFaturaContador } from '../dados/contabilidade'
+import { baixarFaturasAno } from '../dados/contabilidade'
 import { listarFornecedores } from '../dados/contasPagar'
-import { textoSemNf } from '../lib/contasPagar'
 import {
   apagarFaturaCartao, apagarRascunhoFatura, guardarRascunhoFatura, listarRascunhosFatura, historicoDespesas, importarFaturaCartao, listarCartoes,
   listarFaturasCartao, listarHistoricoParcelas, parcelasAnteriores, type LinhaEnvio,
 } from '../dados/faturaCartao'
 import { acharCategoria, separarGrupo, SEPARADOR } from '../lib/categorias'
+import { mesDaAba } from '../lib/contadorAntes'
 import { rotuloMes } from '../lib/fechamento'
 import {
-  abaContador, acharParcelaAnterior, partesDaAnterior, problemaPartes, type Parte, lerFatura, lerParcela, lerVan, lerXlsx, problemaVan, sugerir, textoVan,
-  totalFatura, VAN_POR_VALOR, VAN_TODAS, vanDaAnterior, vanParaEnvio, vencimentoSugerido, type EscolhaVan, type LinhaContador,
+  acharParcelaAnterior, partesDaAnterior, problemaPartes, type Parte, lerFatura, lerParcela, lerVan, lerAbas, problemaVan, sugerir,
+  totalFatura, VAN_POR_VALOR, VAN_TODAS, vanDaAnterior, vanParaEnvio, vencimentoSugerido, type EscolhaVan,
 } from '../lib/faturaCartao'
 import { formatarReais, normalizar } from '../lib/formatos'
-import { baixarPlanilha } from '../lib/planilha'
 import { useMesDaUrl } from '../lib/mesDaUrl'
 import { diferencaTotal, gradeDaLeitura, montarLinhasPdf } from '../lib/faturaPdf'
 import { lerPedacosPdf } from '../lib/lerPdf'
@@ -93,7 +92,7 @@ export default function FaturaCartao({ aoConferir }: { aoConferir?: (naoGuardada
   const [jaExiste, setJaExiste] = useState(false)
   const [confirmar, setConfirmar] = useState(false)
   const [salvando, setSalvando] = useState(false)
-  const [salva, setSalva] = useState<{ mes: string; linhas: LinhaContador[] } | null>(null)
+  const [salva, setSalva] = useState<{ mes: string; total: number } | null>(null)
   const [apagando, setApagando] = useState<string | null>(null)
   const [motivo, setMotivo] = useState('')
   // categoria criada na conferência ("Grupo › Nome") entra na lista na hora (D-162)
@@ -199,7 +198,10 @@ export default function FaturaCartao({ aoConferir }: { aoConferir?: (naoGuardada
         if (incertas.length) partes.push(`Conferir: ${incertas.map((l) => `${l.descricao} (${l.conferir})`).join('; ')}.`)
         avisoPdf = partes.join(' ') || null
       } else {
-        grade = lerXlsx(bytes)
+        // o arquivo do contador tem uma aba por mês: vale a do mês escolhido; planilha comum, a primeira
+        const abas = lerAbas(bytes)
+        if (!abas.length) throw new Error('A planilha não tem nenhuma aba')
+        grade = (abas.find((a) => mesDaAba(a.nome) === mesIso) ?? abas[0]).grade
       }
       const compras = lerFatura(grade, mesIso)
       const fornAtivo = new Set(d.fornecedores.filter((f) => f.ativo).map((f) => f.id))
@@ -289,19 +291,6 @@ export default function FaturaCartao({ aoConferir }: { aoConferir?: (naoGuardada
       : [l]))
   }
 
-  function paraContador(ls: Linha[]): LinhaContador[] {
-    return expandir(ls).map((l) => {
-      const f = l.fornecedor?.startsWith(NOVO) ? null : d.fornecedores.find((x) => x.id === l.fornecedor)
-      const nomeNovo = l.fornecedor?.startsWith(NOVO) ? l.fornecedor.slice(NOVO.length) : null
-      return {
-        data: l.data, descricao: l.descricao, fornecedor: f?.nome ?? nomeNovo ?? '',
-        cnpj: l.cnpjsCompra ?? f?.cnpj ?? (nomeNovo ? (cnpjs[nomeNovo] ?? '').replace(/\D/g, '') : ''), nf: l.nf.trim() || textoSemNf(f),
-        categoria: d.categorias.find((c) => c.id === l.categoria)?.nome ?? catsCriadas.find((c) => c.valor === l.categoria)?.rotulo ?? '',
-        van: textoVan(l, d.vans), valor: l.valor, cd: l.cd,
-      }
-    })
-  }
-
   async function salvar() {
     if (!linhas) return
     setAviso(null)
@@ -334,7 +323,7 @@ export default function FaturaCartao({ aoConferir }: { aoConferir?: (naoGuardada
       await importarFaturaCartao(mesIso, vencimento, envio, jaExiste && confirmar, cartaoId)
       try { await apagarRascunhoFatura(cartaoId, mesIso) } catch (e) { console.error('apagar rascunho falhou', e) }
       setMsgRascunho(null)
-      setSalva({ mes: mesIso, linhas: paraContador(linhas) })
+      setSalva({ mes: mesIso, total: totalFatura(linhas) })
       setLinhas(null); setCnpjs({}); setCnpjForn({}); setConfirmar(false)
       recarregar()
     } catch (e) {
@@ -344,10 +333,10 @@ export default function FaturaCartao({ aoConferir }: { aoConferir?: (naoGuardada
     }
   }
 
-  async function baixarSalva(id: string, mesFatura: string) {
+  async function baixarAno(a: number) {
     setAviso(null)
     try {
-      baixarPlanilha(arquivoFaturaContador(mesFatura), await abasFaturaSalva(id))
+      await baixarFaturasAno(a)
     } catch (e) {
       setAviso((e as Error).message)
     }
@@ -431,9 +420,9 @@ export default function FaturaCartao({ aoConferir }: { aoConferir?: (naoGuardada
 
       {salva && (
         <section aria-label="Fatura salva" className="p-3 bg-verde-fundo rounded flex flex-wrap items-center gap-3">
-          <span className="font-semibold">Fatura de {rotuloMes(salva.mes)} salva: {formatarReais(totalFatura(salva.linhas))}.</span>
-          <Botao variante="secundario" onClick={() => baixarPlanilha(arquivoFaturaContador(salva.mes), [abaContador(salva.linhas)])}>
-            Baixar para o contador</Botao>
+          <span className="font-semibold">Fatura de {rotuloMes(salva.mes)} salva: {formatarReais(salva.total)}.</span>
+          <Botao variante="secundario" onClick={() => void baixarAno(Number(salva.mes.slice(0, 4)))}>
+            Baixar para o contador (Faturas {salva.mes.slice(0, 4)})</Botao>
         </section>
       )}
 
@@ -567,7 +556,10 @@ export default function FaturaCartao({ aoConferir }: { aoConferir?: (naoGuardada
       )}
 
       <section aria-label="Faturas importadas" className="flex flex-col gap-2">
-        <h2 className="font-titulo font-bold text-xl uppercase">Faturas importadas</h2>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="font-titulo font-bold text-xl uppercase">Faturas importadas</h2>
+          <Botao variante="secundario" onClick={() => void baixarAno(Number(mes.slice(0, 4)))}>Baixar para o contador (Faturas {mes.slice(0, 4)})</Botao>
+        </div>
         {d.faturas.length === 0 ? <p className="text-sm text-suave">Nenhuma.</p> : (
           <ul className="flex flex-col divide-y">
             {d.faturas.map((f) => (
@@ -577,7 +569,6 @@ export default function FaturaCartao({ aoConferir }: { aoConferir?: (naoGuardada
                   <span className="text-sm">vence {ddmm(f.vencimento)}</span>
                   <span className="text-sm">{f.pago_em ? `paga em ${ddmm(f.pago_em)}` : 'a pagar'}</span>
                   <span className="ml-auto font-semibold">{formatarReais(f.total)}</span>
-                  <Botao variante="secundario" onClick={() => baixarSalva(f.id, f.mes)}>Baixar para o contador</Botao>
                   {!f.pago_em && apagando !== f.id && <Botao variante="discreto" className="min-w-24" onClick={() => setApagando(f.id)}>Apagar</Botao>}
                 </div>
                 {apagando === f.id && (
