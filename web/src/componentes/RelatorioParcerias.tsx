@@ -13,7 +13,7 @@ import {
 import { rotuloMes } from '../lib/fechamento'
 import { formatarReais } from '../lib/formatos'
 import {
-  abasClientesParceiro, abasReceitas, montarClientesParceiro, resumirReceitas, textoClientesParceiro, totalParceiro,
+  abasClientesParceiro, abasReceitas, faltaParceiro, linhasConta, montarClientesParceiro, temConta, resumirReceitas, textoClientesParceiro, totalParceiro,
   type ReceitaParceria,
 } from '../lib/parcerias'
 
@@ -125,8 +125,8 @@ export function ClientesDoParceiro({ mes }: { mes: string }) {
   const { dados, erro: erroDados } = useCarregar(async () => {
     if (!escolhido) return null
     const clientes = await listarClientesDoParceiro(escolhido)
-    const { atendimentos, ajustes } = await carregarAtendimentosClientes(clientes.map((c) => c.id), mes)
-    return { chave: `${escolhido}-${mes}`, clientes, linhas: montarClientesParceiro(clientes.map((c) => ({ id: c.id, nome: c.rotulo })), atendimentos, ajustes) }
+    const { atendimentos, ajustes, contas } = await carregarAtendimentosClientes(clientes.map((c) => c.id), mes)
+    return { chave: `${escolhido}-${mes}`, clientes, linhas: montarClientesParceiro(clientes.map((c) => ({ id: c.id, nome: c.rotulo })), atendimentos, ajustes, mes, contas) }
   }, `${escolhido}-${mes}`)
   const atual = dados?.chave === `${escolhido}-${mes}` ? dados : null
 
@@ -183,15 +183,28 @@ export function ClientesDoParceiro({ mes }: { mes: string }) {
                         <td className="py-2 pr-3 text-right whitespace-nowrap">{formatarReais(a.valor)}</td>
                       </tr>
                     )),
-                    <tr key={`${l.clienteId}-total`} className="border-b border-borda font-semibold bg-fundo">
-                      <td colSpan={4} className="py-2 pr-3">Total {l.cliente}{l.semPreco ? ' (falta preço)' : ''}</td>
-                      <td className="py-2 pr-3 text-right whitespace-nowrap">{formatarReais(l.total)}</td>
-                    </tr>,
+                    ...(l.dias.length || l.ajustes.length ? [
+                      <tr key={`${l.clienteId}-total`} className="border-b border-borda font-semibold bg-fundo">
+                        <td colSpan={4} className="py-2 pr-3">Total {l.cliente}{l.semPreco ? ' (falta preço)' : ''}</td>
+                        <td className="py-2 pr-3 text-right whitespace-nowrap">{formatarReais(l.total)}</td>
+                      </tr>] : []),
+                    ...linhasConta(l).map(([t, v]) => (
+                      <tr key={`${l.clienteId}-${t}`} className={`border-b border-borda ${t === 'Falta pagar' ? `font-semibold bg-fundo ${v > 0 ? 'text-erro' : 'text-verde'}` : ''}`}>
+                        <td colSpan={4} className="py-2 pr-3">{t === 'Falta pagar' && v <= 0 ? `Pago ✓ ${l.cliente}` : `${t} · ${l.cliente}`}</td>
+                        <td className="py-2 pr-3 text-right whitespace-nowrap">{formatarReais(v)}</td>
+                      </tr>
+                    )),
                   ])}
                   <tr className="font-bold">
                     <th scope="row" colSpan={4} className="py-2 pr-3 text-left">Total do mês</th>
                     <td className="py-2 pr-3 text-right whitespace-nowrap">{formatarReais(totalParceiro(atual.linhas))}</td>
                   </tr>
+                  {atual.linhas.some(temConta) && (
+                    <tr className="font-bold">
+                      <th scope="row" colSpan={4} className="py-2 pr-3 text-left">Falta pagar ao todo</th>
+                      <td className="py-2 pr-3 text-right whitespace-nowrap">{formatarReais(faltaParceiro(atual.linhas))}</td>
+                    </tr>
+                  )}
                 </tbody>
               </table>
             </div>
@@ -204,7 +217,7 @@ export function ClientesDoParceiro({ mes }: { mes: string }) {
         </>
       )}
       <p className="text-sm text-suave">
-        Atendimentos do mês dos clientes do parceiro. Copie ou baixe para mandar a ele. Os clientes de cada parceiro são marcados
+        Atendimentos do mês dos clientes do parceiro e quem ainda deve de meses anteriores. O pago é o que foi marcado nas faturas. Copie ou baixe para mandar a ele. Os clientes de cada parceiro são marcados
         no Cadastro, no alto desta tela (botão “Clientes”).
       </p>
     </Secao>

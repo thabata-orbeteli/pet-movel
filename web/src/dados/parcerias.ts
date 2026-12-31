@@ -1,7 +1,7 @@
 import { mensagemErro } from '../lib/erros'
 import { somarMeses } from '../lib/fechamento'
 import { buscarTudo } from '../lib/paginar'
-import type { AtendimentoParceiro, ReceitaParceria, TipoParceiro } from '../lib/parcerias'
+import type { AtendimentoParceiro, ContaCliente, ReceitaParceria, TipoParceiro } from '../lib/parcerias'
 import { descreverCliente, type ClienteDia } from '../lib/planejamento'
 import { supabase } from '../lib/supabase'
 
@@ -67,25 +67,33 @@ export async function desmarcarClienteDoParceiro(clienteId: string, parceiroId: 
   ok(await banco().from('cliente_parceiro').delete().eq('cliente_id', clienteId).eq('parceiro_id', parceiroId))
 }
 
-/** Atendimentos finalizados do mês e ajustes da fatura do mês dos clientes da lista. */
+/** Atendimentos finalizados do mês, ajustes da fatura do mês e a conta (faturas até o mês e tudo que foi pago) dos clientes da lista. */
 export async function carregarAtendimentosClientes(clientes: string[], mes: string): Promise<{
-  atendimentos: AtendimentoParceiro[]; ajustes: Record<string, { motivo: string; valor: number }[]>
+  atendimentos: AtendimentoParceiro[]; ajustes: Record<string, { motivo: string; valor: number }[]>; contas: Record<string, ContaCliente>
 }> {
-  if (!clientes.length) return { atendimentos: [], ajustes: {} }
+  if (!clientes.length) return { atendimentos: [], ajustes: {}, contas: {} }
   const b = banco()
-  const [at, fa] = await Promise.all([
+  const [at, fa, todas] = await Promise.all([
     buscarTudo((de, ate) => b.from('atendimento').select('data, cliente_id, itens:atendimento_item!atendimento_item_atendimento_id_fkey(feito, pet!atendimento_item_pet_id_fkey(nome), servico!atendimento_item_servico_id_fkey(nome), valor:atendimento_item_valor!atendimento_item_valor_atendimento_item_id_fkey(valor))')
       .eq('situacao', 'finalizado').in('cliente_id', clientes).gte('data', mes).lt('data', somarMeses(mes, 1))
       .order('data').order('ordem').order('id').range(de, ate)),
     b.from('fatura').select('cliente_id, ajustes:fatura_ajuste!fatura_ajuste_fatura_id_fkey(motivo, valor, created_at)')
       .eq('mes', mes).in('cliente_id', clientes),
+    buscarTudo((de, ate) => b.from('fatura').select('cliente_id, mes, total, pagamentos:pagamento!pagamento_fatura_id_fkey(valor, estornado_em)')
+      .in('cliente_id', clientes).order('id').range(de, ate)),
   ])
+  const contas: Record<string, ContaCliente> = {}
+  for (const f of ok(todas) as unknown as { cliente_id: string; mes: string; total: number; pagamentos: { valor: number; estornado_em: string | null }[] }[]) {
+    const c = (contas[f.cliente_id] ??= { faturas: [], pago: 0 })
+    c.faturas.push({ mes: f.mes, total: Number(f.total) })
+    c.pago += f.pagamentos.filter((p) => !p.estornado_em).reduce((s, p) => s + Number(p.valor), 0)
+  }
   const ajustes: Record<string, { motivo: string; valor: number }[]> = {}
   for (const f of ok(fa) as unknown as { cliente_id: string; ajustes: { motivo: string; valor: number; created_at: string }[] }[]) {
     const lista = [...(f.ajustes ?? [])].sort((x, y) => x.created_at.localeCompare(y.created_at))
     if (lista.length) ajustes[f.cliente_id] = lista.map((a) => ({ motivo: a.motivo, valor: Number(a.valor) }))
   }
-  return { atendimentos: ok(at) as unknown as AtendimentoParceiro[], ajustes }
+  return { atendimentos: ok(at) as unknown as AtendimentoParceiro[], ajustes, contas }
 }
 
 // ---------------------------------------------------------------- Equipe › Parceiros (Thábata 20/12)

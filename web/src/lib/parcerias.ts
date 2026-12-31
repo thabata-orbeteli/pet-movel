@@ -4,6 +4,7 @@
  * - clientes da parceria: relatório "Clientes <parceiro>" (ex.: Clientes Adriano), com os atendimentos do mês dos
  *   clientes marcados, que o Carlos manda ao parceiro (ele cobra os clientes e repassa o valor).
  */
+import { rotuloMes } from './fechamento'
 import { formatarReais } from './formatos'
 import type { Aba, Celula } from './planilha'
 
@@ -92,16 +93,28 @@ export type ClienteDoParceiro = {
   total: number
   /** algum serviço sem preço gravado: o total fica incompleto */
   semPreco: boolean
+  /** o que falta pagar de cada mês anterior (Tata 31/12: quem está em aberto continua no relatório) */
+  antes: { mes: string; valor: number }[]
+  /** quanto do total do mês já foi pago */
+  pago: number
+  /** meses anteriores + o que falta deste */
+  falta: number
 }
+
+/** Faturas do cliente e tudo o que ele já pagou (sem estornos). */
+export type ContaCliente = { faturas: { mes: string; total: number }[]; pago: number }
 
 /**
  * Uma linha por cliente marcado que teve atendimento (ou ajuste) no mês, em ordem de nome. Só conta serviço feito
- * (feito diferente de "não"), com o valor gravado na finalização, como a cobrança.
+ * (feito diferente de "não"), com o valor gravado na finalização, como a cobrança. Quem ainda deve de meses anteriores
+ * aparece mesmo sem atendimento no mês; o que foi pago quita primeiro o mês mais antigo, como na baixa.
  */
 export function montarClientesParceiro(
   clientes: { id: string; nome: string }[],
   atendimentos: AtendimentoParceiro[],
   ajustes: Record<string, { motivo: string; valor: number }[]> = {},
+  mes = '',
+  contas: Record<string, ContaCliente> = {},
 ): ClienteDoParceiro[] {
   const nomes = new Map(clientes.map((c) => [c.id, c.nome]))
   const porCliente = new Map<string, Map<string, Map<string, { servicos: string[]; c: number | null }>>>()
@@ -129,19 +142,44 @@ export function montarClientesParceiro(
         pets: [...pets].map(([pet, p]) => ({ pet, servicos: p.servicos, valor: p.c === null ? null : p.c / 100 })),
       }))
     const aj = ajustes[c.id] ?? []
-    if (!dias.length && !aj.length) continue
+    const conta = contas[c.id]
+    let resta = centavos(conta?.pago ?? 0)
+    const antes: { mes: string; valor: number }[] = []
+    for (const f of [...(conta?.faturas ?? [])].filter((x) => x.mes < mes).sort((a, b) => a.mes.localeCompare(b.mes))) {
+      const t = centavos(f.total)
+      const quitado = Math.max(Math.min(resta, t), 0)
+      resta -= quitado
+      if (t > quitado) antes.push({ mes: f.mes, valor: (t - quitado) / 100 })
+    }
+    if (!dias.length && !aj.length && !antes.length) continue
     const todos = dias.flatMap((d) => d.pets)
     const soma = todos.reduce((s, p) => s + (p.valor === null ? 0 : centavos(p.valor)), 0) + aj.reduce((s, a) => s + centavos(a.valor), 0)
-    linhas.push({ clienteId: c.id, cliente: c.nome, dias, ajustes: aj, total: soma / 100, semPreco: todos.some((p) => p.valor === null) })
+    const pago = Math.max(Math.min(resta, soma), 0)
+    linhas.push({ clienteId: c.id, cliente: c.nome, dias, ajustes: aj, total: soma / 100, semPreco: todos.some((p) => p.valor === null),
+      antes, pago: pago / 100, falta: (antes.reduce((s, x) => s + centavos(x.valor), 0) + soma - pago) / 100 })
   }
   return linhas.sort((a, b) => a.cliente.localeCompare(b.cliente, 'pt-BR'))
 }
 
 export const totalParceiro = (linhas: ClienteDoParceiro[]) => linhas.reduce((s, l) => s + centavos(l.total), 0) / 100
 
+export const faltaParceiro = (linhas: ClienteDoParceiro[]) => linhas.reduce((s, l) => s + centavos(l.falta), 0) / 100
+/** Algum pagamento ou saldo de mês anterior: aí o relatório mostra também o que falta pagar. */
+export const temConta = (l: ClienteDoParceiro) => l.antes.length > 0 || l.pago > 0
+
+/** Linhas de pagamento de um cliente: [texto, valor], iguais na tela, no texto e na planilha. */
+export function linhasConta(l: ClienteDoParceiro): [string, number][] {
+  if (!temConta(l)) return []
+  return [
+    ...l.antes.map((a): [string, number] => [`Em aberto de ${rotuloMes(a.mes)}`, a.valor]),
+    ...(l.pago > 0 ? [['Já pago deste mês', -l.pago] as [string, number]] : []),
+    ['Falta pagar', l.falta],
+  ]
+}
+
 /** Texto para mandar ao parceiro (WhatsApp ou e-mail). */
-export function textoClientesParceiro(linhas: ClienteDoParceiro[], parceiro: string, rotuloMes: string): string {
-  const partes = [`Clientes ${parceiro} · ${rotuloMes}`, '']
+export function textoClientesParceiro(linhas: ClienteDoParceiro[], parceiro: string, nomeDoMes: string): string {
+  const partes = [`Clientes ${parceiro} · ${nomeDoMes}`, '']
   for (const l of linhas) {
     partes.push(`*${l.cliente}*`)
     for (const d of l.dias) {
@@ -150,9 +188,12 @@ export function textoClientesParceiro(linhas: ClienteDoParceiro[], parceiro: str
       }
     }
     for (const a of l.ajustes) partes.push(`Ajuste: ${a.motivo} · ${formatarReais(a.valor)}`)
-    partes.push(`Total: ${formatarReais(l.total)}${l.semPreco ? ' (falta preço)' : ''}`, '')
+    if (l.dias.length || l.ajustes.length) partes.push(`Total: ${formatarReais(l.total)}${l.semPreco ? ' (falta preço)' : ''}`)
+    for (const [t, v] of linhasConta(l)) partes.push(`${t}: ${formatarReais(v)}`)
+    partes.push('')
   }
   partes.push(`*Total do mês: ${formatarReais(totalParceiro(linhas))}*`)
+  if (linhas.some(temConta)) partes.push(`*Falta pagar ao todo: ${formatarReais(faltaParceiro(linhas))}*`)
   return partes.join('\n')
 }
 
@@ -163,9 +204,11 @@ export function abasClientesParceiro(linhas: ClienteDoParceiro[], parceiro: stri
       for (const p of d.pets) corpo.push([l.cliente, dataBr(d.data), p.pet, p.servicos.join(' + '), p.valor === null ? 'a confirmar' : { reais: p.valor }])
     }
     for (const a of l.ajustes) corpo.push([l.cliente, '', '', `Ajuste: ${a.motivo}`, { reais: a.valor }])
-    corpo.push([`Total ${l.cliente}`, '', '', '', { reais: l.total }])
+    if (l.dias.length || l.ajustes.length) corpo.push([`Total ${l.cliente}`, '', '', '', { reais: l.total }])
+    for (const [t, v] of linhasConta(l)) corpo.push([l.cliente, '', '', t, { reais: v }])
   }
   corpo.push(['Total do mês', '', '', '', { reais: totalParceiro(linhas) }])
+  if (linhas.some(temConta)) corpo.push(['Falta pagar ao todo', '', '', '', { reais: faltaParceiro(linhas) }])
   return [{ nome: `Clientes ${parceiro}`.slice(0, 31), colunas: ['Cliente', 'Data', 'Pet', 'Serviços', 'Valor'], linhas: corpo }]
 }
 

@@ -61,8 +61,14 @@ select is(resultado_mes('2026-10-01') #> '{total,faturamento}', (select r #> '{t
 -- metade no meio do mês, o resto no mês seguinte
 do $$ begin
   perform registrar_pagamento((select id from fatura where cliente_id = 'c1000000-0000-0000-0000-000000000002' and mes = '2026-10-01'), 40, '2026-10-15');
-  perform registrar_pagamento((select id from fatura where cliente_id = 'c1000000-0000-0000-0000-000000000002' and mes = '2026-10-01'), 50, '2026-11-03');
   perform registrar_pagamento((select id from fatura where cliente_id = 'c1000000-0000-0000-0000-000000000001' and mes = '2026-10-01'), 200, '2026-10-20');
+end $$;
+-- o resto vai na fatura de novembro, mês sem nenhum serviço dos clientes do parceiro
+reset role;
+insert into fatura (empresa_id, cliente_id, mes, total, saldo_anterior) select empresa_id, cliente_id, '2026-11-01', 0, 50 from fatura where cliente_id = 'c1000000-0000-0000-0000-000000000002' and mes = '2026-10-01';
+set local role authenticated;
+do $$ begin
+  perform registrar_pagamento((select id from fatura where cliente_id = 'c1000000-0000-0000-0000-000000000002' and mes = '2026-11-01'), 50, '2026-11-03');
 end $$;
 select is((select jsonb_build_array((f ->> 'entradas')::numeric, (f ->> 'retirada')::numeric) from fluxo_caixa('2026-10-01') f), '[240.00, 40.00]'::jsonb, 'marcou pago: entra e sai no mesmo valor, no mês do pagamento');
 select is((select jsonb_build_array((f ->> 'entradas')::numeric, (f ->> 'retirada')::numeric) from fluxo_caixa('2026-11-01') f), '[50.00, 50.00]'::jsonb, 'pago no mês seguinte conta no mês seguinte');

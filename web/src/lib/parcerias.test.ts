@@ -49,6 +49,22 @@ describe('montarClientesParceiro', () => {
     expect(l[0].semPreco).toBe(true)
     expect(totalParceiro(l)).toBe(90.5)
   })
+  it('pagamento em partes: quita o mês mais antigo primeiro e mantém quem está em aberto (Tata 31/12)', () => {
+    const contas = {
+      c1: { faturas: [{ mes: '2026-12-01', total: 100.5 }], pago: 40 },
+      c3: { faturas: [{ mes: '2026-10-01', total: 80 }, { mes: '2026-11-01', total: 50 }], pago: 90 },
+    }
+    const l = montarClientesParceiro(clientes, atend, {}, '2026-12-01', contas)
+    expect(l.map((x) => [x.cliente, x.antes, x.pago, x.falta])).toEqual([
+      ['Ana', [], 0, 0], ['Bruna', [], 40, 60.5], ['Sem atendimento', [{ mes: '2026-11-01', valor: 40 }], 0, 40]])
+    const t = textoClientesParceiro(l, 'Adriano', 'dezembro 2026')
+    expect(t).toContain('Em aberto de novembro de 2026: R$ 40,00')
+    expect(t).toContain('*Falta pagar ao todo: R$ 100,50*')
+    // no mês seguinte, só com o que falta de dezembro
+    expect(montarClientesParceiro(clientes, [], {}, '2027-01-01', { c1: contas.c1 })).toMatchObject([{ cliente: 'Bruna', antes: [{ mes: '2026-12-01', valor: 60.5 }], falta: 60.5 }])
+    // pago tudo: não aparece no mês seguinte
+    expect(montarClientesParceiro(clientes, [], {}, '2027-01-01', { c1: { ...contas.c1, pago: 100.5 } })).toEqual([])
+  })
   it('texto e planilha para mandar ao parceiro', () => {
     const l = montarClientesParceiro(clientes, atend, {})
     const t = textoClientesParceiro(l, 'Adriano', 'dezembro 2026')

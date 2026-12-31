@@ -18,6 +18,7 @@ beforeEach(() => {
   d.carregarAtendimentosClientes.mockResolvedValue({
     atendimentos: [{ data: '2026-12-02', cliente_id: 'c1', itens: [{ feito: true, pet: { nome: 'Rex' }, servico: { nome: 'Tosa' }, valor: { valor: 90 } }] }],
     ajustes: {},
+    contas: {},
   })
   d.clientesComParceiro.mockResolvedValue(new Map([['c1', 'p2']]))
   d.marcarClienteDoParceiro.mockResolvedValue()
@@ -43,6 +44,14 @@ describe('Clientes Adriano', () => {
     expect(within(t).getAllByText('Swiss Park L 622 · Bruna').length).toBeGreaterThan(0) // casa e nome, igual na Agenda (Tata 30/12)
     expect(within(t).getAllByText('R$ 90,00').length).toBeGreaterThan(0)
     expect(d.carregarAtendimentosClientes).toHaveBeenCalledWith(['c1'], '2026-12-01')
+  })
+
+  it('quem pagou em parte continua, com o que falta (Tata 31/12)', async () => {
+    d.carregarAtendimentosClientes.mockResolvedValue({ atendimentos: [], ajustes: {}, contas: { c1: { faturas: [{ mes: '2026-12-01', total: 90 }], pago: 40 } } })
+    abrir(<ClientesDoParceiro mes="2027-01-01" />)
+    const t = await screen.findByRole('table', { name: 'Atendimentos dos clientes Adriano' })
+    expect(within(t).getByRole('row', { name: /Em aberto de dezembro de 2026/ })).toHaveTextContent('R$ 50,00')
+    expect(within(t).getByRole('row', { name: /Falta pagar ao todo/ })).toHaveTextContent('R$ 50,00')
   })
 
   it('a lista só exibe: marcar clientes fica no Cadastro, na mesma tela (U86)', async () => {
