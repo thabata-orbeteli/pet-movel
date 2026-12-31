@@ -14,16 +14,15 @@ import { supabase } from '../lib/supabase'
 
 /**
  * Baixa as faturas do cartão do ano, uma aba por mês, no padrão e com o nome da planilha que o contador já recebe
- * ("PLANILHA CONTROLE CARTÃO 2026.xlsx"). Os meses de antes do app a Tata junta à mão (31/12).
+ * ("PLANILHA CONTROLE CARTÃO 2026.xlsx"). Os meses de antes do app vêm da planilha guardada (Tata 31/12).
  */
 export async function baixarFaturasAno(ano: number): Promise<void> {
-  const [todas, cartoes, fornecedores, categorias] = await Promise.all([
-    listarFaturasCartao(), listarCartoes(), listarFornecedores(), listarCategoriasGasto(),
+  const [todas, cartoes, fornecedores, categorias, antes] = await Promise.all([
+    listarFaturasCartao(), listarCartoes(), listarFornecedores(), listarCategoriasGasto(), planilhasAntes(),
   ])
   const doAno = todas.filter((f) => f.mes.startsWith(`${ano}-`)).sort((a, b) => a.mes.localeCompare(b.mes))
-  if (!doAno.length) throw new Error(`Nenhuma fatura de ${ano} no sistema`)
   const varios = new Set(doAno.map((f) => f.cartao_id)).size > 1   // mais de um cartão no ano: o nome dele vai na aba
-  baixarPlanilha(`PLANILHA CONTROLE CARTÃO ${ano}.xlsx`, await Promise.all(doAno.map(async (fat) => {
+  const doApp = await Promise.all(doAno.map(async (fat): Promise<AbaMes> => {
     const cartao = varios ? cartoes.find((c) => c.id === fat.cartao_id)?.nome : null
     const linhas = (await comprasDaFatura(fat.id)).map((c): LinhaContador => {
       const f = fornecedores.find((x) => x.id === c.fornecedor_id)
@@ -32,8 +31,11 @@ export async function baixarFaturasAno(ano: number): Promise<void> {
         categoria: categorias.find((x) => x.id === c.categoria_id)?.nome ?? '', valor: Math.abs(c.valor), cd: c.valor < 0 ? 'C' : 'D',
       }
     })
-    return abaContador(linhas, nomeAbaMes('cartao', fat.mes) + (cartao ? ` ${cartao}` : ''), fat.vencimento)
-  })))
+    return { mes: fat.mes, ...abaContador(linhas, nomeAbaMes('cartao', fat.mes) + (cartao ? ` ${cartao}` : ''), fat.vencimento) }
+  }))
+  const abas = juntarAntes('cartao', ano, doApp, antes.find((a) => a.tipo === 'cartao')?.abas ?? [])
+  if (!abas.length) throw new Error(`Nenhuma fatura de ${ano} no sistema`)
+  baixarPlanilha(`PLANILHA CONTROLE CARTÃO ${ano}.xlsx`, abas)
 }
 
 /** Baixa os extratos do ano da conta, uma aba por mês, com os meses de antes do app. `nome`: da conta, quando há mais de uma. */

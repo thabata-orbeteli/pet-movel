@@ -100,6 +100,13 @@ export default function Contador() {
   }
 
   const [faturas, cartoes] = faturasC.dados ?? [[], []]
+  // planilha do cartão: uma linha só, com um botão por ano, do ano em que o app começou até o seguinte (Tata 31/12)
+  const temAntesCartao = antes.some((a) => a.tipo === 'cartao')
+  const anoInicio = desde ? Number(desde.slice(0, 4)) : ano
+  const anosFatura = faturas.map((f) => Number(f.mes.slice(0, 4)))
+  const ultimoAno = Math.max(anoInicio + 1, ano, ...anosFatura)
+  const anosCartao = Array.from({ length: ultimoAno - anoInicio + 1 }, (_, i) => anoInicio + i)
+    .map((a) => ({ ano: a, tem: anosFatura.includes(a) || (a === anoInicio && temAntesCartao) }))
   const doMes = faturas.filter((f) => f.mes === mesIso)
   const contas = extratoC.dados ?? []
   const extratoDoMes = contas.map((c) => ({ ...c, mesExt: c.meses.find((m) => m.mes === mesIso) }))
@@ -144,10 +151,13 @@ export default function Contador() {
       </p>
       <ul className="flex flex-col gap-2" aria-label="Arquivos para o contador">
         {faturasC.dados && (
-          <Item titulo={`Planilha controle cartão ${ano} (uma aba por mês)`} falta={doMes.length === 0}
+          <Item titulo="Planilha controle cartão (uma aba por mês)" falta={doMes.length === 0} embaixo={mesesAntes('cartao', null)}
             situacao={doMes.length === 0 ? `Nenhuma fatura de ${rotuloMes(mesIso)} importada. Suba em Cartão e banco › Fatura do cartão.`
               : doMes.map((f) => `${cartoes.length > 1 ? `${nomeCartao(f.cartao_id)}, ` : ''}${rotuloMes(f.mes)}: ${formatarReais(f.total)}${f.pago_em ? '' : ' (ainda não paga)'}`).join(' · ')}>
-            <Botao variante="secundario" onClick={() => void baixar(() => baixarFaturasAno(ano))}>Baixar</Botao>
+            {anosCartao.map((a) => (
+              <Botao key={a.ano} variante="secundario" disabled={!a.tem} title={a.tem ? undefined : `Nenhuma fatura de ${a.ano} importada`}
+                aria-label={`Baixar a planilha do cartão de ${a.ano}`} onClick={() => void baixar(() => baixarFaturasAno(a.ano))}>{a.ano}</Botao>
+            ))}
           </Item>
         )}
 
