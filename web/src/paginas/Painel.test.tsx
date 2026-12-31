@@ -136,7 +136,7 @@ describe('Painel em 3 visões (U117)', () => {
     expect(m.carregarPainelSemana).toHaveBeenCalledWith('2026-12-14', '2026-12-16', true)
   })
   it('Mês: meta, saldo, comparação até o mesmo dia e clientes', async () => {
-    m.carregarPainelMes.mockResolvedValue({ meta, erros: [], mes: {
+    m.carregarPainelMes.mockResolvedValue({ meta, retirada: 1200, erros: [], mes: {
       mes: '2026-12-01', dia: 16, entradas: 9000, entradas_anterior: 8000, saidas: 4300, saidas_anterior: null, meses_media: 1,
       acima_da_media: [{ categoria: 'Vans › Combustível', valor: 118, media: 100 }],
       clientes: { atendidos: 212, novos: null, media: 205, meses_media: 1 }, a_receber: { total: 6380, atrasados: 7 },
@@ -145,7 +145,10 @@ describe('Painel em 3 visões (U117)', () => {
     const dez = within(await screen.findByRole('region', { name: 'Dezembro' }))
     expect(dez.getByText(/86%/)).toBeInTheDocument()
     expect(dez.getByText(/bate a meta ✓/)).toBeInTheDocument()
-    expect(dez.getByText('Saldo do mês').nextSibling).toHaveTextContent('4.700,00')
+    // despesa e sócio separados, os dois descontam do saldo (Tata 31/12)
+    expect(dez.getByText('Despesas').nextSibling).toHaveTextContent('4.300,00')
+    expect(dez.getByText('Sócios').nextSibling).toHaveTextContent('1.200,00')
+    expect(dez.getByText('Saldo do mês').nextSibling).toHaveTextContent('3.500,00')
     expect(dez.getByText('7 atrasados')).toBeInTheDocument()
     expect(dez.queryByRole('link', { name: 'Cobrar' })).not.toBeInTheDocument() // tirado (Thábata 23/12)
     const entradas = within(screen.getByRole('region', { name: 'Entradas' }))

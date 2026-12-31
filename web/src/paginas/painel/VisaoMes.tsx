@@ -18,7 +18,7 @@ function Faturado({ meta }: { meta: MetaMes }) {
   const pct = meta.meta ? Math.round((a.faturado / meta.meta) * 100) : null
   const bate = a.projecao != null && meta.meta != null && a.projecao >= meta.meta
   return (
-    <div className="flex flex-col gap-1 sm:col-span-3 xl:col-span-2">
+    <div className="flex flex-col gap-1 sm:col-span-3">
       <span className="text-sm text-suave">{acabou ? 'Faturado no mês' : 'Faturado até agora'}{pct != null && ' x meta do mês'}</span>
       <span className="flex flex-wrap items-baseline gap-x-2">
         <span className="font-titulo font-bold text-4xl leading-tight">{formatarReais(a.faturado)}</span>
@@ -60,7 +60,9 @@ export default function VisaoMes({ hoje, financeiro }: { hoje: string; financeir
   useAtualizar(recarregar)
   const p = d?.mes
   const mes = hoje.slice(0, 7)
-  const saldo = p ? Math.round((p.entradas - p.saidas) * 100) / 100 : 0
+  const retirada = d?.retirada ?? null
+  // despesa e sócio separados; sem a retirada carregada não há saldo certo para mostrar (Tata 31/12)
+  const saldo = p && retirada != null ? Math.round((p.entradas - p.saidas - retirada) * 100) / 100 : null
   const c = p?.clientes
   const relatorio = (aba: string) => `/admin/relatorios?mes=${mes}&aba=${aba}`
   return (
@@ -70,18 +72,25 @@ export default function VisaoMes({ hoje, financeiro }: { hoje: string; financeir
         <div className="grid gap-4 lg:grid-cols-12">
           {financeiro && (
             <Cartao titulo={maiuscula(nomeMes(inicioMes(hoje)))} colunas={12} canto={<Ir para={`/admin/relatorios?mes=${mes}`}>Relatórios</Ir>}>
-              <div className="grid gap-4 sm:grid-cols-3 xl:grid-cols-5 items-start">
+              <div className="grid gap-4 sm:grid-cols-4 items-start">
                 {d.meta && <Faturado meta={d.meta} />}
                 {p && (
                   <>
-                    <Numero rotulo="Recebido" valor={formatarReais(p.entradas)} />
                     <Numero rotulo="A receber" valor={p.a_receber.total == null ? '—' : formatarReais(p.a_receber.total)}
                       detalhe={p.a_receber.total == null ? 'faturas ainda não geradas' : p.a_receber.atrasados > 0
                         ? <span className="text-erro font-semibold">{p.a_receber.atrasados} {p.a_receber.atrasados === 1 ? 'atrasado' : 'atrasados'}</span> : undefined} />
-                    <Numero rotulo="Saldo do mês" valor={formatarReais(saldo)} detalhe="recebido − pago" cor={saldo < 0 ? 'text-erro' : ''} />
                   </>
                 )}
               </div>
+              {p && (
+                <div className="grid gap-4 grid-cols-2 lg:grid-cols-4 items-start border-t border-borda pt-4">
+                  <Numero rotulo="Recebido" valor={formatarReais(p.entradas)} />
+                  <Numero rotulo="Despesas" valor={formatarReais(p.saidas)} detalhe="já pagas" />
+                  <Numero rotulo="Sócios" valor={retirada == null ? '—' : formatarReais(retirada)} detalhe={<Ir para="/admin/retirada">Ver retirada</Ir>} />
+                  <Numero rotulo="Saldo do mês" valor={saldo == null ? '—' : formatarReais(saldo)} detalhe="recebido − despesas − sócios"
+                    cor={saldo != null && saldo < 0 ? 'text-erro' : ''} />
+                </div>
+              )}
             </Cartao>
           )}
           {financeiro && p && (

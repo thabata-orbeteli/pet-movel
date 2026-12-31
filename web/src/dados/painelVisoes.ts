@@ -184,12 +184,21 @@ export async function carregarPainelSemana(segunda: string, hoje: string, financ
 
 // ---------------------------------------------------------------- Mês
 
-export type PainelMes = { mes: PainelMesBanco | null; meta: MetaMes | null; erros: string[] }
+/** `retirada`: o que foi dos sócios no mês (null = não carregou). Igual à linha "Retirada do sócio" de Entradas e saídas. */
+export type PainelMes = { mes: PainelMesBanco | null; meta: MetaMes | null; retirada: number | null; erros: string[] }
+
+/** Só a parte dos sócios (retirada_mes.valor já vem sem as contas da empresa, prestadores e suprimentos do mesmo Pix). */
+async function carregarRetiradaMes(mes: string): Promise<number> {
+  const r = await banco().from('retirada_mes').select('valor').eq('mes', mes).maybeSingle()
+  if (r.error) throw new Error(mensagemErro(r.error))
+  return Number(r.data?.valor ?? 0)
+}
 
 export async function carregarPainelMes(hoje: string, financeiro: boolean): Promise<PainelMes> {
-  const [p, m] = await Promise.allSettled([
+  const [p, m, r] = await Promise.allSettled([
     banco().rpc('painel_mes').then((r) => ok<PainelMesBanco>(r)),
     financeiro ? carregarMeta(inicioMes(hoje)) : Promise.resolve(null),
+    financeiro ? carregarRetiradaMes(inicioMes(hoje)) : Promise.resolve(null),
   ])
-  return { mes: valor(p), meta: valor(m), erros: falhas([p, m]) }
+  return { mes: valor(p), meta: valor(m), retirada: valor(r), erros: falhas([p, m, r]) }
 }
