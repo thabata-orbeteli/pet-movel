@@ -11,7 +11,7 @@ let falhar = false
 const respostas: Record<string, unknown> = {}
 function query(tabela: string) {
   const q: Record<string, unknown> = {}
-  for (const m of ['select', 'eq', 'neq', 'order', 'in', 'is', 'gte', 'maybeSingle']) q[m] = () => q
+  for (const m of ['select', 'eq', 'neq', 'order', 'in', 'is', 'gte', 'lt', 'limit', 'maybeSingle']) q[m] = () => q
   q.then = (ok: (v: unknown) => void, erro: (e: unknown) => void) =>
     (falhar ? Promise.reject(new TypeError('Failed to fetch')) : Promise.resolve({ data: respostas[tabela], error: null })).then(ok, erro)
   return q
@@ -19,7 +19,7 @@ function query(tabela: string) {
 const rpc = (f: string) => (falhar ? Promise.reject(new TypeError('Failed to fetch')) : Promise.resolve({ data: respostas[f], error: null }))
 vi.mock('../lib/supabase', () => ({ supabase: { from: (t: string) => query(t), rpc: (f: string) => rpc(f) } }))
 
-const { carregarCaixa } = await import('./caixa')
+const { carregarCaixa, carregarCaixasDoDia } = await import('./caixa')
 const { carregarPonto } = await import('./ponto')
 
 beforeEach(() => {
@@ -54,5 +54,15 @@ describe('caixa e ponto sem sinal (R34)', () => {
     falhar = true
     await expect(carregarPonto(ONTEM)).rejects.toThrow()
     await expect(carregarCaixa('v1', ONTEM)).rejects.toThrow()
+  })
+})
+
+describe('Caixa das vans com van desativada (31/12)', () => {
+  it('aparece no dia em que teve caixa e some no dia sem caixa', async () => {
+    respostas.van = [{ id: 'v1', nome: 'Van 1', ativa: true }, { id: 'v3', nome: 'Van 3', ativa: false }]
+    respostas.caixa_van = [{ id: 'cx3', van_id: 'v3', saldo_inicial: 100, fechado_em: null }]
+    expect((await carregarCaixasDoDia(ONTEM)).map((c) => [c.vanNome, c.caixa?.id])).toEqual([['Van 1', undefined], ['Van 3', 'cx3']])
+    respostas.caixa_van = []
+    expect((await carregarCaixasDoDia(ONTEM)).map((c) => c.vanNome)).toEqual(['Van 1'])
   })
 })

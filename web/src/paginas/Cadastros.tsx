@@ -197,7 +197,10 @@ function SecaoVans() {
                 <Botao variante="discreto" className="min-w-24" aria-expanded={multasDe === v.id}
                   onClick={() => setMultasDe(multasDe === v.id ? null : v.id)} aria-label={`Multas da ${v.nome}`}>Multas</Botao>
                 <Botao variante="discreto" className="min-w-24" onClick={() => abrir(v)} aria-label={`Editar ${v.nome}`}>Editar</Botao>
-                <Botao variante="discreto" className="min-w-24" onClick={() => rodar(() => dados.ativarVan(v.id, !v.ativa))}
+                <Botao variante="discreto" className="min-w-24" onClick={() => {
+                  if (v.ativa && !window.confirm(`Desativar a ${v.nome}? Ela sai da Agenda, da escala e do Caixa das vans. Nada é apagado e dá para reativar aqui.`)) return
+                  void rodar(() => dados.ativarVan(v.id, !v.ativa))
+                }}
                   aria-label={`${v.ativa ? 'Desativar' : 'Reativar'} ${v.nome}`}>
                   {v.ativa ? 'Desativar' : 'Reativar'}
                 </Botao>

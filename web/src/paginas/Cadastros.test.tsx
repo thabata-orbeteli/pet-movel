@@ -50,6 +50,26 @@ beforeEach(() => {
 })
 
 describe('Cadastros', () => {
+  it('desativar van pede confirmação; reativar não', async () => {
+    const u = userEvent.setup()
+    m.ativarVan.mockResolvedValue(undefined)
+    const confirmar = vi.spyOn(window, 'confirm').mockReturnValue(false)
+    const { unmount } = abrir(<VansRegiao />)
+    await u.click(await screen.findByRole('button', { name: 'Desativar Van 1' }))
+    expect(m.ativarVan).not.toHaveBeenCalled()
+    confirmar.mockReturnValue(true)
+    await u.click(screen.getByRole('button', { name: 'Desativar Van 1' }))
+    expect(m.ativarVan).toHaveBeenCalledWith('v1', false)
+    unmount()
+    confirmar.mockClear()
+    m.listarVans.mockResolvedValue([{ id: 'v1', nome: 'Van 1', placa: null, ativa: false, vencimento_licenciamento: null }])
+    abrir(<VansRegiao />)
+    await u.click(await screen.findByRole('button', { name: 'Reativar Van 1' }))
+    expect(confirmar).not.toHaveBeenCalled()
+    expect(m.ativarVan).toHaveBeenLastCalledWith('v1', true)
+    confirmar.mockRestore()
+  })
+
   it('lista feriados por data com dia da semana e abrangência', async () => {
     abrir(<VansRegiao />, 'feriados')
     expect(await screen.findByText('25/12/2026 · Natal')).toBeInTheDocument()

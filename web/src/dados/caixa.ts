@@ -186,7 +186,7 @@ type MovAdminBanco = {
 export async function carregarCaixasDoDia(data: string): Promise<CaixaAdmin[]> {
   const b = banco()
   const [vans, caixas] = await Promise.all([
-    b.from('van').select('id, nome').eq('ativa', true).order('nome'),
+    b.from('van').select('id, nome, ativa').order('nome'),
     b.from('caixa_van').select('id, van_id, saldo_inicial, fechado_em, saldo_conferido, saldo_calculado, reposicao, observacao, reaberto_em, motivo_reabertura, equipe_conferiu_em, equipe_contado, equipe_saldo_calculado').eq('data', data),
   ])
   const lista = ok<{ id: string; van_id: string; saldo_inicial: number; fechado_em: string | null; saldo_conferido: number | null;
@@ -205,7 +205,8 @@ export async function carregarCaixasDoDia(data: string): Promise<CaixaAdmin[]> {
       .order('data', { ascending: false }).limit(1))
     return [c.van_id, r[0]?.data ?? null] as const
   })))
-  return ok<{ id: string; nome: string }[]>(vans).map((v) => {
+  // van desativada continua aparecendo nos dias em que teve caixa: o histórico não some
+  return ok<{ id: string; nome: string; ativa: boolean }[]>(vans).filter((v) => v.ativa || lista.some((x) => x.van_id === v.id)).map((v) => {
     const c = lista.find((x) => x.van_id === v.id) ?? null
     return {
       vanId: v.id, vanNome: v.nome, diaAnterior: anteriores.get(v.id) ?? null,
