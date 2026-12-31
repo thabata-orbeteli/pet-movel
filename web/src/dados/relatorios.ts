@@ -152,6 +152,10 @@ export type LinhaNf = {
   ajuste: number
   /** reserva de férias usada (Thábata 30/12): entra no total; opcional até o banco publicar */
   ferias?: number
+  /** vale pago neste mês que desconta numa semana de outro mês: soma (Tata 31/12); opcional até o banco publicar */
+  vale_adiantado?: number
+  /** vale pago em outro mês e descontado numa semana deste: desconta */
+  vale_anterior?: number
   total: number
   semanas_pagas: string[]
 }
