@@ -42,7 +42,6 @@ beforeEach(() => {
   m.nfExtrato.mockResolvedValue(1)
   m.classificarExtrato.mockResolvedValue()
   m.extratoClientesMes.mockResolvedValue(new Map())
-  m.emAbertoComPix.mockResolvedValue({ clientes: [], sem_pix: 0 })
   vi.mocked(rel).carregarNotasFiscais.mockResolvedValue({ mes: '2026-11-01', total: 830, notas: [], sem_tomador: 830 })
 })
 afterEach(() => vi.useRealTimers())
@@ -106,30 +105,12 @@ describe('Extrato do banco com duas contas (U32)', () => {
     expect(m.extratoMeses).toHaveBeenLastCalledWith(2026, 'cb2')
   })
 
-  it('clientes em aberto que podem ter pago: dá baixa com o Pix (parcial) ou ignora (U67)', async () => {
-    const u = userEvent.setup({ advanceTimers: () => undefined })
-    m.baixaClienteExtrato.mockResolvedValue(1)
-    m.emAbertoComPix.mockResolvedValue({
-      sem_pix: 7,
-      clientes: [
-        { cliente_id: 'c1', cliente: 'Ana Flamboyant', em_aberto: 380, pix: [
-          { linha_id: 'l2', data: '2026-11-05', nome: 'JESSICA M ANDRADE', valor: 300, nivel: 'provavel', motivo: 'primeiro nome igual' }] },
-        { cliente_id: 'c2', cliente: 'Daniela Merit', em_aberto: 150, pix: [
-          { linha_id: 'l9', data: '2026-11-08', nome: 'DANIELA ROCHA', valor: 150, nivel: 'talvez', motivo: 'primeiro nome igual' }] },
-      ],
-    })
+  it('não tenta dizer de quem é o Pix (Tata 31/12): sem sugestões, só a baixa à mão', async () => {
+    m.extratoClientesMes.mockResolvedValue(new Map([['l2', { linha_id: 'l2', baixas: [] }]]))
     render(<MemoryRouter><ExtratoBanco /></MemoryRouter>)
-    const sec = await screen.findByRole('region', { name: 'Clientes em aberto que podem ter pago' })
-    expect(sec).toHaveTextContent('Outros 7 clientes em aberto')
-    const ana = within(sec).getByRole('listitem', { name: 'Ana Flamboyant' })
-    expect(ana).toHaveTextContent('Provável')
-    expect(ana).toHaveTextContent('Pix de JESSICA M ANDRADE, R$ 300,00 em 05/11')
-    expect(ana).toHaveTextContent('fica R$ 80,00 em aberto (parcial)')
-    await u.click(within(ana).getByRole('button', { name: 'Dar baixa com este Pix' }))
-    expect(m.baixaClienteExtrato).toHaveBeenCalledWith('l2', [{ cliente_id: 'c1', valor: 300 }])
-    const dani = within(sec).getByRole('listitem', { name: 'Daniela Merit' })
-    await u.click(within(dani).getByRole('button', { name: 'Não é' }))
-    expect(within(sec).queryByRole('listitem', { name: 'Daniela Merit' })).not.toBeInTheDocument()
+    const l = await screen.findByRole('listitem', { name: /CLIENTE/ })
+    expect(screen.queryByText(/podem ter pago|De qual cliente|Entradas sem cliente|Provável/)).not.toBeInTheDocument()
+    expect(within(l).getByRole('button', { name: 'Dar baixa na fatura' })).toBeInTheDocument()
   })
 
   it('Pix do sócio não se liga a despesa: mostra a separação ou manda lançar a retirada (Tata 30/12)', async () => {
