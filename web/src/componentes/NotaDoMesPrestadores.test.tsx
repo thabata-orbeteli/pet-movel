@@ -20,7 +20,7 @@ beforeEach(() => {
         { prestador_id: 'j', nome: 'José Bispo', funcao: 'tosador', forma_pagamento: 'hora', semana: 3687.05, comissoes: 2550,
           extra: 0, correcoes: 0, ajuste: -15, total: 6222.05, semanas_pagas: ['2026-11-02', '2026-11-09', '2026-11-16', '2026-11-23'] },
         { prestador_id: 'a', nome: 'Angela Souza', funcao: 'banhista', forma_pagamento: 'diaria', semana: 450, comissoes: 40,
-          extra: 20, correcoes: 10, ajuste: 0, total: 520, semanas_pagas: ['2026-11-30'] },
+          extra: 20, correcoes: 10, ajuste: 0, vale_adiantado: 350, vale_anterior: 100, total: 770, semanas_pagas: ['2026-11-30'] },
         { prestador_id: 'f', nome: 'Só Férias', funcao: 'tosador', forma_pagamento: 'diaria', semana: 0, comissoes: 0,
           extra: 0, correcoes: 0, ajuste: 0, ferias: 800, total: 800, semanas_pagas: [] },
       ],
@@ -28,7 +28,7 @@ beforeEach(() => {
 })
 afterEach(() => { vi.useRealTimers() })
 
-it('nota do mês de cada prestador: total sem vales, WhatsApp com o texto, copiar sem telefone e planilha (R87, U86)', async () => {
+it('nota do mês de cada prestador: WhatsApp com o texto, copiar sem telefone e planilha (R87, U86)', async () => {
   const u = userEvent.setup({ advanceTimers: vi.advanceTimersByTime })
   let copiado = ''
   Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t: string) => { copiado = t } } })
@@ -41,7 +41,8 @@ it('nota do mês de cada prestador: total sem vales, WhatsApp com o texto, copia
   expect(href).toMatch(/^https:\/\/wa\.me\/5519900000000\?text=/)
   expect(decodeURIComponent(href.split('text=')[1]).replace(/\u00a0/g, ' ')).toBe('Olá, José! Valor da nota de dezembro: R$ 6.222,05')
   await u.click(l.getByRole('button', { name: 'Copiar texto de Angela Souza' }))
-  expect(copiado.replace(/\u00a0/g, ' ')).toBe('Olá, Angela! Valor da nota de dezembro: R$ 520,00')
+  expect(copiado.replace(/\u00a0/g, ' ')).toBe('Olá, Angela! Valor da nota de dezembro: R$ 770,00')
+  expect(l.getByText('Angela Souza').closest('li')!).toHaveTextContent('vale adiantado + R$ 350,00 · vale já recebido em outro mês − R$ 100,00')
   const ferias = l.getByText('Só Férias').closest('li')!
   expect(ferias).toHaveTextContent('Só Fériasférias R$ 800,00R$ 800,00')
   // semana já terminada sem ninguém pago
@@ -49,6 +50,6 @@ it('nota do mês de cada prestador: total sem vales, WhatsApp com o texto, copia
   await u.click(screen.getByRole('button', { name: 'Baixar planilha: Nota Fiscal' }))
   const [arquivo, abas] = vi.mocked(planilha.baixarPlanilha).mock.calls[0]
   expect(arquivo).toBe('Nota Fiscal dos prestadores dezembro de 2026.xlsx')
-  expect(abas[0].linhas[0]).toEqual(['José Bispo', { reais: 3687.05 }, { reais: 2550 }, { reais: 0 }, { reais: 0 }, { reais: -15 }, { reais: 0 }, { reais: 6222.05 }, 4])
-  expect(abas[0].linhas[2].slice(6)).toEqual([{ reais: 800 }, { reais: 800 }, 0])
+  expect(abas[0].linhas[0]).toEqual(['José Bispo', { reais: 3687.05 }, { reais: 2550 }, { reais: 0 }, { reais: 0 }, { reais: -15 }, { reais: 0 }, { reais: 0 }, { reais: 0 }, { reais: 6222.05 }, 4])
+  expect(abas[0].linhas[2].slice(6)).toEqual([{ reais: 800 }, { reais: 0 }, { reais: 0 }, { reais: 800 }, 0])
 })

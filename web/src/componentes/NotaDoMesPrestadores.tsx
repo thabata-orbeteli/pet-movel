@@ -47,6 +47,8 @@ export default function NotaDoMesPrestadores() {
     l.correcoes ? `correções ${l.correcoes < 0 ? '− ' : '+ '}${formatarReais(Math.abs(l.correcoes))}` : '',
     l.ajuste ? `ajuste ${l.ajuste < 0 ? '− ' : '+ '}${formatarReais(Math.abs(l.ajuste))}` : '',
     l.ferias ? `férias ${formatarReais(l.ferias)}` : '',
+    l.vale_adiantado ? `vale adiantado + ${formatarReais(l.vale_adiantado)}` : '',
+    l.vale_anterior ? `vale já recebido em outro mês − ${formatarReais(l.vale_anterior)}` : '',
   ].filter(Boolean).join(' · ')
   return (
     <section aria-labelledby="sec-nota-mes" className="bg-white rounded-2xl border border-borda p-4 flex flex-col gap-3">
@@ -56,7 +58,7 @@ export default function NotaDoMesPrestadores() {
       </div>
       {(erro || erroCopiar) && <p role="alert" className="text-erro font-semibold">{erro ?? erroCopiar}</p>}
       {!n && !erro && <p>Carregando…</p>}
-      {n && n.pessoas.length === 0 && <p className="text-suave">Nenhuma semana paga com sábado neste mês, nem férias.</p>}
+      {n && n.pessoas.length === 0 && <p className="text-suave">Nenhuma semana paga com sábado neste mês, nem férias ou vale adiantado.</p>}
       {n && n.pessoas.length > 0 && (
         <ul className="divide-y divide-borda" aria-label="Nota Fiscal por prestador">
           {n.pessoas.map((l) => {
@@ -89,12 +91,13 @@ export default function NotaDoMesPrestadores() {
         <Botao variante="secundario" className="text-sm self-start" aria-label="Baixar planilha: Nota Fiscal"
           onClick={() => baixarPlanilha(nomeArquivo('Nota Fiscal dos prestadores', rotuloMes(mes)), abasNf(n))}>Baixar planilha</Botao>
       )}
-      <p className="text-sm text-suave">Valor da nota de cada prestador: semanas pagas com sábado no mês e férias recebidas. Semana sem trabalho no sábado conta no mês em que foi paga. Vales não descontam.</p>
+      <p className="text-sm text-suave">Valor da nota de cada prestador: o que recebeu no mês, com os vales. Semana paga conta no mês do sábado; sem trabalho no sábado, no mês em que foi paga. Vale adiantado para uma semana do mês seguinte entra na nota do mês em que foi pago.</p>
       <ComoCalcula>
         Semanas pagas com sábado no mês (a semana de 30/11 a 05/12 entra em dezembro; se ninguém
         trabalha no sábado, vale o mês em que cada um foi pago): diárias ou horas + todas as
         comissões (com o G) + extra + correções de ganho de semanas já pagas (no mês em que a semana que as recebeu foi
-        paga) + ajuste à mão + reserva de férias usada (no mês do sábado da semana em que foi paga). Vales não descontam.
+        paga) + ajuste à mão + reserva de férias usada (no mês do sábado da semana em que foi paga) + vale
+        pago neste mês que desconta em semana de outro mês − vale pago em outro mês e descontado agora. O vale do mesmo mês já está dentro do valor da semana.
       </ComoCalcula>
     </section>
   )
