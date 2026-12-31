@@ -341,11 +341,7 @@ describe('comissões e vales na tela da semana (T60)', () => {
     await u.type(f.getByLabelText('Valor do vale'), '50')
     await u.type(f.getByLabelText('Observação'), 'adiantamento')
     await u.click(f.getByRole('button', { name: 'Lançar vale' }))
-    expect(f.getByRole('alert')).toHaveTextContent('Escolha a van do vale.')
-    await u.click(f.getByRole('combobox', { name: 'Van' }))
-    await u.click(await f.findByRole('option', { name: 'Van 1' }))
-    await u.click(f.getByRole('button', { name: 'Lançar vale' }))
-    expect(d.lancarVale).toHaveBeenCalledWith('j', '2026-12-03', 50, 'adiantamento', 'v1', false)
+    expect(d.lancarVale).toHaveBeenCalledWith('j', '2026-12-03', 50, 'adiantamento', false)
   })
 
   it('+ Vale já para a próxima semana (Thábata 29/12)', async () => {
@@ -355,11 +351,10 @@ describe('comissões e vales na tela da semana (T60)', () => {
     await u.click(j.getByRole('button', { name: '+ Vale' }))
     const f = within(j.getByRole('group', { name: 'Vale de José Bispo' }))
     await u.type(f.getByLabelText('Valor do vale'), '150')
-    await u.click(f.getByRole('combobox', { name: 'Van' }))
-    await u.click(await f.findByRole('option', { name: 'Van 1' }))
+    expect(f.queryByRole('combobox', { name: 'Van' })).not.toBeInTheDocument()
     await u.click(f.getByRole('checkbox', { name: 'Descontar na próxima semana' }))
     await u.click(f.getByRole('button', { name: 'Lançar vale' }))
-    expect(d.lancarVale).toHaveBeenCalledWith('j', '2026-12-03', 150, '', 'v1', true)
+    expect(d.lancarVale).toHaveBeenCalledWith('j', '2026-12-03', 150, '', true)
   })
 
   it('passa um vale para a próxima semana e volta', async () => {

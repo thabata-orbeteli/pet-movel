@@ -140,9 +140,9 @@ export async function definirComissao(comissao: string, prestador: string, valor
   ok(await banco().rpc('definir_comissao', { p_comissao: comissao, p_prestador: prestador, p_valor: valor }))
 }
 
-/** A van onde o vale do Carlos entra no resultado (R55). */
-export async function lancarVale(prestador: string, data: string, valor: number, obs: string, van: string, proximaSemana = false): Promise<void> {
-  ok(await banco().rpc('lancar_vale', { p_prestador: prestador, p_data: data, p_valor: valor, p_obs: obs || null, p_van: van,
+/** Vale do Carlos, sem van: é adiantamento, o custo fica na van em que a pessoa trabalhou (Tata 31/12). */
+export async function lancarVale(prestador: string, data: string, valor: number, obs: string, proximaSemana = false): Promise<void> {
+  ok(await banco().rpc('lancar_vale', { p_prestador: prestador, p_data: data, p_valor: valor, p_obs: obs || null,
     p_proxima_semana: proximaSemana }))
 }
 

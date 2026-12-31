@@ -36,7 +36,7 @@ const RECARREGAR_MS = 60_000
 
 type Pessoa = Pick<LinhaSemana, 'prestador_id' | 'nome'> & { congelado?: boolean }
 
-/** Van onde o vale ou o extra entra no resultado do mês (R55): lista suspensa com busca. */
+/** Van onde o extra entra no resultado do mês (R55): lista suspensa com busca. */
 function CampoVan({ valor, onChange }: { valor: string | null; onChange: (v: string | null) => void }) {
   const { dados: vans } = useCarregar(listarVansAtivas)
   return <ListaBusca rotulo="Van" opcoes={(vans ?? []).map((v) => ({ valor: v.id, rotulo: v.nome }))} valor={valor} onChange={onChange} />
@@ -222,18 +222,16 @@ function FormVale({ linha, de, ate, aoSalvar, aoVoltar }: {
   const [data, setData] = useState(max)
   const [valor, setValor] = useState<number | null>(null)
   const [obs, setObs] = useState('')
-  const [van, setVan] = useState<string | null>(null)
   const [proxima, setProxima] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
   const [salvando, setSalvando] = useState(false)
   async function salvar() {
     if (!valor || valor <= 0) { setErro('Diga o valor do vale.'); return }
     if (!data || data < de || data > max) { setErro('Escolha um dia desta semana, até hoje.'); return }
-    if (!van) { setErro('Escolha a van do vale.'); return }
     setErro(null)
     setSalvando(true)
     try {
-      await lancarVale(linha.prestador_id, data, valor, obs.trim(), van, proxima)
+      await lancarVale(linha.prestador_id, data, valor, obs.trim(), proxima)
     } catch (e) {
       setErro((e as Error).message)
       setSalvando(false)
@@ -254,7 +252,6 @@ function FormVale({ linha, de, ate, aoSalvar, aoVoltar }: {
         <span className="font-semibold">Observação</span>
         <input className="campo" value={obs} maxLength={300} onChange={(e) => setObs(e.target.value)} />
       </label>
-      <CampoVan valor={van} onChange={setVan} />
       {/* semana paga: o vale já entra sozinho na seguinte, como correção */}
       {!linha.congelado && (
         <label className="flex min-h-11 items-center gap-2">
