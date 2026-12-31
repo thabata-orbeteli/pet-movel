@@ -4,7 +4,7 @@ set client_min_messages = warning;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(9);
+select plan(14);
 
 insert into auth.users (id, email) values
   ('a0000000-0000-0000-0000-000000000001', 'admin@teste.local'),
@@ -70,7 +70,7 @@ create temporary table _r as select previsao_proximo_mes(null, '2026-12-10') as 
 
 select is((select r ->> 'mes' from _r), '2027-01-01', 'mês padrão: o seguinte ao de hoje');
 select is((select (r -> 'faturamento') - 'vans' from _r),
-          '{"total": 300, "atendimentos": 4, "atendimentos_projetados": 2, "itens": 4, "sem_preco": 1}'::jsonb,
+          '{"total": 300, "atendimentos": 4, "atendimentos_projetados": 2, "atendimentos_fixos": 3, "itens": 4, "sem_preco": 1}'::jsonb,
           'faturamento: 04 e 25 projetados + 12 movido = 300; 11 e 18 não contam; Bia sem preço');
 select is((select jsonb_agg(jsonb_build_array(x ->> 'nome', (x ->> 'faturamento')::numeric, (x ->> 'atendimentos')::int) order by x ->> 'nome')
            from _r, jsonb_array_elements(r -> 'faturamento' -> 'vans') x where x ->> 'nome' in ('Van 1', 'Van 2')),
@@ -87,8 +87,24 @@ select is((select (r ->> 'contas_total')::numeric || ' ' || (r ->> 'saldo')::num
 select is((select (r -> 'faturamento' ->> 'total')::numeric || ' ' || (r ->> 'contas_total')::numeric
            from (select previsao_proximo_mes('2027-02-01', '2026-12-10') r) s), '400.00 2199.00', 'fevereiro: 4 segundas; fatura 999 + fixas');
 
+-- contas fixas previstas (Tata 31/12)
+select is((select jsonb_agg(jsonb_build_array(c ->> 'descricao', c ->> 'vencimento', (c ->> 'valor')::numeric))
+           from jsonb_array_elements(contas_fixas_previstas('2027-02-01')) c),
+          '[["Aluguel", "2027-02-10", 1000], ["Internet", "2027-02-15", 200]]'::jsonb, 'fevereiro: as duas fixas previstas');
+select is((select jsonb_agg(c ->> 'descricao') from jsonb_array_elements(contas_fixas_previstas('2027-01-01')) c),
+          '["Aluguel"]'::jsonb, 'janeiro: a que já virou conta não repete');
+reset role;
+insert into lancamento_financeiro (empresa_id, data, mes, categoria_id, descricao, valor, divisao, tipo, vencimento)
+select emp, '2027-02-08', '2027-02-01', contador, 'aluguel ', 1100, 'todas', 'despesa', '2027-02-08' from _v;
+update conta_fixa set comeca_em = '2027-03-01' where descricao = 'Internet';
+set local role authenticated;
+select is(contas_fixas_previstas('2027-02-01'), '[]'::jsonb, 'lançada à mão no mês e "começa em" depois: fora');
+select is((select (r ->> 'contas_total')::numeric from (select previsao_proximo_mes('2027-02-01', '2026-12-10') r) s), 2099.00,
+          'previsão: aluguel lançado à mão não soma duas vezes');
+
 set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000002","session_id":"e0000000-0000-0000-0000-000000000002"}';
 select throws_ok($$select previsao_proximo_mes()$$, '42501', null, 'a van não chama');
+select throws_ok($$select contas_fixas_previstas('2027-02-01')$$, '42501', null, 'a van não vê as contas fixas');
 reset role;
 select is((select count(*)::int from atendimento where data >= '2027-01-01'), 3, 'a previsão não cria atendimento');
 

@@ -1,5 +1,5 @@
 import { useCarregar } from './Carregavel'
-import { carregarPrevisaoProximoMes } from '../dados/previsaoProximoMes'
+import { carregarPrevisaoProximoMes, type ContaPrevista, type PrevisaoProximoMes as Previsao } from '../dados/previsaoProximoMes'
 import { rotuloMes, somarMeses } from '../lib/fechamento'
 import { formatarReais } from '../lib/formatos'
 
@@ -7,6 +7,27 @@ const reais = (v: number | null) => (v == null ? '—' : formatarReais(v))
 const cor = (v: number | null) => (v == null || v === 0 ? '' : v > 0 ? 'text-verde' : 'text-erro')
 const dia = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`
 const ORIGEM = { despesa: 'Despesa', fatura: 'Fatura do cartão', conta_fixa: 'Conta fixa (prevista)', parcelas_cartao: 'Cartão (parcelas)' } as const
+
+/** Total por origem, na ordem da tela (Tata 31/12: ver que cartão e contas fixas já estão no total). */
+function partes(contas: ContaPrevista[]): [string, number][] {
+  const soma = (f: (c: ContaPrevista) => boolean) => contas.filter(f).reduce((t, c) => t + Math.round(Number(c.valor) * 100), 0) / 100
+  const cartao = (c: ContaPrevista) => c.origem === 'fatura' || c.origem === 'parcelas_cartao'
+  return ([
+    ['Contas a pagar já criadas', soma((c) => c.origem === 'despesa')],
+    ['Contas fixas previstas', soma((c) => c.origem === 'conta_fixa')],
+    ['Cartão', soma(cartao)],
+  ] as [string, number][]).filter(([, v]) => v !== 0)
+}
+
+/** De onde vem a meta: o valor digitado, ou custo por dia útil × dias úteis + retirada. */
+function origemMeta(p: Previsao): string | null {
+  if (p.meta == null) return null
+  if (p.meta_digitada != null) return `valor digitado em "Ajustar a meta"${p.meta_calculada != null ? ` (a conta do sistema dá ${reais(p.meta_calculada)})` : ''}`
+  if (p.custo_dia_util == null) return null
+  const de = { digitado: 'digitado', media: 'média dos meses fechados', mes_anterior: 'o último digitado' }[p.custo_origem ?? 'digitado']
+  return `custo por dia útil de ${reais(p.custo_dia_util)} (${de}) × ${String(p.dias_uteis).replace('.', ',')} dias úteis`
+    + (p.retirada_usada ? ` + ${reais(p.retirada_usada)} de retirada dos sócios` : '')
+}
 
 /** Relatórios › Metas › Previsão do próximo mês (U29): `mes` é o mês escolhido na tela; a previsão é do seguinte. */
 export default function PrevisaoProximoMes({ mes }: { mes: string }) {
@@ -38,11 +59,17 @@ export default function PrevisaoProximoMes({ mes }: { mes: string }) {
           <p className="text-lg">
             Sobra prevista (faturamento − contas): <strong className={cor(p.saldo)}>{reais(p.saldo)}</strong>
           </p>
+          <p className="text-sm text-suave">Esta sobra ainda não desconta os prestadores, a retirada dos sócios nem o DAS que não foi lançado.</p>
+          {p.sem_cartao && <p role="alert" className="text-erro font-semibold">Não deu para ler as parcelas do cartão: o total está sem elas. Recarregue a tela.</p>}
+          {origemMeta(p) && <p className="text-sm text-suave"><strong>Meta:</strong> {origemMeta(p)}.</p>}
           <p className="text-sm text-suave">
-            Pela agenda: {f.atendimentos} atendimentos ({f.atendimentos_projetados} da agenda fixa).
+            <strong>Faturamento esperado:</strong> {f.atendimentos} atendimentos na Agenda do mês{f.atendimentos_fixos != null && ` (${f.atendimentos_fixos} da agenda fixa)`} × o preço de cada serviço. Mensal sem dia marcado ainda não entra.
             {f.sem_preco > 0 && <strong className="text-erro"> {f.sem_preco} {f.sem_preco === 1 ? 'serviço sem preço cadastrado entrou' : 'serviços sem preço cadastrado entraram'} como R$ 0,00.</strong>}
-            {' '}Contas fixas entram pelo valor previsto. Fatura do cartão ainda não importada entra com a soma das parcelas já conhecidas.
           </p>
+          {p.contas.length > 0 && (
+            <p className="text-sm text-suave"><strong>Contas a pagar conhecidas:</strong>{' '}
+              {partes(p.contas).map(([t, v]) => `${t} ${reais(v)}`).join(' · ')}. Do cartão entram as parcelas já conhecidas, até a fatura do mês ser importada.</p>
+          )}
 
           <table className="w-full text-left">
             <caption className="text-left font-semibold pb-1">Faturamento esperado por van</caption>

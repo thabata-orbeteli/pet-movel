@@ -84,6 +84,14 @@ export async function listarContasDoMes(mes: string): Promise<ContaDoMes[]> {
   return l.map((c) => ({ ...c, valor: Number(c.valor) }))
 }
 
+export type ContaFixaPrevista = Pick<ContaPagar, 'id' | 'vencimento' | 'valor' | 'descricao' | 'fornecedor_id' | 'acerto' | 'acerto_socio_id'>
+
+/** Contas fixas que ainda não geraram a conta de `mes` (Tata 31/12): só consulta, com o valor do cadastro. */
+export async function listarContasFixasPrevistas(mes: string): Promise<ContaFixaPrevista[]> {
+  const l = ok<ContaFixaPrevista[]>(await banco().rpc('contas_fixas_previstas', { p_mes: mes }))
+  return l.map((c) => ({ ...c, valor: Number(c.valor) }))
+}
+
 /** Contas fixas de valor variável (para pedir o valor ao pagar). */
 export async function idsValorVaria(): Promise<Set<string>> {
   const l = ok<{ id: string }[]>(await banco().from('conta_fixa').select('id').eq('valor_varia', true))

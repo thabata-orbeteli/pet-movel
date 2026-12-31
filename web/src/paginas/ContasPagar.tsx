@@ -13,7 +13,7 @@ import { listarSociosAcerto } from '../dados/acerto'
 import { listarCategoriasGasto } from '../dados/cadastros'
 import { rotuloAcerto } from '../lib/acerto'
 import {
-  atualizarContasAPagar, definirNfDespesa, idsValorVaria, listarContasAPagar, listarContasDoMes, listarFornecedores, marcarContaPaga, type ContaPagar,
+  atualizarContasAPagar, definirNfDespesa, idsValorVaria, listarContasAPagar, listarContasDoMes, listarContasFixasPrevistas, listarFornecedores, marcarContaPaga, type ContaFixaPrevista, type ContaPagar,
 } from '../dados/contasPagar'
 import { listarFaturasAPagar, listarFaturasCartao, listarParcelasFuturas, pagarFaturaCartao } from '../dados/faturaCartao'
 import { agruparContas, FORMAS, rotuloForma, textoSemNf, totalDoMes, type FormaPagamento, type ParcelaFutura } from '../lib/contasPagar'
@@ -31,13 +31,17 @@ type Conta = ContaPagar & { fatura?: boolean; pago_em?: string | null; forma_pag
 async function carregar(mes: string | null) {
   // cria as contas fixas do mês e os avisos antes de listar (não duplica)
   await atualizarContasAPagar().catch((e: unknown) => console.error('atualizar_contas_a_pagar falhou', e))
-  const [lancamentos, fornecedores, categorias, variaveis, faturas, parcelas, socios] = await Promise.all([
+  const [lancamentos, fornecedores, categorias, variaveis, faturas, parcelas, socios, fixasPrevistas] = await Promise.all([
     mes ? listarContasDoMes(mes) : listarContasAPagar(), listarFornecedores(), listarCategoriasGasto(), idsValorVaria(),
     mes ? listarFaturasCartao().then((l) => l.filter((f) => inicioMes(f.vencimento) === mes)) : listarFaturasAPagar(),
     // só consulta: se falhar, a tela abre sem elas
     listarParcelasFuturas().catch((e: unknown) => { console.error('parcelas futuras do cartão', e); return [] as ParcelaFutura[] }),
     // só para a etiqueta de quem paga: se falhar, a tela abre sem o nome
     listarSociosAcerto().catch((e: unknown) => { console.error('sócios', e); return [] }),
+    // o banco cria as contas fixas do mês atual e do seguinte; dos outros em diante elas aparecem previstas (Tata 31/12)
+    mes && mes > somarMeses(inicioMes(hojeSP()), 1)
+      ? listarContasFixasPrevistas(mes).catch((e: unknown) => { console.error('contas fixas previstas', e); return null })
+      : ([] as ContaFixaPrevista[]),
   ])
   const todas: Conta[] = [
     ...lancamentos,
@@ -50,6 +54,7 @@ async function carregar(mes: string | null) {
     contas: todas.filter((c) => !c.pago_em),
     pagas: todas.filter((c) => !!c.pago_em).sort((a, b) => a.vencimento.localeCompare(b.vencimento)),
     variaveis,
+    fixasPrevistas,
     parcelas: mes ? parcelas.filter((p) => inicioMes(p.vencimento) === mes) : parcelas,
     fornecedor: new Map(fornecedores.map((f) => [f.id, f.nome])),
     // fornecedor que não emite NF (Uber, Zul…): pagar sem NF não gera aviso
@@ -306,6 +311,27 @@ export default function ContasPagar({ embutida = false, abas, aoMudar }:
   // NF: não na fatura (as compras têm a NF delas) nem em fornecedor que não emite NF
   const podeNf = (c: Conta) => !c.fatura && !(c.fornecedor_id && dados?.semNf.has(c.fornecedor_id))
 
+  function listaFixasPrevistas(fixas: ContaFixaPrevista[]) {
+    if (!dados || fixas.length === 0) return null
+    return (
+      <section aria-label="Contas fixas previstas" className="flex flex-col gap-2">
+        <h2 className="font-titulo font-bold text-xl uppercase">Contas fixas previstas ({fixas.length})</h2>
+        <p className="text-sm text-suave">Só para consulta, com o valor do cadastro. Um mês antes, cada uma vira conta a pagar.</p>
+        <ul className="flex flex-col divide-y rolagem">
+          {fixas.map((c) => (
+            <li key={c.id} className="py-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+              <span className="font-semibold w-14">{ddmm(c.vencimento)}</span>
+              <span className="font-semibold">{c.descricao}</span>
+              <span className="text-sm">{dados.fornecedor.get(c.fornecedor_id ?? '') ?? ''}</span>
+              {c.acerto && <span className="px-2 rounded bg-aviso text-sm font-semibold">{rotuloAcerto(c.acerto, dados.socios.get(c.acerto_socio_id ?? ''))}</span>}
+              <span className="ml-auto font-semibold whitespace-nowrap">{formatarReais(c.valor)}</span>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )
+  }
+
   function listaParcelas(parcelas: ParcelaFutura[]) {
     if (!dados || parcelas.length === 0) return null
     const meses = [...new Set(parcelas.map((p) => inicioMes(p.vencimento)))]
@@ -339,7 +365,10 @@ export default function ContasPagar({ embutida = false, abas, aoMudar }:
       </section>
     )
   }
-  const soma = (l: Conta[]) => l.reduce((t, c) => t + Math.round(c.valor * 100), 0) / 100
+  const soma = (l: { valor: number }[]) => l.reduce((t, c) => t + Math.round(c.valor * 100), 0) / 100
+  // ainda não são contas a pagar, mas já se sabe que vêm (Tata 31/12)
+  const previstoFixas = soma(dados?.fixasPrevistas ?? [])
+  const previstoCartao = mes ? soma(dados?.parcelas ?? []) : 0
   const escolhidasLista = dados ? dados.contas.filter((c) => escolhidas.has(c.id)) : []
 
   return (
@@ -367,8 +396,13 @@ export default function ContasPagar({ embutida = false, abas, aoMudar }:
             <div>
               <p className="text-xl font-bold">Contas de {rotuloMes(mes)}: {formatarReais(soma(dados.contas) + soma(dados.pagas))}</p>
               <p>Pagas: {formatarReais(soma(dados.pagas))} · A pagar: {formatarReais(soma(dados.contas))}</p>
-              <p className="text-sm text-suave">A conta entra no mês do vencimento; se for paga antes, no mês do pagamento.
-                {mes > somarMeses(inicioMes(hoje), 1) && ' As contas fixas deste mês aparecem um mês antes.'}</p>
+              <p className="text-sm text-suave">A conta entra no mês do vencimento; se for paga antes, no mês do pagamento.</p>
+              {previstoFixas + previstoCartao > 0 && (
+                <p>Previstas: {[previstoFixas > 0 && `contas fixas ${formatarReais(previstoFixas)}`,
+                  previstoCartao > 0 && `parcelas do cartão ${formatarReais(previstoCartao)}`].filter(Boolean).join(' · ')}.{' '}
+                  <strong>Total com as previstas: {formatarReais(soma(dados.contas) + soma(dados.pagas) + previstoFixas + previstoCartao)}</strong></p>
+              )}
+              {dados.fixasPrevistas === null && <p role="alert" className="text-erro font-semibold">Não deu para ler as contas fixas previstas. Recarregue a tela.</p>}
             </div>
           ) : (
             <p className="text-xl font-bold">A pagar neste mês: {formatarReais(totalDoMes(dados.contas, hoje))}</p>
@@ -378,6 +412,7 @@ export default function ContasPagar({ embutida = false, abas, aoMudar }:
           {lista('Esta semana', grupos.semana.filter((c) => c.vencimento !== hoje))}
           {lista('Próximas', grupos.proximas)}
           {mes && listaPagas(dados.pagas)}
+          {listaFixasPrevistas(dados.fixasPrevistas ?? [])}
           {listaParcelas(dados.parcelas)}
           {/* no celular e no tablet em pé a barra fica acima do menu de baixo, que é fixo */}
           {/* U113 (prévia aprovada 22/12): um caminho só para pagar. Marca as caixinhas e toca em "Pagar" na barra de baixo */}

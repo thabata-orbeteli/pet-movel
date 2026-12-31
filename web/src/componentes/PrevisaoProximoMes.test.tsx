@@ -43,4 +43,20 @@ describe('previsão do próximo mês (U29)', () => {
     expect(screen.getByText('Cartão (parcelas)')).toBeInTheDocument()
     expect(screen.getByText('PTD 03 DE 05 · parcela 4/5 · R$ 100,00')).toBeInTheDocument()
   })
+
+  it('diz de onde vem a meta e quanto é de cada tipo de conta (Tata 31/12)', async () => {
+    d.carregarPrevisaoProximoMes.mockResolvedValue({
+      mes: '2027-01-01', dias_uteis: 25, meta: 6000, meta_digitada: null, meta_calculada: 6000, custo_dia_util: 200, custo_origem: 'mes_anterior',
+      retirada_usada: 1000, diferenca_meta: 0, sem_cartao: true,
+      faturamento: { total: 6000, atendimentos: 10, atendimentos_projetados: 0, atendimentos_fixos: 8, itens: 10, sem_preco: 0, vans: [] },
+      contas: [{ origem: 'despesa', vencimento: '2027-01-10', descricao: 'Aluguel', categoria: null, fornecedor: null, valor: 200, previsto: false },
+        { origem: 'fatura', vencimento: '2027-01-15', descricao: 'Fatura', categoria: null, fornecedor: null, valor: 50, previsto: false }],
+      contas_total: 250, saldo: 5750,
+    })
+    render(<PrevisaoProximoMes mes="2026-12-01" />)
+    expect(await screen.findByText(/custo por dia útil de R\$ 200,00 \(o último digitado\) × 25 dias úteis \+ R\$ 1\.000,00 de retirada/)).toBeInTheDocument()
+    expect(screen.getByText(/10 atendimentos na Agenda do mês \(8 da agenda fixa\)/)).toBeInTheDocument()
+    expect(screen.getByText(/já criadas R\$ 200,00 · Cartão R\$ 50,00/)).toBeInTheDocument()
+    expect(screen.getByRole('alert')).toHaveTextContent('Não deu para ler as parcelas do cartão')
+  })
 })
