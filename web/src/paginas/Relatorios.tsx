@@ -37,7 +37,7 @@ const nomeMes = (mes: string) => rotuloMes(mes).split(' ')[0]
 const ABAS = [['resultados', 'Resultado'], ['dinheiro', 'Dinheiro'], ['atendimentos', 'Atendimentos'], ['clientes', 'Clientes'], ['equipe', 'Equipe'], ['metas', 'Metas']] as const
 type Aba = (typeof ABAS)[number][0]
 const VER_RESULTADO = [['mes', 'Resultado do mês'], ['historico', 'Indicadores e histórico']] as const
-const VER_DINHEIRO = [['fluxo', 'Entradas e saídas'], ['saidas', 'Para onde foi'], ['parcerias', 'Parcerias'], ['giro', 'Giro']] as const
+const VER_DINHEIRO = [['fluxo', 'Entradas e saídas'], ['saidas', 'Para onde foi'], ['giro', 'Giro'], ['parcerias', 'Parcerias']] as const
 /** `?aba=cliente` (links antigos) abre a aba Clientes. */
 const ABA_DA_URL: Record<string, Aba> = {
   atendimentos: 'atendimentos', clientes: 'clientes', cliente: 'clientes', resultados: 'resultados', equipe: 'equipe',

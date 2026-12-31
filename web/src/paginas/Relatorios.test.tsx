@@ -386,7 +386,7 @@ describe('tela Relatórios (T77)', () => {
     const { unmount } = render(<MemoryRouter initialEntries={['/admin/relatorios?mes=2026-12&aba=saidas']}><Relatorios /></MemoryRouter>)
     expect(await screen.findByRole('tab', { name: 'Dinheiro' })).toHaveAttribute('aria-selected', 'true')
     expect(within(screen.getByRole('group', { name: 'O que ver em Dinheiro' })).getAllByRole('button').map((b) => b.textContent))
-      .toEqual(['Entradas e saídas', 'Para onde foi', 'Parcerias', 'Giro'])
+      .toEqual(['Entradas e saídas', 'Para onde foi', 'Giro', 'Parcerias'])
     expect(parte('Para onde foi')).toHaveAttribute('aria-pressed', 'true')
     unmount()
     const giro = render(<MemoryRouter initialEntries={['/admin/relatorios?aba=metas&ver=giro']}><Relatorios /></MemoryRouter>)
