@@ -18,13 +18,15 @@ const conta = (m: MesGiro) => (m.saldo_conta == null ? null : m.saldo_conta + m.
 export default function GiroHistorico({ mes }: { mes: string }) {
   const antes = mes < INICIO_HISTORICO
   const { dados, erro } = useCarregar(() => (antes ? Promise.resolve([]) : carregarHistoricoGiro(INICIO_HISTORICO, mes)), mes)
-  const lista = dados ? [...dados].reverse() : null
+  // o primeiro mês não tem com o que comparar: novembro/2026 está pela metade no app (Tata 31/12)
+  const meses = dados?.map((m) => (m.mes === INICIO_HISTORICO ? { ...m, variacao: null } : m)) ?? null
+  const lista = meses ? [...meses].reverse() : null
 
   return (
     <section aria-labelledby="sec-giro-historico" className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 id="sec-giro-historico" className="font-titulo font-bold text-xl uppercase">Histórico do giro</h3>
-        {lista && lista.length > 0 && <BotaoPlanilha relatorio="Histórico do giro" mes={rotuloMes(mes)} abas={() => abasGiro(dados ?? [])} />}
+        {lista && lista.length > 0 && <BotaoPlanilha relatorio="Histórico do giro" mes={rotuloMes(mes)} abas={() => abasGiro(meses ?? [])} />}
       </div>
       {erro && <p role="alert" className="text-erro font-semibold">{erro}</p>}
       {!erro && !lista && <p>Carregando…</p>}
