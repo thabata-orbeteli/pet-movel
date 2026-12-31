@@ -18,7 +18,7 @@ import { listarContasAPagar } from '../dados/contasPagar'
 import { notaGastoCaixa } from '../dados/caixa'
 import { Icone } from '../componentes/IconesEmail'
 import { listarFaturasAPagar, listarParcelasFuturas } from '../dados/faturaCartao'
-import { textoSemNf, type ParcelaFutura } from '../lib/contasPagar'
+import { semFixasDistantes, textoSemNf, type ParcelaFutura } from '../lib/contasPagar'
 import { useCarregar } from '../componentes/Carregavel'
 
 const diaMes = (data: string) => `${data.slice(8, 10)}/${data.slice(5, 7)}`
@@ -398,12 +398,12 @@ export default function Despesas() {
   // Tata 30/12: o número é o do mês escolhido (com "Todas em aberto", o de todas), com a fatura do cartão que vence nele.
   const { dados: todasAbertas, recarregar: recontar } = useCarregar(async () => {
     const [contas, faturas] = await Promise.all([listarContasAPagar(), listarFaturasAPagar()])
-    return [...(contas ?? []).map((c) => ({ mes: c.mes, vencimento: c.vencimento })),
-      ...(faturas ?? []).map((f) => ({ mes: `${f.vencimento.slice(0, 7)}-01`, vencimento: f.vencimento }))]
+    return [...(contas ?? []).map((c) => ({ mes: c.mes, vencimento: c.vencimento, conta_fixa_id: c.conta_fixa_id })),
+      ...(faturas ?? []).map((f) => ({ mes: `${f.vencimento.slice(0, 7)}-01`, vencimento: f.vencimento, conta_fixa_id: null }))]
   })
   const pedido = params.get('mes') ?? ''
   const mesDaAba = /^\d{4}-\d{2}$/.test(pedido) ? pedido : hojeSP().slice(0, 7)
-  const abertas = aPagar && pedido === 'todas' ? todasAbertas : todasAbertas?.filter((c) => c.mes.slice(0, 7) === mesDaAba)
+  const abertas = aPagar && pedido === 'todas' ? todasAbertas && semFixasDistantes(todasAbertas, hojeSP()) : todasAbertas?.filter((c) => c.mes.slice(0, 7) === mesDaAba)
   const hoje = hojeSP()
   const vencidas = (abertas ?? []).filter((c) => c.vencimento < hoje).length
   const rotuloAPagar = (

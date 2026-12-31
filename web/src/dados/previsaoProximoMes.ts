@@ -14,6 +14,8 @@ export interface ContaPrevista {
   valor: number
   /** conta fixa que ainda não gerou a conta do mês: valor previsto */
   previsto: boolean
+  /** já paga: continua descontando do faturamento do mês */
+  pago?: boolean
   /** parcelas_cartao: as parcelas que formam a soma */
   parcelas?: ParcelaFutura[]
 }
@@ -41,6 +43,9 @@ export interface PrevisaoProximoMes {
   diferenca_meta: number | null
   contas: ContaPrevista[]
   contas_total: number
+  /** despesas certas que não são conta a pagar, estimadas (Tata 31/12); valor nulo = sem base para estimar */
+  estimativas?: { tipo: 'prestadores' | 'das' | 'reservas' | 'caixa_vans'; valor: number | null; percentual?: number | null }[]
+  /** faturamento − contas − estimativas (sem a retirada dos sócios) */
   saldo: number
   /** não deu para ler as parcelas do cartão: o total está sem elas */
   sem_cartao?: boolean

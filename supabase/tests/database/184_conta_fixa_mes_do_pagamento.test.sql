@@ -34,8 +34,8 @@ select is((select conta_fixa_mes from lancamento_financeiro where descricao = 'A
 reset role;
 
 select priv.gerar_contas_fixas((select emp from _v));
-select is((select count(*)::int from lancamento_financeiro where conta_fixa_id = 'cf000000-0000-0000-0000-0000000000aa'), 2,
-          'a geração não cria a conta de novo (fica a deste mês e a do mês seguinte)');
+select is((select count(*)::int from lancamento_financeiro where conta_fixa_id = 'cf000000-0000-0000-0000-0000000000aa'), 7,
+          'a geração não cria a conta de novo (fica uma por mês, até 6 meses à frente)');
 select throws_ok($$insert into lancamento_financeiro (empresa_id, data, mes, categoria_id, valor, divisao, tipo, vencimento, conta_fixa_id)
                    select emp, mes + 27, mes, cat, 1000, 'todas', 'despesa', mes + 27, 'cf000000-0000-0000-0000-0000000000aa' from _v$$,
                  '23505', null, 'uma conta por conta fixa e mês');

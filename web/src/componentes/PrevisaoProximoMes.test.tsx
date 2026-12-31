@@ -51,12 +51,17 @@ describe('previsão do próximo mês (U29)', () => {
       faturamento: { total: 6000, atendimentos: 10, atendimentos_projetados: 0, atendimentos_fixos: 8, itens: 10, sem_preco: 0, vans: [] },
       contas: [{ origem: 'despesa', vencimento: '2027-01-10', descricao: 'Aluguel', categoria: null, fornecedor: null, valor: 200, previsto: false },
         { origem: 'fatura', vencimento: '2027-01-15', descricao: 'Fatura', categoria: null, fornecedor: null, valor: 50, previsto: false }],
-      contas_total: 250, saldo: 5750,
+      contas_total: 250, saldo: 3750,
+      estimativas: [{ tipo: 'prestadores', valor: 2000 }, { tipo: 'das', valor: null }],
     })
     render(<PrevisaoProximoMes mes="2026-12-01" />)
     expect(await screen.findByText(/custo por dia útil de R\$ 200,00 \(o último digitado\) × 25 dias úteis \+ R\$ 1\.000,00 de retirada/)).toBeInTheDocument()
     expect(screen.getByText(/10 atendimentos na Agenda do mês \(8 da agenda fixa\)/)).toBeInTheDocument()
-    expect(screen.getByText(/já criadas R\$ 200,00 · Cartão R\$ 50,00/)).toBeInTheDocument()
+    expect(screen.getByText(/Lançadas R\$ 200,00 · Cartão R\$ 50,00/)).toBeInTheDocument()
     expect(screen.getByRole('alert')).toHaveTextContent('Não deu para ler as parcelas do cartão')
+    // o que desconta da sobra: contas e estimativas; sem base para o DAS, a tela avisa
+    expect(screen.getByRole('row', { name: /Prestadores.*R\$ 2\.000,00/ })).toBeInTheDocument()
+    expect(screen.getByRole('row', { name: /Impostos \(DAS\).*lance um DAS.*falta/ })).toBeInTheDocument()
+    expect(screen.getByRole('row', { name: /Total.*R\$ 2\.250,00/ })).toBeInTheDocument()
   })
 })

@@ -251,11 +251,20 @@ describe('Contas a pagar por mês (Thábata 19/12)', () => {
     expect(screen.queryByRole('checkbox', { name: 'Escolher Contador' })).not.toBeInTheDocument()
   })
 
-  it('no mês seguinte as contas fixas já são contas a pagar: não pede as previstas', async () => {
+  it('avisa quando as contas fixas não puderam ser criadas', async () => {
+    m.atualizarContasAPagar.mockRejectedValue(new Error('x'))
     m.listarContasDoMes.mockResolvedValue([])
     mc.listarFaturasCartao.mockResolvedValue([])
     render(<MemoryRouter initialEntries={['/?mes=2027-01']}><ContasPagar /></MemoryRouter>)
-    await screen.findByText(/Contas de janeiro de 2027/)
-    expect(m.listarContasFixasPrevistas).not.toHaveBeenCalled()
+    expect(await screen.findByRole('alert')).toHaveTextContent('As contas fixas não puderam ser criadas agora')
+  })
+
+  it('Todas em aberto: das contas fixas, só até a do mês seguinte', async () => {
+    m.listarContasAPagar.mockResolvedValue([conta('Luz', '2027-01-10', { conta_fixa_id: 'cf2', mes: '2027-01-01' }),
+      conta('Aluguel', '2027-03-10', { conta_fixa_id: 'cf1', mes: '2027-03-01' }), conta('Boleto', '2027-03-12', { mes: '2027-03-01' })])
+    render(<MemoryRouter initialEntries={['/?mes=todas']}><ContasPagar /></MemoryRouter>)
+    expect(await screen.findByText('Luz')).toBeInTheDocument()
+    expect(screen.getByText('Boleto')).toBeInTheDocument()
+    expect(screen.queryByText('Aluguel')).not.toBeInTheDocument()
   })
 })

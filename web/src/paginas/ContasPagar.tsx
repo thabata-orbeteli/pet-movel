@@ -16,8 +16,8 @@ import {
   atualizarContasAPagar, definirNfDespesa, idsValorVaria, listarContasAPagar, listarContasDoMes, listarContasFixasPrevistas, listarFornecedores, marcarContaPaga, type ContaFixaPrevista, type ContaPagar,
 } from '../dados/contasPagar'
 import { listarFaturasAPagar, listarFaturasCartao, listarParcelasFuturas, pagarFaturaCartao } from '../dados/faturaCartao'
-import { agruparContas, FORMAS, rotuloForma, textoSemNf, totalDoMes, type FormaPagamento, type ParcelaFutura } from '../lib/contasPagar'
-import { inicioMes, rotuloMes, somarMeses } from '../lib/fechamento'
+import { agruparContas, FORMAS, rotuloForma, semFixasDistantes, textoSemNf, totalDoMes, type FormaPagamento, type ParcelaFutura } from '../lib/contasPagar'
+import { inicioMes, rotuloMes } from '../lib/fechamento'
 import { formatarReais } from '../lib/formatos'
 import { hojeSP } from '../lib/van'
 
@@ -30,7 +30,8 @@ type Conta = ContaPagar & { fatura?: boolean; pago_em?: string | null; forma_pag
  */
 async function carregar(mes: string | null) {
   // cria as contas fixas do mês e os avisos antes de listar (não duplica)
-  await atualizarContasAPagar().catch((e: unknown) => console.error('atualizar_contas_a_pagar falhou', e))
+  let semFixas = false
+  await atualizarContasAPagar().catch((e: unknown) => { console.error('atualizar_contas_a_pagar falhou', e); semFixas = true })
   const [lancamentos, fornecedores, categorias, variaveis, faturas, parcelas, socios, fixasPrevistas] = await Promise.all([
     mes ? listarContasDoMes(mes) : listarContasAPagar(), listarFornecedores(), listarCategoriasGasto(), idsValorVaria(),
     mes ? listarFaturasCartao().then((l) => l.filter((f) => inicioMes(f.vencimento) === mes)) : listarFaturasAPagar(),
@@ -38,13 +39,14 @@ async function carregar(mes: string | null) {
     listarParcelasFuturas().catch((e: unknown) => { console.error('parcelas futuras do cartão', e); return [] as ParcelaFutura[] }),
     // só para a etiqueta de quem paga: se falhar, a tela abre sem o nome
     listarSociosAcerto().catch((e: unknown) => { console.error('sócios', e); return [] }),
-    // o banco cria as contas fixas do mês atual e do seguinte; dos outros em diante elas aparecem previstas (Tata 31/12)
-    mes && mes > somarMeses(inicioMes(hojeSP()), 1)
+    // o banco cria as contas fixas até 6 meses à frente; depois disso (ou se faltou criar) aparecem previstas (Tata 31/12)
+    mes && mes >= inicioMes(hojeSP())
       ? listarContasFixasPrevistas(mes).catch((e: unknown) => { console.error('contas fixas previstas', e); return null })
       : ([] as ContaFixaPrevista[]),
   ])
+  // "Todas em aberto": das contas fixas, até a do mês seguinte (as de mais à frente ficam em "Por mês")
   const todas: Conta[] = [
-    ...lancamentos,
+    ...(mes ? lancamentos : semFixasDistantes(lancamentos, hojeSP())),
     ...faturas.map((f) => ({
       id: f.id, vencimento: f.vencimento, valor: f.total, descricao: `Fatura do cartão ${rotuloMes(f.mes)}`, categoria_id: null,
       fornecedor_id: null, conta_fixa_id: null, nf: null, mes: f.mes, fatura: true, pago_em: f.pago_em, forma_pagamento: f.forma_pagamento,
@@ -55,6 +57,7 @@ async function carregar(mes: string | null) {
     pagas: todas.filter((c) => !!c.pago_em).sort((a, b) => a.vencimento.localeCompare(b.vencimento)),
     variaveis,
     fixasPrevistas,
+    semFixas,
     parcelas: mes ? parcelas.filter((p) => inicioMes(p.vencimento) === mes) : parcelas,
     fornecedor: new Map(fornecedores.map((f) => [f.id, f.nome])),
     // fornecedor que não emite NF (Uber, Zul…): pagar sem NF não gera aviso
@@ -316,7 +319,7 @@ export default function ContasPagar({ embutida = false, abas, aoMudar }:
     return (
       <section aria-label="Contas fixas previstas" className="flex flex-col gap-2">
         <h2 className="font-titulo font-bold text-xl uppercase">Contas fixas previstas ({fixas.length})</h2>
-        <p className="text-sm text-suave">Só para consulta, com o valor do cadastro. Um mês antes, cada uma vira conta a pagar.</p>
+        <p className="text-sm text-suave">Só para consulta, com o valor do cadastro. Cada uma vira conta a pagar 6 meses antes.</p>
         <ul className="flex flex-col divide-y rolagem">
           {fixas.map((c) => (
             <li key={c.id} className="py-2 flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -392,6 +395,8 @@ export default function ContasPagar({ embutida = false, abas, aoMudar }:
       {!dados && !erro && <p>Carregando…</p>}
       {dados && grupos && (
         <>
+          {dados.semFixas && <p role="alert" className="text-erro font-semibold">As contas fixas não puderam ser criadas agora, então podem faltar aqui. Recarregue a tela.</p>}
+          {!mes && <p className="text-sm text-suave">Das contas fixas, aqui entram até as do mês que vem. As dos outros meses estão em Por mês.</p>}
           {mes ? (
             <div>
               <p className="text-xl font-bold">Contas de {rotuloMes(mes)}: {formatarReais(soma(dados.contas) + soma(dados.pagas))}</p>

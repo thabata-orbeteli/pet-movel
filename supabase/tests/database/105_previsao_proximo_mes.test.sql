@@ -4,7 +4,7 @@ set client_min_messages = warning;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(14);
+select plan(20);
 
 insert into auth.users (id, email) values
   ('a0000000-0000-0000-0000-000000000001', 'admin@teste.local'),
@@ -78,7 +78,7 @@ select is((select jsonb_agg(jsonb_build_array(x ->> 'nome', (x ->> 'faturamento'
 select is((select (r ->> 'meta')::numeric || ' ' || (r ->> 'diferenca_meta')::numeric from _r), '5000.00 -4700.00', 'meta e diferença');
 select is((select jsonb_agg(jsonb_build_array(c ->> 'origem', c ->> 'vencimento', c ->> 'descricao', (c ->> 'valor')::numeric, (c ->> 'previsto')::boolean))
            from _r, jsonb_array_elements(r -> 'contas') c),
-          '[["conta_fixa", "2027-01-10", "Aluguel", 1000, true], ["despesa", "2027-01-15", "Internet", 200, false],
+          '[["conta_fixa", "2027-01-10", "Aluguel", 1000, true], ["conta_fixa", "2027-01-15", "Internet", 200, false],
             ["fatura", "2027-01-20", "Fatura do cartão 12/2026", 300, false]]'::jsonb,
           'contas: fixa não gerada, gerada não paga (sem contar duas vezes), fatura; paga e de fevereiro fora');
 select is((select (r ->> 'contas_total')::numeric || ' ' || (r ->> 'saldo')::numeric from _r), '1500.00 -1200.00', 'total das contas e saldo');
@@ -107,6 +107,45 @@ select throws_ok($$select previsao_proximo_mes()$$, '42501', null, 'a van não c
 select throws_ok($$select contas_fixas_previstas('2027-02-01')$$, '42501', null, 'a van não vê as contas fixas');
 reset role;
 select is((select count(*)::int from atendimento where data >= '2027-01-01'), 3, 'a previsão não cria atendimento');
+
+-- estimativas (Tata 31/12): prestadores, DAS e gastos do caixa entram na sobra; sócio não
+create temporary table _p as select gen_random_uuid() as id;
+insert into prestador (id, empresa_id, nome, funcao, forma_pagamento) select p.id, emp, 'Paula Teste', 'banhista', 'diaria' from _v, _p p;
+insert into semana_pagamento (empresa_id, prestador_id, semana, pago_em, pago_por, congelado)
+select emp, p.id, '2026-12-07', now(), 'a0000000-0000-0000-0000-000000000001', '{"valor_diarias": 500, "comissoes": 100, "vales": 80, "total": 520}'::jsonb from _v, _p p;
+insert into lancamento_financeiro (empresa_id, data, mes, categoria_id, descricao, valor, divisao, tipo, vencimento, pago_em, forma_pagamento)
+select emp, '2026-12-20', '2026-12-01', (select id from categoria_gasto where empresa_id = emp and codigo = 'das'), 'DAS', 60, 'todas', 'despesa',
+       '2026-12-20', '2026-12-20', 'pix' from _v;
+insert into mes_financeiro (empresa_id, mes) select emp, '2026-12-01' from _v on conflict do nothing;
+insert into mes_financeiro_van (empresa_id, mes_financeiro_id, van_id, faturamento_referencia)
+select v.emp, m.id, v.van1, 1000 from _v v join mes_financeiro m on m.empresa_id = v.emp and m.mes = '2026-12-01';
+create temporary table _e as select priv.previsao_estimativas(emp, '2027-02-01', '2026-12-16', 400) as e,
+  round(600 / priv.dias_uteis(emp, '2026-12-07', '2026-12-14') * priv.dias_uteis(emp, '2027-02-01', '2027-03-01'), 2) as prest from _v;
+select is((select (x ->> 'valor')::numeric from _e, jsonb_array_elements(e) x where x ->> 'tipo' = 'prestadores'), (select prest from _e),
+          'prestadores: ganho por dia útil das últimas semanas, sem descontar o vale');
+select is((select (x ->> 'valor')::numeric from _e, jsonb_array_elements(e) x where x ->> 'tipo' = 'das'), 24.00,
+          'DAS: 6% (60 sobre 1000) do faturamento do mês anterior');
+grant select on _v to authenticated;
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000001","session_id":"e0000000-0000-0000-0000-000000000001"}';
+create temporary table _r2 as select previsao_proximo_mes('2027-02-01', '2026-12-16') as r;
+select is((select (r ->> 'saldo')::numeric from _r2),
+          (select (r -> 'faturamento' ->> 'total')::numeric - (r ->> 'contas_total')::numeric
+                  - (select sum((x ->> 'valor')::numeric) from jsonb_array_elements(r -> 'estimativas') x) from _r2),
+          'sobra = faturamento − contas − estimativas');
+reset role;
+insert into lancamento_financeiro (empresa_id, data, mes, categoria_id, descricao, valor, divisao, tipo, vencimento)
+select emp, '2027-02-20', '2027-02-01', (select id from categoria_gasto where empresa_id = emp and codigo = 'das'), 'DAS', 33, 'todas', 'despesa', '2027-02-20' from _v;
+select is((select count(*)::int from _v, jsonb_array_elements(priv.previsao_estimativas(emp, '2027-02-01', '2026-12-16', 400)) x where x ->> 'tipo' = 'das'), 0,
+          'DAS do mês já lançado: não estima de novo');
+delete from semana_pagamento where prestador_id = (select id from _p);
+select is((select x -> 'valor' from _v, jsonb_array_elements(priv.previsao_estimativas(emp, '2027-02-01', '2026-12-16', 400)) x where x ->> 'tipo' = 'prestadores'),
+          'null'::jsonb, 'sem semana para calcular: valor vazio, a tela avisa');
+update lancamento_financeiro set pago_em = '2027-02-20', forma_pagamento = 'pix' where descricao = 'DAS' and mes = '2027-02-01';
+set local role authenticated;
+select is((select (c ->> 'pago')::boolean from (select previsao_proximo_mes('2027-02-01', '2026-12-16') r) s, jsonb_array_elements(r -> 'contas') c
+           where c ->> 'descricao' = 'DAS'), true, 'conta do mês já paga continua descontando');
+reset role;
 
 select * from finish();
 rollback;
