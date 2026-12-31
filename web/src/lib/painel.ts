@@ -29,12 +29,26 @@ export const ticketPorPet = (faturamento: number, pets: number): number | null =
 
 // ---------------------------------------------------------------- Dia: contas para pagar hoje
 
+const ehDomingo = (iso: string) => diaDaSemana(iso) === 'domingo'
+
+/**
+ * Dia em que a conta entra no cartão: a que vence no domingo vai para o dia útil seguinte (o banco abre), mesmo que o
+ * Pet Móvel não trabalhe nele. `feriadosBanco` = datas dos feriados nacionais e estaduais.
+ */
+export function diaDePagar(vencimento: string, feriadosBanco: readonly string[]): string {
+  if (!ehDomingo(vencimento)) return vencimento
+  let dia = vencimento
+  while (ehDomingo(dia) || feriadosBanco.includes(dia)) dia = somarDias(dia, 1)
+  return dia
+}
+
 /** Dia seguinte em que não se paga conta: `motivo` = nome do feriado ou da folga; nulo = a empresa não abre nesse dia da semana. */
 export type DiaAntecipar = { data: string; motivo: string | null }
 
 /**
  * Os dias seguidos logo depois de hoje sem expediente ou com feriado nacional ou estadual (Tata 23/12): o que vence neles
  * é para pagar hoje. O feriado entra mesmo quando a van trabalha, porque o banco fecha. Para no primeiro dia normal.
+ * O domingo não entra (Tata 31/12): o que vence nele vai para o dia útil seguinte (`diaDePagar`); só não interrompe a sequência.
  */
 export function diasParaAntecipar(
   hoje: string,
@@ -47,18 +61,23 @@ export function diasParaAntecipar(
     const data = somarDias(hoje, i)
     const doDia = feriados.filter((f) => f.data === data && (f.abrangencia === 'nacional' || f.abrangencia === 'estadual' || (f.abrangencia === 'empresa' && !f.meio_expediente)))
     if (!doDia.length && !diaSemExpediente(data, diasTrabalho, feriados)) break
-    saida.push({ data, motivo: doDia[0]?.nome ?? null })
+    if (!ehDomingo(data)) saida.push({ data, motivo: doDia[0]?.nome ?? null })
   }
   return saida
 }
 
 export type GrupoContas = { chave: string; titulo: string; tipo: 'vencida' | 'hoje' | 'antecipar'; contas: ContaPagar[] }
 
-/** Vencidas, as de hoje e as dos dias sem expediente que vêm logo depois, cada dia no seu grupo. */
-export function contasParaPagarHoje(contas: readonly ContaPagar[], hoje: string, antecipar: readonly DiaAntecipar[]): GrupoContas[] {
+/** Vencidas, as do domingo que passou, as de hoje e as dos dias sem expediente que vêm logo depois, cada dia no seu grupo. */
+export function contasParaPagarHoje(
+  contas: readonly ContaPagar[], hoje: string, antecipar: readonly DiaAntecipar[], feriadosBanco: readonly string[],
+): GrupoContas[] {
+  const dia = (c: ContaPagar) => diaDePagar(c.vencimento, feriadosBanco)
+  const deDomingo = contas.filter((c) => ehDomingo(c.vencimento) && dia(c) === hoje)
   const grupos: GrupoContas[] = [
-    { chave: 'vencidas', titulo: 'Vencidas', tipo: 'vencida', contas: contas.filter((c) => c.vencimento < hoje) },
-    { chave: 'hoje', titulo: 'Vencem hoje', tipo: 'hoje', contas: contas.filter((c) => c.vencimento === hoje) },
+    { chave: 'vencidas', titulo: 'Vencidas', tipo: 'vencida', contas: contas.filter((c) => dia(c) < hoje) },
+    { chave: 'domingo', titulo: `Venceram domingo, ${dataCurta(deDomingo[0]?.vencimento ?? hoje)} · pagar hoje`, tipo: 'hoje', contas: deDomingo },
+    { chave: 'hoje', titulo: 'Vencem hoje', tipo: 'hoje', contas: contas.filter((c) => c.vencimento === hoje && !ehDomingo(hoje)) },
     ...antecipar.map((d): GrupoContas => ({
       chave: d.data, tipo: 'antecipar', contas: contas.filter((c) => c.vencimento === d.data),
       titulo: `Vencem ${diaDaSemana(d.data).split('-')[0]}, ${dataCurta(d.data)} · ${d.motivo ?? 'sem expediente'}`,

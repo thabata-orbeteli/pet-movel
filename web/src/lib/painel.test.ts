@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { MetaMes } from './meta'
-import { canceladosDaSemana, dataCurta, diasParaAntecipar, faturadoSemana, resumoDoDia, textoAcimaDaMedia, textoDiaPassado, topServicos, vagasDaSemana, variacaoPct, type AtendimentoVagas } from './painel'
+import type { ContaPagar } from '../dados/contasPagar'
+import { canceladosDaSemana, contasParaPagarHoje, dataCurta, diaDePagar, diasParaAntecipar, faturadoSemana, resumoDoDia, textoAcimaDaMedia, textoDiaPassado, topServicos, vagasDaSemana, variacaoPct, type AtendimentoVagas } from './painel'
 import { diasDaSemana } from './visaoSemana'
 
 describe('Painel: textos e comparação', () => {
@@ -31,10 +32,33 @@ describe('Painel: contas dos dias parados', () => {
     expect(datas('2026-12-24', [{ ...natal, trabalha: true }])).toEqual(['2026-12-25'])
     expect(datas('2026-12-23', [natal])).toEqual([])
   })
-  it('emenda folga e domingo; municipal e meio expediente não contam', () => {
-    expect(datas('2026-12-24', [natal, { data: '2026-12-26', nome: 'Folga', abrangencia: 'empresa' }])).toEqual(['2026-12-25', '2026-12-26', '2026-12-27'])
-    expect(diasParaAntecipar('2026-12-19', null, [])).toEqual([{ data: '2026-12-20', motivo: null }])
+  it('emenda folga e pula o domingo sem parar nele; municipal e meio expediente não contam', () => {
+    expect(datas('2026-12-24', [natal, { data: '2026-12-26', nome: 'Folga', abrangencia: 'empresa' }])).toEqual(['2026-12-25', '2026-12-26'])
+    expect(datas('2026-12-19')).toEqual([])
+    expect(datas('2026-12-19', [{ data: '2026-12-21', nome: 'Folga', abrangencia: 'empresa' }])).toEqual(['2026-12-21'])
     expect(datas('2026-12-21', [{ data: '2026-12-22', nome: 'M', abrangencia: 'municipal' }, { data: '2026-12-22', nome: 'E', abrangencia: 'empresa', meio_expediente: true }])).toEqual([])
+  })
+})
+
+describe('Painel: conta que vence no domingo (Tata 31/12)', () => {
+  const contas = ['2026-12-31', '2027-01-01', '2027-01-02', '2027-01-03', '2027-01-04'].map((v) => ({ id: v.slice(5), vencimento: v, valor: 1 }) as ContaPagar)
+  const feriados = [{ data: '2027-01-01', nome: 'Ano Novo', abrangencia: 'nacional' }, { data: '2027-01-02', nome: 'Folga', abrangencia: 'empresa' }]
+  const grupos = (hoje: string, l = contas, f = feriados) =>
+    contasParaPagarHoje(l, hoje, diasParaAntecipar(hoje, null, f), f.filter((x) => x.abrangencia === 'nacional').map((x) => x.data)).map((g) => [g.chave, g.contas.map((c) => c.id)])
+  it('não entra antes nem no próprio domingo; entra na segunda, sem virar vencida', () => {
+    expect(grupos('2026-12-31')).toEqual([['hoje', ['12-31']], ['2027-01-01', ['01-01']], ['2027-01-02', ['01-02']]])
+    expect(grupos('2027-01-03', contas.slice(3))).toEqual([])
+    expect(grupos('2027-01-04', contas.slice(3))).toEqual([['domingo', ['01-03']], ['hoje', ['01-04']]])
+    expect(grupos('2027-01-05', contas.slice(3))).toEqual([['vencidas', ['01-03', '01-04']]])
+  })
+  it('segunda de folga do Pet Móvel: a de segunda vem antes, a de domingo fica na segunda', () => {
+    const folga = [{ data: '2027-01-04', nome: 'Folga', abrangencia: 'empresa' }]
+    expect(grupos('2027-01-02', contas.slice(3), folga)).toEqual([['2027-01-04', ['01-04']]])
+    expect(grupos('2027-01-04', contas.slice(3), folga)).toEqual([['domingo', ['01-03']], ['hoje', ['01-04']]])
+  })
+  it('segunda feriado (banco fechado): vai para a terça', () => {
+    expect(diaDePagar('2027-01-03', ['2027-01-04'])).toBe('2027-01-05')
+    expect(diaDePagar('2027-01-02', [])).toBe('2027-01-02')
   })
 })
 

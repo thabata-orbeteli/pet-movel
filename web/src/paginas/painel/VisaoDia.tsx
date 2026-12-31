@@ -193,7 +193,7 @@ function ParaFazer({ d, hoje, financeiro, onMudou }: { d: PainelDia; hoje: strin
       </li>,
     )
   }
-  const contas = contasParaPagarHoje(d.contas ?? [], hoje, d.antecipar ?? [])
+  const contas = contasParaPagarHoje(d.contas ?? [], hoje, d.antecipar ?? [], d.feriadosBanco ?? [])
   for (const x of p?.dias_passados ?? []) {
     linhas.push(<Linha key={`passado-${x.data}`} urgente n={x.sem_finalizar + x.sem_preco} titulo={`Dia que passou: ${dia(x.data)}`} detalhe={textoDiaPassado(x)}
       para={`/admin?dia=${x.data}`} acao={x.sem_finalizar > 0 ? 'Finalizar' : 'Pôr preço'} />)
