@@ -6,7 +6,7 @@ set client_min_messages = warning;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(13);
+select plan(17);
 
 insert into auth.users (id, email) values ('a0000000-0000-0000-0000-000000000001', 'admin@teste.local');
 insert into auth.sessions (id, user_id) values ('e0000000-0000-0000-0000-000000000001', 'a0000000-0000-0000-0000-000000000001');
@@ -36,22 +36,30 @@ select emp, prox + 4, prox, cat, 'Aluguel lançado à mão', 1000, 'todas', 'des
 
 select priv.gerar_contas_fixas((select emp from _v));
 
-select is((select count(*)::int from lancamento_financeiro where conta_fixa_id = 'cf000000-0000-0000-0000-0000000000b1'), 2,
-          'conta fixa: cria a do mês e a do mês seguinte');
+select is((select count(*)::int from lancamento_financeiro where conta_fixa_id = 'cf000000-0000-0000-0000-0000000000b1'), 7,
+          'conta fixa: cria a do mês e as dos 6 meses seguintes');
 select is((select vencimento from lancamento_financeiro
            where conta_fixa_id = 'cf000000-0000-0000-0000-0000000000b1' and conta_fixa_mes = (select prox from _v)),
           (select prox + 9 from _v), 'a do mês seguinte vence no dia certo');
 select is((select count(*)::int from lancamento_financeiro
            where conta_fixa_id = 'cf000000-0000-0000-0000-0000000000b2' and conta_fixa_mes = (select prox from _v)), 0,
           'já lançada à mão no mês seguinte: não duplica');
-select is((select count(*)::int from lancamento_financeiro where conta_fixa_id = 'cf000000-0000-0000-0000-0000000000b2'), 1,
-          'aluguel: só a do mês atual');
+select is((select count(*)::int from lancamento_financeiro where conta_fixa_id = 'cf000000-0000-0000-0000-0000000000b2'), 6,
+          'aluguel: todas menos a do mês lançado à mão');
 
 select priv.gerar_contas_fixas((select emp from _v));
-select is((select count(*)::int from lancamento_financeiro where conta_fixa_id in ('cf000000-0000-0000-0000-0000000000b1', 'cf000000-0000-0000-0000-0000000000b2')), 3, 'rodar de novo não duplica');
+select is((select count(*)::int from lancamento_financeiro where conta_fixa_id in ('cf000000-0000-0000-0000-0000000000b1', 'cf000000-0000-0000-0000-0000000000b2')), 13, 'rodar de novo não duplica');
 
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000001","session_id":"e0000000-0000-0000-0000-000000000001"}';
+
+-- giro do mês atual: das contas fixas, só a do mês seguinte é dívida (contador 500 + aluguel lançado à mão 1000)
+reset role;
+select is((select sum((x ->> 'boleto')::numeric) from jsonb_array_elements(priv.giro_meses_seguintes((select emp from _v), (select mes from _v))) x),
+          1500.00, 'giro: contas fixas de mais de um mês à frente não viram dívida');
+-- o Carlos ajustou uma conta lá na frente: o cadastro novo não passa por cima
+update lancamento_financeiro set valor = 777 where conta_fixa_id = 'cf000000-0000-0000-0000-0000000000b1' and conta_fixa_mes = (select (prox + interval '2 months')::date from _v);
+set local role authenticated;
 
 -- reajuste do contador: a do mês seguinte (não paga) acompanha; a do mês atual fica como estava
 update conta_fixa set valor = 600, dia_vencimento = 12 where id = 'cf000000-0000-0000-0000-0000000000b1';
@@ -67,6 +75,13 @@ select is((select vencimento from lancamento_financeiro
 select is((select valor from lancamento_financeiro
            where conta_fixa_id = 'cf000000-0000-0000-0000-0000000000b1' and conta_fixa_mes = (select mes from _v)),
           500.00::numeric(10,2), 'mês atual não muda');
+
+select is((select valor from lancamento_financeiro where conta_fixa_id = 'cf000000-0000-0000-0000-0000000000b1'
+           and conta_fixa_mes = (select (prox + interval '2 months')::date from _v)), 777.00::numeric(10,2), 'valor já ajustado pelo Carlos fica');
+select is((select vencimento from lancamento_financeiro where conta_fixa_id = 'cf000000-0000-0000-0000-0000000000b1'
+           and conta_fixa_mes = (select (prox + interval '2 months')::date from _v)), (select (prox + interval '2 months')::date + 11 from _v), 'mas o dia novo vale nela');
+select is((select valor from lancamento_financeiro where conta_fixa_id = 'cf000000-0000-0000-0000-0000000000b1'
+           and conta_fixa_mes = (select (prox + interval '1 month')::date from _v)), 600.00::numeric(10,2), 'as outras acompanham');
 
 -- NF sem pagar
 select definir_nf_despesa((select id from lancamento_financeiro
