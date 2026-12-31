@@ -4,6 +4,15 @@ import { supabase } from '../lib/supabase'
 /** Despesas já conhecidas de um mês depois do giro */
 export type MesSeguinte = { mes: string; boleto: number; cartao: number }
 
+/** O que falta um sócio receber no fim do mês (a conta de Sócios): saldo de antes + direito + extra − contas dele − o que pegou */
+export type SocioGiro = {
+  socio_id: string; nome: string; saldo_anterior: number; direito: number; extra: number; contas: number; pegou: number
+  /** negativo = pegou a mais (no giro conta zero) */
+  falta: number
+  /** a parte dele no resultado do mês acima da retirada: vira a extra quando pega o resultado todo */
+  passa: number
+}
+
 export interface FotoGiro {
   mes: string
   /** digitado pelo Carlos no fechamento; nulo = ainda não digitado */
@@ -20,6 +29,10 @@ export interface FotoGiro {
   atendimentos_sem_fatura: number
   /** contas e cartao: vencidas até o fim do mês sem pagar; *_seguintes: despesas dos meses seguintes (Tata 30/12) */
   a_pagar: { contas: number; cartao: number; boleto_seguintes?: number; cartao_seguintes?: number; meses_seguintes?: MesSeguinte[]; prestadores: number; multas: number; credito_clientes: number; reservas: number; total: number }
+  /** falta cada sócio receber; já somado no total do a pagar (Tata 31/12) */
+  socios?: SocioGiro[]
+  /** do a receber, o que os clientes de parceiro pagam direto para o sócio; também no total do a pagar */
+  parceiro_socio?: number
   /** nulo enquanto não há saldo digitado */
   giro: number | null
   /** com o extrato do banco importado até o dia, o saldo vem dele (U31): data = último lançamento usado */

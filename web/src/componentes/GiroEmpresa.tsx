@@ -2,9 +2,11 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import { useCarregar } from './Carregavel'
 import GiroHistorico from './GiroHistorico'
+import RetiradaNoGiro from './RetiradaNoGiro'
 import SaldoConta from './SaldoConta'
 import { carregarGiro, type FotoGiro, type MesSeguinte } from '../dados/giro'
 import { rotuloMes } from '../lib/fechamento'
+import { primeiroNome } from '../lib/acerto'
 import { formatarReais } from '../lib/formatos'
 import { INICIO_HISTORICO, mesCurto } from '../lib/indicadores'
 import ComoCalcula from './ComoCalcula'
@@ -85,6 +87,7 @@ export default function GiroEmpresa({ mes }: { mes: string }) {
               </tr>
             </tbody>
           </table>
+          {(a.socios ?? []).map((s) => <RetiradaNoGiro key={s.socio_id} mes={mes} s={s} aoMudar={salvou} />)}
           <MesesSeguintes meses={p.meses_seguintes ?? []} />
           <ComoCalcula>
             Despesas dos meses seguintes: tudo que já está lançado para depois de {nomeMes(mes)}. Boleto é o que foi lançado fora da
@@ -94,6 +97,9 @@ export default function GiroEmpresa({ mes }: { mes: string }) {
             Prestadores: semanas não pagas até o último dia; a semana que vira o mês conta só os dias até o último dia.
             Caixa das vans: o último caixa de cada van no mês (fechado: o que foi contado). Reservas: o que já foi guardado
             para as férias dos prestadores e ainda não foi usado.
+            Falta o sócio receber: a mesma conta do "Ainda pode retirar" de Sócios; o que ele pega até o fim do mês já sai daqui.
+            Se pegou a mais, conta zero e desconta dele no mês seguinte. O que os clientes de parceiro pagam direto para o sócio
+            entra no a receber e sai na linha dele.
           </ComoCalcula>
         </>
       )}
@@ -151,5 +157,7 @@ function linhas(x: FotoGiro): [string, number | null, string][] {
     ['Multas em aberto', p.multas, '−'],
     ['Reservas de férias dos prestadores', p.reservas, '−'],
     ...seTiver('Crédito de clientes (pagaram a mais)', p.credito_clientes, '−'),
+    ...seTiver('A receber que vai direto para o sócio (parceiro)', x.parceiro_socio, '−'),
+    ...(x.socios ?? []).map((s): [string, number, string] => [`Falta ${primeiroNome(s.nome)} receber`, Math.max(s.falta, 0), '−']),
   ]
 }

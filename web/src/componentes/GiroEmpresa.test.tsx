@@ -3,9 +3,11 @@ import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as dados from '../dados/giro'
 import type { FotoGiro, GiroEmpresa as Giro } from '../dados/giro'
+import { definirRetiradaExtra } from '../dados/retirada'
 import GiroEmpresa from './GiroEmpresa'
 
 vi.mock('../dados/giro')
+vi.mock('../dados/retirada')
 const d = vi.mocked(dados)
 
 const foto = (mes: string, saldo: number | null, giro: number | null, extra: Partial<FotoGiro> = {}): FotoGiro => ({
@@ -131,5 +133,26 @@ describe('giro da empresa (U30)', () => {
     ])
     abrir('2027-01-01')
     expect(await screen.findByText((_, e) => e?.tagName === 'P' && e.textContent?.replace(/\u00a0/g, ' ') === texto)).toBeInTheDocument()
+  })
+
+  const socio = { socio_id: 's1', nome: 'Carlos Silva', saldo_anterior: 100, direito: 1500, extra: 0, contas: 50, pegou: 1050, falta: 500, passa: 400 }
+  it('falta o sócio receber: linha no giro, a conta e a escolha do resultado todo (Tata 31/12)', async () => {
+    d.carregarGiro.mockResolvedValue(giro({ atual: foto('2026-12-01', 1000, 110, { socios: [socio], parceiro_socio: 90 }) }))
+    abrir()
+    expect((await screen.findByText(/Falta Carlos receber/, { selector: 'td' })).closest('tr')).toHaveTextContent('R$ 500,00')
+    expect(screen.getByText(/vai direto para o sócio/).closest('tr')).toHaveTextContent('R$ 90,00')
+    expect(screen.getByText('Carlos já pegou').closest('div')).toHaveTextContent('-R$ 1.050,00')
+    expect(screen.getByRole('radio', { name: /retirada prevista \(R\$ 1\.500,00\).*falta R\$ 500,00/ })).toBeChecked()
+    fireEvent.click(screen.getByRole('radio', { name: /resultado todo \(R\$ 1\.900,00\).*falta R\$ 900,00/ }))
+    await waitFor(() => expect(definirRetiradaExtra).toHaveBeenCalledWith('s1', '2026-12-01', 400))
+    await waitFor(() => expect(d.carregarGiro).toHaveBeenCalledTimes(2))
+  })
+
+  it('sócio que pegou a mais conta zero no giro; escolha antiga pede para marcar de novo', async () => {
+    d.carregarGiro.mockResolvedValue(giro({ atual: foto('2026-12-01', 1000, 610, { socios: [{ ...socio, extra: 300, falta: -20 }] }) }))
+    abrir()
+    expect((await screen.findByText(/Falta Carlos receber/, { selector: 'td' })).closest('tr')).toHaveTextContent('R$ 0,00')
+    expect(screen.getByText(/Pegou a mais \(desconta/).closest('div')).toHaveTextContent('R$ 20,00')
+    expect(screen.getByText(/Marque de novo/)).toBeInTheDocument()
   })
 })
