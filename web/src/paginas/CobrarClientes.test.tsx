@@ -170,6 +170,31 @@ describe('Cobrança', () => {
     expect(linhas[0]).toHaveTextContent('Olga')
   })
 
+  it('quem não pagou o mês anterior entra em "Com saldo de antes"; "Só deste mês" é o resto (Tata 31/12)', async () => {
+    d.carregarFechamento.mockResolvedValue(base({
+      faturas: [
+        fat({ id: 'f1', nome: 'Ana' }),
+        fat({ id: 'f2', nome: 'Bia', saldo_anterior: 80 }),
+        // pagou 80: quita primeiro o mês anterior, sobra só o deste mês
+        fat({ id: 'f3', nome: 'Caio', saldo_anterior: 80, situacao: 'paga_parcial', pagamento: [{ valor: 80, estornado_em: null }] }),
+        // pagou 30 dos 80 de antes
+        fat({ id: 'f4', nome: 'Davi', saldo_anterior: 80, pagamento: [{ valor: 30, estornado_em: null }] }),
+      ],
+    }, { mes: '2026-11-01' }))
+    abrir()
+    const nomes = () => within(screen.getByRole('list', { name: 'Faturas' })).getAllByRole('link').map((l) => l.textContent)
+    await userEvent.click(await screen.findByRole('button', { name: 'Só deste mês · 2' }))
+    expect(nomes()).toEqual(['Ana', 'Caio'])
+    expect(screen.queryByText(/saldo de antes:/)).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Com saldo de antes · 2' }))
+    expect(nomes()).toEqual(['Bia', 'Davi'])
+    expect(screen.getAllByText(/Inclui saldo de antes/).map((x) => x.textContent)).toEqual([
+      'Inclui saldo de antes: R$ 80,00 (até outubro de 2026)', 'Inclui saldo de antes: R$ 50,00 (até outubro de 2026)'])
+    const anterior = within(screen.getByRole('group', { name: 'Outubro ainda em aberto' }))
+    expect(anterior.getByText('R$ 130,00')).toBeInTheDocument()
+    expect(anterior.getByText('2 clientes')).toBeInTheDocument()
+  })
+
   it('no mês do saldo, mostra quem tem saldo lançado e em que fatura ele é cobrado (U110)', async () => {
     d.carregarFechamento.mockResolvedValue(base({
       faturas: [],

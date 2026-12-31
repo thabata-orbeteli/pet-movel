@@ -47,7 +47,9 @@ export type LinhaFatura = {
   semPreco: number
   /** soma dos "Saldo de …" lançados na ficha, já dentro do total (U110) */
   saldoDeAntes: number
-  /** de que meses/anos é esse saldo: "novembro de 2026, 2025" */
+  /** o que ainda falta pagar de antes deste mês (lançado na ficha ou vindo do mês anterior); os pagamentos quitam o mais antigo primeiro */
+  devendoDeAntes: number
+  /** de que meses/anos é o saldo de antes: "até dezembro de 2026", "novembro de 2026, 2025" */
   periodosDeAntes: string
 }
 
@@ -93,9 +95,12 @@ const saldosDeAntes = (f: FaturaBanco) => (f.ajustes ?? []).filter((a) => a.moti
 /** atendimentosPorCliente: quantos atendimentos finalizados cada cliente teve no mês */
 /** emAberto: o em aberto de cada fatura calculado pelo banco (dívida acumulada; R49). Sem ele, a conta da própria fatura. */
 export function montarLinhas(faturas: FaturaBanco[], atendimentosPorCliente: Record<string, number>,
-  emAberto: Record<string, number> = {}): LinhaFatura[] {
+  emAberto: Record<string, number> = {}, mes?: string): LinhaFatura[] {
   return faturas
-    .map((f) => ({
+    .map((f) => {
+      const saldo = f.id in emAberto ? Number(emAberto[f.id]) : saldoDaFatura(f)
+      const saldoDeAntes = centavos(saldosDeAntes(f).reduce((s, a) => s + Number(a.valor), 0))
+      return {
       id: f.id,
       cliente: f.cliente?.nome ?? '',
       local: localDaFatura(f.cliente),
@@ -103,16 +108,21 @@ export function montarLinhas(faturas: FaturaBanco[], atendimentosPorCliente: Rec
       atendimentos: atendimentosPorCliente[f.cliente_id] ?? 0,
       total: Number(f.total),
       saldoAnterior: Number(f.saldo_anterior),
-      saldo: f.id in emAberto ? Number(emAberto[f.id]) : saldoDaFatura(f),
+      saldo,
       situacao: f.situacao,
       rotulo: f.bloqueada ? 'mês em andamento' : ROTULO_SITUACAO[f.situacao],
       bloqueada: f.bloqueada,
       enviada: !!f.enviada_em,
       reenviar: f.reenviar,
       semPreco: f.sem_preco,
-      saldoDeAntes: centavos(saldosDeAntes(f).reduce((s, a) => s + Number(a.valor), 0)),
-      periodosDeAntes: [...new Set(saldosDeAntes(f).map((a) => a.motivo.slice(PREFIXO_SALDO.length)))].join(', '),
-    }))
+      saldoDeAntes,
+      devendoDeAntes: Math.max(centavos(saldo - (Number(f.total) - saldoDeAntes)), 0),
+      periodosDeAntes: [...new Set([
+        ...(Number(f.saldo_anterior) !== 0 ? [mes ? `até ${rotuloMes(somarMeses(mes, -1))}` : 'meses anteriores'] : []),
+        ...saldosDeAntes(f).map((a) => a.motivo.slice(PREFIXO_SALDO.length)),
+      ])].join(', '),
+      }
+    })
     .sort((a, b) => a.cliente.localeCompare(b.cliente, 'pt-BR'))
 }
 
@@ -130,9 +140,7 @@ export type Numeros = {
 
 export function numerosDoMes(linhas: LinhaFatura[]): Numeros {
   const comSaldo = linhas.filter((l) => l.saldo > 0)
-  // saldo de antes do sistema também é dívida de mês anterior, mas está no total da fatura: conta o que ainda falta pagar
-  const deAntes = (l: LinhaFatura) => Math.max(Math.min(l.saldoDeAntes, l.saldo), 0)
-  const anteriores = linhas.filter((l) => l.saldoAnterior > 0 || deAntes(l) > 0)
+  const anteriores = linhas.filter((l) => l.devendoDeAntes > 0)
   return {
     aCobrar: centavos(comSaldo.reduce((s, l) => s + l.saldo, 0)),
     comSaldo: comSaldo.length,
@@ -141,7 +149,7 @@ export function numerosDoMes(linhas: LinhaFatura[]): Numeros {
     pagas: linhas.filter((l) => l.situacao === 'paga').length,
     // crédito que veio do mês anterior não é dinheiro novo; crédito que sobra não some (R49)
     recebido: centavos(linhas.reduce((s, l) => s + Math.max(l.total + Math.max(l.saldoAnterior, 0) - Math.max(l.saldo, 0), 0), 0)),
-    anteriorEmAberto: centavos(anteriores.reduce((s, l) => s + Math.max(l.saldoAnterior, 0) + deAntes(l), 0)),
+    anteriorEmAberto: centavos(anteriores.reduce((s, l) => s + l.devendoDeAntes, 0)),
     clientesAnterior: anteriores.length,
   }
 }
@@ -161,15 +169,16 @@ export function abaDaFatura(l: Pick<LinhaFatura, 'saldo' | 'situacao' | 'enviada
 export const prontaParaCobrar = (l: LinhaFatura) => !l.bloqueada && abaDaFatura(l) === 'a-cobrar'
 /** Filtros que fazem sentido em cada aba. */
 export const FILTROS_DA_ABA: Record<AbaCobrar, Filtro[]> = {
-  'a-cobrar': ['todas', 'prontas', 'bloqueadas', 'saldo_antes'], enviadas: ['todas', 'conferir', 'saldo_antes'], pagas: ['todas'],
+  'a-cobrar': ['todas', 'prontas', 'bloqueadas', 'so_mes', 'saldo_antes'], enviadas: ['todas', 'conferir', 'so_mes', 'saldo_antes'], pagas: ['todas'],
 }
 
-export type Filtro = 'todas' | 'com_saldo' | 'prontas' | 'enviadas' | 'conferir' | 'pagas' | 'bloqueadas' | 'saldo_antes'
+export type Filtro = 'todas' | 'com_saldo' | 'prontas' | 'enviadas' | 'conferir' | 'pagas' | 'bloqueadas' | 'so_mes' | 'saldo_antes'
 export const FILTROS: [Filtro, string][] = [
   // Tata 20/12: "Com saldo" → "Em aberto", "Bloqueadas" → "Mês em andamento" (cliente ainda tem atendimento agendado no mês); depois "Mês em andamento" → "Andamento"
   ['todas', 'Todas'], ['com_saldo', 'Em aberto'], ['prontas', 'Prontas'], ['enviadas', 'Enviadas'],
   ['conferir', 'A conferir'], ['pagas', 'Pagas'], ['bloqueadas', 'Andamento'],
-  ['saldo_antes', 'Com saldo de antes'],
+  // Tata 31/12: os dois juntos dão "Todas"
+  ['so_mes', 'Só deste mês'], ['saldo_antes', 'Com saldo de antes'],
 ]
 export function filtrar(linhas: LinhaFatura[], f: Filtro): LinhaFatura[] {
   switch (f) {
@@ -180,7 +189,8 @@ export function filtrar(linhas: LinhaFatura[], f: Filtro): LinhaFatura[] {
     case 'conferir': return linhas.filter((l) => l.situacao === 'paga_conferir')
     case 'pagas': return linhas.filter((l) => l.situacao === 'paga')
     case 'bloqueadas': return linhas.filter((l) => l.bloqueada)
-    case 'saldo_antes': return linhas.filter((l) => l.saldoDeAntes !== 0)
+    case 'so_mes': return linhas.filter((l) => l.devendoDeAntes === 0)
+    case 'saldo_antes': return linhas.filter((l) => l.devendoDeAntes > 0)
   }
 }
 

@@ -78,22 +78,27 @@ function Faturas() {
   }, [mes, mesAtual])
   useEffect(() => { setDados(null); void carregar() }, [carregar])
 
-  const linhas = useMemo(() => dados ? montarLinhas(dados.faturas, dados.atendimentos, dados.emAberto) : [], [dados])
+  const linhas = useMemo(() => dados ? montarLinhas(dados.faturas, dados.atendimentos, dados.emAberto, mes) : [], [dados, mes])
   const n = useMemo(() => numerosDoMes(linhas), [linhas])
   const daAba = (a: AbaCobrar) => linhas.filter((l) => abaDaFatura(l) === a)
   const lista = daAba(aba)
   const mostradas = filtrar(lista, filtro)
   // filtro com 0 some (o selecionado continua, para dar para voltar); sobrando só "Todas", a linha some
-  // "Prontas" igual a "Todas" (ninguém em andamento) também some (Tata 31/12)
+  // "Prontas" e "Só deste mês" iguais a "Todas" também somem (Tata 31/12)
   const filtros = FILTROS.filter(([f]) => {
     if (!FILTROS_DA_ABA[aba].includes(f)) return false
     if (f === 'todas' || f === filtro) return true
     const qtd = filtrar(lista, f).length
-    return qtd > 0 && !(f === 'prontas' && qtd === lista.length)
+    return qtd > 0 && !((f === 'prontas' || f === 'so_mes') && qtd === lista.length)
   })
   const [busca, setBusca] = useState('')
   const visiveis = mostradas.filter((l) => normalizar(`${l.cliente} ${l.local} ${l.quemPaga}`).includes(normalizar(busca)))
   const pagas = aba === 'pagas'
+  // em aberto: só o que ainda falta de antes; na paga (ou com crédito): o que veio de antes na fatura
+  const deAntes = (l: LinhaFatura) => {
+    const veio = l.saldoAnterior + l.saldoDeAntes
+    return pagas || veio < 0 ? veio : l.devendoDeAntes
+  }
   const totalVisivel = visiveis.reduce((t, l) => t + Math.max(pagas ? l.total : l.saldo, 0), 0)
   const r = dados?.resumo
   const mesAnterior = rotuloMes(somarMeses(mes, -1)).split(' ')[0]
@@ -275,8 +280,8 @@ function Faturas() {
                   <span className={`font-titulo text-xl font-bold whitespace-nowrap ${l.saldo > 0 ? 'text-erro' : 'text-verde'}`}>{formatarReais(pagas ? l.total : l.saldo)}</span>
                 </div>
                 <p className="text-sm text-suave">{l.quemPaga} · {l.atendimentos} {l.atendimentos === 1 ? 'atendimento' : 'atendimentos'} · total {formatarReais(l.total)}</p>
-                {l.saldoDeAntes !== 0 && (
-                  <p className="text-sm">{l.saldoDeAntes < 0 ? 'Desconta crédito' : 'Inclui saldo'} de antes: <strong>{formatarReais(Math.abs(l.saldoDeAntes))}</strong> ({l.periodosDeAntes})</p>
+                {deAntes(l) !== 0 && (
+                  <p className="text-sm">{deAntes(l) < 0 ? 'Desconta crédito' : 'Inclui saldo'} de antes: <strong>{formatarReais(Math.abs(deAntes(l)))}</strong> ({l.periodosDeAntes})</p>
                 )}
                 <p className="flex flex-wrap gap-1">
                   <span className={`px-2 py-0.5 rounded-full text-sm font-semibold ${COR[l.rotulo] ?? ''}`}>{l.rotulo}</span>
