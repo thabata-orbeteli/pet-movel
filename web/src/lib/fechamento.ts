@@ -137,7 +137,7 @@ export function numerosDoMes(linhas: LinhaFatura[]): Numeros {
     aCobrar: centavos(comSaldo.reduce((s, l) => s + l.saldo, 0)),
     comSaldo: comSaldo.length,
     enviadas: linhas.filter((l) => l.situacao === 'enviada').length,
-    prontasParaEnviar: comSaldo.filter((l) => !l.bloqueada && (l.situacao === 'pronta' || l.reenviar)).length,
+    prontasParaEnviar: linhas.filter(prontaParaCobrar).length,
     pagas: linhas.filter((l) => l.situacao === 'paga').length,
     // crédito que veio do mês anterior não é dinheiro novo; crédito que sobra não some (R49)
     recebido: centavos(linhas.reduce((s, l) => s + Math.max(l.total + Math.max(l.saldoAnterior, 0) - Math.max(l.saldo, 0), 0), 0)),
@@ -157,6 +157,8 @@ export function abaDaFatura(l: Pick<LinhaFatura, 'saldo' | 'situacao' | 'enviada
   if (l.saldo > 0) return l.enviada && !l.reenviar ? 'enviadas' : 'a-cobrar'
   return l.situacao === 'paga' ? 'pagas' : null
 }
+/** Tata 31/12: pronta = já dá para cobrar (está em "A cobrar" e sem mês em andamento), mesmo paga em parte ou a reenviar */
+export const prontaParaCobrar = (l: LinhaFatura) => !l.bloqueada && abaDaFatura(l) === 'a-cobrar'
 /** Filtros que fazem sentido em cada aba. */
 export const FILTROS_DA_ABA: Record<AbaCobrar, Filtro[]> = {
   'a-cobrar': ['todas', 'prontas', 'bloqueadas', 'saldo_antes'], enviadas: ['todas', 'conferir', 'saldo_antes'], pagas: ['todas'],
@@ -173,7 +175,7 @@ export function filtrar(linhas: LinhaFatura[], f: Filtro): LinhaFatura[] {
   switch (f) {
     case 'todas': return linhas
     case 'com_saldo': return linhas.filter((l) => l.saldo > 0)
-    case 'prontas': return linhas.filter((l) => !l.bloqueada && l.situacao === 'pronta')
+    case 'prontas': return linhas.filter(prontaParaCobrar)
     case 'enviadas': return linhas.filter((l) => l.situacao === 'enviada')
     case 'conferir': return linhas.filter((l) => l.situacao === 'paga_conferir')
     case 'pagas': return linhas.filter((l) => l.situacao === 'paga')

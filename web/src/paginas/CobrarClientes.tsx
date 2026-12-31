@@ -84,7 +84,13 @@ function Faturas() {
   const lista = daAba(aba)
   const mostradas = filtrar(lista, filtro)
   // filtro com 0 some (o selecionado continua, para dar para voltar); sobrando só "Todas", a linha some
-  const filtros = FILTROS.filter(([f]) => FILTROS_DA_ABA[aba].includes(f) && (f === 'todas' || f === filtro || filtrar(lista, f).length > 0))
+  // "Prontas" igual a "Todas" (ninguém em andamento) também some (Tata 31/12)
+  const filtros = FILTROS.filter(([f]) => {
+    if (!FILTROS_DA_ABA[aba].includes(f)) return false
+    if (f === 'todas' || f === filtro) return true
+    const qtd = filtrar(lista, f).length
+    return qtd > 0 && !(f === 'prontas' && qtd === lista.length)
+  })
   const [busca, setBusca] = useState('')
   const visiveis = mostradas.filter((l) => normalizar(`${l.cliente} ${l.local} ${l.quemPaga}`).includes(normalizar(busca)))
   const pagas = aba === 'pagas'

@@ -53,8 +53,22 @@ describe('Cobrança', () => {
     expect(linhas[1]).toMatch(/Priscila.*Domo T2 31.*Pagador Priscila.*4 atend.*R\$ 100,00.*pronta/)   // Tata 22/12: endereço junto
     // a Renata (paga) fica na aba Pagas
     expect(linhas).toHaveLength(2)
-    await userEvent.click(screen.getByRole('button', { name: 'Prontas · 1' }))
-    expect(within(screen.getByRole('list', { name: 'Faturas' })).getAllByRole('listitem')).toHaveLength(1)
+    // ninguém em andamento: "Prontas" seria igual a "Todas" e some (Tata 31/12)
+    expect(screen.queryByRole('button', { name: /^Prontas/ })).not.toBeInTheDocument()
+  })
+
+  it('"Prontas" inclui a paga em parte e só aparece quando há cliente em andamento (Tata 31/12)', async () => {
+    d.carregarFechamento.mockResolvedValue(base({ faturas: [
+      fat({ id: 'f1', nome: 'Priscila' }),
+      fat({ id: 'f2', nome: 'Renata', situacao: 'paga_parcial', pagamento: [{ valor: 40, estornado_em: null }] }),
+      fat({ id: 'f3', nome: 'Paula', bloqueada: true }),
+    ] }))
+    abrir()
+    await userEvent.click(await screen.findByRole('button', { name: 'Prontas · 2' }))
+    const linhas = within(screen.getByRole('list', { name: 'Faturas' })).getAllByRole('listitem').map((r) => r.textContent)
+    expect(linhas).toHaveLength(2)
+    expect(linhas[1]).toMatch(/Renata.*R\$ 60,00.*paga parcial/)
+    expect(within(screen.getByRole('group', { name: 'Prontas para enviar' })).getByText('2')).toBeInTheDocument()
   })
 
   it('abas A cobrar, Enviadas e Pagas: cada fatura em uma só, e o envio abre na mesma tela (U87)', async () => {

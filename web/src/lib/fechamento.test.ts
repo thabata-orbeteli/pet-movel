@@ -34,17 +34,19 @@ describe('fechamento', () => {
       f({ id: '3', situacao: 'paga', pagamento: [{ valor: 100, estornado_em: null }] }),
       f({ id: '4', situacao: 'paga_conferir', pagamento: [{ valor: 40, estornado_em: null }] }),
       f({ id: '5', bloqueada: true }),
+      f({ id: '6', situacao: 'paga_parcial', pagamento: [{ valor: 30, estornado_em: null }] }),
+      f({ id: '7', situacao: 'enviada', enviada_em: '2026-12-01', reenviar: true }),
     ], {})
     const n = numerosDoMes(l)
-    expect(n.aCobrar).toBe(120 + 100 + 60 + 100)
-    expect(n.comSaldo).toBe(4)
-    expect(n.enviadas).toBe(1)
-    expect(n.prontasParaEnviar).toBe(1)
+    expect(n.aCobrar).toBe(120 + 100 + 60 + 100 + 70 + 100)
+    expect(n.comSaldo).toBe(6)
+    expect(n.enviadas).toBe(2)
+    expect(n.prontasParaEnviar).toBe(3)
     expect(n.pagas).toBe(1)
-    expect(n.recebido).toBe(140)
+    expect(n.recebido).toBe(170)
     expect(n.anteriorEmAberto).toBe(20)
-    expect(filtrar(l, 'com_saldo')).toHaveLength(4)
-    expect(filtrar(l, 'prontas').map((x) => x.id)).toEqual(['1'])
+    expect(filtrar(l, 'com_saldo')).toHaveLength(6)
+    expect(filtrar(l, 'prontas').map((x) => x.id)).toEqual(['1', '6', '7'])   // Tata 31/12: paga em parte e a reenviar também
     expect(filtrar(l, 'conferir').map((x) => x.id)).toEqual(['4'])
   })
 
