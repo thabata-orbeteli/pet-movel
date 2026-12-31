@@ -189,8 +189,8 @@ export function SecaoContasFixas() {
         {!form && <Botao variante="secundario" onClick={() => setForm(fixaVazia)}>+ Conta fixa</Botao>}
       </div>
       <p className="text-sm text-suave">
-        A conta de cada mês aparece em Despesas › A pagar um mês antes. Mudar ou desativar ajusta só a do mês seguinte
-        ainda não paga.
+        A conta de cada mês aparece em Despesas › A pagar 6 meses antes. Mudar ou desativar ajusta as dos meses seguintes
+        ainda não pagas; o valor que você já mudou em um mês fica como está.
       </p>
       {erroCarga && <p role="alert" className="text-erro">{erroCarga}</p>}
       {form ? (

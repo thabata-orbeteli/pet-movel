@@ -14,6 +14,8 @@ export interface ContaPrevista {
   valor: number
   /** conta fixa que ainda não gerou a conta do mês: valor previsto */
   previsto: boolean
+  /** já paga: continua descontando do faturamento do mês */
+  pago?: boolean
   /** parcelas_cartao: as parcelas que formam a soma */
   parcelas?: ParcelaFutura[]
 }
@@ -23,10 +25,17 @@ export interface PrevisaoProximoMes {
   dias_uteis: number
   meta: number | null
   meta_digitada: number | null
+  /** de onde vem a meta (Tata 31/12): custo por dia útil × dias úteis + retirada, ou o valor digitado */
+  meta_calculada?: number | null
+  custo_dia_util?: number | null
+  custo_origem?: 'digitado' | 'media' | 'mes_anterior' | null
+  retirada_usada?: number | null
   faturamento: {
     total: number
     atendimentos: number
     atendimentos_projetados: number
+    /** os que vêm da agenda fixa, já criados na Agenda ou não */
+    atendimentos_fixos?: number
     itens: number
     sem_preco: number
     vans: { van_id: string; nome: string; faturamento: number; atendimentos: number }[]
@@ -34,7 +43,12 @@ export interface PrevisaoProximoMes {
   diferenca_meta: number | null
   contas: ContaPrevista[]
   contas_total: number
+  /** despesas certas que não são conta a pagar, estimadas (Tata 31/12); valor nulo = sem base para estimar */
+  estimativas?: { tipo: 'prestadores' | 'das' | 'reservas' | 'caixa_vans'; valor: number | null; percentual?: number | null }[]
+  /** faturamento − contas − estimativas (sem a retirada dos sócios) */
   saldo: number
+  /** não deu para ler as parcelas do cartão: o total está sem elas */
+  sem_cartao?: boolean
 }
 
 /** Previsão do mês (U29): agenda × preço vigente, meta e contas a pagar já conhecidas. */
@@ -43,10 +57,14 @@ export async function carregarPrevisaoProximoMes(mes: string): Promise<PrevisaoP
   const { data, error } = await supabase.rpc('previsao_proximo_mes', { p_mes: mes })
   if (error) throw new Error(mensagemErro(error))
   const p = data as PrevisaoProximoMes
-  // a fatura do mês ainda não importada: entra a soma das parcelas já conhecidas (se falhar, a previsão sai sem elas)
-  const [parcelas, cartoes] = await Promise.all([listarParcelasFuturas(), listarCartoes()])
-    .catch((e: unknown) => { console.error('parcelas do cartão na previsão', e); return [[], []] as [ParcelaFutura[], { id: string; nome: string }[]] })
-  return somarParcelasCartao(p, parcelas, new Map(cartoes.map((c) => [c.id, c.nome])))
+  // a fatura do mês ainda não importada: entra a soma das parcelas já conhecidas (se falhar, a tela avisa que faltam)
+  try {
+    const [parcelas, cartoes] = await Promise.all([listarParcelasFuturas(), listarCartoes()])
+    return somarParcelasCartao(p, parcelas, new Map(cartoes.map((c) => [c.id, c.nome])))
+  } catch (e) {
+    console.error('parcelas do cartão na previsão', e)
+    return { ...p, sem_cartao: true }
+  }
 }
 
 /** Uma linha "Cartão" por cartão com as parcelas que vencem no mês da previsão; total e sobra já com elas. */

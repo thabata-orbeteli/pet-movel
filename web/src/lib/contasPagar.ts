@@ -32,6 +32,12 @@ export function agruparContas<T extends ContaAPagar>(contas: T[], hoje: string):
   }
 }
 
+/** "Todas em aberto": das contas fixas, só até a do mês seguinte (o banco cria 6 meses à frente; Tata 31/12). */
+export function semFixasDistantes<T extends { mes: string; conta_fixa_id: string | null }>(contas: T[], hoje: string): T[] {
+  const limite = somarMesesInicio(hoje, 1)
+  return contas.filter((c) => !c.conta_fixa_id || c.mes <= limite)
+}
+
 /** Total a pagar com vencimento no mês de hoje (vencidas de meses anteriores entram: ainda saem neste mês). */
 export function totalDoMes(contas: ContaAPagar[], hoje: string): number {
   const fim = `${hoje.slice(0, 7)}-31`
