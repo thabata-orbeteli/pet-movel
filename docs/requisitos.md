@@ -627,7 +627,7 @@ O Carlos passa dezembro inteiro para o sistema (agenda, cobrança, escala e reci
 ### Ajustes depois do primeiro teste do Carlos
 
 - **Administrador sem burocracia:** "Finalizar" (não "Finalizar pelo Carlos"); quando o administrador finaliza, o cartão não mostra horário. Valor digitado ao finalizar ou em "Alterar valor" já vira o preço daquele pet para as próximas vezes (sem caixa de marcar). Motivo é opcional em ajustar valor, corrigir serviços e trocar de van (o banco guarda um texto padrão).
-- **O banho se chama "Banho com tosa higiênica".** O pet G aparece só como "G".
+- **O banho se chama só "Banho"** (Tata 01/01; a tosa higiênica continua incluída nele). O pet G aparece só como "G".
 - **Nomes com Primeira Maiúscula:** cliente, pet, contato, rua e bairro (de/da/do/dos/das/e em minúsculas), no banco, ao salvar.
 - **WhatsApp de fora do Brasil:** começa com + e o código do país (8 a 15 números).
 - **Dias de trabalho da empresa** (Configurações › Empresa; padrão segunda a sábado): fora deles não há ponto pendente dos funcionários.
