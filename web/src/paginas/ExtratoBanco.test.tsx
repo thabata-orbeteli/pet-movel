@@ -40,6 +40,7 @@ beforeEach(() => {
   m.listarContasBancarias.mockResolvedValue([{ id: 'cb1', nome: 'Conta da empresa', banco: 'Caixa', agencia: null, conta: null, ativa: true }])
   m.ligarExtrato.mockResolvedValue()
   m.nfExtrato.mockResolvedValue(1)
+  m.procurarNotasExtrato.mockResolvedValue(0)
   m.classificarExtrato.mockResolvedValue()
   m.extratoClientesMes.mockResolvedValue(new Map())
   m.emAbertoComPix.mockResolvedValue({ clientes: [], sem_pix: 0 })
@@ -69,6 +70,13 @@ describe('Extrato do banco (U28)', () => {
     await u.click(within(l).getByRole('checkbox', { name: /Pilha/ }))
     await u.click(within(l).getByRole('button', { name: 'Salvar ligação' }))
     expect(m.ligarExtrato).toHaveBeenCalledWith('l1', [{ tipo: 'semana', id: 's1' }, { tipo: 'lancamento', id: 'd1' }])
+  })
+
+  it('procura as notas ao abrir e, se a procura falhar, a tela abre assim mesmo (Tata 31/12)', async () => {
+    m.procurarNotasExtrato.mockRejectedValue(new Error('falhou'))
+    render(<MemoryRouter><ExtratoBanco /></MemoryRouter>)
+    expect(await screen.findByRole('listitem', { name: /PRESTADOR/ })).toBeInTheDocument()
+    expect(m.procurarNotasExtrato).toHaveBeenCalledWith('2026-11-01')
   })
 
   it('NF digitada é gravada', async () => {
