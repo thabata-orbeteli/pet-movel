@@ -80,7 +80,9 @@ describe('Para o contador (Tata 31/12)', () => {
     await u.click(screen.getByRole('button', { name: 'Próximo mês' }))
     await u.click(screen.getByRole('button', { name: 'Próximo mês' }))
     expect(await screen.findByRole('heading', { name: /janeiro de 2027/ })).toBeInTheDocument()
-    expect(screen.queryByText(/antes do app/)).not.toBeInTheDocument()
+    expect(screen.queryByText('Com 1 mês de antes do app.')).not.toBeInTheDocument()
+    // a do cartão continua: a linha tem o botão de 2026
+    expect(screen.getByLabelText('Juntar a planilha de janeiro a outubro de 2026')).toBeInTheDocument()
   })
 
   it('mostra o que falta quando não há extrato nem fatura', async () => {

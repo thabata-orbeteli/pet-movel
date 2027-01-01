@@ -40,7 +40,7 @@ function MesesAntes({ desde, guardados, aoEscolher }: { desde: string; guardados
   const [enviando, setEnviando] = useState(false)
   const ultimo = Number(desde.slice(5, 7)) - 1
   const nome = (m: number) => new Date(Date.UTC(2026, m - 1, 1)).toLocaleDateString('pt-BR', { month: 'long', timeZone: 'UTC' })
-  const meses = ultimo === 1 ? nome(1) : `${nome(1)} a ${nome(ultimo)}`
+  const meses = `${ultimo === 1 ? nome(1) : `${nome(1)} a ${nome(ultimo)}`} de ${desde.slice(0, 4)}`
   return (
     <span className="text-sm flex flex-wrap items-center gap-x-2">
       {guardados ? `Com ${plural(guardados, 'mês', 'meses')} de antes do app.` : `Sem ${meses} (antes do app).`}
@@ -87,9 +87,10 @@ export default function Contador() {
 
   // no ano em que o app começou, os meses de antes dele vêm da planilha guardada
   const [desde, antes] = antesC.dados ?? [null, []]
-  const temAntes = desde != null && Number(desde.slice(0, 4)) === ano && desde.slice(5, 7) !== '01'
+  // (a planilha do cartão tem o botão de cada ano, então a dela aparece em qualquer mês escolhido)
+  const comecouNoMeio = desde != null && desde.slice(5, 7) !== '01'
   function mesesAntes(tipo: TipoContador, conta: string | null) {
-    if (!temAntes) return null
+    if (!comecouNoMeio || (tipo === 'extrato' && Number(desde.slice(0, 4)) !== ano)) return null
     return (
       <MesesAntes desde={desde} guardados={antes.find((a) => a.tipo === tipo && a.conta_id === conta)?.abas.length ?? 0}
         aoEscolher={(arquivo) => baixar(async () => {
