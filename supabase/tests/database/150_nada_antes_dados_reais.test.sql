@@ -61,8 +61,9 @@ select is(
 select throws_ok(
   $$select registrar_viagem('c1000000-0000-0000-0000-000000000001', (select antes from _v), (select depois from _v), null)$$,
   '22023', null, 'viagem com ida antes dos dados reais é recusada');
+-- o mês do atendimento que vale: nos 5 primeiros dias do mês, "hoje - 5" ainda é o mês anterior
 select lives_ok(
-  $$select gerar_faturas(date_trunc('month', priv.hoje())::date)$$,
+  $$select gerar_faturas(date_trunc('month', (select depois from _v))::date)$$,
   'faturas do mês geram mesmo com atendimento antigo sem fatura');
 select ok(exists (select 1 from fatura where cliente_id = 'c1000000-0000-0000-0000-000000000001'),
   'a fatura do cliente foi criada');
