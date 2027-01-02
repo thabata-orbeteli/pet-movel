@@ -62,7 +62,7 @@ const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um :
 export const ABAS_CONTADOR = [['enviar', 'Enviar no mês'], ['nf', 'NF dos clientes'], ['pagamentos', 'Pagamentos sem NF']] as const
 
 /**
- * Financeiro › Para o contador (Tata 31/12): saiu de Cartão e banco e virou tela, em três abas: os arquivos do mês, as notas dos
+ * Financeiro › Contabilidade (Tata 31/12): saiu de Cartão e banco e virou tela, em três abas: os arquivos do mês, as notas dos
  * clientes e os pagamentos que ainda não têm NF. O mês escolhido vale nas três.
  */
 export default function Contador() {
@@ -135,10 +135,10 @@ export default function Contador() {
   return (
     <main className="p-4 flex flex-col gap-4 max-w-6xl">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <h1 className="font-titulo font-bold text-3xl uppercase">Para o contador · {rotuloMes(mesIso)}</h1>
+        <h1 className="font-titulo font-bold text-3xl uppercase">Contabilidade · {rotuloMes(mesIso)}</h1>
         <SeletorMes mes={mesIso} onTrocar={(m) => setMes(m.slice(0, 7))} />
       </div>
-      <Abas rotulo="Abas de Para o contador" atual={aba}
+      <Abas rotulo="Abas de Contabilidade" atual={aba}
         abas={ABAS_CONTADOR.map(([a, r]) => [a, a === 'pagamentos' && semNf > 0 ? `${r} · ${semNf}` : r] as const)}
         onTrocar={(a) => setParams((p) => { const n = new URLSearchParams(p); n.set('aba', a); return n })} />
       {erros.map((e) => <p key={e} role="alert" className="text-erro font-semibold">{e}</p>)}

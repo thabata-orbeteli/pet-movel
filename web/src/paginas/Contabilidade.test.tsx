@@ -25,7 +25,7 @@ describe('Cartão e banco (Thábata 19/12)', () => {
     expect(screen.getByText('tela do extrato')).toBeInTheDocument()
   })
 
-  it('?aba=contador (aba daqui até 31/12) leva para Para o contador no mesmo mês', () => {
+  it('?aba=contador (aba daqui até 31/12) leva para a tela Contabilidade no mesmo mês', () => {
     abrir('/admin/contabilidade?aba=contador&mes=2026-11')
     expect(screen.getByText('/admin/contador?aba=enviar&mes=2026-11')).toBeInTheDocument()
   })

@@ -1,5 +1,5 @@
 // Cartão e banco, antes Contabilidade (Thábata 19/12): Fatura do cartão (subir e conferir) e Extrato bancário (subir e conciliar).
-// "Para o contador" saiu daqui e tem tela própria (Tata 31/12). /admin/fatura-cartao e /admin/extrato-banco abrem a aba certa.
+// "Contabilidade" (/admin/contador, antes "Para o contador") saiu daqui e tem tela própria (Tata 31/12). /admin/fatura-cartao e /admin/extrato-banco abrem a aba certa.
 import Abas from '../componentes/Abas'
 import { useState } from 'react'
 import { useSearchParams } from 'react-router'
@@ -17,7 +17,7 @@ type Aba = (typeof ABAS_CONTABILIDADE)[number][0]
 
 export default function Contabilidade() {
   const [params] = useSearchParams()
-  // até 31/12 "Para o contador" era a terceira aba daqui
+  // até 31/12 "Contabilidade" (/admin/contador, antes "Para o contador") era a terceira aba daqui
   return params.get('aba') === 'contador' ? <RedirecionaTela para="/admin/contador" mais={{ aba: 'enviar' }} /> : <CartaoBanco />
 }
 

@@ -47,7 +47,7 @@ function NotaPagamento({ l, aoSalvar, aoVoltar }: { l: LinhaPagamento; aoSalvar:
   )
 }
 
-/** Pagamentos do mês, um por linha, com "Incluir NF" (U28). Saiu de Relatórios (U86): fica só em Para o contador, abrindo nos que faltam (Tata 31/12). */
+/** Pagamentos do mês, um por linha, com "Incluir NF" (U28). Saiu de Relatórios (U86): fica só em Contabilidade, abrindo nos que faltam (Tata 31/12). */
 export default function PagamentosContador({ p, recarregar }: { p: Dados; recarregar: () => void }) {
   const [notaDe, setNotaDe] = useState<string | null>(null)
   const semNf = p.linhas.filter((l) => l.sem_nf).length

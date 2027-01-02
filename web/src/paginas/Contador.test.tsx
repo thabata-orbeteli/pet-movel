@@ -43,21 +43,21 @@ beforeEach(() => {
 })
 afterEach(() => vi.useRealTimers())
 
-describe('Para o contador (Tata 31/12)', () => {
+describe('Contabilidade (Tata 31/12)', () => {
   it('o mês escolhido continua ao trocar de aba (Tata 31/12: tela própria, três abas)', async () => {
     const u = userEvent.setup()
     render(<MemoryRouter initialEntries={['/admin/contador']}><Contador /></MemoryRouter>)
     expect(screen.getAllByRole('tab').map((t) => t.textContent?.split(' · ')[0])).toEqual(['Enviar no mês', 'NF dos clientes', 'Pagamentos sem NF'])
     await u.click(screen.getByRole('button', { name: 'Mês anterior' }))
     await u.click(screen.getByRole('tab', { name: 'NF dos clientes' }))
-    expect(screen.getByRole('heading', { name: 'Para o contador · outubro de 2026' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Contabilidade · outubro de 2026' })).toBeInTheDocument()
     expect(screen.queryByRole('list', { name: 'Arquivos para o contador' })).not.toBeInTheDocument()
   })
 
-  it('Para o contador: mês vigente (Tata 20/12), resumo e baixar a fatura', async () => {
+  it('Contabilidade: mês vigente (Tata 20/12), resumo e baixar a fatura', async () => {
     const u = userEvent.setup()
     render(<MemoryRouter initialEntries={['/admin/contador']}><Contador /></MemoryRouter>)
-    expect(screen.getByRole('heading', { name: 'Para o contador · novembro de 2026' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Contabilidade · novembro de 2026' })).toBeInTheDocument()
     const resumo = screen.getByRole('status', { name: 'Resumo do mês' })
     expect(await screen.findByText(/Extrato subido ✓ · Fatura importada ✓ · 1 pagamento sem NF/)).toBe(resumo)
     expect(screen.getByText('novembro de 2026 no sistema: 40 linhas, 3 sem NF')).toBeInTheDocument()
