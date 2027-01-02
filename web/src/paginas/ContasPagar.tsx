@@ -61,7 +61,8 @@ async function carregar(mes: string | null) {
     parcelas: mes ? parcelas.filter((p) => inicioMes(p.vencimento) === mes) : parcelas,
     fornecedor: new Map(fornecedores.map((f) => [f.id, f.nome])),
     // fornecedor que não emite NF (Uber, Zul…): pagar sem NF não gera aviso
-    semNf: new Map(fornecedores.filter((f) => f.usa_recibo).map((f) => [f.id, textoSemNf(f)])),
+    // imposto (DAS, INSS) também não tem NF: vale a categoria
+    semNf: (c: Conta) => (c.fatura ? '' : textoSemNf(fornecedores.find((f) => f.id === c.fornecedor_id), categorias.find((x) => x.id === c.categoria_id)?.rotulo)),
     socios: new Map(socios.map((s) => [s.id, s.nome])),
     categoria: new Map(categorias.map((c) => [c.id, c.rotulo])),
   }
@@ -104,7 +105,7 @@ function Pagar({ c, varia, semNf = null, aoPagar, aoVoltar }:
         opcoes={c.fatura ? FORMAS.filter((f) => f.valor !== 'cartao') : FORMAS}
         onChange={(v) => setForma(v as FormaPagamento | null)} />
       {varia && <CampoDinheiro rotulo="Valor pago" valor={valor} onChange={setValor} />}
-      {!c.fatura && semNf && <p role="note">Este fornecedor não emite NF: sai como "{semNf}".</p>}
+      {!c.fatura && semNf && <p role="note">{semNf === 'Imposto' ? 'Imposto não tem NF' : 'Este fornecedor não emite NF'}: sai como "{semNf}".</p>}
       {!c.fatura && !semNf && (
         <label className="flex flex-col gap-1">
           <span className="font-semibold">Número da NF (opcional)</span>
@@ -293,7 +294,7 @@ export default function ContasPagar({ embutida = false, abas, aoMudar }:
                 <span className="text-sm">{dados.fornecedor.get(c.fornecedor_id ?? '') ?? ''}</span>
                 {c.acerto && <span className="px-2 rounded bg-aviso text-sm font-semibold">{rotuloAcerto(c.acerto, dados.socios.get(c.acerto_socio_id ?? ''))}</span>}
                 <span className="text-sm text-suave">paga {c.pago_em ? ddmm(c.pago_em) : ''}{c.forma_pagamento ? ` · ${rotuloForma(c.forma_pagamento)}` : ''}
-                  {!c.fatura && (c.nf ? ` · NF ${c.nf}` : (c.fornecedor_id && dados.semNf.get(c.fornecedor_id)) ? ` · ${dados.semNf.get(c.fornecedor_id!)}` : ' · sem NF')}</span>
+                  {!c.fatura && (c.nf ? ` · NF ${c.nf}` : ` · ${dados.semNf(c) || 'sem NF'}`)}</span>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
                 <span className="font-semibold whitespace-nowrap">{formatarReais(c.valor)}</span>
@@ -312,7 +313,7 @@ export default function ContasPagar({ embutida = false, abas, aoMudar }:
     )
   }
   // NF: não na fatura (as compras têm a NF delas) nem em fornecedor que não emite NF
-  const podeNf = (c: Conta) => !c.fatura && !(c.fornecedor_id && dados?.semNf.has(c.fornecedor_id))
+  const podeNf = (c: Conta) => !c.fatura && !dados?.semNf(c)
 
   function listaFixasPrevistas(fixas: ContaFixaPrevista[]) {
     if (!dados || fixas.length === 0) return null
@@ -432,7 +433,7 @@ export default function ContasPagar({ embutida = false, abas, aoMudar }:
                 </div>
               ) : escolhidasLista.length === 1 ? (
                 <Pagar c={escolhidasLista[0]} varia={!!escolhidasLista[0].conta_fixa_id && dados.variaveis.has(escolhidasLista[0].conta_fixa_id)}
-                  semNf={(escolhidasLista[0].fornecedor_id && dados.semNf.get(escolhidasLista[0].fornecedor_id)) || null}
+                  semNf={dados.semNf(escolhidasLista[0]) || null}
                   aoVoltar={() => setPagandoVarias(false)} aoPagar={recarregar} />
               ) : (
                 <PagarVarias contas={escolhidasLista} aoVoltar={() => setPagandoVarias(false)} aoPagar={recarregar} />

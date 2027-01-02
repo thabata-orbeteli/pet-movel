@@ -61,7 +61,8 @@ function celulaNf(l: Lancamento, d: DespesasDoMes) {
   if (l.fatura_cartao_id) return l.nf ?? ''
   if (l.nf) return l.nf
   const fo = d.fornecedores.find((x) => x.id === l.fornecedor_id)
-  if (fo?.usa_recibo) return <span className="text-suave">{textoSemNf(fo)}</span>
+  const texto = textoSemNf(fo, d.categorias.find((c) => c.id === l.categoria_id)?.nome)
+  if (texto) return <span className="text-suave">{texto}</span>
   return l.pago_em ? <span className="bg-aviso px-2 rounded">sem NF</span> : ''
 }
 

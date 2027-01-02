@@ -155,9 +155,10 @@ export function lerFornecedores(grade: Celula[][]): FornecedorPlanilha[] {
   throw new Error('Não achei o cabeçalho Nome (ou Fornecedor) na primeira aba')
 }
 
-/** Texto no lugar da NF de um fornecedor que não emite NF. */
-export const textoSemNf = (f: { usa_recibo: boolean; sem_nf_texto: string | null } | null | undefined) =>
-  f?.usa_recibo ? (f.sem_nf_texto?.trim() || 'Relatório') : ''
+/** Texto no lugar da NF: o do fornecedor que não emite NF ou "Imposto" para categoria do grupo Impostos (DAS, INSS: não
+ *  têm fornecedor nem NF; Tata 02/01). `categoria` é o rótulo "Grupo › Nome". Mesma regra de priv.categoria_imposto. */
+export const textoSemNf = (f: { usa_recibo: boolean; sem_nf_texto: string | null } | null | undefined, categoria?: string | null) =>
+  f?.usa_recibo ? (f.sem_nf_texto?.trim() || 'Relatório') : categoria === 'Impostos' || categoria?.startsWith('Impostos › ') ? 'Imposto' : ''
 
 // U55: "Começa em" da conta fixa (sempre o dia 1 do mês)
 const MESES_CURTOS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']

@@ -61,6 +61,7 @@ export function NovoLancamento({ tipo, mes, d, aoSalvar, aoVoltar, editando = nu
   const [pg, setPg] = useState<Pagamento>(() => (editando ? pagamentoDe(editando) : pagamentoVazio))
   // fornecedor marcado "não emite NF" (Cadastros): a despesa não pede NF e sai com o texto dele
   const fornecedorSemNf = d.fornecedores.find((x) => x.id === pg.fornecedor && x.usa_recibo) ?? null
+  const semNf = textoSemNf(fornecedorSemNf, d.categorias.find((c) => c.id === f.categoria)?.nome)
   // quem paga e de quem é a conta (Tata 30/12)
   const [acerto, setAcerto] = useState<{ acerto: Acerto | null; socio: string | null }>({ acerto: editando?.acerto ?? null, socio: editando?.acerto_socio_id ?? null })
   // receita de parceria (ex.: comissão da Petlove): parceiro e NF emitida para ele (Thábata 18/12)
@@ -240,10 +241,10 @@ export function NovoLancamento({ tipo, mes, d, aoSalvar, aoVoltar, editando = nu
           </label>
           <ListaBusca rotulo="Forma de pagamento (opcional)" valor={pg.forma} opcoes={FORMAS}
             onChange={(v) => setPg({ ...pg, forma: v as FormaPagamento | null })} />
-          {fornecedorSemNf ? (
+          {semNf ? (
             <p className="flex flex-col gap-1" role="note">
               <span className="font-semibold">NF</span>
-              <span>Este fornecedor não emite NF: sai como "{textoSemNf(fornecedorSemNf)}".</span>
+              <span>{fornecedorSemNf ? 'Este fornecedor não emite NF' : 'Imposto não tem NF'}: sai como "{semNf}".</span>
             </p>
           ) : (
             <label className="flex flex-col gap-1">

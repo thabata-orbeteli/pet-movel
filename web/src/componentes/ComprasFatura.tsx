@@ -20,8 +20,9 @@ export default function ComprasFatura({ fatura, mes, aoMudar }: { fatura: string
     <ul aria-label="Compras da fatura" className="flex flex-col divide-y divide-borda border-t border-borda">
       {compras.map((l) => {
         const f = d.fornecedores.find((x) => x.id === l.fornecedor_id)
-        const nf = l.nf || textoSemNf(f)
-        const detalhe = [f?.nome ?? 'sem fornecedor', d.categorias.find((c) => c.id === l.categoria_id)?.nome, van(l)].filter(Boolean).join(' · ')
+        const categoria = d.categorias.find((c) => c.id === l.categoria_id)?.nome
+        const nf = l.nf || textoSemNf(f, categoria)
+        const detalhe = [f?.nome ?? 'sem fornecedor', categoria, van(l)].filter(Boolean).join(' · ')
         return (
           <li key={l.id} className="py-2 flex flex-col gap-2">
             <div className="flex items-center gap-3">

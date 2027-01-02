@@ -28,7 +28,7 @@ export async function baixarFaturasAno(ano: number, ate?: string): Promise<void>
     const linhas = (await comprasDaFatura(fat.id)).map((c): LinhaContador => {
       const f = fornecedores.find((x) => x.id === c.fornecedor_id)
       return {
-        data: c.data, descricao: c.descricao ?? '', cnpj: c.cnpjs ?? f?.cnpj ?? '', nf: c.nf ?? textoSemNf(f),
+        data: c.data, descricao: c.descricao ?? '', cnpj: c.cnpjs ?? f?.cnpj ?? '', nf: c.nf ?? textoSemNf(f, categorias.find((x) => x.id === c.categoria_id)?.rotulo),
         categoria: categorias.find((x) => x.id === c.categoria_id)?.nome ?? '', valor: Math.abs(c.valor), cd: c.valor < 0 ? 'C' : 'D',
       }
     })

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { agruparContas, parcelasFuturas, somarMesesData, formatarDocumento, lerDocumento, opcoesComecaEm, rotuloMesAno, somarDias, lerFornecedores, totalDoMes } from './contasPagar'
+import { agruparContas, parcelasFuturas, somarMesesData, formatarDocumento, lerDocumento, opcoesComecaEm, rotuloMesAno, somarDias, lerFornecedores, textoSemNf, totalDoMes } from './contasPagar'
 
 describe('contas a pagar', () => {
   const c = (id: string, vencimento: string, valor = 10) => ({ id, vencimento, valor })
@@ -92,5 +92,13 @@ describe('parcelas futuras do cartão (Thábata 20/12)', () => {
     ])
     expect(r[0].fornecedor_id).toBe('f1')
     expect(r.map((p) => p.compra?.descricao)).toEqual(['PTD AUTO PECAS 04 DE 05', 'PTD AUTO PECAS 05 DE 05'])
+  })
+})
+
+describe('textoSemNf', () => {
+  it('imposto não tem NF, mesmo sem fornecedor; o texto do fornecedor vem antes (Tata 02/01)', () => {
+    expect(textoSemNf(null, 'Impostos › DAS')).toBe('Imposto')
+    expect(textoSemNf(undefined, 'Administrativo › Contador')).toBe('')
+    expect(textoSemNf({ usa_recibo: true, sem_nf_texto: 'Recibo' }, 'Impostos › INSS')).toBe('Recibo')
   })
 })

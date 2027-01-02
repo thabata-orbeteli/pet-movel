@@ -5,7 +5,7 @@ set client_min_messages = warning;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(9);
+select plan(10);
 
 insert into auth.users (id, email) values
   ('a0000000-0000-0000-0000-000000000001', 'admin@teste.local'),
@@ -38,6 +38,12 @@ from _v, (values ('2026-12-05', 'Combustível', 100, '2026-12-05', null, 'pix', 
 -- fatura do cartão de novembro paga em 10/12 com uma compra
 insert into fatura_cartao (id, empresa_id, mes, vencimento, total, pago_em, forma_pagamento)
 select 'fc000000-0000-0000-0000-000000000001', emp, '2026-11-01', '2026-12-10', 30, '2026-12-10', 'pix' from _v;
+-- impostos em janeiro/2027, sem fornecedor: o DAS e um de categoria criada no grupo Impostos
+insert into categoria_gasto (empresa_id, grupo, nome, ordem, uso) select emp, 'Impostos', 'INSS', 91, 'mes' from _v;
+insert into lancamento_financeiro (empresa_id, data, mes, categoria_id, descricao, valor, divisao, tipo, pago_em, nf)
+select v.emp, '2027-01-18', '2027-01-01', c.id, x.descr, 10, 'todas', 'despesa', '2027-01-18', x.nf
+from _v v, (values ('DAS', 'DAS', null), ('INSS', 'INSS', null), ('INSS', 'INSS com guia', 'Guia 9'), ('Contador', 'Outra', null)) x(cat, descr, nf)
+join categoria_gasto c on c.nome = x.cat and c.empresa_id = '00000000-0000-0000-0000-000000000001';
 insert into lancamento_financeiro (empresa_id, data, mes, categoria_id, descricao, valor, divisao, tipo, pago_em, vencimento, forma_pagamento, fatura_cartao_id)
 select emp, '2026-11-20', '2026-11-01', contador, 'Petz', 30, 'todas', 'despesa', '2026-12-10', '2026-12-10', 'cartao', 'fc000000-0000-0000-0000-000000000001' from _v;
 -- semana paga em 07/12 (Brasília) e vale em 03/12
@@ -65,6 +71,10 @@ select is((select (x ->> 'data') || ' ' || (x ->> 'descricao') || ' ' || (x ->> 
            from _r, jsonb_array_elements(r -> 'linhas') x where x ->> 'origem' = 'prestador'),
           '2026-12-07 Semana de 30/11/2026 500.00 false', 'prestador pela data do Pago, sem destaque');
 select is((select x ->> 'fornecedor' from _r, jsonb_array_elements(r -> 'linhas') x where x ->> 'origem' = 'vale'), 'José', 'vale do prestador');
+select is((select jsonb_object_agg(x ->> 'descricao', concat_ws('|', x ->> 'nf', x ->> 'sem_nf', x ->> 'fornecedor_sem_nf'))
+           from jsonb_array_elements(pagamentos_contador('2027-01-01') -> 'linhas') x),
+          '{"DAS": "Imposto|false|true", "INSS": "Imposto|false|true", "INSS com guia": "Guia 9|false|true", "Outra": "true|false"}'::jsonb,
+          'imposto sai como "Imposto" e não conta como sem NF; a NF digitada vale; o resto continua cobrando');
 
 set local request.jwt.claims = '{"sub":"a0000000-0000-0000-0000-000000000002","session_id":"e0000000-0000-0000-0000-000000000002"}';
 select throws_ok($$select pagamentos_contador('2026-12-01')$$, '42501', null, 'van não chama');
