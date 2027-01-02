@@ -8,7 +8,8 @@ import { normalizar } from './formatos'
 import type { Aba, Celula } from './planilha'
 
 export type TipoContador = 'cartao' | 'extrato'
-export type AbaAntes = { mes: string; colunas: string[]; linhas: Celula[][] }
+/** `titulo`: a linha de cima do cabeçalho ("Fatura cartão vct 15/01/2026"), quando a aba tem. */
+export type AbaAntes = { mes: string; colunas: string[]; linhas: Celula[][]; titulo?: string }
 export type AbaMes = Aba & { mes: string }
 
 /** Nome da aba do mês: "12.26" no extrato e "12.2026" no cartão, como nas planilhas que o contador já recebe. */
@@ -49,7 +50,8 @@ export function lerAntes(abas: { nome: string; grade: CelulaLida[][] }[], desde:
     const colunas = a.grade[cab].map((c) => (c == null ? '' : String(c).trim()))
     const titulos = colunas.map((c) => normalizar(c))
     const linhas = a.grade.slice(cab + 1).map((l) => l.map((c, i) => celula(c, titulos[i] ?? ''))).filter((l) => l.some((c) => c != null))
-    lidas.push({ mes, colunas, linhas })
+    const titulo = a.grade.slice(0, cab).flat().find((c) => typeof c === 'string' && c.trim())
+    lidas.push({ mes, colunas, linhas, ...(titulo ? { titulo: String(titulo).trim() } : {}) })
   }
   if (!lidas.length) throw new Error('Não achei nenhuma aba de mês de antes do app (o nome da aba precisa ser como 01.26 ou 01.2026)')
   return lidas.sort((a, b) => a.mes.localeCompare(b.mes))
@@ -59,7 +61,7 @@ export function lerAntes(abas: { nome: string; grade: CelulaLida[][] }[], desde:
 export function juntarAntes(tipo: TipoContador, ano: number, doApp: AbaMes[], antes: AbaAntes[]): Aba[] {
   const guardadas = antes.filter((a) => a.mes.startsWith(`${ano}-`))
   const meses = new Set(guardadas.map((a) => a.mes))
-  return [...guardadas.map((a) => ({ ...a, nome: nomeAbaMes(tipo, a.mes) })), ...doApp.filter((a) => !meses.has(a.mes))]
+  return [...guardadas.map((a) => ({ ...a, nome: nomeAbaMes(tipo, a.mes), ...(tipo === 'cartao' ? { modelo: 'cartao' as const } : {}) })), ...doApp.filter((a) => !meses.has(a.mes))]
     .sort((a, b) => a.mes.localeCompare(b.mes))
-    .map(({ nome, colunas, linhas }) => ({ nome, colunas, linhas }))
+    .map(({ mes: _mes, ...aba }) => aba)
 }

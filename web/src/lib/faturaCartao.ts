@@ -4,6 +4,7 @@
  * nova): basta a primeira aba, textos (compartilhados ou não), números e datas (número de série do Excel ou texto).
  */
 import { strFromU8, unzipSync } from 'fflate'
+import { formatarDocumento } from './contasPagar'
 import { acharCategoria } from './categorias'
 import { formatarReais, lerReais, normalizar } from './formatos'
 import type { Aba } from './planilha'
@@ -299,22 +300,23 @@ export function sugerir(descricao: string, historico: Historico[], fornecedores:
 }
 
 export type LinhaContador = {
-  data: string; descricao: string; fornecedor: string; cnpj: string; nf: string; categoria: string; van: string
-  valor: number; cd: 'C' | 'D'
+  data: string; descricao: string; valor: number; cd: 'C' | 'D'; cnpj: string; nf: string
+  /** vai na OBSERVAÇÃO, sem o grupo ("Estacionamento") */
+  categoria: string
 }
 
 const br = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}/${d.slice(0, 4)}`
 
-/** Planilha do contador: Data, Descrição, Fornecedor, CNPJ, NF, Categoria, Valor, C/D e o total no fim (sem a van: o contador não usa; Thábata 10/12). */
-export function abaContador(linhas: LinhaContador[], nome = 'Fatura do cartão'): Aba {
+/**
+ * Aba do contador no padrão da "PLANILHA CONTROLE CARTÃO" da Tata (31/12): "Fatura cartão vct DD/MM/AAAA" em cima e DATA,
+ * DESCRIÇÃO, VALOR, TIPO, CNPJ, NF, OBSERVAÇÃO. Sem fornecedor, van nem linha de total.
+ */
+export function abaContador(linhas: LinhaContador[], nome: string, vencimento: string): Aba {
   return {
-    nome,
-    colunas: ['Data', 'Descrição', 'Fornecedor', 'CNPJ', 'NF', 'Categoria', 'Valor', 'C/D'],
-    linhas: [
-      ...linhas.map((l) => [br(l.data), l.descricao, l.fornecedor, l.cnpj, l.nf, l.categoria, { reais: l.valor }, l.cd]),
-      [],
-      ['', 'Total D − C', '', '', '', '', { reais: totalFatura(linhas) }, ''],
-    ],
+    nome, titulo: `Fatura cartão vct ${br(vencimento)}`, modelo: 'cartao',
+    colunas: ['DATA', 'DESCRIÇÃO', 'VALOR', 'TIPO', 'CNPJ', 'NF', 'OBSERVAÇÃO'], larguras: [28, 53, 11, 6, 21, 29, 32],
+    linhas: linhas.map((l) => [br(l.data), l.descricao, { reais: l.valor }, l.cd,
+      l.cnpj.split(',').map((c) => formatarDocumento(c.trim())).join(', '), l.nf, l.categoria]),
   }
 }
 

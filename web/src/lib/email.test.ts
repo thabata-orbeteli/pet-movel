@@ -110,6 +110,13 @@ describe('pastas', () => {
     ])
     expect(pastaEnviados(list)).toBe('INBOX.Sent')
   })
+  it('pasta "Rascunho" (no singular, sem marcador) é a de Rascunhos; com uma marcada \\Drafts, vale a marcada', () => {
+    const list = '* LIST (\\HasNoChildren) "." "INBOX.Rascunho"\r\n'
+    expect(lerPastas(list).pastas.map((p) => [p.nome, p.rotulo, p.especial])).toEqual([['INBOX.Rascunho', 'Rascunhos', 'rascunhos']])
+    expect(papelPeloNome('rascunho')).toBe('rascunhos')
+    expect(lerPastas(list + '* LIST (\\HasNoChildren \\Drafts) "." "INBOX.Drafts"\r\n').pastas.map((p) => [p.nome, p.rotulo, p.especial]))
+      .toEqual([['INBOX.Drafts', 'Rascunhos', 'rascunhos'], ['INBOX.Rascunho', 'Rascunho', null]])
+  })
   it('nomes de pasta com a primeira letra maiúscula e a pasta "enviadas" repetida para juntar', () => {
     expect(nomeDePasta('clientes')).toBe('Clientes')
     expect(nomeDePasta('clientes/vip')).toBe('Clientes/Vip')

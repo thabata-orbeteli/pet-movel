@@ -16,6 +16,7 @@ describe('arquivo do ano para o contador (Tata 31/12)', () => {
       { nome: 'Resumo', grade: [['x']] },
     ], '2026-12-01')
     expect(r.map((a) => a.mes)).toEqual(['2026-01-01', '2026-11-01'])
+    expect(r.map((a) => a.titulo)).toEqual([undefined, 'Fatura vct 15/11/2026'])
     expect(r[1].colunas[0]).toBe('DATA')
     expect(r[1].linhas).toEqual([
       ['01/11/2026', 'A', { reais: 10.5 }, '03819227000151', 12],
@@ -30,6 +31,7 @@ describe('arquivo do ano para o contador (Tata 31/12)', () => {
     const app = (mes: string) => ({ mes, nome: nomeAbaMes('extrato', mes), colunas: ['app'], linhas: [] })
     expect(juntarAntes('extrato', 2026, [app('2026-12-01'), app('2026-11-01')], antes).map((a) => [a.nome, a.colunas[0]]))
       .toEqual([['01.26', 'x'], ['11.26', 'x'], ['12.26', 'app']])
+    expect(juntarAntes('cartao', 2026, [], antes)[0]).toMatchObject({ nome: '01.2026', modelo: 'cartao' })
     expect(juntarAntes('extrato', 2027, [app('2027-01-01')], antes).map((a) => a.nome)).toEqual(['01.27'])
   })
 })

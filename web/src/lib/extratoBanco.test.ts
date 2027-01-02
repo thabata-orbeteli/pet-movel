@@ -65,7 +65,7 @@ const linha = (x: Partial<LinhaExtrato>): LinhaExtrato => ({
 describe('planilha do contador', () => {
   it('aba MM.AA no formato da Caixa com a NF (ou justificativa, ou o tipo)', () => {
     const a = abaExtrato('2026-10-01', [linha({ nf_efetiva: '14' }), linha({ justificativa: 'Uber: recibo' }), linha({ rotulo: 'Pró-Labore' })])
-    expect(a.nome).toBe('10.26')
+    expect([a.nome, a.titulo]).toEqual(['10.26', 'Extrato de 01/10/2026 à 31/10/2026'])
     expect(a.colunas.at(-1)).toBe('NF')
     expect(a.linhas.map((l) => l[8])).toEqual(['14', 'Uber: recibo', 'Pró-Labore'])
     expect(a.linhas[0].slice(0, 5)).toEqual(['03/11/2026', '31/10/2026', 'DEB PIX CHAVE', '1', { reais: -300 }])

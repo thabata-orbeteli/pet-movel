@@ -314,7 +314,7 @@ export const nomeDePasta = (s: string) => s.split(/([./])/).map((t) => t.charAt(
 const NOMES_ESPECIAIS: [Especial, RegExp][] = [
   ['enviados', /^(sent|sent items|sent messages|sent mail|enviados|enviadas|itens enviados|mensagens enviadas)$/i],
   ['lixeira', /^(trash|lixeira|deleted|deleted items|deleted messages|itens exclu[ií]dos)$/i],
-  ['rascunhos', /^(drafts|rascunhos)$/i],
+  ['rascunhos', /^(drafts?|rascunhos?)$/i],
   ['spam', /^(spam|junk|lixo eletr[oô]nico|junk e-?mail)$/i],
 ]
 

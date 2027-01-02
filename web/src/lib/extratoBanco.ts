@@ -199,8 +199,10 @@ export function abaExtrato(mes: string, linhas: LinhaExtrato[]): Aba {
     br(l.data_lancamento), br(l.data_movimento), l.historico, l.documento, { reais: l.valor },
     l.saldo == null ? null : { reais: l.saldo }, l.cpf_cnpj, l.nome, textoNf(l),
   ])
+  const ultimo = new Date(Date.UTC(+mes.slice(0, 4), +mes.slice(5, 7), 0)).getUTCDate()
   return {
     nome: `${mes.slice(5, 7)}.${mes.slice(2, 4)}`,
+    titulo: `Extrato de ${br(mes)} à ${br(mes.slice(0, 8) + ultimo)}`, modelo: 'extrato', larguras: [18, 18, 31, 18, 18, 14, 21, 48, 38],
     colunas: ['Data Lançamento', 'Data Movimento', 'Histórico', 'Documento', 'Valor Lançamento', 'Saldo', 'CPF/CNPJ',
       'Nome/Razão Social', 'NF'],
     linhas: corpo,

@@ -4,9 +4,11 @@ import { amostraFatura } from '../test/amostraFatura'
 import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as cartao from '../dados/faturaCartao'
+import * as despesas from '../dados/despesas'
 import FaturaCartao from './FaturaCartao'
 
 vi.mock('../dados/faturaCartao')
+vi.mock('../dados/despesas')
 vi.mock('../dados/contasPagar', () => ({
   listarFornecedores: () => Promise.resolve([{ id: 'f1', nome: 'Boa Viagem', cnpj: null, categoria_id: null, ativo: true }]),
 }))
@@ -86,6 +88,28 @@ describe('Fatura do cartão (U24)', () => {
     expect(linhas[1]).toMatchObject({ categoria_id: 'c1', o_que_foi: null })
     expect(linhas[4]).toMatchObject({ descricao: 'ESTORNO MERCADO EXEMPLO', cd: 'C', valor: 59.9 })
     expect(await screen.findAllByRole('button', { name: 'Baixar para o contador (Faturas 2026)' })).toHaveLength(2)
+  })
+
+  it('Editar na fatura importada, mesmo paga: abre só as compras dela e troca a NF (Tata 31/12)', async () => {
+    m.listarFaturasCartao.mockResolvedValue([
+      { id: 'x', mes: '2026-12-01', vencimento: '2026-12-15', total: 60, pago_em: '2026-12-15', forma_pagamento: 'debito', cartao_id: 'k1' },
+    ])
+    const l = (id: string, fatura: string | null, descricao: string) => ({ id, data: '2026-11-20', tipo: 'despesa', categoria_id: 'c0', descricao, valor: 60,
+      divisao: 'todas', parcela_numero: null, parcela_total: null, vencimento: null, pago_em: null, fornecedor_id: 'f1', nf: null, fatura_cartao_id: fatura, rateio: [] })
+    vi.mocked(despesas.carregarDespesas).mockResolvedValue({ vans: [{ id: 'v1', nome: 'Van 1', ativa: true }], gastosCaixa: [], fechado: false,
+      categorias: [{ id: 'c0', nome: 'Vans › Combustível', codigo: null, uso: 'mes', ativa: true }],
+      fornecedores: [{ id: 'f1', nome: 'Boa Viagem', cnpj: null, categoria_id: null, ativo: true }],
+      lancamentos: [l('a', 'x', 'POSTO'), l('b', null, 'ALUGUEL')] } as unknown as despesas.DespesasDoMes)
+    render(<MemoryRouter><FaturaCartao /></MemoryRouter>)
+    await userEvent.click(await screen.findByRole('button', { name: 'Editar fatura de dezembro de 2026' }))
+    const lista = within(await screen.findByRole('list', { name: 'Compras da fatura' }))
+    expect(lista.queryByText(/ALUGUEL/)).not.toBeInTheDocument()
+    expect(lista.getByText('sem NF')).toBeInTheDocument()
+    await userEvent.click(lista.getByRole('button', { name: 'Editar POSTO' }))
+    await userEvent.type(lista.getByLabelText('Número da NF'), '77')
+    await userEvent.click(lista.getByRole('button', { name: 'Salvar' }))
+    expect(m.editarCompraCartao).toHaveBeenCalledWith('a', [expect.objectContaining({ nf: '77', fornecedor_id: 'f1', categoria_id: 'c0' })], null)
+    await waitFor(() => expect(lista.queryByLabelText('Número da NF')).not.toBeInTheDocument())
   })
 
   it('fatura do mesmo mês já importada pede confirmação', async () => {

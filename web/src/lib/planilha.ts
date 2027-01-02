@@ -8,7 +8,13 @@ import { strToU8, zipSync } from 'fflate'
 /** Célula: texto, número, dinheiro ({ reais }) ou vazia. */
 export type Celula = string | number | { reais: number } | null | undefined
 /** `larguras`: largura de cada coluna em letras (opcional; sem ela, a largura padrão do Excel). */
-export type Aba = { nome: string; colunas: string[]; linhas: Celula[][]; larguras?: number[] }
+export type Aba = {
+  nome: string; colunas: string[]; linhas: Celula[][]; larguras?: number[]
+  /** linha em cima do cabeçalho ("Fatura cartão vct 15/12/2026") */
+  titulo?: string
+  /** visual das planilhas que o contador já recebia: 'cartao' = cabeçalho amarelo e bordas; 'extrato' = cabeçalho no centro */
+  modelo?: 'cartao' | 'extrato'
+}
 
 const esc = (t: string) =>
   t.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '') // controles que o XML não aceita
@@ -36,13 +42,24 @@ function celula(ref: string, c: Celula, estilo?: number): string {
   if (c === null || c === undefined || c === '') return ''
   const s = estilo ? ` s="${estilo}"` : ''
   if (typeof c === 'number') return Number.isFinite(c) ? `<c r="${ref}"${s}><v>${c}</v></c>` : ''
-  if (typeof c === 'object') return Number.isFinite(c.reais) ? `<c r="${ref}" s="1"><v>${c.reais}</v></c>` : ''
+  if (typeof c === 'object') return Number.isFinite(c.reais) ? `<c r="${ref}" s="${estilo ?? 1}"><v>${c.reais}</v></c>` : ''
   return `<c r="${ref}" t="inlineStr"${s}><is><t xml:space="preserve">${esc(c)}</t></is></c>`
 }
 
 function folha(a: Aba): string {
-  const linhas = [a.colunas, ...a.linhas].map((l, r) =>
-    `<row r="${r + 1}">${l.map((c, i) => celula(`${letraColuna(i)}${r + 1}`, c, r === 0 ? 2 : undefined)).join('')}</row>`)
+  const topo = a.titulo ? 1 : 0
+  const cab = a.modelo === 'cartao' ? 3 : a.modelo === 'extrato' ? 6 : 2
+  // no modelo do contador o dinheiro vai sem "R$" e, no cartão, toda célula tem borda (até a vazia)
+  const estilo = (c: Celula) => {
+    const dinheiro = typeof c === 'object' && c !== null
+    return a.modelo === 'cartao' ? (dinheiro ? 5 : 4) : a.modelo === 'extrato' && dinheiro ? 7 : undefined
+  }
+  const linhas = [...(a.titulo ? [[a.titulo]] : []), a.colunas, ...a.linhas].map((l, r) =>
+    `<row r="${r + 1}">${l.map((c, i) => {
+      const ref = `${letraColuna(i)}${r + 1}`
+      if (r <= topo) return celula(ref, c, r < topo ? 2 : cab)
+      return (a.modelo === 'cartao' && (c == null || c === '') ? `<c r="${ref}" s="4"/>` : celula(ref, c, estilo(c)))
+    }).join('')}</row>`)
   return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
     '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
     (a.larguras?.length ? `<cols>${a.larguras.map((l, i) => `<col min="${i + 1}" max="${i + 1}" width="${l}" customWidth="1"/>`).join('')}</cols>` : '') +
@@ -53,12 +70,18 @@ const ESTILOS = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
   '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
   '<numFmts count="1"><numFmt numFmtId="164" formatCode="&quot;R$&quot; #,##0.00"/></numFmts>' +
   '<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts>' +
-  '<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>' +
-  '<borders count="1"><border/></borders>' +
+  '<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFFF00"/></patternFill></fill></fills>' +
+  '<borders count="2"><border/><border><left style="thin"/><right style="thin"/><top style="thin"/><bottom style="thin"/></border></borders>' +
   '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
-  '<cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
+  '<cellXfs count="8"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
   '<xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>' +
-  '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs>' +
+  '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>' +
+  // 3 a 5: cartão (cabeçalho amarelo, texto e dinheiro com borda); 6 e 7: extrato (cabeçalho no centro, dinheiro)
+  '<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf>' +
+  '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1"/>' +
+  '<xf numFmtId="4" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1"/>' +
+  '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="center"/></xf>' +
+  '<xf numFmtId="4" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs>' +
   '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>' +
   '</styleSheet>'
 

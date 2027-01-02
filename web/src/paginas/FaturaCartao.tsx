@@ -7,6 +7,7 @@ import Botao from '../componentes/Botao'
 import CartoesEmpresa from '../componentes/CartoesEmpresa'
 import CampoDinheiro from '../componentes/CampoDinheiro'
 import { useCarregar } from '../componentes/Carregavel'
+import ComprasFatura from '../componentes/ComprasFatura'
 import ListaBusca, { type Opcao } from '../componentes/ListaBusca'
 import { criarCategoriaGasto, listarCategoriasGasto, listarVans } from '../dados/cadastros'
 import { baixarFaturasAno } from '../dados/contabilidade'
@@ -91,6 +92,7 @@ export default function FaturaCartao({ aoConferir }: { aoConferir?: (naoGuardada
   const [aviso, setAviso] = useState<string | null>(null)
   const [jaExiste, setJaExiste] = useState(false)
   const [confirmar, setConfirmar] = useState(false)
+  const [aberta, setAberta] = useState<string | null>(null)   // fatura importada com as compras à mostra
   const [salvando, setSalvando] = useState(false)
   const [salva, setSalva] = useState<{ mes: string; total: number } | null>(null)
   const [apagando, setApagando] = useState<string | null>(null)
@@ -569,8 +571,11 @@ export default function FaturaCartao({ aoConferir }: { aoConferir?: (naoGuardada
                   <span className="text-sm">vence {ddmm(f.vencimento)}</span>
                   <span className="text-sm">{f.pago_em ? `paga em ${ddmm(f.pago_em)}` : 'a pagar'}</span>
                   <span className="ml-auto font-semibold">{formatarReais(f.total)}</span>
+                  <Botao variante="discreto" className="min-w-24" aria-expanded={aberta === f.id} aria-label={`${aberta === f.id ? 'Fechar' : 'Editar'} fatura de ${rotuloMes(f.mes)}`}
+                    onClick={() => setAberta(aberta === f.id ? null : f.id)}>{aberta === f.id ? 'Fechar' : 'Editar'}</Botao>
                   {!f.pago_em && apagando !== f.id && <Botao variante="discreto" className="min-w-24" onClick={() => setApagando(f.id)}>Apagar</Botao>}
                 </div>
+                {aberta === f.id && <ComprasFatura fatura={f.id} mes={f.mes} aoMudar={recarregar} />}
                 {apagando === f.id && (
                   <div className="flex flex-wrap items-end gap-2">
                     <label className="flex flex-col gap-1">
