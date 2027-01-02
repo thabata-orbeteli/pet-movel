@@ -38,6 +38,8 @@ export type Lancamento = {
   /** acerto com o sócio (Tata 30/12) */
   acerto?: Acerto | null
   acerto_socio_id?: string | null
+  /** Pix feito a um prestador para pagar esta conta: soma na nota fiscal dele (Tata 02/01) */
+  prestador_nota_id?: string | null
   rateio: LinhaVan[]
 }
 export type GastoCaixa = {
@@ -45,6 +47,7 @@ export type GastoCaixa = {
   /** número da nota (o Carlos completa depois) */
   nf?: string | null
 }
+export type PrestadorNota = { id: string; nome: string; ativo: boolean; emite_nf: boolean }
 export type DespesasDoMes = {
   vans: VanDespesa[]
   categorias: CategoriaDespesa[]
@@ -52,6 +55,8 @@ export type DespesasDoMes = {
   gastosCaixa: GastoCaixa[]
   fornecedores: Fornecedor[]
   socios?: SocioAcerto[]
+  /** para "Pix para qual prestador?" e a etiqueta da linha */
+  prestadores?: PrestadorNota[]
   fechado: boolean
 }
 
@@ -59,16 +64,17 @@ export type DespesasDoMes = {
 export async function carregarDespesas(mes: string): Promise<DespesasDoMes> {
   const b = banco()
   const fim = somarMeses(mes, 1)
-  const [vn, ct, lc, mf, cx, fornecedores, socios] = await Promise.all([
+  const [vn, ct, lc, mf, cx, fornecedores, socios, pr] = await Promise.all([
     b.from('van').select('id, nome, ativa').order('nome'),
     b.from('categoria_gasto').select('id, nome:rotulo, codigo, uso, ativa').order('rotulo'),
     b.from('lancamento_financeiro')
-      .select('id, data, tipo, categoria_id, descricao, valor, divisao, parcela_numero, parcela_total, vencimento, pago_em, fornecedor_id, forma_pagamento, nf, conta_fixa_id, fatura_cartao_id, acerto, acerto_socio_id')
+      .select('id, data, tipo, categoria_id, descricao, valor, divisao, parcela_numero, parcela_total, vencimento, pago_em, fornecedor_id, forma_pagamento, nf, conta_fixa_id, fatura_cartao_id, acerto, acerto_socio_id, prestador_nota_id')
       .eq('mes', mes).is('apagado_em', null).order('data').order('created_at'),
     b.from('mes_financeiro').select('situacao').eq('mes', mes).maybeSingle(),
     b.from('caixa_van').select('id, van_id, data').gte('data', mes).lt('data', fim),
     listarFornecedores(),
     listarSociosAcerto(),
+    b.from('prestador').select('id, nome, ativo, emite_nf').order('nome'),
   ])
   const lancs = ok(lc) as Omit<Lancamento, 'rateio'>[]
   const caixas = ok(cx) as { id: string; van_id: string; data: string }[]
@@ -99,6 +105,7 @@ export async function carregarDespesas(mes: string): Promise<DespesasDoMes> {
     gastosCaixa,
     fornecedores,
     socios,
+    prestadores: ok(pr) as PrestadorNota[],
     fechado: (ok(mf) as { situacao: string } | null)?.situacao === 'fechado',
   }
 }
@@ -111,6 +118,11 @@ export async function salvarLancamento(e: EnvioLancamento, id: string | null = n
 /** Apaga com motivo; `seguintes` apaga também as parcelas seguintes (de mês aberto). Devolve quantas apagou. */
 export async function apagarLancamento(id: string, motivo: string, seguintes: boolean): Promise<number> {
   return ok(await banco().rpc('apagar_lancamento', { p_id: id, p_motivo: motivo, p_seguintes: seguintes })) as number
+}
+
+/** Prestador que recebeu o Pix desta conta (soma na nota dele); nulo tira. */
+export async function definirPrestadorNota(id: string, prestador: string | null): Promise<void> {
+  ok(await banco().rpc('definir_prestador_nota', { p_lancamento: id, p_prestador: prestador }))
 }
 
 export async function definirFaturamentoReferencia(mes: string, van: string, valor: number): Promise<void> {

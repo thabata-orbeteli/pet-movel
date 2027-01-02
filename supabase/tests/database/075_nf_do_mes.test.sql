@@ -55,7 +55,7 @@ select is((select (pg_temp.p(r, 'José Bispo') ->> 'total')::numeric from _n), 6
   'Bispo: NF de novembro = R$ 3.687,05 + R$ 2.460,00 + G R$ 90,00 − ajuste R$ 10,00, sem descontar vales');
 select is((select pg_temp.p(r, 'José Bispo') -> 'ajuste' from _n), '-10'::jsonb, 'ajuste à mão do Carlos entra no total (D-123); correção sem parte de ganho não entra');
 select is((select pg_temp.p(r, 'Angela') - 'prestador_id' from _n),
-  '{"nome":"Angela","funcao":"banhista","forma_pagamento":"diaria","semana":450,"comissoes":40,"extra":20,"correcoes":10,"ajuste":0,"ferias": 0, "vale_adiantado": 0, "vale_anterior": 0,"total":520,"semanas_pagas":["2026-11-02"]}'::jsonb,
+  '{"nome":"Angela","funcao":"banhista","forma_pagamento":"diaria","semana":450,"comissoes":40,"extra":20,"correcoes":10,"ajuste":0,"ferias": 0, "vale_adiantado": 0, "vale_anterior": 0,"contas":0,"total":520,"semanas_pagas":["2026-11-02"]}'::jsonb,
   'Angela: diárias + comissões + extra + R$ 10 de ganho da correção (o vale da correção e o saldo negativo levado ficam fora); outubro e dezembro fora');
 select is((select r -> 'semanas' from _n),
   '[{"semana":"2026-11-02","pagas":2},{"semana":"2026-11-09","pagas":1},{"semana":"2026-11-16","pagas":1},{"semana":"2026-11-23","pagas":1}]'::jsonb,
@@ -110,7 +110,7 @@ select is((select (pg_temp.p(r, 'José Bispo') ->> 'ferias')::numeric from _f), 
 select is((select (pg_temp.p(r, 'José Bispo') ->> 'total')::numeric from _f), 7427.55, 'nota = R$ 6.227,05 + férias R$ 1.200,50');
 select is((select (pg_temp.p(d, 'José Bispo') ->> 'total')::numeric from _f), 70.00, 'férias de domingo 29/11 entram em dezembro, com a semana');
 select is((select pg_temp.p(d, 'Só Férias') - 'prestador_id' from _f),
-  '{"nome":"Só Férias","funcao":"tosador","forma_pagamento":"diaria","semana":0,"comissoes":0,"extra":0,"correcoes":0,"ajuste":0,"ferias": 800, "vale_adiantado": 0, "vale_anterior": 0,"total":800,"semanas_pagas":[]}'::jsonb,
+  '{"nome":"Só Férias","funcao":"tosador","forma_pagamento":"diaria","semana":0,"comissoes":0,"extra":0,"correcoes":0,"ajuste":0,"ferias": 800, "vale_adiantado": 0, "vale_anterior": 0,"contas":0,"total":800,"semanas_pagas":[]}'::jsonb,
   'quem só recebeu férias no mês aparece com a nota das férias');
 
 -- a van não lê

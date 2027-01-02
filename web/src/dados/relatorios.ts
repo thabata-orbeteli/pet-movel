@@ -161,6 +161,8 @@ export type LinhaNf = {
   vale_adiantado?: number
   /** vale pago em outro mês e descontado numa semana deste: desconta */
   vale_anterior?: number
+  /** contas da empresa pagas por Pix a ele: soma (Tata 02/01); opcional até o banco publicar */
+  contas?: number
   total: number
   semanas_pagas: string[]
 }

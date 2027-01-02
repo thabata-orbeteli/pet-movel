@@ -56,13 +56,13 @@ function NotaGasto({ g, aoSalvar, aoVoltar }: { g: GastoCaixa; aoSalvar: () => v
   )
 }
 
-/** O que aparece na coluna NF de uma despesa: o número, o texto do fornecedor que não emite NF, ou "sem NF" se já foi paga. */
+/** O que aparece na coluna NF de uma despesa: o número, o texto do fornecedor que não emite NF, ou "sem NF" se já foi paga (a que vai na nota de um prestador não pede). */
 function celulaNf(l: Lancamento, d: DespesasDoMes) {
   if (l.fatura_cartao_id) return l.nf ?? ''
   if (l.nf) return l.nf
   const fo = d.fornecedores.find((x) => x.id === l.fornecedor_id)
   if (fo?.usa_recibo) return <span className="text-suave">{textoSemNf(fo)}</span>
-  return l.pago_em ? <span className="bg-aviso px-2 rounded">sem NF</span> : ''
+  return l.pago_em && !l.prestador_nota_id ? <span className="bg-aviso px-2 rounded">sem NF</span> : ''
 }
 
 /** Tabelas no estilo dos Relatórios (Tata 20/12): cabeçalho e linhas com borda, py-2 e espaço entre as colunas. */
@@ -131,6 +131,7 @@ function DespesasDoMes({ abas }: { abas?: ReactNode }) {
   // conta da empresa que o sócio paga (financiamento): bloco próprio, mas continua nos relatórios (Tata 30/12)
   const socioPaga = (d?.lancamentos ?? []).filter((l) => l.acerto === 'socio_paga')
   const doSocio = (d?.lancamentos ?? []).filter((l) => l.acerto === 'do_socio')
+  const nomePrestador = (id: string | null | undefined) => d?.prestadores?.find((p) => p.id === id)?.nome ?? 'prestador'
   const nomeSocio = (id: string | null | undefined) => d?.socios?.find((s) => s.id === id)?.nome
   // Tata 30/12: uma busca só, que filtra os três blocos enquanto digita
   const [busca, setBusca] = useState('')
@@ -140,7 +141,7 @@ function DespesasDoMes({ abas }: { abas?: ReactNode }) {
     return normalizar([diaMes(data), nomeCategoria.get(categoria ?? ''), reais, reais.replace(/\./g, ''), ...textos].join(' ')).includes(normalizar(busca))
   }
   const filtrar = (lista: Lancamento[]) => !buscando ? lista : lista.filter((l) =>
-    acha(l.data, l.categoria_id, l.valor, l.descricao, l.nf, nomeFornecedor.get(l.fornecedor_id ?? ''), parcelaDoLancamento(l), rotuloAcerto(l.acerto, nomeSocio(l.acerto_socio_id))))
+    acha(l.data, l.categoria_id, l.valor, l.descricao, l.nf, nomeFornecedor.get(l.fornecedor_id ?? ''), parcelaDoLancamento(l), rotuloAcerto(l.acerto, nomeSocio(l.acerto_socio_id)), l.prestador_nota_id ? nomePrestador(l.prestador_nota_id) : null))
   const boletoVisivel = filtrar(cadastradas)
   const cartaoVisivel = filtrar(doCartao)
   const socioPagaVisivel = filtrar(socioPaga)
@@ -179,7 +180,9 @@ function DespesasDoMes({ abas }: { abas?: ReactNode }) {
             <tr className="border-b border-borda">
               <td className="c-data whitespace-nowrap">{diaMes(l.data)}</td>
               <td className="c-cat">{nomeCategoria.get(l.categoria_id ?? '') ?? '—'}</td>
-              <td className="c-desc">{l.descricao ?? ''}{!l.pago_em && l.vencimento && (
+              <td className="c-desc">{l.descricao ?? ''}{l.prestador_nota_id && (
+                <span className="block text-sm text-suave">Na nota de {nomePrestador(l.prestador_nota_id)}</span>
+              )}{!l.pago_em && l.vencimento && (
                 <span className="ml-1 text-sm font-semibold text-erro">a pagar · vence {diaMes(l.vencimento)}</span>)}
                 {l.fornecedor_id && nomeFornecedor.get(l.fornecedor_id) && (
                   <span className="block text-suave">{nomeFornecedor.get(l.fornecedor_id)}</span>)}</td>

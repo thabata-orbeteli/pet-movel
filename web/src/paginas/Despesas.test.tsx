@@ -92,6 +92,21 @@ describe('Despesas do mês (T72)', () => {
     expect(boleto.queryByText(l2.descricao!)).not.toBeInTheDocument()
   })
 
+  it('Pix a um prestador para pagar a conta: só quem emite nota, soma na nota dele e aparece na linha (Tata 02/01)', async () => {
+    const u = userEvent.setup()
+    const base = mes()
+    d.carregarDespesas.mockResolvedValue({ ...base, lancamentos: [{ ...base.lancamentos[0], prestador_nota_id: 'pr1' }],
+      prestadores: [{ id: 'pr1', nome: 'José Bispo', ativo: true, emite_nf: true }, { id: 'pr2', nome: 'Sem Nota', ativo: true, emite_nf: false }] })
+    abrir()
+    expect(await screen.findByText('Na nota de José Bispo')).toBeInTheDocument()
+    const f = await preencher(u, 'Contador', '40')
+    await u.click(f.getByLabelText(/Pix para qual prestador/))
+    expect(screen.queryByRole('option', { name: 'Sem Nota' })).not.toBeInTheDocument()
+    await u.click(screen.getByRole('option', { name: 'José Bispo' }))
+    await u.click(f.getByRole('button', { name: 'Salvar' }))
+    expect(d.definirPrestadorNota).toHaveBeenCalledWith('novo', 'pr1')
+  })
+
   it('nova despesa marcada como paga pelo sócio', async () => {
     const u = userEvent.setup()
     d.carregarDespesas.mockResolvedValue({ ...mes(), socios: [{ id: 's1', nome: 'Ana Souza', ativo: true }] })

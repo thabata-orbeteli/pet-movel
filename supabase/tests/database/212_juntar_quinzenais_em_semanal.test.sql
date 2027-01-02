@@ -10,7 +10,7 @@ update empresa set dias_trabalho = '{1,2,3,4,5,6,7}';
 create temporary table _d as
 select (select id from van where nome = 'Van 1') as van1, (select id from van where nome = 'Van 2') as van2,
        (select id from servico where nome = 'Banho') as banho, (select id from especie where nome = 'Cão') as cao,
-       (priv.hoje() + 1) as dia;
+       (priv.hoje() + case when extract(isodow from priv.hoje()) = 6 then 2 else 1 end) as dia;   -- amanhã; no sábado, segunda
 
 insert into cliente (empresa_id, id, nome, cep) values
   ('00000000-0000-0000-0000-000000000001', 'ca000000-0000-0000-0000-000000000001', 'Semanal Duplicado', '01001000'),

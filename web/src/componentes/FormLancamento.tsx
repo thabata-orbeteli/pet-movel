@@ -8,7 +8,7 @@ import { definirAcerto } from '../dados/acerto'
 import type { Acerto } from '../lib/acerto'
 import { criarCategoriaGasto } from '../dados/cadastros'
 import { definirPagamento } from '../dados/contasPagar'
-import { apagarLancamento, definirFaturamentoReferencia, salvarLancamento, type DespesasDoMes, type Lancamento } from '../dados/despesas'
+import { apagarLancamento, definirFaturamentoReferencia, definirPrestadorNota, salvarLancamento, type DespesasDoMes, type Lancamento } from '../dados/despesas'
 import { criarParceiro, definirReceitaParceria, listarParceiros } from '../dados/parcerias'
 import { separarGrupo, SEPARADOR } from '../lib/categorias'
 import { FORMAS, textoSemNf, type FormaPagamento } from '../lib/contasPagar'
@@ -63,6 +63,8 @@ export function NovoLancamento({ tipo, mes, d, aoSalvar, aoVoltar, editando = nu
   const fornecedorSemNf = d.fornecedores.find((x) => x.id === pg.fornecedor && x.usa_recibo) ?? null
   // quem paga e de quem é a conta (Tata 30/12)
   const [acerto, setAcerto] = useState<{ acerto: Acerto | null; socio: string | null }>({ acerto: editando?.acerto ?? null, socio: editando?.acerto_socio_id ?? null })
+  // Pix feito a um prestador para ele pagar a conta: soma na nota fiscal dele (Tata 02/01)
+  const [prestadorNota, setPrestadorNota] = useState<string | null>(editando?.prestador_nota_id ?? null)
   // receita de parceria (ex.: comissão da Petlove): parceiro e NF emitida para ele (Thábata 18/12)
   const [parceria, setParceria] = useState<{ parceiro: string | null; nf: string }>({ parceiro: comissaoDe?.id ?? null, nf: '' })
   const [versaoParceiros, setVersaoParceiros] = useState(0)
@@ -127,6 +129,7 @@ export function NovoLancamento({ tipo, mes, d, aoSalvar, aoVoltar, editando = nu
       if (f.tipo === 'despesa' && (acerto.acerto !== (editando?.acerto ?? null) || acerto.socio !== (editando?.acerto_socio_id ?? null))) {
         await definirAcerto(id, acerto.acerto, acerto.socio)
       }
+      if (f.tipo === 'despesa' && prestadorNota !== (editando?.prestador_nota_id ?? null)) await definirPrestadorNota(id, prestadorNota)
       // a despesa conta no mês do vencimento, ou no do pagamento se for paga antes (o banco aplica a regra;
       // aqui só avisa quando ela não fica no mês da tela). Mês de destino fechado: o banco a deixa neste mês.
       const foiPara = f.tipo === 'despesa' ? mesDaDespesa(f.data, pg.vencimento || null, pg.pagoEm || null) : mes
@@ -250,6 +253,14 @@ export function NovoLancamento({ tipo, mes, d, aoSalvar, aoVoltar, editando = nu
               <span className="font-semibold">Número da NF (opcional)</span>
               <input className="campo" value={pg.nf} maxLength={200} title="Mais de uma NF: separe por vírgula" onChange={(e) => setPg({ ...pg, nf: e.target.value })} />
             </label>
+          )}
+          {!ehDas && (
+            <div className="flex flex-col gap-1 sm:col-span-2">
+              <ListaBusca rotulo="Pix para qual prestador? (opcional)" valor={prestadorNota} placeholder="Só se um prestador pagou por vocês"
+                opcoes={(d.prestadores ?? []).filter((x) => (x.ativo && x.emite_nf) || x.id === prestadorNota).map((x) => ({ valor: x.id, rotulo: x.nome }))}
+                onChange={setPrestadorNota} />
+              <span className="text-sm text-suave">O valor soma na nota fiscal do prestador, sem mexer no pagamento da semana.{f.parcelas > 1 ? ' Vale só para a primeira parcela.' : ''}</span>
+            </div>
           )}
           <p className="text-sm text-suave sm:col-span-2">A conta entra no mês do vencimento; se for paga antes, no mês do pagamento.</p>
         </div>
