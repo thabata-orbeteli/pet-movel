@@ -32,7 +32,7 @@ beforeEach(() => {
   ])
   vi.mocked(cartao.listarCartoes).mockResolvedValue([{ id: 'k1', nome: 'Caixa', final: null, dia_vencimento: 20, ativo: true }])
   vi.mocked(extrato.listarContasBancarias).mockResolvedValue([{ id: 'b1', nome: 'Caixa', ativa: true } as extrato.ContaBancaria])
-  vi.mocked(extrato.extratoMeses).mockResolvedValue([{ mes: '2026-11-01', linhas: 40, pendentes: 3 }])
+  vi.mocked(extrato.extratoMeses).mockImplementation(async (a) => (a === 2026 ? [{ mes: '2026-11-01', linhas: 40, pendentes: 3 }] : []))
   vi.mocked(relatorios.carregarPagamentosContador).mockResolvedValue({ mes: '2026-11-01', total: 100, linhas: [linhaPag(true), linhaPag(false)] } as relatorios.PagamentosContador)
   vi.mocked(relatorios.carregarNotasFiscais).mockResolvedValue({ mes: '2026-11-01', total: 500, notas: [], sem_tomador: 500 })
   vi.mocked(retirada.carregarRetirada).mockResolvedValue({ mes: '2026-11-01', socios: [] } as unknown as Awaited<ReturnType<typeof retirada.carregarRetirada>>)
@@ -65,11 +65,12 @@ describe('Contabilidade (Tata 31/12)', () => {
     await u.click(screen.getByRole('button', { name: 'Baixar a planilha do cartão de 2026' }))
     expect(contab.baixarFaturasAno).toHaveBeenCalledWith(2026)
     expect(screen.getByRole('button', { name: 'Baixar a planilha do cartão de 2027' })).toBeDisabled()
-    await u.click(screen.getAllByRole('button', { name: 'Baixar' })[0])
+    expect(screen.getByRole('button', { name: 'Baixar os extratos de 2027' })).toBeDisabled()
+    await u.click(screen.getByRole('button', { name: 'Baixar os extratos de 2026' }))
     expect(contab.baixarExtratosAno).toHaveBeenCalledWith(2026, 'b1', undefined)
   })
 
-  it('meses de antes do app (Tata 31/12): junta a planilha no ano em que ele começou; no ano seguinte não aparece', async () => {
+  it('meses de antes do app (Tata 31/12): junta a planilha e continua valendo no ano seguinte (um botão por ano)', async () => {
     const u = userEvent.setup()
     vi.mocked(contab.planilhasAntes).mockResolvedValue([{ id: 'a', tipo: 'extrato', conta_id: 'b1', abas: [{ mes: '2026-10-01', colunas: [], linhas: [] }] }])
     render(<MemoryRouter initialEntries={['/admin/contador']}><Contador /></MemoryRouter>)
@@ -80,8 +81,8 @@ describe('Contabilidade (Tata 31/12)', () => {
     await u.click(screen.getByRole('button', { name: 'Próximo mês' }))
     await u.click(screen.getByRole('button', { name: 'Próximo mês' }))
     expect(await screen.findByRole('heading', { name: /janeiro de 2027/ })).toBeInTheDocument()
-    expect(screen.queryByText('Com 1 mês de antes do app.')).not.toBeInTheDocument()
-    // a do cartão continua: a linha tem o botão de 2026
+    expect(await screen.findByText('Com 1 mês de antes do app.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Baixar os extratos de 2026' })).toBeEnabled()
     expect(screen.getByLabelText('Juntar a planilha de janeiro a outubro de 2026')).toBeInTheDocument()
   })
 
