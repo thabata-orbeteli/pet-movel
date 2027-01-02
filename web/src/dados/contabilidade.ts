@@ -15,8 +15,9 @@ import { supabase } from '../lib/supabase'
 /**
  * Baixa as faturas do cartão do ano, uma aba por mês, no padrão e com o nome da planilha que o contador já recebe
  * ("PLANILHA CONTROLE CARTÃO 2026.xlsx"). Os meses de antes do app vêm da planilha guardada (Tata 31/12).
+ * `ate`: só as abas até esse mês (em Contabilidade vale o mês escolhido; Tata 02/01).
  */
-export async function baixarFaturasAno(ano: number): Promise<void> {
+export async function baixarFaturasAno(ano: number, ate?: string): Promise<void> {
   const [todas, cartoes, fornecedores, categorias, antes] = await Promise.all([
     listarFaturasCartao(), listarCartoes(), listarFornecedores(), listarCategoriasGasto(), planilhasAntes(),
   ])
@@ -33,17 +34,17 @@ export async function baixarFaturasAno(ano: number): Promise<void> {
     })
     return { mes: fat.mes, ...abaContador(linhas, nomeAbaMes('cartao', fat.mes) + (cartao ? ` ${cartao}` : ''), fat.vencimento) }
   }))
-  const abas = juntarAntes('cartao', ano, doApp, antes.find((a) => a.tipo === 'cartao')?.abas ?? [])
+  const abas = juntarAntes('cartao', ano, doApp.filter((a) => !ate || a.mes <= ate), antes.find((a) => a.tipo === 'cartao')?.abas ?? [], ate)
   if (!abas.length) throw new Error(`Nenhuma fatura de ${ano} no sistema`)
   baixarPlanilha(`PLANILHA CONTROLE CARTÃO ${ano}.xlsx`, abas)
 }
 
 /** Baixa os extratos do ano da conta, uma aba por mês, com os meses de antes do app. `nome`: da conta, quando há mais de uma. */
-export async function baixarExtratosAno(ano: number, conta: string | null, nome?: string): Promise<void> {
+export async function baixarExtratosAno(ano: number, conta: string | null, nome?: string, ate?: string): Promise<void> {
   const [meses, antes] = await Promise.all([extratoMeses(ano, conta), planilhasAntes()])
   const doApp: AbaMes[] = []
-  for (const m of meses) doApp.push({ mes: m.mes, ...abaExtrato(m.mes, (await extratoMes(m.mes, conta)).linhas) })
-  const abas = juntarAntes('extrato', ano, doApp, antes.find((a) => a.tipo === 'extrato' && a.conta_id === conta)?.abas ?? [])
+  for (const m of meses.filter((x) => !ate || x.mes <= ate)) doApp.push({ mes: m.mes, ...abaExtrato(m.mes, (await extratoMes(m.mes, conta)).linhas) })
+  const abas = juntarAntes('extrato', ano, doApp, antes.find((a) => a.tipo === 'extrato' && a.conta_id === conta)?.abas ?? [], ate)
   if (!abas.length) throw new Error(`Nenhum extrato de ${ano} no sistema`)
   baixarPlanilha(nome ? `Extratos ${ano} ${nome}.xlsx` : `Extratos ${ano}.xlsx`, abas)
 }

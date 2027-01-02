@@ -78,7 +78,7 @@ export default function PagamentosContador({ p, recarregar }: { p: Dados; recarr
                     <td className="py-2 pr-3 whitespace-nowrap">{dataBr(l.data)}</td>
                     <td className={`py-2 pr-3 ${some}`}>{l.fornecedor ?? '—'}</td>
                     <td className={`py-2 pr-3 whitespace-nowrap ${some}`}>{formatarCnpj(l.cnpj)}</td>
-                    <td className="py-2 pr-3">{l.descricao}{so && l.fornecedor && l.fornecedor !== l.descricao && <span className="block text-suave md:hidden" aria-hidden="true">{l.fornecedor}</span>}</td>
+                    <td className="py-2 pr-3">{l.descricao || (so && l.categoria)}{so && l.fornecedor && l.fornecedor !== l.descricao && <span className="block text-suave md:hidden" aria-hidden="true">{l.fornecedor}</span>}</td>
                     <td className={`py-2 pr-3 ${some}`}>{l.categoria}</td>
                     <td className={`py-2 pr-3 ${some}`}>{rotuloForma(l.forma)}{l.pago_por_socio && <span className="block text-suave">pago por {l.pago_por_socio}</span>}</td>
                     <td className="py-2 pr-3 text-right whitespace-nowrap">{formatarReais(l.valor)}</td>
@@ -122,7 +122,7 @@ export default function PagamentosContador({ p, recarregar }: { p: Dados; recarr
         </>
       )}
       <p className="text-sm text-suave">
-        Tudo o que foi pago no mês, pela data do pagamento. O arquivo sai em “Baixar”, na aba Enviar no mês.
+        Tudo o que foi pago no mês, pela data do pagamento.
       </p>
     </Secao>
   )

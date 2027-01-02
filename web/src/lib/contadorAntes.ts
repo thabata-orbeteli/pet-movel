@@ -58,8 +58,8 @@ export function lerAntes(abas: { nome: string; grade: CelulaLida[][] }[], desde:
 }
 
 /** Junta as abas do app com as de antes dele, em ordem de mês. No mês que está nas duas, vale a planilha guardada. */
-export function juntarAntes(tipo: TipoContador, ano: number, doApp: AbaMes[], antes: AbaAntes[]): Aba[] {
-  const guardadas = antes.filter((a) => a.mes.startsWith(`${ano}-`))
+export function juntarAntes(tipo: TipoContador, ano: number, doApp: AbaMes[], antes: AbaAntes[], ate?: string): Aba[] {
+  const guardadas = antes.filter((a) => a.mes.startsWith(`${ano}-`) && (!ate || a.mes <= ate))
   const meses = new Set(guardadas.map((a) => a.mes))
   return [...guardadas.map((a) => ({ ...a, nome: nomeAbaMes(tipo, a.mes), ...(tipo === 'cartao' ? { modelo: 'cartao' as const } : {}) })), ...doApp.filter((a) => !meses.has(a.mes))]
     .sort((a, b) => a.mes.localeCompare(b.mes))

@@ -63,14 +63,14 @@ describe('Contabilidade (Tata 31/12)', () => {
     expect(screen.getByText('novembro de 2026 no sistema: 40 linhas, 3 sem NF')).toBeInTheDocument()
     expect(screen.getByText(/Nenhuma distribuição de lucros/)).toBeInTheDocument()
     await u.click(screen.getByRole('button', { name: 'Baixar a planilha do cartão de 2026' }))
-    expect(contab.baixarFaturasAno).toHaveBeenCalledWith(2026)
-    expect(screen.getByRole('button', { name: 'Baixar a planilha do cartão de 2027' })).toBeDisabled()
-    expect(screen.getByRole('button', { name: 'Baixar os extratos de 2027' })).toBeDisabled()
+    expect(contab.baixarFaturasAno).toHaveBeenCalledWith(2026, '2026-11-01')
+    // só o ano do mês escolhido; sem os arquivos Pagamentos do mês e Notas fiscais do mês (Tata 02/01)
+    expect(screen.queryByText(/2027|Pagamentos do mês|Notas fiscais do mês/)).not.toBeInTheDocument()
     await u.click(screen.getByRole('button', { name: 'Baixar os extratos de 2026' }))
-    expect(contab.baixarExtratosAno).toHaveBeenCalledWith(2026, 'b1', undefined)
+    expect(contab.baixarExtratosAno).toHaveBeenCalledWith(2026, 'b1', undefined, '2026-11-01')
   })
 
-  it('meses de antes do app (Tata 31/12): junta a planilha e continua valendo no ano seguinte (um botão por ano)', async () => {
+  it('meses de antes do app (Tata 31/12): junta a planilha no ano em que ele começou; no ano seguinte não aparece', async () => {
     const u = userEvent.setup()
     vi.mocked(contab.planilhasAntes).mockResolvedValue([{ id: 'a', tipo: 'extrato', conta_id: 'b1', abas: [{ mes: '2026-10-01', colunas: [], linhas: [] }] }])
     render(<MemoryRouter initialEntries={['/admin/contador']}><Contador /></MemoryRouter>)
@@ -81,9 +81,8 @@ describe('Contabilidade (Tata 31/12)', () => {
     await u.click(screen.getByRole('button', { name: 'Próximo mês' }))
     await u.click(screen.getByRole('button', { name: 'Próximo mês' }))
     expect(await screen.findByRole('heading', { name: /janeiro de 2027/ })).toBeInTheDocument()
-    expect(await screen.findByText('Com 1 mês de antes do app.')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Baixar os extratos de 2026' })).toBeEnabled()
-    expect(screen.getByLabelText('Juntar a planilha de janeiro a outubro de 2026')).toBeInTheDocument()
+    expect(screen.getByText('Extratos 2027 (uma aba por mês)')).toBeInTheDocument()
+    expect(screen.queryByText(/antes do app/)).not.toBeInTheDocument()
   })
 
   it('mostra o que falta quando não há extrato nem fatura', async () => {

@@ -14,8 +14,6 @@ import { lerAntes, type TipoContador } from '../lib/contadorAntes'
 import { lerAbas } from '../lib/faturaCartao'
 import { rotuloMes } from '../lib/fechamento'
 import { formatarReais } from '../lib/formatos'
-import { baixarPlanilha, nomeArquivo } from '../lib/planilha'
-import { abasNotasFiscais, abasPagamentos } from '../lib/relatorios'
 import { useMesDaUrl } from '../lib/mesDaUrl'
 import NotasFiscaisMes from '../componentes/NotasFiscaisMes'
 import PagamentosContador from '../componentes/PagamentosContador'
@@ -57,11 +55,6 @@ function MesesAntes({ desde, guardados, aoEscolher }: { desde: string; guardados
   )
 }
 
-/** Do ano em que o app começou até o seguinte, ou até o maior dos `outros`. */
-function anosDesde(inicio: number, ...outros: number[]): number[] {
-  return Array.from({ length: Math.max(inicio + 1, ...outros) - inicio + 1 }, (_, i) => inicio + i)
-}
-
 const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`
 
 export const ABAS_CONTADOR = [['enviar', 'Enviar no mês'], ['nf', 'NF dos clientes'], ['pagamentos', 'Pagamentos sem NF']] as const
@@ -81,13 +74,8 @@ export default function Contador() {
 
   const faturasC = useCarregar(() => Promise.all([listarFaturasCartao(), listarCartoes()]))
   const extratoC = useCarregar(async () => {
-    // um botão por ano, do ano em que o app começou até o seguinte, como na planilha do cartão (Tata 02/01)
-    const [todas, inicio] = await Promise.all([listarContasBancarias(), dadosReaisDesde()])
-    const anos = anosDesde(inicio ? Number(inicio.slice(0, 4)) : ano, ano)
-    return Promise.all(todas.filter((c) => c.ativa).map(async (c) => {
-      const porAno = await Promise.all(anos.map(async (a) => ({ ano: a, meses: await extratoMeses(a, c.id) })))
-      return { conta: c, porAno, meses: porAno.find((x) => x.ano === ano)?.meses ?? [] }
-    }))
+    const contas = (await listarContasBancarias()).filter((c) => c.ativa)
+    return Promise.all(contas.map(async (c) => ({ conta: c, meses: await extratoMeses(ano, c.id) })))
   }, ano)
   const pagC = useCarregar(() => carregarPagamentosContador(mesIso), mesIso)
   const nfC = useCarregar(() => carregarNotasFiscais(mesIso), mesIso)
@@ -97,10 +85,9 @@ export default function Contador() {
 
   // no ano em que o app começou, os meses de antes dele vêm da planilha guardada
   const [desde, antes] = antesC.dados ?? [null, []]
-  // (cada linha tem o botão de cada ano, então aparece em qualquer mês escolhido)
-  const comecouNoMeio = desde != null && desde.slice(5, 7) !== '01'
+  const temAntes = desde != null && Number(desde.slice(0, 4)) === ano && desde.slice(5, 7) !== '01'
   function mesesAntes(tipo: TipoContador, conta: string | null) {
-    if (!comecouNoMeio) return null
+    if (!temAntes) return null
     return (
       <MesesAntes desde={desde} guardados={antes.find((a) => a.tipo === tipo && a.conta_id === conta)?.abas.length ?? 0}
         aoEscolher={(arquivo) => baixar(async () => {
@@ -111,12 +98,6 @@ export default function Contador() {
   }
 
   const [faturas, cartoes] = faturasC.dados ?? [[], []]
-  // planilha do cartão: uma linha só, com um botão por ano, do ano em que o app começou até o seguinte (Tata 31/12)
-  const temAntesCartao = antes.some((a) => a.tipo === 'cartao')
-  const anoInicio = desde ? Number(desde.slice(0, 4)) : ano
-  const anosFatura = faturas.map((f) => Number(f.mes.slice(0, 4)))
-  const anosCartao = anosDesde(anoInicio, ano, ...anosFatura)
-    .map((a) => ({ ano: a, tem: anosFatura.includes(a) || (a === anoInicio && temAntesCartao) }))
   const doMes = faturas.filter((f) => f.mes === mesIso)
   const contas = extratoC.dados ?? []
   const extratoDoMes = contas.map((c) => ({ ...c, mesExt: c.meses.find((m) => m.mes === mesIso) }))
@@ -161,49 +142,25 @@ export default function Contador() {
       </p>
       <ul className="flex flex-col gap-2" aria-label="Arquivos para o contador">
         {faturasC.dados && (
-          <Item titulo="Planilha controle cartão (uma aba por mês)" falta={doMes.length === 0} embaixo={mesesAntes('cartao', null)}
+          <Item titulo={`Planilha controle cartão ${ano} (uma aba por mês)`} falta={doMes.length === 0} embaixo={mesesAntes('cartao', null)}
             situacao={doMes.length === 0 ? `Nenhuma fatura de ${rotuloMes(mesIso)} importada. Suba em Cartão e banco › Fatura do cartão.`
               : doMes.map((f) => `${cartoes.length > 1 ? `${nomeCartao(f.cartao_id)}, ` : ''}${rotuloMes(f.mes)}: ${formatarReais(f.total)}${f.pago_em ? '' : ' (ainda não paga)'}`).join(' · ')}>
-            {anosCartao.map((a) => (
-              <Botao key={a.ano} variante="secundario" disabled={!a.tem} title={a.tem ? undefined : `Nenhuma fatura de ${a.ano} importada`}
-                aria-label={`Baixar a planilha do cartão de ${a.ano}`} onClick={() => void baixar(() => baixarFaturasAno(a.ano))}>{a.ano}</Botao>
-            ))}
+            <Botao variante="secundario" aria-label={`Baixar a planilha do cartão de ${ano}`} onClick={() => void baixar(() => baixarFaturasAno(ano, mesIso))}>Baixar</Botao>
           </Item>
         )}
 
         {extratoC.dados && contas.length === 0 && (
           <Item titulo="Extrato bancário" falta situacao="Nenhuma conta bancária cadastrada (Cartão e banco › Extrato bancário)." />
         )}
-        {extratoDoMes.map(({ conta, mesExt, porAno }) => (
-          <Item key={conta.id} titulo={`Extratos${contas.length > 1 ? ` · ${conta.nome}` : ''} (uma aba por mês)`} falta={!mesExt?.linhas} embaixo={mesesAntes('extrato', conta.id)}
+        {extratoDoMes.map(({ conta, mesExt }) => (
+          <Item key={conta.id} titulo={`Extratos ${ano}${contas.length > 1 ? ` · ${conta.nome}` : ''} (uma aba por mês)`} falta={!mesExt?.linhas} embaixo={mesesAntes('extrato', conta.id)}
             situacao={mesExt?.linhas
               ? `${rotuloMes(mesIso)} no sistema: ${plural(mesExt.linhas, 'linha', 'linhas')}${mesExt.pendentes ? `, ${plural(mesExt.pendentes, 'sem NF', 'sem NF')}` : ', todas com NF'}`
               : `Extrato de ${rotuloMes(mesIso)} ainda não subido.`}>
-            {porAno.map(({ ano: a, meses }) => {
-              const tem = meses.length > 0 || (a === anoInicio && antes.some((x) => x.tipo === 'extrato' && x.conta_id === conta.id))
-              return (
-                <Botao key={a} variante="secundario" disabled={!tem} title={tem ? undefined : `Nenhum extrato de ${a} subido`}
-                  aria-label={`Baixar os extratos de ${a}${contas.length > 1 ? ` · ${conta.nome}` : ''}`}
-                  onClick={() => void baixar(() => baixarExtratosAno(a, conta.id, contas.length > 1 ? conta.nome : undefined))}>{a}</Botao>
-              )
-            })}
+            <Botao variante="secundario" aria-label={`Baixar os extratos de ${ano}${contas.length > 1 ? ` · ${conta.nome}` : ''}`}
+              onClick={() => void baixar(() => baixarExtratosAno(ano, conta.id, contas.length > 1 ? conta.nome : undefined, mesIso))}>Baixar</Botao>
           </Item>
         ))}
-
-        {pag && (
-          <Item titulo="Pagamentos do mês" falta={semNf > 0}
-            situacao={pag.linhas.length
-              ? `${plural(pag.linhas.length, 'pagamento', 'pagamentos')}, ${formatarReais(pag.total)}${semNf ? ` · ${plural(semNf, 'sem NF', 'sem NF')}` : ''}`
-              : 'Nenhum pagamento neste mês.'}>
-            <Botao variante="secundario" onClick={() => baixarPlanilha(nomeArquivo('Pagamentos para o contador', rotuloMes(mesIso)), abasPagamentos(pag))}>Baixar</Botao>
-          </Item>
-        )}
-
-        {nf && (
-          <Item titulo="Notas fiscais do mês" situacao={`${plural(nf.notas.length, 'nota com tomador', 'notas com tomador')} · total ${formatarReais(nf.total)}`}>
-            <Botao variante="secundario" onClick={() => baixarPlanilha(nomeArquivo('Notas fiscais do mês', rotuloMes(mesIso)), abasNotasFiscais(nf))}>Baixar</Botao>
-          </Item>
-        )}
 
         {retC.dados?.mes === mesIso && (
           <Item titulo="Recibos de distribuição de lucros"
@@ -213,8 +170,7 @@ export default function Contador() {
         )}
       </ul>
       <p className="text-sm text-suave">
-        Cartão e extratos: o ano, uma aba por mês. Pagamentos: tudo pago no mês.
-        Notas fiscais: o que emitir aos clientes.
+        Cartão e extratos: uma aba por mês, de janeiro até o mês escolhido.
       </p>
       </>}
       {aba === 'nf' && (nf ? <NotasFiscaisMes n={nf} /> : !nfC.erro && <p>Carregando…</p>)}
