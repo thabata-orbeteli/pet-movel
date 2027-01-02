@@ -81,7 +81,7 @@ describe('Contabilidade (Tata 31/12)', () => {
     await u.click(screen.getByRole('button', { name: 'Próximo mês' }))
     await u.click(screen.getByRole('button', { name: 'Próximo mês' }))
     expect(await screen.findByRole('heading', { name: /janeiro de 2027/ })).toBeInTheDocument()
-    expect(screen.getByText('Extratos 2027 (uma aba por mês)')).toBeInTheDocument()
+    expect(screen.getByText('Extratos 2027')).toBeInTheDocument()
     expect(screen.queryByText(/antes do app/)).not.toBeInTheDocument()
   })
 

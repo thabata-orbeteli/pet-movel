@@ -1,6 +1,6 @@
 // Extrato do banco (U28): o Carlos sobe o .xlsx da Caixa; cada linha cai no mês da Data Movimento, é ligada ao que
 // já está lançado (despesa paga, semana do prestador, vale, fatura do cartão) e ganha a NF. Conferência banco x
-// sistema, NF pendente de qualquer mês e a planilha do ano para o contador (uma aba por mês).
+// sistema, NF pendente de qualquer mês e a planilha do ano para o contador.
 import { Filtros } from '../componentes/Abas'
 import SeletorMes from '../componentes/SeletorMes'
 import { detalheCliente } from '../lib/planejamento'

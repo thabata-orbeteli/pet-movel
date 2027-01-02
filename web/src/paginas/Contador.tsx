@@ -142,7 +142,7 @@ export default function Contador() {
       </p>
       <ul className="flex flex-col gap-2" aria-label="Arquivos para o contador">
         {faturasC.dados && (
-          <Item titulo={`Planilha controle cartão ${ano} (uma aba por mês)`} falta={doMes.length === 0} embaixo={mesesAntes('cartao', null)}
+          <Item titulo={`Planilha controle cartão ${ano}`} falta={doMes.length === 0} embaixo={mesesAntes('cartao', null)}
             situacao={doMes.length === 0 ? `Nenhuma fatura de ${rotuloMes(mesIso)} importada. Suba em Cartão e banco › Fatura do cartão.`
               : doMes.map((f) => `${cartoes.length > 1 ? `${nomeCartao(f.cartao_id)}, ` : ''}${rotuloMes(f.mes)}: ${formatarReais(f.total)}${f.pago_em ? '' : ' (ainda não paga)'}`).join(' · ')}>
             <Botao variante="secundario" aria-label={`Baixar a planilha do cartão de ${ano}`} onClick={() => void baixar(() => baixarFaturasAno(ano, mesIso))}>Baixar</Botao>
@@ -153,7 +153,7 @@ export default function Contador() {
           <Item titulo="Extrato bancário" falta situacao="Nenhuma conta bancária cadastrada (Cartão e banco › Extrato bancário)." />
         )}
         {extratoDoMes.map(({ conta, mesExt }) => (
-          <Item key={conta.id} titulo={`Extratos ${ano}${contas.length > 1 ? ` · ${conta.nome}` : ''} (uma aba por mês)`} falta={!mesExt?.linhas} embaixo={mesesAntes('extrato', conta.id)}
+          <Item key={conta.id} titulo={`Extratos ${ano}${contas.length > 1 ? ` · ${conta.nome}` : ''}`} falta={!mesExt?.linhas} embaixo={mesesAntes('extrato', conta.id)}
             situacao={mesExt?.linhas
               ? `${rotuloMes(mesIso)} no sistema: ${plural(mesExt.linhas, 'linha', 'linhas')}${mesExt.pendentes ? `, ${plural(mesExt.pendentes, 'sem NF', 'sem NF')}` : ', todas com NF'}`
               : `Extrato de ${rotuloMes(mesIso)} ainda não subido.`}>
